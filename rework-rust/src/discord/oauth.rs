@@ -1,0 +1,91 @@
+//! Signing in with Discord (OAuth2).
+use reqwest::Url;
+use runique::prelude::Deserialize;
+
+use super::{
+    DiscordError,
+    api::{HTTP, read},
+};
+use crate::settings::SETTINGS;
+
+const AUTHORIZE_URL: &str = "https://discord.com/api/oauth2/authorize";
+
+const TOKEN_URL: &str = "https://discord.com/api/oauth2/token";
+
+const ME_URL: &str = "https://discord.com/api/users/@me";
+
+#[derive(Deserialize)]
+pub struct Tokens {
+    pub access_token: String,
+    pub refresh_token: Option<String>,
+    #[serde(default = "Tokens::default_lifetime")]
+    expires_in: i64,
+}
+
+impl Tokens {
+    fn default_lifetime() -> i64 {
+        3600
+    }
+
+    /// When the access token ends, in milliseconds.
+    pub fn expires_at(&self, now: i64) -> i64 {
+        now.saturating_add(self.expires_in.max(60).saturating_mul(1000))
+    }
+}
+
+#[derive(Deserialize)]
+pub struct User {
+    pub id: String,
+    pub username: String,
+    pub avatar: Option<String>,
+}
+
+/// Discord's page asking the member to sign in.
+pub fn authorize_url(scope: &str, state: &str, challenge: &str) -> Option<String> {
+    Url::parse_with_params(
+        AUTHORIZE_URL,
+        [
+            ("client_id", SETTINGS.discord_client_id.as_str()),
+            ("redirect_uri", SETTINGS.discord_redirect_uri.as_str()),
+            ("response_type", "code"),
+            ("scope", scope),
+            ("state", state),
+            ("code_challenge", challenge),
+            ("code_challenge_method", "S256"),
+        ],
+    )
+    .ok()
+    .map(Into::into)
+}
+
+/// The tokens behind the code Discord sent back with the member.
+pub async fn exchange(code: &str, verifier: &str) -> Result<Tokens, DiscordError> {
+    request_tokens(&[
+        ("grant_type", "authorization_code"),
+        ("code", code),
+        ("redirect_uri", SETTINGS.discord_redirect_uri.as_str()),
+        ("code_verifier", verifier),
+    ])
+    .await
+}
+
+pub async fn renew(refresh_token: &str) -> Result<Tokens, DiscordError> {
+    request_tokens(&[
+        ("grant_type", "refresh_token"),
+        ("refresh_token", refresh_token),
+    ])
+    .await
+}
+
+async fn request_tokens(grant: &[(&str, &str)]) -> Result<Tokens, DiscordError> {
+    let mut form = vec![
+        ("client_id", SETTINGS.discord_client_id.as_str()),
+        ("client_secret", SETTINGS.discord_client_secret.as_str()),
+    ];
+    form.extend_from_slice(grant);
+    read(HTTP.post(TOKEN_URL).form(&form).send().await?).await
+}
+
+pub async fn me(access_token: &str) -> Result<User, DiscordError> {
+    read(HTTP.get(ME_URL).bearer_auth(access_token).send().await?).await
+}

@@ -1,0 +1,87 @@
+//! What a request says.
+use reqwest::Url;
+use runique::{
+    axum::{
+        body::{Body, Bytes},
+        extract::FromRequest,
+        http,
+    },
+    prelude::*,
+};
+use serde_json::Value;
+
+use super::{format::is_discord_id, response::json_error};
+use crate::settings::{SETTINGS, origin_of};
+
+/// A URL value really sent: an empty one counts as absent. For a field read
+/// by `Query`, with `#[serde(default, deserialize_with = "non_empty")]`.
+pub fn non_empty<'de, D: Deserializer<'de>>(field: D) -> Result<Option<String>, D::Error> {
+    Option::<String>::deserialize(field).map(|value| value.filter(|value| !value.is_empty()))
+}
+
+/// A Discord identifier read from the URL; `None` when it is absent or
+/// malformed. It ends up in Discord's URLs: nothing else gets through.
+pub fn valid_discord_id<'de, D: Deserializer<'de>>(field: D) -> Result<Option<String>, D::Error> {
+    Option::<String>::deserialize(field).map(|value| value.filter(|id| is_discord_id(id)))
+}
+
+/// The server a route's path names (`{guild_id}`), read with `Path`; `None`
+/// for an identifier that isn't Discord's.
+#[derive(Deserialize)]
+pub struct GuildInPath {
+    #[serde(default, deserialize_with = "valid_discord_id")]
+    pub guild_id: Option<String>,
+}
+
+/// Whether a write comes from a page of the dashboard. In development, any
+/// local page and a tool sending no origin are accepted too.
+pub fn is_from_dashboard(headers: &http::HeaderMap) -> bool {
+    let Some(origin) = headers.get(http::header::ORIGIN) else {
+        return is_dev();
+    };
+    let Ok(origin) = origin.to_str() else {
+        return false;
+    };
+    origin_of(origin) == SETTINGS.dashboard_origin
+        || is_dev()
+            && Url::parse(origin)
+                .is_ok_and(|url| matches!(url.host_str(), Some("localhost" | "127.0.0.1")))
+}
+
+/// Reads a field so that a `null` isn't taken for a missing one.
+pub fn keep_sent_null<'de, D: Deserializer<'de>>(field: D) -> Result<Option<Value>, D::Error> {
+    Value::deserialize(field).map(Some)
+}
+
+/// The JSON a write sends, `null` when it sends nothing.
+pub struct JsonBody(pub Value);
+
+impl<S: Send + Sync> FromRequest<S> for JsonBody {
+    type Rejection = Response;
+
+    async fn from_request(
+        request: http::Request<Body>,
+        state: &S,
+    ) -> std::result::Result<Self, Response> {
+        let is_json = request
+            .headers()
+            .get(http::header::CONTENT_TYPE)
+            .and_then(|kind| kind.to_str().ok())
+            .is_some_and(|kind| kind.contains("application/json"));
+        if !is_json {
+            return Err(json_error(
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                "Content-Type doit être application/json",
+            ));
+        }
+        let body = Bytes::from_request(request, state)
+            .await
+            .map_err(IntoResponse::into_response)?;
+        if body.trim_ascii().is_empty() {
+            return Ok(Self(Value::Null));
+        }
+        serde_json::from_slice(&body)
+            .map(Self)
+            .map_err(|_| json_error(StatusCode::BAD_REQUEST, "Format JSON invalide"))
+    }
+}

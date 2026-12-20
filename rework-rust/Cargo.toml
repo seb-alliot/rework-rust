@@ -1,0 +1,35 @@
+[package]
+name = "rework-rust"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.94"
+
+# The app and its `migration` crate share one workspace: SeaORM is compiled
+# once for both, and the primary key feature below applies to both.
+[workspace]
+members = ["migration"]
+
+[dependencies]
+
+runique = { path = "../../runique/runique", features = ["postgres", "pk-string", "subprocess"] }
+
+serde = { version = "1", features = ["derive"] }
+chrono = "0.4"
+
+# The exact versions runique is built with: change them only with runique.
+sea-orm = "=2.0.4"
+sea-orm-migration = "=2.0.4"
+
+# Redis, shared with the TypeScript bot: the dashboard sessions live there.
+redis = { version = "1.8", default-features = false, features = ["tokio-comp", "connection-manager"] }
+# Discord's OAuth2 API.
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "form", "rustls"] }
+# The tokens in a session, encrypted as the bot does.
+aes-gcm = "0.11"
+base64 = "0.22"
+getrandom = "0.4"
+urlencoding = "2.1"
+# The names of the time zones, with the version runique already brings.
+chrono-tz = "0.10"
+# Server names sorted without their accents.
+unicode-normalization = "0.1"

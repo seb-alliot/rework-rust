@@ -1,0 +1,31 @@
+use runique::prelude::*;
+
+// Domaines vus dans des messages piégés par le honeypot. Une ligne locale
+// (guildId renseigné) devient une ligne globale (guildId null) quand le domaine
+// a été vu sur assez de serveurs distincts : un seul honeypot mal configuré ne
+// peut donc pas bloquer un domaine légitime pour tout le monde.
+model! {
+    ScamDomain,
+    table: "scam_domains",
+    pk: id => Pk,
+    {
+        // null = domaine global (partagé entre tous les serveurs)
+        guild_id: text [nullable],
+
+        // en minuscules, sans schéma ni chemin
+        domain: text [required],
+        // HONEYPOT | MANUAL | PROMOTED | OCR
+        source: text [default: "HONEYPOT"],
+        hits: int [default: 1],
+
+        first_seen_at: timestamp_tz [auto_now],
+        last_seen_at: timestamp_tz [auto_now],
+    },
+    relations: {
+        belongs_to: Guild via guild_id [cascade],
+    },
+    meta: {
+        unique_together: [(guild_id, domain)],
+        indexes: [(domain)],
+    },
+}

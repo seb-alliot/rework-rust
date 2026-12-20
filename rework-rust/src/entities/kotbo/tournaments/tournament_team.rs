@@ -1,0 +1,28 @@
+use runique::prelude::*;
+
+// Équipe d'un tournoi : elle tient soit une place (`entrant`), soit un rang de la liste
+// d'attente (`waiter`), qui porte son nom. Retirer l'un ou l'autre emporte l'équipe.
+model! {
+    TournamentTeam,
+    table: "tournament_teams",
+    pk: id => Pk,
+    {
+        tournament_id: Pk [required],
+        guild_id: text [required],
+        entrant_id: Pk [nullable, unique],
+        waiter_id: Pk [nullable, unique],
+        // Donné par le capitaine à ses joueurs pour qu'ils la rejoignent.
+        code: text [required],
+
+        created_at: timestamp_tz [auto_now],
+    },
+    relations: {
+        belongs_to: Tournament via tournament_id [cascade],
+        belongs_to: TournamentEntrant via entrant_id [cascade],
+        belongs_to: TournamentWaiter via waiter_id [cascade],
+        has_many: TournamentTeamMember via team_id as members,
+    },
+    meta: {
+        unique_together: [(tournament_id, code)],
+    },
+}

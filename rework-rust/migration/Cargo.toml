@@ -1,0 +1,25 @@
+[package]
+name = "migration"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "migration"
+path = "src/lib.rs"
+
+[dependencies]
+# The framework's own tables (accounts, sessions, rights) come from runique.
+# Same database feature as the app; the primary key features (big-pk, pk-uuid)
+# follow the app's through the workspace.
+
+runique = { path = "../../../runique/runique", features = ["postgres", "pk-string"] }
+
+runique-cli = { path = "../../../runique/runique/runique_cli", default-features = false, features = ["postgres", "pk-string"] }
+
+sea-orm-migration = { version = "=2.0.4", features = [
+    "runtime-tokio-rustls",
+    "sqlx-postgres",
+] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+async-trait = "0.1"

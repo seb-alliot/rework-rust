@@ -1,0 +1,696 @@
+[
+  {
+    "key": "dashboard",
+    "name": "Vue d'ensemble",
+    "description": "Page d'accueil du dashboard et widgets de synthèse.",
+    "category": "core",
+    "icon": "LayoutGrid",
+    "core": true,
+    "defaultEnabled": true,
+    "settingsPath": "/"
+  },
+  {
+    "key": "modules",
+    "name": "Modules",
+    "description": "Activation et configuration des modules du bot.",
+    "category": "core",
+    "icon": "Grid",
+    "core": true,
+    "defaultEnabled": true,
+    "settingsPath": "/modules"
+  },
+  {
+    "key": "settings",
+    "name": "Paramètres",
+    "description": "Réglages généraux du serveur, salons système et rôles de base.",
+    "category": "core",
+    "icon": "Settings",
+    "core": true,
+    "defaultEnabled": true
+  },
+  {
+    "key": "commands",
+    "name": "Commandes",
+    "description": "Permissions et restrictions des commandes Discord.",
+    "category": "core",
+    "icon": "Code",
+    "core": true,
+    "defaultEnabled": true,
+    "settingsPath": "/command-access"
+  },
+  {
+    "key": "activity",
+    "name": "Journal d'activité",
+    "description": "Trace horodatée des actions du staff sur le dashboard et Discord.",
+    "category": "core",
+    "icon": "ListChecks",
+    "core": true,
+    "defaultEnabled": true,
+    "settingsPath": "/activity"
+  },
+  {
+    "key": "members",
+    "name": "Membres",
+    "description": "Recherche, fiches membres et actions de modération individuelles.",
+    "category": "core",
+    "icon": "Users",
+    "core": true,
+    "defaultEnabled": true,
+    "settingsPath": "/members"
+  },
+  {
+    "key": "profile",
+    "name": "Profil",
+    "description": "Profil personnel des membres et préférences de compte.",
+    "category": "core",
+    "icon": "User",
+    "core": true,
+    "defaultEnabled": true,
+    "settingsPath": "/profile"
+  },
+  {
+    "key": "inbox",
+    "name": "Inbox",
+    "description": "Boîte de réception des notifications du staff.",
+    "category": "core",
+    "icon": "Bell",
+    "core": true,
+    "defaultEnabled": true,
+    "settingsPath": "/inbox"
+  },
+  {
+    "key": "sanctions",
+    "name": "Sanctions",
+    "description": "Avertissements, mutes, bans, casier et rapports de sanction.",
+    "category": "moderation",
+    "icon": "Gavel",
+    "defaultEnabled": true,
+    "legacyField": "sanctionReportEnabled",
+    "settingsPath": "/security/sanctions",
+    "free": true
+  },
+  {
+    "key": "automod",
+    "name": "AutoMod",
+    "description": "Filtrage automatique : spam, liens, majuscules, mentions, mots bannis.",
+    "category": "moderation",
+    "icon": "ShieldAlert",
+    "defaultEnabled": true,
+    "settingsPath": "/automod",
+    "free": true
+  },
+  {
+    "key": "logs",
+    "name": "Logs Discord",
+    "description": "Journaux d'événements Discord : messages, salons, rôles, membres.",
+    "category": "moderation",
+    "icon": "FileText",
+    "defaultEnabled": true,
+    "settingsPath": "/logs",
+    "free": true
+  },
+  {
+    "key": "nickname_moderation",
+    "name": "Modération des pseudos",
+    "description": "Détection et renommage automatique des pseudos non conformes.",
+    "category": "moderation",
+    "icon": "Type",
+    "legacyField": "autoNicknameModerationEnabled",
+    "settingsPath": "/security/filters/nicknames",
+    "free": true
+  },
+  {
+    "key": "double_accounts",
+    "name": "Doubles comptes",
+    "description": "Détection des comptes multiples et rapprochement des identités.",
+    "category": "moderation",
+    "icon": "UserCheck",
+    "defaultEnabled": true,
+    "settingsPath": "/security/accounts",
+    "free": true
+  },
+  {
+    "key": "raid_protection",
+    "name": "Protection anti-raid",
+    "description": "Détection des vagues d'arrivées et verrouillage automatique du serveur.",
+    "category": "moderation",
+    "icon": "Siren",
+    "defaultEnabled": true,
+    "settingsPath": "/security/anti-raid",
+    "free": true
+  },
+  {
+    "key": "ban_appeals",
+    "name": "Appels de bannissement",
+    "description": "Formulaire public de contestation et traitement des demandes.",
+    "category": "moderation",
+    "icon": "Gavel",
+    "settingsPath": "/security/sanctions/appeals"
+  },
+  {
+    "key": "codepolice",
+    "name": "Code Police",
+    "description": "Vérification de la syntaxe et des bonnes pratiques sur les extraits de code.",
+    "category": "moderation",
+    "icon": "Code",
+    "legacyField": "codePoliceEnabled",
+    "aliases": [
+      "code_police"
+    ]
+  },
+  {
+    "key": "security_verification",
+    "name": "Vérification de sécurité",
+    "description": "Captcha et parcours de vérification à l'arrivée des membres.",
+    "category": "moderation",
+    "icon": "ScanFace",
+    "legacyField": "verificationEnabled",
+    "settingsPath": "/security/verification",
+    "free": true
+  },
+  {
+    "key": "recruitment",
+    "name": "Recrutement",
+    "description": "Candidatures staff, formulaires et suivi des entretiens.",
+    "category": "staff",
+    "icon": "UserPlus",
+    "defaultEnabled": true,
+    "settingsPath": "/recruitment",
+    "free": true
+  },
+  {
+    "key": "staff_directory",
+    "name": "Annuaire staff",
+    "description": "Liste, fiches et statistiques des membres de l'équipe.",
+    "category": "staff",
+    "icon": "BookOpen",
+    "defaultEnabled": true,
+    "settingsPath": "/staff-management",
+    "free": true
+  },
+  {
+    "key": "staff_roles",
+    "name": "Hiérarchie & rôles staff",
+    "description": "Niveaux, promotions et synchronisation des rôles du staff.",
+    "category": "staff",
+    "icon": "Network",
+    "defaultEnabled": true,
+    "requires": [
+      "staff_directory"
+    ],
+    "settingsPath": "/staff-management/roles"
+  },
+  {
+    "key": "tutoring",
+    "name": "Tutorat & formation",
+    "description": "Périodes d'essai, mentorat et suivi des nouveaux staff.",
+    "category": "staff",
+    "icon": "GraduationCap",
+    "defaultEnabled": true,
+    "requires": [
+      "staff_directory"
+    ],
+    "settingsPath": "/tutoring"
+  },
+  {
+    "key": "meetings",
+    "name": "Réunions",
+    "description": "Planification, convocations et comptes rendus des réunions d'équipe.",
+    "category": "staff",
+    "icon": "CalendarDays",
+    "defaultEnabled": true,
+    "settingsPath": "/planning"
+  },
+  {
+    "key": "absences",
+    "name": "Absences",
+    "description": "Déclaration et suivi des congés et indisponibilités du staff.",
+    "category": "staff",
+    "icon": "CalendarOff",
+    "defaultEnabled": true,
+    "settingsPath": "/planning/absences"
+  },
+  {
+    "key": "doing_lists",
+    "name": "Listes de suivi",
+    "description": "Listes de travail par projet, reliées aux suggestions et aux tickets.",
+    "category": "staff",
+    "icon": "ListChecks",
+    "defaultEnabled": true,
+    "settingsPath": "/doing-lists"
+  },
+  {
+    "key": "wellbeing",
+    "name": "Suivi confidentiel",
+    "description": "Fiches confidentielles sur les personnes et dossiers de soutien et de médiation, cloisonnés, avec accès d'urgence journalisé.",
+    "category": "staff",
+    "icon": "HeartHandshake",
+    "defaultEnabled": true,
+    "restricted": true,
+    "settingsPath": "/wellbeing"
+  },
+  {
+    "key": "polls",
+    "name": "Sondages staff",
+    "description": "Consultations internes à l'équipe avec vote et clôture.",
+    "category": "staff",
+    "icon": "ChartBar",
+    "defaultEnabled": true,
+    "settingsPath": "/staff-management/polls"
+  },
+  {
+    "key": "discipline",
+    "name": "Discipline staff",
+    "description": "Avertissements internes, blacklist et sanctions de l'équipe.",
+    "category": "staff",
+    "icon": "AlertTriangle",
+    "defaultEnabled": true,
+    "requires": [
+      "staff_directory"
+    ],
+    "settingsPath": "/staff-management/discipline"
+  },
+  {
+    "key": "evaluations",
+    "name": "Évaluations",
+    "description": "Bilans périodiques et notation des membres de l'équipe.",
+    "category": "staff",
+    "icon": "Star",
+    "defaultEnabled": true,
+    "requires": [
+      "staff_directory"
+    ],
+    "settingsPath": "/evaluations"
+  },
+  {
+    "key": "leveling",
+    "name": "Leveling & XP",
+    "description": "Expérience texte et vocale, niveaux et rôles de récompense.",
+    "category": "community",
+    "icon": "TrendingUp",
+    "settingsPath": "/leveling",
+    "free": true
+  },
+  {
+    "key": "seasons",
+    "name": "Saisons",
+    "description": "Classements compétitifs à durée limitée et récompenses de fin de saison.",
+    "category": "community",
+    "icon": "Trophy",
+    "requires": [
+      "leveling"
+    ],
+    "settingsPath": "/seasons"
+  },
+  {
+    "key": "prestige",
+    "name": "Prestige",
+    "description": "Points de prestige, paliers, séries d'activité et décroissance sur inactivité.",
+    "category": "community",
+    "icon": "Crown",
+    "requires": [
+      "leveling"
+    ],
+    "settingsPath": "/prestige"
+  },
+  {
+    "key": "clans",
+    "name": "Clans",
+    "description": "Équipes de membres, points collectifs et classement inter-clans.",
+    "category": "community",
+    "icon": "Medal",
+    "legacyField": "clansEnabled",
+    "requires": [
+      "leveling"
+    ],
+    "settingsPath": "/clans"
+  },
+  {
+    "key": "drops",
+    "name": "Drops",
+    "description": "Cadeaux aléatoires posés dans les salons : XP, points de clan ou pièces à ramasser.",
+    "category": "community",
+    "icon": "ArrowDownBox",
+    "legacyField": "dropsEnabled",
+    "settingsPath": "/drops"
+  },
+  {
+    "key": "lottery",
+    "name": "Loterie",
+    "description": "Loteries organisées par le staff : tickets gratuits, payés en monnaie ou en objets, ou billets libres validés par le staff (jeux externes) ; lots tirés au sort.",
+    "category": "community",
+    "icon": "Ticket",
+    "settingsPath": "/lotteries"
+  },
+  {
+    "key": "tournaments",
+    "name": "Tournois",
+    "description": "Tournois organisés par le staff : élimination directe ou double, poules, ronde suisse ou matchs aux points, en phases enchaînées ; inscription par bouton, tableau qui avance avec les résultats saisis.",
+    "category": "community",
+    "icon": "Trophy",
+    "settingsPath": "/tournaments"
+  },
+  {
+    "key": "economy",
+    "name": "Économie & RPG",
+    "description": "Monnaie, boutique, objets, jeux de hasard et aventures textuelles.",
+    "category": "community",
+    "icon": "Coins",
+    "legacyField": "economyEnabled",
+    "settingsPath": "/economy"
+  },
+  {
+    "key": "marketplace",
+    "name": "Marché entre membres",
+    "description": "Place de marché où les membres s'échangent objets et monnaie.",
+    "category": "community",
+    "icon": "ShoppingBag",
+    "requires": [
+      "economy"
+    ],
+    "settingsPath": "/marketplace"
+  },
+  {
+    "key": "quests",
+    "name": "Quêtes",
+    "description": "Objectifs quotidiens et hebdomadaires récompensés.",
+    "category": "community",
+    "icon": "Target",
+    "settingsPath": "/quests"
+  },
+  {
+    "key": "reputation",
+    "name": "Réputation",
+    "description": "Points de reconnaissance attribués entre membres.",
+    "category": "community",
+    "icon": "Heart",
+    "settingsPath": "/reputation"
+  },
+  {
+    "key": "birthdays",
+    "name": "Anniversaires",
+    "description": "Les membres enregistrent eux-mêmes leur anniversaire, fêté le jour J par une annonce et un rôle.",
+    "category": "community",
+    "icon": "Calendar",
+    "settingsPath": "/birthdays"
+  },
+  {
+    "key": "fun",
+    "name": "Salons fun",
+    "description": "Comptage, histoire à un mot, nombre mystère et mini-jeux de salon.",
+    "category": "community",
+    "icon": "Smile",
+    "legacyField": "funEnabled",
+    "settingsPath": "/fun",
+    "free": true
+  },
+  {
+    "key": "tickets",
+    "name": "Tickets support",
+    "description": "Système d'assistance avec catégories, prise en charge et transcriptions.",
+    "category": "community",
+    "icon": "Card",
+    "defaultEnabled": true,
+    "settingsPath": "/tickets",
+    "free": true
+  },
+  {
+    "key": "giveaways",
+    "name": "Giveaways",
+    "description": "Concours et tirages au sort avec participation par bouton.",
+    "category": "community",
+    "icon": "Gift",
+    "defaultEnabled": true,
+    "settingsPath": "/giveaways",
+    "free": true
+  },
+  {
+    "key": "events",
+    "name": "Événements & quiz",
+    "description": "Organisation de quiz et événements communautaires.",
+    "category": "community",
+    "icon": "Sparkles",
+    "defaultEnabled": true,
+    "settingsPath": "/events",
+    "free": true
+  },
+  {
+    "key": "suggestions",
+    "name": "Suggestions",
+    "description": "Boîte à idées avec votes et réponses du staff.",
+    "category": "community",
+    "icon": "Lightbulb",
+    "defaultEnabled": true,
+    "settingsPath": "/suggestions",
+    "free": true
+  },
+  {
+    "key": "starboard",
+    "name": "Starlight",
+    "description": "Mise en avant des messages plébiscités dans un salon dédié.",
+    "category": "community",
+    "icon": "Star",
+    "settingsPath": "/starboard",
+    "free": true
+  },
+  {
+    "key": "regulation",
+    "name": "Règlement",
+    "description": "Rédaction, publication et validation du règlement du serveur.",
+    "category": "content",
+    "icon": "Paper",
+    "defaultEnabled": true,
+    "settingsPath": "/regulation",
+    "free": true
+  },
+  {
+    "key": "welcome_goodbye",
+    "name": "Accueil & départ",
+    "description": "Messages de bienvenue et d'au revoir, menu et fil d'accueil.",
+    "category": "content",
+    "icon": "DoorOpen",
+    "defaultEnabled": true,
+    "settingsPath": "/welcome",
+    "free": true
+  },
+  {
+    "key": "reaction_roles",
+    "name": "Rôles par réaction",
+    "description": "Attribution de rôles via des boutons cliquables.",
+    "category": "content",
+    "icon": "MousePointer",
+    "defaultEnabled": true,
+    "settingsPath": "/reaction-roles",
+    "free": true
+  },
+  {
+    "key": "auto_responses",
+    "name": "Auto-réponses",
+    "description": "Réponses automatiques déclenchées par des mots-clés.",
+    "category": "content",
+    "icon": "MessageCircle",
+    "defaultEnabled": true,
+    "free": true
+  },
+  {
+    "key": "auto_thread",
+    "name": "Auto-thread & salons",
+    "description": "Fils automatiques, messages sticky, salons statistiques et vocaux temporaires.",
+    "category": "content",
+    "icon": "GitBranch",
+    "legacyField": "autoThreadEnabled",
+    "settingsPath": "/channels-management",
+    "free": true
+  },
+  {
+    "key": "news",
+    "name": "Actualités & RSS",
+    "description": "Publication d'articles par le staff et génération de flux RSS.",
+    "category": "content",
+    "icon": "Newspaper",
+    "defaultEnabled": true,
+    "settingsPath": "/news",
+    "free": true
+  },
+  {
+    "key": "site",
+    "name": "Site communautaire",
+    "description": "Site public du serveur sous /s/<slug> : pages, thème, menu et blocs des modules.",
+    "category": "content",
+    "icon": "Globe",
+    "defaultEnabled": true,
+    "settingsPath": "/site"
+  },
+  {
+    "key": "site_wiki",
+    "name": "Wiki du site",
+    "description": "Base de connaissances du site : arborescence, étiquettes, historique, recherche et commande /wiki.",
+    "category": "content",
+    "icon": "BookOpen",
+    "defaultEnabled": true,
+    "requires": [
+      "site"
+    ],
+    "settingsPath": "/site/wiki"
+  },
+  {
+    "key": "site_blog",
+    "name": "Blog du site",
+    "description": "Articles datés du site, avec commentaires des membres et flux RSS.",
+    "category": "content",
+    "icon": "Pen",
+    "defaultEnabled": true,
+    "requires": [
+      "site"
+    ],
+    "settingsPath": "/site/blog"
+  },
+  {
+    "key": "campaigns",
+    "name": "Campagnes",
+    "description": "Suites de messages programmés adressés à une audience ciblée, et mesure de leur portée.",
+    "category": "content",
+    "icon": "Send",
+    "defaultEnabled": true,
+    "settingsPath": "/campaigns"
+  },
+  {
+    "key": "embed_builder",
+    "name": "Créateur d'embeds",
+    "description": "Composition et envoi d'embeds personnalisés.",
+    "category": "content",
+    "icon": "Palette",
+    "defaultEnabled": true,
+    "settingsPath": "/embed-builder",
+    "free": true
+  },
+  {
+    "key": "translation",
+    "name": "Traduction automatique",
+    "description": "Traduction à la demande des messages vers la langue configurée.",
+    "category": "content",
+    "icon": "Languages",
+    "legacyField": "translationEnabled",
+    "aliases": [
+      "traduction"
+    ]
+  },
+  {
+    "key": "digest",
+    "name": "Digest",
+    "description": "Résumés automatiques de l'activité du serveur.",
+    "category": "content",
+    "icon": "StickyNote",
+    "legacyField": "digestEnabled"
+  },
+  {
+    "key": "custom_forms",
+    "name": "Formulaires personnalisés",
+    "description": "Formulaires sur mesure et collecte des réponses.",
+    "category": "content",
+    "icon": "ClipboardList",
+    "defaultEnabled": true,
+    "settingsPath": "/forms",
+    "free": true
+  },
+  {
+    "key": "analytics",
+    "name": "Analytics",
+    "description": "Collecte et restitution des statistiques d'activité du serveur.",
+    "category": "integrations",
+    "icon": "TrendingUp",
+    "defaultEnabled": true,
+    "legacyField": "analyticsEnabled",
+    "settingsPath": "/analytics",
+    "free": true
+  },
+  {
+    "key": "youtube",
+    "name": "YouTube",
+    "description": "Notifications automatiques des nouvelles vidéos.",
+    "category": "integrations",
+    "icon": "Play",
+    "legacyField": "youtubeEnabled",
+    "requires": [
+      "social_networks"
+    ],
+    "settingsPath": "/social-networks",
+    "free": true
+  },
+  {
+    "key": "twitch",
+    "name": "Twitch",
+    "description": "Notifications automatiques des passages en live.",
+    "category": "integrations",
+    "icon": "Monitor",
+    "requires": [
+      "social_networks"
+    ],
+    "settingsPath": "/social-networks",
+    "free": true
+  },
+  {
+    "key": "social_networks",
+    "name": "Réseaux sociaux",
+    "description": "Comptes YouTube et Twitch, dépôts GitHub et Hugging Face suivis par le serveur.",
+    "category": "integrations",
+    "icon": "Share2",
+    "defaultEnabled": true,
+    "settingsPath": "/social-networks",
+    "free": true
+  },
+  {
+    "key": "workflows",
+    "name": "Déclencheurs",
+    "description": "Enchaînements déclencheur → action configurés sans code.",
+    "category": "integrations",
+    "icon": "Workflow",
+    "defaultEnabled": true,
+    "settingsPath": "/triggers"
+  },
+  {
+    "key": "channel_health",
+    "name": "Santé des salons",
+    "description": "Détection des salons inactifs ou surchargés et suggestions d'archivage.",
+    "category": "integrations",
+    "icon": "HeartPulse",
+    "defaultEnabled": true,
+    "requires": [
+      "analytics"
+    ],
+    "settingsPath": "/channel-health"
+  },
+  {
+    "key": "bump_reminder",
+    "name": "Rappel de bump",
+    "description": "Détecte automatiquement les bumps (Disboard, Discadia, DS.me, Disforge...) et relance dès que le serveur peut rebumper.",
+    "category": "integrations",
+    "icon": "ArrowUpCircle",
+    "defaultEnabled": true,
+    "free": true
+  },
+  {
+    "key": "rich_links",
+    "name": "Aperçus de liens",
+    "description": "Répond aux liens GitHub, X, Bluesky, TikTok, Instagram, YouTube, Steam, npm et autres par une carte : description, chiffres, image et bouton pour ouvrir.",
+    "category": "integrations",
+    "icon": "Link2",
+    "free": true
+  },
+  {
+    "key": "channel_links",
+    "name": "Liens de salons",
+    "description": "Synchronisation de messages entre les salons de plusieurs serveurs.",
+    "category": "cross_server",
+    "icon": "Link2",
+    "settingsPath": "/channel-links"
+  },
+  {
+    "key": "staff_server",
+    "name": "Serveur staff",
+    "description": "Serveur dédié à l'équipe, hiérarchie et rôles synchronisés.",
+    "category": "cross_server",
+    "icon": "Home",
+    "settingsPath": "/staff-server"
+  }
+]
