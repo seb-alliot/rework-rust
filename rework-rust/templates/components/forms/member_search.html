@@ -1,9 +1,12 @@
 {# A member of the server, looked for by name: `member_search.js` asks the bot.
-   Sends their id under `name`. `text`: the `member_search_*` texts. #}
-{% component member_search(id: string, name: string, text, placeholder: string = "", required: bool = false) %}
-<div class="member-search" data-member-search data-loading="{{ text.member_search_loading }}" data-none="{{ text.member_search_no_results }}" data-prompt="{{ text.member_search_prompt }}" data-left="{{ text.member_search_left_badge }}">
+   Sends their id under `name`. `text`: the `member_search_*` texts.
+   `unsent`: a script takes the member picked. `takes_ids`: an id is taken too, of
+   someone who isn't found. `asks`: another address that looks for them. Sends
+   `kotbo:picked` with the member as its `detail`. #}
+{% component member_search(id: string, name: string, text, placeholder: string = "", required: bool = false, unsent: bool = false, takes_ids: bool = false, asks: string = "") %}
+<div class="member-search" data-member-search{% if takes_ids %} data-takes-ids{% endif %}{% if asks %} data-asks="{{ asks }}"{% endif %} data-loading="{{ text.member_search_loading }}" data-none="{{ text.member_search_no_results }}" data-prompt="{{ text.member_search_prompt }}" data-left="{{ text.member_search_left_badge }}">
   <input class="input" id="{{ id }}" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ id }}-list" placeholder="{{ placeholder }}"{% if required %} required{% endif %}>
-  <input type="hidden" name="{{ name }}">
+  <input type="hidden" name="{{ name }}"{% if unsent %} data-unsent{% endif %}>
   <button class="member-search__clear" type="button" aria-label="{{ text.member_search_clear }}" hidden>{{ <icon name="x" size={14} /> }}</button>
   <ul class="member-search__list" id="{{ id }}-list" role="listbox" hidden></ul>
 </div>

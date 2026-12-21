@@ -37,8 +37,12 @@ pub async fn state(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
     Ok(state)
 }
 
+/// The recording columns of a server: enabled, days kept, ignored channels,
+/// status.
+type Saved = (bool, i32, Option<Vec<String>>, Option<Value>);
+
 async fn settings(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
-    let saved: Option<(bool, i32, Option<Vec<String>>, Option<Value>)> = guild::Entity::find()
+    let saved: Option<Saved> = guild::Entity::find()
         .select_only()
         .columns([
             guild::Column::MessageLoggingEnabled,

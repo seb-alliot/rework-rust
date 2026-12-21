@@ -24,6 +24,9 @@ use crate::{
 /// The most counters in one request.
 const MAX_ENTRIES: usize = 300;
 
+/// The most servers one request may speak of.
+const MAX_SERVERS: usize = 10;
+
 /// A tab sends its counters every 30 seconds: several of them fit.
 static REQUESTS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(20, 60));
 
@@ -54,13 +57,20 @@ pub async fn record(
     }
 
     // A counter only goes to a server whose dashboard the member sees.
-    let servers: HashSet<String> = entries.iter().map(|e| e.key.guild_id.clone()).collect();
-    let mut opened = HashSet::new();
+    // Each server costs a question to Discord: a page only speaks of a few.
+    let mut servers: Vec<&str> = Vec::new();
+    for entry in &entries {
+        let guild_id = entry.key.guild_id.as_str();
+        if !servers.contains(&guild_id) && servers.len() < MAX_SERVERS {
+            servers.push(guild_id);
+        }
+    }
+    let mut opened: HashSet<String> = HashSet::new();
     for guild_id in servers {
         if guild_id.is_empty()
-            || matches!(access::of_member(db, &guild_id, user_id).await, Ok(Some(_)))
+            || matches!(access::of_member(db, guild_id, user_id).await, Ok(Some(_)))
         {
-            opened.insert(guild_id);
+            opened.insert(guild_id.to_string());
         }
     }
     entries.retain(|entry| opened.contains(&entry.key.guild_id));

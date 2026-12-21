@@ -2,10 +2,10 @@
    `items`: a list of `{label, href, icon, description}`, the last two optional.
    Without `href`, an item is a button: `opens`, the id of a `modal`; `writes`
    with `body`, `confirms` and `goes_to`, as `declared_actions.js` reads them; or
-   `step`, for the script of the page. The browser opens and closes the menu
+   `step`, for the script of the page. `text`: written on the button too. The browser opens and closes the menu
    (`popover`); `menu.js` places it. #}
-{% component menu(id: string, label: string, items, icon: string = "ellipsis") %}
-<button class="btn btn-ghost btn-sm btn-icon" type="button" popovertarget="{{ id }}" aria-label="{{ label }}">{{ <icon name={icon} size={15} /> }}</button>
+{% component menu(id: string, label: string, items, icon: string = "ellipsis", text: string = "") %}
+<button class="btn btn-ghost btn-sm{% if not text %} btn-icon{% endif %}" type="button" popovertarget="{{ id }}"{% if not text %} aria-label="{{ label }}"{% endif %}>{{ <icon name={icon} size={15} /> }}{{ text }}</button>
 <nav class="menu" id="{{ id }}" popover aria-label="{{ label }}">
   {% for item in items %}
   {% set content %}

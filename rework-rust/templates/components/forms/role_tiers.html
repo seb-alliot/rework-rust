@@ -1,0 +1,24 @@
+{# Roles given once a threshold is reached: `role_tiers.js` checks them and sends
+   them only when they changed, a role deleted on Discord refusing them all.
+   `tiers`: a `RoleTiers` of `pages/dashboard/shared/role_tiers.rs`, sent as
+   `tiers`; what is said when there is none goes between the tags. #}
+{% component role_tiers(tiers, may_manage: bool) %}
+{% set said = tiers.said %}
+<div class="role-tiers" data-rows data-role-tiers data-most="{{ tiers.most }}" data-step="{{ tiers.step }}" data-highest="{{ tiers.max }}" data-refusals="{{ said.refusals | json_encode }}">
+  {% for tier in tiers.rows %}{{ <role_tier key={loop.index | str} tiers={tiers} threshold={tier.threshold} role_id={tier.role_id} may_manage={may_manage} /> }}{% endfor %}
+  {% if may_manage %}<template>{{ <role_tier key="NEW" tiers={tiers} threshold={tiers.step} role_id="" may_manage={true} /> }}</template>{% endif %}
+  {% if body %}<div class="role-tiers__none">{{ body }}</div>{% endif %}
+  <p class="field__error" role="alert" data-tiers-refused hidden></p>
+  {% if may_manage %}<div><button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={15} /> }}{{ said.add }}</button></div>{% endif %}
+</div>
+<template data-options="tier-roles">{% for role in tiers.roles %}<option value="{{ role.id }}" data-search-id="{{ role.id }}">{{ role.name }}</option>{% endfor %}</template>
+{% endcomponent role_tiers %}
+
+{% component role_tier(key: string, tiers, threshold: integer, role_id: string, may_manage: bool) %}
+{% set said = tiers.said %}
+<fieldset class="role-tier" data-item="tiers" data-row>
+  {% <field id={"tier-threshold-" ~ key} label={said.threshold}> %}<input class="input" id="tier-threshold-{{ key }}" type="number" name="threshold" min="{{ tiers.min }}" max="{{ tiers.max }}" required value="{{ threshold }}" data-number>{% </field> %}
+  {% <field id={"tier-role-" ~ key} label={said.role}> %}{{ <searchable_select id={"tier-role-" ~ key} name="roleId" options={tiers.roles} options_from="tier-roles" value={role_id} placeholder={said.pick} show_id={false} /> }}{% </field> %}
+  {% if may_manage %}<button class="btn btn-ghost btn-icon" type="button" data-removes data-label="{{ said.remove }}" aria-label="{{ said.remove | replace(from="{threshold}", to=threshold | str) }}">{{ <icon name="trash-2" size={16} /> }}</button>{% endif %}
+</fieldset>
+{% endcomponent role_tier %}

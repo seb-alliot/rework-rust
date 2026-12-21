@@ -11,6 +11,7 @@ use crate::pages::dashboard::{
         measures::PageTab,
         member_visit::Visit,
         page_links::link_to,
+        side_status::StatusRow,
         translated_texts::{
             Texts, decimal, number, percent, short_day, text, text_with, texts,
             without_custom_emoji,
@@ -265,15 +266,6 @@ struct Content {
     announcement: Option<Announcement>,
     rewards: Option<Rewards>,
     members: Option<MembersTab>,
-}
-
-/// As `components/birthdays/status_panel.html` takes it.
-#[derive(Serialize)]
-struct StatusRow {
-    label: String,
-    value: String,
-    muted: bool,
-    divider: bool,
 }
 
 #[derive(Serialize)]

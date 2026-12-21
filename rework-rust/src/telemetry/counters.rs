@@ -110,9 +110,13 @@ pub async fn flush() {
     };
     let Waiting { counters, visits } = mem::take(&mut *waiting());
 
-    let counters: Vec<stat::ActiveModel> = counters.into_iter().map(counter_row).collect();
-    for lines in counters.chunks(LINES) {
-        let written = stat::Entity::insert_many(lines.to_vec())
+    let mut counters = counters.into_iter().map(counter_row);
+    loop {
+        let lines: Vec<stat::ActiveModel> = counters.by_ref().take(LINES).collect();
+        if lines.is_empty() {
+            break;
+        }
+        let written = stat::Entity::insert_many(lines)
             .on_conflict(add_to_existing())
             .exec_without_returning(db)
             .await;
@@ -121,9 +125,13 @@ pub async fn flush() {
         }
     }
 
-    let visits: Vec<visitor::ActiveModel> = visits.into_iter().map(visit_row).collect();
-    for lines in visits.chunks(LINES) {
-        let written = visitor::Entity::insert_many(lines.to_vec())
+    let mut visits = visits.into_iter().map(visit_row);
+    loop {
+        let lines: Vec<visitor::ActiveModel> = visits.by_ref().take(LINES).collect();
+        if lines.is_empty() {
+            break;
+        }
+        let written = visitor::Entity::insert_many(lines)
             .on_conflict_do_nothing_on([
                 visitor::Column::DateKey,
                 visitor::Column::GuildId,

@@ -1,0 +1,106 @@
+{# `settings`: a `Settings` of `pages/dashboard/community/starboard/settings.rs`. #}
+{% component starboard_settings(settings, api: string, may_manage: bool, text) %}
+{% set config = settings.config %}
+<form class="stack" data-writes="PATCH {{ api }}" data-body='{"channelThresholds": {}, "tiers": []}' data-nulls="channelId" data-lists="upvoteEmojis downvoteEmojis blockedUserIds" data-tells-why data-guards data-live-errors data-version="{{ config | json_encode }}">
+<fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
+  {% <section_card title={text.starboard_section_publication_title} description={text.starboard_section_publication_desc} icon="send"> %}
+  <div class="stack">
+    <div class="starboard-where">
+      {% <field id="channel" label={text.starboard_channel_label} hint={text.starboard_channel_hint}> %}{{ <searchable_select id="channel" name="channelId" options={settings.channels} value={config.channel_id or ""} placeholder={text.starboard_channel_placeholder} described_by="channel-help" show_id={false} disabled={not may_manage} /> }}{% </field> %}
+      {{ <ranged_number id="threshold" name="threshold" label={text.starboard_threshold_label} value={config.threshold} limits={settings.threshold} /> }}
+    </div>
+    <div class="settings-list">{% <settings_row label={text.starboard_color_label} label_for="color"> %}<input class="color-input" id="color" type="color" name="embedColor" value="{{ config.embed_color }}">{% </settings_row> %}</div>
+    {% if settings.preview %}
+    {% set preview = settings.preview %}
+    <div class="starboard-preview" data-message-preview data-channel="{{ preview.channel }}" data-footer="{{ preview.footer }}">
+      <p>{{ <icon name="eye" size={13} /> }}{{ text.starboard_preview_heading }}</p>
+      {{ <starboard_message_preview title={preview.title} body_text={preview.text} color={config.embed_color} content={preview.channel} footer={preview.footer} jump_label={preview.jump_label} /> }}
+    </div>
+    {% endif %}
+  </div>
+  {% </section_card> %}
+
+  {% <section_card title={text.starboard_section_votes_title} description={text.starboard_section_votes_desc} icon="thumbs-up"> %}
+  <div class="stack">
+    <div class="field-pair">
+      {% <field id="upvotes" label={text.starboard_upvotes_label} hint={text.starboard_upvotes_hint}> %}{{ <emoji_list id="upvotes" name="upvoteEmojis" values={config.upvote_emojis} emojis={settings.emojis} text={text} placeholder={text.starboard_emoji_placeholder} tone="success" most={settings.most_emojis} disabled={not may_manage} described_by="upvotes-help" required={text.starboard_upvotes_required} /> }}{% </field> %}
+      {% <field id="downvotes" label={text.starboard_downvotes_label} hint={text.starboard_downvotes_hint}> %}{{ <emoji_list id="downvotes" name="downvoteEmojis" values={config.downvote_emojis} emojis={settings.emojis} text={text} placeholder={text.starboard_emoji_placeholder} tone="danger" most={settings.most_emojis} disabled={not may_manage} described_by="downvotes-help" /> }}{% </field> %}
+    </div>
+    <div class="settings-list">
+      {% <settings_row label={text.starboard_count_embed_title} description={text.starboard_count_embed_desc}> %}{{ <toggle name="countEmbedReactions" label={text.starboard_count_embed_title} checked={config.count_embed_reactions} /> }}{% </settings_row> %}
+      {% <settings_row label={text.starboard_ignore_author_title} description={text.starboard_ignore_author_desc}> %}{{ <toggle name="ignoreAuthorVotes" label={text.starboard_ignore_author_title} checked={config.ignore_author_votes} /> }}{% </settings_row> %}
+      {% <settings_row label={text.starboard_remove_below_title} description={text.starboard_remove_below_desc}> %}{{ <toggle name="removeBelowThreshold" label={text.starboard_remove_below_title} checked={config.remove_below_threshold} /> }}{% </settings_row> %}
+    </div>
+  </div>
+  {% </section_card> %}
+
+  {% <section_card title={text.starboard_section_scope_title} description={text.starboard_section_scope_desc} icon="hash"> %}
+  <div class="stack">
+    <div class="field-pair">
+      {% <field id="watched" label={text.starboard_watched_label} hint={text.starboard_watched_hint}> %}{{ <multi_select id="watched" name="watchedChannels" options={settings.channels} values={config.watched_channels} described_by="watched-help" disabled={not may_manage} /> }}{% </field> %}
+      {% <field id="ignored" label={text.starboard_ignored_label} hint={text.starboard_ignored_hint}> %}{{ <multi_select id="ignored" name="ignoredChannels" options={settings.channels} values={config.ignored_channels} accent="danger" described_by="ignored-help" disabled={not may_manage} /> }}{% </field> %}
+    </div>
+    <div class="settings-list">{% <settings_row label={text.starboard_allow_bots_title} description={text.starboard_allow_bots_desc}> %}{{ <toggle name="allowBots" label={text.starboard_allow_bots_title} checked={config.allow_bots} /> }}{% </settings_row> %}</div>
+  </div>
+  {% </section_card> %}
+
+  {% <section_card title={text.starboard_reward_heading} description={text.starboard_reward_desc} icon="gift"> %}
+  <div class="stack">
+    <div class="field-pair">
+      {{ <ranged_number id="reward-xp" name="rewardXp" label={text.starboard_reward_xp_label} value={config.reward_xp} limits={settings.xp} /> }}
+      {{ <ranged_number id="reward-coins" name="rewardCoins" label={text.starboard_reward_coins_label} value={config.reward_coins} limits={settings.coins} /> }}
+    </div>
+    <div class="settings-list">{% <settings_row label={text.starboard_notify_label} description={text.starboard_notify_hint}> %}{{ <toggle name="notifyAuthor" label={text.starboard_notify_label} checked={config.notify_author} /> }}{% </settings_row> %}</div>
+    <div class="starboard-part">
+      <div><b>{{ text.starboard_tiers_label }}</b><p class="field__hint">{{ text.starboard_tiers_hint }}</p></div>
+      {% if settings.refused %}{{ <callout title={text.starboard_tiers_unmanageable_title} text={settings.refused} level="warning" /> }}{% endif %}
+      {{ <role_tiers tiers={settings.tiers} may_manage={may_manage} /> }}
+    </div>
+  </div>
+  {% </section_card> %}
+
+  {% <section_card title={text.starboard_guards_heading} description={text.starboard_guards_desc} icon="shield-check"> %}
+  <div class="stack">
+    {{ <callout title={text.starboard_nsfw_title} text={text.starboard_nsfw_desc} /> }}
+    {{ <ranged_number id="max-age" name="maxMessageAgeDays" label={text.starboard_max_age_label} value={config.max_message_age_days} limits={settings.max_age} /> }}
+    <div class="starboard-part">
+      <div><b>{{ text.starboard_channel_thresholds_label }}</b><p class="field__hint">{{ settings.own_thresholds.hint }}</p></div>
+      {{ <channel_thresholds own={settings.own_thresholds} channels={settings.channels} may_manage={may_manage} text={text} /> }}
+    </div>
+    <div class="starboard-part">
+      <div><b>{{ text.starboard_blocked_label }}</b><p class="field__hint">{{ text.starboard_blocked_hint }}</p></div>
+      {{ <picked_members id="blocked-member" name="blockedUserIds" members={settings.blocked} text={text} removes={text.starboard_blocked_remove} placeholder={text.starboard_blocked_placeholder} most={settings.most_blocked} disabled={not may_manage} /> }}
+    </div>
+  </div>
+  {% </section_card> %}
+
+  {% <section_card title={text.starboard_section_autoreact_title} description={text.starboard_section_autoreact_desc} icon="sparkles"> %}
+  <div class="stack">
+    <div class="settings-list">{% <settings_row label={text.starboard_autoreact_embed_title} description={text.starboard_autoreact_embed_desc}> %}{{ <toggle name="autoReactEmbed" label={text.starboard_autoreact_embed_title} checked={config.auto_react_embed} /> }}{% </settings_row> %}</div>
+    {% <field id="reacted" label={text.starboard_autoreact_channels_label} hint={text.starboard_autoreact_channels_hint}> %}{{ <multi_select id="reacted" name="autoReactChannels" options={settings.channels} values={config.auto_react_channels} described_by="reacted-help" disabled={not may_manage} /> }}{% </field> %}
+  </div>
+  {% </section_card> %}
+</fieldset>
+{{ <edits_bar may_save={may_manage} text={text} /> }}
+</form>
+{% endcomponent starboard_settings %}
+
+{# The channels with a threshold of their own: `channel_thresholds.js` adds one,
+   from the threshold of the others. `own`: an `OwnThresholds` of the same file. #}
+{% component channel_thresholds(own, channels, may_manage: bool, text) %}
+<div class="channel-thresholds" data-channel-thresholds data-most="{{ own.most }}">
+  <ul>{% for row in own.rows %}{{ <channel_threshold own={own} channel_id={row.channel_id} name={row.name} value={row.value} may_manage={may_manage} text={text} /> }}{% endfor %}</ul>
+  {% if may_manage %}
+  <template>{{ <channel_threshold own={own} channel_id="" name="" value={own.min} may_manage={true} text={text} /> }}</template>
+  <div class="channel-thresholds__adder"><select class="input" aria-label="{{ text.starboard_channel_threshold_add_label }}"><option value="">{{ text.starboard_channel_threshold_pick }}</option>{% for channel in channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}</select><button class="btn btn-secondary btn-sm" type="button" data-adds-threshold disabled>{{ <icon name="plus" size={15} /> }}{{ text.starboard_channel_threshold_add }}</button></div>
+  {% endif %}
+</div>
+{% endcomponent channel_thresholds %}
+
+{% component channel_threshold(own, channel_id: string, name: string, value: integer, may_manage: bool, text) %}
+<li data-row data-channel="{{ channel_id }}">
+  <span>{{ name }}</span>
+  <input class="input" type="number" name="channelThresholds.{{ channel_id }}" min="{{ own.min }}" max="{{ own.max }}" step="1" required value="{{ value }}" data-number data-refused="{{ own.refused }}" data-label="{{ text.starboard_channel_threshold_input }}" aria-label="{{ text.starboard_channel_threshold_input | replace(from="{name}", to=name) }}">
+  {% if may_manage %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes-threshold data-label="{{ text.starboard_channel_threshold_remove }}" aria-label="{{ text.starboard_channel_threshold_remove | replace(from="{name}", to=name) }}">{{ <icon name="x" size={14} /> }}</button>{% endif %}
+</li>
+{% endcomponent channel_threshold %}

@@ -1,12 +1,21 @@
 //! What several pages use.
 pub mod assignable_roles;
 pub mod charts;
+pub mod csv_file;
+pub mod discord_conversation;
 pub mod discord_text;
 pub mod emojis;
 pub mod form_choices;
+pub mod icon_names;
+pub mod list_pins;
 pub mod measures;
 pub mod member_visit;
+pub mod menu_items;
+pub mod number_limits;
 pub mod page_links;
 pub mod role_rights;
+pub mod role_tiers;
 pub mod setup_steps;
+pub mod shown_members;
+pub mod side_status;
 pub mod translated_texts;

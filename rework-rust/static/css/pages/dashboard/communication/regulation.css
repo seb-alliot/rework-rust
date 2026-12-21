@@ -1,0 +1,62 @@
+/* The rules of the server: `pages/dashboard/communication/regulation.html`. */
+.regulation-publication { display: grid; gap: 1rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
+.regulation-publication__status { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.25rem; font-size: 0.875rem; font-weight: 500; }
+.regulation-publication__status::before { width: 0.5rem; height: 0.5rem; flex: none; border-radius: 999px; background: var(--outline-variant); content: ""; }
+.regulation-publication__status.is-published::before { background: var(--success-color); }
+@media (min-width: 768px) {
+  .regulation-publication { grid-template-columns: minmax(0, 1fr); grid-auto-columns: auto; grid-auto-flow: column; align-items: end; }
+  .regulation-publication__channel { width: 18rem; }
+}
+
+/* The articles */
+.regulation-articles__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 0.75rem; }
+.regulation-articles__header h2, .regulation-steps h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+.regulation-articles__header p, .regulation-steps > p { margin: 0.125rem 0 0; color: var(--on-surface-variant); font-size: 0.75rem; }
+.regulation-articles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.regulation-articles > li { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
+.regulation-articles > .is-dragged { opacity: 0.4; }
+.regulation-articles > .is-target { border-color: var(--primary-color); }
+.regulation-articles__grip { display: none; padding-top: 0.375rem; color: var(--on-surface-variant); cursor: grab; }
+@media (hover: hover) and (min-width: 768px) { .regulation-articles__grip { display: flex; } }
+.regulation-articles__rank { display: grid; width: 1.75rem; height: 1.75rem; flex: none; margin-top: 0.125rem; place-items: center; border-radius: 0.5rem; background: var(--surface-container-high); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.regulation-articles__text { display: grid; flex: 1; gap: 0.25rem; min-width: 0; padding: 0; border: 0; border-radius: 0.5rem; background: none; color: inherit; font: inherit; text-align: left; }
+button.regulation-articles__text { cursor: pointer; }
+.regulation-articles__title { display: flex; gap: 0.5rem; min-width: 0; font-size: 0.875rem; font-weight: 600; }
+.regulation-articles__title > span { flex: none; }
+.regulation-articles__title > span:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.regulation-articles__title.is-off { opacity: 0.6; }
+.regulation-articles__description { display: -webkit-box; overflow: hidden; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.6; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+/* The line breaks of the article, not those of the template. */
+.regulation-articles__description > span { white-space: pre-wrap; }
+.regulation-articles__actions { display: flex; flex: none; align-items: center; gap: 0.25rem; }
+@media (max-width: 640px) {
+  .regulation-articles > li { flex-wrap: wrap; }
+  .regulation-articles__actions { width: 100%; justify-content: flex-end; }
+}
+
+/* An article under edit */
+.regulation-draft__line { display: grid; gap: 1rem; }
+@media (min-width: 768px) { .regulation-draft__line { grid-template-columns: minmax(0, 1fr) 14rem; } }
+.regulation-draft__preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; }
+.regulation-rows { border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.regulation-rows > * + * { border-top: 1px solid var(--outline-variant); }
+
+/* What a newcomer goes through */
+.regulation-steps ol { display: grid; gap: 0.5rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+@media (min-width: 640px) { .regulation-steps ol { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.regulation-steps a { display: block; height: 100%; padding: 0.75rem 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); color: inherit; text-decoration: none; }
+.regulation-steps a:hover { border-color: var(--on-surface-variant); }
+.regulation-steps__title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.regulation-steps i { display: grid; width: 1.5rem; height: 1.5rem; flex: none; place-items: center; border-radius: 999px; background: var(--surface-container-high); font-size: 0.75rem; font-style: normal; font-weight: 600; }
+.regulation-steps b { flex: 1; min-width: 0; font-size: 0.875rem; font-weight: 500; }
+.regulation-steps small { display: block; margin-top: 0.375rem; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.6; }
+.regulation-step { scroll-margin-top: 6rem; }
+@media (prefers-reduced-motion: no-preference) { html:has(.regulation-step) { scroll-behavior: smooth; } }
+.regulation-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(15rem, 40%)), 1fr)); gap: 1rem; }
+.regulation-trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
+:is(.regulation-pair, .regulation-trio) > * { min-width: 0; }
+.regulation-framed { padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.regulation-color { display: flex; align-items: center; gap: 0.5rem; }
+.regulation-color .color-input { flex: none; }
+.regulation-color .input { flex: 1; min-width: 0; font-family: ui-monospace, monospace; }
+.regulation-republish { margin-top: 0.75rem; }

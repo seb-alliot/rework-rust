@@ -1,0 +1,51 @@
+{# The articles, in the order of the rules: `ordered_rows.js` moves them, and
+   `article_dialog.js` fills the dialog from the button that opens it. #}
+{% component regulation_articles(rules, server: string, may_manage: bool, text) %}
+<div class="regulation-articles__header">
+  <div><h2>{{ text.regulation_articles_header }}</h2>{% if rules.articles %}<p>{{ rules.count }}</p>{% endif %}</div>
+  {% if may_manage and rules.articles %}{{ <button label={text.regulation_new_article_btn} variant="primary" icon="plus" opens="regulation-article" /> }}{% endif %}
+</div>
+{% if not rules.articles %}
+{% <section_card flush={true}> %}{% <empty_state title={text.regulation_no_articles_title} description={text.regulation_no_articles_desc} icon="files"> %}{% if may_manage %}{{ <button label={text.regulation_create_first_btn} variant="primary" icon="plus" size="sm" opens="regulation-article" /> }}{% endif %}{% </empty_state> %}{% </section_card> %}
+{% else %}
+<ol class="regulation-articles"{% if may_manage %} data-order="PATCH {{ server }}/regulation/articles/reorder" data-order-name="articleIds"{% endif %}>
+  {% for article in rules.articles %}
+  {% set writes = server ~ "/regulation/articles/" ~ article.id %}
+  <li data-id="{{ article.id }}" data-name="{{ article.draft.title }}">
+    {% if may_manage %}<span class="regulation-articles__grip" draggable="true" aria-hidden="true" title="{{ text.regulation_drag_hint }}">{{ <icon name="grip-vertical" size={16} /> }}</span>{% endif %}
+    <span class="regulation-articles__rank" data-rank>{{ loop.index }}</span>
+    <{% if may_manage %}button type="button" data-opens="regulation-article" data-article="{{ article.draft | json_encode }}" aria-haspopup="dialog" aria-label="{{ article.edit_label }}" data-numbered="{{ text.regulation_article_open_edit }}"{% else %}div{% endif %} class="regulation-articles__text">
+      <span class="regulation-articles__title{% if not article.is_on %} is-off{% endif %}">{% if article.emoji %}{{ <emoji_text segments={article.emoji} /> }}{% endif %}{{ <emoji_text segments={article.title} /> }}</span>
+      <span class="regulation-articles__description">{{ <emoji_text segments={article.description} /> }}</span>
+    </{% if may_manage %}button{% else %}div{% endif %}>
+    {% if may_manage %}
+    <span class="regulation-articles__actions">
+      <button class="toggle" type="button" role="switch" aria-checked="{{ article.is_on }}" aria-label="{{ text.regulation_article_visible_toggle }}" data-writes="PATCH {{ writes }}" data-body='{"enabled": {{ not article.is_on }}}' data-tells-why></button>
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-shifts="-1" aria-label="{{ text.regulation_move_up }}"{% if loop.first %} disabled{% endif %}>{{ <icon name="arrow-up" size={15} /> }}</button>
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-shifts="1" aria-label="{{ text.regulation_move_down }}"{% if loop.last %} disabled{% endif %}>{{ <icon name="arrow-down" size={15} /> }}</button>
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ writes }}" data-confirms="{{ article.delete_question }}" data-tells-why aria-label="{{ text.common_delete }}">{{ <icon name="trash" size={15} /> }}</button>
+    </span>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+{% endcomponent regulation_articles %}
+
+{# A new article, or one to change. The emojis are in it: a panel out of an
+   open dialog can't be used. #}
+{% component regulation_article_dialog(server: string, emojis, lang: string, text) %}
+{% <modal id="regulation-article" title={text.regulation_modal_title_add} close_label={text.common_close} size="lg"> %}
+<form class="stack" data-changes-parts data-tells-why data-writes="POST {{ server }}/regulation/articles" data-api="{{ server }}/regulation/articles" data-title-new="{{ text.regulation_modal_title_add }}" data-title-edit="{{ text.regulation_modal_title_edit }}" data-submit-new="{{ text.regulation_save_create_btn }}" data-submit-edit="{{ text.regulation_save_edit_btn }}" data-needed="{{ text.regulation_title_desc_required }}">
+  <div class="regulation-draft__line">
+    {% <field id="article-title" label={text.regulation_field_title_label} required={true}> %}<input class="input" id="article-title" name="title" type="text" autocomplete="off" placeholder="{{ text.regulation_field_title_ph }}" required>{% </field> %}
+    {% <field id="article-emoji" label={text.regulation_field_emoji_label}> %}{% <emoji_adder emojis={emojis}> %}<input class="input" id="article-emoji" name="emoji" type="text" autocomplete="off" placeholder="{{ text.regulation_field_emoji_ph }}">{% </emoji_adder> %}{% </field> %}
+  </div>
+  {% <field id="article-description" label={text.regulation_field_desc_label} required={true}> %}<textarea class="input" id="article-description" name="description" rows="5" placeholder="{{ text.regulation_field_desc_ph }}" required></textarea>{% </field> %}
+  <div class="regulation-rows">{% <settings_row label={text.regulation_field_active_title} description={text.regulation_field_active_desc}> %}{{ <toggle name="enabled" label={text.regulation_field_active_title} checked={true} /> }}{% </settings_row> %}</div>
+  <div class="regulation-draft__preview" data-title-none="{{ text.regulation_preview_title_ph }}" data-description-none="{{ text.regulation_preview_desc_ph }}"><p class="field__hint">{{ text.regulation_preview_badge }}</p>{{ <discord_embed_preview title={text.regulation_preview_title_ph} body_text={text.regulation_preview_desc_ph} /> }}</div>
+  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button><button class="btn btn-primary" type="submit">{{ text.regulation_save_create_btn }}</button></div>
+</form>
+{{ <emojis emojis={emojis} lang={lang} /> }}
+{% </modal> %}
+{% endcomponent regulation_article_dialog %}

@@ -1,15 +1,13 @@
 //! `/dashboard/{guild_id}/members`: the server's members, searched and sorted by
 //! the bot. Each opens their file in the Svelte dashboard.
 use chrono_tz::Tz;
-use runique::{
-    axum::{extract::rejection::QueryRejection, http::header},
-    prelude::*,
-};
+use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
+        csv_file::CsvFile,
         form_choices::{Select, SelectOption},
         member_visit::Visit,
         page_links::link_to,
@@ -244,47 +242,20 @@ pub async fn export_progression(visit: Visit) -> Result<Response, Failure> {
     let Some(progression) = visit.ask_bot::<Progression>("/exports/progression").await else {
         return Ok(StatusCode::BAD_GATEWAY.into_response());
     };
-    // The mark tells spreadsheets that the file is in UTF-8.
-    let mut file = String::from('\u{feff}');
     let titles = EXPORTED.map(|(name, _)| match name {
         "" => "XP".to_string(),
         name => text(name),
     });
-    file.push_str(&csv_line(titles.iter().map(String::as_str)));
+    let mut file = CsvFile::with_titles(titles.iter().map(String::as_str));
     for member in &progression.members {
         let cells = EXPORTED.map(|(_, key)| match member.get(key) {
             Some(serde_json::Value::String(text)) => text.clone(),
             Some(serde_json::Value::Null) | None => String::new(),
             Some(value) => value.to_string(),
         });
-        file.push_str(&csv_line(cells.iter().map(String::as_str)));
+        file.add(cells.iter().map(String::as_str));
     }
-    Ok((
-        [
-            (header::CONTENT_TYPE, "text/csv; charset=utf-8"),
-            (
-                header::CONTENT_DISPOSITION,
-                "attachment; filename=\"kotbo_progression_membres.csv\"",
-            ),
-            (header::CACHE_CONTROL, "private, no-store"),
-        ],
-        file,
-    )
-        .into_response())
-}
-
-/// A spreadsheet runs a cell that starts like a formula, and a member picks
-/// their name: such a text is prefixed.
-fn csv_line<'a>(cells: impl Iterator<Item = &'a str>) -> String {
-    let cells: Vec<String> = cells
-        .map(|cell| {
-            let is_formula =
-                cell.starts_with(['=', '+', '-', '@', '\t', '\r']) && cell.parse::<f64>().is_err();
-            let prefix = if is_formula { "'" } else { "" };
-            format!("\"{prefix}{}\"", cell.replace('"', "\"\""))
-        })
-        .collect();
-    cells.join(",") + "\r\n"
+    Ok(file.download("kotbo_progression_membres.csv"))
 }
 
 impl Filter {

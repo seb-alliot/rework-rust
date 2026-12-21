@@ -1,6 +1,7 @@
 //! `/api/dashboard/notifications`: the member's inbox, all servers together.
 //! They only ever reach their own notifications.
 pub mod preferences;
+pub mod sending;
 
 use runique::translation::t;
 use runique::{prelude::*, utils::aliases::ADb};

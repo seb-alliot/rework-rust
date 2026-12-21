@@ -1,0 +1,47 @@
+//! `/api/dashboard/guilds/{guild_id}/economy`: the game of the server, with
+//! its coins, items and adventures.
+//!
+//! Here are the parts the database alone answers. What follows the rules of
+//! the game itself (monsters, tower, raids, players) stays with the bot,
+//! which shares those rules with its Discord commands.
+pub mod command_rules;
+pub mod gambling;
+pub mod rpg_channels;
+
+use runique::utils::aliases::ADb;
+
+use crate::{
+    common::response::Failure,
+    guild::{
+        access::InGuild,
+        features::sections::{self, Sections},
+        journal,
+    },
+};
+
+/// The module, and its section.
+const ECONOMY: &str = "economy";
+const JOURNAL: &str = "Économie";
+
+/// Refuses a server where the module is off, and a member whose role hides
+/// the section: hiding it in the menu isn't enough. Writing is for
+/// administrators, which the routes ask for with `InGuild`.
+async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    let rights = Sections::of(db, member, ECONOMY).await?.rights(ECONOMY);
+    if member.access.can_manage_settings() || rights.can_view {
+        Ok(())
+    } else {
+        Err(sections::closed(ECONOMY))
+    }
+}
+
+async fn note(db: &ADb, member: &InGuild, action: &str, details: &str) {
+    let entry = journal::Entry {
+        module: JOURNAL,
+        action,
+        details,
+        kind: "Manuel",
+        channel_id: None,
+    };
+    journal::note(db, member, entry).await;
+}

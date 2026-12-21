@@ -1,0 +1,185 @@
+//! A card given to someone is a task of their planning: what changes on one
+//! side (title, details, progress) follows on the other.
+//!
+//! The progress is read from the step of the card: a step marked as done is a
+//! finished task, the first of the others a task not started, any other a task
+//! under way.
+use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::ActiveValue::Unchanged;
+use serde_json::json;
+
+use crate::{
+    entities::{
+        doing_list_column as step, doing_list_item as card, guild, staff_member,
+        staff_task::{self as task, TaskPriority, TaskStatus},
+    },
+    guild::{access::InGuild, language},
+    notifications::sending::{self, Notice, Severity},
+};
+
+/// The steps of a list, in their order.
+pub async fn steps_of<C: ConnectionTrait>(
+    db: &C,
+    list_id: &str,
+) -> Result<Vec<step::Model>, DbErr> {
+    step::Entity::find()
+        .filter(step::Column::ListId.eq(list_id))
+        .order_by_asc(step::Column::Position)
+        .order_by_asc(step::Column::CreatedAt)
+        .all(db)
+        .await
+}
+
+/// How far the task of a card in `step_id` is; `steps` are in their order.
+pub fn progress_in(steps: &[step::Model], step_id: &str) -> TaskStatus {
+    if steps.iter().any(|step| step.id == step_id && step.is_done) {
+        return TaskStatus::Completed;
+    }
+    let first_open = steps.iter().find(|step| !step.is_done);
+    if first_open.is_some_and(|step| step.id == step_id) {
+        TaskStatus::Pending
+    } else {
+        TaskStatus::InProgress
+    }
+}
+
+/// The step for a card whose task is at `progress`; `None` leaves it where it
+/// is.
+pub fn step_for<'a>(steps: &'a [step::Model], progress: &TaskStatus) -> Option<&'a str> {
+    let mut open = steps.iter().filter(|step| !step.is_done);
+    let step = match progress {
+        TaskStatus::Completed => steps.iter().find(|step| step.is_done),
+        TaskStatus::Pending => open.next(),
+        TaskStatus::InProgress => {
+            let first = open.next();
+            open.next().or(first)
+        }
+    };
+    step.map(|step| step.id.as_str())
+}
+
+/// The priority of the task of a card: a card without one gives a usual task.
+pub fn priority_of(card: &card::Model) -> TaskPriority {
+    let priority = card
+        .priority
+        .as_deref()
+        .and_then(|priority| priority.parse().ok());
+    priority.unwrap_or(TaskPriority::Medium)
+}
+
+/// After the steps of a list changed (their order, the one marked as done, one
+/// removed), brings the tasks of its cards to where their step says.
+pub async fn follow_steps(db: &ADb, list_id: &str) -> Result<(), DbErr> {
+    let steps = steps_of(db, list_id).await?;
+    let given: Vec<(String, Option<String>)> = card::Entity::find()
+        .select_only()
+        .columns([card::Column::ColumnId, card::Column::StaffTaskId])
+        .filter(card::Column::ListId.eq(list_id))
+        .filter(card::Column::StaffTaskId.is_not_null())
+        .into_tuple()
+        .all(db)
+        .await?;
+    if given.is_empty() {
+        return Ok(());
+    }
+    let tasks = task::Entity::find()
+        .filter(task::Column::Id.is_in(given.iter().filter_map(|(_, task)| task.as_deref())))
+        .all(db)
+        .await?;
+    for task in tasks {
+        let Some((step_id, _)) = given
+            .iter()
+            .find(|(_, id)| id.as_deref() == Some(task.id.as_str()))
+        else {
+            continue;
+        };
+        let progress = progress_in(&steps, step_id);
+        if progress != task.status {
+            set_progress(db, &task.id, progress).await?;
+        }
+    }
+    Ok(())
+}
+
+pub async fn set_progress<C: ConnectionTrait>(
+    db: &C,
+    task_id: &str,
+    progress: TaskStatus,
+) -> Result<(), DbErr> {
+    task::ActiveModel {
+        id: Unchanged(task_id.to_string()),
+        status: Set(progress),
+        ..Default::default()
+    }
+    .update(db)
+    .await?;
+    Ok(())
+}
+
+/// Makes the task that gives `card` to `assignee`, and tells them unless they
+/// gave it to themselves. `data_id` is the server whose data the member's
+/// server uses.
+pub async fn give(
+    db: &ADb,
+    member: &InGuild,
+    data_id: &str,
+    card: &card::Model,
+    assignee: &staff_member::Model,
+) -> Result<task::Model, DbErr> {
+    let giver = &member.session.user_id;
+    // An administrator outside the staff may give a card: the task is then
+    // made in the name of who gets it.
+    let creator = staff_member::Entity::find()
+        .filter(staff_member::Column::GuildId.eq(data_id))
+        .filter(staff_member::Column::UserId.eq(giver.as_str()))
+        .one(db)
+        .await?;
+    let creator = creator.as_ref().unwrap_or(assignee);
+    let priority = priority_of(card);
+    let task = task::ActiveModel {
+        guild_id: Set(data_id.to_string()),
+        title: Set(card.title.clone()),
+        description: Set(card.description.clone()),
+        priority: Set(priority.clone()),
+        due_date: Set(card.due_date),
+        assignee_id: Set(assignee.id.clone()),
+        creator_id: Set(creator.id.clone()),
+        status: Set(TaskStatus::Pending),
+        ..Default::default()
+    }
+    .insert(db)
+    .await?;
+
+    if assignee.user_id != *giver {
+        let guild_id = member.guild_id.as_str();
+        let chosen = guild::Entity::find_by_id(guild_id)
+            .select_only()
+            .column(guild::Column::Language)
+            .into_tuple::<Option<String>>()
+            .one(db)
+            .await;
+        let chosen = chosen.ok().flatten().flatten();
+        let lang = language::spoken(guild_id, chosen.as_deref()).await;
+        let message = lang
+            .get("bot.y6_staff_task_message")
+            .replace("{priority}", priority.db_value())
+            .replace("{title}", &card.title);
+        let title = lang.get("bot.y6_staff_task_title");
+        let notice = Notice {
+            guild_id,
+            user_id: &assignee.user_id,
+            kind: &sending::TASK_ASSIGNED,
+            title: &title,
+            message: &message,
+            severity: Severity::Info,
+            link: Some("/planning"),
+            actor_id: Some(&creator.user_id),
+            data: Some(json!({ "taskId": task.id })),
+        };
+        // The task is made: a notification that can't be written doesn't undo it.
+        if let Err(error) = sending::send(db, notice).await {
+            tracing::warn!(%error, "notification de tâche non écrite");
+        }
+    }
+    Ok(task)
+}

@@ -1,6 +1,6 @@
 //! Writing and reading values as the dashboard does.
 use chrono::{NaiveDateTime, SecondsFormat};
-use runique::prelude::serde_json::Value;
+use runique::prelude::serde_json::{Map, Value};
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 /// A date of the database, in UTC, as a browser writes dates:
@@ -65,4 +65,15 @@ pub fn grouped_number(number: i64, lang: &str) -> String {
         written.push(digit);
     }
     written
+}
+
+/// Several JSON objects as one: a table too wide for a single `json!`.
+pub fn merged<const PARTS: usize>(parts: [Value; PARTS]) -> Value {
+    let mut whole = Map::new();
+    for part in parts {
+        if let Value::Object(part) = part {
+            whole.extend(part);
+        }
+    }
+    Value::Object(whole)
 }

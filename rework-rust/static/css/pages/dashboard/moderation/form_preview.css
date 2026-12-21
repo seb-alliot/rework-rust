@@ -1,0 +1,45 @@
+/* The form as it is answered: `components/custom_forms/form_preview.html`. */
+.form-preview { min-height: 100dvh; margin: -1.5rem -2rem -5rem; }
+@media (max-width: 1023px) { .form-preview { margin: -1rem -1rem -4rem; } }
+.form-preview__bar { position: sticky; top: 3.5rem; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--outline-variant); background: var(--surface); color: var(--on-surface); font-family: var(--font-body); }
+.pf-scope { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; max-width: 42rem; margin: 0 auto; padding: 2rem 1.5rem; }
+.pf-scope p { margin: 0; }
+.pf-scope :is(input, textarea, select) { accent-color: var(--primary-color); font-family: inherit; }
+.pf-banner { overflow: hidden; border-radius: var(--form-radius, 12px); }
+.pf-banner img { display: block; width: 100%; height: 10rem; object-fit: cover; }
+.pf-card { overflow: hidden; border: 1px solid var(--outline-variant); border-radius: var(--form-radius, 12px); background: var(--form-card, var(--surface-container-lowest)); }
+.is-glass .pf-card { background: color-mix(in srgb, var(--form-card, #151823) 70%, transparent); backdrop-filter: blur(12px); }
+.pf-card > i { display: block; height: 0.5rem; background: var(--form-color); }
+.pf-card > div { padding: 1.5rem; }
+.pf-logo { width: 3.5rem; height: 3.5rem; margin-bottom: 0.75rem; border-radius: 1rem; object-fit: cover; }
+.pf-card h1 { margin: 0; color: var(--form-text, var(--on-surface)); font-size: 1.5rem; font-weight: 600; overflow-wrap: anywhere; }
+.pf-card p { margin-top: 0.5rem; color: var(--on-surface-variant); font-size: 0.875rem; overflow-wrap: anywhere; }
+.pf-card [data-welcome] { margin-top: 0.75rem; color: var(--form-color); }
+.form-preview__questions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.form-preview__questions:empty { display: none; }
+.form-preview__questions > section { min-width: 0; padding: 1.25rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-lowest); color: var(--on-surface); }
+.form-preview__questions p { color: var(--on-surface-variant); font-size: 0.875rem; }
+.form-preview__questions :is(h2, h3) { margin: 0; font-size: 1.125rem; font-weight: 600; overflow-wrap: anywhere; }
+.preview-section > i { display: block; height: 0.25rem; margin-bottom: 1rem; border-radius: 999px; background: var(--form-header); }
+.form-preview__questions > .preview-heading { border-left: 4px solid var(--form-header); }
+.preview-question > b { display: block; margin-bottom: 0.25rem; font-weight: 600; overflow-wrap: anywhere; }
+.preview-question > b i { margin-left: 0.25rem; color: var(--error-color); font-style: normal; }
+.form-preview__questions .preview-question > p { margin-bottom: 0.75rem; font-size: 0.75rem; }
+.preview-question > :is(input, textarea, select) { width: 100%; padding: 0.625rem 1rem; border: 0; border-bottom: 2px solid color-mix(in srgb, var(--primary-color) 30%, transparent); border-radius: 0.75rem; outline: none; background: var(--surface-container); color: inherit; font-size: 0.875rem; }
+.preview-question > textarea { resize: none; }
+.preview-question > :is(input, textarea, select):focus { border-bottom-color: var(--primary-color); }
+.preview-question > :is(select, [type="date"], [type="time"]) { border: 1px solid var(--field-border-color); }
+.preview-choices { display: grid; gap: 0.5rem; font-size: 0.875rem; }
+.preview-choices label { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; }
+.preview-choices input { width: 1rem; height: 1rem; flex: none; }
+.preview-scale { display: flex; align-items: center; gap: 1rem; margin-top: 0.5rem; color: var(--on-surface-variant); }
+.preview-scale > div { display: flex; flex: 1; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+.preview-scale label { display: grid; justify-items: center; gap: 0.25rem; font-size: 0.75rem; cursor: pointer; }
+.preview-grid { margin-top: 0.5rem; overflow-x: auto; }
+.preview-grid table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.preview-grid thead th { padding: 0.25rem 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; text-align: center; }
+.preview-grid tbody th { padding: 0.5rem 1rem 0.5rem 0; font-weight: 400; text-align: left; }
+.preview-grid tbody td { padding: 0.5rem; text-align: center; }
+.preview-grid tbody tr { border-top: 1px solid var(--outline-variant); }
+.form-preview__end { display: flex; justify-content: flex-end; padding-top: 1rem; }
+.form-preview__end button { padding: 0.75rem 2rem; border: 0; border-radius: 0.75rem; background: var(--form-header); color: #fff; font: inherit; font-size: 0.875rem; font-weight: 600; }

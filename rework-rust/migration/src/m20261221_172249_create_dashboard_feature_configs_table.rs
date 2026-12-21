@@ -6,38 +6,98 @@ pub struct Migration;
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
-async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
                     .table(Alias::new("dashboard_feature_configs"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(Alias::new("id"))
+                            .string()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("featureKey")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("featureName")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("enabled")).boolean().not_null().default(true))
+                    .col(
+                        ColumnDef::new(Alias::new("featureName"))
+                            .string()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("enabled"))
+                            .boolean()
+                            .not_null()
+                            .default(true),
+                    )
                     .col(ColumnDef::new(Alias::new("channelId")).string().null())
-                    .col(ColumnDef::new(Alias::new("secondaryChannelId")).string().null())
+                    .col(
+                        ColumnDef::new(Alias::new("secondaryChannelId"))
+                            .string()
+                            .null(),
+                    )
                     .col(ColumnDef::new(Alias::new("requiredRoleId")).string().null())
-                    .col(ColumnDef::new(Alias::new("notificationRoleId")).string().null())
-                    .col(ColumnDef::new(Alias::new("notifyViaDiscordChannel")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("notifyViaDM")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("notifyOnlyStaffRoles")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("loggingEnabled")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("userActivityTracking")).boolean().not_null().default(true))
+                    .col(
+                        ColumnDef::new(Alias::new("notificationRoleId"))
+                            .string()
+                            .null(),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("notifyViaDiscordChannel"))
+                            .boolean()
+                            .not_null()
+                            .default(true),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("notifyViaDM"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("notifyOnlyStaffRoles"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("loggingEnabled"))
+                            .boolean()
+                            .not_null()
+                            .default(true),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("userActivityTracking"))
+                            .boolean()
+                            .not_null()
+                            .default(true),
+                    )
                     .col(ColumnDef::new(Alias::new("metadata")).json().null())
-                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(
+                        ColumnDef::new(Alias::new("createdAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("updatedAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
                     .foreign_key(
                         ForeignKey::create()
                             .name("dashboard_feature_configs_guildId_fkey")
-                            .from(Alias::new("dashboard_feature_configs"), Alias::new("guildId"))
+                            .from(
+                                Alias::new("dashboard_feature_configs"),
+                                Alias::new("guildId"),
+                            )
                             .to(Alias::new("guilds"), Alias::new("id"))
                             .on_delete(ForeignKeyAction::Cascade)
-                            .on_update(ForeignKeyAction::Cascade)
+                            .on_update(ForeignKeyAction::Cascade),
                     )
-                    .to_owned()
+                    .to_owned(),
             )
             .await?;
 
@@ -65,14 +125,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .await?;
 
         Ok(())
-}
+    }
 
-async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_table(Table::drop()
-                .table(Alias::new("dashboard_feature_configs"))
-                .to_owned())
+            .drop_table(
+                Table::drop()
+                    .table(Alias::new("dashboard_feature_configs"))
+                    .to_owned(),
+            )
             .await?;
         Ok(())
-}
+    }
 }

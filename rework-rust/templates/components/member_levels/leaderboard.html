@@ -1,0 +1,64 @@
+{# `board`: a `Leaderboard` of
+   `pages/dashboard/leveling/member_levels/leaderboard.rs`. `leaderboard.js`
+   replaces `#ranking` as a name is written. #}
+{% component level_leaderboard(board, text) %}
+{% <section_card> %}
+<div class="level-channel">
+  <span class="preset-card__icon">{{ <icon name="globe" size={20} /> }}</span>
+  <div><b>{{ text.lv_public_page_title }}</b><p>{{ text.lv_public_page_desc }}</p></div>
+  <span class="sr-only" id="public-address">{{ board.public_page }}</span>
+  <a class="btn btn-secondary btn-sm" href="{{ board.public_page }}" target="_blank" rel="noopener noreferrer">{{ <icon name="external-link" size={14} /> }}{{ text.lv_view_page }}</a>
+  <button class="btn btn-secondary btn-sm" type="button" data-copies="public-address" data-copied="{{ text.lv_copied }}">{{ text.lv_copy_link }}</button>
+</div>
+{% </section_card> %}
+{% if board.figures %}<div class="level-figures">{% for figure in board.figures %}<div><b>{{ figure[1] }}</b><span>{{ figure[0] }}</span></div>{% endfor %}</div>{% endif %}
+{% set search %}<form class="level-search" role="search" action="{{ board.address }}"><input class="input" type="search" name="q" value="{{ board.search }}" placeholder="{{ text.lv_search_member }}" aria-label="{{ text.lv_search_member }}"></form>{% endset %}
+{% <section_card title={board.title} icon="graduation-cap" actions={search}> %}
+<div class="stack" id="ranking" aria-live="polite">
+  {% set found = board.found %}
+  {% if not found %}{% <empty_state title={text.sea_load_error} icon="trophy"> %}{{ <button label={text.sea_retry} href={board.address} size="sm" icon="refresh-cw" /> }}{% </empty_state> %}
+  {% elif not found.rows %}{% <empty_state title={found.none} icon="trophy"> %}{% if board.search %}{{ <button label={text.lv_clear_search} href={board.address} size="sm" /> }}{% endif %}{% </empty_state> %}
+  {% else %}
+  {% if found.podium %}
+  <ol class="level-podium">
+    {% for member in found.podium %}
+    <li class="level-podium__place level-podium__place--{{ member.rank }}">
+      <span class="level-podium__medal">{% if member.rank == 1 %}{{ <icon name="crown" size={24} /> }}{% else %}{{ <icon name="medal" size={20} /> }}{% endif %}</span>
+      <span class="level-podium__avatar">{% if member.avatar_url %}<img src="{{ member.avatar_url }}" alt="" crossorigin="anonymous">{% else %}<i aria-hidden="true">{{ member.name[:1] | upper }}</i>{% endif %}<b>{{ member.rank }}</b></span>
+      <strong title="{{ member.name }}">{{ member.name }}</strong>
+      {{ <member_marks member={member} /> }}
+      {% if member.account %}<small>{{ member.account }}</small>{% endif %}
+      <span class="level-podium__level">{{ member.level }}</span><span>{{ member.xp }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+  <ol class="level-ranking">
+    {% for member in found.rows %}
+    <li>
+      <span class="level-ranking__rank level-ranking__rank--{{ member.rank }}">{{ member.rank }}</span>
+      <div class="level-ranking__member">
+        <span class="level-ranking__name">{% if member.file %}<a href="{{ member.file }}">{{ <user name={member.name} avatar_url={member.avatar_url or ""} detail={member.account or ""} /> }}</a>{% else %}{{ <user name={member.name} avatar_url={member.avatar_url or ""} detail={member.account or ""} /> }}{% endif %}{{ <member_marks member={member} /> }}</span>
+        <span class="level-ranking__progress"><span aria-hidden="true"><i data-style="width: {{ member.percent }}%;"></i></span><small>{{ member.progress }}</small></span>
+      </div>
+      <b class="level-ranking__level">{{ member.short_level }}</b>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+  {% if found and found.is_cut %}<p class="field__hint">{{ text.lv_search_limited }}</p>{% endif %}
+  {% if found and found.position %}
+  <nav class="level-pages" aria-label="{{ board.title }}">
+    {% if found.previous %}<a class="btn btn-secondary btn-sm" href="{{ found.previous }}" rel="prev">{{ text.lv_page_previous }}</a>{% else %}<button class="btn btn-secondary btn-sm" type="button" disabled>{{ text.lv_page_previous }}</button>{% endif %}
+    <span>{{ found.position }}</span>
+    {% if found.next %}<a class="btn btn-secondary btn-sm" href="{{ found.next }}" rel="next">{{ text.lv_page_next }}</a>{% else %}<button class="btn btn-secondary btn-sm" type="button" disabled>{{ text.lv_page_next }}</button>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% </section_card> %}
+{% endcomponent level_leaderboard %}
+
+{# The tag of their server and the badge of their boost. #}
+{% component member_marks(member) %}
+{% if member.tag %}{{ <server_tag tag={member.tag.tag} badge_url={member.tag.badge_url or ""} /> }}{% endif %}{% if member.boost %}{{ <booster_badge step={member.boost.step} title={member.boost.title} /> }}{% endif %}
+{% endcomponent member_marks %}

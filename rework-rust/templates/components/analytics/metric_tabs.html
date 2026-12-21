@@ -9,7 +9,8 @@
       <span class="metric-tab__value">{{ metric.value }}</span>
       {% if metric.spark %}<svg class="metric-tab__spark" viewBox="0 0 72 22" width="72" height="22" aria-hidden="true"><polyline points="{{ metric.spark }}"></polyline></svg>{% endif %}
     </span>
-    {% if metric.change %}<span class="metric-tab__change metric-tab__change--{{ metric.change.direction }}">{% if metric.change.direction != "flat" %}{{ <icon name={"trending-" ~ metric.change.direction} size={12} /> }}{% endif %}{{ metric.change.text }}{% if compared_to %} <small>{{ compared_to }}</small>{% endif %}</span>{% endif %}
+    {% if metric.hint %}<span class="metric-tab__hint">{{ metric.hint }}</span>{% endif %}
+    {% if metric.change %}<span class="metric-tab__change metric-tab__change--{{ metric.change.verdict }}">{% if metric.change.direction != "flat" %}{{ <icon name={"trending-" ~ metric.change.direction} size={12} /> }}{% endif %}{{ metric.change.text }}{% if compared_to %} <small>{{ compared_to }}</small>{% endif %}</span>{% endif %}
   </a>
   {% endfor %}
 </nav>

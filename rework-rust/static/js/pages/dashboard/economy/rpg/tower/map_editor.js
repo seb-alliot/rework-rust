@@ -632,7 +632,8 @@ function drawTools(tags, wrong, deathsHere) {
     chip.hidden = !sample;
     if (sample) {
       chip.dataset.type = sample.type;
-      const traits = sample.traits.map((trait) => find(`[data-room="traits"][value="${trait}"]`).closest('label').textContent.trim());
+      // One the page doesn't know, read from a file, is shown as it is written.
+      const traits = sample.traits.map((trait) => all('[data-room="traits"]').find(({ value }) => value === trait)?.closest('label').textContent.trim() ?? trait);
       const power = isFought(sample.type) && sample.powerPercent !== 100 ? factorOf(sample.powerPercent) : '';
       chip.querySelector('span').textContent = [labelOf(sample.type), sample.foe, power, traits.join(', ')].filter(Boolean).join(' · ');
     }

@@ -7,12 +7,18 @@ pub struct Migration;
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::create_enum_type(manager, "\"ChannelLinkInviteStatus\"", &["PENDING", "ACCEPTED", "EXPIRED", "REVOKED"]).await?;
+        runique_cli::migration::runtime::create_enum_type(
+            manager,
+            "\"ChannelLinkInviteStatus\"",
+            &["PENDING", "ACCEPTED", "EXPIRED", "REVOKED"],
+        )
+        .await?;
         Ok(())
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_enum_type(manager, "\"ChannelLinkInviteStatus\"").await?;
+        runique_cli::migration::runtime::drop_enum_type(manager, "\"ChannelLinkInviteStatus\"")
+            .await?;
         Ok(())
     }
 }

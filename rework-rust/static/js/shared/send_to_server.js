@@ -1,6 +1,6 @@
 // A write to the server with the page's CSRF token (`{% csrf %}`). Throws when
-// it is refused, the reason given by the server in `error.reason`; the JSON
-// answered otherwise, if any.
+// it is refused, the reason given by the server in `error.reason`, with its
+// `code` and its `params` if any; the JSON answered otherwise, if any.
 const LARGEST_KEPT = 60_000;
 
 export async function send(method, url, body) {
@@ -16,7 +16,7 @@ export async function send(method, url, body) {
   });
   const answer = await response.json().catch(() => null);
   if (!response.ok) {
-    throw Object.assign(new Error(`${method} ${url}: ${response.status}`), { reason: answer?.error });
+    throw Object.assign(new Error(`${method} ${url}: ${response.status}`), { reason: answer?.error, explained: answer?.message, code: answer?.code, params: answer?.params });
   }
   return answer;
 }

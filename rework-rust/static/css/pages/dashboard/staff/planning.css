@@ -51,6 +51,7 @@
 
 /* An item, in all the views. */
 .plan-item {
+  position: relative;
   display: block;
   overflow: hidden;
   padding: 0.125rem 0.375rem;
@@ -213,10 +214,89 @@
 .plan-recap { max-height: 10rem; margin: 0; padding: 0.625rem 0.75rem; overflow: auto; border-radius: 0.5rem; background: var(--surface-container-low); font-family: inherit; font-size: 0.8125rem; white-space: pre-wrap; }
 .plan-recap + .btn { justify-self: start; }
 
+/* What the pointer moves. */
+.plan[aria-busy="true"] .plan__view { opacity: 0.6; transition: opacity 0.2s 0.15s; }
+.plan-item[hidden] { display: none; }
+.plan-item[aria-busy="true"] { opacity: 0.6; }
+.plan-week__column, .plan-team__line { user-select: none; }
+.plan-team__line { cursor: copy; }
+.plan-item[data-moves], .plan-todo[data-todo] { cursor: grab; }
+.plan-item.is-moving, .plan-todo.is-moving { opacity: 0.4; }
+.is-dragging, .is-dragging * { cursor: grabbing !important; user-select: none; }
+.plan-item__grip { position: absolute; right: 0; bottom: 0; left: 0; height: 0.375rem; cursor: ns-resize; }
+.plan-lane .plan-item__grip { top: 0; left: auto; width: 0.375rem; height: auto; cursor: ew-resize; }
+.plan-ghost { position: absolute; z-index: 3; top: var(--at); right: 0; left: 0; height: var(--length); padding: 0.125rem 0.375rem; overflow: hidden; border: 2px dashed var(--primary-color); border-radius: 0.375rem; background: color-mix(in srgb, var(--primary-color) 14%, transparent); font-size: 0.75rem; pointer-events: none; }
+.plan-team__line > .plan-ghost { top: 0; right: auto; bottom: 0; left: var(--at); width: var(--length); height: auto; }
+.plan-ghost small { display: block; color: var(--on-surface-variant); }
+.plan-team__line > .plan-ghost { overflow: visible; }
+.plan-team__line > .plan-ghost > * { display: block; width: max-content; max-width: 16rem; padding: 0 0.25rem; border-radius: 0.25rem; background: var(--surface-container-highest); }
+.plan-month__day.is-over { box-shadow: inset 0 0 0 2px var(--primary-color); }
+.plan-drop { display: grid; min-height: 4rem; margin: 0; padding: 0.75rem; border: 2px dashed var(--outline-variant); border-radius: 0.75rem; color: var(--on-surface-variant); font-size: 0.8125rem; text-align: center; place-items: center; }
+.plan-drop[hidden] { display: none; }
+.plan-drop.is-over { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, transparent); color: var(--on-surface); }
+.plan-drop[data-says]::after { content: attr(data-says); font-weight: 600; }
+.plan-todo-line .btn { display: none; }
+
+/* An item in short, or the fields of a new one, beside the grid. */
+.plan-bubble { position: fixed; inset: auto; width: 21rem; max-width: calc(100vw - 1rem); max-height: calc(100vh - 1rem); margin: 0; padding: 0.875rem; overflow-y: auto; border: 1px solid var(--outline-variant); border-radius: 0.875rem; outline: none; background: var(--surface-container-lowest); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25); color: var(--on-surface); font-size: 0.875rem; }
+.plan-bubble:popover-open { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
+.plan-bubble__head { display: flex; align-items: flex-start; gap: 0.125rem; }
+.plan-bubble__head h3 { flex: 1; min-width: 0; margin: 0.25rem 0 0; font-size: 0.9375rem; font-weight: 600; overflow-wrap: anywhere; }
+.plan-bubble__text { max-height: 5.5rem; overflow: hidden; color: var(--on-surface-variant); font-size: 0.8125rem; overflow-wrap: anywhere; white-space: pre-line; }
+.plan-bubble__foot { display: flex; justify-content: space-between; gap: 0.5rem; }
+.plan-bubble .tabs { flex-wrap: wrap; width: 100%; }
+.plan-bubble .tabs__tab { padding: 0.25rem 0.625rem; font-size: 0.75rem; }
+.plan-bubble .field-pair { grid-template-columns: minmax(0, 1fr); }
+
+.plan-poster__month { display: flex; align-items: center; justify-content: center; gap: 0.75rem; }
+.plan-poster__month b { min-width: 9rem; text-align: center; text-transform: capitalize; }
+.plan-poster__preview { width: 100%; border: 1px solid var(--outline-variant); border-radius: 0.5rem; }
+.plan-poster__css { font-family: ui-monospace, monospace; font-size: 0.75rem; }
+
+/* What only phones show. */
+.plan-strip, .plan-inbox, .plan-cards, .plan-bar__views--phone { display: none; }
+.plan-armed { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0; padding: 0.5rem 0.75rem; border-radius: 0.75rem; background: var(--primary-container-color); color: var(--on-primary-container-color); font-size: 0.8125rem; }
+.plan-armed[hidden] { display: none; }
+
 @media (max-width: 1100px) {
   .plan__body { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .plan-week { --hours: 2.75rem; }
-  .plan-team { --who: 9rem; }
+  .plan-week--day { --hour: 3.25rem; }
+  .plan-week--day .plan-week__head { display: none; }
+  .plan-week--day .plan-week__scroll { touch-action: pan-y; }
+  .plan-bar { gap: 0.5rem; }
+  .plan-bar__views, .plan-bar__jump, .plan-bar__tools .btn > span, .plan-team, .plan__view > .tabs { display: none; }
+  .plan-bar__views--phone { display: block; }
+  .plan-bar__views--phone, .plan-bar__views--phone .tabs { width: 100%; }
+  .plan-bar__views--phone .tabs__tab { flex: 1; justify-content: center; }
+  .plan-bar__tools { width: 100%; }
+  .plan-bar__search { flex: 1; }
+  .plan-bar__search .input { width: 100%; }
+
+  .plan-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.125rem; }
+  .plan-strip a { position: relative; display: grid; justify-items: center; padding: 0.375rem 0 0.625rem; border-radius: 0.75rem; color: inherit; font-size: 0.6875rem; text-decoration: none; }
+  .plan-strip span { color: var(--on-surface-variant); }
+  .plan-strip b { font-size: 1rem; }
+  .plan-strip .is-today b { color: var(--primary-color); }
+  .plan-strip [aria-current] { background: var(--primary-container-color); color: var(--on-primary-container-color); }
+  .plan-strip [aria-current] :is(span, b) { color: inherit; }
+  .plan-strip i { position: absolute; bottom: 0.25rem; width: 0.25rem; height: 0.25rem; border-radius: 50%; background: var(--primary-color); }
+
+  .plan-cards { display: grid; gap: 0.5rem; }
+  .plan-card { padding: 0.625rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.875rem; background: var(--surface-container-lowest); }
+  .plan-card summary { display: grid; gap: 0.5rem; cursor: pointer; list-style: none; }
+  .plan-card[open] summary { margin-bottom: 0.625rem; }
+  .plan-card > .plan-item { margin-bottom: 0.375rem; }
+  .plan-card__bar { position: relative; height: 0.375rem; overflow: hidden; border-radius: 999px; background: var(--surface-container-high); }
+  .plan-card__bar i { position: absolute; top: 0; bottom: 0; left: var(--left); width: var(--width); border-radius: 999px; background: var(--tone); }
+
+  .plan-inbox { display: inline-flex; justify-self: start; }
+  .plan-side[popover], .plan-bubble { inset: auto 0 0 !important; width: 100%; max-width: none; max-height: 80vh; margin: 0; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); overflow-y: auto; border-width: 1px 0 0; border-radius: 1rem 1rem 0 0; color: var(--on-surface); }
+  .plan-side[popover]:not(:popover-open) { display: none; }
+  .plan-side::backdrop, .plan-bubble::backdrop { background: rgba(0, 0, 0, 0.4); }
+  .plan-todo-line { display: flex; align-items: center; gap: 0.5rem; }
+  .plan-todo-line a { flex: 1; min-width: 0; }
+  .plan-todo-line .btn { display: inline-flex; }
 }

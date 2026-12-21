@@ -6,42 +6,87 @@ pub struct Migration;
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
-async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
                     .table(Alias::new("starboard_entries"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(Alias::new("id"))
+                            .string()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("channelId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("messageId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("authorId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("starMessageId")).string().null())
                     .col(ColumnDef::new(Alias::new("starChannelId")).string().null())
-                    .col(ColumnDef::new(Alias::new("upvotes")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("downvotes")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("score")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("peakScore")).integer().not_null().default(0))
+                    .col(
+                        ColumnDef::new(Alias::new("upvotes"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("downvotes"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("score"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("peakScore"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
                     .col(ColumnDef::new(Alias::new("excerpt")).string().null())
                     .col(ColumnDef::new(Alias::new("imageUrl")).string().null())
                     .col(ColumnDef::new(Alias::new("postedAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("blockedAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("blockedById")).string().null())
                     .col(ColumnDef::new(Alias::new("rewardedAt")).date_time().null())
-                    .col(ColumnDef::new(Alias::new("xpGranted")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("coinsGranted")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(
+                        ColumnDef::new(Alias::new("xpGranted"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("coinsGranted"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("createdAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("updatedAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
                     .foreign_key(
                         ForeignKey::create()
                             .name("starboard_entries_guildId_fkey")
                             .from(Alias::new("starboard_entries"), Alias::new("guildId"))
                             .to(Alias::new("starboard_configs"), Alias::new("guildId"))
                             .on_delete(ForeignKeyAction::Cascade)
-                            .on_update(ForeignKeyAction::Cascade)
+                            .on_update(ForeignKeyAction::Cascade),
                     )
-                    .to_owned()
+                    .to_owned(),
             )
             .await?;
 
@@ -122,14 +167,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .await?;
 
         Ok(())
-}
+    }
 
-async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_table(Table::drop()
-                .table(Alias::new("starboard_entries"))
-                .to_owned())
+            .drop_table(
+                Table::drop()
+                    .table(Alias::new("starboard_entries"))
+                    .to_owned(),
+            )
             .await?;
         Ok(())
-}
+    }
 }

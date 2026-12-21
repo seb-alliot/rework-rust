@@ -34,3 +34,4 @@
 .metric-tab__change--down { color: var(--error-color); }
 /* The figure comes first: its small curve leaves when they don't both fit. */
 @media (max-width: 480px) { .metric-tab__spark { display: none; } }
+.metric-tab__hint { color: var(--on-surface-variant); font-size: 0.6875rem; }

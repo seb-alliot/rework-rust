@@ -1,0 +1,53 @@
+{# A question under edit. `data-for`: the kinds a part is for; the script takes
+   away the others, and fills the fields `data-key`. #}
+{% component form_question_template(kinds, text) %}
+<template id="form-question">
+  <article class="form-question">
+    <header>
+      <span class="form-question__grip" draggable="true">{{ <icon name="grip-vertical" size={18} /> }}</span>
+      {% for kind in kinds %}<span class="form-question__kind" data-for="{{ kind.id }}">{{ kind.label }}</span>{% endfor %}
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="up" aria-label="{{ text.fb_move_up }}" title="{{ text.fb_move_up }}">{{ <icon name="arrow-up" size={14} /> }}</button>
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="down" aria-label="{{ text.fb_move_down }}" title="{{ text.fb_move_down }}">{{ <icon name="arrow-down" size={14} /> }}</button>
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="duplicate" aria-label="{{ text.fb_duplicate }}" title="{{ text.fb_duplicate }}">{{ <icon name="copy" size={14} /> }}</button>
+      <button class="btn btn-ghost btn-sm btn-icon form-question__remove" type="button" data-does="remove" aria-label="{{ text.fb_delete }}" title="{{ text.fb_delete }}">{{ <icon name="trash" size={14} /> }}</button>
+    </header>
+    <div class="form-question__content" data-for="section_header">
+      <input class="plain-field form-question__heading" data-key="label" placeholder="{{ text.fb_field_section_header }}" aria-label="{{ text.fb_field_section_header }}">
+      <input class="plain-field" data-key="description" placeholder="{{ text.fb_form_desc_ph }}" aria-label="{{ text.fb_form_desc_ph }}">
+    </div>
+    <div class="form-question__content" data-for-questions>
+      <div class="form-question__label"><input class="plain-field" data-key="label" placeholder="{{ text.fb_question_default_title }}" aria-label="{{ text.fb_question_title }}"><label><input type="checkbox" data-key="required">{{ text.fb_required }}</label></div>
+      <p class="form-question__sample" data-for="short_text email number" data-sample="{{ text.fb_short_response_ph }}"></p>
+      <p class="form-question__sample form-question__sample--long" data-for="paragraph">{{ text.fb_long_response_ph }}</p>
+      <input class="input form-question__when" type="date" disabled data-for="date" aria-label="{{ text.fb_field_date }}">
+      <input class="input form-question__when" type="time" disabled data-for="time" aria-label="{{ text.fb_field_time }}">
+      <div class="form-question__scale" data-for="linear_scale"><span data-shows="scaleMin"></span><i></i><span data-shows="scaleMax"></span></div>
+      <div data-for="multiple_choice checkboxes dropdown">
+        <ul class="form-options" data-list="options"></ul>
+        <button class="form-question__add" type="button" data-does="add-option">{{ text.fb_add_option }}</button>
+        <template data-row-of="options"><li><i></i><input class="plain-field"><button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="remove-option" aria-label="{{ text.fb_delete }}">{{ <icon name="x" size={12} /> }}</button></li></template>
+      </div>
+      <div class="form-question__grid" data-for="multiple_choice_grid checkbox_grid">
+        <div><b>{{ text.fb_grid_rows }}</b><ul data-list="rows"></ul><button class="form-question__add" type="button" data-does="add-row">{{ text.fb_add_row }}</button></div>
+        <div><b>{{ text.fb_grid_cols }}</b><ul data-list="columns"></ul><button class="form-question__add" type="button" data-does="add-column">{{ text.fb_add_col }}</button></div>
+        <template data-row-of="rows"><li><input class="plain-field"></li></template>
+        <template data-row-of="columns"><li><input class="plain-field"></li></template>
+      </div>
+      <div class="form-question__more">
+        <input class="input" data-key="description" placeholder="{{ text.fb_help_desc_ph }}" aria-label="{{ text.fb_help_desc_ph }}">
+        <input class="input" data-key="placeholder" data-for="short_text paragraph number email" placeholder="{{ text.fb_placeholder_ph }}" aria-label="{{ text.fb_placeholder_ph }}">
+        <div class="form-question__pair" data-for="number"><input class="input" type="number" step="any" data-key="validation.min" placeholder="{{ text.fb_scale_min }}" aria-label="{{ text.fb_scale_min }}"><input class="input" type="number" step="any" data-key="validation.max" placeholder="{{ text.fb_scale_max }}" aria-label="{{ text.fb_scale_max }}"></div>
+        <div class="form-question__ends" data-for="linear_scale">
+          <input class="input" type="number" min="0" max="10" data-key="scaleMin" placeholder="{{ text.fb_scale_min }}" aria-label="{{ text.fb_scale_min }}"><input class="input" type="number" min="1" max="10" data-key="scaleMax" placeholder="{{ text.fb_scale_max }}" aria-label="{{ text.fb_scale_max }}">
+          <input class="input" data-key="scaleMinLabel" placeholder="{{ text.fb_scale_min_label }}" aria-label="{{ text.fb_scale_min_label }}"><input class="input" data-key="scaleMaxLabel" placeholder="{{ text.fb_scale_max_label }}" aria-label="{{ text.fb_scale_max_label }}">
+        </div>
+        <div class="form-rules" data-for="multiple_choice dropdown">
+          <header><b>{{ text.fb_conditional_logic }}</b><button class="form-question__add" type="button" data-does="add-rule">{{ text.fb_add_rule }}</button></header>
+          <ul data-list="logic"></ul>
+          <template data-row-of="logic"><li>{{ text.fb_if_answer_is }}<select class="input" data-rule="value" aria-label="{{ text.fb_if_answer_is }}"></select>{{ text.fb_go_to_section }}<select class="input" data-rule="targetSectionIndex" aria-label="{{ text.fb_go_to_section }}"></select><button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="remove-rule" aria-label="{{ text.fb_delete }}">{{ <icon name="x" size={12} /> }}</button></li></template>
+        </div>
+      </div>
+    </div>
+  </article>
+</template>
+{% endcomponent form_question_template %}

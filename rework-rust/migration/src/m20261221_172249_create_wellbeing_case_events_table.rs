@@ -6,20 +6,30 @@ pub struct Migration;
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
-async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
                     .table(Alias::new("wellbeing_case_events"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(Alias::new("id"))
+                            .string()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(Alias::new("caseId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("actorId")).string().null())
                     .col(ColumnDef::new(Alias::new("actorName")).string().not_null())
                     .col(ColumnDef::new(Alias::new("type")).string().not_null())
                     .col(ColumnDef::new(Alias::new("fromValue")).string().null())
                     .col(ColumnDef::new(Alias::new("toValue")).string().null())
-                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(
+                        ColumnDef::new(Alias::new("createdAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
                     .col(ColumnDef::new(Alias::new("hash")).string().null())
                     .foreign_key(
                         ForeignKey::create()
@@ -27,9 +37,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                             .from(Alias::new("wellbeing_case_events"), Alias::new("caseId"))
                             .to(Alias::new("wellbeing_cases"), Alias::new("id"))
                             .on_delete(ForeignKeyAction::Cascade)
-                            .on_update(ForeignKeyAction::Cascade)
+                            .on_update(ForeignKeyAction::Cascade),
                     )
-                    .to_owned()
+                    .to_owned(),
             )
             .await?;
 
@@ -45,14 +55,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .await?;
 
         Ok(())
-}
+    }
 
-async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_table(Table::drop()
-                .table(Alias::new("wellbeing_case_events"))
-                .to_owned())
+            .drop_table(
+                Table::drop()
+                    .table(Alias::new("wellbeing_case_events"))
+                    .to_owned(),
+            )
             .await?;
         Ok(())
-}
+    }
 }

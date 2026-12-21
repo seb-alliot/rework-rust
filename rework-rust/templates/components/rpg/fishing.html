@@ -32,7 +32,7 @@
   {% for reward in fishing.rewards %}
   <li>
     <header><div><h3 class="rpg-rarity" data-rarity="{{ reward.id }}">{{ reward.name }}</h3></div>{% if reward.is_custom %}{{ <badge label={text.eco_fish_reward_custom} tone="primary" /> }}{% else %}{{ <badge label={text.eco_fish_reward_default} /> }}{% endif %}</header>
-    {{ <rpg_facts facts={reward.facts} none={text.eco_fish_reward_none} /> }}
+    {{ <rpg_facts facts={reward.facts} empty={text.eco_fish_reward_none} /> }}
     {% if may_manage %}
     <footer>
       {{ <button label={text.eco_btn_edit} href={reward.edit} variant="ghost" size="sm" icon="edit-3" /> }}

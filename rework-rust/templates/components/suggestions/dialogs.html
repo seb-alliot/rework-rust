@@ -1,0 +1,42 @@
+{# What `decision.js` and `voters.js` fill from the card they are opened from. #}
+
+{# `decision`: a `Decision` of `pages/dashboard/community/suggestions/mod.rs`. #}
+{% component suggestion_decision(decision, api: string, text) %}
+{% set said = {"title": text.suggestions_decision_title, "revise": text.suggestions_decision_revise_title, "submit": text.suggestions_decision_submit, "reopen": text.suggestions_decision_submit_reopen, "required": text.suggestions_decision_comment_required, "unchanged": text.suggestions_decision_unchanged, "tooLong": decision.too_long} %}
+<dialog class="modal modal--md" id="suggestion-decision" aria-labelledby="suggestion-decision-title" data-changes-parts data-api="{{ api }}" data-said="{{ said | json_encode }}"{% if decision.needs_comment %} data-needs-comment{% endif %}>
+  <form data-writes="POST {{ api }}" data-nulls="responseText" data-tells-why>
+  <header class="modal__header">
+    <div class="modal__titles"><h2 class="modal__title" id="suggestion-decision-title"></h2><p class="modal__description" data-part="about"></p></div>
+    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-closes aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+  </header>
+  <div class="modal__body stack">
+    <blockquote class="suggestion-quote" data-part="content"></blockquote>
+    {{ <segmented name="status" label={text.suggestions_decision_status_label} options={decision.choices} value="APPROVED" /> }}
+    <p class="field__hint" data-part="reopens" hidden>{{ text.suggestions_decision_reopen_hint }}</p>
+    <fieldset class="settings-form" data-part="comment">
+      {% <field id="decision-comment" label={text.suggestions_decision_comment_label}> %}<textarea class="input" id="decision-comment" name="responseText" rows="4" maxlength="{{ decision.longest }}" placeholder="{{ text.suggestions_decision_comment_placeholder }}" aria-describedby="decision-comment-help"></textarea>
+      <p class="suggestion-counter"><span class="field__hint" id="decision-comment-help">{% if decision.needs_comment %}{{ text.suggestions_decision_comment_hint_required }}{% else %}{{ text.suggestions_decision_comment_hint_optional }}{% endif %}</span><small data-part="count" data-longest="{{ decision.longest }}"></small></p>{% </field> %}
+    </fieldset>
+  </div>
+  <footer class="modal__footer"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button><button class="btn btn-primary" type="submit" data-part="submit">{{ <icon name="check" size={15} /> }}<span></span></button></footer>
+  </form>
+</dialog>
+{% endcomponent suggestion_decision %}
+
+{# `files`: where the file of a member is, `{user}` being them; empty for who
+   may not see them. #}
+{% component suggestion_voters(files: string, text) %}
+<dialog class="modal modal--md" id="suggestion-voters" data-files="{{ files }}" aria-labelledby="suggestion-voters-title">
+  <header class="modal__header">
+    <div class="modal__titles"><h2 class="modal__title" id="suggestion-voters-title">{{ text.suggestions_voters_title }}</h2><p class="modal__description" data-part="of"></p></div>
+    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-closes aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+  </header>
+  <div class="modal__body">
+    <p class="field__hint" data-part="note" data-loading="{{ text.member_search_loading }}" data-failed="{{ text.suggestions_voters_error }}" role="status"></p>
+    <div class="suggestion-voters" data-part="lists" data-none="{{ text.suggestions_voters_none }}" hidden>
+      <section><h3 class="suggestion__score--up">{{ text.suggestions_voters_up }} · <span data-count="up"></span></h3><ul data-voters="up"></ul></section>
+      <section><h3 class="suggestion__score--down">{{ text.suggestions_voters_down }} · <span data-count="down"></span></h3><ul data-voters="down"></ul></section>
+    </div>
+  </div>
+</dialog>
+{% endcomponent suggestion_voters %}

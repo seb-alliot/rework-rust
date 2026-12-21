@@ -1,0 +1,55 @@
+{# `presets`: a `Presets` of `pages/dashboard/leveling/member_levels/presets.rs`. #}
+{% component level_presets(presets, api: string, may_manage: bool, text) %}
+<header class="levels-intro"><h2>{{ text.lv_presets_title }}</h2><p>{{ text.lv_presets_desc }}</p></header>
+<form class="stack" data-writes="PATCH {{ api }}" data-tells-why data-guards>
+  <fieldset class="settings-form preset-cards"{% if not may_manage %} disabled{% endif %}>
+    <legend class="sr-only">{{ text.lv_presets_title }}</legend>
+    {% for card in presets.cards %}
+    <label class="preset-card{% if card.is_active %} preset-card--active{% endif %}">
+      <input class="sr-only" type="radio" name="preset" value="{{ card.id }}" data-unsent{% if card.is_active %} checked{% endif %}>
+      <span class="preset-card__head">
+        <span class="preset-card__icon">{{ <icon name={card.icon} size={18} /> }}</span>
+        <b>{{ card.name }}</b>
+        {% if card.is_active %}<span class="preset-card__badge preset-card__badge--active">{{ text.lv_presets_active }}</span>
+        {% else %}<span class="preset-card__badge preset-card__badge--picked">{{ text.lv_presets_selected }}</span>{% if card.is_recommended %}<span class="preset-card__badge">{{ text.lv_presets_recommended }}</span>{% endif %}{% endif %}
+      </span>
+      <span class="preset-card__text">{{ card.description }}</span>
+      {{ <preset_figures shown={card.shown} /> }}
+    </label>
+    {% endfor %}
+    <a class="preset-card preset-card--custom{% if presets.custom %} preset-card--active{% endif %}" href="{{ presets.detail }}">
+      <span class="preset-card__head">
+        <span class="preset-card__icon">{{ <icon name="settings" size={18} /> }}</span>
+        <b>{{ text.lv_preset_custom_name }}</b>
+        {% if presets.custom %}<span class="preset-card__badge preset-card__badge--active">{{ text.lv_presets_active }}</span>{% endif %}
+      </span>
+      <span class="preset-card__text">{{ text.lv_preset_custom_desc }}</span>
+      {% if presets.custom %}{{ <preset_figures shown={presets.custom} /> }}
+      {% else %}<span class="preset-card__more">{{ text.lv_presets_open_advanced }}{{ <icon name="arrow-right" size={14} /> }}</span>{% endif %}
+    </a>
+  </fieldset>
+  {% for card in presets.cards %}<fieldset class="settings-form" data-when="preset" data-is="{{ card.id }}"{% if not card.is_active %} hidden disabled{% endif %}>{% for field in card.fields %}<input type="hidden" name="{{ field[0] }}" value="{{ field[1] }}" data-number>{% endfor %}</fieldset>
+  {% endfor %}
+  <div class="save-bar">
+    {% if may_manage %}
+    <p data-shown-edited hidden>{{ text.lv_presets_save_hint }}</p><p class="unless-edited">{{ text.lv_presets_already_saved }}</p>
+    <button class="btn btn-ghost" type="button" data-reverts data-shown-edited hidden>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary" type="submit" data-needs-edits disabled title="{{ text.common_reason_no_changes }}">{{ <icon name="check" size={15} /> }}{{ text.lv_presets_save }}</button>
+    {% else %}<p>{{ text.common_reason_no_permission }}</p>{% endif %}
+  </div>
+</form>
+{% if may_manage %}
+{% <section_card> %}
+<div class="level-channel" data-channel-made="{{ text.lv_setup_channel_done }}">
+  <span class="preset-card__icon">{{ <icon name="bell" size={18} /> }}</span>
+  <div><b>{{ text.lv_setup_channel_title }}</b><p><span data-said>{{ presets.channel.said }}</span>{% if presets.channel.changes %} <a href="{{ presets.channel.changes }}">{{ presets.channel.changes_label }}</a>{% endif %}</p></div>
+  {% if presets.channel.may_create %}<button class="btn btn-primary" type="button" data-makes-channel data-writes="POST {{ api }}/level-up-channel" data-tells-why>{{ <icon name="sparkles" size={15} /> }}{{ text.lv_create_channel }}</button>{% endif %}
+</div>
+{% </section_card> %}
+{% endif %}
+{% endcomponent level_presets %}
+
+{% component preset_figures(shown) %}
+<span class="level-tiles">{% for tile in shown.tiles %}<span class="level-tile"><small>{{ tile[0] }}</small><b>{{ tile[1] }}</b></span>{% endfor %}</span>
+<small class="preset-card__ceiling">{{ shown.ceiling }}</small>
+{% endcomponent preset_figures %}

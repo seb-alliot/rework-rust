@@ -14,7 +14,7 @@
     {% endif %}
     {% if image_url %}<img class="discord-embed-preview__image" src="{{ image_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}
     {% if footer %}<p class="discord-embed-preview__footer">{{ footer }}</p>{% endif %}
-    {{ body }}
+    {% if body %}{{ body }}{% endif %}
   </article>
 {% </discord_scope> %}
 {% endcomponent discord_embed_preview %}

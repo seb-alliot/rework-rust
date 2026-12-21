@@ -1,0 +1,8 @@
+/* What runs now, kept beside the settings of a module on a large screen. */
+.beside { display: grid; align-items: start; gap: 1.5rem; }
+.beside > * { min-width: 0; }
+@media (min-width: 1024px) {
+  .beside { grid-template-columns: minmax(0, 1fr) 20rem; }
+  .beside > aside { position: sticky; top: 5rem; }
+}
+[data-live-part][aria-busy="true"] { opacity: 0.6; }

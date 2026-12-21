@@ -1,0 +1,63 @@
+{# `regulation`: a `RegulationPage` of
+   `pages/dashboard/communication/regulation/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ regulation.text.regulation_page_title }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    {% if regulation.emojis %}
+    <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/embed_preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    {% endif %}
+    {% if regulation.access %}<link rel="stylesheet" href='{% static "components/forms/role_rights.css" %}'>{% endif %}
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/communication/regulation.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = regulation.text %}
+{% set may_manage = regulation.may_manage %}
+{% set server = "/api/dashboard/guilds/" ~ shell.guild_id %}
+{% <page_header title={text.regulation_page_title} description={text.regulation_page_desc}> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.regulation_refresh_btn }}</a>{% </page_header> %}
+<div class="stack">
+{% if regulation.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={regulation.modules} /> }}
+{% else %}
+{% if regulation.tabs %}{{ <page_tabs label={text.regulation_page_title} tabs={regulation.tabs} /> }}{% endif %}
+{% if regulation.rules %}
+{{ <regulation_publication rules={regulation.rules} server={server} may_manage={may_manage} text={text} /> }}
+<div id="regulation-articles" data-live-part>{{ <regulation_articles rules={regulation.rules} server={server} may_manage={may_manage} text={text} /> }}</div>
+{% if regulation.emojis %}{{ <regulation_article_dialog server={server} emojis={regulation.emojis} lang={lang} text={text} /> }}{% endif %}
+{% elif regulation.arrival %}{{ <regulation_arrival arrival={regulation.arrival} server={server} guild_id={shell.guild_id} text={text} /> }}
+{% elif regulation.access %}{% <section_card> %}{{ <role_rights rights={regulation.access} description={text.regulation_access_desc} /> }}{% </section_card> %}
+{% else %}{% <section_card flush={true}> %}{% <empty_state title={text.sea_load_error} icon="book"> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}{% endif %}
+{% endif %}
+</div>
+{% endblock content %}
+
+{% block scripts %}
+    {% if regulation.may_manage and not regulation.is_off %}
+    {% if regulation.rules %}
+    <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/emojis.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/ordered_rows.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/regulation/article_dialog.js" %}'></script>
+    {% elif regulation.arrival %}
+    <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+    {% if regulation.arrival.identity %}<script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/regulation/identity_form.js" %}'></script>{% endif %}
+    {% elif regulation.access %}<script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>{% endif %}
+    {% endif %}
+{% endblock scripts %}

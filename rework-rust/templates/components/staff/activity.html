@@ -1,0 +1,33 @@
+{# `activity`: an `Activity` of `pages/dashboard/staff/staff_management/activity.rs`. #}
+{% component staff_activity(activity, text) %}
+{% if activity.alert %}{{ <callout level="warning" title={activity.alert.title} text={activity.alert.text} /> }}{% endif %}
+{% <section_card title={text.sm_chart_activity_comparison} description={text.sx_lead_chart_desc}> %}
+<dl class="staff-totals">
+  {% for figure in activity.figures %}<div{% if figure.is_warning %} class="is-warning"{% endif %}><dt>{{ figure.label }}</dt><dd>{{ figure.value }}{% if figure.suffix %}<small>{{ figure.suffix }}</small>{% endif %}</dd></div>{% endfor %}
+</dl>
+<p class="staff-bars__legend"><span><i></i>{{ text.sm_chart_label_avg30 }}</span><span><i class="is-week"></i>{{ text.sm_chart_label_avg7 }}</span></p>
+<ul class="staff-bars">
+  {% for bars in activity.bars %}
+  <li><b title="{{ bars.name }}">{{ bars.name }}</b><div>
+    <span title="{{ text.sm_chart_label_avg30 }}"><i data-style="width: {{ bars.month.width }}%"></i>{{ bars.month.value }}</span>
+    <span title="{{ text.sm_chart_label_avg7 }}"><i class="is-week" data-style="width: {{ bars.week.width }}%"></i>{{ bars.week.value }}</span>
+  </div></li>
+  {% endfor %}
+</ul>
+{% </section_card> %}
+{% set sorts %}{{ <filters label={text.sx_sort_label} filters={activity.sorts} /> }}{% endset %}
+{% <section_card title={text.sx_lead_table_title} actions={sorts} flush={true}> %}
+<ul class="staff-rows">
+  {% for row in activity.rows %}
+  <li class="staff-row">
+    <div class="staff-row__member"><div class="staff-follow">{{ <linked_user member={row.member} size="md" /> }}{% if row.grade %}{{ <grade_chip name={row.grade.name} color={row.grade.color} small={true} /> }}{% endif %}</div></div>
+    <div class="staff-row__text staff-score"><span><i data-style="width: {{ row.width }}%"></i></span><b>{{ row.score }}</b></div>
+    <div class="staff-row__end staff-pace">
+      <span title="{{ text.sm_chart_label_avg30 }} / {{ text.sm_chart_label_avg7 }}">{{ row.month }}{{ <icon name="arrow-right" size={11} /> }}<b>{{ row.week }}</b></span>
+      {{ <badge label={row.trend.label} tone={row.trend.tone} icon={row.trend.icon} /> }}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% </section_card> %}
+{% endcomponent staff_activity %}

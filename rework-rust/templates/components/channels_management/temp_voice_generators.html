@@ -1,0 +1,61 @@
+{# `generators`: a `Generators`, the voice channels that make others. #}
+{% component generators(generators, api: string, text) %}
+<template data-options="voices">{% for channel in generators.voices %}<option value="{{ channel.id }}" data-search-id="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}</template>
+<template data-options="categories">{% for category in generators.categories %}<option value="{{ category.id }}" data-search-id="{{ category.id }}">{{ category.name }}</option>{% endfor %}</template>
+<template data-options="roles">{% for role in generators.roles %}<option value="{{ role.id }}" data-search-id="{{ role.id }}">{{ role.name }}</option>{% endfor %}</template>
+{% <section_card> %}
+<div class="field-pair">
+  {% <field id="main-channel" label={text.cm_generator_voice_channel_label}> %}<div class="pick-or-create">
+    {{ <searchable_select id="main-channel" name="tempVoiceChannelId" class_name="generator-channel" options={generators.voices} options_from="voices" value={generators.channel_id or ""} placeholder={text.cm_create_channel_auto_placeholder} show_id={false} /> }}
+    {{ <create_button label={text.cm_create_channel} api={api} empties="tempVoiceChannelId" /> }}
+  </div>{% </field> %}
+  {% <field id="main-category" label={text.cm_creation_category_label}> %}<div class="pick-or-create">
+    {{ <searchable_select id="main-category" name="tempVoiceCategoryId" options={generators.categories} options_from="categories" value={generators.category_id or ""} placeholder={text.cm_create_category_auto_placeholder} show_id={false} /> }}
+    {{ <create_button label={text.cm_create_category} api={api} empties="tempVoiceCategoryId" /> }}
+  </div>{% </field> %}
+  {% <field id="main-name" label={text.cm_name_template_channel_label} hint={generators.user_hint}> %}<input class="input" id="main-name" type="text" name="tempVoiceNameTemplate" value="{{ generators.name_template }}" placeholder="{{ generators.name_example }}" aria-describedby="main-name-help">{% </field> %}
+  {% <field id="main-role" label={text.cm_required_role_label} hint={text.cm_required_role_scope_hint}> %}{{ <searchable_select id="main-role" name="tempVoiceRequiredRoleId" options={generators.roles} options_from="roles" value={generators.required_role_id or ""} placeholder={text.cm_no_role_required_open_placeholder} described_by="main-role-help" show_id={false} /> }}{% </field> %}
+</div>
+{% </section_card> %}
+{% set description = text.cm_additional_generators_desc ~ " " ~ text.cm_tv_generator_taken_hint %}
+{% <section_card title={text.cm_additional_generators_title} description={description} icon="plus-circle"> %}
+<div class="stack" data-rows data-numbered-from="2" data-most="{{ generators.most }}">
+  {% for card in generators.others %}{{ <generator card={card} key={loop.index0 | str} generators={generators} api={api} text={text} /> }}{% endfor %}
+  <template>{{ <generator card={generators.new} key="NEW" generators={generators} api={api} text={text} /> }}</template>
+  <button class="btn btn-secondary btn-full" type="button" data-adds>{{ <icon name="plus" size={15} /> }}{{ text.cm_add_extra_generator }}</button>
+</div>
+{% </section_card> %}
+{% endcomponent generators %}
+
+{# `card`: a `GeneratorCard`. #}
+{% component generator(card, key: string, generators, api: string, text) %}
+{% set settings = card.settings %}
+<fieldset class="own-item stack" data-row data-item="tempVoiceGenerators">
+  <header>
+    <h3 data-numbered="{{ text.cm_generator_n }}">{{ card.title }}</h3>
+    {% if generators.has_own_panels %}<span class="badge badge--neutral" data-own-panel data-none="{{ text.cm_tv_panel_per_gen_badge_inherits }}" data-some="{{ text.cm_tv_panel_per_gen_badge_overrides }}">{{ card.badge }}</span>{% endif %}
+    <button class="btn btn-danger btn-sm" type="button" data-removes title="{{ text.cm_delete_generator_title }}">{{ <icon name="trash-2" size={14} /> }}{{ text.common_delete }}</button>
+  </header>
+  <div class="field-pair">
+    {% <field id={"channel-" ~ key} label={text.cm_generator_voice_channel_label}> %}<div class="pick-or-create">
+      {{ <searchable_select id={"channel-" ~ key} name="channelId" options={generators.voices} options_from="voices" value={settings.channel_id or ""} placeholder={text.cm_create_auto_placeholder} show_id={false} /> }}
+      {{ <create_button label={text.cm_create_short} api={api} empties="channelId" /> }}
+    </div>{% </field> %}
+    {% <field id={"category-" ~ key} label={text.cm_creation_category_label}> %}<div class="pick-or-create">
+      {{ <searchable_select id={"category-" ~ key} name="categoryId" options={generators.categories} options_from="categories" value={settings.category_id or ""} placeholder={text.cm_create_auto_placeholder} show_id={false} /> }}
+      {{ <create_button label={text.cm_create_short} api={api} empties="categoryId" /> }}
+    </div>{% </field> %}
+    {% <field id={"name-" ~ key} label={text.cm_name_template_channel_label}> %}<input class="input" id="name-{{ key }}" type="text" name="nameTemplate" value="{{ settings.name_template }}" placeholder="{{ generators.name_example }}">{% </field> %}
+    {% <field id={"required-" ~ key} label={text.cm_required_role_short_label}> %}{{ <searchable_select id={"required-" ~ key} name="requiredRoleId" options={generators.roles} options_from="roles" value={settings.required_role_id or ""} placeholder={text.cm_no_role_public_placeholder} show_id={false} /> }}{% </field> %}
+  </div>
+  {{ <temp_voice_policy policy={settings} choices={generators.choices} roles={generators.roles} key={key} text={text} /> }}
+  {% if generators.has_own_panels %}
+  <div class="stack policy" data-own-panels>
+    <div><h4>{{ text.cm_tv_panel_per_gen_override_title }}</h4><p class="field__hint">{{ text.cm_tv_panel_per_gen_override_desc }}</p></div>
+    <div class="field-pair">
+      {% for own in card.panel %}{% <field id={own.name ~ "-" ~ key} label={own.label}> %}<select class="input" id="{{ own.name }}-{{ key }}" name="{{ own.name }}" data-or-null><option value="">{{ own.inherits }}</option>{% for option in own.options %}<option value="{{ option.value }}"{% if option.value == own.value %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% </field> %}{% endfor %}
+    </div>
+  </div>
+  {% else %}{% for own in card.panel %}<input type="hidden" name="{{ own.name }}" value="{{ own.value }}" data-or-null>{% endfor %}{% endif %}
+</fieldset>
+{% endcomponent generator %}

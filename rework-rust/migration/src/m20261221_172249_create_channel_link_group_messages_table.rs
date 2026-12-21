@@ -6,30 +6,63 @@ pub struct Migration;
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
-async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
                     .table(Alias::new("channel_link_group_messages"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(Alias::new("id"))
+                            .string()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(Alias::new("groupId")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("sourceMessageId")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("sourceChannelId")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("relayedMessageId")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("relayedChannelId")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("relayedGuildId")).string().not_null())
+                    .col(
+                        ColumnDef::new(Alias::new("sourceMessageId"))
+                            .string()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("sourceChannelId"))
+                            .string()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("relayedMessageId"))
+                            .string()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("relayedChannelId"))
+                            .string()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("relayedGuildId"))
+                            .string()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(Alias::new("webhookId")).string().null())
-                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(
+                        ColumnDef::new(Alias::new("createdAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
                     .foreign_key(
                         ForeignKey::create()
                             .name("channel_link_group_messages_groupId_fkey")
-                            .from(Alias::new("channel_link_group_messages"), Alias::new("groupId"))
+                            .from(
+                                Alias::new("channel_link_group_messages"),
+                                Alias::new("groupId"),
+                            )
                             .to(Alias::new("channel_link_groups"), Alias::new("id"))
                             .on_delete(ForeignKeyAction::Cascade)
-                            .on_update(ForeignKeyAction::Cascade)
+                            .on_update(ForeignKeyAction::Cascade),
                     )
-                    .to_owned()
+                    .to_owned(),
             )
             .await?;
 
@@ -101,14 +134,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .await?;
 
         Ok(())
-}
+    }
 
-async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_table(Table::drop()
-                .table(Alias::new("channel_link_group_messages"))
-                .to_owned())
+            .drop_table(
+                Table::drop()
+                    .table(Alias::new("channel_link_group_messages"))
+                    .to_owned(),
+            )
             .await?;
         Ok(())
-}
+    }
 }

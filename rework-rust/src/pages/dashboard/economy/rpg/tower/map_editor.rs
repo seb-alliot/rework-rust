@@ -12,9 +12,16 @@ use crate::pages::dashboard::{
     },
 };
 
+/// A family of rooms: its name, its icon, and its rooms with their icon.
+type RoomFamily = (
+    &'static str,
+    &'static str,
+    &'static [(&'static str, &'static str)],
+);
+
 /// The rooms by family, each with its icon. A prisoner is a fight and someone
 /// met: it is in both.
-const FAMILIES: [(&str, &str, &[(&str, &str)]); 5] = [
+const FAMILIES: [RoomFamily; 5] = [
     (
         "ENTRY",
         "log-in",
@@ -249,9 +256,7 @@ impl Foe {
 }
 
 impl Family {
-    fn of(
-        (id, icon, rooms): (&'static str, &'static str, &[(&'static str, &'static str)]),
-    ) -> Self {
+    fn of((id, icon, rooms): RoomFamily) -> Self {
         let name = format!("eco_tower_category_{}", id.to_lowercase());
         Self {
             id,

@@ -1,15 +1,18 @@
 // <button data-copies="secret" data-copied="Copied">: copies the text of the
 // element `secret`, then says so in place of its own text for a moment.
 const SHOWN_FOR = 1600;
+const busy = new WeakSet();
 
 document.addEventListener('click', async ({ target }) => {
   const button = target.closest('button[data-copies]');
-  if (!button || button.dataset.label) return;
+  if (!button || busy.has(button)) return;
   await navigator.clipboard.writeText(document.getElementById(button.dataset.copies).textContent);
-  button.dataset.label = button.textContent;
+  // Its icon too comes back.
+  const own = [...button.childNodes];
+  busy.add(button);
   button.textContent = button.dataset.copied;
   setTimeout(() => {
-    button.textContent = button.dataset.label;
-    delete button.dataset.label;
+    button.replaceChildren(...own);
+    busy.delete(button);
   }, SHOWN_FOR);
 });

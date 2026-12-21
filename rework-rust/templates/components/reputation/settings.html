@@ -1,0 +1,54 @@
+{# `settings`: a `Settings` of
+   `pages/dashboard/community/reputation/settings.rs`. #}
+{% component reputation_settings(settings, api: string, may_manage: bool, text) %}
+{% set config = settings.config %}
+<form class="stack" data-writes="PATCH {{ api }}/config" data-lists="reactionEmojis" data-tells-why data-guards data-live-errors data-version="{{ config | json_encode }}">
+<fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
+  {% <section_card title={text.rep_settings_heading} description={text.rep_settings_desc} icon="settings"> %}
+  <div class="stack">
+    <div class="reputation-short">{{ <ranged_number id="daily-limit" name="dailyLimit" label={text.rep_daily_limit_label} value={config.daily_limit} limits={settings.daily} /> }}</div>
+    {% <folded_guards title={text.rep_guards_heading} description={text.rep_guards_desc} said={settings.guards}> %}
+    <div class="reputation-guards">
+      {{ <ranged_number id="account-age" name="minAccountAgeDays" label={text.rep_guards_account_age_label} value={config.min_account_age_days} limits={settings.days} counts_over="0" /> }}
+      {{ <ranged_number id="member-days" name="minMemberDays" label={text.rep_guards_member_days_label} value={config.min_member_days} limits={settings.days} counts_over="0" /> }}
+      {{ <ranged_number id="same-member" name="sameMemberCooldownDays" label={text.rep_guards_cooldown_label} value={config.same_member_cooldown_days} limits={settings.cooldown} counts_over="1" /> }}
+    </div>
+    <div class="field-pair">
+      {% <field id="excluded-roles" label={text.rep_guards_roles_label} hint={text.rep_guards_roles_hint}> %}{{ <multi_select id="excluded-roles" name="excludedRoleIds" options={settings.roles} values={config.excluded_role_ids} placeholder={text.rep_guards_none} described_by="excluded-roles-help" most={settings.most_excluded} full={settings.excluded_full} disabled={not may_manage} /> }}{% </field> %}
+      {% <field id="excluded-channels" label={text.rep_guards_channels_label} hint={text.rep_guards_channels_hint}> %}{{ <multi_select id="excluded-channels" name="excludedChannelIds" options={settings.channels} values={config.excluded_channel_ids} placeholder={text.rep_guards_none} described_by="excluded-channels-help" most={settings.most_excluded} full={settings.excluded_full} disabled={not may_manage} /> }}{% </field> %}
+    </div>
+    {% </folded_guards> %}
+  </div>
+  {% </section_card> %}
+
+  {% set by_reaction %}{{ <toggle name="reactionEnabled" label={text.rep_reaction_toggle} checked={config.reaction_enabled} /> }}{% endset %}
+  {% <section_card title={text.rep_reaction_heading} description={text.rep_reaction_desc} icon="heart" actions={by_reaction}> %}
+  {% <field id="reaction-emoji" label={text.rep_reaction_emoji_label} hint={settings.emojis_hint}> %}{{ <emoji_list id="reaction-emoji" name="reactionEmojis" values={config.reaction_emojis} emojis={settings.emojis} text={text} placeholder={text.rep_reaction_emoji_placeholder} most={settings.most_emojis} disabled={not may_manage} described_by="reaction-emoji-help" required={text.rep_reaction_emoji_required} required_when="reactionEnabled" /> }}{% </field> %}
+  {% </section_card> %}
+
+  {% <section_card title={text.rep_rewards_heading} description={text.rep_rewards_desc} icon="coins"> %}
+  <div class="field-pair">
+    {{ <ranged_number id="xp-per-rep" name="xpPerRep" label={text.rep_rewards_xp_label} value={config.xp_per_rep} limits={settings.xp} /> }}
+    {{ <ranged_number id="coins-per-rep" name="coinsPerRep" label={text.rep_rewards_coins_label} value={config.coins_per_rep} limits={settings.coins} /> }}
+  </div>
+  {% </section_card> %}
+</fieldset>
+{{ <edits_bar may_save={may_manage} text={text} /> }}
+</form>
+{% endcomponent reputation_settings %}
+
+{# The points themselves: written at once, whatever becomes of the settings. #}
+{% component reputation_staff(settings, api: string, text) %}
+<details class="folded-guards reputation-staff" data-changes-parts>
+  <summary>{{ <icon name="chevron-right" size={16} /> }}{{ <icon name="sliders-horizontal" size={18} /> }}<b>{{ text.rep_staff_heading }}</b>{{ <badge label={text.rep_staff_badge} /> }}</summary>
+  <div class="stack">
+    <p class="field__hint">{{ text.rep_staff_desc }}</p>
+    <div class="reputation-staff__act"><div><b>{{ text.rep_adjust_title }}</b><p>{{ text.rep_staff_adjust_desc }}</p></div><button class="btn btn-secondary btn-sm" type="button" data-adjusts aria-haspopup="dialog">{{ <icon name="sliders-horizontal" size={15} /> }}{{ text.rep_staff_adjust_action }}</button></div>
+    <form class="reputation-staff__act" data-writes="POST {{ api }}/reset" data-body='{"scope": "member"}' data-tells-why data-asks="{{ settings.reset_member }}" data-resets-member>
+      <div><b>{{ text.rep_reset_member_title }}</b><p>{{ text.rep_staff_reset_member_desc }}</p></div>
+      <div class="reputation-staff__member">{{ <member_search id="reset-member" name="userId" text={text} placeholder={text.rep_adjust_member_placeholder} /> }}<button class="btn btn-danger btn-sm" type="submit" disabled>{{ <icon name="rotate-ccw" size={15} /> }}{{ text.rep_reset_member_confirm }}</button></div>
+    </form>
+    <div class="reputation-staff__act reputation-staff__act--all"><div><b>{{ text.rep_reset_guild_title }}</b><p>{{ text.rep_staff_reset_guild_desc }}</p></div><button class="btn btn-danger btn-sm" type="button" data-writes="POST {{ api }}/reset" data-body='{"scope": "guild"}' data-tells-why data-confirms="{{ settings.reset_everyone }}" data-confirms-word="{{ text.rep_reset_guild_word }}">{{ <icon name="alert-triangle" size={15} /> }}{{ text.rep_reset_guild_confirm }}</button></div>
+  </div>
+</details>
+{% endcomponent reputation_staff %}

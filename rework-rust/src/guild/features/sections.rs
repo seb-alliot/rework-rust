@@ -27,17 +27,28 @@ pub struct Sections(RightsMap);
 impl Sections {
     /// Refuses a server the database doesn't know, and one where `module` is off.
     pub async fn of(db: &ADb, member: &InGuild, module: &str) -> Result<Self, Failure> {
+        Self::read(db, member, Some(module)).await
+    }
+
+    /// The same whatever runs: for the page a module is turned on from.
+    pub async fn of_any_module(db: &ADb, member: &InGuild) -> Result<Self, Failure> {
+        Self::read(db, member, None).await
+    }
+
+    async fn read(db: &ADb, member: &InGuild, module: Option<&str>) -> Result<Self, Failure> {
         let id = member.guild_id.as_str();
         let Some(guild) = search!(guild::Entity => Id eq id).first(db).await? else {
             let why = t("api.guild_not_found");
             return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
         };
         let (features, running) = super::of_server(db, &guild).await?;
-        let is_being_set_up = SETTINGS.onboarding
-            && guild.onboarding_completed_at.is_none()
-            && SET_UP_FIRST.contains(&module);
-        if running.get(module) == Some(&false) && !is_being_set_up {
-            return Err(module_off(module));
+        if let Some(module) = module {
+            let is_being_set_up = SETTINGS.onboarding
+                && guild.onboarding_completed_at.is_none()
+                && SET_UP_FIRST.contains(&module);
+            if running.get(module) == Some(&false) && !is_being_set_up {
+                return Err(module_off(module));
+            }
         }
 
         let access = member.access;

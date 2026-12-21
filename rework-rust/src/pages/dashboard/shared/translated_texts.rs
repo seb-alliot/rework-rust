@@ -94,6 +94,31 @@ pub fn about_minutes(minutes: f64) -> String {
     text_with(unit, &[("count", &number(count.round() as i64))])
 }
 
+/// `40 s`, `12 min`, `3 h 05` or `3 h`, as Analytics writes a delay.
+pub fn duration(seconds: f64) -> String {
+    let seconds = seconds.round().max(0.0) as i64;
+    if seconds < 60 {
+        return text_with("anx_unit_seconds", &[("count", &number(seconds))]);
+    }
+    if seconds < 3600 {
+        let minutes = (seconds as f64 / 60.0).round() as i64;
+        return text_with("anx_unit_minutes", &[("count", &number(minutes))]);
+    }
+    let hours = seconds / 3600;
+    let minutes = ((seconds % 3600) as f64 / 60.0).round() as i64;
+    if minutes > 0 {
+        text_with(
+            "anx_unit_hours_minutes",
+            &[
+                ("hours", &number(hours)),
+                ("minutes", &format!("{minutes:02}")),
+            ],
+        )
+    } else {
+        text_with("anx_unit_hours", &[("count", &number(hours))])
+    }
+}
+
 /// `2026-12-21` as `21/12`, or `12/21` in English.
 pub fn short_day(key: &str) -> String {
     let form = if current_lang().code() == "fr" {
@@ -113,6 +138,11 @@ pub fn day(date: &DateTime<Utc>, zone: &Tz) -> String {
 /// `21/12 18:30`, or `Dec 21, 18:30`.
 pub fn day_and_time(date: &DateTime<Utc>, zone: &Tz) -> String {
     in_language(date, zone, "%d/%m %H:%M", "%b %-d, %H:%M")
+}
+
+/// `21/12/2026 18:30`, or `Dec 21, 2026, 18:30`.
+pub fn date_and_time(date: &DateTime<Utc>, zone: &Tz) -> String {
+    in_language(date, zone, "%d/%m/%Y %H:%M", "%b %-d, %Y, %H:%M")
 }
 
 fn in_language(date: &DateTime<Utc>, zone: &Tz, french: &str, english: &str) -> String {

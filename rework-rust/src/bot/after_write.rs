@@ -1,0 +1,44 @@
+//! Telling the bot what this server just wrote, when its process keeps that in
+//! memory or copies it to Discord. The bot then does what its own route did
+//! after the same write.
+use runique::prelude::{
+    Duration,
+    serde_json::{Value, json},
+    tokio, tracing,
+};
+
+use super::internal;
+
+/// The words a server refuses: kept in memory, copied to Discord's AutoMod and
+/// shown on the pages open.
+pub const BANNED_WORDS: &str = "banned_words";
+/// The emojis and stickers a server refuses: kept in memory and shown on the
+/// pages open.
+pub const EMOJI_BANS: &str = "emoji_bans";
+/// The settings and the rules about the tags members display: kept in memory
+/// and shown on the pages open.
+pub const TAG_AUTOMOD: &str = "tag_automod";
+/// What the staff decided about suspected double accounts: the bot learns from
+/// it, and keeps what it learnt in memory.
+pub const DETECTION_DECISIONS: &str = "detection_decisions";
+/// Two accounts confirmed to be one member's: the bot gives them the same clan
+/// on Discord. Told with `user1Id` and `user2Id`.
+pub const LINKED_ACCOUNTS: &str = "linked_accounts";
+
+const LONGEST_WAIT: Duration = Duration::from_secs(5);
+
+/// Tells the bot without waiting for it: the write is already saved, and a bot
+/// that isn't running has nothing in memory.
+pub fn tell_bot(guild_id: &str, written: &'static str) {
+    tell_bot_about(guild_id, written, Value::Null);
+}
+
+/// The same with what the bot needs to know about the write.
+pub fn tell_bot_about(guild_id: &str, written: &'static str, about: Value) {
+    let told = json!({ "guildId": guild_id, "what": written, "about": about });
+    tokio::spawn(async move {
+        if let Err(why) = internal::tell("data-changed", &told, LONGEST_WAIT).await {
+            tracing::warn!(written, why, "bot non prévenu d'une écriture");
+        }
+    });
+}

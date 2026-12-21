@@ -1,0 +1,10 @@
+{# Settings most servers leave alone, folded: `folded_guards.js` says on the
+   closed block how many are set. A field counts once it is over its
+   `data-counts-over`, a list once something is picked in it. `said`: a `Folded`
+   of the page. #}
+{% component folded_guards(title: string, description: string, said, icon: string = "shield-check") %}
+<details class="folded-guards" data-folded-guards data-some="{{ said.some }}" data-none="{{ said.none }}" data-wrong="{{ said.wrong }}">
+  <summary>{{ <icon name="chevron-right" size={14} /> }}{{ <icon name={icon} size={15} /> }}<b>{{ title }}</b><span class="badge" data-said>{{ said.none }}</span></summary>
+  <div class="stack"><p class="field__hint">{{ description }}</p>{{ body }}</div>
+</details>
+{% endcomponent folded_guards %}

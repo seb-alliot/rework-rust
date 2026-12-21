@@ -24,7 +24,7 @@
       <div class="field-pair">
         {% <field id="currency-name" label={text.eco_currency_name} required={true}> %}<input class="input" id="currency-name" name="currencyName" required pattern=".*\S.*" value="{{ config.currency_name }}">{% </field> %}
         <div class="field"><span class="field__label">{{ text.eco_currency_emoji }}</span>{% if settings.emojis %}{{ <emoji_field name="currencyEmoji" emojis={settings.emojis} value={config.currency_emoji} /> }}{% else %}<input class="input" value="{{ config.currency_emoji }}" aria-label="{{ text.eco_currency_emoji }}">{% endif %}</div>
-        {{ <image_file id="currency-icon" name="currencyIcon" label={text.eco_currency_icon} alt={text.eco_currency_icon_alt} none={text.eco_no_icon} pick={text.eco_upload_icon} change={text.eco_change_icon} remove={text.common_delete} hint={text.eco_icon_hint} value={config.currency_icon} /> }}
+        {{ <image_file id="currency-icon" name="currencyIcon" label={text.eco_currency_icon} alt={text.eco_currency_icon_alt} empty={text.eco_no_icon} pick={text.eco_upload_icon} change={text.eco_change_icon} remove={text.common_delete} hint={text.eco_icon_hint} value={config.currency_icon} /> }}
       </div>
       <div class="field-pair">
         {{ <economy_number name="adventureCooldownMin" label={text.eco_adv_cd} value={config.adventure_cooldown_min} /> }}

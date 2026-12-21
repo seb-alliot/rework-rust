@@ -34,6 +34,18 @@ pub fn at_least(value: Option<&Value>, limits: RangeInclusive<i32>) -> Option<i3
         .map(|number| number.trunc().min(f64::from(*limits.end())) as i32)
 }
 
+/// Whether `value` counts as true in JavaScript: the bot reads some switches
+/// that way.
+pub fn is_truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(on) => *on,
+        Value::Number(number) => number.as_f64().is_some_and(|number| number != 0.0),
+        Value::String(text) => !text.is_empty(),
+        Value::Array(_) | Value::Object(_) => true,
+    }
+}
+
 /// A text without the spaces around it, empty when there is none.
 pub fn text(value: Option<&Value>) -> &str {
     value.and_then(Value::as_str).unwrap_or_default().trim()

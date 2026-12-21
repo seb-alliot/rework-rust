@@ -1,9 +1,12 @@
 {# Searchable multiple choice. The native select remains usable without JS
-   and submits one `name` value per selected option. #}
-{% component multi_select(id: string, name: string, options, values, placeholder: string = "", described_by: string = "", disabled: bool = false, accent: string = "primary", no_results: string = "Aucun résultat", all_selected: string = "Toutes les options sont sélectionnées", remove_label: string = "Retirer") %}
+   and submits one `name` value per selected option. `most`: how many at
+   most, `full` being what to say then. `options_from`: the shared list its
+   options come from (`shared_options.js`); only the picked ones are then written
+   here. `if_changed`: not sent while it holds what the page was opened with. #}
+{% component multi_select(id: string, name: string, options, values, placeholder: string = "", described_by: string = "", disabled: bool = false, accent: string = "primary", no_results: string = "Aucun résultat", all_selected: string = "Toutes les options sont sélectionnées", remove_label: string = "Retirer", most: integer = 0, full: string = "", options_from: string = "", if_changed: bool = false) %}
 <div class="multi-select">
-  <select id="{{ id }}" name="{{ name }}" multiple data-multi-select data-placeholder="{{ placeholder }}" data-no-results="{{ no_results }}" data-all-selected="{{ all_selected }}" data-remove-label="{{ remove_label }}" data-accent="{{ accent }}"{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if disabled %} disabled{% endif %}>
-    {% for option in options %}<option value="{{ option.id }}"{% if option.id in values %} selected{% endif %}>{{ option.name }}</option>
+  <select id="{{ id }}" name="{{ name }}" multiple data-multi-select data-placeholder="{{ placeholder }}" data-no-results="{{ no_results }}" data-all-selected="{{ all_selected }}" data-remove-label="{{ remove_label }}" data-accent="{{ accent }}"{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if most %} data-most="{{ most }}" data-full="{{ full }}"{% endif %}{% if options_from %} data-options-from="{{ options_from }}"{% endif %}{% if if_changed %} data-if-changed{% endif %}{% if disabled %} disabled{% endif %}>
+    {% for option in options %}{% if not options_from or option.id in values %}<option value="{{ option.id }}"{% if option.id in values %} selected{% endif %}>{{ option.name }}</option>{% endif %}
     {% endfor %}
   </select>
 </div>

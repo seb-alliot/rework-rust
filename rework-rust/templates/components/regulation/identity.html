@@ -1,0 +1,36 @@
+{# `identity`: an `Identity` of
+   `pages/dashboard/communication/regulation/identity.rs`. Its module is turned on
+   before its settings are written, and off after them: `identity_form.js`. #}
+{% component regulation_identity(identity, server: string, guild_id: string, text) %}
+<form class="stack" id="identity-form" data-module="{{ server }}/modules/security_verification" data-settings="{{ server }}/verification"{% if identity.is_module_on %} data-module-on{% endif %} data-nulls="verificationChannelId verificationRoleId verificationLogChannelId verificationFallbackChannelId" data-guards data-changes-parts>
+  <div class="regulation-rows">{% <settings_row label={text.da_verification} description={text.da_oauth_verify}> %}{{ <toggle name="verificationEnabled" label={text.da_verification} checked={identity.is_on} /> }}{% </settings_row> %}</div>
+  <fieldset class="settings-form" data-when="verificationEnabled" data-is="on" data-stays-sent{% if not identity.is_on %} hidden{% endif %}>
+    <div class="stack">
+      <div class="regulation-pair">
+        {{ <options id="identity-mode" name="verificationMode" label={text.da_send_mode} options={identity.modes} /> }}
+        {{ <options id="identity-action" name="verificationAction" label={text.da_action_if_dc} options={identity.actions} /> }}
+        {{ <options id="identity-command-level" name="verificationLevelCommand" label={text.da_level_command} options={identity.command_levels} /> }}
+        {{ <options id="identity-join-level" name="verificationLevelJoin" label={text.da_level_join} options={identity.join_levels} /> }}
+      </div>
+      <div class="regulation-trio">
+        {{ <regulation_pick id="identity-channel" name="verificationChannelId" label={text.da_verify_channel} choices={identity.channels} value={identity.channel_id} empty={text.da_no_channel} text={text} /> }}
+        {{ <regulation_pick id="identity-role" name="verificationRoleId" label={text.da_verified_role} choices={identity.roles} value={identity.role_id} empty={text.da_no_role} text={text} /> }}
+        {{ <regulation_pick id="identity-log" name="verificationLogChannelId" label={text.da_log_channel} choices={identity.channels} value={identity.log_channel_id} empty={text.da_default} text={text} /> }}
+      </div>
+      {{ <regulation_pick id="identity-fallback" name="verificationFallbackChannelId" label={text.da_fallback_channel} choices={identity.channels} value={identity.fallback_channel_id} empty={text.da_default_verify_channel} hint={text.da_fallback_channel_desc} text={text} /> }}
+      <div class="regulation-pair">
+        {% <field id="identity-title" label={text.da_embed_title}> %}<input class="input" id="identity-title" name="verificationEmbedTitle" type="text" maxlength="256" value="{{ identity.title }}">{% </field> %}
+        {% <field id="identity-color" label={text.da_color}> %}<span class="regulation-color"><input class="color-input" type="color" value="{{ identity.color }}" aria-label="{{ text.da_color }}" data-picks-color><input class="input" id="identity-color" name="verificationEmbedColor" type="text" maxlength="7" pattern="#[0-9a-fA-F]{6}" value="{{ identity.color }}"></span>{% </field> %}
+      </div>
+      {% <field id="identity-description" label={text.da_description}> %}<textarea class="input" id="identity-description" name="verificationEmbedDesc" rows="3" maxlength="2048">{{ identity.description }}</textarea>{% </field> %}
+      <div class="regulation-rows">
+        {% <settings_row label={text.da_verify_on_join} description={text.da_verify_on_join_desc}> %}{{ <toggle name="verificationOnJoin" label={text.da_verify_on_join} checked={identity.checks_newcomers} /> }}{% </settings_row> %}
+        {% <settings_row label={text.da_save_ip} description={text.da_save_ip_desc}> %}{{ <toggle name="verificationSaveIp" label={text.da_save_ip} checked={identity.keeps_ip} /> }}{% </settings_row> %}
+        {% <settings_row label={text.da_save_device_full} description={text.da_save_device_desc}> %}{{ <toggle name="verificationSaveDevice" label={text.da_save_device_full} checked={identity.keeps_device} /> }}{% </settings_row> %}
+      </div>
+      <div data-deploys hidden><button class="btn btn-secondary" type="button" data-writes="POST /api/verify/{{ guild_id }}/deploy" data-stays data-tells-why data-says="{{ text.da_embed_sent }}">{{ <icon name="send" size={15} /> }}{{ text.da_deploy_embed }}</button></div>
+    </div>
+  </fieldset>
+  {{ <edits_bar may_save={true} text={text} /> }}
+</form>
+{% endcomponent regulation_identity %}

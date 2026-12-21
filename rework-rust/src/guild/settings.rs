@@ -143,15 +143,18 @@ pub async fn write(
     forget_server(&engine, guild_id).await;
     followed?;
     if !only_favorites {
-        journal::add(
+        journal::note(
             &engine.db,
             &member,
-            "Dashboard",
-            "Sauvegarde paramètres globaux",
-            "Paramètres globaux mis à jour.",
-            None,
+            journal::Entry {
+                module: "Dashboard",
+                action: "Sauvegarde paramètres globaux",
+                details: "Paramètres globaux mis à jour.",
+                kind: "Manuel",
+                channel_id: None,
+            },
         )
-        .await?;
+        .await;
     }
     Ok(Json(serde_json::json!({ "ok": true })).into_response())
 }

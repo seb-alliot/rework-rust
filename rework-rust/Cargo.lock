@@ -927,9 +927,9 @@ dependencies = [
 
 [[package]]
 name = "cipher"
-version = "0.5.2"
+version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c"
+checksum = "45b4c992923b8e9b6bbf40cbc26a6e531c07c128d8baf2ec9ff67fddbfaf88b5"
 dependencies = [
  "block-buffer",
  "crypto-common",
@@ -1422,7 +1422,7 @@ dependencies = [
 [[package]]
 name = "derive_form"
 version = "4.1.0-preview"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#8d237a995a79877d61c3fb0942148dd345d3c39a"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#bcee5929e6701d9d4328ae06c66082f5711c3536"
 dependencies = [
  "dotenvy",
  "proc-macro2",
@@ -4187,7 +4187,7 @@ dependencies = [
 [[package]]
 name = "runique"
 version = "4.1.0-preview"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#8d237a995a79877d61c3fb0942148dd345d3c39a"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#bcee5929e6701d9d4328ae06c66082f5711c3536"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -4262,7 +4262,7 @@ dependencies = [
 [[package]]
 name = "runique-cli"
 version = "0.1.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#8d237a995a79877d61c3fb0942148dd345d3c39a"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#bcee5929e6701d9d4328ae06c66082f5711c3536"
 dependencies = [
  "anyhow",
  "argon2",
@@ -4299,7 +4299,7 @@ dependencies = [
 [[package]]
 name = "runique_atomic"
 version = "0.1.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#8d237a995a79877d61c3fb0942148dd345d3c39a"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#bcee5929e6701d9d4328ae06c66082f5711c3536"
 dependencies = [
  "indexmap",
  "runique_i18n",
@@ -4310,7 +4310,7 @@ dependencies = [
 [[package]]
 name = "runique_dsl"
 version = "0.2.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#8d237a995a79877d61c3fb0942148dd345d3c39a"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#bcee5929e6701d9d4328ae06c66082f5711c3536"
 dependencies = [
  "proc-macro2",
  "runique_i18n",
@@ -4320,7 +4320,7 @@ dependencies = [
 [[package]]
 name = "runique_i18n"
 version = "0.1.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#8d237a995a79877d61c3fb0942148dd345d3c39a"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#bcee5929e6701d9d4328ae06c66082f5711c3536"
 dependencies = [
  "dotenvy",
  "serde_json",
@@ -5736,6 +5736,7 @@ version = "0.3.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e98ad6ef3fc67ef03a0d0907ced80cb96de58862a9bcca4cb7b97405178c213"
 dependencies = [
+ "chrono",
  "matchers",
  "nu-ansi-term",
  "once_cell",

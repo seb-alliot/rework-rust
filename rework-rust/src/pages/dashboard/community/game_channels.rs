@@ -535,8 +535,8 @@ impl Game {
                 player("fun_last_player", &progress.counting_last_user_id),
             ],
             "guess" => {
-                secret = Some(progress.guess_number_target.to_string())
-                    .filter(|_| progress.guess_number_target > 0);
+                secret = (progress.guess_number_target > 0)
+                    .then(|| progress.guess_number_target.to_string());
                 vec![text("fun_guess_target")]
             }
             "wordchain" => {

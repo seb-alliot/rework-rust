@@ -1,0 +1,14 @@
+{# Members picked one by one, each id sent under `name`, which the form lists in
+   `data-lists`. `members`: `{id, name, avatar_url}`, the last optional. `text`:
+   the `member_search_*` texts. `removes`: read out, with its `{name}`. #}
+{% component picked_members(id: string, name: string, members, text, removes: string, placeholder: string = "", none: string = "", most: integer = 0, disabled: bool = false) %}
+<div data-picks-members data-most="{{ most }}">
+  <ul class="picked-members">
+    {% for member in members %}<li><input type="hidden" name="{{ name }}" value="{{ member.id }}">{% if member.avatar_url %}<img src="{{ member.avatar_url }}" alt="" crossorigin="anonymous" loading="lazy">{% endif %}<span>{{ member.name }}</span>{% if not disabled %}<button type="button" data-drops aria-label="{{ removes | replace(from="{name}", to=member.name) }}">{{ <icon name="x" size={11} /> }}</button>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% if none %}<p class="field__hint picked-members__none">{{ none }}</p>{% endif %}
+  {% if not disabled %}<template><li><input type="hidden" name="{{ name }}"><span></span><button type="button" data-drops data-label="{{ removes }}">{{ <icon name="x" size={11} /> }}</button></li></template>
+  {{ <member_search id={id} name="" text={text} placeholder={placeholder} unsent={true} /> }}{% endif %}
+</div>
+{% endcomponent picked_members %}

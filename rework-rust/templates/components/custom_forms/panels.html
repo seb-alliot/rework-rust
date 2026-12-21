@@ -1,0 +1,31 @@
+{# `list`: a `PanelList` of `pages/dashboard/moderation/custom_forms/panels.rs`. #}
+{% component recruitment_panels(list, server: string, may_manage: bool, text) %}
+<section class="recruitment-panels" aria-labelledby="recruitment-panels">
+  <header><div><h2 id="recruitment-panels">{{ text.rpan_title }}</h2><p>{{ text.rpan_intro }}</p></div>{% if may_manage %}{% set has_none = not list.has_forms %}{{ <button label={text.rpan_new} variant="primary" icon="plus" size="sm" opens="panel-new" disabled={has_none} /> }}{% endif %}</header>
+  {% if not list.panels %}<p class="field__hint">{% if list.has_forms %}{{ text.rpan_empty }}{% else %}{{ text.rpan_no_forms }}{% endif %}</p>
+  {% else %}
+  <ul>
+    {% for panel in list.panels %}
+    <li><div><b>{{ panel.title }}</b><small>{{ panel.detail }}</small></div>
+      {% if may_manage %}<span>{{ <button label={text.common_edit} variant="ghost" size="sm" icon="pencil" icon_only={true} opens={"panel-" ~ panel.id} /> }}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ server }}/recruitment/panels/{{ panel.id }}" data-confirms="{{ text.rpan_delete_title }} {{ text.rpan_delete_desc }}" data-tells-why aria-label="{{ text.common_delete }}">{{ <icon name="trash" size={15} /> }}</button></span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% if may_manage %}
+{% if list.has_forms %}{{ <recruitment_panel_dialog id="panel-new" title={text.rpan_new} writes={"POST " ~ server ~ "/recruitment/panels"} draft={list.new} text={text} /> }}{% endif %}
+{% for panel in list.panels %}{{ <recruitment_panel_dialog id={"panel-" ~ panel.id} title={text.rpan_edit} name={panel.title} writes={"PATCH " ~ server ~ "/recruitment/panels/" ~ panel.id} draft={panel.draft} text={text} /> }}{% endfor %}
+{% endif %}
+{% endcomponent recruitment_panels %}
+
+{% component recruitment_panel_dialog(id: string, title: string, writes: string, draft, text, name: string = "") %}
+{% <modal id={id} title={title} close_label={text.common_close}> %}
+<form class="stack" data-writes="{{ writes }}" data-tells-why>
+  {% <field id={id ~ "-name"} label={text.rpan_field_title} required={true}> %}<input class="input" id="{{ id }}-name" name="title" maxlength="100" pattern=".*\S.*" required autocomplete="off" value="{{ name }}" placeholder="{{ text.rpan_field_title_ph }}">{% </field> %}
+  {% <field id={id ~ "-channel"} label={text.rpan_field_channel}> %}{{ <searchable_select id={id ~ "-channel"} name="channelId" options={draft.channels} value={draft.channel_id} placeholder={text.rpan_field_channel} show_id={false} no_results={text.member_search_no_results} clear_label={text.member_search_clear} /> }}{% </field> %}
+  {% <field id={id ~ "-forms"} label={text.rpan_field_forms}> %}{{ <multi_select id={id ~ "-forms"} name="formIds" options={draft.forms} values={draft.form_ids} no_results={text.member_search_no_results} all_selected={text.member_search_no_results} remove_label={text.member_search_clear} /> }}{% </field> %}
+  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button><button class="btn btn-primary" type="submit">{{ text.rpan_publish }}</button></div>
+</form>
+{% </modal> %}
+{% endcomponent recruitment_panel_dialog %}

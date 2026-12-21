@@ -1,0 +1,94 @@
+// The bubble of the planning: an item in short, or the few fields of a new one,
+// beside what it is about. The server draws it alone when its address has `part`.
+import { applyComputedStyles } from 'kotbo/styles';
+import { draftOf, fillDraft, prepareForms, saveDraft, withDates } from 'kotbo/planning-forms';
+
+const GAP = 8;
+
+const bubble = document.getElementById('plan-bubble');
+// A dialog shown from the bubble closes it, and would go away inside it.
+const dialogs = document.getElementById('plan-bubble-dialogs');
+bubble.tabIndex = -1;
+
+let turn = 0;
+let whenClosed;
+
+/** What the server draws at `address`, or nothing once the page moves there. */
+async function partOf(address) {
+  const asked = ++turn;
+  const url = new URL(address, location.href);
+  url.searchParams.set('part', '1');
+  const response = await fetch(url).catch(() => null);
+  const html = response?.ok && !response.redirected ? await response.text() : '';
+  if (asked !== turn) return undefined;
+  const { body } = new DOMParser().parseFromString(html, 'text/html');
+  if (!body.children.length) {
+    location.assign(address);
+    return undefined;
+  }
+  dialogs.replaceChildren(...body.querySelectorAll('dialog'));
+  return body;
+}
+
+async function fill(address, draft = {}) {
+  const part = await partOf(address);
+  if (!part) return false;
+  bubble.replaceChildren(...part.childNodes);
+  applyComputedStyles(bubble);
+  prepareForms(bubble);
+  fillDraft(bubble, draft);
+  return true;
+}
+
+/** On the side of `anchor` with room for it, within the window. */
+function placeBy(anchor) {
+  const from = anchor.getBoundingClientRect();
+  const { offsetWidth: width, offsetHeight: height } = bubble;
+  const right = from.right + GAP;
+  const left = right + width + GAP <= innerWidth ? right : from.left - GAP - width;
+  bubble.style.setProperty('left', `${Math.max(GAP, Math.min(left, innerWidth - width - GAP))}px`);
+  bubble.style.setProperty('top', `${Math.max(GAP, Math.min(from.top, innerHeight - height - GAP))}px`);
+}
+
+/** Opens `address` beside `anchor`; `closed` is called once it closes. */
+export async function openBubble(address, anchor, closed) {
+  closeBubble();
+  anchor.setAttribute('aria-busy', 'true');
+  const isFilled = await fill(address);
+  anchor.removeAttribute('aria-busy');
+  if (!isFilled) {
+    closed?.();
+    return;
+  }
+  whenClosed = closed;
+  bubble.showPopover();
+  if (anchor.isConnected) placeBy(anchor);
+  (bubble.querySelector('form :is(input, select):not([type="hidden"])') ?? bubble).focus({ preventScroll: true });
+}
+
+export const closeBubble = () => { if (bubble.matches(':popover-open')) bubble.hidePopover(); };
+
+/** Asks what goes with the meeting `address` shows, before it is deleted. */
+export async function askRemoval(address) {
+  if (await partOf(address)) dialogs.querySelector('dialog')?.showModal();
+}
+
+bubble.addEventListener('toggle', ({ newState }) => {
+  if (newState !== 'closed') return;
+  whenClosed?.();
+  whenClosed = undefined;
+});
+
+bubble.addEventListener('click', async (event) => {
+  const link = event.target.closest('a');
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (link.matches('[data-whole]')) {
+    event.preventDefault();
+    saveDraft(draftOf(bubble));
+    location.assign(withDates(link.href, bubble));
+  } else if (link.closest('.tabs')) {
+    event.preventDefault();
+    const isShown = await fill(withDates(link.href, bubble), draftOf(bubble));
+    if (isShown) bubble.querySelector('.tabs [aria-current]')?.focus({ preventScroll: true });
+  }
+});

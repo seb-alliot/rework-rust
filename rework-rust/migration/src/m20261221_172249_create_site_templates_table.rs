@@ -6,30 +6,93 @@ pub struct Migration;
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
-async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
                     .table(Alias::new("site_templates"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(Alias::new("id"))
+                            .string()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(Alias::new("name")).string().not_null())
                     .col(ColumnDef::new(Alias::new("description")).string().null())
-                    .col(ColumnDef::new(Alias::new("category")).string().not_null().default("general"))
-                    .col(ColumnDef::new(Alias::new("lang")).string().not_null().default("fr"))
-                    .col(ColumnDef::new(Alias::new("authorGuildId")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("authorUserId")).string().not_null())
+                    .col(
+                        ColumnDef::new(Alias::new("category"))
+                            .string()
+                            .not_null()
+                            .default("general"),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("lang"))
+                            .string()
+                            .not_null()
+                            .default("fr"),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("authorGuildId"))
+                            .string()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("authorUserId"))
+                            .string()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(Alias::new("sourceSiteId")).string().null())
                     .col(ColumnDef::new(Alias::new("theme")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("themeSettings")).json().not_null().default(runique_cli::migration::runtime::text_default(manager, "{}")))
-                    .col(ColumnDef::new(Alias::new("navigation")).json().not_null().default(runique_cli::migration::runtime::text_default(manager, "[]")))
-                    .col(ColumnDef::new(Alias::new("pages")).json().not_null().default(runique_cli::migration::runtime::text_default(manager, "[]")))
-                    .col(ColumnDef::new(Alias::new("uses")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("reporterIds")).array(ColumnType::Text).null().default("{}"))
-                    .col(ColumnDef::new(Alias::new("hidden")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
-                    .to_owned()
+                    .col(
+                        ColumnDef::new(Alias::new("themeSettings"))
+                            .json()
+                            .not_null()
+                            .default(runique_cli::migration::runtime::text_default(manager, "{}")),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("navigation"))
+                            .json()
+                            .not_null()
+                            .default(runique_cli::migration::runtime::text_default(manager, "[]")),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("pages"))
+                            .json()
+                            .not_null()
+                            .default(runique_cli::migration::runtime::text_default(manager, "[]")),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("uses"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("reporterIds"))
+                            .array(ColumnType::Text)
+                            .null()
+                            .default("{}"),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("hidden"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("createdAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("updatedAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
+                    .to_owned(),
             )
             .await?;
 
@@ -55,14 +118,12 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .await?;
 
         Ok(())
-}
+    }
 
-async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_table(Table::drop()
-                .table(Alias::new("site_templates"))
-                .to_owned())
+            .drop_table(Table::drop().table(Alias::new("site_templates")).to_owned())
             .await?;
         Ok(())
-}
+    }
 }

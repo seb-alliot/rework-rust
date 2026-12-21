@@ -5,3 +5,4 @@
 .analytics-bar-list__track { display: block; height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--surface-container-high); }
 .analytics-bar-list__fill { display: block; height: 100%; border-radius: inherit; }
 .analytics-bar-list__empty { padding: 1rem 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.analytics-bar-list__sub { margin-left: 0.5rem; color: var(--on-surface-variant); font-size: 0.6875rem; }

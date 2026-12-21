@@ -116,6 +116,7 @@ pub struct Task {
     pub status: String,
     pub assignee_id: String,
     pub assignee: Option<Person>,
+    pub creator_id: Option<String>,
     #[serde(default)]
     pub reminders: Vec<Reminder>,
 }

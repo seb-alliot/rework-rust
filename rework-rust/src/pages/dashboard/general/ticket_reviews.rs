@@ -1,5 +1,6 @@
 //! `/dashboard/{guild_id}/ticket-reviews`: what the members think of the
-//! support, for who doesn't have the Tickets page.
+//! support, for who doesn't have the Tickets page. The Satisfaction tab of the
+//! tickets shows the same.
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::{format::is_discord_id, response::Failure};
@@ -11,6 +12,7 @@ use crate::pages::dashboard::{
         measures::{Change, MetricTab, PageTab},
         member_visit::Visit,
         page_links::link_to,
+        shown_members::MemberFiles,
         translated_texts::{
             Texts, ago, decimal, number, percent, short_day, text, text_with, texts,
         },
@@ -23,7 +25,7 @@ const PATH: &str = "/ticket-reviews";
 const PAGE_SIZE: u32 = 15;
 const HIGHEST: f64 = 5.0;
 
-const TEXTS: &[&str] = &[
+pub const TEXTS: &[&str] = &[
     "e1_tickets_err_load_satisfaction",
     "e1_tickets_sat_by_staff",
     "e1_tickets_sat_empty",
@@ -175,9 +177,9 @@ struct Review {
     staff: Option<Person>,
 }
 
-/// What `pages/dashboard/general/ticket_reviews.html` shows.
+/// What `components/tickets/reviews.html` shows.
 #[derive(Serialize)]
-struct ReviewsPage {
+pub struct ReviewsPage {
     periods: Vec<PageTab>,
     comparison: PageTab,
     /// Before any review.
@@ -228,6 +230,8 @@ struct Evolution {
 #[derive(Serialize)]
 struct StaffCard {
     name: String,
+    /// Their file, in the tickets for who sees the members.
+    file: Option<String>,
     avatar_url: Option<String>,
     detail: String,
     rated: Rated,
@@ -258,8 +262,10 @@ struct ReviewRow {
     tone: &'static str,
     label: String,
     author: String,
+    author_file: Option<String>,
     avatar_url: Option<String>,
     staff: Option<String>,
+    staff_file: Option<String>,
     age: String,
     comment: Option<String>,
     ticket: String,
@@ -271,24 +277,41 @@ pub async fn ticket_reviews(
     visit: Visit,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
+    let (shell, page) = tokio::join!(
+        page_frame::load(&engine, &visit.member, PATH),
+        load(&visit, asked, PATH, None),
+    );
+    let Some((shell, _)) = shell? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    Ok(visit.show(TEMPLATE, &shell, "reviews", &page).await)
+}
+
+/// The reviews, at `path`; their authors lead to their file when `files` is
+/// given.
+pub async fn load(
+    visit: &Visit,
+    asked: Asked,
+    path: &str,
+    files: Option<&MemberFiles<'_>>,
+) -> ReviewsPage {
     let asked = asked.checked();
     let (trend_path, reviews_path) = (
         format!("/satisfaction/trend?days={}", asked.days),
         asked.reviews_path(),
     );
-    let (shell, overall, trend, found) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+    let (overall, trend, found) = tokio::join!(
         visit.ask_bot::<Overall>("/satisfaction"),
         visit.ask_bot::<Trend>(&trend_path),
         visit.ask_bot::<Found>(&reviews_path),
     );
-    let Some((shell, _)) = shell? else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
+    let links = Links {
+        asked: &asked,
+        guild_id: visit.guild_id(),
+        path,
+        files,
     };
-    let page = asked
-        .links(visit.guild_id())
-        .page(overall, trend.as_ref(), found);
-    Ok(visit.show(TEMPLATE, &shell, "reviews", &page).await)
+    links.page(overall, trend.as_ref(), found)
 }
 
 /// `asked` if it is one of the choices, else `usual`.
@@ -343,19 +366,15 @@ impl Asked {
         }
         path
     }
-
-    fn links<'a>(&'a self, guild_id: &'a str) -> Links<'a> {
-        Links {
-            asked: self,
-            guild_id,
-        }
-    }
 }
 
 /// What is asked, and the addresses that change a part of it.
 struct Links<'a> {
     asked: &'a Asked,
     guild_id: &'a str,
+    /// The page they are on.
+    path: &'a str,
+    files: Option<&'a MemberFiles<'a>>,
 }
 
 impl Links<'_> {
@@ -379,7 +398,7 @@ impl Links<'_> {
         .filter(|(_, value, usual)| value != usual)
         .map(|(key, value, _)| format!("{key}={}", urlencoding::encode(value)))
         .collect();
-        let page = link_to(self.guild_id, PATH);
+        let page = link_to(self.guild_id, self.path);
         if kept.is_empty() {
             page
         } else {
@@ -544,6 +563,7 @@ impl Links<'_> {
         let count = |name, count| text_with(name, &[("count", &number(count))]);
         StaffCard {
             name: name_of(staff.staff.as_ref(), &staff.staff_id),
+            file: self.file_of(&staff.staff_id),
             avatar_url: staff.staff.and_then(|person| person.avatar_url),
             detail: format!(
                 "{} · {}",
@@ -598,13 +618,17 @@ impl Links<'_> {
                 found
                     .reviews
                     .into_iter()
-                    .map(|review| ReviewRow::of(review, self.guild_id))
+                    .map(|review| ReviewRow::of(review, self))
                     .collect()
             }),
             previous: (page > 1).then(|| other_page(page - 1)),
             next: has_more.then(|| other_page(page + 1)),
             page,
         }
+    }
+
+    fn file_of(&self, id: &str) -> Option<String> {
+        self.files?.show(id, None, None).file
     }
 
     fn selects(&self, staff: &[StaffTotals]) -> Vec<Select> {
@@ -721,8 +745,10 @@ impl Rated {
 }
 
 impl ReviewRow {
-    fn of(review: Review, guild_id: &str) -> Self {
+    fn of(review: Review, links: &Links) -> Self {
         Self {
+            author_file: review.user_id.as_deref().and_then(|id| links.file_of(id)),
+            staff_file: review.staff_id.as_deref().and_then(|id| links.file_of(id)),
             rating: review.rating,
             tone: tone_of(review.rating as f64),
             label: name_of_rating(review.rating),
@@ -737,7 +763,7 @@ impl ReviewRow {
             age: ago(&review.created_at),
             comment: review.comment.filter(|comment| !comment.is_empty()),
             ticket: link_to(
-                guild_id,
+                links.guild_id,
                 &format!("/tickets?ticket={}", urlencoding::encode(&review.ticket_id)),
             ),
         }

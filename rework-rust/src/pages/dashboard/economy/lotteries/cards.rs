@@ -162,7 +162,11 @@ impl Reader<'_> {
             is_open: lottery.status == Status::Open,
             is_drawn: lottery.status == Status::Drawn,
             facts: self.facts(lottery, now),
-            message_url: lottery.message_url.clone(),
+            // Only an address of the web goes in a link.
+            message_url: lottery
+                .message_url
+                .clone()
+                .filter(|url| url.starts_with("https://")),
             advice: self.advice(lottery, blocker.as_deref()),
             blocker,
             may_retry: lottery.status == Status::Drawn && lottery.failed_prizes() > 0,

@@ -1,0 +1,169 @@
+{# `panels`: a `ThreadPanels`. One panel is edited at a time, and one of its buttons. #}
+{% component thread_panels(panels, api: string, may_manage: bool, text) %}
+{% set edited = panels.edited %}
+{% set actions %}{% if may_manage %}{{ <button label={text.tp_add_panel} href={panels.new} size="sm" icon="plus" /> }}{% endif %}{% endset %}
+{% <section_card title={text.tp_title} description={text.tp_desc} icon="message-square" actions={actions}> %}
+{% if not edited %}
+{% <empty_state title={text.tp_empty_title} description={text.tp_empty_desc} icon="message-square"> %}{% if may_manage %}{{ <button label={text.tp_add_first_panel} href={panels.new} variant="primary" icon="plus" /> }}{% endif %}{% </empty_state> %}
+{% else %}
+{% set settings = edited.settings %}{% set limits = edited.limits %}{% set address = api ~ "/auto-thread/panels" %}
+{% set refusals = {"name_required": text.tp_err_name_required, "title_required": text.tp_err_title_required, "buttons_required": text.tp_err_buttons_required, "buttons_too_many": edited.too_many_buttons, "button_label_required": text.tp_err_button_label_required, "fields_too_many": text.tp_err_fields_too_many, "field_label_required": text.tp_err_field_label_required, "forum_channel_required": text.tp_err_forum_channel_required, "image_url_invalid": text.tp_err_image_url_invalid} %}
+<div class="stack">
+{{ <thread_picker picker={panels.picker} name="panel" other="config" label={text.tp_select_label} /> }}
+<template data-options="roles">{% for role in edited.roles %}<option value="{{ role.id }}">{{ role.name }}</option>{% endfor %}</template>
+<template data-options="channels">{% for channel in edited.channels %}<option value="{{ channel.id }}" data-search-id="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}</template>
+<template data-options="forums">{% for forum in edited.forums %}<option value="{{ forum.id }}" data-search-id="{{ forum.id }}">{{ forum.name }}</option>{% endfor %}</template>
+{% for forum in edited.tags %}<template data-tags-of="{{ forum.id }}">{% for tag in forum.tags %}<option value="{{ tag.id }}">{{ tag.name }}</option>{% endfor %}</template>{% endfor %}
+<form class="stack" id="thread-panel" data-writes="{% if settings.id %}PUT {{ address }}/{{ settings.id }}{% else %}POST {{ address }}{% endif %}"{% if not settings.id %} data-is-new data-goes-to="{{ edited.opens }}"{% endif %} data-nulls="imageUrl logChannelId" data-needs-one="channelId" data-needs-one-text="{{ text.tp_err_channel_required }}" data-warns-if="publishError" data-warning="{publishError}" data-refusals="{{ refusals | json_encode }}" data-tells-why data-guards novalidate data-count="{{ edited.next }}" data-example-title="{{ text.tp_preview_title }}" data-example-user="{{ text.tp_preview_user }}">
+<fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
+  <div class="edited-title">
+    <div><h3 data-panel-name data-none="{{ text.tp_new_panel }}">{{ settings.name }}</h3><p class="field__hint">{{ edited.status }}</p></div>
+    <label>{{ <toggle name="enabled" label={text.at_enabled} checked={settings.enabled} /> }}<span data-when="enabled" data-is="*"{% if not settings.enabled %} hidden{% endif %}>{{ text.at_state_on }}</span><span data-when="enabled" data-is=""{% if settings.enabled %} hidden{% endif %}>{{ text.at_state_off }}</span></label>
+  </div>
+  <div class="with-aside with-aside--preview">
+    <div class="with-aside__main steps">
+      <section>
+        <h4><span class="step-number">1</span>{{ text.tp_step_message }}</h4>
+        <p class="field__hint">{{ text.tp_step_message_desc }}</p>
+        <div class="field-pair">
+          {% <field id="panel-channel" label={text.tp_channel_label}> %}{{ <searchable_select id="panel-channel" name="channelId" options={edited.channels} options_from="channels" value={settings.channel_id or ""} placeholder={text.cm_select_channel_placeholder} clearable={false} show_id={false} /> }}{% </field> %}
+          {% <field id="panel-name" label={text.tp_name_label} hint={text.tp_name_hint}> %}<input class="input" id="panel-name" type="text" name="name" maxlength="{{ limits.name }}" value="{{ settings.name }}" aria-describedby="panel-name-help">{% </field> %}
+          {% <field id="panel-title" label={text.tp_embed_title_label}> %}<input class="input" id="panel-title" type="text" name="title" maxlength="{{ limits.title }}" value="{{ settings.title }}">{% </field> %}
+          {% <field id="panel-color" label={text.tp_color_label}> %}<input class="color-input" id="panel-color" type="color" name="color" value="{{ settings.color }}">{% </field> %}
+          {% <field id="panel-description" label={text.tp_embed_description_label}> %}<textarea class="input" id="panel-description" name="description" rows="3" maxlength="{{ limits.description }}">{{ settings.description }}</textarea>{% </field> %}
+          {% <field id="panel-image" label={text.tp_image_label} hint={text.tp_image_hint}> %}<input class="input" id="panel-image" type="url" name="imageUrl" value="{{ settings.image_url or "" }}" placeholder="https://…" aria-describedby="panel-image-help">{% </field> %}
+        </div>
+      </section>
+      <section>
+        <h4><span class="step-number">2</span>{{ text.tp_step_buttons }}</h4>
+        <p class="field__hint">{{ text.tp_step_buttons_desc }}</p>
+        <div data-rows data-panel-buttons data-most="{{ limits.buttons }}" data-least="1" data-ends>
+          <div class="button-chips"><span role="group" aria-label="{{ text.tp_step_buttons }}" data-chips data-unnamed="{{ text.tp_unnamed_button }}"></span><button class="btn btn-ghost btn-sm" type="button" data-adds title="{{ edited.too_many_buttons }}">{{ <icon name="plus" size={14} /> }}{{ text.tp_add_button }}</button></div>
+          {% for button in edited.buttons %}{{ <panel_button button={button} edited={edited} is_first={loop.first} text={text} /> }}{% endfor %}
+          <template>{{ <panel_button button={edited.new_button} edited={edited} is_first={true} text={text} /> }}</template>
+        </div>
+      </section>
+      <section>
+        <h4><span class="step-number">3</span>{{ text.tp_step_logs }}</h4>
+        <p class="field__hint">{{ text.tp_step_logs_desc }}</p>
+        {% <field id="panel-logs" label={text.tp_log_channel_label}> %}{{ <searchable_select id="panel-logs" name="logChannelId" options={edited.channels} options_from="channels" value={settings.log_channel_id or ""} placeholder={text.tp_log_channel_none} show_id={false} /> }}{% </field> %}
+      </section>
+      <div class="callout callout--warning" role="alert" data-refusal hidden><span class="callout__icon">{{ <icon name="alert-triangle" /> }}</span><div class="callout__body"><p class="callout__text"></p></div></div>
+    </div>
+    <aside aria-label="{{ text.tp_preview_label }}">
+      <p class="field__label">{{ text.tp_preview_label }}</p>
+      {% <discord_scope class_name="discord-button-message-preview"> %}
+      <article class="discord-embed-preview" data-preview>
+        <h3 class="discord-embed-preview__title discord-markdown"></h3>
+        <div class="discord-embed-preview__body discord-markdown"></div>
+        <img class="discord-embed-preview__image" alt="" crossorigin="anonymous" hidden>
+      </article>
+      <div data-preview-buttons></div>
+      {% </discord_scope> %}
+    </aside>
+  </div>
+</fieldset>
+{% if may_manage %}
+<div class="save-bar">
+  {% if settings.id %}
+  <button class="btn btn-danger" type="button" data-writes="DELETE {{ address }}/{{ settings.id }}" data-goes-to="{{ edited.leaves }}" data-tells-why data-confirms="{{ edited.delete_text }}">{{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}</button>
+  {% else %}{{ <button label={text.common_delete} href={edited.leaves} variant="danger" icon="trash-2" /> }}{% endif %}
+  <span class="save-bar__space"></span>
+  <button class="btn btn-ghost" type="button" data-reverts data-shown-edited hidden>{{ text.common_cancel }}</button>
+  <button class="btn btn-secondary" type="button"{% if settings.id %} data-writes="POST {{ address }}/{{ settings.id }}/publish" data-needs-saved title="{{ text.tp_publish_unsaved }}"{% else %} disabled title="{{ text.tp_publish_save_first }}"{% endif %} data-tells-why data-says="{{ edited.published }}">{{ <icon name="send" size={15} /> }}{% if settings.message_id %}{{ text.tp_republish }}{% else %}{{ text.tp_publish }}{% endif %}</button>
+  <button class="btn btn-primary" type="submit" data-needs-edits title="{{ text.tp_nothing_to_save }}">{{ <icon name="check" size={15} /> }}{{ text.common_save }}</button>
+</div>
+{% endif %}
+</form>
+</div>
+{% endif %}
+{% </section_card> %}
+{% endcomponent thread_panels %}
+
+{# `button`: a `ButtonForm`. Those that aren't shown are sent too. #}
+{% component panel_button(button, edited, is_first: bool, text) %}
+{% set settings = button.settings %}{% set limits = edited.limits %}{% set key = button.key %}
+<fieldset class="own-item stack" data-row data-item="buttons"{% if not is_first %} hidden{% endif %}>
+  <input type="hidden" name="id" value="{{ settings.id }}">
+  <div class="field-pair">
+    {% <field id={"label-" ~ key} label={text.tp_button_label}> %}<input class="input" id="label-{{ key }}" type="text" name="label" maxlength="{{ limits.label }}" value="{{ settings.label }}">{% </field> %}
+    {% <field id={"emoji-" ~ key} label={text.tp_button_emoji} hint={text.tp_button_emoji_hint}> %}<input class="input" id="emoji-{{ key }}" type="text" name="emoji" maxlength="{{ limits.emoji }}" value="{{ settings.emoji or "" }}" data-or-null aria-describedby="emoji-{{ key }}-help">{% </field> %}
+    {{ <options id={"style-" ~ key} name="style" label={text.tp_button_style} options={button.styles} /> }}
+  </div>
+  {{ <choice_cards name={"target-" ~ key} field="target" label={text.tp_target_legend} options={button.targets} value={settings.target} /> }}
+  <fieldset class="settings-form" data-when="target" data-is="forum"{% if settings.target != "forum" %} hidden disabled{% endif %}>
+    {% <field id={"forum-" ~ key} label={text.tp_forum_label}> %}{{ <searchable_select id={"forum-" ~ key} name="targetChannelId" options={edited.forums} options_from="forums" value={settings.target_channel_id or ""} placeholder={text.tp_forum_placeholder} clearable={false} show_id={false} /> }}{% </field> %}
+  </fieldset>
+  <fieldset class="settings-form" data-when="target" data-is="public private"{% if settings.target == "forum" %} hidden disabled{% endif %}>
+    {% <field id={"place-" ~ key} label={text.tp_target_channel_label} hint={text.tp_target_channel_hint}> %}{{ <searchable_select id={"place-" ~ key} name="targetChannelId" options={edited.channels} options_from="channels" value={settings.target_channel_id or ""} placeholder={text.tp_target_channel_placeholder} described_by={"place-" ~ key ~ "-help"} show_id={false} /> }}{% </field> %}
+  </fieldset>
+
+  <h5>{{ text.tp_form_title }}</h5>
+  <div class="field-pair">
+    {% <field id={"title-" ~ key} label={text.tp_title_label_label}> %}<input class="input" id="title-{{ key }}" type="text" name="titleLabel" maxlength="{{ limits.question }}" value="{{ settings.title_label }}">{% </field> %}
+    {% <field id={"title-example-" ~ key} label={text.tp_title_placeholder_label}> %}<input class="input" id="title-example-{{ key }}" type="text" name="titlePlaceholder" maxlength="{{ limits.example }}" value="{{ settings.title_placeholder }}">{% </field> %}
+  </div>
+  <div class="stack" data-rows data-questions data-ends data-allowed="{{ limits.questions }}">
+    {% for question in settings.fields %}{{ <panel_question question={question} key={key ~ "-" ~ loop.index0} limits={limits} text={text} /> }}{% endfor %}
+    <template>{{ <panel_question question={edited.new_question} key={key ~ "-NEW"} limits={limits} text={text} /> }}</template>
+    <div><button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={14} /> }}<span data-left="{{ text.tp_add_field }}"></span></button></div>
+  </div>
+
+  <h5>{{ text.tp_thread_title }}</h5>
+  <div class="field-pair">
+    {% <field id={"thread-" ~ key} label={text.tp_name_template_label} hint={edited.name_hint}> %}<input class="input" id="thread-{{ key }}" type="text" name="nameTemplate" maxlength="{{ limits.thread_name }}" value="{{ settings.name_template }}" aria-describedby="thread-{{ key }}-help">{% </field> %}
+    <div><p class="field__label">{{ text.tp_name_preview }}</p><p class="thread-name" aria-live="polite">🧵 <span data-thread-name></span></p></div>
+    {% <field id={"starter-" ~ key} label={text.tp_starter_label} hint={edited.message_hint}> %}<textarea class="input" id="starter-{{ key }}" name="starterMessage" rows="3" maxlength="{{ limits.first_message }}" placeholder="{{ text.tp_starter_placeholder }}" aria-describedby="starter-{{ key }}-help">{{ settings.starter_message }}</textarea>{% </field> %}
+    {% <field id={"mentions-" ~ key} label={text.tp_mention_roles_label} hint={text.tp_mention_roles_hint}> %}{{ <multi_select id={"mentions-" ~ key} name="mentionRoleIds" options={edited.roles} options_from="roles" values={settings.mention_role_ids} placeholder={text.tp_roles_placeholder} described_by={"mentions-" ~ key ~ "-help"} most={limits.roles} /> }}{% </field> %}
+    {% <field id={"archive-" ~ key} label={text.tp_archive_label}> %}<select class="input" id="archive-{{ key }}" name="archiveMinutes" data-number>{% for option in button.archives %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% </field> %}
+    {% <field id={"slow-" ~ key} label={text.tp_slowmode_label}> %}<select class="input" id="slow-{{ key }}" name="slowmodeSeconds" data-number>{% for option in button.slow_modes %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% </field> %}
+  </div>
+
+  <h5>{{ text.tp_rules_title }}</h5>
+  <div class="field-pair">
+    {% <field id={"open-" ~ key} label={text.tp_max_open_label} hint={text.tp_zero_unlimited}> %}<input class="input" id="open-{{ key }}" type="number" name="maxOpenPerMember" min="0" max="{{ limits.open }}" value="{{ settings.max_open_per_member }}" data-times="1" aria-describedby="open-{{ key }}-help">{% </field> %}
+    {% <field id={"wait-" ~ key} label={text.tp_cooldown_label} hint={text.tp_zero_none}> %}<input class="input" id="wait-{{ key }}" type="number" name="cooldownSeconds" min="0" max="{{ limits.cooldown }}" step="1" value="{{ button.cooldown_minutes }}" data-times="60" aria-describedby="wait-{{ key }}-help">{% </field> %}
+    {% <field id={"claim-" ~ key} label={text.tp_claim_label} hint={text.tp_claim_hint}> %}<input class="input" id="claim-{{ key }}" type="number" name="claimAfterDays" min="0" max="{{ limits.claim_days }}" value="{{ settings.claim_after_days }}" data-times="1" aria-describedby="claim-{{ key }}-help">{% </field> %}
+    {% <field id={"allowed-" ~ key} label={text.tp_allowed_roles_label} hint={text.tp_allowed_roles_hint}> %}{{ <multi_select id={"allowed-" ~ key} name="allowedRoleIds" options={edited.roles} options_from="roles" values={settings.allowed_role_ids} placeholder={text.tp_roles_placeholder} described_by={"allowed-" ~ key ~ "-help"} most={limits.roles} /> }}{% </field> %}
+  </div>
+  <fieldset class="settings-form" data-when="target" data-is="private" data-stays-sent{% if settings.target != "private" %} hidden{% endif %}>{% <settings_row label={text.tp_join_requests_label} description={text.tp_join_requests_hint}> %}{{ <toggle name="joinRequests" label={text.tp_join_requests_label} checked={settings.join_requests} /> }}{% </settings_row> %}</fieldset>
+  <fieldset class="stack settings-form" data-when="target" data-is="forum" data-stays-sent{% if settings.target != "forum" %} hidden{% endif %}>
+    <h5>{{ text.tp_forum_tags_title }}</h5>
+    <div data-tags="unpicked" hidden>{{ <callout text={text.tp_forum_pick_first} /> }}</div>
+    <div data-tags="empty" hidden>{{ <callout text={text.tp_forum_no_tags} /> }}</div>
+    <div class="field-pair" data-tags="some">
+      {% <field id={"tags-" ~ key} label={text.tp_forced_tags_label} hint={text.tp_forced_tags_hint}> %}{{ <multi_select id={"tags-" ~ key} name="forumTagIds" options={button.tags} values={settings.forum_tag_ids} placeholder={text.tp_tags_placeholder} described_by={"tags-" ~ key ~ "-help"} most={limits.tags} /> }}{% </field> %}
+      {% <field id={"offered-" ~ key} label={text.tp_choice_tags_label} hint={text.tp_choice_tags_hint}> %}{{ <multi_select id={"offered-" ~ key} name="forumChoiceTagIds" options={button.tags} values={settings.forum_choice_tag_ids} placeholder={text.tp_tags_placeholder} described_by={"offered-" ~ key ~ "-help"} most={limits.offered_tags} /> }}{% </field> %}
+      {% <field id={"resolved-" ~ key} label={text.tp_resolved_tag_label} hint={text.tp_resolved_tag_hint}> %}<select class="input" id="resolved-{{ key }}" name="resolvedTagId" data-or-null aria-describedby="resolved-{{ key }}-help"><option value="">{{ text.tp_resolved_tag_none }}</option>{% for tag in button.tags %}<option value="{{ tag.id }}"{% if tag.id == settings.resolved_tag_id %} selected{% endif %}>{{ tag.name }}</option>{% endfor %}</select>{% </field> %}
+    </div>
+  </fieldset>
+  <div class="line line--spread">
+    <span class="line">
+      <button class="btn btn-ghost btn-sm" type="button" data-moves="up">{{ <icon name="arrow-left" size={14} /> }}{{ text.tp_move_left }}</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-moves="down">{{ <icon name="arrow-right" size={14} /> }}{{ text.tp_move_right }}</button>
+    </span>
+    <button class="btn btn-danger btn-sm" type="button" data-removes title="{{ text.tp_err_buttons_required }}">{{ <icon name="trash-2" size={14} /> }}{{ text.tp_remove_button }}</button>
+  </div>
+</fieldset>
+{% endcomponent panel_button %}
+
+{# A question of the form a button opens. #}
+{% component panel_question(question, key: string, limits, text) %}
+<fieldset class="own-item question" data-row data-item="fields">
+  <input type="hidden" name="id" value="{{ question.id }}">
+  <div class="field-pair">
+    <div class="field"><label class="field__label" for="question-{{ key }}" data-numbered="{{ text.tp_field_label }}"></label><input class="input" id="question-{{ key }}" type="text" name="label" maxlength="{{ limits.question }}" value="{{ question.label }}"></div>
+    {% <field id={"question-example-" ~ key} label={text.tp_field_placeholder}> %}<input class="input" id="question-example-{{ key }}" type="text" name="placeholder" maxlength="{{ limits.example }}" value="{{ question.placeholder }}">{% </field> %}
+    {% <field id={"question-style-" ~ key} label={text.tp_field_style}> %}<select class="input" id="question-style-{{ key }}" name="style"><option value="short"{% if question.style == "short" %} selected{% endif %}>{{ text.tp_field_short }}</option><option value="paragraph"{% if question.style != "short" %} selected{% endif %}>{{ text.tp_field_paragraph }}</option></select>{% </field> %}
+    {% <field id={"question-length-" ~ key} label={text.tp_field_max_length}> %}<input class="input" id="question-length-{{ key }}" type="number" name="maxLength" min="1" max="{{ limits.answer }}" value="{{ question.max_length }}" data-number>{% </field> %}
+  </div>
+  <div class="line line--spread">
+    <label class="line">{{ <toggle name="required" label={text.tp_field_required} checked={question.required} /> }}{{ text.tp_field_required }}</label>
+    <span class="line">
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-moves="up" aria-label="{{ text.tp_move_up }}">{{ <icon name="arrow-up" size={14} /> }}</button>
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-moves="down" aria-label="{{ text.tp_move_down }}">{{ <icon name="arrow-down" size={14} /> }}</button>
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes aria-label="{{ text.tp_field_remove }}">{{ <icon name="trash-2" size={14} /> }}</button>
+    </span>
+  </div>
+</fieldset>
+{% endcomponent panel_question %}

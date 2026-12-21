@@ -1,6 +1,6 @@
 {# An item of the planning, opened with the page: a `Details` of
    `pages/dashboard/staff/planning/details.rs`. `here`: the page without it. #}
-{% component plan_details(open, here: string, zone: string, api: string, text) %}
+{% component plan_details(open, here: string, zone: string, text) %}
 {% set footer %}
 {% if open.removal %}
 {% if open.removal.question %}<button class="btn btn-danger btn-sm" type="button" data-writes="{{ open.removal.writes }}" data-confirms="{{ open.removal.question }}" data-goes-to="{{ here }}" data-tells-why>{{ <icon name="trash-2" size={14} /> }}{{ open.removal.label }}</button>
@@ -21,7 +21,7 @@
   {% for line in open.lines %}<p class="plan-details__line">{{ <icon name={line.icon} size={14} /> }}{{ line.text }}</p>{% endfor %}
   {% if open.note %}<p class="plan-details__note">{{ open.note }}</p>{% endif %}
   {% if open.names %}<ul class="plan-details__names">{% for name in open.names %}<li>{{ name }}</li>{% endfor %}</ul>{% endif %}
-  {% if open.description %}<div class="plan-details__text">{{ <emoji_text segments={open.description} /> }}</div>{% endif %}
+  {% if open.description %}<div class="plan-details__text" data-markdown>{{ <emoji_text segments={open.description} /> }}</div>{% endif %}
   {% if open.guests %}<div class="plan-details__facts">{% for guest in open.guests %}{{ <user name={guest.name} avatar_url={guest.avatar or ""} size="sm" /> }}{% endfor %}</div>{% endif %}
   {% if open.steps %}
   <div class="plan-details__facts">
@@ -37,7 +37,7 @@
   {% if open.answer %}
   <section class="plan-details__part">
     <h3>{{ open.answer_text }}</h3>
-    {{ <plan_answer answer={open.answer} text={text} /> }}
+    {{ <plan_answer answer={open.answer} title={open.title} text={text} /> }}
     <form class="plan-details__form" data-writes="{{ open.answer.writes }}" data-body='{"status": "EXCUSED"}' data-tells-why>
       <input class="input" name="note" required maxlength="500" placeholder="{{ text.planning_rsvp_reason_ph }}" aria-label="{{ text.planning_rsvp_reason_ph }}">
       <button class="btn btn-secondary btn-sm" type="submit">{{ text.planning_rsvp_excused }}</button>
@@ -46,6 +46,9 @@
   {% endif %}
   {% if open.presences %}{{ <plan_presences presences={open.presences} text={text} /> }}{% endif %}
   {% if open.reminders %}{{ <plan_reminders reminders={open.reminders} zone={zone} text={text} /> }}{% endif %}
+  {% if open.pins %}
+  <div class="plan-details__facts">{{ <menu id="plan-pins" label={text.dl_pin_label} text={text.dl_pin_label} items={open.pins.items} icon="list-checks" /> }}{% if open.pins.count %}<small>{{ open.pins.count }}</small>{% endif %}</div>
+  {% endif %}
   {% if open.links %}
   <div class="plan-details__facts">
     {% for link in open.links %}<a class="btn btn-{% if link.is_outside %}ghost{% else %}secondary{% endif %} btn-sm" href="{{ link.href }}"{% if link.is_outside %} target="_blank" rel="noopener"{% endif %}>{{ <icon name={link.icon} size={14} /> }}{{ link.label }}</a>{% endfor %}
@@ -56,6 +59,28 @@
 {% if open.removal and not open.removal.question %}{{ <plan_delete_meeting writes={open.removal.writes} here={here} text={text} /> }}{% endif %}
 {% endcomponent plan_details %}
 
+{# The same in short, in the bubble of a block. #}
+{% component plan_peek(open, text) %}
+<header class="plan-bubble__head">
+  <h3>{{ open.title }}</h3>
+  {% if open.edit %}<a class="btn btn-ghost btn-sm btn-icon" href="{{ open.edit }}" aria-label="{{ text.planning_detail_edit }}" title="{{ text.planning_detail_edit }}">{{ <icon name="edit-3" size={14} /> }}</a>{% endif %}
+  {% if open.removal %}{% if open.removal.question %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ open.removal.writes }}" data-confirms="{{ open.removal.question }}" data-tells-why aria-label="{{ open.removal.label }}" title="{{ open.removal.label }}">{{ <icon name="trash-2" size={14} /> }}</button>{% else %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-opens="plan-delete" aria-label="{{ open.removal.label }}" title="{{ open.removal.label }}">{{ <icon name="trash-2" size={14} /> }}</button>{% endif %}{% endif %}
+  <button class="btn btn-ghost btn-sm btn-icon" type="button" popovertarget="plan-bubble" popovertargetaction="hide" aria-label="{{ text.planning_close_aria }}">{{ <icon name="x" size={14} /> }}</button>
+</header>
+<p class="plan-details__when layer--{{ open.layer }}">{{ <icon name={open.icon} size={14} /> }}{{ open.when }}</p>
+{% if open.badges or open.person %}<div class="plan-details__facts">{% if open.person %}{{ <user name={open.person.name} avatar_url={open.person.avatar or ""} size="sm" /> }}{% endif %}{% for badge in open.badges %}{{ <badge label={badge.label} tone={badge.tone} /> }}{% endfor %}</div>{% endif %}
+{% for line in open.lines %}<p class="plan-details__line">{{ <icon name={line.icon} size={14} /> }}{{ line.text }}</p>{% endfor %}
+{% if open.names %}<p class="plan-details__note">{{ open.names | join(sep=", ") }}</p>{% endif %}
+{% if open.description %}<div class="plan-bubble__text">{{ <emoji_text segments={open.description} /> }}</div>{% endif %}
+{% if open.answer %}<p class="plan-details__note">{{ open.answer_text }}</p>{{ <plan_answer answer={open.answer} title={open.title} text={text} /> }}{% endif %}
+{% if open.steps %}<div class="plan-details__facts">{% for step in open.steps %}<button class="btn btn-{{ step.variant }} btn-sm" type="button" data-writes="{{ step.writes }}" data-body="{{ step.body }}" data-tells-why>{{ <icon name={step.icon} size={14} /> }}{{ step.label }}</button>{% endfor %}</div>{% endif %}
+{% if open.note %}<p class="plan-details__note">{{ open.note }}</p>{% endif %}
+<footer class="plan-details__facts">
+  {% for link in open.links %}<a class="btn btn-{% if link.is_outside %}ghost{% else %}secondary{% endif %} btn-sm" href="{{ link.href }}"{% if link.is_outside %} target="_blank" rel="noopener"{% endif %}>{{ <icon name={link.icon} size={14} /> }}{{ link.label }}</a>{% endfor %}
+  {% if open.sheet %}<a class="btn btn-ghost btn-sm" href="{{ open.sheet }}">{{ text.planning_peek_open }}{{ <icon name="arrow-right" size={14} /> }}</a>{% endif %}
+</footer>
+{% endcomponent plan_peek %}
+
 {% component plan_presences(presences, text) %}
 <section class="plan-details__part">
   <h3>{{ text.meetings_presence_list_title }}</h3>
@@ -65,7 +90,7 @@
     <div><dt>{{ text.meetings_stat_absent }}</dt><dd>{{ presences.absent }}</dd></div>
   </dl>
   <ul class="plan-details__list">
-    {% for person in presences.people %}<li>{{ <user name={person.face.name} avatar_url={person.face.avatar or ""} detail={person.note} size="sm" /> }}{{ <badge label={person.status.label} tone={person.status.tone} /> }}</li>{% endfor %}
+    {% for person in presences.people %}<li>{% if person.href %}<a href="{{ person.href }}">{{ <user name={person.face.name} avatar_url={person.face.avatar or ""} detail={person.note} size="sm" /> }}</a>{% else %}{{ <user name={person.face.name} avatar_url={person.face.avatar or ""} detail={person.note} size="sm" /> }}{% endif %}{{ <badge label={person.status.label} tone={person.status.tone} /> }}</li>{% endfor %}
   </ul>
 </section>
 {% endcomponent plan_presences %}

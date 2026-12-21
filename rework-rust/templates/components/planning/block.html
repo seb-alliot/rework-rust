@@ -1,9 +1,10 @@
 {# Something on the planning: `block` is a `Block` of
    `pages/dashboard/staff/planning/views.rs`. `class_name`: how the view draws
-   it. #}
+   it. `drag.js` moves those with `data-moves`. #}
 {% component plan_block(block, class_name: string) %}
-<a class="{{ class_name }} plan-item {{ block.tone }}{% if block.is_request %} plan-item--request{% endif %}" href="{{ block.href }}" title="{{ block.hint }}"{% if block.style %} data-style="{{ block.style }}"{% endif %}>
+<a class="{{ class_name }} plan-item {{ block.tone }}{% if block.is_request %} plan-item--request{% endif %}" href="{{ block.href }}" title="{{ block.hint }}" data-item="{{ block.key }}"{% if block.span %} data-from="{{ block.span[0] }}" data-until="{{ block.span[1] }}"{% endif %}{% if block.moves %} data-moves="{{ block.moves | json_encode }}"{% endif %}{% if block.style %} data-style="{{ block.style }}"{% endif %}>
   <span class="plan-item__title">{{ <icon name={block.icon} size={12} /> }}{{ block.title }}</span>
   <span class="plan-item__detail">{{ block.detail }}{% if block.mark %} · {{ block.mark }}{% endif %}</span>
+  {% if block.span and block.moves and block.moves.resizes %}<span class="plan-item__grip" data-grip></span>{% endif %}
 </a>
 {% endcomponent plan_block %}

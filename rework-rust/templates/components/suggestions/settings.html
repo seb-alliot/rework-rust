@@ -1,0 +1,69 @@
+{# `settings`: a `Settings` of
+   `pages/dashboard/community/suggestions/settings.rs`. #}
+{% component suggestion_settings(settings, api: string, may_manage: bool, text) %}
+{% set config = settings.config %}
+<form class="stack" data-writes="PATCH {{ api }}/config" data-body='{"voteThreshold": null, "pinAtThreshold": false}' data-nulls="channelId" data-lists="categories" data-tells-why data-guards data-live-errors data-version="{{ config | json_encode }}">
+<fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
+  {% <section_card title={text.suggestions_publish_heading} description={text.suggestions_publish_desc} icon="send"> %}
+  <div class="stack">
+    {% <field id="channel" label={text.suggestions_channel_label} hint={text.suggestions_channel_hint}> %}{{ <searchable_select id="channel" name="channelId" options={settings.channels} value={config.channel_id or ""} placeholder={text.suggestions_channel_fallback} described_by="channel-help" show_id={false} disabled={not may_manage} /> }}{% </field> %}
+    <div class="settings-list">{% <settings_row label={text.suggestions_thread_label} description={text.suggestions_thread_hint}> %}{{ <toggle name="createThread" label={text.suggestions_thread_label} checked={config.create_thread} /> }}{% </settings_row> %}</div>
+    {% if settings.preview %}
+    {% set preview = settings.preview %}
+    <div class="suggestion-preview" data-suggestion-preview="{{ preview | json_encode }}">
+      <div class="suggestion-preview__head"><p>{{ <icon name="eye" size={13} /> }}{{ text.suggestions_preview_heading }}</p>{{ <segmented name="preview-status" label={text.suggestions_preview_status_label} options={preview.statuses} value="PENDING" unsent={true} /> }}</div>
+      {% set up = preview.labels.voteUp ~ " · " ~ preview.up %}{% set down = preview.labels.voteDown ~ " · " ~ preview.down %}
+      {{ <suggestion_message_preview title={preview.title} body_text={preview.content} up_label={up} down_label={down} /> }}
+    </div>
+    {% endif %}
+  </div>
+  {% </section_card> %}
+
+  {% <section_card title={text.suggestions_decisions_heading} description={text.suggestions_decisions_desc} icon="gavel"> %}
+  <div class="settings-list">
+    {% <settings_row label={text.suggestions_require_comment_label} description={text.suggestions_require_comment_hint}> %}{{ <toggle name="requireComment" label={text.suggestions_require_comment_label} checked={config.require_comment} /> }}{% </settings_row> %}
+    {% <settings_row label={text.suggestions_vote_approved_label} description={text.suggestions_vote_approved_hint}> %}{{ <toggle name="voteWhileApproved" label={text.suggestions_vote_approved_label} checked={config.vote_while_approved} /> }}{% </settings_row> %}
+    {% <settings_row label={text.suggestions_notify_label} description={text.suggestions_notify_hint}> %}{{ <toggle name="notifyAuthor" label={text.suggestions_notify_label} checked={config.notify_author} /> }}{% </settings_row> %}
+    {% <settings_row label={text.suggestions_show_voters_label} description={text.suggestions_show_voters_hint}> %}{{ <toggle name="showVoters" label={text.suggestions_show_voters_label} checked={config.show_voters} /> }}{% </settings_row> %}
+  </div>
+  {% </section_card> %}
+
+  {% <section_card title={text.suggestions_reward_heading} description={text.suggestions_reward_desc} icon="gift"> %}
+  <div class="field-pair">
+    {{ <ranged_number id="reward-xp" name="rewardXp" label={text.suggestions_reward_xp_label} value={config.reward_xp} limits={settings.xp} /> }}
+    {{ <ranged_number id="reward-coins" name="rewardCoins" label={text.suggestions_reward_coins_label} value={config.reward_coins} limits={settings.coins} /> }}
+  </div>
+  {% </section_card> %}
+
+  {% <section_card title={text.suggestions_categories_heading} description={settings.categories_hint} icon="tag"> %}
+  {{ <text_list id="new-category" name="categories" values={config.categories} label={text.suggestions_category_add_label} add={text.suggestions_category_add} removes={text.suggestions_category_remove} placeholder={text.suggestions_category_add_placeholder} most={settings.most_categories} longest={settings.longest_category} disabled={not may_manage} /> }}
+  {% </section_card> %}
+
+  {% set has_threshold %}<input class="toggle" type="checkbox" role="switch" name="has-threshold" aria-label="{{ text.suggestions_threshold_heading }}" data-unsent{% if config.vote_threshold %} checked{% endif %}>{% endset %}
+  {% <section_card title={text.suggestions_threshold_heading} description={text.suggestions_threshold_desc} icon="trending-up" actions={has_threshold}> %}
+  <fieldset class="settings-form stack" data-when="has-threshold" data-is="on"{% if not config.vote_threshold %} disabled hidden{% endif %}>
+    <div class="suggestion-short">{{ <ranged_number id="threshold" name="voteThreshold" label={text.suggestions_threshold_label} value={settings.threshold_value} limits={settings.threshold} /> }}</div>
+    <div class="settings-list">{% <settings_row label={text.suggestions_pin_label} description={text.suggestions_pin_hint}> %}{{ <toggle name="pinAtThreshold" label={text.suggestions_pin_label} checked={config.pin_at_threshold} /> }}{% </settings_row> %}</div>
+  </fieldset>
+  {% </section_card> %}
+
+  {% <section_card title={text.suggestions_who_heading} description={text.suggestions_who_desc} icon="users"> %}
+  <div class="stack">
+    {% <field id="allowed-roles" label={text.suggestions_roles_label} hint={text.suggestions_roles_hint}> %}{{ <multi_select id="allowed-roles" name="allowedRoleIds" options={settings.roles} values={config.allowed_role_ids} placeholder={text.suggestions_roles_everyone} described_by="allowed-roles-help" most={settings.most_roles} full={settings.roles_full} if_changed={true} disabled={not may_manage} /> }}{% </field> %}
+    {% <folded_guards title={text.suggestions_guards_heading} description={text.suggestions_guards_desc} said={settings.guards}> %}
+    <div class="field-pair">
+      {{ <ranged_number id="cooldown" name="cooldownMinutes" label={text.suggestions_guards_cooldown_label} value={config.cooldown_minutes} limits={settings.cooldown} counts_over="0" /> }}
+      {{ <ranged_number id="account-age" name="minAccountAgeDays" label={text.suggestions_guards_account_label} value={config.min_account_age_days} limits={settings.days} counts_over="0" /> }}
+      {{ <ranged_number id="member-days" name="minMemberDays" label={text.suggestions_guards_member_label} value={config.min_member_days} limits={settings.days} counts_over="0" /> }}
+    </div>
+    {% </folded_guards> %}
+  </div>
+  {% </section_card> %}
+</fieldset>
+{{ <edits_bar may_save={may_manage} text={text} /> }}
+</form>
+
+{% if may_manage %}
+{% <section_card> %}<div class="suggestion-refresh"><div><h2 class="section-card__title">{{ text.suggestions_refresh_heading }}</h2><p class="section-card__description">{{ text.suggestions_refresh_desc }}</p></div><button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ api }}/refresh" data-stays data-tells-why data-says="{{ text.suggestions_refresh_started | replace(from="{count}", to="{total}") }}">{{ <icon name="refresh-cw" size={15} /> }}{{ text.suggestions_refresh_action }}</button></div>{% </section_card> %}
+{% endif %}
+{% endcomponent suggestion_settings %}

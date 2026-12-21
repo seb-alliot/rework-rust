@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use runique::prelude::*;
 
+use super::filter_tabs::{FILTERS, filter_page, filter_tabs};
 use crate::common::response::Failure;
 use crate::pages::dashboard::{
     layout::page_frame,
@@ -17,26 +18,10 @@ use crate::pages::dashboard::{
 };
 
 const TEMPLATE: &str = "pages/dashboard/security/server_filters.html";
-/// The page of the menu, which these filters are a tab of.
-const FILTERS: &str = "/security/filters";
 const TAB: &str = "servers";
 const MODULE: &str = "raid_protection";
 /// The limit of the bot (`MAX_OTHER_SERVERS`).
 const MOST_SERVERS: usize = 25;
-
-/// The first is at the address of the filters themselves.
-const TABS: [(&str, &str, &str); 10] = [
-    ("", "am_tab_bot_filters", "shield-alert"),
-    ("discord", "am_tab_discord_filters", "shield"),
-    ("security", "am_tab_security", "lock"),
-    ("behavioral", "am_tab_behavioral", "activity"),
-    (TAB, "am_tab_servers", "globe"),
-    ("emojis", "am_tab_emojis", "smile"),
-    ("exceptions", "am_tab_exceptions", "filter"),
-    ("simulator", "sim_tab_label", "history"),
-    ("nicknames", "nav_nicknames", "user"),
-    ("tags", "tam_tab", "tag"),
-];
 
 /// The values the bot takes, with their label: a text, or what is written the
 /// same in every language.
@@ -246,26 +231,14 @@ pub async fn server_filters(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let id = visit.guild_id();
-    let tab_path = |tab: &str| match tab {
-        "" => FILTERS.to_string(),
-        tab => format!("{FILTERS}/{tab}"),
-    };
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
     let page = FiltersPage {
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
-        tabs: TABS
-            .into_iter()
-            .map(|(tab, label, icon)| PageTab {
-                label: text(label),
-                icon,
-                href: link_to(id, &tab_path(tab)),
-                active: tab == TAB,
-            })
-            .collect(),
+        tabs: filter_tabs(id, TAB),
         content: answer.zip(rules).map(|(answer, rules)| Content {
             may_manage,
-            tags_page: link_to(id, &tab_path("tags")),
+            tags_page: filter_page(id, "tags"),
             ..Content::of(answer.config, rules, targets.unwrap_or_default())
         }),
         text: texts(TEXTS),

@@ -1,0 +1,30 @@
+//! The application's routes: each one named, so templates link to it with
+//! `{% link "name" %}` instead of writing the path.
+//!
+//! A route rewritten in Rust is declared by its own path: it wins over
+//! `/api/{*path}`, which hands the others to the TypeScript bot. Both write to
+//! the same database. The dashboard and the bot's pages come after them all
+//! (`left_to_bot`).
+//!
+//! One file for each theme, each with its own `urlpatterns!`: the macro goes
+//! one level deeper for each route, and Rust allows 128 levels. A file that
+//! nears a hundred routes is split.
+mod dashboard_pages;
+mod health;
+mod left_to_bot;
+mod notifications_and_updates;
+mod public;
+mod server_api;
+mod sign_in;
+
+use runique::prelude::*;
+
+pub fn routes() -> Routes {
+    health::routes()
+        .merge(public::routes())
+        .merge(sign_in::routes())
+        .merge(server_api::routes())
+        .merge(notifications_and_updates::routes())
+        .merge(dashboard_pages::routes())
+        .merge(left_to_bot::routes())
+}

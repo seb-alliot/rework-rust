@@ -12,7 +12,10 @@ use crate::pages::dashboard::{
 };
 use crate::{
     common::response::Failure,
-    guild::{access::InGuild, setup, state},
+    guild::{
+        access::{Access, InGuild},
+        setup, state,
+    },
     notifications,
     user::{
         access,
@@ -63,7 +66,23 @@ pub struct Overview {
     /// Where the bot writes its logs, empty for nowhere.
     pub log_channel_id: String,
     pub log_ignored_channel_ids: Vec<String>,
+    /// Whose members open the dashboard, empty for none.
+    pub moderator_role_id: String,
+    #[serde(flatten)]
+    pub rules: RulesSettings,
     member: Option<Member>,
+}
+
+/// Where the rules are published, and what accepting them does; an empty id is
+/// none.
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RulesSettings {
+    pub config_channel_id: String,
+    pub regulation_channel_id: String,
+    pub regulation_role_id: Option<String>,
+    pub regulation_verification_enabled: bool,
+    pub regulation_lock_enabled: bool,
 }
 
 impl Overview {
@@ -84,6 +103,25 @@ impl Overview {
     pub fn may_moderate(&self, section: &str) -> bool {
         self.rights(section)
             .is_some_and(|rights| rights.can_moderate)
+    }
+
+    pub fn may_delete(&self, section: &str) -> bool {
+        self.rights(section).is_some_and(|rights| rights.can_delete)
+    }
+
+    /// Whether the member settles what the others wrote in `section`: whoever
+    /// moderates does, unless the section takes it from them.
+    pub fn may_settle(&self, section: &str, access: Access) -> bool {
+        access.can_manage_settings()
+            || self
+                .rights(section)
+                .map_or(access.can_moderate(), |rights| rights.can_moderate)
+    }
+
+    /// A module the server doesn't list is on.
+    pub fn is_on(&self, module: &str) -> bool {
+        let listed = self.modules.iter().find(|each| each.id == module);
+        listed.is_none_or(ModuleState::is_on)
     }
 
     fn rights(&self, section: &str) -> Option<&Rights> {
@@ -124,6 +162,8 @@ pub struct Rights {
     pub can_configure: bool,
     #[serde(default)]
     pub can_moderate: bool,
+    #[serde(default)]
+    pub can_delete: bool,
 }
 
 #[derive(Deserialize)]

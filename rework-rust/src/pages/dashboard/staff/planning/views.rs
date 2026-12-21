@@ -4,6 +4,7 @@ use chrono::{Datelike, NaiveDate, NaiveTime, TimeDelta};
 use runique::prelude::*;
 
 use super::{
+    Rights,
     address::{Address, View},
     answer::{Meeting, Person},
     clock::{Clock, MINUTES_PER_DAY, is_weekend, long_day, monday_of, short_day, short_weekday},
@@ -49,6 +50,7 @@ pub struct Scene<'a> {
     pub chosen: &'a [String],
     /// The member's own record.
     pub me: Option<&'a str>,
+    pub rights: &'a Rights,
     pub by_person: bool,
     pub keeps_weekend: bool,
     pub only: Option<Layer>,
@@ -57,6 +59,12 @@ pub struct Scene<'a> {
 /// Something on the planning, whichever the view.
 #[derive(Serialize)]
 pub struct Block {
+    /// `meeting:id`
+    key: String,
+    /// What dragging it writes, for who may.
+    moves: Option<Moves>,
+    /// The minutes of the day it takes up, where hours are drawn.
+    span: Option<(i64, i64)>,
     href: String,
     /// The class that colors it.
     tone: String,
@@ -70,6 +78,35 @@ pub struct Block {
     is_request: bool,
     /// Where it is drawn, for `data-style`.
     style: String,
+}
+
+/// How `drag.js` moves a block.
+#[derive(Serialize)]
+struct Moves {
+    kind: &'static str,
+    writes: String,
+    /// `2026-12-21T18:30`, on the server's clock.
+    start: String,
+    minutes: i64,
+    /// Whether it has a length to change.
+    resizes: bool,
+    /// Dropped beside the planning: a task goes `back` to those with no day, a
+    /// call is `delete`d, a meeting has a dialog to `ask` what goes with it.
+    removal: &'static str,
+    /// What is said while it can be undone.
+    removed: String,
+}
+
+/// A day of the week above the phones' views.
+#[derive(Serialize)]
+pub struct StripDay {
+    weekday: String,
+    number: u32,
+    label: String,
+    href: String,
+    is_today: bool,
+    is_shown: bool,
+    has_items: bool,
 }
 
 #[derive(Serialize)]
@@ -103,6 +140,10 @@ struct Hour {
 
 #[derive(Serialize)]
 pub struct Team {
+    /// `2026-12-21`, and the minutes its lines go from and to, for the script.
+    day: String,
+    from: i64,
+    to: i64,
     days: Vec<PageTab>,
     hours: Vec<Hour>,
     rows: Vec<Row>,
@@ -111,7 +152,10 @@ pub struct Team {
 
 #[derive(Serialize)]
 struct Row {
+    id: String,
     face: Face,
+    /// `Libre`, `2 éléments · dès 18:00`
+    state: String,
     grade: String,
     add: String,
     add_label: String,
@@ -178,6 +222,7 @@ pub struct Month {
 
 #[derive(Serialize)]
 struct MonthDay {
+    key: String,
     number: u32,
     label: String,
     href: String,
@@ -231,7 +276,7 @@ impl Answer {
 /// The days `view` shows, and what the bot is asked for.
 pub fn days_shown(view: View, day: NaiveDate) -> Vec<NaiveDate> {
     let (first, count) = match view {
-        View::Week | View::Team | View::List => (monday_of(day), DAYS_PER_WEEK),
+        View::Week | View::Day | View::Team | View::List => (monday_of(day), DAYS_PER_WEEK),
         View::Month => {
             let start = day.with_day(1).unwrap_or(day);
             let first = monday_of(start);
@@ -332,6 +377,49 @@ impl<'a> Scene<'a> {
         }
     }
 
+    /// The meetings for who manages them, a call for its creator, a task for its
+    /// creator and for who has it.
+    fn moves(&self, item: &Item) -> Option<Moves> {
+        let is_mine = |id: Option<&str>| id.is_some() && id == self.me;
+        let api = self.api;
+        let (may, path, removal, removed) = match &item.source {
+            Source::Meeting(meeting) => (
+                self.rights.manages_meetings && meeting.status == "SCHEDULED",
+                format!("meetings/{}", meeting.id),
+                "ask",
+                "",
+            ),
+            Source::Call(call) => (
+                self.rights.settings || is_mine(Some(&call.creator_id)),
+                format!("calls/{}", call.id),
+                "delete",
+                "planning_undo_removed",
+            ),
+            Source::Task(task) => (
+                self.rights.settings
+                    || is_mine(Some(&task.assignee_id))
+                    || is_mine(task.creator_id.as_deref()),
+                format!("tasks/{}", task.id),
+                "back",
+                "planning_undo_task_back",
+            ),
+            _ => return None,
+        };
+        may.then(|| Moves {
+            kind: item.layer.about().key,
+            writes: format!("PATCH {api}/{path}"),
+            start: self.clock.field(&item.start),
+            minutes: (item.end - item.start).num_minutes(),
+            resizes: item.layer != Layer::Task,
+            removal,
+            removed: if removed.is_empty() {
+                String::new()
+            } else {
+                text_with(removed, &[("title", &item.title)])
+            },
+        })
+    }
+
     fn block(&self, item: &Item, is_request: bool, style: String) -> Block {
         let clock = &self.clock;
         let about = item.layer.about();
@@ -354,6 +442,9 @@ impl<'a> Scene<'a> {
             text(about.label)
         };
         Block {
+            key: item.key(),
+            moves: self.moves(item),
+            span: None,
             href: self.address.opening(&item.key()),
             tone: self.color(item),
             icon: about.icon,
@@ -400,8 +491,14 @@ impl<'a> Scene<'a> {
 
     pub fn week(&self) -> Week {
         let mut days = days_shown(View::Week, self.address.day);
+        if self.address.view == View::Day {
+            days = vec![self.address.day];
+        }
         let is_free = |day: &NaiveDate| self.on(*day).is_empty() && *day != self.clock.today();
-        if !self.keeps_weekend && days.iter().filter(|day| is_weekend(**day)).all(is_free) {
+        if !self.keeps_weekend
+            && days.len() > 1
+            && days.iter().filter(|day| is_weekend(**day)).all(is_free)
+        {
             days.retain(|day| !is_weekend(*day));
         }
         Week {
@@ -465,6 +562,9 @@ impl<'a> Scene<'a> {
             .enumerate()
             .map(|(index, ((item, is_request, span), (lane, count)))| {
                 let mut block = self.block(item, *is_request, place(*span, lane, count));
+                block.span = Some(*span);
+                // Its bar has no hour of its own.
+                block.moves = block.moves.filter(|_| !item.is_long());
                 let clashing: Vec<_> = timed
                     .iter()
                     .enumerate()
@@ -515,7 +615,11 @@ impl<'a> Scene<'a> {
                     last - first + 1,
                     row + 1
                 );
-                self.block(item, is_request, style)
+                let block = self.block(item, is_request, style);
+                Block {
+                    moves: None,
+                    ..block
+                }
             })
             .collect()
     }
@@ -536,6 +640,9 @@ impl<'a> Scene<'a> {
         let at = |minutes: i64| percent(minutes.clamp(from, to) - from, to - from);
         let now = clock.minutes(&clock.now);
         Team {
+            day: day.to_string(),
+            from,
+            to,
             days: days_shown(View::Team, day)
                 .into_iter()
                 .map(|other| PageTab {
@@ -569,6 +676,8 @@ impl<'a> Scene<'a> {
                     let spans: Vec<_> = own.iter().map(|(.., span)| *span).collect();
                     let most = lanes(&spans).into_iter().map(|(_, count)| count).max();
                     Row {
+                        id: person.id.clone(),
+                        state: self.state(&own),
                         face: Face::of(Some(person)),
                         grade: person.grade.clone().unwrap_or_default(),
                         add: self.adding(day, "task", &person.id),
@@ -587,6 +696,44 @@ impl<'a> Scene<'a> {
             now: (day == clock.today() && (from..to).contains(&now))
                 .then(|| format!("--at: {:.3}%", at(now))),
         }
+    }
+
+    /// What someone's day comes down to.
+    fn state(&self, own: &[(&Item<'a>, bool, (i64, i64))]) -> String {
+        if own.iter().any(|(_, is_request, _)| *is_request) {
+            return text("pln_b_absence_pending");
+        }
+        if own.iter().any(|(item, ..)| item.layer == Layer::Absence) {
+            return text("pln_m_absent");
+        }
+        if own.is_empty() {
+            return text("pln_m_free");
+        }
+        let Some((first, ..)) = own.iter().find(|(item, ..)| !item.is_long()) else {
+            return text("cal_all_day");
+        };
+        let time = self.clock.time(&first.start);
+        if own.len() == 1 {
+            text_with("pln_m_items_one", &[("time", &time)])
+        } else {
+            let count = own.len().to_string();
+            text_with("pln_m_items", &[("count", &count), ("time", &time)])
+        }
+    }
+
+    pub fn strip(&self) -> Vec<StripDay> {
+        days_shown(View::Week, self.address.day)
+            .into_iter()
+            .map(|day| StripDay {
+                weekday: short_weekday(day),
+                number: day.day(),
+                label: long_day(day),
+                href: self.address.at_day(day),
+                is_today: day == self.clock.today(),
+                is_shown: day == self.address.day,
+                has_items: !self.on(day).is_empty(),
+            })
+            .collect()
     }
 
     /// The people picked, or the whole staff when it is only one.
@@ -669,6 +816,7 @@ impl<'a> Scene<'a> {
         // The other views don't draw it, or not as something to decide.
         let view = match self.address.view {
             View::Team => "team",
+            View::Day => "day",
             _ => "week",
         };
         Some(Request {
@@ -700,6 +848,7 @@ impl<'a> Scene<'a> {
                     let shown = self.on(day);
                     let left = shown.len().saturating_sub(MOST_IN_MONTH);
                     MonthDay {
+                        key: day.to_string(),
                         number: day.day(),
                         label: long_day(day),
                         href: self

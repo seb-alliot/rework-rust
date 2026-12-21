@@ -1,0 +1,6 @@
+{# A whole number the bot always needs. `limits`: a `Limits` of
+   `pages/dashboard/shared/number_limits.rs`. `counts_over`: in a
+   `folded_guards`, the value it is said to be set over. #}
+{% component ranged_number(id: string, name: string, label: string, value: integer, limits, counts_over: string = "") %}
+{% <field id={id} label={label} hint={limits.hint}> %}<input class="input ranged-number" id="{{ id }}" type="number" name="{{ name }}" min="{{ limits.min }}" max="{{ limits.max }}" step="1" required value="{{ value }}" data-number data-refused="{{ limits.refused }}" aria-describedby="{{ id }}-help"{% if counts_over %} data-counts-over="{{ counts_over }}"{% endif %}>{% </field> %}
+{% endcomponent ranged_number %}

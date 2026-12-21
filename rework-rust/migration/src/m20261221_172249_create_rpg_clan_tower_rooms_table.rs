@@ -6,29 +6,39 @@ pub struct Migration;
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
-async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
                     .table(Alias::new("rpg_clan_tower_rooms"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(Alias::new("id"))
+                            .string()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(Alias::new("eventId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("clanId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("floor")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("layoutKey")).string().not_null())
                     .col(ColumnDef::new(Alias::new("roomId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("userId")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("conqueredAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(
+                        ColumnDef::new(Alias::new("conqueredAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
                     .foreign_key(
                         ForeignKey::create()
                             .name("rpg_clan_tower_rooms_eventId_fkey")
                             .from(Alias::new("rpg_clan_tower_rooms"), Alias::new("eventId"))
                             .to(Alias::new("rpg_clan_tower_events"), Alias::new("id"))
                             .on_delete(ForeignKeyAction::Cascade)
-                            .on_update(ForeignKeyAction::Cascade)
+                            .on_update(ForeignKeyAction::Cascade),
                     )
-                    .to_owned()
+                    .to_owned(),
             )
             .await?;
 
@@ -60,14 +70,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .await?;
 
         Ok(())
-}
+    }
 
-async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_table(Table::drop()
-                .table(Alias::new("rpg_clan_tower_rooms"))
-                .to_owned())
+            .drop_table(
+                Table::drop()
+                    .table(Alias::new("rpg_clan_tower_rooms"))
+                    .to_owned(),
+            )
             .await?;
         Ok(())
-}
+    }
 }

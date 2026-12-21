@@ -1,0 +1,21 @@
+{# `overview`: an `Overview` of `pages/dashboard/community/starboard/overview.rs`. #}
+{% component starboard_overview(overview, api: string, text) %}
+<div class="kpi-tiles">{% for figure in overview.figures %}{{ <kpi_tile label={figure[0]} value={figure[1]} /> }}{% endfor %}</div>
+{% set advice = overview.advice %}
+{% if advice %}{% if advice.action %}{% <callout title={advice.title} text={advice.text} level={advice.level}> %}{{ <button label={advice.action} href={overview.settings} icon="settings" size="sm" /> }}{% </callout> %}{% else %}{{ <callout title={advice.title} text={advice.text} level={advice.level} /> }}{% endif %}{% endif %}
+{% set see_all %}{% if overview.top %}{{ <button label={text.starboard_see_all} href={overview.best} variant="ghost" size="sm" icon="list" /> }}{% endif %}{% endset %}
+{% <section_card title={overview.top_title} icon="trophy" actions={see_all}> %}
+{% if overview.top %}<ul class="starreds">{% for card in overview.top %}{{ <starboard_card card={card} api={api} text={text} /> }}{% endfor %}</ul>
+{% else %}{{ <empty_state title={text.starboard_top_empty_title} description={overview.none} icon="star" /> }}{% endif %}
+{% </section_card> %}
+{% if overview.authors %}
+{% <section_card title={overview.authors_title} icon="award"> %}
+<ol class="starboard-ranks">{% for author in overview.authors %}<li><b>{{ loop.index }}</b>{{ <linked_user member={author.member} /> }}<small>{{ author.line }}</small><a class="btn btn-ghost btn-sm btn-icon" href="{{ author.href }}" aria-label="{{ author.label }}" title="{{ author.label }}">{{ <icon name="list" size={15} /> }}</a></li>{% endfor %}</ol>
+{% </section_card> %}
+{% endif %}
+{% if overview.channels %}
+{% <section_card title={overview.channels_title} icon="hash"> %}
+<ul class="starboard-channels">{% for channel in overview.channels %}<li><div><p><b>{{ channel.name }}</b><small>{{ channel.line }}</small></p><span aria-hidden="true"><i data-style="width: {{ channel.percent }}%;"></i></span></div><a class="btn btn-ghost btn-sm btn-icon" href="{{ channel.href }}" aria-label="{{ channel.label }}" title="{{ channel.label }}">{{ <icon name="list" size={15} /> }}</a></li>{% endfor %}</ul>
+{% </section_card> %}
+{% endif %}
+{% endcomponent starboard_overview %}

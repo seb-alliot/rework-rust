@@ -34,6 +34,9 @@ pub struct Side {
 
 #[derive(Serialize)]
 struct Todo {
+    id: String,
+    /// Where its day is written.
+    writes: String,
     title: String,
     priority: String,
     href: String,
@@ -169,6 +172,7 @@ impl Side {
     /// `me`: the member's record. `today`: when their day is what is shown.
     pub fn of(
         address: &Address,
+        api: &str,
         tasks: &[Task],
         requests: Vec<Request>,
         me: Option<&str>,
@@ -192,6 +196,8 @@ impl Side {
                 .iter()
                 .filter(|task| task.status != COMPLETED && task.due_date.is_none())
                 .map(|task| Todo {
+                    id: task.id.clone(),
+                    writes: format!("PATCH {api}/tasks/{}", task.id),
                     title: task.title.clone(),
                     priority: text(priority(&task.priority).0),
                     href: address.opening(&format!("task:{}", task.id)),

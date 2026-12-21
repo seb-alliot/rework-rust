@@ -44,7 +44,7 @@
 
 {% component rpg_material(form, text, name: string = "", quantity: integer = 1) %}
 <fieldset class="rpg-row rpg-row--material" data-row data-item="ingredients">
-  {{ <rpg_item name="itemName" label={text.eco_recipe_material_select} none={text.eco_recipe_material_select} items={form.offered} value={name} required={true} refused={text.eco_recipe_material_required} /> }}
+  {{ <rpg_item name="itemName" label={text.eco_recipe_material_select} empty={text.eco_recipe_material_select} items={form.offered} value={name} required={true} refused={text.eco_recipe_material_required} /> }}
   <input class="input" type="number" name="quantity" data-number required min="1" max="999" value="{{ quantity }}" aria-label="{{ text.eco_inventory_quantity }}">
   {{ <rpg_removes label={text.eco_btn_delete} /> }}
 </fieldset>

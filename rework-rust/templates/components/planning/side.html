@@ -1,7 +1,8 @@
 {# What is beside the planning: a `Side` of
    `pages/dashboard/staff/planning/side.rs`. #}
 {% component plan_side(side, api: string, text) %}
-<aside class="plan-side" aria-label="{{ text.planning_side_aria }}">
+<aside class="plan-side" id="plan-side" aria-label="{{ text.planning_side_aria }}">
+  <p class="plan-drop" data-plan-drop hidden></p>
   {{ <page_tabs label={text.planning_side_aria} tabs={side.tabs} /> }}
   {% if side.day %}{{ <plan_my_day day={side.day} adds={side.adds or ""} api={api} text={text} /> }}
   {% else %}
@@ -9,7 +10,7 @@
     <h3>{{ text.pln_c_todo_title }}</h3>
     {% if side.adds %}{{ <plan_add_task adds={side.adds} api={api} text={text} /> }}{% endif %}
     {% if side.todos %}
-    <ul class="plan-list">{% for todo in side.todos %}<li><a class="plan-todo layer--task" href="{{ todo.href }}"><b>{{ todo.title }}</b><small>{{ todo.priority }}</small></a></li>{% endfor %}</ul>
+    <ul class="plan-list">{% for todo in side.todos %}<li class="plan-todo-line"><a class="plan-todo layer--task" href="{{ todo.href }}" data-todo="{{ todo.writes }}"><b>{{ todo.title }}</b><small>{{ todo.priority }}</small></a><button class="btn btn-secondary btn-sm" type="button" data-arms>{{ text.pln_m_place }}</button></li>{% endfor %}</ul>
     {% else %}<p class="plan-side__empty">{{ text.pln_c_todo_empty }}</p>{% endif %}
   </section>
   <section>

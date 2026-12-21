@@ -6,6 +6,7 @@ use crate::common::{format::without_accents, response::Failure};
 use crate::pages::dashboard::{
     layout::page_frame::{self, ModuleState, Overview},
     shared::{
+        icon_names::icon_of,
         measures::PageTab,
         member_visit::Visit,
         page_links::{link_to, svelte_page},
@@ -74,13 +75,6 @@ const PRESETS: [(&str, &str, &str); 3] = [
     ("general", "mgmt_preset_general", "mc_preset_general_desc"),
     ("gaming", "mgmt_preset_gaming", "mc_preset_gaming_desc"),
     ("dev", "mgmt_preset_dev", "mc_preset_dev_desc"),
-];
-
-/// The registry's icons that `static/icons.svg` has under another name.
-const ICONS: [(&str, &str); 3] = [
-    ("ArrowDownBox", "package-open"),
-    ("Card", "ticket"),
-    ("Paper", "file-text"),
 ];
 
 #[derive(Default, Deserialize)]
@@ -512,22 +506,4 @@ fn plan_name(module: &ModuleState) -> String {
                 .collect()
         }
     }
-}
-
-/// `LayoutGrid` as `layout-grid`.
-fn icon_of(name: &str) -> String {
-    if let Some((_, icon)) = ICONS.iter().find(|(registry, _)| *registry == name) {
-        return (*icon).to_owned();
-    }
-    let mut icon = String::new();
-    let mut previous = '-';
-    for letter in name.chars() {
-        let starts_word = letter.is_uppercase() || letter.is_numeric();
-        if starts_word && previous != '-' {
-            icon.push('-');
-        }
-        icon.extend(letter.to_lowercase());
-        previous = letter;
-    }
-    icon
 }

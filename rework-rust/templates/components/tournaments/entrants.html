@@ -25,11 +25,11 @@
 
 {% if tab.entrants %}
 {% if tab.order %}<p class="tournament-quiet">{{ text.trn_entrants_order_hint }}</p>{% endif %}
-<ol class="tournament-rows"{% if tab.order %} data-order="{{ tab.order }}"{% endif %}>
+<ol class="tournament-rows"{% if tab.order %} data-order="PUT {{ tab.order }}" data-order-name="entrantIds"{% endif %}>
   {% for entrant in tab.entrants %}
   <li data-id="{{ entrant.id }}" data-name="{{ entrant.name }}">
     {% if tab.order %}<span class="tournament-rows__grip" draggable="true" aria-hidden="true" title="{{ text.trn_entrant_drag }}">{{ <icon name="grip-vertical" size={14} /> }}</span>{% endif %}
-    <span class="tournament-rows__rank">{{ entrant.seed }}</span>
+    <span class="tournament-rows__rank" data-rank>{{ entrant.seed }}</span>
     {% if entrant.avatar_url %}<img class="tournament-rows__avatar" src="{{ entrant.avatar_url }}" alt="" loading="lazy" crossorigin="anonymous">{% else %}<span class="tournament-rows__avatar" aria-hidden="true">{{ entrant.initial }}</span>{% endif %}
     <span class="tournament-rows__text"><span{% if entrant.is_withdrawn %} class="is-withdrawn"{% endif %}>{{ entrant.name }}</span><small>{{ entrant.detail }}</small></span>
     {% if tab.is_editable %}

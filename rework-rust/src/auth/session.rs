@@ -151,6 +151,17 @@ fn session_store(engine: Option<&AEngine>) -> Result<ConnectionManager, SessionE
         .ok_or(SessionError::NoRedis)
 }
 
+/// One renewal at a time: Discord ends a refresh token at its first use, and a
+/// page sends many requests at once.
+static RENEWING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+impl Session {
+    fn needs_renewal(&self, now: i64) -> bool {
+        self.discord_refresh_token.is_some()
+            && self.discord_token_expires_at <= now + RENEWAL_MARGIN_MS
+    }
+}
+
 /// The session behind a cookie's value; `None` when it doesn't exist, has
 /// expired or can't be read. Its Discord token is renewed when it is about to
 /// expire. An error says nothing about the session, which stays open.
@@ -158,27 +169,24 @@ async fn load_session(
     redis: &mut ConnectionManager,
     id: &str,
 ) -> Result<Option<Session>, SessionError> {
-    let stored: Option<String> = redis.get(redis_key_of(id)).await?;
-    let Some(stored) = stored else {
-        return Ok(None);
-    };
     let now = Utc::now().timestamp_millis();
-    let readable = serde_json::from_str::<Session>(&stored)
-        .ok()
-        .filter(|session| {
-            session.version == 1
-                && session.instance_id == DEFAULT_INSTANCE
-                && session.expires_at > now
-        });
-    let Some(mut session) = readable else {
-        delete_session(redis, id).await?;
+    let session = stored_session(redis, id, now).await?;
+    if !session
+        .as_ref()
+        .is_some_and(|session| session.needs_renewal(now))
+    {
+        return Ok(session);
+    }
+    let _turn = RENEWING.lock().await;
+    // Another request may have renewed it while this one waited.
+    let Some(mut session) = stored_session(redis, id, now).await? else {
         return Ok(None);
     };
-
-    if session.discord_token_expires_at > now + RENEWAL_MARGIN_MS {
-        return Ok(Some(session));
-    }
-    let Some(refresh_token) = &session.discord_refresh_token else {
+    let Some(refresh_token) = session
+        .discord_refresh_token
+        .as_ref()
+        .filter(|_| session.needs_renewal(now))
+    else {
         return Ok(Some(session));
     };
     let Some(refresh_token) = decrypt(refresh_token) else {
@@ -188,8 +196,14 @@ async fn load_session(
     let tokens = match oauth::renew(&refresh_token).await {
         Ok(tokens) => tokens,
         Err(DiscordError::Refused(_)) => {
-            delete_session(redis, id).await?;
-            return Ok(None);
+            // The bot shares the sessions: it may have renewed this one first.
+            let renewed = stored_session(redis, id, now)
+                .await?
+                .filter(|session| !session.needs_renewal(now));
+            if renewed.is_none() {
+                delete_session(redis, id).await?;
+            }
+            return Ok(renewed);
         }
         Err(error) => return Err(SessionError::Discord(error)),
     };
@@ -200,6 +214,30 @@ async fn load_session(
     session.discord_token_expires_at = tokens.expires_at(now);
     save_session(redis, id, &session, now).await?;
     Ok(Some(session))
+}
+
+/// What Redis holds for the cookie's value, if it is a session still open. One
+/// that can't be read is deleted.
+async fn stored_session(
+    redis: &mut ConnectionManager,
+    id: &str,
+    now: i64,
+) -> Result<Option<Session>, SessionError> {
+    let stored: Option<String> = redis.get(redis_key_of(id)).await?;
+    let Some(stored) = stored else {
+        return Ok(None);
+    };
+    let session = serde_json::from_str::<Session>(&stored)
+        .ok()
+        .filter(|session| {
+            session.version == 1
+                && session.instance_id == DEFAULT_INSTANCE
+                && session.expires_at > now
+        });
+    if session.is_none() {
+        delete_session(redis, id).await?;
+    }
+    Ok(session)
 }
 
 async fn delete_session(redis: &mut ConnectionManager, id: &str) -> Result<(), SessionError> {

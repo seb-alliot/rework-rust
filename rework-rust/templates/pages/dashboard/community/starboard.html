@@ -1,0 +1,78 @@
+{# `starboard`: a `StarboardPage` of
+   `pages/dashboard/community/starboard/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ starboard.text.starboard_page_title }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet" href='{% static "components/birthdays/status_panel.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/embed_preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/button_message_preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/member_search.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/picked_members.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/role_tiers.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/text_list.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/beside.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/community/starboard.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = starboard.text %}
+{% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/starboard" %}
+{{ <page_header title={text.starboard_page_title} description={text.starboard_page_desc} /> }}
+{% if starboard.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={starboard.modules} /> }}
+{% elif not starboard.status %}{% <section_card flush={true}> %}{% <empty_state title={text.starboard_load_error} icon="star"> %}{{ <button label={text.starboard_retry} href="?" size="sm" icon="refresh-cw" /> }}{% </empty_state> %}{% </section_card> %}
+{% else %}
+<div class="stack">
+<div id="starboard-tabs" data-live-part="starboard_updated">{{ <page_tabs label={text.starboard_tabs_label} tabs={starboard.tabs} /> }}</div>
+<div class="beside">
+  <div class="stack">
+  {% if starboard.overview %}<div class="stack" id="starboard-messages" data-live-part="starboard_updated">{{ <starboard_overview overview={starboard.overview} api={api} text={text} /> }}</div>
+  {% elif starboard.entries %}<div class="stack" id="starboard-messages" data-live-part="starboard_updated">{{ <starboard_entries entries={starboard.entries} api={api} text={text} /> }}</div>
+  {% elif starboard.settings %}{{ <starboard_settings settings={starboard.settings} api={api} may_manage={starboard.may_manage} text={text} /> }}{% endif %}
+  </div>
+  <aside id="starboard-status" data-live-part="starboard_updated" aria-label="{{ text.starboard_status_title }}">{% <section_card title={text.starboard_status_title} icon="list"> %}{{ <birthday_status_panel rows={starboard.status} /> }}{% </section_card> %}</aside>
+</div>
+</div>
+{% if starboard.settings and starboard.may_manage %}{{ <emojis emojis={starboard.settings.emojis} lang={lang} /> }}{% endif %}
+{% endif %}
+{% endblock content %}
+
+{% block scripts %}
+    {% if starboard.status %}
+    <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
+    {% if starboard.settings %}
+    <script {% csp %} type="module" src='{% static "components/forms/shared_options.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/text_list.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/role_tiers.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/live_errors.js" %}'></script>
+    {% if starboard.settings.preview %}<script {% csp %} type="module" src='{% static "js/pages/dashboard/community/starboard/message_preview.js" %}'></script>{% endif %}
+    {% if starboard.may_manage %}
+    <script {% csp %} type="module" src='{% static "components/forms/member_search.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/picked_members.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/emojis.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/community/starboard/channel_thresholds.js" %}'></script>
+    {% endif %}
+    {% else %}
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/community/starboard/broken_images.js" %}'></script>
+    {% endif %}
+    {% endif %}
+{% endblock scripts %}

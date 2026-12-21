@@ -5,16 +5,54 @@
 // `data-moves="up"` or `"down"`: swaps the row with its neighbour.
 // `<select data-swaps>` in a row: its kind, changed in place. The fields of the
 // same name keep their value, those of the other kinds too if they come back.
+// In an added row, `NEW` in `id`, `for`, `name` and `aria-describedby` becomes a
+// number of its own, then `kotbo:added` is sent from it.
+// A row may hold a list of its own.
+// `data-numbered="Rule {n}"` in a row: its text, `{n}` being its place, from
+// `data-numbered-from` of the list, 1 if it has none. `data-numbered-label`: the
+// same, read out, and as the placeholder of a field that has one.
+// `data-ends`, on a list: a row that can't go further has its button turned off.
 // `data-most` and `data-least`: how many rows at most, and at least. A list without `[data-adds]` only shrinks.
-const rowsOf = (list) => list.querySelectorAll('[data-row]');
+const ownOf = (list, wanted) => [...list.querySelectorAll(wanted)].filter((one) => one.parentElement.closest('[data-rows]') === list);
 
-const templateOf = (list, kind) => list.querySelector(kind ? `template[data-kind="${kind}"]` : 'template');
+const rowsOf = (list) => ownOf(list, '[data-row]');
+
+const templateOf = (list, kind) => ownOf(list, kind ? `template[data-kind="${kind}"]` : 'template')[0];
+
+let added = 0;
+
+function numbered(row) {
+  added += 1;
+  for (const name of ['id', 'for', 'name', 'aria-describedby']) {
+    for (const one of [row, ...row.querySelectorAll(`[${name}*="NEW"]`)]) {
+      const value = one.getAttribute(name);
+      if (value?.includes('NEW')) one.setAttribute(name, value.replace('NEW', `new${added}`));
+    }
+  }
+}
+
+function number(list) {
+  const first = Number(list.dataset.numberedFrom ?? 1);
+  const rows = rowsOf(list);
+  rows.forEach((row, at) => {
+    const own = (wanted) => [...row.querySelectorAll(wanted)].filter((one) => one.closest('[data-rows]') === list);
+    for (const one of own('[data-numbered]')) one.textContent = one.dataset.numbered.replace('{n}', at + first);
+    for (const one of own('[data-numbered-label]')) {
+      const label = one.dataset.numberedLabel.replace('{n}', at + first);
+      one.setAttribute('aria-label', label);
+      if (one.hasAttribute('placeholder')) one.placeholder = label;
+    }
+    if (list.dataset.ends === undefined) return;
+    for (const button of own('[data-moves]')) button.disabled = button.dataset.moves === 'up' ? at === 0 : at === rows.length - 1;
+  });
+}
 
 function limit(list) {
   const count = rowsOf(list).length;
   const { most, least = 0 } = list.dataset;
-  for (const button of list.querySelectorAll('[data-adds]')) button.disabled = count >= Number(most);
-  for (const button of list.querySelectorAll('[data-removes]')) button.disabled = count <= Number(least);
+  for (const button of ownOf(list, '[data-adds]')) button.disabled = count >= Number(most);
+  for (const button of ownOf(list, '[data-removes]')) button.disabled = count <= Number(least);
+  number(list);
 }
 
 document.addEventListener('click', ({ target }) => {
@@ -23,11 +61,15 @@ document.addEventListener('click', ({ target }) => {
   if (!list) return;
   if (button.matches('[data-adds]')) {
     const kind = button.dataset.adds;
-    const end = list.querySelector('template');
-    end.before(templateOf(list, kind).content.cloneNode(true));
+    const end = templateOf(list);
+    const content = templateOf(list, kind).content.cloneNode(true);
+    numbered(content.firstElementChild);
+    end.before(content);
     const row = end.previousElementSibling;
     for (const field of row.querySelectorAll('[data-counts]')) field.value = rowsOf(list).length;
-    row.querySelector(':is(select, textarea, input):not([type="hidden"], [hidden], [data-swaps])').focus();
+    row.querySelectorAll('[data-rows]').forEach(limit);
+    row.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
+    row.querySelector(':is(select, textarea, input):not([type="hidden"], [hidden], [data-swaps])')?.focus();
   } else if (button.matches('[data-moves]')) {
     const row = button.closest('[data-row]');
     const goesUp = button.dataset.moves === 'up';
@@ -38,7 +80,7 @@ document.addEventListener('click', ({ target }) => {
     button.focus();
   } else {
     button.closest('[data-row]').remove();
-    list.querySelector('[data-adds], [data-removes]')?.focus();
+    ownOf(list, '[data-adds], [data-removes]')[0]?.focus();
   }
   limit(list);
   list.dispatchEvent(new Event('input', { bubbles: true }));
@@ -66,3 +108,4 @@ document.addEventListener('change', ({ target }) => {
 });
 
 document.querySelectorAll('[data-rows]:has([data-adds])').forEach(limit);
+document.querySelectorAll('[data-rows]').forEach(number);

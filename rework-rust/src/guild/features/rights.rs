@@ -40,7 +40,7 @@ const MODERATED: [&str; 20] = [
 #[serde(rename_all = "camelCase")]
 pub struct Rights {
     pub can_view: bool,
-    can_moderate: bool,
+    pub can_moderate: bool,
     pub can_configure: bool,
     pub can_delete: bool,
 }

@@ -1,0 +1,31 @@
+{# `captcha`: a `Captcha` of `pages/dashboard/communication/regulation/captcha.rs`. #}
+{% component regulation_captcha(captcha, server: string, text) %}
+<form class="stack" data-writes="PATCH {{ server }}/raid-protection" data-nulls="captchaChannelId captchaUnverifiedRoleId captchaVerifiedRoleId captchaLogChannelId captchaVoiceChannelId" data-numbers="captchaVoiceQueueLimit captchaTimeoutMinutes captchaMaxAttempts" data-guards data-changes-parts data-tells-why>
+  <div class="regulation-rows">{% <settings_row label={text.cap_title} description={text.cap_desc}> %}{{ <toggle name="captchaEnabled" label={text.cap_title} checked={captcha.is_on} /> }}{% </settings_row> %}</div>
+  {{ <options id="captcha-mode" name="captchaMode" label={text.sff_mode} options={captcha.modes} hint={text.cap_voice_hint} /> }}
+  <div class="regulation-pair">
+    {{ <regulation_pick id="captcha-channel" name="captchaChannelId" label={text.arx_vision_review_channel} choices={captcha.channel.choices} value={captcha.channel.id} empty={text.common_none} text={text} /> }}
+    {{ <regulation_pick id="captcha-unverified" name="captchaUnverifiedRoleId" label={text.cap_unverified_role} choices={captcha.unverified_role.choices} value={captcha.unverified_role.id} empty={text.common_none} hint={text.cap_unverified_help} text={text} /> }}
+    {{ <regulation_pick id="captcha-verified" name="captchaVerifiedRoleId" label={text.cap_verified_role} choices={captcha.verified_role.choices} value={captcha.verified_role.id} empty={text.common_none} hint={text.cap_verified_help} text={text} /> }}
+    {{ <regulation_pick id="captcha-log" name="captchaLogChannelId" label={text.cap_log_channel} choices={captcha.log_channel.choices} value={captcha.log_channel.id} empty={text.common_none} text={text} /> }}
+  </div>
+  <fieldset class="settings-form regulation-framed" data-when="captchaMode" data-is="VOICE" data-stays-sent>
+    <div class="regulation-trio">
+      {{ <regulation_pick id="captcha-voice" name="captchaVoiceChannelId" label={text.cap_voice_channel} choices={captcha.voice_channel.choices} value={captcha.voice_channel.id} empty={text.common_none} text={text} /> }}
+      {{ <options id="captcha-language" name="captchaVoiceLocale" label={text.cap_voice_lang} options={captcha.languages} /> }}
+      {{ <number_field id="captcha-queue" name="captchaVoiceQueueLimit" label={text.cap_queue} value={captcha.queue_limit} min={1} max={200} hint={text.cap_queue_help} /> }}
+    </div>
+  </fieldset>
+  <div class="regulation-trio">
+    {{ <number_field id="captcha-timeout" name="captchaTimeoutMinutes" label={text.cap_timeout} value={captcha.timeout} min={1} max={120} /> }}
+    {{ <number_field id="captcha-attempts" name="captchaMaxAttempts" label={text.cap_attempts} value={captcha.attempts} min={1} max={10} /> }}
+    {{ <options id="captcha-failure" name="captchaFailAction" label={text.cap_fail} options={captcha.failures} /> }}
+  </div>
+  {{ <edits_bar may_save={true} text={text} /> }}
+</form>
+{% endcomponent regulation_captcha %}
+
+{# A channel or a role: `empty` is what picking none means. #}
+{% component regulation_pick(id: string, name: string, label: string, choices, value: string, empty: string, text, hint: string = "") %}
+{% <field id={id} label={label} hint={hint}> %}{% if hint %}{% set help = id ~ "-help" %}{% else %}{% set help = "" %}{% endif %}{{ <searchable_select id={id} name={name} options={choices} value={value} placeholder={empty} described_by={help} show_id={false} no_results={text.member_search_no_results} clear_label={text.member_search_clear} /> }}{% </field> %}
+{% endcomponent regulation_pick %}

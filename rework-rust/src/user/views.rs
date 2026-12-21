@@ -1,5 +1,6 @@
 //! `/api/user/*`, as the bot answers them.
 use runique::{prelude::*, utils::aliases::ADb};
+use sea_orm::Condition;
 
 use super::{
     access,
@@ -156,16 +157,22 @@ async fn open_guilds<'a>(
     let others: Vec<&str> = ids.iter().copied().filter(|id| !is_admin(id)).collect();
     let opened = access::opened_to(db, &session.user_id, &others, &rules).await?;
 
-    let links: Vec<(String, String)> = staff_server_link::Entity::find()
+    let mut links = staff_server_link::Entity::find()
         .select_only()
         .columns([
             staff_server_link::Column::MainGuildId,
             staff_server_link::Column::StaffGuildId,
         ])
-        .filter(staff_server_link::Column::Enabled.eq(true))
-        .into_tuple()
-        .all(db)
-        .await?;
+        .filter(staff_server_link::Column::Enabled.eq(true));
+    // A bot administrator opens every server: all the links are theirs.
+    if !is_bot_admin {
+        links = links.filter(
+            Condition::any()
+                .add(staff_server_link::Column::MainGuildId.is_in(ids.iter().copied()))
+                .add(staff_server_link::Column::StaffGuildId.is_in(ids.iter().copied())),
+        );
+    }
+    let links: Vec<(String, String)> = links.into_tuple().all(db).await?;
     let main_of: HashMap<&str, &str> = links
         .iter()
         .map(|(main, staff)| (staff.as_str(), main.as_str()))

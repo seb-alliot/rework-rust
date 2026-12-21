@@ -1,8 +1,12 @@
 //! What the bot keeps in Redis to spare the database.
 use redis::{AsyncCommands, RedisResult, aio::ConnectionManager};
-use runique::prelude::{AEngine, tracing};
+use runique::prelude::{AEngine, Duration, serde_json::json, tracing};
 
 use super::redis_db::shared_redis;
+use crate::bot::internal;
+
+/// How long the bot is given to forget: the write that asks for it is done.
+const LONGEST_WAIT: Duration = Duration::from_secs(5);
 
 /// Makes the bot read a server again, as it does itself after a write of the
 /// dashboard. What it also holds in its own memory lasts until it expires: a
@@ -13,6 +17,17 @@ pub async fn forget_server(engine: &AEngine, guild_id: &str) {
     };
     if let Err(error) = forget_keys(&mut redis, guild_id).await {
         tracing::warn!(%error, guild_id, "cache du bot impossible à vider");
+    }
+}
+
+/// The same, and what the bot holds in its own memory too: for what must
+/// apply at once, such as a workflow just turned on. Without the bot, its
+/// memory starts empty anyway.
+pub async fn forget_server_at_once(engine: &AEngine, guild_id: &str) {
+    forget_server(engine, guild_id).await;
+    let server = json!({ "guildId": guild_id });
+    if let Err(why) = internal::tell("guild-cache/forget", &server, LONGEST_WAIT).await {
+        tracing::warn!(why, guild_id, "mémoire du bot impossible à vider");
     }
 }
 

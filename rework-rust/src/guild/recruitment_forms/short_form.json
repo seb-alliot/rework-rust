@@ -1,0 +1,30 @@
+{
+  "title": "Candidature Simplifiée",
+  "description": "Formulaire de candidature rapide",
+  "fields": [
+    {
+      "id": "discord_username",
+      "type": "short_text",
+      "label": "Pseudo Discord",
+      "required": true
+    },
+    {
+      "id": "discord_id",
+      "type": "short_text",
+      "label": "ID Discord",
+      "required": true
+    },
+    {
+      "id": "age",
+      "type": "number",
+      "label": "Âge",
+      "required": true
+    },
+    {
+      "id": "motivation",
+      "type": "paragraph",
+      "label": "Motivation",
+      "required": true
+    }
+  ]
+}

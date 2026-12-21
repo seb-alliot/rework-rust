@@ -1,0 +1,102 @@
+{# The transcripts. `transcripts`: a `Transcripts` of
+   `pages/dashboard/staff/tickets/transcripts.rs`. The search, the filter and
+   the reader are those of `transcripts.js`. #}
+{% component ticket_transcripts(transcripts, server: string, text) %}
+<div class="stack" data-transcripts data-scope-min="3">
+  <form class="tk-toolbar" method="get" role="search" data-transcript-search>
+    <label class="tk-search">
+      <span class="sr-only">{{ text.tkr2_search_label }}</span>
+      {{ <icon name="search" size={15} /> }}
+      <input class="input" type="search" name="q" value="{{ transcripts.query }}" placeholder="{{ text.tkr2_search_ph }}" aria-keyshortcuts="/" autocomplete="off" data-list-search>
+      <button class="tk-search__clear" type="button" aria-label="{{ text.tkr2_clear }}" data-list-clear{% if not transcripts.query %} hidden{% endif %}>{{ <icon name="x" size={12} /> }}</button>
+      <kbd class="tk-search__key" aria-hidden="true" data-list-key{% if transcripts.query %} hidden{% endif %}>Ctrl F</kbd>
+    </label>
+    <select class="input tk-toolbar__select" aria-label="{{ text.tkr2_type_label }}" data-type-filter>
+      <option value="" data-label="{{ text.tkr2_type_all }}">{{ text.tkr2_type_all }}</option>
+      <option value="ticket" data-label="{{ text.tkr2_type_ticket }}">{{ text.tkr2_type_ticket }}</option>
+      <option value="other" data-label="{{ text.tkr2_type_other }}">{{ text.tkr2_type_other }}</option>
+    </select>
+  </form>
+
+  <div id="ticket-transcripts" data-transcript-list>
+    {% if transcripts.is_content_search %}<p class="tk-hint">{{ text.tkr2_search_scope }}</p>{% endif %}
+    <section class="tk-box">
+      {% if transcripts.rows is none %}<div class="tk-box__inner">{{ <callout text={text.e1_tickets_err_load_transcripts} level="danger" /> }}</div>
+      {% elif not transcripts.rows and not transcripts.query %}{{ <empty_state title={text.e1_tickets_transcripts_empty} description={text.tkr2_empty_desc} icon="inbox" /> }}
+      {% else %}
+      <div class="tk-transcripts__head"{% if not transcripts.rows %} hidden{% endif %} aria-hidden="true">
+        <span>{{ text.e1_tickets_th_channel }}</span><span>{{ text.e1_tickets_th_type }}</span><span>{{ text.e1_tickets_th_period }}</span><span>{{ text.e1_tickets_th_generated }}</span><span>{{ text.e1_tickets_th_action }}</span>
+      </div>
+      <ul class="tk-transcripts" data-items>
+        {% for row in transcripts.rows %}
+        <li class="tk-transcript" data-type="{% if row.is_ticket %}ticket{% else %}other{% endif %}">
+          <div class="tk-transcript__line">
+            <a class="tk-transcript__channel" href="{{ row.opens }}" data-first-action><span aria-hidden="true">#</span><b>#{{ row.channel }}</b></a>
+            <span class="tk-transcript__type">{% if row.is_ticket %}<span class="tk-chip tk-chip--sky">{{ text.e1_tickets_badge_ticket }}</span>{% else %}<span class="tk-chip tk-chip--success">/transcript</span>{% endif %}</span>
+            <span class="tk-transcript__period">{% if row.period %}{{ row.period }}{% else %}<i>{{ text.e1_tickets_period_all }}</i>{% endif %}</span>
+            <span class="tk-transcript__date">{{ row.created }}</span>
+            <span class="tk-transcript__actions">
+              <a class="btn btn-secondary btn-sm" href="{{ row.opens }}">{{ text.e1_tickets_view_btn }}</a>
+              {% if transcripts.deletes %}<button class="btn btn-danger btn-sm btn-icon" type="button" aria-label="{{ text.common_delete }}" data-writes="DELETE {{ server }}/transcripts/{{ row.id }}" data-confirms="{{ row.confirm }}">{{ <icon name="trash-2" size={14} /> }}</button>{% endif %}
+            </span>
+          </div>
+          {% if row.hits %}
+          <div class="tk-hits" data-highlights="{{ transcripts.query }}">
+            <a class="tk-hits__open" href="{{ row.opens }}" aria-label="{{ row.hits.label }}"></a>
+            {{ <discord_conversation messages={row.hits.messages} text={text} /> }}
+            {% if row.hits.more %}<p class="tk-hits__more">{{ row.hits.more }}</p>{% endif %}
+          </div>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="tk-transcripts__none" data-list-none{% if transcripts.rows %} hidden{% endif %}>
+        {{ <icon name="inbox" size={28} /> }}
+        <p class="tk-transcripts__none-title">{{ text.tkr2_no_results_title }}</p>
+        <p>{{ text.tkr2_no_results_desc }}</p>
+        {% if transcripts.query %}<button class="btn btn-secondary btn-sm" type="button" data-list-reset>{{ text.tkr2_clear }}</button>{% endif %}
+      </div>
+      {% if transcripts.more %}<div class="tk-transcripts__more"><a class="btn btn-secondary btn-sm" href="{{ transcripts.more }}" data-more>{{ text.tkr2_load_more }}</a></div>{% endif %}
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+{% if transcripts.reader %}{% set reader = transcripts.reader %}
+{% set footer %}
+<div class="tk-reader__footer">
+  <div>
+    <a class="btn btn-secondary" href="{{ reader.public_page }}" target="_blank" rel="noopener noreferrer">{{ <icon name="external-link" size={15} /> }}{{ text.tkr2_open_tab }}</a>
+    <span class="sr-only" id="transcript-address">{{ reader.public_page }}</span>
+    <button class="btn btn-secondary" type="button" data-copies="transcript-address" data-copied="{{ text.tkr2_link_copied }}">{{ <icon name="copy" size={15} /> }}{{ text.tkr2_copy_link }}</button>
+  </div>
+  {% if transcripts.deletes %}<button class="btn btn-danger" type="button" data-writes="DELETE {{ server }}/transcripts/{{ reader.id }}" data-confirms="{{ reader.confirm }}" data-goes-to="{{ reader.closes_to }}">{{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}</button>{% endif %}
+</div>
+{% endset %}
+{% <modal id="ticket-transcript" title={reader.title} description={reader.subtitle} size="xl" closes_to={reader.closes_to} close_label={text.common_close} footer={footer}> %}
+<div class="stack tk-reader" data-reader data-count="{{ text.tkr2_reader_count }}" data-no-match="{{ text.tkr2_reader_no_match }}" data-show-more="{{ text.d7_ts_show_more }}">
+  {% if reader.participants %}
+  <ul class="tk-reader__people" aria-label="{{ text.tkr2_participants }}">
+    {% for person in reader.participants %}
+    <li>{% if person.file %}<a class="tk-reader__person" href="{{ person.file }}" aria-label="{{ text.tkr2_member_open | replace(from="{name}", to=person.name) }}">{{ <icon name="user" size={12} /> }}{{ person.name }}</a>{% else %}<span class="tk-reader__person">{{ <icon name="user" size={12} /> }}{{ person.name }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if reader.messages is none %}{{ <callout text={text.tkr2_reader_error} level="danger" /> }}
+  {% else %}
+  <label class="tk-search tk-reader__search">
+    <span class="sr-only">{{ text.tkr2_reader_search_ph }}</span>
+    {{ <icon name="search" size={14} /> }}
+    <input class="input" type="search" value="{{ reader.search }}" placeholder="{{ text.tkr2_reader_search_ph }}" data-reader-search>
+  </label>
+  <p class="tk-reader__count" data-reader-count>{{ reader.count }}</p>
+  <div class="tk-reader__log" role="log" aria-label="{{ text.e1_tickets_transcripts_title }}">
+    <p class="tk-reader__none" data-reader-none hidden></p>
+    {{ <discord_conversation messages={reader.messages} text={text} /> }}
+    <div class="tk-reader__more" hidden><button class="btn btn-secondary btn-sm" type="button" data-reader-more></button></div>
+  </div>
+  {% endif %}
+</div>
+{% </modal> %}
+{% endif %}
+{% endcomponent ticket_transcripts %}

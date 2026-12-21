@@ -18,7 +18,7 @@ pub enum Step {
     SetupStarted {
         step: String,
     },
-    SetupStep {
+    SetupAdvanced {
         step: String,
         from: Option<String>,
     },
@@ -72,13 +72,23 @@ pub fn reached(db: &ADb, guild_id: &str, steps: Vec<Step>) {
 
 async fn record(db: &ADb, guild_id: &str, step: Step) -> Result<(), DbErr> {
     let now = now();
+    // The set of servers already seen empties at each start: a first opening is
+    // only one when the database knows none.
+    if matches!(step, Step::DashboardOpened) {
+        let known = guild_lifecycle::Entity::find_by_id(guild_id.to_string())
+            .one(db)
+            .await?;
+        if known.is_some_and(|known| known.dashboard_first_opened_at.is_some()) {
+            return Ok(());
+        }
+    }
     let (name, metadata) = match &step {
         Step::DashboardOpened => ("dashboard_first_open", None),
         Step::SetupStarted { step } => (
             "onboarding_started",
             Some(serde_json::json!({ "step": step })),
         ),
-        Step::SetupStep { step, from } => (
+        Step::SetupAdvanced { step, from } => (
             "onboarding_step",
             Some(serde_json::json!({ "step": step, "from": from })),
         ),
@@ -139,7 +149,7 @@ async fn record(db: &ADb, guild_id: &str, step: Step) -> Result<(), DbErr> {
             row.dashboard_first_opened_at = Set(known.dashboard_first_opened_at.or(Some(now)));
         }
         Step::SetupStarted { .. } => row.onboarding_started_at = Set(first_setup),
-        Step::SetupStep { step, .. } => {
+        Step::SetupAdvanced { step, .. } => {
             let mut seen = match known.onboarding_steps {
                 Some(serde_json::Value::Object(seen)) => seen,
                 _ => serde_json::Map::new(),

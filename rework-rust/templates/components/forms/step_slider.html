@@ -1,0 +1,10 @@
+{# A slider whose notches each set several fields of the form: `simple_mode.js`.
+   `slider`: a `Slider` of `pages/dashboard/leveling/member_levels/steps.rs`.
+   `compares`: the fields whose mean tells the nearest notch. `only_if`: the
+   checkbox without which it doesn't count. #}
+{% component step_slider(id: string, label: string, slider, compares: string, only_if: string = "", disabled: bool = false) %}
+<div class="step-slider">
+  <div><label class="field__label" for="{{ id }}">{{ label }}</label><output for="{{ id }}"></output></div>
+  <input id="{{ id }}" type="range" min="1" max="{{ slider.names | length }}" step="1" data-steps="{{ slider.steps | json_encode }}" data-names="{{ slider.names | json_encode }}" data-compares="{{ compares }}"{% if only_if %} data-only-if="{{ only_if }}"{% endif %}{% if disabled %} disabled{% endif %}>
+</div>
+{% endcomponent step_slider %}

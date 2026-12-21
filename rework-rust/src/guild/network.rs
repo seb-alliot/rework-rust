@@ -17,6 +17,9 @@ const PRIMARY: &str = "PRIMARY";
 /// bot.
 const KEPT: Duration = Duration::from_secs(30);
 
+/// Beyond that many servers, those read too long ago are forgotten.
+const MOST_KEPT: usize = 2000;
+
 /// For each server, the one whose data it uses and when that was read.
 static KNOWN: LazyLock<Mutex<HashMap<String, (String, Instant)>>> = LazyLock::new(Mutex::default);
 
@@ -57,6 +60,10 @@ pub async fn data_servers(db: &ADb, ids: &[&str]) -> HashMap<String, String> {
     };
     let read_at = Instant::now();
     let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    // What is no longer believed isn't kept either.
+    if known.len() >= MOST_KEPT {
+        known.retain(|_, (_, read_at)| read_at.elapsed() < KEPT);
+    }
     for id in to_read {
         let server = mains.remove(id).unwrap_or_else(|| id.to_string());
         if is_read {

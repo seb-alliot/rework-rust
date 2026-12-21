@@ -12,6 +12,7 @@ use super::{
     items::Layer,
 };
 use crate::pages::dashboard::shared::{
+    emojis::Emojis,
     form_choices::{Choice, SelectOption},
     measures::PageTab,
     translated_texts::{text, text_with},
@@ -44,7 +45,11 @@ pub struct New {
     priorities: Vec<SelectOption>,
     staff: Vec<Choice>,
     assignee: String,
+    /// Someone else it is added for: the first guest of a call.
+    guest: String,
     channels: Vec<Choice>,
+    /// The whole form, from the few fields of the bubble.
+    whole: String,
     after: String,
 }
 
@@ -57,6 +62,7 @@ pub struct Edited {
     end: String,
     timezone: String,
     zone: String,
+    emojis: Emojis,
     after: String,
 }
 
@@ -120,6 +126,14 @@ impl New {
             .and_then(read_field)
             .map_or_else(|| next_half_hour(clock), |at| clock.instant(at));
         let at = clock.field(&start);
+        let end = asked
+            .until
+            .as_deref()
+            .and_then(read_field)
+            .map(|until| clock.instant(until))
+            .filter(|until| *until > start)
+            .unwrap_or(start + TimeDelta::hours(1));
+        let until = clock.field(&end);
         let person = asked.person.as_deref().unwrap_or_default();
         let me = choices.me;
         let (path, body) = match layer {
@@ -160,14 +174,25 @@ impl New {
                             _ => about.label,
                         }),
                         icon: about.icon,
-                        href: address.with(&[("new", about.key), ("at", &at), ("person", person)]),
+                        href: address.with(&[
+                            ("new", about.key),
+                            ("at", &at),
+                            ("until", &until),
+                            ("person", person),
+                        ]),
                         active: other == layer,
                     }
                 })
                 .collect(),
             writes: format!("POST {api}/{path}"),
             body: body.to_string(),
-            end: clock.field(&(start + TimeDelta::hours(1))),
+            whole: address.with(&[
+                ("new", kind),
+                ("at", &at),
+                ("until", &until),
+                ("person", person),
+            ]),
+            end: until,
             start: at,
             zone_hint: text_with(
                 "planning_datetime_hint_diff_short",
@@ -212,6 +237,11 @@ impl New {
             } else {
                 person.to_owned()
             },
+            guest: if me.is_some_and(|me| me.id == person) {
+                String::new()
+            } else {
+                person.to_owned()
+            },
             // One doesn't invite oneself.
             staff: choices
                 .staff
@@ -249,7 +279,13 @@ fn superior_choice(superior: &Superior) -> Choice {
 }
 
 impl Edited {
-    pub fn of(meeting: &Meeting, address: &Address, api: &str, clock: &Clock) -> Self {
+    pub fn of(
+        meeting: &Meeting,
+        address: &Address,
+        guild_id: &str,
+        api: &str,
+        clock: &Clock,
+    ) -> Self {
         // Read again where it was written.
         let there = clock.elsewhere(meeting.timezone.as_deref());
         let end = meeting
@@ -263,6 +299,7 @@ impl Edited {
             end: there.field(&end),
             timezone: meeting.timezone.clone().unwrap_or_default(),
             zone: clock.zone.name().to_owned(),
+            emojis: Emojis::of(guild_id),
             after: address.here(),
         }
     }

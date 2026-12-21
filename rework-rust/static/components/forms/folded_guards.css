@@ -1,0 +1,9 @@
+.folded-guards { border: 1px solid var(--outline-variant); border-radius: 0.875rem; }
+.folded-guards > summary { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; list-style: none; cursor: pointer; }
+.folded-guards > summary::-webkit-details-marker { display: none; }
+.folded-guards > summary > b { flex: 1; min-width: 0; font-weight: 600; }
+.folded-guards > summary > .icon { flex: none; color: var(--on-surface-variant); }
+.folded-guards > summary > .icon:first-child { transition: transform 0.15s ease; }
+.folded-guards[open] > summary > .icon:first-child { transform: rotate(90deg); }
+.folded-guards > .stack { padding: 0.25rem 1rem 1rem; }
+.folded-guards .field__hint { margin: 0; }

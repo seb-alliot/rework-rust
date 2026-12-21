@@ -1,0 +1,28 @@
+{# The nicknames and the members the bot leaves alone: each list is sent whole,
+   `nickname_moderation.js` leaves out the one removed. `content`: the `Content`
+   of `pages/dashboard/security/nickname_moderation/mod.rs`. #}
+{% component nickname_exceptions(content, server: string, may_manage: bool, text) %}
+{% set writes = "PATCH " ~ server ~ "/nickname-moderation" %}
+{% <section_card title={text.nm_exceptions} description={text.nm_exceptions_desc} icon="shield-check"> %}
+<div class="nickname-exceptions">
+  <form data-writes="{{ writes }}" data-lists="whitelist" data-changes-parts data-tells-why>
+    <h3>{{ text.nm_allowed_nicks }}</h3>
+    <p class="field__hint">{{ text.nm_allowed_nicks_desc }}</p>
+    {% if may_manage %}<div class="nickname-adder"><input class="input" id="allowed-nickname" name="whitelist" required maxlength="32" autocomplete="off" placeholder="{{ text.nm_nick_placeholder }}" aria-label="{{ text.nm_nick_placeholder }}" data-not-among="#allowed-nicknames input" data-already="{{ text.nm_nick_exists }}">{{ <button label={text.nm_add} variant="primary" kind="submit" icon="plus" /> }}</div>{% endif %}
+    <div class="text-list text-list--primary" id="allowed-nicknames" data-live-part="nickname_moderation_updated">
+      {% if content.allowed %}<ul class="text-list__items text-list__items--framed">{% for item in content.allowed %}<li><input type="hidden" name="whitelist" value="{{ item.name }}"><span>{{ item.name }}</span>{% if may_manage %}<button type="button" data-writes="{{ writes }}" data-keeps-others="whitelist" data-undo="{{ item.removed }}" data-tells-why aria-label="{{ item.remove }}">{{ <icon name="x" size={12} /> }}</button>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p class="nickname-none">{{ text.nm_no_allowed_nick }}</p>{% endif %}
+    </div>
+  </form>
+  <form data-writes="{{ writes }}" data-lists="bypass" data-changes-parts data-tells-why data-already="{{ text.nm_bypass_exists }}">
+    <h3>{{ text.nm_bypass_members }}</h3>
+    <p class="field__hint">{{ text.nm_bypass_members_desc }}</p>
+    {% if may_manage %}{{ <member_search id="exempt-member" name="bypass" text={text} placeholder={text.nm_bypass_placeholder} /> }}{% endif %}
+    <div class="text-list" id="exempt-members" data-live-part="nickname_moderation_updated">
+      {% if content.exempt %}<ul class="text-list__items text-list__items--framed">{% for member in content.exempt %}<li><input type="hidden" name="bypass" value="{{ member.id }}">{{ <linked_user member={member} /> }}{% if may_manage %}<button type="button" data-writes="{{ writes }}" data-keeps-others="bypass" data-undo="{{ text.nm_bypass_removed | replace(from="{id}", to=member.name) }}" data-tells-why aria-label="{{ text.nm_remove_bypass | replace(from="{item}", to=member.name) }}">{{ <icon name="x" size={12} /> }}</button>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p class="nickname-none">{{ text.nm_no_bypass }}</p>{% endif %}
+    </div>
+  </form>
+</div>
+{% </section_card> %}
+{% endcomponent nickname_exceptions %}

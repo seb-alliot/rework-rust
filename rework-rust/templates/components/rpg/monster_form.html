@@ -33,7 +33,7 @@
         {{ <rpg_number id="first-coins" name="firstKillCoinReward" label={form.coins_label} value={form.first_kill_coins} /> }}
         {{ <rpg_number id="first-xp" name="firstKillXpReward" label={text.eco_bestiary_xp_reward} value={form.first_kill_xp} /> }}
         {% if form.points %}{{ <rpg_number id="first-points" name="firstKillClanPoints" label={form.points.label} value={form.first_kill_points} max={100000} /> }}{% else %}<input type="hidden" name="firstKillClanPoints" data-number value="{{ form.first_kill_points }}">{% endif %}
-        <div class="field"><span class="field__label">{{ text.eco_bestiary_first_kill_item }}</span>{{ <rpg_item name="firstKillItemName" label={text.eco_bestiary_first_kill_item} none={text.eco_bestiary_first_kill_item_none} items={form.items} value={form.first_kill_item} /> }}</div>
+        <div class="field"><span class="field__label">{{ text.eco_bestiary_first_kill_item }}</span>{{ <rpg_item name="firstKillItemName" label={text.eco_bestiary_first_kill_item} empty={text.eco_bestiary_first_kill_item_none} items={form.items} value={form.first_kill_item} /> }}</div>
         {% <field id="first-role" label={text.eco_bestiary_first_kill_role} hint={text.eco_bestiary_first_kill_role_hint}> %}{{ <searchable_select id="first-role" name="firstKillRoleId" options={form.roles} value={form.first_kill_role} placeholder={text.eco_bestiary_first_kill_role_none} described_by="first-role-help" /> }}{% </field> %}
         {% <field id="first-title" label={text.eco_bestiary_first_kill_title_reward}> %}{{ <searchable_select id="first-title" name="firstKillTitleId" options={form.titles} value={form.first_kill_title} placeholder={form.no_title} show_id={false} /> }}{% </field> %}
       </div>
@@ -56,7 +56,7 @@
 {% component rpg_loot(form, text, item: string = "", emoji: string = "📦", chance: integer = 25, bonus: integer = 0) %}
 <fieldset class="rpg-row rpg-row--loot" data-row data-item="drops">
   <input type="hidden" name="emoji" value="{{ emoji }}">
-  <div class="field"><span class="field__label">{{ text.eco_bestiary_drop_item }}</span>{{ <rpg_item name="itemName" label={text.eco_bestiary_drop_item} none={text.eco_bestiary_drop_select} items={form.items} value={item} required={true} /> }}</div>
+  <div class="field"><span class="field__label">{{ text.eco_bestiary_drop_item }}</span>{{ <rpg_item name="itemName" label={text.eco_bestiary_drop_item} empty={text.eco_bestiary_drop_select} items={form.items} value={item} required={true} /> }}</div>
   <label class="field"><span class="field__label">{{ text.eco_bestiary_drop_chance }}</span><input class="input" type="number" name="chance" data-percent required min="1" max="100" value="{{ chance }}"></label>
   <label class="field"><span class="field__label">{{ text.eco_bestiary_drop_bonus }}</span><input class="input" type="number" name="coinBonus" data-number required min="0" max="1000000" value="{{ bonus }}"></label>
   {{ <rpg_removes label={text.fb_delete} /> }}

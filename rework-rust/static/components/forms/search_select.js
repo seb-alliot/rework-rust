@@ -1,5 +1,6 @@
 // Adds a search to a `<select data-search-select>`. The select stays, hidden:
-// it is what the form sends, and what is shown without JavaScript.
+// it is what the form sends, and what is shown without JavaScript. A disabled option
+// isn't offered.
 const plain = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 const CREATE = Symbol('create');
 
@@ -12,7 +13,7 @@ function element(tag, className, attributes = {}) {
 function addSearch(select) {
   const { id } = select;
   const enhanced = select.hasAttribute('data-searchable-select');
-  let options = [...select.options].filter((option) => option.value);
+  const options = [...select.options].filter((option) => option.value);
   const picked = () => select.value ? select.selectedOptions[0]?.text ?? '' : '';
   const box = element('div', 'search-select');
   const input = element('input', 'input', {
@@ -38,6 +39,12 @@ function addSearch(select) {
   let shown = [];
   let active = 0;
   let createRow;
+  // What an option is searched by, worked out once: a server has thousands of them.
+  const searched = new WeakMap();
+  const wordsOf = (option) => {
+    if (!searched.has(option)) searched.set(option, [plain(option.text), plain(option.dataset.searchId || option.value)]);
+    return searched.get(option);
+  };
 
   input.value = picked();
   input.disabled = select.disabled;
@@ -73,7 +80,8 @@ function addSearch(select) {
 
   function createOption() {
     const query = input.value.trim();
-    const exact = options.some((option) => plain(option.text) === plain(query));
+    const asked = plain(query);
+    const exact = options.some((option) => wordsOf(option)[0] === asked);
     if (!enhanced || !select.hasAttribute('data-create') || !query || exact) return null;
     const row = element('li', 'search-select__create', {
       id: `${id}-create`, role: 'option', 'aria-selected': 'false', 'data-create-option': '',
@@ -83,10 +91,8 @@ function addSearch(select) {
   }
 
   function show(query) {
-    shown = options.filter((option) =>
-      plain(option.text).includes(plain(query)) ||
-      plain(option.dataset.searchId || option.value).includes(plain(query)),
-    );
+    const asked = plain(query);
+    shown = options.filter((option) => !option.disabled && wordsOf(option).some((words) => words.includes(asked)));
     const rows = shown.map(optionRow);
     if (!shown.length) {
       const empty = element('li', 'search-select__empty');
@@ -200,6 +206,9 @@ function addSearch(select) {
     else if (event.target.closest('[data-create-option]')) create();
   });
 
+  // Another script may pick too.
+  select.addEventListener('change', () => { input.value = picked(); });
+
   // The label now leads to the search.
   select.id = `${id}-value`;
   select.hidden = true;
@@ -211,4 +220,7 @@ function addSearch(select) {
   box.append(list, select);
 }
 
-document.querySelectorAll('select[data-search-select], select[data-searchable-select]').forEach(addSearch);
+const SELECTS = 'select[data-search-select], select[data-searchable-select]';
+document.querySelectorAll(SELECTS).forEach(addSearch);
+// A row added by `repeated_rows.js`.
+document.addEventListener('kotbo:added', ({ target }) => target.querySelectorAll(SELECTS).forEach(addSearch));

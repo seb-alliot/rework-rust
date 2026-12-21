@@ -1,0 +1,7 @@
+{# What a bubble of the planning shows, asked by its script (`?part=1`): an item in
+   short, or the few fields of a new one. #}
+{% set text = planning.text %}
+{% set content = planning.content %}
+{% if content and content.new %}{{ <plan_quick new={content.new} api={planning.api} text={text} /> }}
+{% elif content and content.open %}{{ <plan_peek open={content.open} text={text} /> }}
+{% if content.open.removal and not content.open.removal.question %}{{ <plan_delete_meeting writes={content.open.removal.writes} here={planning.here} text={text} /> }}{% endif %}{% endif %}

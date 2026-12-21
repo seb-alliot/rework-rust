@@ -70,6 +70,8 @@ struct Identities {
 #[serde(rename_all = "camelCase")]
 pub struct Identity {
     pub display_name: String,
+    #[serde(default)]
+    pub avatar_url: Option<String>,
 }
 
 /// The most members the bot names at once.
@@ -107,6 +109,18 @@ pub async fn writable_channels(visit: &Visit) -> Option<Vec<Choice>> {
     let server = server::server(visit.guild_id()).await.ok()?;
     let server = server.as_ref().as_ref()?;
     Some(named(&channels::writable(server), "#").collect())
+}
+
+/// The channels a thread or a message of the bot can be pinned in: written ones,
+/// announcements included; `None` when Discord doesn't answer.
+pub async fn text_channels(visit: &Visit) -> Option<Vec<Choice>> {
+    let server = server::server(visit.guild_id()).await.ok()?;
+    let server = server.as_ref().as_ref()?;
+    let channels: Vec<Value> = channels::writable(server)
+        .into_iter()
+        .filter(|channel| matches!(channel["type"].as_str(), Some("text" | "announcement")))
+        .collect();
+    Some(named(&channels, "#").collect())
 }
 
 /// The channels members talk in; `None` when Discord doesn't answer.

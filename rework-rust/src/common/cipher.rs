@@ -1,0 +1,52 @@
+//! AES-256-GCM as the bot uses it: the key is the digest of a text.
+use aes_gcm::{
+    Aes256Gcm,
+    aead::{Aead, KeyInit},
+};
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use runique::{
+    prelude::{Deserialize, Serialize, Sha256},
+    sha2::Digest,
+};
+
+use super::crypto::random_bytes;
+
+const TAG_LENGTH: usize = 16;
+
+/// Each part in unpadded URL-safe base64.
+#[derive(Serialize, Deserialize)]
+pub struct Encrypted {
+    pub iv: String,
+    pub tag: String,
+    pub value: String,
+}
+
+fn cipher(key: &str) -> Option<Aes256Gcm> {
+    Aes256Gcm::new_from_slice(&Sha256::digest(key)).ok()
+}
+
+/// `None` when the system gives no random bytes.
+pub fn encrypt(key: &str, text: &str) -> Option<Encrypted> {
+    let iv = random_bytes::<12>()?;
+    // The tag comes last; the bot keeps it apart.
+    let sealed = cipher(key)?.encrypt(&iv.into(), text.as_bytes()).ok()?;
+    let (value, tag) = sealed.split_last_chunk::<TAG_LENGTH>()?;
+    Some(Encrypted {
+        iv: URL_SAFE_NO_PAD.encode(iv),
+        tag: URL_SAFE_NO_PAD.encode(tag),
+        value: URL_SAFE_NO_PAD.encode(value),
+    })
+}
+
+/// `None` for a value altered or encrypted with another key.
+pub fn decrypt(key: &str, encrypted: &Encrypted) -> Option<String> {
+    let iv: [u8; 12] = URL_SAFE_NO_PAD
+        .decode(&encrypted.iv)
+        .ok()?
+        .try_into()
+        .ok()?;
+    let mut sealed = URL_SAFE_NO_PAD.decode(&encrypted.value).ok()?;
+    sealed.extend(URL_SAFE_NO_PAD.decode(&encrypted.tag).ok()?);
+    let text = cipher(key)?.decrypt(&iv.into(), sealed.as_slice()).ok()?;
+    String::from_utf8(text).ok()
+}

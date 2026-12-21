@@ -1,0 +1,60 @@
+{# `builder`: a `BuilderPage` of
+   `pages/dashboard/moderation/custom_forms/builder.rs`. The scripts draw the
+   questions from the templates, as they are edited. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{% if builder.content %}{{ builder.content.name }}{% else %}{{ builder.text.cf_page_title }}{% endif %} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/public/preview.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/moderation/form_builder.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/moderation/form_preview.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = builder.text %}
+{% set content = builder.content %}
+{% if builder.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={builder.modules} /> }}
+{% elif content %}
+{# Shown first to who may only see the form. #}
+{{ <form_preview may_manage={content.may_manage} forms={builder.forms} text={text} /> }}
+<div class="form-builder" id="form-builder" data-address="/api/dashboard/guilds/{{ shell.guild_id }}/custom-forms/{{ content.id }}" data-form="{{ content.saved }}" data-words="{{ content.words }}"{% if not content.may_manage %} hidden{% endif %}>
+  <header class="form-builder__bar">
+    <a class="btn btn-ghost btn-icon" href="{{ builder.forms }}" aria-label="{{ text.fb_back }}">{{ <icon name="arrow-left" size={20} /> }}</a>
+    <input class="form-builder__name plain-field" data-form-key="name" placeholder="{{ text.fb_title_ph }}" aria-label="{{ text.fb_title_ph }}">
+    <span class="form-builder__state" role="status"></span>
+    <button class="btn btn-secondary btn-sm form-builder__opener" type="button" data-does="open-tools" aria-expanded="false" aria-controls="form-tools">{{ <icon name="sliders-horizontal" size={16} /> }}{{ text.tutoring_cat_tools }}</button>
+    <code id="form-address" hidden>{{ content.address }}</code>
+    <button class="btn btn-secondary btn-sm" type="button" data-copies="form-address" data-copied="{{ text.fb_url_copied_toast }}" aria-label="{{ text.fb_public_link }}">{{ <icon name="link" size={14} /> }}<span>{{ text.fb_public_link }}</span></button>
+    <button class="btn btn-secondary btn-sm" type="button" data-does="preview" aria-label="{{ text.fb_preview }}">{{ <icon name="eye" size={14} /> }}<span>{{ text.fb_preview }}</span></button>
+    <button class="btn btn-primary btn-sm" type="button" data-does="save">{{ <icon name="check" size={14} /> }}<span>{{ text.fb_save }}</span></button>
+  </header>
+  <button class="form-builder__behind" type="button" data-does="close-tools" aria-label="{{ text.fb_close_tools }}"></button>
+  {{ <form_tools content={content} text={text} /> }}
+  <div class="form-canvas">
+    <section class="form-canvas__head">
+      <i data-header-color></i>
+      <input class="plain-field" data-form-key="name" placeholder="{{ text.fb_form_title_ph }}" aria-label="{{ text.fb_form_title_ph }}">
+      <input class="plain-field" data-form-key="description" placeholder="{{ text.fb_form_desc_ph }}" aria-label="{{ text.fb_form_desc_ph }}">
+    </section>
+    {# The first one has the title of the form. #}
+    <section class="form-canvas__section" hidden>
+      <input class="plain-field" data-section-key="title" placeholder="{{ text.fb_section_title_ph }}" aria-label="{{ text.fb_section_title_ph }}">
+      <input class="plain-field" data-section-key="description" placeholder="{{ text.fb_section_desc_ph }}" aria-label="{{ text.fb_section_desc_ph }}">
+    </section>
+    <div class="form-questions"></div>
+    <div class="form-canvas__empty" hidden>{{ <icon name="plus-circle" size={48} /> }}<p>{{ text.fb_canvas_empty_hint }}</p></div>
+  </div>
+  {{ <form_question_template kinds={content.kinds} text={text} /> }}
+</div>
+{% else %}{% <section_card flush={true}> %}{% <empty_state title={text.sea_load_error} icon="clipboard"> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}{% endif %}
+{% endblock content %}
+
+{% block scripts %}
+    {% if builder.content %}
+    <script {% csp %} type="module" src='{% static "components/actions/copy.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/moderation/form_builder/builder.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

@@ -65,6 +65,7 @@
     {% else %}<script {% csp %} type="module" src='{% static "js/shared/reload_later.js" %}'></script>{% endif %}
     {% if sheet.shown.kind == "entrants" %}
     <script {% csp %} type="module" src='{% static "components/forms/member_search.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/ordered_rows.js" %}'></script>
     <script {% csp %} type="module" src='{% static "js/pages/dashboard/community/tournament_entrants.js" %}'></script>
     {% endif %}
     {% if sheet.match_form %}<script {% csp %} type="module" src='{% static "js/pages/dashboard/community/tournament_places.js" %}'></script>{% endif %}

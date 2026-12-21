@@ -1,0 +1,185 @@
+{# `threads`: an `AutoThreads`. One set of rules is edited at a time. #}
+{% component auto_threads(threads, api: string, may_manage: bool, text) %}
+{% set edited = threads.edited %}
+{% set actions %}{% if may_manage %}{{ <button label={text.at_add_config} href={threads.new} size="sm" icon="plus" /> }}{% endif %}{% endset %}
+{% <section_card title={text.at_title} description={text.at_desc} icon="git-branch" actions={actions}> %}
+{% if not edited %}
+{% <empty_state title={text.at_empty_title} description={text.at_empty_desc} icon="message-square"> %}{% if may_manage %}{{ <button label={text.at_add_config} href={threads.new} variant="primary" icon="plus" /> }}{% endif %}{% </empty_state> %}
+{% else %}
+{% set settings = edited.settings %}{% set limits = edited.limits %}{% set configs = api ~ "/auto-thread/configs" %}
+<div class="stack">
+{{ <thread_picker picker={threads.picker} name="config" other="panel" label={text.at_config_select_label} /> }}
+<form class="stack" id="auto-thread" data-writes="{% if settings.id %}PUT {{ configs }}/{{ settings.id }}{% else %}POST {{ configs }}{% endif %}"{% if not settings.id %} data-is-new data-goes-to="{{ edited.opens }}"{% endif %} data-numbers="archiveMinutes" data-needs-one="channelId" data-needs-one-text="{{ text.at_err_channel_required }}" data-tells-why data-guards novalidate data-count="{{ edited.next }}" data-json-invalid="{{ text.at_err_json_invalid }}">
+<fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
+  <div class="edited-title">
+    <h3 data-summary="channel">{{ text.at_new_config }}</h3>
+    <label>{{ <toggle name="enabled" label={text.at_enabled} checked={settings.enabled} /> }}<span data-when="enabled" data-is="*"{% if not settings.enabled %} hidden{% endif %}>{{ text.at_state_on }}</span><span data-when="enabled" data-is=""{% if settings.enabled %} hidden{% endif %}>{{ text.at_state_off }}</span></label>
+  </div>
+  <div class="tabs" role="tablist" aria-label="{{ text.at_tabs_label }}">
+    <button class="tabs__tab" type="button" role="tab" id="config-tab" aria-controls="config-panel" aria-selected="true">{{ text.at_tab_config }}</button>
+    <button class="tabs__tab" type="button" role="tab" id="reject-tab" aria-controls="reject-panel" aria-selected="false" tabindex="-1">{{ text.at_tab_reject }}</button>
+  </div>
+  <div class="with-aside">
+    <div class="with-aside__main">
+      <div class="steps" id="config-panel" role="tabpanel" aria-labelledby="config-tab">
+        <section>
+          <h4><span class="step-number">1</span>{{ text.at_step_where }}</h4>
+          <p class="field__hint">{{ text.at_step_where_desc }}</p>
+          <div class="field-pair">
+            {% <field id="config-channel" label={text.at_channel_label}> %}{{ <searchable_select id="config-channel" name="channelId" options={edited.channels} value={settings.channel_id or ""} placeholder={text.cm_select_channel_placeholder} clearable={false} show_id={false} /> }}{% </field> %}
+            {% <field id="config-name" label={text.at_name_label}> %}<input class="input" id="config-name" type="text" name="name" maxlength="{{ limits.name }}" value="{{ settings.name }}">{% </field> %}
+          </div>
+        </section>
+        <section>
+          <h4><span class="step-number">2</span>{{ text.at_step_trigger }}</h4>
+          <p class="field__hint">{{ text.at_step_trigger_desc }}</p>
+          {{ <choice_cards name="trigger" label={text.at_step_trigger} options={edited.triggers} value={settings.trigger} /> }}
+          <input type="hidden" name="conditions" value="{{ edited.conditions }}" data-json>
+          <div data-conditions data-when="trigger" data-is="custom" data-depth="{{ limits.depth }}"{% if settings.trigger != "custom" %} hidden{% endif %}></div>
+        </section>
+        <section>
+          <h4><span class="step-number">3</span>{{ text.at_step_naming }}</h4>
+          <p class="field__hint">{{ text.at_step_naming_desc }}</p>
+          <div class="stack">
+            {{ <options id="config-naming" name="namingMode" label={text.at_naming_label} options={edited.namings} /> }}
+            <fieldset class="stack settings-form" data-when="namingMode" data-is="custom" data-stays-sent{% if settings.naming_mode != "custom" %} hidden{% endif %}>
+              <p class="field__hint" id="rules-help">{{ text.at_rules_help }}</p>
+              <div class="stack" data-rows data-most="{{ limits.rules }}" data-ends data-naming-rules>
+                {% for rule in edited.rules %}{{ <naming_rule rule={rule} limits={limits} text={text} /> }}{% endfor %}
+                <template>{{ <naming_rule rule={edited.new_rule} limits={limits} text={text} /> }}</template>
+                <div class="line"><button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={14} /> }}{{ text.at_rule_add }}</button><span class="field__hint">{{ edited.rules_max }}</span></div>
+              </div>
+              <p class="field__hint">{{ edited.marks }}</p>
+            </fieldset>
+            <div><p class="field__label">{{ text.at_preview_label }}</p><p class="thread-name" aria-live="polite">{{ <icon name="message-square" size={14} /> }}<span data-thread-name></span></p></div>
+          </div>
+        </section>
+        <details class="advanced">
+          <summary>{{ <icon name="chevron-right" /> }}<span><strong>{{ text.at_advanced }}</strong><span class="field__hint">{{ text.at_advanced_desc }}</span></span></summary>
+          <div class="stack">
+            <div class="field-pair">
+              {{ <options id="config-archive" name="archiveMinutes" label={text.at_archive_label} options={edited.archives} hint={text.at_archive_hint} /> }}
+              {{ <options id="config-rename" name="renamePermission" label={text.at_rename_label} options={edited.renamers} hint={text.at_rename_hint} /> }}
+            </div>
+            {% <settings_row label={text.at_bots_label} description={text.at_bots_desc}> %}{{ <toggle name="allowBots" label={text.at_bots_label} checked={settings.allow_bots} /> }}{% </settings_row> %}
+            <div>
+              <p class="field__label">{{ text.at_order_label }}</p>
+              <p class="field__hint">{{ text.at_order_desc }}</p>
+              {% if not settings.id %}<p class="field__hint">{{ text.at_order_save_first }}</p>
+              {% elif edited.order | length < 2 %}<p class="field__hint">{{ text.at_order_single }}</p>
+              {% else %}
+              <ol class="tried" data-order="{{ settings.channel_id }}">
+                {% for each in edited.order %}<li data-id="{{ each.id }}"{% if each.is_edited %} aria-current="true"{% endif %}><span>{{ each.name }}</span>
+                  <button class="btn btn-ghost btn-sm btn-icon" type="button" data-step="-1" data-writes="POST {{ configs }}/reorder" data-tells-why aria-label="{{ each.up }}">{{ <icon name="chevron-up" size={14} /> }}</button>
+                  <button class="btn btn-ghost btn-sm btn-icon" type="button" data-step="1" data-writes="POST {{ configs }}/reorder" data-tells-why aria-label="{{ each.down }}">{{ <icon name="chevron-down" size={14} /> }}</button>
+                </li>{% endfor %}
+              </ol>
+              {% endif %}
+            </div>
+            <div class="stack" data-json-tools data-copied="{{ text.at_json_copied }}" data-refused="{{ text.at_clipboard_failed }}">
+              <div><p class="field__label">{{ text.at_json_title }}</p><p class="field__hint">{{ text.at_json_desc }}</p></div>
+              <div class="line">
+                <button class="btn btn-secondary btn-sm" type="button" data-does="copy">{{ <icon name="copy" size={14} /> }}{{ text.at_json_copy }}</button>
+                <button class="btn btn-secondary btn-sm" type="button" data-does="download">{{ <icon name="download" size={14} /> }}{{ text.at_json_download }}</button>
+                <button class="btn btn-secondary btn-sm" type="button" data-does="paste">{{ <icon name="clipboard" size={14} /> }}{{ text.at_json_paste }}</button>
+                <button class="btn btn-secondary btn-sm" type="button" data-does="open">{{ <icon name="upload" size={14} /> }}{{ text.at_json_open }}</button>
+                <input type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true" hidden>
+              </div>
+              <textarea class="input input--code" rows="6" spellcheck="false" aria-label="{{ text.at_json_area }}"></textarea>
+              <div class="line"><button class="btn btn-secondary btn-sm" type="button" data-does="import" disabled>{{ text.at_json_import }}</button><span class="field__hint" role="status" data-json-said data-imported="{{ text.at_imported }}"></span></div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="stack" id="reject-panel" role="tabpanel" aria-labelledby="reject-tab" hidden>
+        <div><h4>{{ text.at_reject_title }}</h4><p class="field__hint">{{ text.at_reject_desc }}</p></div>
+        <div data-accepts-all hidden>{{ <callout text={text.at_reject_disabled} /> }}</div>
+        <div data-reject>{{ <choice_cards name="rejectAction" label={text.at_reject_title} options={edited.refused} value={settings.reject_action} stacked={true} /> }}</div>
+        <div data-reject-details>
+          <fieldset class="stack settings-form" data-when="rejectAction" data-is="warn delete" data-stays-sent{% if settings.reject_action == "keep" %} hidden{% endif %}>
+            {% <field id="reject-delay" label={text.at_reject_delay_label} hint={text.at_reject_delay_hint}> %}<input class="input" id="reject-delay" type="number" name="rejectDelaySeconds" min="{{ limits.shortest_delay }}" max="{{ limits.longest_delay }}" value="{{ settings.reject_delay_seconds }}" data-number aria-describedby="reject-delay-help">{% </field> %}
+            {% <field id="reject-message" label={text.at_reject_message_label} hint={edited.warning_hint}> %}<textarea class="input" id="reject-message" name="rejectMessage" rows="3" maxlength="{{ limits.warning }}" data-or-null data-warned="{{ edited.warned }}" data-deleted="{{ edited.deleted }}" aria-describedby="reject-message-help">{{ settings.reject_message or "" }}</textarea>{% </field> %}
+            <p class="field__hint">{{ text.at_reject_exempt }}</p>
+          </fieldset>
+        </div>
+      </div>
+    </div>
+
+    <aside class="summary" aria-label="{{ text.at_summary }}">
+      <h4>{{ text.at_summary }}</h4>
+      <dl>
+        <div><dt>{{ text.at_channel_label }}</dt><dd data-summary="channel" data-none="{{ text.at_no_channel }}"></dd></div>
+        <div><dt>{{ text.at_summary_trigger }}</dt><dd data-summary="trigger"></dd></div>
+        <div><dt>{{ text.at_summary_naming }}</dt><dd data-summary="naming"></dd></div>
+        <div><dt>{{ text.at_tab_reject }}</dt><dd data-summary="reject" data-after="{{ text.at_seconds }}"></dd></div>
+        <div><dt>{{ text.at_summary_state }}</dt><dd data-summary="state" data-on="{{ text.at_state_on }}" data-off="{{ text.at_state_off }}"></dd></div>
+      </dl>
+      <p class="field__error" role="alert" data-refusal hidden></p>
+    </aside>
+  </div>
+</fieldset>
+{% if may_manage %}
+<div class="save-bar">
+  {% if settings.id %}
+  <button class="btn btn-secondary" type="button" data-writes="POST {{ configs }}/{{ settings.id }}/duplicate" data-goes-to="{{ edited.opens }}" data-tells-why>{{ <icon name="copy" size={15} /> }}{{ text.at_duplicate }}</button>
+  <button class="btn btn-danger" type="button" data-writes="DELETE {{ configs }}/{{ settings.id }}" data-goes-to="{{ edited.leaves }}" data-tells-why data-confirms="{{ edited.delete_text }}">{{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}</button>
+  {% else %}{{ <button label={text.common_delete} href={edited.leaves} variant="danger" icon="trash-2" /> }}{% endif %}
+  <span class="save-bar__space"></span>
+  <span class="save-bar__edited" data-shown-edited hidden>{{ text.at_unsaved }}</span>
+  <button class="btn btn-ghost" type="button" data-reverts data-shown-edited hidden>{{ text.at_revert }}</button>
+  <button class="btn btn-primary" type="submit" data-needs-edits>{{ <icon name="check" size={15} /> }}{{ text.common_save }}</button>
+</div>
+{% endif %}
+</form>
+<template data-options="roles">{% for role in edited.roles %}<option value="{{ role.id }}">{{ role.name }}</option>{% endfor %}</template>
+{{ <condition_template kinds={edited.condition_kinds} limits={limits} text={text} /> }}
+</div>
+{% endif %}
+{% </section_card> %}
+{% endcomponent auto_threads %}
+
+{# Opens another one of a list; the one of the other list stays. #}
+{% component thread_picker(picker, name: string, other: string, label: string) %}
+<form action="{{ picker.address }}" data-submits-on-change>
+  {% if picker.other %}<input type="hidden" name="{{ other }}" value="{{ picker.other }}">{% endif %}
+  {{ <options id={name ~ "-picker"} name={name} label={label} options={picker.options} /> }}
+</form>
+{% endcomponent thread_picker %}
+
+{# `rule`: a `RuleRow`. #}
+{% component naming_rule(rule, limits, text) %}
+<fieldset class="own-item naming-rule" data-row data-item="namingRules">
+  <div class="line">
+    <span class="naming-rule__number" data-numbered="{{ text.at_rule_n }}"></span>
+    <select class="input" name="type" data-numbered-label="{{ text.at_rule_type_label }}">{% for kind in rule.kinds %}<option value="{{ kind.value }}"{% if kind.picked %} selected{% endif %}>{{ kind.label }}</option>{% endfor %}</select>
+    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-moves="up" data-numbered-label="{{ text.at_rule_up }}">{{ <icon name="chevron-up" size={14} /> }}</button>
+    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-moves="down" data-numbered-label="{{ text.at_rule_down }}">{{ <icon name="chevron-down" size={14} /> }}</button>
+    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes data-numbered-label="{{ text.at_rule_remove }}">{{ <icon name="trash-2" size={14} /> }}</button>
+  </div>
+  <fieldset class="settings-form" data-when="type" data-is="template regex"{% if not rule.has_value %} hidden disabled{% endif %}><input class="input" type="text" name="value" maxlength="{{ limits.rule }}" value="{{ rule.value }}" aria-describedby="rules-help" aria-label="{{ text.at_rule_template }}" data-template="{displayName}" data-regex="{{ text.at_rule_regex_placeholder }}"></fieldset>
+</fieldset>
+{% endcomponent naming_rule %}
+
+{# One condition, or a group of them: `conditions.js` shows what its kind needs. #}
+{% component condition_template(kinds, limits, text) %}
+<template id="condition">
+  <div class="condition">
+    <div class="line">
+      <select class="input" data-of="kind" aria-label="{{ text.at_cond_kind_label }}"><option value="rule">{{ text.at_cond_kind_rule }}</option><option value="group">{{ text.at_cond_kind_group }}</option></select>
+      <select class="input" data-of="type" data-for="rule" aria-label="{{ text.at_cond_type_label }}">{% for kind in kinds %}<option value="{{ kind.value }}" data-asks="{{ kind.asks }}">{{ kind.label }}</option>{% endfor %}</select>
+      <select class="input" data-of="op" data-for="group" aria-label="{{ text.at_cond_op_label }}"><option value="all">{{ text.at_cond_op_all }}</option><option value="any">{{ text.at_cond_op_any }}</option></select>
+      <label class="condition__not"><input class="toggle" type="checkbox" role="switch" data-of="negate" aria-label="{{ text.at_cond_negate }}">{{ text.at_cond_negate }}</label>
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="remove" aria-label="{{ text.at_cond_remove }}">{{ <icon name="trash-2" size={14} /> }}</button>
+    </div>
+    <input class="input" type="text" data-of="value" data-for="text regex" maxlength="{{ limits.condition }}" aria-label="{{ text.at_cond_value_label }}" data-text="{{ text.at_cond_text_placeholder }}" data-regex="^\[bug\]">
+    <input class="input" type="number" data-of="value" data-for="number" min="0" max="4000" aria-label="{{ text.at_cond_length_label }}">
+    <div class="multi-select" data-for="roles"><select data-of="roles" multiple data-placeholder="{{ text.at_cond_roles_placeholder }}" aria-label="{{ text.at_cond_roles_placeholder }}"></select></div>
+    <input class="input" type="text" data-of="users" data-for="users" aria-label="{{ text.at_cond_users_label }}" placeholder="{{ text.at_cond_users_placeholder }}">
+    <div class="condition__children" data-for="group">
+      <div class="line"><button class="btn btn-ghost btn-sm" type="button" data-does="add-rule">{{ <icon name="plus" size={14} /> }}{{ text.at_cond_add_rule }}</button><button class="btn btn-ghost btn-sm" type="button" data-does="add-group">{{ <icon name="plus" size={14} /> }}{{ text.at_cond_add_group }}</button></div>
+    </div>
+    <p class="field__hint" data-hint data-all="{{ text.at_cond_group_all_hint }}" data-any="{{ text.at_cond_group_any_hint }}" data-always="{{ text.at_cond_always_hint }}" data-never="{{ text.at_cond_always_negated_hint }}" data-regex="{{ text.at_cond_regex_hint }}"></p>
+  </div>
+</template>
+{% endcomponent condition_template %}

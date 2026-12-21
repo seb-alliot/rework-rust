@@ -13,6 +13,7 @@ use super::{
 use crate::pages::dashboard::shared::{
     discord_text::{Piece, pieces_naming},
     form_choices::{Choice, channel_name},
+    list_pins::{PinLists, Pins},
     page_links::link_to,
     translated_texts::{text, text_with},
 };
@@ -40,6 +41,10 @@ pub struct Details {
     reminders: Option<Reminders>,
     note: Option<String>,
     links: Vec<Link>,
+    /// The doing lists a task is pinned in.
+    pins: Option<Pins>,
+    /// Everything about it, for its bubble; `None` when the bubble says it all.
+    pub sheet: Option<String>,
     edit: Option<String>,
     removal: Option<Removal>,
 }
@@ -67,6 +72,8 @@ struct Presences {
 #[derive(Serialize)]
 struct Coming {
     face: Face,
+    /// To them in the list of members, for who may see it.
+    href: Option<String>,
     note: String,
     status: Badge,
 }
@@ -122,6 +129,9 @@ pub struct Reader<'a> {
     pub me: Option<&'a str>,
     pub staff_count: usize,
     pub channels: &'a [Choice],
+    pub sees_members: bool,
+    /// `None` when the member can't see the doing lists.
+    pub lists: Option<&'a PinLists>,
     pub guild_id: &'a str,
     pub api: &'a str,
     /// The planning, to which `?edit=` is added.
@@ -313,6 +323,13 @@ impl Reader<'_> {
                     .iter()
                     .map(|presence| Coming {
                         face: Face::of(presence.staff_member.as_ref()),
+                        href: presence
+                            .staff_member
+                            .as_ref()
+                            .filter(|_| self.sees_members)
+                            .map(|person| {
+                                link_to(self.guild_id, &format!("/members?q={}", person.user_id))
+                            }),
                         note: presence.note.clone().unwrap_or_default(),
                         status: presence_status(&presence.status),
                     })
@@ -449,6 +466,7 @@ impl Reader<'_> {
             steps,
             places: (task.due_date.is_none() && may_move).then_some(writes),
             reminders: Some(self.reminders(&task.reminders, "taskId", &task.id, None)),
+            pins: self.lists.map(|lists| lists.pins_of(&task.id)),
             removal: Some(self.removal("tasks", &task.id)),
             ..details
         }

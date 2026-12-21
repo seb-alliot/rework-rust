@@ -1,10 +1,10 @@
 {# The views of the planning, each from its struct of
    `pages/dashboard/staff/planning/views.rs`. #}
 
-{# The days side by side. A click on an empty hour adds something there:
-   `planning.js` reads `data-adds` and `data-day`. #}
-{% component plan_week(week, text) %}
-<div class="plan-week" data-style="{{ week.columns }}">
+{# The days side by side, or only one on phones. An empty hour adds something
+   there: `drag.js` reads `data-track`, `data-day` and `data-adds`. #}
+{% component plan_week(week, text, is_day: bool = false) %}
+<div class="plan-week{% if is_day %} plan-week--day{% endif %}" data-style="{{ week.columns }}">
   <div class="plan-week__head">
     <span class="plan-week__corner"></span>
     {% for day in week.days %}
@@ -18,7 +18,7 @@
   <div class="plan-week__scroll" data-plan-scroll tabindex="0">
     <div class="plan-week__hours" aria-hidden="true">{% for hour in week.hours %}<span data-style="{{ hour.style }}">{{ hour.label }}</span>{% endfor %}</div>
     {% for day in week.days %}
-    <div class="plan-week__column{% if day.is_today %} is-today{% endif %}" role="group" aria-label="{{ day.label }}" data-day="{{ day.key }}" data-adds="{{ day.add }}">
+    <div class="plan-week__column{% if day.is_today %} is-today{% endif %}" role="group" aria-label="{{ day.label }}" data-track="down" data-day="{{ day.key }}" data-adds="{{ day.add }}">
       {% for block in day.blocks %}{{ <plan_block block={block} class_name="plan-slot" /> }}{% endfor %}
       {% if day.now %}<span class="plan-now" data-style="{{ day.now }}"></span>{% endif %}
     </div>
@@ -27,16 +27,32 @@
 </div>
 {% endcomponent plan_week %}
 
-{# One line by person, over a day. #}
+{# The days of the week above the phones' views. #}
+{% component plan_strip(days, label: string) %}
+<nav class="plan-strip" aria-label="{{ label }}">
+  {% for day in days %}<a href="{{ day.href }}" aria-label="{{ day.label }}"{% if day.is_shown %} aria-current="date"{% endif %}{% if day.is_today %} class="is-today"{% endif %}><span>{{ day.weekday }}</span><b>{{ day.number }}</b>{% if day.has_items %}<i></i>{% endif %}</a>{% endfor %}
+</nav>
+{% endcomponent plan_strip %}
+
+{# One line by person, over a day; a card by person on phones. #}
 {% component plan_team(team, text) %}
 {{ <page_tabs label={text.planning_layout_team} tabs={team.days} /> }}
 {% if team.rows %}
+<div class="plan-cards">
+  {% for row in team.rows %}
+  <details class="plan-card" name="plan-card">
+    <summary>{{ <user name={row.face.name} avatar_url={row.face.avatar or ""} detail={row.state} size="sm" /> }}<span class="plan-card__bar" aria-hidden="true">{% for block in row.blocks %}<i class="{{ block.tone }}" data-style="{{ block.style }}"></i>{% endfor %}</span></summary>
+    {% for block in row.blocks %}{{ <plan_block block={block} class_name="plan-day__item" /> }}{% endfor %}
+    <a class="btn btn-secondary btn-sm" href="{{ row.add }}">{{ <icon name="plus" size={13} /> }}{{ row.add_label }}</a>
+  </details>
+  {% endfor %}
+</div>
 <div class="plan-team">
   <div class="plan-team__hours" aria-hidden="true"><span></span><div>{% for hour in team.hours %}<span data-style="{{ hour.style }}">{{ hour.label }}</span>{% endfor %}</div></div>
   {% for row in team.rows %}
   <div class="plan-team__row">
     <div class="plan-team__who">{{ <user name={row.face.name} avatar_url={row.face.avatar or ""} detail={row.grade} size="sm" /> }}<a class="btn btn-ghost btn-sm btn-icon" href="{{ row.add }}" aria-label="{{ row.add_label }}" title="{{ row.add_label }}">{{ <icon name="plus" size={13} /> }}</a></div>
-    <div class="plan-team__line" data-style="{{ row.lanes }}">
+    <div class="plan-team__line" data-track="across" data-day="{{ team.day }}" data-first="{{ team.from }}" data-last="{{ team.to }}" data-person="{{ row.id }}" data-adds="{{ row.add }}" data-style="{{ row.lanes }}">
       {% for block in row.blocks %}{{ <plan_block block={block} class_name="plan-lane" /> }}{% endfor %}
       {% if team.now %}<span class="plan-now plan-now--across" data-style="{{ team.now }}"></span>{% endif %}
     </div>
@@ -57,18 +73,18 @@
   <div class="plan-day__line">
     {{ <plan_block block={line.block} class_name="plan-day__item" /> }}
     {% if line.faces %}<span class="plan-day__faces">{% for face in line.faces %}{{ <user name={face.name} avatar_url={face.avatar or ""} size="sm" /> }}{% endfor %}</span>{% endif %}
-    {% if line.answer %}{{ <plan_answer answer={line.answer} text={text} /> }}{% endif %}
+    {% if line.answer %}{{ <plan_answer answer={line.answer} title={line.block.title} text={text} /> }}{% endif %}
   </div>
   {% endfor %}
 </section>
 {% endfor %}
 {% endcomponent plan_list %}
 
-{# The member's answer to a meeting. #}
-{% component plan_answer(answer, text) %}
+{# The member's answer to the meeting `title`. #}
+{% component plan_answer(answer, title: string, text) %}
 <span class="plan-answer">
-  <button class="btn btn-{% if answer.is_present %}primary{% else %}secondary{% endif %} btn-sm" type="button" aria-pressed="{{ answer.is_present }}" data-writes="{{ answer.writes }}" data-body='{"status": "PRESENT"}' data-tells-why>{{ text.planning_rsvp_present }}</button>
-  <button class="btn btn-{% if answer.is_absent %}danger{% else %}secondary{% endif %} btn-sm" type="button" aria-pressed="{{ answer.is_absent }}" data-writes="{{ answer.writes }}" data-body='{"status": "ABSENT"}' data-tells-why>{{ text.planning_rsvp_absent }}</button>
+  <button class="btn btn-{% if answer.is_present %}primary{% else %}secondary{% endif %} btn-sm" type="button" aria-pressed="{{ answer.is_present }}" data-undo="{{ text.planning_undo_present | replace(from="{title}", to=title) }}" data-writes="{{ answer.writes }}" data-body='{"status": "PRESENT"}' data-tells-why>{{ text.planning_rsvp_present }}</button>
+  <button class="btn btn-{% if answer.is_absent %}danger{% else %}secondary{% endif %} btn-sm" type="button" aria-pressed="{{ answer.is_absent }}" data-undo="{{ text.planning_undo_absent | replace(from="{title}", to=title) }}" data-writes="{{ answer.writes }}" data-body='{"status": "ABSENT"}' data-tells-why>{{ text.planning_rsvp_absent }}</button>
 </span>
 {% endcomponent plan_answer %}
 
@@ -85,7 +101,7 @@
 <div class="plan-month">
   {% for name in month.weekdays %}<span class="plan-month__weekday">{{ name }}</span>{% endfor %}
   {% for day in month.days %}
-  <div class="plan-month__day{% if day.is_today %} is-today{% endif %}{% if day.is_out %} is-out{% endif %}">
+  <div class="plan-month__day{% if day.is_today %} is-today{% endif %}{% if day.is_out %} is-out{% endif %}" data-cell data-day="{{ day.key }}">
     <a class="plan-month__number" href="{{ day.href }}" aria-label="{{ day.label }}">{{ day.number }}</a>
     {% for block in day.blocks %}{{ <plan_block block={block} class_name="plan-month__item" /> }}{% endfor %}
     {% if day.more %}<a class="plan-month__more" href="{{ day.href }}">{{ day.more }}</a>{% endif %}

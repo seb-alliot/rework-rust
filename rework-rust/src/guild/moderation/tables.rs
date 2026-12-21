@@ -11,9 +11,12 @@ use crate::{
     },
 };
 
+/// A sanction, its length in seconds when it has one, and its reason.
+type DefaultTier = (Action, Option<i32>, &'static str);
+
 /// What a server starts with: for each offence, a sanction per repetition, its
 /// length in seconds when it has one.
-static DEFAULT_TABLES: [(&str, [(Action, Option<i32>, &str); 5]); 2] = [
+static DEFAULT_TABLES: [(&str, [DefaultTier; 5]); 2] = [
     (
         "Spam",
         [

@@ -6,46 +6,136 @@ pub struct Migration;
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
-async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
                     .table(Alias::new("rpg_tower_rewards"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(Alias::new("id"))
+                            .string()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("kind")).string().not_null())
                     .col(ColumnDef::new(Alias::new("name")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("description")).string().not_null().default(""))
-                    .col(ColumnDef::new(Alias::new("emoji")).string().not_null().default(""))
-                    .col(ColumnDef::new(Alias::new("price")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("floor")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("repeatable")).boolean().not_null().default(false))
+                    .col(
+                        ColumnDef::new(Alias::new("description"))
+                            .string()
+                            .not_null()
+                            .default(""),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("emoji"))
+                            .string()
+                            .not_null()
+                            .default(""),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("price"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("floor"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("repeatable"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
                     .col(ColumnDef::new(Alias::new("titleId")).string().null())
                     .col(ColumnDef::new(Alias::new("roleId")).string().null())
-                    .col(ColumnDef::new(Alias::new("coins")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("xp")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("clanPoints")).integer().not_null().default(0))
+                    .col(
+                        ColumnDef::new(Alias::new("coins"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("xp"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("clanPoints"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
                     .col(ColumnDef::new(Alias::new("itemName")).string().null())
-                    .col(ColumnDef::new(Alias::new("shards")).integer().not_null().default(0))
+                    .col(
+                        ColumnDef::new(Alias::new("shards"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
                     .col(ColumnDef::new(Alias::new("stat")).string().null())
-                    .col(ColumnDef::new(Alias::new("statAmount")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("maxEnergy")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("reclassVouchers")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("maxPurchases")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("limitPeriod")).string().not_null().default("NEVER"))
-                    .col(ColumnDef::new(Alias::new("enabled")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(
+                        ColumnDef::new(Alias::new("statAmount"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("maxEnergy"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("reclassVouchers"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("maxPurchases"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("limitPeriod"))
+                            .string()
+                            .not_null()
+                            .default("NEVER"),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("enabled"))
+                            .boolean()
+                            .not_null()
+                            .default(true),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("createdAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("updatedAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
                     .foreign_key(
                         ForeignKey::create()
                             .name("rpg_tower_rewards_guildId_fkey")
                             .from(Alias::new("rpg_tower_rewards"), Alias::new("guildId"))
                             .to(Alias::new("guilds"), Alias::new("id"))
                             .on_delete(ForeignKeyAction::Cascade)
-                            .on_update(ForeignKeyAction::Cascade)
+                            .on_update(ForeignKeyAction::Cascade),
                     )
-                    .to_owned()
+                    .to_owned(),
             )
             .await?;
 
@@ -61,14 +151,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .await?;
 
         Ok(())
-}
+    }
 
-async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_table(Table::drop()
-                .table(Alias::new("rpg_tower_rewards"))
-                .to_owned())
+            .drop_table(
+                Table::drop()
+                    .table(Alias::new("rpg_tower_rewards"))
+                    .to_owned(),
+            )
             .await?;
         Ok(())
-}
+    }
 }

@@ -1,0 +1,6 @@
+{# The end of a form with `data-guards`: what saves its edits or forgets them,
+   once it has some. `text`: `common_save`, `common_cancel`,
+   `common_reason_no_changes` and `common_reason_no_permission`. #}
+{% component edits_bar(may_save: bool, text) %}
+<div class="save-bar">{% if may_save %}<button class="btn btn-ghost" type="button" data-reverts data-shown-edited hidden>{{ text.common_cancel }}</button><button class="btn btn-primary" type="submit" data-needs-edits disabled title="{{ text.common_reason_no_changes }}">{{ <icon name="check" size={16} /> }}{{ text.common_save }}</button>{% else %}<p>{{ text.common_reason_no_permission }}</p>{% endif %}</div>
+{% endcomponent edits_bar %}

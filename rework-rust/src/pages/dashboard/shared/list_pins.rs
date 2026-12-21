@@ -1,0 +1,122 @@
+//! The doing lists something of another module is pinned in: a task, a
+//! suggestion.
+use runique::prelude::*;
+use serde_json::json;
+
+use super::{
+    form_choices::Choice,
+    member_visit::Visit,
+    menu_items::MenuItem,
+    page_links::link_to,
+    translated_texts::{text, text_with},
+};
+use crate::pages::dashboard::layout::page_frame::Overview;
+
+const MODULE: &str = "doing_lists";
+/// Every list takes them.
+const TASKS: &str = "tasks";
+
+/// The lists that take the elements of a module, and those already in them.
+pub struct PinLists {
+    known: Known,
+    /// The module of the elements, as the bot names it.
+    source: &'static str,
+    guild_id: String,
+}
+
+/// `/doing-lists/for/{source}`, as the bot answers it.
+#[derive(Deserialize)]
+struct Known {
+    lists: Vec<Choice>,
+    items: Vec<Pinned>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Pinned {
+    id: String,
+    list_id: String,
+    source_id: String,
+}
+
+/// The menu of one element.
+#[derive(Serialize)]
+pub struct Pins {
+    items: Vec<MenuItem>,
+    /// `2 liste(s)`; `None` without any.
+    count: Option<String>,
+}
+
+impl PinLists {
+    /// `None` for who doesn't see the lists.
+    pub async fn load(visit: &Visit, state: &Overview, source: &'static str) -> Option<Self> {
+        let sees_all = visit.member.access.can_manage_settings();
+        if state.is_off(MODULE) || !(sees_all || state.may_view(MODULE)) {
+            return None;
+        }
+        Some(Self {
+            known: visit
+                .ask_bot::<Known>(&format!("/doing-lists/for/{source}"))
+                .await?,
+            source,
+            guild_id: visit.guild_id().to_string(),
+        })
+    }
+
+    pub fn pins_of(&self, element: &str) -> Pins {
+        let Known { lists, items } = &self.known;
+        let pinned = |list: &str| {
+            items
+                .iter()
+                .find(|item| item.source_id == element && item.list_id == list)
+        };
+        let mut menu: Vec<_> = lists
+            .iter()
+            .map(|list| {
+                let path = format!(
+                    "/api/dashboard/guilds/{}/doing-lists/{}/items",
+                    self.guild_id, list.id
+                );
+                let (state, icon, writes) = match pinned(&list.id) {
+                    Some(item) => (
+                        "dl_pin_in_list",
+                        "check",
+                        format!("DELETE {path}/{}", item.id),
+                    ),
+                    None => ("dl_pin_add", "plus", format!("POST {path}")),
+                };
+                MenuItem {
+                    label: list.name.clone(),
+                    description: text(state),
+                    icon,
+                    writes,
+                    body: json!({ "sourceModule": self.source, "sourceId": element }).to_string(),
+                    ..MenuItem::default()
+                }
+            })
+            .collect();
+        let count = lists
+            .iter()
+            .filter(|list| pinned(&list.id).is_some())
+            .count();
+        menu.push(MenuItem {
+            label: text("dl_pin_manage"),
+            description: if lists.is_empty() {
+                text(if self.source == TASKS {
+                    "dl_pin_no_list"
+                } else {
+                    "dl_pin_none_linked"
+                })
+            } else {
+                String::new()
+            },
+            icon: "list-checks",
+            href: link_to(&self.guild_id, "/doing-lists"),
+            ..MenuItem::default()
+        });
+        Pins {
+            items: menu,
+            count: (count > 0).then(|| text_with("dl_pin_count", &[("count", &count.to_string())])),
+        }
+    }
+}

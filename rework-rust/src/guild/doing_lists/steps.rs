@@ -1,0 +1,290 @@
+//! `/doing-lists/{list_id}/columns`: the steps a card goes through.
+use runique::{prelude::*, translation::tf, utils::aliases::ADb};
+use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
+use serde_json::{Value, json};
+
+use super::{
+    Board, Doing, ListInPath, MOST_STEPS, note, ok,
+    planning_tasks::{follow_steps, steps_of},
+    refused,
+    sent::{self, LONGEST_NAME, written},
+    shown,
+};
+use crate::{
+    bot::live_updates,
+    common::{
+        db::now,
+        request::{JsonBody, non_empty},
+        response::Failure,
+    },
+    entities::{doing_list as list, doing_list_column as step, doing_list_item as card},
+    guild::access::Own,
+};
+
+#[derive(Deserialize)]
+pub struct StepInPath {
+    list_id: String,
+    column_id: String,
+}
+
+/// Holds the list until the transaction ends, and gives the number of its next
+/// card: what is counted meanwhile (cards, steps, room in a step) can't be
+/// passed by another request.
+pub async fn hold_list<C: ConnectionTrait>(db: &C, list_id: &str) -> Result<i32, DbErr> {
+    let next_number = list::Entity::find_by_id(list_id)
+        .select_only()
+        .column(list::Column::NextNumber)
+        .lock(sea_query::LockType::NoKeyUpdate)
+        .into_tuple::<i32>()
+        .one(db)
+        .await?;
+    next_number.ok_or_else(|| DbErr::RecordNotFound(format!("doing list {list_id}")))
+}
+
+/// Refuses a card more in a step that is full. `but` is the card being moved
+/// there: it doesn't count.
+pub async fn check_room<C: ConnectionTrait>(
+    db: &C,
+    step: &step::Model,
+    but: Option<&str>,
+) -> Result<(), Failure> {
+    let Some(limit) = step.wip_limit.filter(|limit| *limit != 0) else {
+        return Ok(());
+    };
+    let mut held = card::Entity::find().filter(card::Column::ColumnId.eq(step.id.as_str()));
+    if let Some(card_id) = but {
+        held = held.filter(card::Column::Id.ne(card_id));
+    }
+    if held.count(db).await? < u64::try_from(limit).unwrap_or(0) {
+        return Ok(());
+    }
+    let why = tf(
+        "api.list_step_full",
+        &[step.name.clone(), limit.to_string()],
+    );
+    Err(Failure::refused(StatusCode::CONFLICT, &why))
+}
+
+/// Where the next card put in a step goes: after its last one.
+pub async fn end_of<C: ConnectionTrait>(db: &C, step_id: &str) -> Result<i32, DbErr> {
+    let last = card::Entity::find()
+        .select_only()
+        .column(card::Column::Position)
+        .filter(card::Column::ColumnId.eq(step_id))
+        .order_by_desc(card::Column::Position)
+        .into_tuple::<i32>()
+        .one(db)
+        .await?;
+    Ok(last.map_or(0, |last| last + 1))
+}
+
+/// `PUT /doing-lists/{list_id}/columns/order`: `ids` names every step, in the
+/// order wanted.
+pub async fn reorder(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    Path(ListInPath { list_id }): Path<ListInPath>,
+    JsonBody(body): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let board = Board::open(db, &member, &list_id, Doing::Writing).await?;
+    let list_id = board.list.id.as_str();
+    let steps = steps_of(db, list_id).await?;
+    let ids: Vec<&str> = body
+        .get("ids")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    let names_each_once = ids.len() == steps.len()
+        && steps
+            .iter()
+            .all(|step| ids.iter().filter(|id| **id == step.id).count() == 1);
+    if !names_each_once {
+        return Err(refused(
+            StatusCode::BAD_REQUEST,
+            "api.list_step_order_invalid",
+        ));
+    }
+    let transaction = db.begin().await?;
+    for (position, id) in ids.into_iter().enumerate() {
+        step::ActiveModel {
+            id: Unchanged(id.to_string()),
+            position: Set(position as i32),
+            ..Default::default()
+        }
+        .update(&transaction)
+        .await?;
+    }
+    transaction.commit().await?;
+    follow_steps(db, list_id).await?;
+    live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
+    let steps: Vec<Value> = steps_of(db, list_id)
+        .await?
+        .iter()
+        .map(shown::step)
+        .collect();
+    Ok(Json(json!({ "columns": steps })).into_response())
+}
+
+/// `POST /doing-lists/{list_id}/columns`: a step more, after the others.
+pub async fn add(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    Path(ListInPath { list_id }): Path<ListInPath>,
+    JsonBody(body): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let board = Board::open(db, &member, &list_id, Doing::Writing).await?;
+    let step = add_sent(db, &board, &body).await?;
+    let details = format!("« {} » dans « {} ».", step.name, board.list.name);
+    note(db, &member, "Nouvelle étape", &details).await;
+    live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
+    let answer = json!({ "column": shown::written_step(&step) });
+    Ok((StatusCode::CREATED, Json(answer)).into_response())
+}
+
+async fn add_sent(db: &ADb, board: &Board, body: &Value) -> Result<step::Model, Failure> {
+    let name = name_in(body)?;
+    let limit = body.get("wipLimit").map(sent::step_limit);
+    let transaction = db.begin().await?;
+    hold_list(&transaction, &board.list.id).await?;
+    let steps = steps_of(&transaction, &board.list.id).await?;
+    if steps.len() >= MOST_STEPS {
+        let why = tf("api.list_step_limit", &[MOST_STEPS]);
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    }
+    let step = step::ActiveModel {
+        list_id: Set(board.list.id.clone()),
+        guild_id: Set(board.data_id.clone()),
+        name: Set(name),
+        position: Set(steps.last().map_or(0, |last| last.position + 1)),
+        // A limit that can't be read is no limit.
+        wip_limit: Set(limit.and_then(Result::ok).flatten()),
+        is_done: Set(body.get("isDone").and_then(Value::as_bool) == Some(true)),
+        ..Default::default()
+    }
+    .insert(&transaction)
+    .await?;
+    transaction.commit().await?;
+    Ok(step)
+}
+
+/// `PATCH /doing-lists/{list_id}/columns/{column_id}`: changes the fields sent.
+pub async fn change(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    Path(path): Path<StepInPath>,
+    JsonBody(body): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let board = Board::open(db, &member, &path.list_id, Doing::Writing).await?;
+    let steps = steps_of(db, &board.list.id).await?;
+    let step = among(&steps, &path.column_id)?;
+    let mut changes = step::ActiveModel {
+        id: Unchanged(step.id.clone()),
+        updated_at: Set(now()),
+        ..Default::default()
+    };
+    if body.get("name").is_some() {
+        changes.name = Set(name_in(&body)?);
+    }
+    if let Some(limit) = body.get("wipLimit") {
+        let limit = sent::step_limit(limit)
+            .map_err(|_| refused(StatusCode::BAD_REQUEST, "api.list_step_wip_invalid"))?;
+        changes.wip_limit = Set(limit);
+    }
+    let is_done = body.get("isDone").and_then(Value::as_bool);
+    if let Some(is_done) = is_done {
+        changes.is_done = Set(is_done);
+    }
+    let changed = changes.update(db).await?;
+    if is_done.is_some_and(|is_done| is_done != step.is_done) {
+        follow_steps(db, &board.list.id).await?;
+    }
+    live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
+    Ok(Json(json!({ "column": shown::written_step(&changed) })).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct Emptied {
+    /// The step that takes the cards of the one removed: the first otherwise.
+    #[serde(default, rename = "moveTo", deserialize_with = "non_empty")]
+    move_to: Option<String>,
+}
+
+/// `DELETE /doing-lists/{list_id}/columns/{column_id}?moveTo=`: its cards go
+/// to another step.
+pub async fn remove(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    Path(path): Path<StepInPath>,
+    Query(emptied): Query<Emptied>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let board = Board::open(db, &member, &path.list_id, Doing::Removing).await?;
+    let steps = steps_of(db, &board.list.id).await?;
+    let step = among(&steps, &path.column_id)?;
+    let mut others = steps.iter().filter(|other| other.id != step.id);
+    let chosen = emptied.move_to.as_deref();
+    let target = others
+        .clone()
+        .find(|other| Some(other.id.as_str()) == chosen)
+        .or_else(|| others.next())
+        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_step_last"))?;
+
+    let transaction = db.begin().await?;
+    hold_list(&transaction, &board.list.id).await?;
+    let moved: Vec<String> = card::Entity::find()
+        .select_only()
+        .column(card::Column::Id)
+        .filter(card::Column::ColumnId.eq(step.id.as_str()))
+        .order_by_asc(card::Column::Position)
+        .into_tuple::<String>()
+        .all(&transaction)
+        .await?;
+    let end = end_of(&transaction, &target.id).await?;
+    for (offset, card_id) in moved.into_iter().enumerate() {
+        card::ActiveModel {
+            id: Unchanged(card_id),
+            column_id: Set(target.id.clone()),
+            position: Set(end + offset as i32),
+            ..Default::default()
+        }
+        .update(&transaction)
+        .await?;
+    }
+    step::Entity::delete_by_id(step.id.as_str())
+        .exec(&transaction)
+        .await?;
+    transaction.commit().await?;
+
+    follow_steps(db, &board.list.id).await?;
+    let details = format!(
+        "« {} » de « {} », cartes passées dans « {} ».",
+        step.name, board.list.name, target.name
+    );
+    note(db, &member, "Suppression étape", &details).await;
+    live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
+    Ok(ok())
+}
+
+/// The step `id` among those of the list.
+fn among<'a>(steps: &'a [step::Model], id: &str) -> Result<&'a step::Model, Failure> {
+    steps
+        .iter()
+        .find(|step| step.id == id)
+        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.list_step_not_found"))
+}
+
+/// The name of the step `id`, as the thread of a card tells it.
+pub fn name_among<'a>(steps: &'a [step::Model], id: &str) -> &'a str {
+    let step = steps.iter().find(|step| step.id == id);
+    step.map_or("?", |step| step.name.as_str())
+}
+
+fn name_in(body: &Value) -> Result<String, Failure> {
+    written(body.get("name"), LONGEST_NAME)
+        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_step_name_missing"))
+}

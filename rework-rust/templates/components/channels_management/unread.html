@@ -1,0 +1,4 @@
+{# When the bot doesn't answer. #}
+{% component channels_unread(title: string, retry: string) %}
+{% <section_card flush={true}> %}{% <empty_state title={title} icon="hash"> %}{{ <button label={retry} href="?" size="sm" icon="refresh-cw" /> }}{% </empty_state> %}{% </section_card> %}
+{% endcomponent channels_unread %}

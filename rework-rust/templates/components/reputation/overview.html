@@ -1,0 +1,24 @@
+{# `overview`: an `Overview` of
+   `pages/dashboard/community/reputation/overview.rs`. #}
+{% component reputation_overview(overview, may_manage: bool, text) %}
+<div class="kpi-tiles">{% for figure in overview.figures %}{{ <kpi_tile label={figure.label} value={figure.value} /> }}{% endfor %}</div>
+{% if overview.tiers %}{% <callout title={text.rep_advice_no_tiers_title} text={text.rep_advice_no_tiers_desc}> %}{{ <button label={text.rep_advice_no_tiers_action} href={overview.tiers} icon="award" size="sm" /> }}{% </callout> %}{% endif %}
+{% if overview.is_quiet %}{{ <callout title={text.rep_advice_quiet_title} text={text.rep_advice_quiet_desc} /> }}{% endif %}
+{% set periods %}{{ <filters label={text.rep_period_label} filters={overview.periods} /> }}{% endset %}
+{% <section_card title={text.rep_ranking_title} icon="crown" actions={periods}> %}
+{% if overview.ranking %}
+<ol class="reputation-ranking">
+  {% for one in overview.ranking %}
+  <li>
+    <span class="reputation-ranking__medal{% if loop.index <= 3 %} reputation-ranking__medal--{{ loop.index }}{% endif %}" aria-hidden="true">{% if loop.first %}{{ <icon name="crown" size={13} /> }}{% endif %}</span>
+    <span class="reputation-ranking__rank">#{{ one.rank }}</span>
+    {{ <linked_user member={one.member} /> }}
+    <span class="reputation-ranking__bar" aria-hidden="true"><i data-style="width: {{ one.percent }}%;"></i></span>
+    <b>+{{ one.points }}</b>
+    <span class="reputation-ranking__buttons"><a class="btn btn-ghost btn-sm btn-icon" href="{{ one.history }}" aria-label="{{ one.history_label }}" title="{{ one.history_label }}">{{ <icon name="clock" size={15} /> }}</a>{% if may_manage %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-adjusts="{{ one.member.id }}" data-name="{{ one.member.name }}" aria-haspopup="dialog" aria-label="{{ one.adjust_label }}" title="{{ one.adjust_label }}">{{ <icon name="sliders-horizontal" size={15} /> }}</button>{% endif %}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}{{ <empty_state title={text.rep_no_votes_title} description={overview.none} icon="star" /> }}{% endif %}
+{% </section_card> %}
+{% endcomponent reputation_overview %}

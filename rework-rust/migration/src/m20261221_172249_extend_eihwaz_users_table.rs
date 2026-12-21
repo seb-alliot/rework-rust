@@ -12,7 +12,12 @@ impl MigrationTrait for Migration {
                 .alter_table(
                     Table::alter()
                         .table(Alias::new("eihwaz_users"))
-                        .add_column(ColumnDef::new(Alias::new("id_discord")).string().null().unique_key())
+                        .add_column(
+                            ColumnDef::new(Alias::new("id_discord"))
+                                .string()
+                                .null()
+                                .unique_key(),
+                        )
                         .to_owned(),
                 )
                 .await?;
@@ -29,7 +34,13 @@ impl MigrationTrait for Migration {
         runique_cli::migration::runtime::rebuild_table(
             manager,
             "eihwaz_users",
-            vec![ColumnDef::new(Alias::new("id_discord")).string().null().unique_key().to_owned()],
+            vec![
+                ColumnDef::new(Alias::new("id_discord"))
+                    .string()
+                    .null()
+                    .unique_key()
+                    .to_owned(),
+            ],
         )
         .await?;
         Ok(())

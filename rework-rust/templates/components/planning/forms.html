@@ -1,6 +1,6 @@
 {# What is written over the planning, opened with the page: the structs of
    `pages/dashboard/staff/planning/forms.rs`. Dates are read in the zone of
-   `data-zone`; `planning.js` checks them, repeats the meetings and says who is
+   `data-zone`; `forms.js` checks them, repeats the meetings and says who is
    already busy. #}
 {% component plan_new(new, api: string, text) %}
 {% set footer %}
@@ -35,7 +35,7 @@
   </div>
   <fieldset class="settings-form" data-when="channelMode" data-is="CREATE_NEW"><label class="plan-choice"><input type="checkbox" name="isTempChannel" checked><span><b>{{ text.planning_auto_delete_empty }}</b></span></label></fieldset>
   {% if new.staff %}
-  <fieldset class="plan-chips"><legend>{{ text.planning_guests_staff }}</legend>{% for person in new.staff %}<label class="plan-chip"><input type="checkbox" name="inviteeUserIds" value="{{ person.id }}">{{ person.name }}</label>{% endfor %}</fieldset>
+  <fieldset class="plan-chips"><legend>{{ text.planning_guests_staff }}</legend>{% for person in new.staff %}<label class="plan-chip"><input type="checkbox" name="inviteeUserIds" value="{{ person.id }}"{% if person.id == new.guest %} checked{% endif %}>{{ person.name }}</label>{% endfor %}</fieldset>
   {% endif %}
   {{ <plan_members name="inviteeUserIds" label={text.planning_guests_members} members={[]} text={text} /> }}
 </form>
@@ -79,6 +79,33 @@
 {% </modal> %}
 {% endcomponent plan_new %}
 
+{# The least a new item takes, in the bubble of the hours that were drawn. #}
+{% component plan_quick(new, api: string, text) %}
+{{ <page_tabs label={text.planning_type_aria} tabs={new.kinds} /> }}
+{% if new.refusal %}{{ <callout text={new.refusal} level="warning" /> }}
+{% else %}
+{% set names = {"meeting": ["scheduledAt", "endedAt"], "call": ["scheduledAt", ""], "absence": ["startDate", "endDate"], "task": ["dueDate", ""], "server_event": ["startTime", "endTime"], "reminder": ["targetTime", ""]} %}
+{% set pasts = {"meeting": text.planning_err_meeting_in_past, "call": "", "absence": "", "task": "", "server_event": text.planning_err_event_in_past, "reminder": text.planning_err_reminder_in_past} %}
+{% set dates = names[new.kind] %}
+<form class="stack" id="plan-quick-form" data-plan-form="{% if new.kind in ["meeting", "call"] %}{{ api }}/absences/calendar-data{% endif %}" data-writes="{{ new.writes }}" data-body="{{ new.body }}" data-instants="{{ dates[0] }}{% if dates[1] %} {{ dates[1] }}{% endif %}" data-zone="{{ new.zone }}"{% if new.kind == "call" %} data-lists="inviteeUserIds" data-nulls="discordChannelId"{% endif %} data-tells-why>
+  {% if new.kind == "absence" %}
+  <input class="input" name="reason" required maxlength="1000" placeholder="{{ text.planning_quick_reason_ph }}" aria-label="{{ text.planning_quick_reason_ph }}">
+  <select class="input" name="superiorUserId" required aria-label="{{ text.planning_superior_ph }}"><option value="">{{ text.planning_superior_ph }}</option>{% for superior in new.superiors %}<option value="{{ superior.id }}"{% if superior.id == new.superior %} selected{% endif %}>{{ superior.name }}</option>{% endfor %}</select>
+  <input type="hidden" name="type" value="Autre">
+  {% elif new.kind == "reminder" %}
+  <input class="input" name="message" required maxlength="1000" placeholder="{{ text.planning_type_reminder }}" aria-label="{{ text.planning_type_reminder }}" data-kept="title">
+  {% else %}
+  <input class="input" name="title" required maxlength="100" placeholder="{{ text.planning_title_ph }}" aria-label="{{ text.planning_title_ph }}" data-kept="title">
+  {% endif %}
+  {% if new.kind == "call" %}<input type="hidden" name="channelMode" value="CREATE_NEW"><input type="hidden" name="channelType" value="VOICE">{% if new.guest %}<input type="hidden" name="inviteeUserIds" value="{{ new.guest }}">{% endif %}{% endif %}
+  {% if new.kind == "task" %}<input type="hidden" name="priority" value="MEDIUM"><input type="hidden" name="assigneeId" value="{{ new.assignee }}">{% endif %}
+  {{ <plan_dates start_name={dates[0]} end_name={dates[1]} start={new.start} end={new.end} past={pasts[new.kind]} text={text} durations={new.kind != "absence"} /> }}
+  {% if new.kind in ["meeting", "call"] %}{{ <plan_busy text={text} /> }}{% endif %}
+  <div class="plan-bubble__foot"><a class="btn btn-ghost btn-sm" href="{{ new.whole }}" data-whole>{{ text.planning_quick_more }}</a><button class="btn btn-primary btn-sm" type="submit">{{ text.common_save }}</button></div>
+</form>
+{% endif %}
+{% endcomponent plan_quick %}
+
 {% component plan_title(label: string, text, value: string = "") %}
 {% <field id="plan-title" label={label} required={true}> %}<input class="input" id="plan-title" name="title" required maxlength="100" value="{{ value }}" placeholder="{{ text.planning_title_ph }}" data-kept="title">{% </field> %}
 {% endcomponent plan_title %}
@@ -103,7 +130,7 @@
 {% endif %}
 {% endcomponent plan_dates %}
 
-{# The zone a meeting is written in; empty for the server's. `planning.js` lists
+{# The zone a meeting is written in; empty for the server's. `forms.js` lists
    the ones the browser knows. #}
 {% component plan_zone(value: string, zone: string, text) %}
 {% <field id="plan-zone" label={text.timezone_hint_select}> %}<select class="input" id="plan-zone" name="timezone" data-plan-zones="{{ value }}"><option value="">{{ text.timezone_hint_server | replace(from="{zone}", to=zone) }}</option>{% if value %}<option value="{{ value }}" selected>{{ value }}</option>{% endif %}</select>{% </field> %}
@@ -120,7 +147,7 @@
 <div class="plan-busy" role="status" data-plan-busy data-absents="{{ text.planning_avail_absents }}" data-conflicts="{{ text.planning_avail_conflicts }}" hidden></div>
 {% endcomponent plan_busy %}
 
-{# Members of the server, looked for one by one: `planning.js` adds a box by
+{# Members of the server, looked for one by one: `forms.js` adds a box by
    member picked. #}
 {% component plan_members(name: string, label: string, members, text) %}
 <div class="field">
@@ -130,7 +157,7 @@
 </div>
 {% endcomponent plan_members %}
 
-{% component plan_edited(edited, text) %}
+{% component plan_edited(edited, lang: string, text) %}
 {% set footer %}
 <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
 <button class="btn btn-primary" type="submit" form="plan-edit-form">{{ text.common_save }}</button>
@@ -140,8 +167,9 @@
   {{ <plan_title label={text.meetings_field_title_label} text={text} value={edited.title} /> }}
   {{ <plan_dates start_name="scheduledAt" end_name="endedAt" start={edited.start} end={edited.end} past="" text={text} /> }}
   {{ <plan_zone value={edited.timezone} zone={edited.zone} text={text} /> }}
-  {{ <plan_description label={text.meetings_field_agenda_label} text={text} value={edited.description} /> }}
+  {{ <markdown_field id="plan-description" name="description" label={text.meetings_field_agenda_label} value={edited.description} text={text} templates={true} /> }}
 </form>
+{{ <emojis emojis={edited.emojis} lang={lang} /> }}
 {% </modal> %}
 {% endcomponent plan_edited %}
 

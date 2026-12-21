@@ -1,0 +1,40 @@
+{# `polls`: a `PollList` of `pages/dashboard/staff/staff_management/polls.rs`. #}
+{% component staff_polls(polls, server: string, text) %}
+<div class="staff-toolbar">
+  {{ <filters label={text.sx_filter_label} filters={polls.filters} /> }}
+  {{ <button label={text.sm_btn_new_poll} variant="primary" icon="plus" opens="new-poll" /> }}
+</div>
+{% if polls.cards is none %}{% <section_card flush={true}> %}{% <empty_state title={text.sea_load_error} icon="bar-chart"> %}{{ <button label={text.sea_retry} href="" size="sm" icon="refresh-cw" /> }}{% </empty_state> %}{% </section_card> %}
+{% elif not polls.cards %}{% <section_card flush={true}> %}{% <empty_state title={polls.none} description={text.sx_polls_empty_desc} icon="bar-chart"> %}{{ <button label={text.sx_polls_empty_action} variant="primary" size="sm" icon="plus" opens="new-poll" /> }}{% </empty_state> %}{% </section_card> %}
+{% else %}
+<div class="staff-polls">
+  {% for poll in polls.cards %}
+  <article class="staff-poll">
+    <header>
+      <div>
+        <p class="staff-poll__state">{% if poll.is_closed %}{{ <badge label={text.sm_poll_closed_badge} /> }}{% else %}{{ <badge label={text.sm_poll_ongoing_badge} tone="success" /> }}{% endif %}<span>{{ poll.by }}</span></p>
+        <h3>{{ poll.title }}</h3>
+        {% if poll.description %}<p class="staff-poll__description">{{ poll.description }}</p>{% endif %}
+      </div>
+      {% if polls.closes and not poll.is_closed %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="PATCH {{ server }}/polls/{{ poll.id }}/close" data-confirms="{{ text.sm_confirm_close_poll_title }}
+
+{{ text.sm_confirm_close_poll_desc }}" data-tells-why aria-label="{{ text.sm_title_close_now }}" title="{{ text.sm_title_close_now }}">{{ <icon name="lock" size={15} /> }}</button>{% endif %}
+    </header>
+    <div class="staff-poll__options" role="group" aria-label="{{ poll.title }}">
+      {% for option in poll.options %}
+      <button class="staff-poll__option{% if option.is_mine %} staff-poll__option--mine{% endif %}" type="button"{% if poll.is_closed or poll.has_voted %} disabled{% else %} data-writes="POST {{ server }}/polls/vote" data-body="{{ option.vote }}" data-tells-why{% endif %}>
+        {% if option.share %}<i data-style="width: {{ option.share.width }}%"></i>{% endif %}
+        <span class="staff-poll__answer{% if option.share and option.share.is_top %} staff-poll__answer--top{% endif %}">{% if option.is_mine %}{{ <icon name="check-circle" size={14} /> }}{% endif %}<span>{{ option.text }}</span></span>
+        {% if option.share %}<small>{{ option.share.label }}</small>{% endif %}
+      </button>
+      {% endfor %}
+    </div>
+    <footer>
+      <span>{{ poll.voters }}</span>
+      {% if poll.ends %}<span title="{{ poll.ends.date }}">{{ <icon name="clock" size={12} /> }}{{ poll.ends.label }}</span>{% elif not poll.is_closed and not poll.has_voted %}<b>{{ text.sx_poll_vote_to_see }}</b>{% endif %}
+    </footer>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+{% endcomponent staff_polls %}

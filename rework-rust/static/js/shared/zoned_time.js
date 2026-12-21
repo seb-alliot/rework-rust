@@ -17,6 +17,9 @@ function shownIn(zone, instant) {
   return Date.UTC(year, month - 1, day, hour, minute, second);
 }
 
+/** `2026-12-21T18:30`: what a clock of `zone` shows at `instant`. */
+export const writtenIn = (zone, instant) => new Date(shownIn(zone, instant)).toISOString().slice(0, 16);
+
 /** The instant of `2026-12-21T18:30` in `zone`; where the browser is without one. */
 export function instantIn(zone, written) {
   if (!zone) return new Date(written);

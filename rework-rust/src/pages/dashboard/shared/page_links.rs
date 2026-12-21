@@ -4,6 +4,7 @@
 /// dashboard's.
 const IN_TERA: &[&str] = &[
     "/activity",
+    "/alerts",
     "/backups",
     "/birthdays",
     "/birthdays/announcement",
@@ -15,6 +16,14 @@ const IN_TERA: &[&str] = &[
     "/channel-health/config",
     "/channel-health/overview",
     "/channel-links",
+    "/channels-management",
+    "/channels-management/access-requests",
+    "/channels-management/auto-thread",
+    "/channels-management/by-channel",
+    "/channels-management/honeypot",
+    "/channels-management/stats",
+    "/channels-management/sticky",
+    "/channels-management/temp-voice",
     "/command-access",
     "/economy",
     "/economy/blackmarket",
@@ -23,10 +32,17 @@ const IN_TERA: &[&str] = &[
     "/economy/players",
     "/evaluations",
     "/events",
+    "/forms",
     "/fun",
     "/fun/confessions",
     "/fun/riddles",
     "/fun/settings",
+    "/leveling",
+    "/leveling/annonces",
+    "/leveling/gains",
+    "/leveling/import",
+    "/leveling/leaderboard",
+    "/leveling/progression",
     "/logs",
     "/logs/audit",
     "/logs/automod",
@@ -54,6 +70,13 @@ const IN_TERA: &[&str] = &[
     "/pulse/predictions",
     "/pulse/sante",
     "/quests",
+    "/regulation",
+    "/regulation/acces",
+    "/regulation/verification",
+    "/reputation",
+    "/reputation/history",
+    "/reputation/settings",
+    "/reputation/tiers",
     "/rpg",
     "/rpg/aventures",
     "/rpg/bestiaire",
@@ -67,14 +90,37 @@ const IN_TERA: &[&str] = &[
     "/rpg/tour",
     "/schedules",
     "/seasons",
+    "/security/filters/nicknames",
+    "/security/filters/nicknames/global",
     "/security/filters/servers",
     "/setup",
     "/social-networks",
     "/social-networks/github",
     "/social-networks/huggingface",
     "/social-networks/twitch",
+    "/staff-management",
+    "/staff-management/blacklist",
+    "/staff-management/leadership",
+    "/staff-management/members",
+    "/staff-management/organigramme",
+    "/staff-management/permissions",
+    "/staff-management/polls",
+    "/staff-management/roles",
+    "/staff-management/warnings",
     "/staff-server",
+    "/starboard",
+    "/starboard/entries",
+    "/starboard/settings",
+    "/suggestions",
+    "/suggestions/all",
+    "/suggestions/settings",
     "/ticket-reviews",
+    "/tickets/blacklist",
+    "/tickets/macros",
+    "/tickets/performance",
+    "/tickets/satisfaction",
+    "/tickets/transcripts",
+    "/tickets/config",
     "/tournaments",
     "/updates",
     "/webhooks",
@@ -94,6 +140,20 @@ pub fn link_to(guild_id: &str, path: &str) -> String {
         return format!("{}{path}", home_of(guild_id));
     }
     svelte_page(guild_id, path)
+}
+
+/// `?name=value`, without the empty ones; nothing when they all are.
+pub fn query_of(values: &[(&str, &str)]) -> String {
+    let written: Vec<String> = values
+        .iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(name, value)| format!("{name}={}", urlencoding::encode(value)))
+        .collect();
+    if written.is_empty() {
+        String::new()
+    } else {
+        format!("?{}", written.join("&"))
+    }
 }
 
 /// The page `path` in the Svelte dashboard, which `?guild=` opens on a server.

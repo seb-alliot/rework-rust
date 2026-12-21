@@ -3,12 +3,12 @@
 {% component rpg_raid(raid, address: string, api: string, may_manage: bool, text) %}
 <div class="stack">
   {{ <rpg_raid_settings form={raid.settings} api={api} may_manage={may_manage} text={text} /> }}
-  {% if raid.live %}{% <section_card title={raid.live.title} icon="swords"> %}{{ <rpg_raid_teams teams={raid.live.teams} none={text.eco_raid_live_no_team} /> }}{% </section_card> %}
+  {% if raid.live %}{% <section_card title={raid.live.title} icon="swords"> %}{{ <rpg_raid_teams teams={raid.live.teams} empty={text.eco_raid_live_no_team} /> }}{% </section_card> %}
   {% elif raid.next %}{{ <callout text={raid.next} /> }}{% endif %}
   {% if raid.recap %}
   {% <section_card title={raid.recap.title} description={raid.recap.closed} icon="trophy"> %}
   <div class="rpg-recap">
-    <section><h3>{{ text.eco_raid_recap_teams }}</h3>{{ <rpg_raid_teams teams={raid.recap.teams} none={text.eco_raid_live_no_team} /> }}</section>
+    <section><h3>{{ text.eco_raid_recap_teams }}</h3>{{ <rpg_raid_teams teams={raid.recap.teams} empty={text.eco_raid_live_no_team} /> }}</section>
     {% if raid.recap.strikers %}<section><h3>{{ text.eco_raid_recap_strikers }}</h3><ol class="rpg-ranks">{% for striker in raid.recap.strikers %}<li><b>{{ striker.name }}</b><span>{{ striker.damage }}</span></li>{% endfor %}</ol></section>{% endif %}
   </div>
   {% </section_card> %}
@@ -40,8 +40,8 @@
 </div>
 {% endcomponent rpg_raid %}
 
-{% component rpg_raid_teams(teams, none: string) %}
-{% if teams %}<ul class="rpg-ranks">{% for team in teams %}<li><b>{% if team.has_won %}{{ <icon name="trophy" size={13} /> }}{% else %}{{ <icon name="shield" size={13} /> }}{% endif %}{{ team.name }}</b><span>{{ team.health }}</span></li>{% endfor %}</ul>{% else %}<p class="field__hint">{{ none }}</p>{% endif %}
+{% component rpg_raid_teams(teams, empty: string) %}
+{% if teams %}<ul class="rpg-ranks">{% for team in teams %}<li><b>{% if team.has_won %}{{ <icon name="trophy" size={13} /> }}{% else %}{{ <icon name="shield" size={13} /> }}{% endif %}{{ team.name }}</b><span>{{ team.health }}</span></li>{% endfor %}</ul>{% else %}<p class="field__hint">{{ empty }}</p>{% endif %}
 {% endcomponent rpg_raid_teams %}
 
 {# `form`: a `SettingsForm` of `pages/dashboard/economy/rpg/raid/settings.rs`. A raid

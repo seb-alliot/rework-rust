@@ -1,7 +1,11 @@
 // `components/forms/member_search.html`: looks for a member as their name is
 // written, and keeps the id of the one picked. A name without a pick is refused.
+// With `data-takes-ids`, an id or a mention is taken as it is: they may have left.
+// Sends `kotbo:picked` with what the bot said of them.
 const PATIENCE = 300;
 const MOST = 15;
+
+const ID = /^(?:<@!?)?(\d{15,25})>?$/;
 
 const made = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
 
@@ -46,6 +50,8 @@ function start(box) {
     row.scrollIntoView({ block: 'nearest' });
   }
 
+  const tell = (member) => box.dispatchEvent(new CustomEvent('kotbo:picked', { bubbles: true, detail: member }));
+
   function rowOf(member, index) {
     const name = member.displayName || member.username || member.id;
     const row = made('li', 'member-search__member');
@@ -58,7 +64,7 @@ function start(box) {
     text.append(made('b', '', name));
     if (member.username && member.username !== name) text.append(made('small', '', `@${member.username}`));
     row.append(avatar, text);
-    if (!member.isOnServer) row.append(made('em', '', left));
+    if (member.isOnServer === false) row.append(made('em', '', left));
     return row;
   }
 
@@ -66,7 +72,7 @@ function start(box) {
     const query = new URLSearchParams({ q: input.value.trim(), limit: MOST, botFilter: 'human' });
     const turn = ++asked;
     say(loading);
-    const answer = await fetch(`/api/dashboard/guilds/${document.body.dataset.guild}/members/search?${query}`)
+    const answer = await fetch(`${box.dataset.asks ?? `/api/dashboard/guilds/${document.body.dataset.guild}/members/search`}?${query}`)
       .then((response) => (response.ok ? response.json() : null))
       .catch(() => null);
     // Another name was written, or the field was left.
@@ -75,12 +81,16 @@ function start(box) {
     if (!members.length) return say(none);
     open(members.map(rowOf));
     activate(0);
+    // Their id was written.
+    const named = members.find(({ id }) => id === value.value);
+    if (named) tell(named);
   }
 
   function pick(member) {
     if (!member) return;
     input.value = member.displayName || member.username || member.id;
     keep(member.id);
+    tell(member);
     close();
   }
 
@@ -92,7 +102,7 @@ function start(box) {
 
   input.addEventListener('input', () => {
     stop();
-    keep('');
+    keep((box.dataset.takesIds !== undefined && input.value.trim().match(ID)?.[1]) || '');
     if (isEmpty()) return say(prompt);
     timer = setTimeout(search, PATIENCE);
   });

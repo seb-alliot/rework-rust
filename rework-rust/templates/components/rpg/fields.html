@@ -20,7 +20,7 @@
    `pages/dashboard/economy/rpg/prizes.rs`. #}
 {% component rpg_prizes(prizes, offered, prefix: string, text) %}
 {{ <rpg_figures figures={prizes.figures} prefix={prefix} /> }}
-<div class="field"><span class="field__label">{{ text.eco_fish_reward_item }}</span>{{ <rpg_item name={prizes.item.name} label={text.eco_fish_reward_item} none={text.eco_fish_reward_item_none} items={offered.items} value={prizes.item.value} /> }}</div>
+<div class="field"><span class="field__label">{{ text.eco_fish_reward_item }}</span>{{ <rpg_item name={prizes.item.name} label={text.eco_fish_reward_item} empty={text.eco_fish_reward_item_none} items={offered.items} value={prizes.item.value} /> }}</div>
 {% set title_id = prefix ~ "-title" %}
 {% set role_id = prefix ~ "-role" %}
 {% <field id={title_id} label={text.eco_fish_reward_title}> %}{{ <searchable_select id={title_id} name={prizes.title.name} options={offered.titles} value={prizes.title.value} placeholder={offered.no_title} show_id={false} /> }}{% </field> %}
@@ -28,15 +28,15 @@
 {% endcomponent rpg_prizes %}
 
 {# `facts`: `Fact`s of `pages/dashboard/economy/rpg/prizes.rs`. #}
-{% component rpg_facts(facts, none: string = "") %}
-<ul class="rpg-facts">{% for fact in facts %}<li>{% if fact.icon %}{{ <icon name={fact.icon} size={12} /> }}{% endif %}{{ fact.label }}</li>{% endfor %}{% if none and not facts %}<li>{{ none }}</li>{% endif %}</ul>
+{% component rpg_facts(facts, empty: string = "") %}
+<ul class="rpg-facts">{% for fact in facts %}<li>{% if fact.icon %}{{ <icon name={fact.icon} size={12} /> }}{% endif %}{{ fact.label }}</li>{% endfor %}{% if empty and not facts %}<li>{{ empty }}</li>{% endif %}</ul>
 {% endcomponent rpg_facts %}
 
 {# An item by its name: `items` are `NamedItem`s of
    `pages/dashboard/economy/game_items.rs`. #}
-{% component rpg_item(name: string, label: string, none: string, items, value: string = "", required: bool = false, refused: string = "") %}
+{% component rpg_item(name: string, label: string, empty: string, items, value: string = "", required: bool = false, refused: string = "") %}
 <select class="input" name="{{ name }}" aria-label="{{ label }}"{% if required %} required{% endif %}{% if refused %} data-refused="{{ refused }}"{% endif %}>
-  <option value="">{{ none }}</option>
+  <option value="">{{ empty }}</option>
   {% for item in items %}<option value="{{ item.name }}" data-emoji="{{ item.emoji }}"{% if item.name == value %} selected{% endif %}>{{ item.label }}</option>
   {% endfor %}
 </select>

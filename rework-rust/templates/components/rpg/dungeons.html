@@ -13,11 +13,11 @@
     {% if dungeon.is_broken %}<p class="rpg-warning">{{ <icon name="alert-triangle" size={13} /> }}{{ text.eco_dungeon_broken }}</p>{% endif %}
     <ol class="rpg-floors">{% for floor in dungeon.floors %}<li>{% if floor.is_missing %}<span class="rpg-warning">{{ floor.name }}</span>{% else %}{{ <emoji_text segments={floor.emoji} /> }}<b>{{ floor.name }}</b><small>{{ floor.level }}</small>{% if floor.is_exclusive %}{{ <badge label={text.eco_dungeon_boss_exclusive} /> }}{% endif %}{% endif %}</li>{% endfor %}</ol>
     {{ <rpg_facts facts={dungeon.needs} /> }}
-    <section class="rpg-loot"><h4>{{ text.eco_dungeon_chest }}</h4>{{ <rpg_facts facts={dungeon.chest} none={text.eco_dungeon_chest_empty} /> }}</section>
+    <section class="rpg-loot"><h4>{{ text.eco_dungeon_chest }}</h4>{{ <rpg_facts facts={dungeon.chest} empty={text.eco_dungeon_chest_empty} /> }}</section>
     <section class="rpg-loot">
       <h4>{{ text.eco_dungeon_first_clear }}</h4>
       {% if dungeon.winner %}<div class="rpg-winner"><span>{{ <icon name="trophy" size={13} /> }}{{ dungeon.winner.name }}</span>{% if may_manage %}<button class="btn btn-ghost btn-sm" type="button" data-writes="{{ dungeon.winner.resets }}" data-confirms="{{ dungeon.winner.question }}" data-tells-why>{{ <icon name="rotate-ccw" size={13} /> }}{{ text.eco_dungeon_first_clear_reset_btn }}</button>{% endif %}</div>
-      {% else %}{{ <rpg_facts facts={dungeon.first_clear} none={text.eco_dungeon_first_clear_none} /> }}{% endif %}
+      {% else %}{{ <rpg_facts facts={dungeon.first_clear} empty={text.eco_dungeon_first_clear_none} /> }}{% endif %}
     </section>
     <small>{{ dungeon.stats }}</small>
     {% if may_manage %}

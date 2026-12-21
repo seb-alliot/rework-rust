@@ -1,0 +1,62 @@
+{# How the support does. `performance`: a `Performance` of
+   `pages/dashboard/staff/tickets/performance.rs`. #}
+{% component ticket_performance(performance, text) %}
+<div class="stack">
+  <div class="tk-period">
+    {{ <filters label={text.th_period} filters={performance.periods} /> }}
+    <a class="btn btn-ghost btn-sm" href="{{ performance.comparison.href }}"{% if performance.comparison.active %} aria-current="true"{% endif %}>{{ <icon name={performance.comparison.icon} size={15} /> }}{{ performance.comparison.label }}</a>
+    <span class="tk-period__range">{{ performance.range }}</span>
+  </div>
+
+  {% if performance.todo %}{% <callout level="warning" title={text.tkp2_todo_title} text={performance.todo.text}> %}{{ <button label={text.tkp2_see_queue} href={performance.todo.queue} variant="primary" size="sm" /> }}{% </callout> %}{% endif %}
+
+  {% <section_card> %}
+  <div class="stack">
+    {{ <metric_tabs label={text.anx_metrics_label} metrics={performance.metrics} compared_to={performance.compared_to} /> }}
+    {{ <series_chart chart={performance.chart} /> }}
+  </div>
+  {% </section_card> %}
+
+  <section class="tk-live" aria-labelledby="tk-live-title">
+    <h2 class="tk-live__title" id="tk-live-title">{{ text.tkp2_live_title }}</h2>
+    <p class="tk-live__text">{{ text.tkp2_live_desc }}</p>
+    {{ <figures figures={performance.live} /> }}
+  </section>
+
+  {% <section_card title={text.th_agents_title} description={text.th_agents_desc} flush={true}> %}
+  {% if performance.agents %}
+  <div class="table-scroll tk-staff-wrap">
+    <table class="table tk-staff">
+      <thead><tr>
+        <th scope="col">{{ text.th_col_agent }}</th>
+        {% for column in performance.columns %}<th scope="col" class="tk-num"{% if column.active %} aria-sort="descending"{% endif %}><a href="{{ column.href }}">{{ column.label }}</a></th>{% endfor %}
+      </tr></thead>
+      <tbody>
+        {% for agent in performance.agents %}
+        <tr>
+          <th scope="row">
+            {% if agent.member.file %}<a class="tk-agent tk-agent--link" href="{{ agent.member.file }}">{{ agent.member.name }}</a>{% else %}<span class="tk-agent">{{ agent.member.name }}</span>{% endif %}
+            <span class="tk-agent__bar" aria-hidden="true"><span data-style="width: {{ agent.bar }}%;"></span></span>
+          </th>
+          <td class="tk-num" data-label="{{ performance.columns[0].label }}">{{ agent.handled }}</td>
+          <td class="tk-num" data-label="{{ performance.columns[1].label }}">{{ agent.closed }}</td>
+          <td class="tk-num" data-label="{{ performance.columns[2].label }}">{{ agent.first_response }}</td>
+          <td class="tk-num" data-label="{{ performance.columns[3].label }}">{{ agent.resolution }}</td>
+          <td class="tk-num{% if agent.is_rating_low %} tk-warn{% endif %}" data-label="{{ performance.columns[4].label }}">{{ agent.rating }}{% if agent.ratings %} <span class="tk-quiet">· {{ agent.ratings }}</span>{% endif %}</td>
+          <td class="tk-num" data-label="{{ performance.columns[5].label }}">{{ agent.open_now }}</td>
+          <td class="tk-num{% if agent.has_unanswered %} tk-warn{% endif %}" data-label="{{ performance.columns[6].label }}">{{ agent.unanswered }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="tk-empty-line">{{ text.th_agents_empty_desc }}</p>{% endif %}
+  {% </section_card> %}
+
+  <div class="tk-thirds">
+    {% <section_card title={text.th_by_type}> %}{{ <bar_list items={performance.by_type} empty={text.th_none} /> }}{% </section_card> %}
+    {% <section_card title={text.th_by_tag}> %}{{ <bar_list items={performance.by_tag} color="var(--series-2)" empty={text.th_by_tag_empty} /> }}{% </section_card> %}
+    {% <section_card title={text.th_csat_title}> %}{{ <bar_list items={performance.ratings} color="var(--series-5)" empty={text.th_none} /> }}{% </section_card> %}
+  </div>
+</div>
+{% endcomponent ticket_performance %}

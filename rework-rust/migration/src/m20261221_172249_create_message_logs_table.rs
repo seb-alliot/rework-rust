@@ -6,40 +6,92 @@ pub struct Migration;
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
-async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
                     .table(Alias::new("message_logs"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(Alias::new("id"))
+                            .string()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("channelId")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channelName")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("messageId")).string().not_null().unique_key())
+                    .col(
+                        ColumnDef::new(Alias::new("channelName"))
+                            .string()
+                            .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("messageId"))
+                            .string()
+                            .not_null()
+                            .unique_key(),
+                    )
                     .col(ColumnDef::new(Alias::new("authorId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("authorName")).string().not_null())
                     .col(ColumnDef::new(Alias::new("authorAvatar")).string().null())
-                    .col(ColumnDef::new(Alias::new("isBot")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("content")).string().not_null().default(""))
+                    .col(
+                        ColumnDef::new(Alias::new("isBot"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("content"))
+                            .string()
+                            .not_null()
+                            .default(""),
+                    )
                     .col(ColumnDef::new(Alias::new("attachments")).json().null())
-                    .col(ColumnDef::new(Alias::new("embedCount")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("hasAttachment")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("mentionedUserIds")).array(ColumnType::Text).null().default("{}"))
-                    .col(ColumnDef::new(Alias::new("repliedToAuthorId")).string().null())
-                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null())
+                    .col(
+                        ColumnDef::new(Alias::new("embedCount"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("hasAttachment"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("mentionedUserIds"))
+                            .array(ColumnType::Text)
+                            .null()
+                            .default("{}"),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("repliedToAuthorId"))
+                            .string()
+                            .null(),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("createdAt"))
+                            .date_time()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(Alias::new("editedAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("deletedAt")).date_time().null())
-                    .col(ColumnDef::new(Alias::new("loggedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(
+                        ColumnDef::new(Alias::new("loggedAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
                     .foreign_key(
                         ForeignKey::create()
                             .name("message_logs_guildId_fkey")
                             .from(Alias::new("message_logs"), Alias::new("guildId"))
                             .to(Alias::new("guilds"), Alias::new("id"))
                             .on_delete(ForeignKeyAction::Cascade)
-                            .on_update(ForeignKeyAction::Cascade)
+                            .on_update(ForeignKeyAction::Cascade),
                     )
-                    .to_owned()
+                    .to_owned(),
             )
             .await?;
 
@@ -100,14 +152,12 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .await?;
 
         Ok(())
-}
+    }
 
-async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_table(Table::drop()
-                .table(Alias::new("message_logs"))
-                .to_owned())
+            .drop_table(Table::drop().table(Alias::new("message_logs")).to_owned())
             .await?;
         Ok(())
-}
+    }
 }

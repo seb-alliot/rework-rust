@@ -1,6 +1,7 @@
 //! `/api/dashboard/guilds/{guild_id}/user-settings`: how the member likes their
 //! dashboard. Its layout belongs to the server, its looks follow them
 //! everywhere.
+pub mod layout_presets;
 mod todo;
 
 use runique::translation::t;
@@ -60,21 +61,7 @@ pub async fn write(
     };
     let (guild_id, user_id) = (&member.guild_id, &member.session.user_id);
     let transaction = engine.db.begin().await?;
-    if on_server(&transaction, guild_id, user_id).await?.is_none() {
-        // The new line is the latest one: it must wear the same looks.
-        let looks = latest(&transaction, user_id)
-            .await?
-            .map_or_else(Default::default, looks_of);
-        Entity::insert_many([ActiveModel {
-            guild_id: Set(guild_id.clone()),
-            user_id: Set(user_id.clone()),
-            updated_at: Set(now()),
-            ..looks
-        }])
-        .on_conflict_do_nothing_on([Column::GuildId, Column::UserId])
-        .exec_without_returning(&transaction)
-        .await?;
-    }
+    start_line(&transaction, guild_id, user_id).await?;
     let home_todo = changes.home_todo_prefs.as_ref().map(todo::normalized);
     Entity::update_many()
         .set(ActiveModel {
@@ -112,6 +99,31 @@ pub async fn home_todo(db: &ADb, guild_id: &str, user_id: &str) -> Result<Value,
     let saved = on_server(db, guild_id, user_id).await?;
     let saved = saved.and_then(|settings| settings.home_todo_prefs);
     Ok(todo::normalized(&saved.unwrap_or_default()))
+}
+
+/// Gives the member a line on the server when they have none.
+async fn start_line<C: ConnectionTrait>(
+    db: &C,
+    guild_id: &str,
+    user_id: &str,
+) -> Result<(), DbErr> {
+    if on_server(db, guild_id, user_id).await?.is_some() {
+        return Ok(());
+    }
+    // The new line is the latest one: it must wear the same looks.
+    let looks = latest(db, user_id)
+        .await?
+        .map_or_else(Default::default, looks_of);
+    Entity::insert_many([ActiveModel {
+        guild_id: Set(guild_id.to_string()),
+        user_id: Set(user_id.to_string()),
+        updated_at: Set(now()),
+        ..looks
+    }])
+    .on_conflict_do_nothing_on([Column::GuildId, Column::UserId])
+    .exec_without_returning(db)
+    .await?;
+    Ok(())
 }
 
 async fn on_server<C: ConnectionTrait>(

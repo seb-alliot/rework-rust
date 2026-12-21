@@ -1,0 +1,39 @@
+{# `honeypot`: a `Honeypot`. #}
+{% component honeypot_settings(honeypot, api: string, may_manage: bool, text) %}
+<form class="stack" data-writes="PATCH {{ api }}" data-nulls="honeypotChannelId" data-numbers="honeypotGraceSeconds" data-tells-why data-guards>
+<fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
+  {% <section_card> %}{% <settings_row label={text.cm_honeypot_title} description={text.cm_honeypot_desc}> %}{{ <toggle name="honeypotEnabled" label={text.cm_honeypot_title} checked={honeypot.is_on} /> }}{% </settings_row> %}{% </section_card> %}
+  <fieldset class="stack settings-form" data-when="honeypotEnabled" data-is="*" data-stays-sent{% if not honeypot.is_on %} hidden{% endif %}>
+    {% <section_card> %}
+    <div class="stack">
+      {% <field id="honeypot-channel" label={text.cm_honeypot_channel_label}> %}<div class="pick-or-create">
+        {{ <searchable_select id="honeypot-channel" name="honeypotChannelId" options={honeypot.channels} value={honeypot.channel_id or ""} placeholder={text.cm_select_channel_placeholder} show_id={false} /> }}
+        <button class="btn btn-secondary" type="button" data-writes="PATCH {{ api }}" data-body='{"honeypotEnabled": true, "honeypotChannelId": null, "createHoneypotChannel": true}' data-sends-form data-empties="honeypotChannelId" data-tells-why data-says-if="resolved.honeypotChannelId" data-says="{{ text.cm_honeypot_created }}">{{ text.cm_create_automatically }}</button>
+      </div>{% </field> %}
+      <div class="field-pair">
+        {{ <options id="honeypot-sanction" name="honeypotSanction" label={text.cm_sanction_to_apply_label} options={honeypot.sanctions} hint={text.cm_sanction_select_hint} /> }}
+        <fieldset class="settings-form" data-when="honeypotSanction" data-is="TIMEOUT"{% if honeypot.sanction != "TIMEOUT" %} hidden disabled{% endif %}>{{ <honeypot_duration id="mute-duration" options={honeypot.mute_durations} label={text.cmx_hp_duration} /> }}</fieldset>
+        <fieldset class="settings-form" data-when="honeypotSanction" data-is="BAN JAIL"{% if honeypot.sanction not in ["BAN", "JAIL"] %} hidden disabled{% endif %}>{{ <honeypot_duration id="ban-duration" options={honeypot.ban_durations} label={text.cmx_hp_duration} /> }}</fieldset>
+        {{ <options id="honeypot-grace" name="honeypotGraceSeconds" label={text.cmx_hp_grace} options={honeypot.graces} hint={text.cmx_hp_grace_hint} /> }}
+      </div>
+      <div class="settings-list">
+        {% <settings_row label={text.cmx_hp_show_count} description={honeypot.count_hint}> %}{{ <toggle name="honeypotShowCount" label={text.cmx_hp_show_count} checked={honeypot.shows_count} /> }}{% </settings_row> %}
+        <fieldset class="settings-form" data-when="honeypotSanction" data-is="KICK SOFTBAN" data-stays-sent{% if honeypot.sanction not in ["KICK", "SOFTBAN"] %} hidden{% endif %}>{% <settings_row label={text.cm_auto_reinvite_label} description={text.cm_auto_reinvite_desc}> %}{{ <toggle name="honeypotReinvite" label={text.cm_auto_reinvite_label} checked={honeypot.invites_back} /> }}{% </settings_row> %}</fieldset>
+      </div>
+      <div class="callout callout--warning"><span class="callout__icon">{{ <icon name="alert-triangle" /> }}</span><div class="callout__body">
+        <p class="callout__title">{{ text.cm_security_warning_title }}</p>
+        <p class="callout__text">{{ text.cm_security_warning_body1 }}</p>
+        <p class="callout__text">{{ honeypot.warning }}</p>
+      </div></div>
+    </div>
+    {% </section_card> %}
+  </fieldset>
+</fieldset>
+{{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+</form>
+{% endcomponent honeypot_settings %}
+
+{# None, the longest, is sent as null. #}
+{% component honeypot_duration(id: string, options, label: string) %}
+{% <field id={id} label={label}> %}<select class="input" id="{{ id }}" name="honeypotDurationMin" data-number>{% for option in options %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% </field> %}
+{% endcomponent honeypot_duration %}

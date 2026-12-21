@@ -1,0 +1,68 @@
+{# `levels`: a `LevelsPage` of `pages/dashboard/leveling/member_levels/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ levels.text.nav_leveling }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/booster_badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/server_tag.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/simple_mode_notice.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/member_search.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/picked_members.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/step_slider.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/leveling/member_levels.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = levels.text %}
+{% set server = "/api/dashboard/guilds/" ~ shell.guild_id %}
+{% set api = server ~ "/leveling" %}
+{% set may_manage = levels.may_manage %}
+{% <page_header title={text.nav_leveling} description={text.lv_page_description}> %}{% if not levels.is_off %}{% if levels.is_home %}{{ <button label={text.lv_presets_open_advanced} href={levels.other_side} variant="primary" icon="settings" /> }}{% else %}{{ <button label={text.lv_presets_back} href={levels.other_side} variant="primary" icon="arrow-left" /> }}{% endif %}{% endif %}{% </page_header> %}
+{% if levels.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={levels.modules} /> }}
+{% else %}
+<div class="stack levels">
+{% if levels.is_paused %}{% <callout text={text.lv_paused_desc} level="warning" title={text.lv_paused_title}> %}{% if may_manage %}<button class="btn btn-primary btn-sm" type="button" data-writes="PUT {{ server }}/modules/leveling" data-body='{"status": "active"}' data-tells-why>{{ <icon name="power" size={14} /> }}{{ text.lv_paused_action }}</button>{% endif %}{% </callout> %}{% endif %}
+{% if not levels.is_home %}{{ <page_tabs label={text.lv_page_description} tabs={levels.tabs} /> }}{% endif %}
+{% if levels.presets %}{{ <level_presets presets={levels.presets} api={api} may_manage={may_manage} text={text} /> }}
+{% elif levels.gains %}{{ <level_gains gains={levels.gains} api={api} may_manage={may_manage} text={text} /> }}
+{% elif levels.progression %}{{ <level_progression progression={levels.progression} api={api} clans_api={server ~ "/clans"} may_manage={may_manage} text={text} /> }}
+{% elif levels.announcements %}{{ <level_announcements announced={levels.announcements} api={api} may_manage={may_manage} text={text} /> }}
+{% elif levels.leaderboard %}{{ <level_leaderboard board={levels.leaderboard} text={text} /> }}
+{% elif levels.is_import %}{{ <level_import api={api} text={text} /> }}
+{% else %}{% <section_card flush={true}> %}{% <empty_state title={text.sea_load_error} icon="trophy"> %}{{ <button label={text.sea_retry} href="?" size="sm" icon="refresh-cw" /> }}{% </empty_state> %}{% </section_card> %}{% endif %}
+</div>
+{% endif %}
+{% endblock content %}
+
+{% block scripts %}
+    {% if levels.gains or levels.progression %}<script {% csp %} type="module" src='{% static "components/forms/simple_mode.js" %}'></script>{% endif %}
+    {% if levels.presets or levels.gains or levels.progression or levels.is_import %}<script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>{% endif %}
+    {% if levels.gains or levels.progression or levels.announcements %}<script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>{% endif %}
+    {% if levels.presets or levels.announcements %}<script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/member_levels/level_up_channel.js" %}'></script>{% endif %}
+    {% if levels.gains %}
+    <script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/member_search.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/picked_members.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/member_levels/gains.js" %}'></script>
+    {% elif levels.progression %}
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/member_levels/progression.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/member_levels/rewards.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/member_levels/role_resync.js" %}'></script>
+    {% elif levels.leaderboard %}
+    <script {% csp %} type="module" src='{% static "components/actions/copy.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/member_levels/leaderboard.js" %}'></script>
+    {% elif levels.is_import %}<script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/member_levels/import.js" %}'></script>{% endif %}
+{% endblock scripts %}

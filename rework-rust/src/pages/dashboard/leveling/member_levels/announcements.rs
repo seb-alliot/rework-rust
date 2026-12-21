@@ -1,0 +1,72 @@
+//! Where a new level is announced, and with what words.
+use runique::prelude::*;
+
+use super::answer::Config;
+use crate::pages::dashboard::shared::{
+    form_choices::{self, Choice, keeping},
+    member_visit::Visit,
+    translated_texts::text,
+};
+
+/// In place of a channel: a message to the member alone.
+const PRIVATE: &str = "DM";
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Place {
+    /// Where the member wrote.
+    Origin,
+    Private,
+    Channel,
+    /// A channel the server no longer has.
+    Gone,
+}
+
+impl Place {
+    /// The private message is a choice, not something left to set.
+    pub fn may_create(self) -> bool {
+        matches!(self, Self::Origin | Self::Gone)
+    }
+}
+
+/// `channels`: `None` when Discord doesn't answer, where nothing is known to be
+/// gone.
+pub fn place_of(config: &Config, channels: Option<&[Choice]>) -> Place {
+    match config.level_up_channel_id.as_deref() {
+        None | Some("") => Place::Origin,
+        Some(PRIVATE) => Place::Private,
+        Some(id) => match channels {
+            Some(channels) if !channels.iter().any(|channel| channel.id == id) => Place::Gone,
+            _ => Place::Channel,
+        },
+    }
+}
+
+#[derive(Serialize)]
+pub struct Announcements {
+    channel_id: String,
+    channels: Vec<Choice>,
+    is_gone: bool,
+    may_create: bool,
+    message: String,
+}
+
+pub async fn load(visit: &Visit, config: &Config) -> Announcements {
+    let channels = form_choices::writable_channels(visit).await;
+    let place = place_of(config, channels.as_deref());
+    let mut choices = vec![Choice {
+        id: PRIVATE.to_string(),
+        name: text("lv_levelup_dm"),
+    }];
+    choices.extend(channels.unwrap_or_default());
+    let saved = config
+        .level_up_channel_id
+        .clone()
+        .filter(|id| !id.is_empty());
+    Announcements {
+        channels: keeping(choices, &[&saved], "#"),
+        channel_id: saved.unwrap_or_default(),
+        is_gone: place == Place::Gone,
+        may_create: place.may_create(),
+        message: config.level_up_message.clone().unwrap_or_default(),
+    }
+}

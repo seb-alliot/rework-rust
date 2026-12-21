@@ -17,29 +17,46 @@ These are the current Tera component templates, grouped by domain:
 - **Analytics:** `analytics/{bar_list,figures,kpi_tile,metric_tabs,ring,rising_words,series_chart,share_bar,skeleton,sparkline,tag_joins_card,trend_chart}`
 - **Announcements:** `announcements/preview`
 - **Birthdays:** `birthdays/{extra_message,live_preview,preview,section_header,status_panel}`
+- **Channels:** `channels_management/{by_channel,pinned_messages,counters,honeypot,access_requests,temp_voice,temp_voice_generators,open_temp_channels,auto_threads,thread_panels,unread}`
 - **Data:** `data/{badge,booster_badge,emoji_text,icon,identity_card,list_row,metric_card,offer_card,server_header,server_tag,skeleton,stat,user}`
 - **Dashboard:** `dashboard/{activity_card,figures_row,health_card,journal_table,log_field,member_card,menu_page,module_off,module_switch,notification,page_header,reason,score,server_icon,setup_card,sidebar,todo_list,todo_task,topbar,trader,update}` (page-specific components; sidebar/topbar behavior is supplied by their small JS modules)
-- **Discord:** `discord/{button_message_preview,embed_preview,message_preview,scope}`
+- **Discord:** `discord/{button_message_preview,embed_preview,message_preview,scope}`; `discord/conversation` (a
+  conversation the bot kept, from `shared/discord_conversation.rs`, read as Markdown by `conversation.js`)
 - **Economy:** `economy/{black_market,currency,difficulties,items,players,reset,settings,shop,shop_forms}`
 - **Game:** `rpg/{adventures,bestiary,dungeons,fields,fishing,guilds,monster_form,quests,raid,recipes,switch,titles}`, `rpg/tower/{clan,map_editor,overview,rewards,rules,shared,simulator,tower}`
 - **Feedback:** `feedback/{callout,empty_state,inline_feedback,instance_blocked_banner,privacy_notice,reputation_announcement_preview,simple_mode_notice,discord_events_notice}`
-- **Forms:** `forms/{amount_range,choice,duration_presets,field,file_groups,filter_select,image_file,macro_field,member_search,multi_select,native_choice,number_field,optional_color,options,role_rights,save_bar,searchable_select,select_field,settings_row,text_field,toggle,usual_or_own}`
+- **Forms:** `forms/{amount_range,choice,choice_cards,duration_presets,field,file_groups,filter_select,image_file,macro_field,member_search,mode_switch,multi_select,native_choice,number_field,optional_color,options,role_rights,save_bar,searchable_select,select_field,settings_row,step_slider,text_field,toggle,usual_or_own}`
 - **Giveaways:** `giveaways/preview` (static layout; trusted server-rendered content)
 - **Layout/navigation:** `layout/{list_group,modal,section_card,settings_group}`; `navigation/{breadcrumbs,page_tabs}`
 - **Login/staff:** `login/dashboard_sketch`; `staff/warn_meter`
 - **Management centre:** `management/{access,channels,holder,member_file,move,overview,rights_form,search}`
 - **Onboarding:** `onboarding/{discord_preview,kotbo_mark,quick_setup_hub}`
-- **Planning:** `planning/{block,details,forms,share,side,toolbar,views}`
+- **Planning:** `planning/{block,details,forms,poster,share,side,toolbar,views}`; scripts in
+  `js/pages/dashboard/staff/planning/`: `planning` (draws again in place), `drag`, `bubble`, `forms`,
+  `poster` (the month in an image), `share`
 - **Public pages:** `public/preview` (dressed by `js/pages/dashboard/configuration/public_pages_preview.js`)
 - **Logs:** `logs/automod_triggers`, `publication`, `structural_changes`
 - **Lotteries:** `lotteries/card`, `form`, `form_rows`, `members`, `overview`, `sales`
 - **Quests:** `quests/reward`
 - **Sanctions:** `sanctions/selected_rule_chips`
+- **Levels:** `member_levels/{announcements,gains,import,leaderboard,presets,progression}`
 - **Seasons:** `seasons/announcement_preview`, `head`, `prize_rows`, `prizes`, `standings`
 - **Site:** `site/{funnel_card,icon,template_thumb}` (`template_thumb` takes server-resolved theme tokens and section silhouettes)
-- **Staff:** `staff/{grade_chip,hierarchy_icon,staff_avatar}`
+- **Staff:** `staff/{grade_chip,hierarchy_icon,staff_avatar}`; those of `/staff-management`:
+  `staff/{activity,blacklist,directory,member_file,member_forms,org_chart,polls,roles,roles_forms,warnings,write_forms}`, with
+  `js/pages/dashboard/staff/{staff_directory,member_dialogs,roles_tab,org_chart,org_canvas}.js` (the views of the directory, kept in
+  `localStorage`; the member a dialog is opened for; a grade moved by its handle, the live preview of a pole; the chart's
+  type, layout, edit mode and exports; the free canvas). Shared: `kotbo/staff-moves` (`staff_moves.js`, how a grade, a pole
+  or a member is moved) and `kotbo/xlsx` (`shared/xlsx_file.js`, a one-sheet `.xlsx` written without a library)
 - **Integrations:** `integrations/linked_server`; **campaigns:** `campaigns/step`
-- **Community previews:** `starboard/message_preview`, `suggestions/message_preview`, `tickets/recording_notice_preview`
+- **Rules:** `regulation/{arrival,articles,captcha,identity,publication}`
+- **Forms:** `custom_forms/{builder_question,builder_tools,card,form_preview,panels,response_list,statistics}`; **alerts:** `alerts/switch`
+- **Reputation:** `reputation/{adjustment,history,overview,settings,tiers}`
+- **Starboard:** `starboard/{card,entries,message_preview,overview,settings}`
+- **Suggestions:** `suggestions/*`, with `message_preview`
+- **Nicknames:** `nickname_moderation/{checks,exceptions,words}`
+- **Tickets:** `tickets/recording_notice_preview`; those of `/tickets`: `tickets/{performance,reviews,macros,blacklist,transcripts}`
+  (`reviews` is also the whole of `/ticket-reviews`), with `js/pages/dashboard/staff/tickets/{search_list,ban_form,macros,transcripts}.js`
 - **Tournaments:** `tournaments/{champion,draw,entrant_label,final_standings,match_card,mini_graph,progress_bar,standings}`;
   the board: `{board,board_card,board_tab,cards,entrant,lobby_card,rounds,table,tree}` (`board.js` lights up an
   entrant and turns the rounds on a phone); the sheet: `{duel_sides,entrant_dialogs,entrants,hand_layout,history,match_form,sheet,start_form,to_play,write}`;
@@ -53,7 +70,7 @@ precomputed SVG/graph coordinates by design.
 
 ## Pages of the dashboard
 
-Written in Tera under `/dashboard/{guild_id}`, 35 with the home. `IN_TERA`
+Written in Tera under `/dashboard/{guild_id}`, 47 with the home. `IN_TERA`
 (`src/pages/dashboard/shared/page_links.rs`) lists their addresses; every other
 link opens the Svelte page.
 
@@ -62,16 +79,23 @@ Rust, in the templates, in the styles and in the scripts:
 
 - `general/`: `home`, `kotbo_updates`, `notifications`, `server_pulse`,
   `server_setup`, `ticket_reviews`
-- `moderation/`: `activity_log`, `discord_logs`, `member_list`, `message_search`, `server_events`
-- `security/`: `server_filters`
+- `moderation/`: `activity_log`, `custom_forms` (with the builder of a form, its
+  responses, their statistics and their file), `discord_logs`, `member_list`, `message_search`, `server_events`
+- `security/`: `nickname_moderation`, `server_filters` (`filter_tabs` holds their tabs)
 - `economy/`: `lotteries`, `marketplace`, `quests`, `rpg` (recipes,
   bestiary, dungeons, fishing, raid, quests, titles, journeys, guilds, and
   the tower with its map editor and its simulator), `server_economy`
-- `leveling/`: `seasons`
-- `community/`: `birthdays`, `game_channels`, `tournaments` (with its studio)
-- `communication/`: `message_campaigns`, `social_networks`
-- `staff/`: `planning` (week, team, list, month), `staff_evaluations`
-- `configuration/`: `channel_health`, `command_access`, `management_center`, `modules`, `public_pages`,
+- `leveling/`: `member_levels`, `seasons`
+- `community/`: `birthdays`, `game_channels`, `reputation`, `starboard`,
+  `suggestions`, `tournaments` (with its studio)
+- `communication/`: `message_campaigns`, `regulation` (articles, arrival, access),
+  `social_networks`
+- `staff/`: `planning` (week, team, list, month), `staff_evaluations`,
+  `staff_management` (members and their file, warnings, blacklist, polls,
+  leadership, permissions, grades with their dialogs opened by address, the chart and its free canvas)
+- `staff/tickets`: performance, satisfaction, macros (editor opened by `?macro=`), blacklist, transcripts (reader
+  opened by `?transcript=`); the inbox and the settings still go to Svelte
+- `configuration/`: `alert_settings`, `channel_health`, `channels_management`, `command_access`, `management_center`, `modules`, `public_pages`,
   `scheduled_tasks`, `server_backups`
 - `integrations/`: `linked_channels`, `outgoing_webhooks`, `server_network`,
   `staff_servers`
@@ -97,12 +121,25 @@ written in the member's language), `templates/pages/dashboard/<group>/<page>.htm
   `{% csp %}` on every script.
 - `static/components/forms/dependent_fields.js`: a part of a form shown, and sent,
   only for some values of another field (`data-when`, `data-is`).
+- `static/components/forms/ordered_rows.js`: rows put in order by dragging or with
+  arrows, saved at each move (`data-order`, `data-shifts`).
+- `data-changes-parts` (`live_parts.js`): a write that draws parts of the page
+  again instead of reloading it; a dialog that carries it closes.
+- `forms/{edits_bar,folded_guards,picked_members,ranged_number,role_tiers,text_list}`
+  and `linked_user` (`data/user`) serve several pages: look there first.
 - `static/components/forms/check_all.js` (`data-checks-all`), `forms/file_text.js` (a
   file read into a field) and `actions/copy.js` (`data-copies`).
 - A name with a dot (`conditions.roleIds`) is sent nested; `data-item` makes an
   object of a list. `quests` is the example.
 - A field's `id` never repeats the `name` of another field of its form:
   `form.elements[name]` would then return both.
+- `forms/repeated_rows.js` numbers its rows (`data-numbered`), nests, and turns off
+  the first and last move buttons (`data-ends`). `data-stays-sent` keeps the values
+  of a hidden part in what is sent. `forms/shared_options.js` fills several selects
+  from one list.
+- A form shows its own state with `data-shown-edited`, `data-needs-edits`,
+  `data-needs-saved` and `data-reverts`; `data-sends-form` on a button sends another
+  form's values. `channels_management` is the example.
 - A date alone is `data-instant` (what fills it) with `data-sent-at` (the time of the
   day it is sent as). `seasons` is the example.
 - `data-if-changed` leaves out a field that still holds what the page was opened
@@ -153,6 +190,21 @@ written in the member's language), `templates/pages/dashboard/<group>/<page>.htm
 - `kotbo:write`, dispatched by a form before it is sent, lets a page's script send several
   writes (`detail.bodies`); `data-stopped` says how many went through when one is refused.
   `planning` is the example of the three.
+- `forms/mode_switch` and `forms/step_slider` with `forms/simple_mode.js` (loaded before
+  `dependent_fields.js`): the simple side of a form, whose sliders set several of its
+  fields. `member_levels` is the example.
+- `data-undo` on a button: the write waits 3 seconds, with a banner to cancel it
+  (`kotbo/undo`, styles in `components/feedback/undo.css`, its button named by
+  `data-undo-label` on the body).
+- `kotbo:written`, sent before the page reloads after a write: a script that prevents it
+  shows the change itself, from the answer in `detail.answer`. `planning` fetches its own address, then replaces `.plan`.
+- `kotbo/live`: `followChanges(reasons, update)` listens to the bot's WebSocket and calls
+  `update` when the server changes.
+- `kotbo/markdown`: a text drawn as Discord shows it. `forms/markdown_field` is the field with its
+  toolbar, templates and preview; `data-markdown` draws a text already written.
+- A bubble over a page is the page itself, asked with `part=1`: Rust answers with
+  `Visit::show_part` (`staff/planning_part.html`).
+- `none` is a word of Tera: a parameter with that name always prints nothing. Use `empty`.
 
 ## Rules for templates
 

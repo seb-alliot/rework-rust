@@ -6,18 +6,28 @@ pub struct Migration;
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
-async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
                     .table(Alias::new("wellbeing_distress_signals"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(Alias::new("id"))
+                            .string()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("userId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("channelId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("messageId")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(
+                        ColumnDef::new(Alias::new("createdAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
                     .col(ColumnDef::new(Alias::new("handledAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("handledById")).string().null())
                     .col(ColumnDef::new(Alias::new("handledByName")).string().null())
@@ -26,12 +36,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .foreign_key(
                         ForeignKey::create()
                             .name("wellbeing_distress_signals_guildId_fkey")
-                            .from(Alias::new("wellbeing_distress_signals"), Alias::new("guildId"))
+                            .from(
+                                Alias::new("wellbeing_distress_signals"),
+                                Alias::new("guildId"),
+                            )
                             .to(Alias::new("guilds"), Alias::new("id"))
                             .on_delete(ForeignKeyAction::Cascade)
-                            .on_update(ForeignKeyAction::Cascade)
+                            .on_update(ForeignKeyAction::Cascade),
                     )
-                    .to_owned()
+                    .to_owned(),
             )
             .await?;
 
@@ -57,14 +70,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .await?;
 
         Ok(())
-}
+    }
 
-async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_table(Table::drop()
-                .table(Alias::new("wellbeing_distress_signals"))
-                .to_owned())
+            .drop_table(
+                Table::drop()
+                    .table(Alias::new("wellbeing_distress_signals"))
+                    .to_owned(),
+            )
             .await?;
         Ok(())
-}
+    }
 }

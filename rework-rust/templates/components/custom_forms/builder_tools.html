@@ -1,0 +1,39 @@
+{# What a form is made with, beside it. `content`: a `Content` of
+   `pages/dashboard/moderation/custom_forms/builder.rs`. #}
+{% component form_tools(content, text) %}
+<aside class="form-tools" id="form-tools">
+  <header class="form-tools__title"><div><b>{{ text.fb_tools }}</b><small>{{ text.fb_tools_desc }}</small></div><button class="btn btn-ghost btn-icon" type="button" data-does="close-tools" aria-label="{{ text.fb_close_tools }}">{{ <icon name="x" size={18} /> }}</button></header>
+  <section>
+    <h2>{{ text.fb_header_color }}</h2>
+    <div class="form-tools__colors">{% for color in content.colors %}<button type="button" data-color="{{ color.value }}" data-style="background: {{ color.value }}" aria-label="{{ color.label }}" aria-pressed="false"></button>{% endfor %}</div>
+  </section>
+  <details>
+    <summary>{{ <icon name="palette" size={14} /> }}{{ text.fb_appearance }}</summary>
+    <div class="form-look">
+      <label>{{ text.fb_banner_url }}<input class="input" type="url" data-look="bannerUrl" placeholder="https://…/banniere.png"></label>
+      <label>{{ text.fb_logo_url }}<input class="input" type="url" data-look="logoUrl" placeholder="https://…/logo.png"></label>
+      <div class="form-look__colors">
+        <label>{{ text.fb_accent }}<input type="color" data-look="accentColor"></label>
+        <label>{{ text.fb_background }}<input type="color" data-look="backgroundColor" data-usual="#0b0d12"></label>
+        <label>{{ text.fb_cards }}<input type="color" data-look="cardColor" data-usual="#151823"></label>
+        <label>{{ text.fb_text }}<input type="color" data-look="textColor" data-usual="#e5e7eb"></label>
+      </div>
+      <label>{{ text.fb_font }}<select class="input" data-look="fontFamily"><option value="">{{ text.fb_font_default }}</option>{% for font in content.fonts %}<option>{{ font }}</option>{% endfor %}</select></label>
+      <label><span data-radius></span><input type="range" min="0" max="32" data-look="borderRadius" data-usual="12"></label>
+      <label class="form-look__line"><input type="checkbox" data-look="glass">{{ text.fb_glassmorphism }}</label>
+      <label>{{ text.fb_welcome_text }}<textarea class="input" rows="2" data-look="welcomeText" placeholder="{{ text.fb_welcome_text_ph }}"></textarea></label>
+      <label>{{ text.fb_confirmation_text }}<textarea class="input" rows="2" data-look="confirmationText" placeholder="{{ text.fb_confirmation_text_ph }}"></textarea></label>
+      <label>{{ text.fb_custom_css }}<textarea class="input form-look__code" rows="6" data-form-key="customCss" spellcheck="false" placeholder=".pf-card { border: 1px solid gold; }"></textarea></label>
+    </div>
+  </details>
+  <section>
+    <header><h2>{{ text.fb_sections }}</h2><button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="add-section" aria-label="{{ text.common_add }}">{{ <icon name="plus" size={16} /> }}</button></header>
+    <ul class="form-sections"></ul>
+    <template id="form-section"><li><button type="button" data-does="pick-section"></button><button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="remove-section" aria-label="{{ text.fb_delete }}">{{ <icon name="x" size={14} /> }}</button></li></template>
+  </section>
+  <section>
+    <h2>{{ text.fb_add_question }}</h2>
+    <div class="form-kinds">{% for kind in content.kinds %}<button type="button" data-adds-kind="{{ kind.id }}">{{ <icon name={kind.icon} size={16} /> }}{{ kind.label }}</button>{% endfor %}</div>
+  </section>
+</aside>
+{% endcomponent form_tools %}

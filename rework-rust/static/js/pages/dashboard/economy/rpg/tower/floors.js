@@ -221,6 +221,24 @@ export function keyOf({ width, height, rooms }) {
   return (hash >>> 0).toString(36);
 }
 
+const LONGEST_NAME = 100;
+const MOST_LISTED = 10;
+
+/** A room of a file with the settings a room has, each of its kind: anything can be written in a file. */
+function roomOf(entry) {
+  const room = newRoom(entry.x, entry.y, entry.type);
+  for (const [name, usual] of Object.entries(room)) {
+    const given = entry[name];
+    if (['id', 'x', 'y', 'type'].includes(name)) continue;
+    if (name === 'foe') room.foe = typeof given === 'string' && given ? given.slice(0, LONGEST_NAME) : null;
+    else if (name === 'offers') room.offers = Array.isArray(given) ? OFFERS.filter((offer) => given.includes(offer)) : usual;
+    else if (Array.isArray(usual)) room[name] = Array.isArray(given) ? given.filter((one) => typeof one === 'string').slice(0, MOST_LISTED) : usual;
+    else if (typeof usual === 'number') room[name] = Number.isFinite(given) ? given : usual;
+    else if (typeof given === typeof usual) room[name] = typeof given === 'string' ? given.slice(0, LONGEST_NAME) : given;
+  }
+  return room;
+}
+
 /** A floor read from a file; throws when it isn't one. `known`: the names a floor can use. */
 export function read(raw, { size, mostRooms, modifiers, themes }) {
   const isSize = (value) => Number.isInteger(value) && within(value, size) === value;
@@ -229,7 +247,7 @@ export function read(raw, { size, mostRooms, modifiers, themes }) {
   const rooms = [];
   for (const entry of raw.rooms) {
     if (!TYPES.has(entry?.type) || !Number.isInteger(entry.x) || !Number.isInteger(entry.y)) continue;
-    const room = copyOf(entry);
+    const room = roomOf(entry);
     const cells = cellsOf(room);
     // Out of the floor, or on another one: the first keeps its place.
     if (cells.some(([x, y]) => x < 0 || y < 0 || x >= raw.width || y >= raw.height || taken.has(`${x},${y}`))) continue;

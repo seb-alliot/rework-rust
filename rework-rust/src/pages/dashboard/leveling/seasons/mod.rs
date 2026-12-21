@@ -14,7 +14,7 @@ use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
 use crate::pages::dashboard::{
-    layout::page_frame::{self, ModuleState, Overview},
+    layout::page_frame,
     shared::{
         assignable_roles::AssignableRoles,
         charts::{Chart, Kind, Plot, Series},
@@ -115,8 +115,11 @@ const TEXTS: &[&str] = &[
     "sea_top_role_label",
 ];
 
+/// A figure of a season: its key, its label, and how to read it.
+type Measure = (&'static str, &'static str, fn(&Stats) -> i64);
+
 /// The figures of an ended season that can be compared.
-const MEASURES: [(&str, &str, fn(&Stats) -> i64); 3] = [
+const MEASURES: [Measure; 3] = [
     ("participants", "sea_stats_participants", |stats| {
         stats.participants
     }),
@@ -308,7 +311,7 @@ pub async fn seasons(
                 answer: &answer,
                 roles: &roles,
                 channels: channels.unwrap_or_default(),
-                economy_is_on: is_economy_on(&state),
+                economy_is_on: state.is_on(ECONOMY),
                 may_manage,
                 guild_id: visit.guild_id(),
                 address: &address,
@@ -328,11 +331,6 @@ pub async fn seasons(
         text: texts(TEXTS),
     };
     Ok(visit.show(TEMPLATE, &shell, "seasons", &page).await)
-}
-
-fn is_economy_on(state: &Overview) -> bool {
-    let economy = state.modules.iter().find(|module| module.id == ECONOMY);
-    economy.is_none_or(ModuleState::is_on)
 }
 
 impl Asked {

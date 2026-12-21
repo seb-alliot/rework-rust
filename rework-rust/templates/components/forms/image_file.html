@@ -1,11 +1,11 @@
 {# An image sent as it is, `data:image/…`, or `null` without one; left out of what
    the form sends until it changes. `image_file.js` reads the file. #}
-{% component image_file(id: string, name: string, label: string, alt: string, none: string, pick: string, change: string, remove: string, hint: string, value = none) %}
+{% component image_file(id: string, name: string, label: string, alt: string, empty: string, pick: string, change: string, remove: string, hint: string, value = none) %}
 <div class="field image-file" data-image-file data-pick="{{ pick }}" data-change="{{ change }}">
   <span class="field__label">{{ label }}</span>
   <input type="text" name="{{ name }}" value="{{ value | json_encode }}" data-json data-if-changed hidden>
   <div class="image-file__line">
-    <span class="image-file__frame"><img alt="{{ alt }}" hidden><small>{{ none }}</small></span>
+    <span class="image-file__frame"><img alt="{{ alt }}" hidden><small>{{ empty }}</small></span>
     <label class="btn btn-secondary btn-sm image-file__pick"><input class="sr-only" id="{{ id }}" type="file" accept="image/*" data-unsent aria-describedby="{{ id }}-help"><span>{{ pick }}</span></label>
     <button class="btn btn-ghost btn-sm btn-icon" type="button" aria-label="{{ remove }}" title="{{ remove }}" hidden>{{ <icon name="x" size={14} /> }}</button>
   </div>

@@ -8,6 +8,8 @@ use super::clock::read_day;
 #[derive(Clone, Copy, PartialEq)]
 pub enum View {
     Week,
+    /// The phones' instead of the week.
+    Day,
     Team,
     List,
     Month,
@@ -22,9 +24,16 @@ impl View {
         (Self::Month, "month", "cal_view_month", "layout-grid"),
     ];
 
+    pub const ON_PHONES: [(Self, &'static str, &'static str, &'static str); 3] = [
+        (Self::Day, "day", "cal_view_day", "calendar"),
+        Self::ALL[1],
+        Self::ALL[2],
+    ];
+
     fn named(name: Option<&str>) -> Self {
         Self::ALL
             .iter()
+            .chain(&Self::ON_PHONES)
             .find(|(_, key, ..)| Some(*key) == name)
             .map_or(Self::Week, |(view, ..)| *view)
     }
@@ -55,12 +64,16 @@ pub struct Asked {
     /// The kind of thing to add, `at` and `person` filling its form.
     pub new: Option<String>,
     pub at: Option<String>,
+    pub until: Option<String>,
     pub person: Option<String>,
     /// The meeting to edit.
     pub edit: Option<String>,
     pub share: Option<String>,
     /// The rights on calls.
     pub calls: Option<String>,
+
+    /// Only what opens, for a bubble over the page.
+    pub part: Option<String>,
 
     /// `/planning/absence`: the kind that "New" proposes first.
     #[serde(skip)]

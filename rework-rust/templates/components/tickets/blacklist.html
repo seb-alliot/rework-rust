@@ -1,0 +1,82 @@
+{# Who may no longer open a ticket. `blacklist`: a `Blacklist` of
+   `pages/dashboard/staff/tickets/blacklist.rs`. The search and the filter are
+   those of `search_list.js`. #}
+{% component ticket_blacklist(blacklist, server: string, text) %}
+<div class="stack" data-search-list>
+  <div class="tk-stats">
+    {{ <stat label={text.tkb2_stat_blocked} value={blacklist.count} icon="user-x" tone="danger" /> }}
+    {{ <stat label={text.tkb2_stat_permanent} value={blacklist.permanent} icon="lock" tone="primary" /> }}
+    {{ <stat label={text.tkb2_stat_soon} value={blacklist.soon} icon="clock" tone="warning" /> }}
+  </div>
+
+  <div class="tk-toolbar">
+    {{ <ticket_search label={text.tkb2_search_label} placeholder={text.tkb2_search_ph} clear={text.common_clear_search} /> }}
+    <select class="input tk-toolbar__select" aria-label="{{ text.tkb2_filter_label }}" data-list-filter>
+      <option value="" data-label="{{ text.tkb2_filter_all }}">{{ text.tkb2_filter_all }}</option>
+      <option value="permanent" data-label="{{ text.tkb2_filter_permanent }}">{{ text.tkb2_filter_permanent }}</option>
+      <option value="temporary" data-label="{{ text.tkb2_filter_temporary }}">{{ text.tkb2_filter_temporary }}</option>
+      <option value="reopen" data-label="{{ text.tkb2_filter_reopen }}">{{ text.tkb2_filter_reopen }}</option>
+    </select>
+    {{ <button label={text.tkb2_add} variant="primary" icon="plus" opens="ticket-ban" /> }}
+  </div>
+
+  <div class="tk-box">
+    {% if blacklist.rows %}
+    <ul class="tk-bans" data-list>
+      {% for row in blacklist.rows %}
+      <li class="tk-ban" data-words="{{ row.words }}" data-kinds="{{ row.kinds }}">
+        {% if row.member.avatar_url %}<img class="tk-ban__avatar" src="{{ row.member.avatar_url }}" alt="" loading="lazy" crossorigin="anonymous">{% else %}<span class="tk-ban__avatar" aria-hidden="true">{{ row.initial }}</span>{% endif %}
+        <div class="tk-ban__text">
+          <p class="tk-ban__name">{% if row.member.file %}<a href="{{ row.member.file }}" data-first-action>{{ row.member.name }}</a>{% else %}{{ row.member.name }}{% endif %}</p>
+          <p class="tk-ban__reason">{{ row.reason }}</p>
+          <p class="tk-ban__added">{% if row.added_by %}{{ text.tkb2_added_by }} {% if row.added_by.file %}<a href="{{ row.added_by.file }}">{{ row.added_by.name }}</a>{% else %}<b>{{ row.added_by.name }}</b>{% endif %} · {% endif %}{{ row.added_on }}</p>
+        </div>
+        <div class="tk-ban__end">
+          {% if row.allows_reopen %}<span class="tk-chip tk-chip--sky">{{ text.e1_tickets_bl_reopen_allowed }}</span>{% endif %}
+          {% if row.until %}
+          <div class="tk-ban__until" title="{{ row.until.title }}">
+            <span class="tk-chip tk-chip--warning">{{ row.until.left }}</span>
+            <span class="tk-ban__gone" aria-hidden="true"><span data-style="width: {{ row.until.gone }}%;"></span></span>
+          </div>
+          {% else %}<span class="tk-chip tk-chip--error">{{ text.e1_tickets_bl_permanent }}</span>{% endif %}
+          {% if blacklist.lifts %}<button class="btn btn-secondary btn-sm tk-ban__lift" type="button" aria-label="{{ row.remove_label }}" data-writes="DELETE {{ server }}/blacklist/{{ row.member.id }}" data-confirms="{{ text.e1_tickets_bl_remove_title }}&#10;&#10;{{ row.confirm }}" data-says="{{ text.e1_tickets_bl_removed }}">{{ text.e1_tickets_bl_remove_confirm }}</button>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    <div data-list-none data-says-query="{{ text.tkb2_no_results }}" data-says-filter="{{ text.tkb2_no_filter_results }}" hidden>{% <empty_state title={text.tkb2_no_filter_results} icon="search"> %}<button class="btn btn-secondary btn-sm" type="button" data-list-reset>{{ <icon name="x" size={15} /> }}{{ text.common_clear_search }}</button>{% </empty_state> %}</div>
+    {% else %}{{ <empty_state title={text.e1_tickets_bl_empty} description={text.tkb2_empty_hint} icon="shield" /> }}{% endif %}
+  </div>
+</div>
+
+{% <modal id="ticket-ban" title={text.tkb2_modal_title} description={text.tkb2_modal_subtitle} close_label={text.common_close}> %}
+<form class="stack" data-writes="POST {{ server }}/blacklist" data-nulls="reason" data-says="{{ text.e1_tickets_bl_added }}" data-tells-why data-ticket-ban>
+  {% <field id="ban-member" label={text.tkb2_member} required={true}> %}{{ <member_search id="ban-member" name="userId" text={text} placeholder={text.tkb2_pick_member} required={true} takes_ids={true} /> }}{% </field> %}
+  <div class="tk-tight">
+    {{ <segmented name="duration" label={text.tkb2_duration} options={blacklist.durations} value="week" stretch={true} unsent={true} /> }}
+    <fieldset class="tk-unboxed" data-when="duration" data-is="custom">
+      {% <field id="ban-days" label={text.tkb2_custom_days}> %}<input class="input tk-days" id="ban-days" type="number" name="customDays" min="1" max="3650" step="1" inputmode="numeric" value="14" required data-unsent data-says-why="{{ text.tkb2_custom_invalid }}">{% </field> %}
+    </fieldset>
+  </div>
+  {% <field id="ban-reason" label={text.tkb2_reason}> %}
+  <div class="tk-tight">
+    <div class="tk-reasons">{% for reason in blacklist.reasons %}<button class="tk-reason" type="button" aria-pressed="false" data-reason="{{ reason }}">{{ reason }}</button>{% endfor %}</div>
+    <input class="input" id="ban-reason" name="reason" maxlength="200" placeholder="{{ text.tkb2_reason_ph }}">
+  </div>
+  {% </field> %}
+  {% <settings_row label={text.e1_tickets_bl_allow_reopen} description={text.tkb2_reopen_hint}> %}{{ <toggle name="allowReopen" label={text.e1_tickets_bl_allow_reopen} /> }}{% </settings_row> %}
+  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>{{ <button label={text.e1_tickets_bl_add} kind="submit" variant="primary" icon="user-minus" /> }}</div>
+</form>
+{% </modal> %}
+{% endcomponent ticket_blacklist %}
+
+{# The search of a tab, which `search_list.js` applies as it is typed. #}
+{% component ticket_search(label: string, placeholder: string, clear: string) %}
+<label class="tk-search">
+  <span class="sr-only">{{ label }}</span>
+  {{ <icon name="search" size={15} /> }}
+  <input class="input" type="search" placeholder="{{ placeholder }}" aria-keyshortcuts="/" data-list-search>
+  <button class="tk-search__clear" type="button" aria-label="{{ clear }}" data-list-clear hidden>{{ <icon name="x" size={12} /> }}</button>
+  <kbd class="tk-search__key" aria-hidden="true" data-list-key>Ctrl F</kbd>
+</label>
+{% endcomponent ticket_search %}

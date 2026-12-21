@@ -53,13 +53,13 @@ pub fn reached(previous: Option<&Value>, next: &Value) -> Vec<Step> {
     if from.is_none() {
         return vec![
             Step::SetupStarted { step: step.clone() },
-            Step::SetupStep { step, from },
+            Step::SetupAdvanced { step, from },
         ];
     }
     vec![if is_back {
         Step::SetupBack { step, from }
     } else {
-        Step::SetupStep { step, from }
+        Step::SetupAdvanced { step, from }
     }]
 }
 

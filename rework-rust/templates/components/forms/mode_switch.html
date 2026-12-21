@@ -1,0 +1,6 @@
+{# Simple or advanced: `simple_mode.js` shows the parts of the form whose
+   `data-when` is `name`, and remembers the choice under `remembers`. #}
+{% component mode_switch(name: string, remembers: string, text) %}
+{% set modes = [{"value": "simple", "label": text.common_mode_simple, "icon": "sliders-horizontal"}, {"value": "advanced", "label": text.common_mode_advanced, "icon": "hash"}] %}
+<div data-remembers="{{ remembers }}">{{ <segmented name={name} label={text.common_mode_simple ~ " / " ~ text.common_mode_advanced} options={modes} value="simple" unsent={true} /> }}</div>
+{% endcomponent mode_switch %}

@@ -1,0 +1,132 @@
+{# The grades tab of the staff: `pages/dashboard/staff/staff_management/roles.rs`.
+   `roles_tab.js` moves a grade by its handle, with the mouse or the arrow keys. #}
+
+{# `roles`: a `Roles`; `panels`: the `Panels` of `roles_forms.rs`. #}
+{% component staff_roles(roles, panels, server: string, text) %}
+<div class="stack staff-roles" data-order="{{ roles.order }}" data-server="{{ server }}" data-failed="{{ text.sm_err_role_order_update }}">
+  <div class="staff-roles__toolbar">
+    <p class="staff-toolbar__text">{{ roles.summary }} <span class="staff-roles__saving" data-saving hidden><span class="btn-spinner" aria-hidden="true"></span>{{ text.sm_saving_order }}</span></p>
+    {% if roles.edits %}
+    <div class="staff-roles__actions">
+      <button class="btn btn-secondary" type="button" data-writes="POST {{ server }}/hierarchies/separators/apply" data-says="{{ text.sx_sep_applied }}" data-tells-why>{{ <icon name="refresh-cw" size={15} /> }}{{ text.sx_sep_apply }}</button>
+      {{ <button label={text.sx_clr_button} icon="shield" href={roles.levels} /> }}
+      {{ <button label={text.sm_btn_new_hierarchy} icon="layers" href={roles.new_pole} /> }}
+      {{ <button label={text.sm_btn_new_role} variant="primary" icon="plus" href={roles.new_grade} /> }}
+    </div>
+    {% endif %}
+  </div>
+
+  {% if roles.ladders %}
+  <section class="section-card staff-ladder" aria-labelledby="ladder-title">
+    <div class="staff-ladder__head"><h3 id="ladder-title">{{ text.sx_ladder_title }}</h3><p>{{ text.sx_ladder_hint }}</p></div>
+    {% for ladder in roles.ladders %}
+    {% if roles.ladders | length > 1 %}<h4>{{ ladder.name }}</h4>{% endif %}
+    <ol>
+      {% for step in ladder.steps %}<li><span class="staff-ladder__step" data-style="--step: {{ step.color or 'var(--outline-variant)' }}"><span class="staff-ladder__dot" aria-hidden="true"></span>{{ step.name }}<span class="staff-ladder__count">{{ step.count }}</span></span>{% if not loop.last %}{{ <icon name="chevron-right" size={14} /> }}{% endif %}</li>{% endfor %}
+    </ol>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if roles.is_empty %}
+  {% <section_card flush={true}> %}{% <empty_state title={text.sx_roles_empty_title} description={text.sx_roles_empty_desc} icon="layers"> %}{% if roles.edits %}{{ <button label={text.sx_roles_empty_action} href={roles.new_pole} size="sm" variant="primary" /> }}{% endif %}{% </empty_state> %}{% </section_card> %}
+  {% else %}
+  <div class="staff-poles-grid">
+    {% for pole in roles.poles %}
+    <section class="section-card staff-pole-card" aria-labelledby="h-{{ pole.id }}">
+      <header class="staff-pole-card__head">
+        {{ <hierarchy_icon icon={pole.look.icon} icon_is_name={pole.look.icon_is_name} color={pole.look.color} size={36} icon_size={18} /> }}
+        <div class="staff-pole-card__titles">
+          <h3 id="h-{{ pole.id }}">{{ pole.name }}</h3>
+          {% if pole.is_off_staff %}{{ <badge label={text.sx_off_staff} /> }}{% endif %}
+          {% if pole.description %}<p>{{ pole.description }}</p>{% endif %}
+        </div>
+        {% if roles.edits %}{{ <menu id={"pole-menu-" ~ pole.id} label={pole.menu_label} items={pole.menu} /> }}{% endif %}
+      </header>
+      {% if pole.leader or pole.parent or pole.pole_role %}
+      <div class="staff-pole-card__facts">
+        {% if pole.pole_role %}<span class="is-primary">{{ <icon name="shield" size={12} /> }}{{ pole.pole_role }}</span>{% endif %}
+        {% if pole.leader %}{% set initial = pole.leader.name | truncate(length=1, end="") | upper %}<span>{{ <staff_avatar name={pole.leader.name} avatar_url={pole.leader.avatar_url or ""} initials={initial} size={18} /> }}{{ pole.led_by }}</span>{% endif %}
+        {% if pole.parent %}<span>{{ <icon name="git-branch" size={12} /> }}{{ pole.parent }}</span>{% endif %}
+      </div>
+      {% endif %}
+      <div class="staff-pole-card__grades">{{ <staff_grade_list id={pole.id} grades={pole.grades} edits={roles.edits} empty={text.sm_no_roles_in_hierarchy} text={text} /> }}</div>
+      {% if roles.edits %}<footer class="staff-pole-card__foot"><a class="btn btn-ghost btn-sm" href="{{ pole.new_grade }}">{{ <icon name="plus" size={14} /> }}{{ text.sx_add_grade_here }}</a></footer>{% endif %}
+    </section>
+    {% endfor %}
+    <section class="staff-pole-card staff-pole-card--unlinked" aria-labelledby="h-unlinked">
+      <header class="staff-pole-card__head"><div class="staff-pole-card__titles"><h3 id="h-unlinked">{{ text.sm_roles_unlinked_title }}</h3><p>{{ text.sm_roles_unlinked_desc }}</p></div></header>
+      <div class="staff-pole-card__grades">{{ <staff_grade_list id="" grades={roles.unlinked} edits={roles.edits} empty={text.sm_no_roles_unlinked} text={text} /> }}</div>
+    </section>
+  </div>
+  {% endif %}
+
+  {{ <staff_global_settings settings={roles.settings} edits={roles.edits} server={server} text={text} /> }}
+  {{ <staff_list_panels panels={panels} text={text} /> }}
+</div>
+{% endcomponent staff_roles %}
+
+{# The grades of a pole, `id` empty for those of none: where a grade is dropped. #}
+{% component staff_grade_list(id: string, grades, edits: bool, empty: string, text) %}
+<ul class="staff-grade-list" data-pole="{{ id }}" aria-label="{{ empty }}" data-drop-text="{{ text.sx_drop_here }}">
+  {% for grade in grades %}
+  <li class="staff-grade-row" data-grade="{{ grade.id }}">
+    {% if edits %}<span class="staff-grade-row__handle" role="button" tabindex="0" draggable="true" aria-label="{{ grade.move_label }}" title="{{ grade.move_label }}">{{ <icon name="grip-vertical" size={14} /> }}</span>{% endif %}
+    <span class="staff-grade-row__dot" data-style="background: {{ grade.color or 'var(--outline-variant)' }}" aria-hidden="true"></span>
+    <div class="staff-grade-row__text">
+      <span class="staff-grade-row__name"><b>{{ grade.name }}</b>{% if grade.is_chief %}{{ <badge label={text.sm_role_chief_badge} tone="warning" icon="crown" /> }}{% endif %}</span>
+      <small>{{ grade.detail }}</small>
+    </div>
+    {% if grade.holders %}
+    <span class="staff-grade-row__holders" title="{{ grade.holder_names }}">{% for holder in grade.holders %}{% set initial = holder.name | truncate(length=1, end="") | upper %}{{ <staff_avatar name={holder.name} avatar_url={holder.avatar_url or ""} initials={initial} size={22} /> }}{% endfor %}{% if grade.more %}<span class="staff-grade-row__more">{{ grade.more }}</span>{% endif %}</span>
+    {% else %}<span class="staff-grade-row__nobody">{{ text.sx_nobody }}</span>{% endif %}
+    {% if edits %}{{ <menu id={"grade-menu-" ~ grade.id} label={grade.menu_label} items={grade.menu} /> }}{% endif %}
+  </li>
+  {% else %}
+  <li class="staff-grade-list__empty">{{ empty }}</li>
+  {% endfor %}
+</ul>
+{% endcomponent staff_grade_list %}
+
+{# The Discord roles of the staff and the channels of its announcements, saved
+   as they are picked. #}
+{% component staff_global_settings(settings, edits: bool, server: string, text) %}
+<section class="section-card staff-global" aria-labelledby="staff-global-config">
+  <header class="staff-global__head">
+    <div><h3 id="staff-global-config">{{ text.sm_global_config_title }}</h3><p>{{ text.sx_global_config_desc }}</p></div>
+    <span class="staff-global__saving" data-saving aria-live="polite"></span>
+  </header>
+  <form class="staff-global__fields" data-writes="PATCH {{ server }}/config" data-nulls="baseStaffRoleId testStaffRoleId formerStaffRoleId staffAnnouncementChannelId meetingAnnouncementChannelId meetingVoiceChannelId" data-submits-on-change data-stays data-tells-why data-saving-text="{{ text.sm_saving }}">
+    {{ <staff_role_setting id="config-base" name="baseStaffRoleId" label={text.sm_field_base_role} hint={text.sx_base_role_hint} roles={settings.roles} value={settings.base} edits={edits} text={text} /> }}
+    {{ <staff_role_setting id="config-test" name="testStaffRoleId" label={text.sm_field_test_role} hint={text.sx_test_role_hint} roles={settings.roles} value={settings.test} edits={edits} text={text} /> }}
+    {{ <staff_role_setting id="config-former" name="formerStaffRoleId" label={text.sm_field_former_role} hint={text.sx_former_role_hint} roles={settings.roles} value={settings.former} edits={edits} text={text} /> }}
+    {% <field id="config-announces" label={text.sm_field_staff_announce_channel}> %}{{ <searchable_select id="config-announces" name="staffAnnouncementChannelId" options={settings.texts} value={settings.announces} placeholder={text.sm_none_option} disabled={not edits} /> }}{% </field> %}
+    {% <field id="config-meetings" label={text.sm_field_meeting_announce_channel}> %}{{ <searchable_select id="config-meetings" name="meetingAnnouncementChannelId" options={settings.meetings} value={settings.meeting_announces} placeholder={text.sm_none_option} disabled={not edits} /> }}{% </field> %}
+    {% <field id="config-voice" label={text.sm_field_meeting_voice_channel}> %}{{ <searchable_select id="config-voice" name="meetingVoiceChannelId" options={settings.voices} value={settings.meeting_voice} placeholder={text.sm_none_option} disabled={not edits} /> }}{% </field> %}
+  </form>
+</section>
+{% endcomponent staff_global_settings %}
+
+{% component staff_role_setting(id: string, name: string, label: string, hint: string, roles, value: string, edits: bool, text) %}
+{% <field id={id} label={label} hint={hint}> %}<select class="input" id="{{ id }}" name="{{ name }}" aria-describedby="{{ id }}-help"{% if not edits %} disabled{% endif %}><option value="">{{ text.sm_none_option }}</option>{% for role in roles %}<option value="{{ role.id }}"{% if role.id == value %} selected{% endif %}>{{ role.name }}</option>{% endfor %}</select>{% </field> %}
+{% endcomponent staff_role_setting %}
+
+{# The messages that list the staff on Discord. #}
+{% component staff_list_panels(panels, text) %}
+<section class="section-card staff-panels">
+  <header class="staff-panels__head">
+    <div><h3>{{ text.slp_title }}</h3><p>{{ text.slp_intro }}</p></div>
+    {% if panels.edits %}{{ <button label={text.slp_new} variant="primary" icon="plus" href={panels.new} /> }}{% endif %}
+  </header>
+  {% if panels.rows %}
+  <ul class="staff-panels__list">
+    {% for panel in panels.rows %}
+    <li>
+      <div><b>{{ panel.title }}</b><small>{{ panel.detail }}</small></div>
+      {% if panels.edits %}<span class="staff-panels__actions"><a class="btn btn-ghost btn-sm btn-icon" href="{{ panel.edit }}" title="{{ text.common_edit }}" aria-label="{{ text.common_edit }}">{{ <icon name="pencil" size={15} /> }}</a><button class="btn btn-ghost btn-sm btn-icon staff-panels__delete" type="button" data-writes="{{ panel.delete }}" data-confirms="{{ text.slp_delete_title }}&#10;&#10;{{ text.slp_delete_desc }}" data-tells-why title="{{ text.common_delete }}" aria-label="{{ text.common_delete }}">{{ <icon name="trash" size={15} /> }}</button></span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="staff-panels__empty">{{ text.slp_empty }}</p>{% endif %}
+</section>
+{% endcomponent staff_list_panels %}

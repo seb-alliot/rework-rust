@@ -1,0 +1,46 @@
+{# `responses`: a `ResponsesPage` of
+   `pages/dashboard/moderation/custom_forms/responses.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ responses.title }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/moderation/form_responses.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = responses.text %}
+{% set content = responses.content %}
+{{ <page_header title={responses.title} description={text.cfr_desc} /> }}
+<div class="stack">
+{% if responses.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={responses.modules} /> }}
+{% else %}
+<div class="responses-bar">
+  <a class="btn btn-ghost btn-sm" href="{{ responses.forms }}">{{ <icon name="arrow-left" size={15} /> }}{{ text.cfr_back }}</a>
+  {% if content %}<span class="responses-bar__total">{{ content.total }}</span>{% if not content.is_empty %}<a class="btn btn-secondary btn-sm" id="responses-export" href="{{ content.export }}" download>{{ <icon name="download" size={15} /> }}{{ text.cfr_export }}</a>{% endif %}{% endif %}
+</div>
+{% if not content %}{% <section_card flush={true}> %}{% <empty_state title={text.cfr_load_failed} icon="inbox"> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}
+{% elif content.is_empty %}{% <section_card flush={true}> %}{{ <empty_state title={text.cfr_none} icon="inbox" /> }}{% </section_card> %}
+{% else %}
+{{ <page_tabs label={responses.title} tabs={content.tabs} /> }}
+{% if content.list %}{{ <form_response_list list={content.list} text={text} /> }}
+{% else %}{{ <form_statistics statistics={content.statistics} text={text} /> }}{% endif %}
+{% endif %}
+{% endif %}
+</div>
+{% endblock content %}
+
+{% block scripts %}
+    {% if responses.content and responses.content.list %}
+    <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/moderation/form_responses.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

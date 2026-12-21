@@ -45,6 +45,9 @@ pub struct Change {
     text: String,
     /// `up`, `down` or `flat`.
     direction: &'static str,
+    /// Whether it is good news, `up`, or bad, `down`: as `direction` unless
+    /// the measure is better lower, a delay.
+    verdict: &'static str,
 }
 
 impl Figure {
@@ -79,6 +82,7 @@ impl Change {
             Self {
                 text: text("anx_delta_new"),
                 direction: "flat",
+                verdict: "flat",
             }
         }
     }
@@ -91,16 +95,28 @@ impl Change {
         Self::new(delta, "anx_unit_points", "value")
     }
 
+    /// For a measure better lower: going up is bad news.
+    pub fn inverted(self) -> Self {
+        let verdict = match self.direction {
+            "up" => "down",
+            "down" => "up",
+            flat => flat,
+        };
+        Self { verdict, ..self }
+    }
+
     fn new(delta: f64, unit: &str, key: &str) -> Self {
+        let direction = if delta.abs() < SMALLEST_CHANGE {
+            "flat"
+        } else if delta > 0.0 {
+            "up"
+        } else {
+            "down"
+        };
         Self {
             text: change_in(delta, unit, key),
-            direction: if delta.abs() < SMALLEST_CHANGE {
-                "flat"
-            } else if delta > 0.0 {
-                "up"
-            } else {
-                "down"
-            },
+            direction,
+            verdict: direction,
         }
     }
 }
@@ -111,6 +127,8 @@ pub struct MetricTab {
     pub label: String,
     pub value: String,
     pub change: Option<Change>,
+    /// Said under it, small.
+    pub hint: Option<String>,
     /// The points of its small curve.
     pub spark: Option<String>,
     pub color: &'static str,
@@ -124,6 +142,7 @@ impl MetricTab {
             label,
             value,
             change: None,
+            hint: None,
             spark: charts::spark(recent),
             color,
             href: String::new(),
@@ -139,4 +158,14 @@ pub struct PageTab {
     pub icon: &'static str,
     pub href: String,
     pub active: bool,
+}
+
+/// A tab with what waits in it, if any.
+#[derive(Serialize)]
+pub struct CountedTab {
+    pub label: String,
+    pub icon: &'static str,
+    pub href: String,
+    pub active: bool,
+    pub count: Option<String>,
 }

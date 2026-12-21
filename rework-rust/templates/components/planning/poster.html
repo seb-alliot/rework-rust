@@ -1,0 +1,28 @@
+{# The events of a month in an image, to share: `poster.js` draws it. `poster`: a
+   `Poster` of `pages/dashboard/staff/planning/mod.rs`. #}
+{% component plan_poster(poster, zone: string, text) %}
+{% set footer %}
+<button class="btn btn-ghost" type="button" data-closes>{{ text.event_poster_close }}</button>
+<button class="btn btn-primary" type="button" data-downloads>{{ <icon name="download" size={15} /> }}{{ text.event_poster_download }}</button>
+{% endset %}
+{% set said = {"title": text.event_poster_default_title, "file": text.event_poster_file, "failed": text.event_poster_error} %}
+{% <modal id="plan-poster" title={text.event_poster_title} description={text.event_poster_desc} close_label={text.planning_close_aria} size="lg" footer={footer}> %}
+<div class="stack" data-poster data-month="{{ poster.month }}" data-reads="{{ poster.reads }}" data-zone="{{ zone }}" data-texts="{{ said | json_encode }}">
+  <div class="plan-poster__month">
+    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-turns="-1" aria-label="{{ text.event_poster_prev }}">{{ <icon name="chevron-left" size={16} /> }}</button>
+    <b data-shown-month aria-live="polite"></b>
+    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-turns="1" aria-label="{{ text.event_poster_next }}">{{ <icon name="chevron-right" size={16} /> }}</button>
+  </div>
+  <div data-poster-failed hidden>{{ <callout text={text.planning_load_error} level="danger" /> }}</div>
+  <img class="plan-poster__preview" alt="{{ text.event_poster_preview }}">
+  {% <field id="poster-title" label={text.event_poster_field_title}> %}<input class="input" id="poster-title" name="title" maxlength="80">{% </field> %}
+  {% if poster.has_giveaways %}<label class="plan-choice"><input type="checkbox" name="giveaways"><span>{{ text.event_poster_giveaways }}</span></label>{% endif %}
+  <div class="field-pair">
+    {{ <image_file id="poster-banner" name="banner" label={text.event_poster_banner} alt="" empty={text.common_none} pick={text.ste_cfg_image_choose} change={text.common_edit} remove={text.common_delete} hint="" /> }}
+    {{ <image_file id="poster-background" name="background" label={text.event_poster_background} alt="" empty={text.common_none} pick={text.ste_cfg_image_choose} change={text.common_edit} remove={text.common_delete} hint="" /> }}
+  </div>
+  <p class="plan-details__note" data-not-remembered hidden>{{ text.event_poster_not_remembered }}</p>
+  {% <field id="poster-css" label={text.event_poster_css} hint={text.event_poster_css_hint}> %}<textarea class="input plan-poster__css" id="poster-css" name="css" rows="6" spellcheck="false" aria-describedby="poster-css-help" placeholder=".event.server_event { background: #e11d48; }"></textarea>{% </field> %}
+</div>
+{% </modal> %}
+{% endcomponent plan_poster %}

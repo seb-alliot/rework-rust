@@ -1,0 +1,212 @@
+//! `/dashboard/{guild_id}/forms/builder/{form}`: the questions of a form, its
+//! sections and its look, under edit.
+use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use serde_json::{Value, json};
+
+use super::{MODULE, PATH, is_form_id, texts};
+use crate::{
+    common::response::Failure,
+    pages::dashboard::{
+        layout::page_frame,
+        shared::{
+            member_visit::Visit,
+            page_links::link_to,
+            translated_texts::{Texts, text, text_with, texts as read_texts},
+        },
+    },
+    settings::SETTINGS,
+};
+
+const TEMPLATE: &str = "pages/dashboard/moderation/form_builder.html";
+
+const USUAL_COLOR: &str = "#6366f1";
+const COLORS: [&str; 11] = [
+    USUAL_COLOR,
+    "#8b5cf6",
+    "#ec4899",
+    "#f43f5e",
+    "#f97316",
+    "#eab308",
+    "#22c55e",
+    "#14b8a6",
+    "#0ea5e9",
+    "#1d4ed8",
+    "#374151",
+];
+
+/// Those the dashboard holds: nothing is asked of another site.
+const FONTS: [&str; 3] = ["Inter", "Outfit", "JetBrains Mono"];
+
+/// A kind of question, its text and its icon.
+const KINDS: [(&str, &str, &str); 13] = [
+    ("short_text", "fb_field_short_text", "type"),
+    ("paragraph", "fb_field_paragraph", "align-left"),
+    ("multiple_choice", "fb_field_multiple_choice", "circle-dot"),
+    ("checkboxes", "fb_field_checkboxes", "check-square"),
+    ("dropdown", "fb_field_dropdown", "arrow-down-circle"),
+    (
+        "linear_scale",
+        "fb_field_linear_scale",
+        "sliders-horizontal",
+    ),
+    (
+        "multiple_choice_grid",
+        "fb_field_multiple_choice_grid",
+        "grid",
+    ),
+    ("checkbox_grid", "fb_field_checkbox_grid", "layout-grid"),
+    ("date", "fb_field_date", "calendar"),
+    ("time", "fb_field_time", "clock"),
+    ("number", "fb_field_number", "hash"),
+    ("email", "fb_field_email", "mail"),
+    ("section_header", "fb_field_section_header", "heading"),
+];
+
+/// The texts the scripts fill or give to what is added.
+const WORDS: &[&str] = &[
+    "fb_border_radius",
+    "fb_col_default",
+    "fb_grid_cell",
+    "fb_option_default",
+    "fb_question_copy_suffix",
+    "fb_question_default_title",
+    "fb_row_default",
+    "fb_save",
+    "fb_saved_toast",
+    "fb_saving",
+    "fb_section_default_title",
+];
+
+#[derive(Deserialize)]
+pub struct InPath {
+    form: String,
+}
+
+/// `/custom-forms/{id}`.
+#[derive(Deserialize)]
+struct Answer {
+    form: Form,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Form {
+    name: String,
+    description: Option<String>,
+    structure: Option<Value>,
+    theme: Option<Value>,
+    custom_css: Option<String>,
+}
+
+/// What `pages/dashboard/moderation/form_builder.html` shows.
+#[derive(Serialize)]
+struct BuilderPage {
+    is_off: bool,
+    modules: String,
+    forms: String,
+    /// `None` when the bot doesn't answer.
+    content: Option<Content>,
+    text: Texts,
+}
+
+#[derive(Serialize)]
+struct Content {
+    id: String,
+    name: String,
+    /// Who may not write it only sees it as it is answered.
+    may_manage: bool,
+    /// The form, in JSON.
+    saved: String,
+    /// `WORDS`, in JSON.
+    words: String,
+    address: String,
+    colors: Vec<Color>,
+    kinds: Vec<Kind>,
+    fonts: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct Color {
+    value: &'static str,
+    label: String,
+}
+
+#[derive(Serialize)]
+struct Kind {
+    id: &'static str,
+    label: String,
+    icon: &'static str,
+}
+
+pub async fn builder(
+    Extension(engine): Extension<AEngine>,
+    in_path: Result<Path<InPath>, PathRejection>,
+    visit: Visit,
+) -> Result<Response, Failure> {
+    let id = in_path.ok().map(|Path(InPath { form })| form);
+    let Some(id) = id.filter(|id| is_form_id(id)) else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let Some((shell, state)) = page_frame::load(&engine, &visit.member, PATH).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let is_off = state.is_off(MODULE);
+    let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
+    let answer = if is_off {
+        None
+    } else {
+        visit
+            .ask_bot::<Answer>(&format!("/custom-forms/{id}"))
+            .await
+    };
+    let page = BuilderPage {
+        is_off,
+        modules: link_to(visit.guild_id(), "/modules"),
+        forms: link_to(visit.guild_id(), PATH),
+        content: answer.map(|Answer { form }| Content::of(id, form, may_manage)),
+        text: read_texts(texts::BUILDER),
+    };
+    Ok(visit.show(TEMPLATE, &shell, "builder", &page).await)
+}
+
+impl Content {
+    fn of(id: String, form: Form, may_manage: bool) -> Self {
+        let theme = form.theme.filter(Value::is_object).unwrap_or(json!({}));
+        let mut fonts: Vec<String> = FONTS.map(str::to_string).into();
+        // The bot takes others, that the dashboard doesn't hold.
+        if let Some(font) = theme["fontFamily"].as_str()
+            && !FONTS.contains(&font)
+        {
+            fonts.push(font.to_string());
+        }
+        Self {
+            may_manage,
+            saved: json!({
+                "name": form.name,
+                "description": form.description.unwrap_or_default(),
+                "structure": form.structure.filter(Value::is_object).unwrap_or(json!({})),
+                "theme": theme,
+                "customCss": form.custom_css.unwrap_or_default(),
+            })
+            .to_string(),
+            words: json!(read_texts(WORDS)).to_string(),
+            address: format!("{}/form/{id}", SETTINGS.dashboard_url),
+            colors: COLORS
+                .map(|value| Color {
+                    value,
+                    label: text_with("a11y_color", &[("color", value)]),
+                })
+                .into(),
+            kinds: KINDS
+                .map(|(id, label, icon)| Kind {
+                    id,
+                    label: text(label),
+                    icon,
+                })
+                .into(),
+            fonts,
+            name: form.name,
+            id,
+        }
+    }
+}

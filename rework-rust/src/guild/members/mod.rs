@@ -1,0 +1,5 @@
+//! The members of a server: the sheet of each, the accounts one person holds,
+//! and those who stopped showing up.
+pub mod double_accounts;
+pub mod ghost_members;
+pub mod member_profile;

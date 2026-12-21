@@ -64,34 +64,63 @@ pub fn section_of(entry: &Value) -> &'static str {
     }
 }
 
-/// Records what the member did from the dashboard, in the channel `channel_id` if
-/// it is about one.
-pub async fn add(
-    db: &ADb,
-    member: &InGuild,
-    module: &str,
-    action: &str,
-    details: &str,
-    channel_id: Option<&str>,
-) -> Result<(), DbErr> {
+/// What a member did from the dashboard.
+pub struct Entry<'a> {
+    pub module: &'a str,
+    pub action: &'a str,
+    pub details: &'a str,
+    /// `Manuel` or `Settings`, as the bot files it.
+    pub kind: &'a str,
+    /// The channel it is about.
+    pub channel_id: Option<&'a str>,
+}
+
+pub async fn add(db: &ADb, member: &InGuild, entry: Entry<'_>) -> Result<(), DbErr> {
     let server = server::server(&member.guild_id).await.ok();
     let name = server.as_deref().and_then(Option::as_ref).map_or_else(
         || format!("Serveur {}", member.guild_id),
         |server| server.name.clone(),
     );
+    add_about(db, member, entry, name).await
+}
+
+/// The same about `context` instead of the server: the accounts a link holds.
+async fn add_about(
+    db: &ADb,
+    member: &InGuild,
+    entry: Entry<'_>,
+    context: String,
+) -> Result<(), DbErr> {
     let session = &member.session;
     dashboard_audit_log::ActiveModel {
         guild_id: Set(member.guild_id.clone()),
         user: Set(format!("{} ({})", session.username, session.user_id)),
-        action: Set(action.to_string()),
-        context: Set(name),
-        module: Set(module.to_string()),
-        event_type: Set("Manuel".to_string()),
-        details: Set(details.to_string()),
-        channel_id: Set(channel_id.map(str::to_string)),
+        action: Set(entry.action.to_string()),
+        context: Set(context),
+        module: Set(entry.module.to_string()),
+        event_type: Set(entry.kind.to_string()),
+        details: Set(entry.details.to_string()),
+        channel_id: Set(entry.channel_id.map(str::to_string)),
         ..Default::default()
     }
     .insert(db)
     .await?;
     Ok(())
+}
+
+/// The same when what it tells is already done: a journal that can't be written
+/// must not make the write look refused.
+pub async fn note(db: &ADb, member: &InGuild, entry: Entry<'_>) {
+    let action = entry.action;
+    if let Err(error) = add(db, member, entry).await {
+        tracing::warn!(%error, action, "journal du dashboard non écrit");
+    }
+}
+
+/// [`note`] about `context` instead of the server.
+pub async fn note_about(db: &ADb, member: &InGuild, entry: Entry<'_>, context: String) {
+    let action = entry.action;
+    if let Err(error) = add_about(db, member, entry, context).await {
+        tracing::warn!(%error, action, "journal du dashboard non écrit");
+    }
 }

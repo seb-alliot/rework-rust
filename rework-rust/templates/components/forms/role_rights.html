@@ -1,10 +1,11 @@
 {# What each role may do in a section, saved apart from the page's settings.
    `rights`: a `RoleRights` of `pages/dashboard/shared/role_rights.rs`. Needs
-   `forms/repeated_rows.js`. #}
-{% component role_rights(rights) %}
+   `forms/repeated_rows.js`. `title` and `description`: instead
+   of the usual ones. #}
+{% component role_rights(rights, title: string = "", description: string = "") %}
 {% set text = rights.text %}
 <details class="role-rights">
-  <summary><span><b>{{ text.rp_title }}</b><small>{{ text.rp_desc }}</small></span>{% if rights.count %}{{ <badge label={rights.count} tone="primary" /> }}{% endif %}{{ <icon name="chevron-down" /> }}</summary>
+  <summary><span><b>{{ title or text.rp_title }}</b><small>{{ description or text.rp_desc }}</small></span>{% if rights.count %}{{ <badge label={rights.count} tone="primary" /> }}{% endif %}{{ <icon name="chevron-down" /> }}</summary>
   <form class="stack" data-writes="{{ rights.writes }}" data-body='{"roleAccessConfigs": []}' data-tells-why data-guards>
     <div class="role-rights__rows" data-rows>
       <p class="role-rights__none">{{ text.rp_empty_state }}</p>

@@ -1,0 +1,266 @@
+//! Linking two accounts as one member's and undoing it, from a detection or
+//! from the sheet of a member, and `/members/{user_id}/link`.
+use runique::{prelude::*, utils::aliases::ADb};
+use serde_json::{Value, json};
+
+use super::{
+    MemberInPath,
+    decisions::{self, Decision, Server},
+    refused,
+};
+use crate::{
+    bot::after_write::{self, tell_bot_about},
+    common::{
+        db::now,
+        format::{is_discord_id, iso_date},
+        request::JsonBody,
+        response::Failure,
+        sent_values::text,
+    },
+    entities::linked_account::{
+        ActiveModel, Column, Entity, LinkedAccountStatus, LinkedAccountType,
+    },
+    guild::{access::InGuild, language, network::data_server},
+    notifications::sending::{self, Kind, Notice, Severity},
+};
+
+/// The reason kept when an administrator gives none.
+const USUAL_REASON: &str = "Action Administrateur (Dashboard)";
+/// Where a member reads their linked accounts.
+const PROFILE: &str = "/profile";
+
+/// Two different accounts, the smaller identifier first: a link is saved one
+/// way only.
+pub struct Pair {
+    first: String,
+    second: String,
+}
+
+impl Pair {
+    /// `None` for an account and itself.
+    pub fn of(account: &str, other: &str) -> Option<Self> {
+        let (first, second) = match account.cmp(other) {
+            std::cmp::Ordering::Equal => return None,
+            std::cmp::Ordering::Less => (account, other),
+            std::cmp::Ordering::Greater => (other, account),
+        };
+        Some(Self {
+            first: first.to_string(),
+            second: second.to_string(),
+        })
+    }
+
+    pub fn accounts(&self) -> [&str; 2] {
+        [&self.first, &self.second]
+    }
+}
+
+pub struct Linking<'a> {
+    pub pair: &'a Pair,
+    pub kind: LinkedAccountType,
+    pub reason: &'a str,
+    /// What led to the link; the one already saved is kept without it.
+    pub metadata: Option<Value>,
+}
+
+/// Saves the link as confirmed by `member`, tells both accounts, and lets the
+/// bot learn from it and give them the same clan.
+pub async fn link(
+    db: &ADb,
+    member: &InGuild,
+    data_id: &str,
+    linking: Linking<'_>,
+) -> Result<(), DbErr> {
+    let [first, second] = linking.pair.accounts();
+    let moderator_id = member.session.user_id.as_str();
+    let guild_id = member.guild_id.as_str();
+
+    let saved = Entity::find()
+        .filter(Column::GuildId.eq(data_id))
+        .filter(Column::User1Id.eq(first))
+        .filter(Column::User2Id.eq(second))
+        .one(db)
+        .await?;
+    match saved {
+        Some(saved) => {
+            let mut link: ActiveModel = saved.into();
+            link.kind = Set(linking.kind);
+            link.status = Set(LinkedAccountStatus::Validated);
+            link.reason = Set(Some(linking.reason.to_string()));
+            link.linked_by_user_id = Set(Some(moderator_id.to_string()));
+            if let Some(metadata) = linking.metadata {
+                link.metadata = Set(Some(metadata));
+            }
+            link.update(db).await?;
+        }
+        None => {
+            ActiveModel {
+                guild_id: Set(data_id.to_string()),
+                user1_id: Set(first.to_string()),
+                user2_id: Set(second.to_string()),
+                kind: Set(linking.kind),
+                status: Set(LinkedAccountStatus::Validated),
+                reason: Set(Some(linking.reason.to_string())),
+                linked_by_user_id: Set(Some(moderator_id.to_string())),
+                metadata: Set(linking.metadata),
+                ..Default::default()
+            }
+            .insert(db)
+            .await?;
+        }
+    }
+
+    // A link confirms the detections waiting on these accounts.
+    let server = Server {
+        own: guild_id,
+        data: data_id,
+    };
+    decisions::decided(
+        db,
+        server,
+        &[first, second],
+        Decision::Confirmed,
+        moderator_id,
+    )
+    .await;
+
+    let lang = language::chosen(db, guild_id).await;
+    let title = lang.get("bot.y4_altAccountService_linked_title");
+    let message = lang.get("bot.y4_altAccountService_linked_body");
+    let told = Told {
+        kind: &sending::ACCOUNTS_LINKED,
+        title: &title,
+        message: &message,
+        severity: Severity::Success,
+        actor_id: Some(moderator_id),
+    };
+    tell_both(db, guild_id, linking.pair, told).await;
+    let about = json!({ "user1Id": first, "user2Id": second });
+    tell_bot_about(guild_id, after_write::LINKED_ACCOUNTS, about);
+    Ok(())
+}
+
+/// Removes the link between the two accounts and tells them. `false` when
+/// they weren't linked.
+pub async fn unlink(db: &ADb, guild_id: &str, data_id: &str, pair: &Pair) -> Result<bool, DbErr> {
+    let [first, second] = pair.accounts();
+    let removed = Entity::delete_many()
+        .filter(Column::GuildId.eq(data_id))
+        .filter(Column::User1Id.eq(first))
+        .filter(Column::User2Id.eq(second))
+        .exec(db)
+        .await?;
+    if removed.rows_affected == 0 {
+        return Ok(false);
+    }
+    let lang = language::chosen(db, guild_id).await;
+    let title = lang.get("bot.y4_altAccountService_unlinked_title");
+    let message = lang.get("bot.y4_altAccountService_unlinked_body");
+    let told = Told {
+        kind: &sending::ACCOUNTS_UNLINKED,
+        title: &title,
+        message: &message,
+        severity: Severity::Info,
+        actor_id: None,
+    };
+    tell_both(db, guild_id, pair, told).await;
+    Ok(true)
+}
+
+/// What each account of a pair is told. `{user}` in the message stands for
+/// the other account.
+struct Told<'a> {
+    kind: &'static Kind,
+    title: &'a str,
+    message: &'a str,
+    severity: Severity,
+    actor_id: Option<&'a str>,
+}
+
+/// A notification that can't be sent doesn't undo what it tells.
+async fn tell_both(db: &ADb, guild_id: &str, pair: &Pair, told: Told<'_>) {
+    let [first, second] = pair.accounts();
+    for (account, other) in [(first, second), (second, first)] {
+        let notice = Notice {
+            guild_id,
+            user_id: account,
+            kind: told.kind,
+            title: told.title,
+            message: &told.message.replace("{user}", other),
+            severity: told.severity,
+            link: Some(PROFILE),
+            actor_id: told.actor_id,
+            data: None,
+        };
+        if let Err(error) = sending::send(db, notice).await {
+            tracing::warn!(%error, account, "compte non prévenu de sa liaison");
+        }
+    }
+}
+
+#[derive(Deserialize)]
+pub struct PairInPath {
+    user_id: String,
+    target_id: String,
+}
+
+/// The identifier the members page sends: it marks some with `!`.
+fn bare(user_id: &str) -> &str {
+    user_id.strip_prefix('!').unwrap_or(user_id)
+}
+
+/// `POST /members/{user_id}/link`: `{ targetAccountId, reason? }`, for the
+/// administrators.
+pub async fn link_member(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Path(MemberInPath { user_id }): Path<MemberInPath>,
+    JsonBody(body): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let data_id = data_server(db, &member.guild_id).await;
+
+    let account = bare(&user_id);
+    let other = text(body.get("targetAccountId"));
+    let reason = match text(body.get("reason")) {
+        "" => USUAL_REASON,
+        given => given,
+    };
+    if other.is_empty() {
+        return Err(refused("api.link_target_missing"));
+    }
+    let Some(pair) = Pair::of(account, other) else {
+        return Err(refused("api.link_same_account"));
+    };
+    if !is_discord_id(account) || !is_discord_id(other) {
+        return Err(refused("api.member_id_invalid"));
+    }
+
+    let metadata = json!({
+        "linkedBy": member.session.user_id,
+        "source": "dashboard",
+        "at": iso_date(&now()),
+    });
+    let linking = Linking {
+        pair: &pair,
+        kind: LinkedAccountType::Manual,
+        reason,
+        metadata: Some(metadata),
+    };
+    link(db, &member, &data_id, linking).await?;
+    Ok(Json(json!({ "success": true })).into_response())
+}
+
+/// `DELETE /members/{user_id}/link/{target_id}`, for the administrators.
+pub async fn unlink_member(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Path(PairInPath { user_id, target_id }): Path<PairInPath>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let data_id = data_server(db, &member.guild_id).await;
+    if let Some(pair) = Pair::of(bare(&user_id), &target_id) {
+        unlink(db, &member.guild_id, &data_id, &pair).await?;
+    }
+    Ok(Json(json!({ "success": true })).into_response())
+}

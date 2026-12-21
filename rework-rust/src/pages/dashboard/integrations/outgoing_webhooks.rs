@@ -5,7 +5,6 @@ use chrono_tz::Tz;
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 use serde_json::Value;
 
-use crate::common::response::Failure;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -15,13 +14,14 @@ use crate::pages::dashboard::{
         translated_texts::{Texts, ago, day_and_time, number, percent, text, text_with, texts},
     },
 };
+use crate::{
+    common::response::Failure,
+    guild::outgoing_webhooks::{self as hooks, LONGEST_NAME, log},
+};
 
 const TEMPLATE: &str = "pages/dashboard/integrations/outgoing_webhooks.html";
 const PATH: &str = "/webhooks";
 const API: &str = "/outgoing-webhooks";
-/// The bot's own limits.
-const LONGEST_NAME: u32 = 60;
-const FAILURES_BEFORE_CUT: u32 = 40;
 /// Listens to every event, those added later too.
 const EVERY_EVENT: &str = "*";
 
@@ -29,7 +29,6 @@ const TEXTS: &[&str] = &[
     "common_cancel",
     "common_close",
     "common_delete",
-    "common_error_occurred",
     "common_reason_no_permission",
     "common_save",
     "nav_outgoing_webhooks",
@@ -107,7 +106,7 @@ const TEXTS: &[&str] = &[
     "owh_toggle_label",
 ];
 
-/// The groups of the bot's catalog.
+/// The groups of the catalog.
 const CATEGORIES: [(&str, &str); 5] = [
     ("members", "owh_cat_members"),
     ("moderation", "owh_cat_moderation"),
@@ -116,7 +115,7 @@ const CATEGORIES: [(&str, &str); 5] = [
     ("server", "owh_cat_server"),
 ];
 
-/// How a delivery ended: the bot's word, its text, its tone.
+/// How a delivery ended: the word in the database, its text, its tone.
 const OUTCOMES: [(&str, &str, &str); 3] = [
     ("SUCCESS", "owh_delivery_success", "success"),
     ("FAILED", "owh_delivery_failed", "danger"),
@@ -147,7 +146,7 @@ pub struct Asked {
     delivery: Option<String>,
 }
 
-/// `/outgoing-webhooks`, as the bot answers it.
+/// What `hooks::all` gives.
 #[derive(Deserialize)]
 struct Answer {
     webhooks: Vec<Webhook>,
@@ -201,11 +200,6 @@ struct Deliveries {
     next_cursor: Option<String>,
 }
 
-#[derive(Deserialize)]
-struct OneDelivery {
-    delivery: Delivery,
-}
-
 /// Its request and its answer are only read for the open one.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -222,19 +216,12 @@ struct Delivery {
     response_body: Option<String>,
 }
 
-#[derive(Deserialize)]
-struct Secret {
-    secret: String,
-}
-
 /// What `pages/dashboard/integrations/outgoing_webhooks.html` shows: a form, a webhook or the list.
 #[derive(Serialize)]
 struct WebhooksPage {
     may_manage: bool,
     address: String,
     api: String,
-    /// `false` when the bot doesn't answer.
-    is_answered: bool,
     is_missing: bool,
     /// Why no other can be added.
     full: Option<String>,
@@ -266,7 +253,7 @@ struct Open {
     row: Row,
     about: String,
     enabled: bool,
-    /// Why the bot cut it.
+    /// Why it was turned off by itself.
     cut: Option<String>,
     failing: Option<Failing>,
     delete_question: String,
@@ -279,13 +266,14 @@ struct Open {
     pending_hint: String,
     /// `None` until it is asked for: showing it is logged.
     secret: Option<String>,
+    /// Why it can't be shown.
+    secret_refusal: Option<String>,
     is_new_secret: bool,
     hears_all: bool,
     events: Vec<String>,
     log_hint: String,
     filters: Vec<PageTab>,
-    /// `None` when the bot doesn't answer.
-    log: Option<Vec<Line>>,
+    log: Vec<Line>,
     more: Option<String>,
     delivery: Option<Detail>,
 }
@@ -331,7 +319,7 @@ struct Form {
     name: String,
     url: String,
     hears_all: bool,
-    longest_name: u32,
+    longest_name: usize,
     groups: Vec<Group>,
 }
 
@@ -356,20 +344,27 @@ pub async fn webhooks(
     let Query(asked) = asked.unwrap_or_default();
     let id = visit.guild_id();
     let api = format!("/api/dashboard/guilds/{id}{API}");
+    let may_manage = visit.member.access.can_manage_settings();
     let (shell, answer, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>(API),
+        async {
+            // The others may not even read them.
+            if !may_manage {
+                return Ok(None);
+            }
+            let answer = hooks::all(&engine.db, id).await?;
+            Ok::<_, Failure>(Some(serde_json::from_value::<Answer>(answer)?))
+        },
         visit.timezone(&engine),
     );
     let Some((shell, _)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let zone = zone?;
+    let (answer, zone) = (answer?, zone?);
     let address = link_to(id, PATH);
     let mut page = WebhooksPage {
-        may_manage: visit.member.access.can_manage_settings(),
+        may_manage,
         api: api.clone(),
-        is_answered: answer.is_some(),
         is_missing: false,
         full: None,
         form: None,
@@ -399,7 +394,6 @@ pub async fn webhooks(
                 &[("max", &answer.limits.max_webhooks.to_string())],
             )
         });
-        // Only an id of the list goes into the bot's address.
         let open = asked
             .id
             .as_ref()
@@ -411,8 +405,15 @@ pub async fn webhooks(
             }
             Some(hook) => {
                 page.open = Some(
-                    hook.opened(&visit, &asked, &answer.limits, &page.address, &api, &zone)
-                        .await,
+                    hook.opened(
+                        &engine,
+                        &visit,
+                        &asked,
+                        &answer.limits,
+                        &page.address,
+                        &zone,
+                    )
+                    .await?,
                 );
             }
             None if asked.new.is_some() && page.full.is_none() => {
@@ -466,40 +467,48 @@ impl Webhook {
 
     async fn opened(
         &self,
+        engine: &AEngine,
         visit: &Visit,
         asked: &Asked,
         limits: &Limits,
         address: &str,
-        api: &str,
         zone: &Tz,
-    ) -> Open {
-        let path = format!("{API}/{}", self.id);
+    ) -> Result<Open, Failure> {
         let status = asked
             .status
             .as_deref()
             .filter(|status| OUTCOMES.iter().any(|(name, ..)| name == status));
-        let (log, delivery, secret) = tokio::join!(
+        let of_log = log::Asked {
+            status: status.unwrap_or_default().to_string(),
+            cursor: asked.cursor.clone().unwrap_or_default(),
+            ..Default::default()
+        };
+        let (deliveries, delivery, secret) = tokio::join!(
+            log::page(&engine.db, &self.id, &of_log),
             async {
-                let mut query = format!("{path}/deliveries?");
-                if let Some(status) = status {
-                    query.push_str(&format!("status={status}&"));
+                match asked.delivery.as_deref() {
+                    Some(id) => log::find(&engine.db, &self.id, id).await,
+                    None => Ok(None),
                 }
-                if let Some(cursor) = asked.cursor.as_deref().filter(|id| is_id(id)) {
-                    query.push_str(&format!("cursor={cursor}"));
-                }
-                visit.ask_bot::<Deliveries>(&query).await
             },
             async {
-                let id = asked.delivery.as_deref().filter(|id| is_id(id))?;
-                visit
-                    .ask_bot::<OneDelivery>(&format!("{path}/deliveries/{id}"))
-                    .await
-            },
-            async {
-                asked.secret.as_ref()?;
-                visit.ask_bot::<Secret>(&format!("{path}/secret")).await
+                match asked.secret {
+                    Some(_) => hooks::reveal(&engine.db, &visit.member, &self.id)
+                        .await
+                        .map(Some),
+                    None => Ok(None),
+                }
             },
         );
+        let deliveries: Deliveries = serde_json::from_value(deliveries?)?;
+        let delivery: Option<Delivery> = delivery?
+            .map(|delivery| serde_json::from_value(log::shown(&delivery)))
+            .transpose()?;
+        let (secret, secret_refusal) = match secret {
+            Ok(secret) => (secret, None),
+            Err(Failure::Refused(_, why)) => (None, why["error"].as_str().map(str::to_string)),
+            Err(failure) => return Err(failure),
+        };
         let row = self.row(address);
         let here = row.href.clone();
         let filtered = |status: Option<&str>| match status {
@@ -507,8 +516,12 @@ impl Webhook {
             None => here.clone(),
         };
         let count = |value: i64| value.to_string();
-        Open {
-            api: format!("{api}/{}", self.id),
+        Ok(Open {
+            api: format!(
+                "/api/dashboard/guilds/{}{API}/{}",
+                visit.guild_id(),
+                self.id
+            ),
             about: text_with(
                 "owh_meta_line",
                 &[
@@ -525,7 +538,7 @@ impl Webhook {
                 ),
                 hint: text_with(
                     "owh_failing_hint",
-                    &[("limit", &FAILURES_BEFORE_CUT.to_string())],
+                    &[("limit", &hooks::MOST_FAILURES.to_string())],
                 ),
             }),
             delete_question: format!(
@@ -565,7 +578,8 @@ impl Webhook {
                 "owh_kpi_pending_hint",
                 &[("attempts", &count(limits.max_attempts))],
             ),
-            secret: secret.map(|answer| answer.secret),
+            secret,
+            secret_refusal,
             is_new_secret: asked.secret.as_deref() == Some("new"),
             hears_all: self.hears_all(),
             events: self.events.clone(),
@@ -579,20 +593,18 @@ impl Webhook {
                     active: name == status,
                 })
                 .collect(),
-            more: log
-                .as_ref()
-                .and_then(|log| log.next_cursor.as_ref())
+            more: deliveries
+                .next_cursor
                 .map(|cursor| format!("{}&cursor={cursor}", filtered(status))),
-            log: log.map(|log| {
-                log.deliveries
-                    .iter()
-                    .map(|delivery| delivery.line(&filtered(status), zone))
-                    .collect()
-            }),
-            delivery: delivery.map(|answer| answer.delivery.detail(zone)),
+            log: deliveries
+                .deliveries
+                .iter()
+                .map(|delivery| delivery.line(&filtered(status), zone))
+                .collect(),
+            delivery: delivery.map(|delivery| delivery.detail(zone)),
             address: here,
             row,
-        }
+        })
     }
 }
 
@@ -702,14 +714,6 @@ impl Form {
 fn split_url(url: &str) -> (&str, &str) {
     let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
     rest.split_at(rest.find(['/', '?']).unwrap_or(rest.len()))
-}
-
-/// Whether `id` can go in an address as it is.
-fn is_id(id: &str) -> bool {
-    !id.is_empty()
-        && id
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
 fn indented(json: &Value) -> String {

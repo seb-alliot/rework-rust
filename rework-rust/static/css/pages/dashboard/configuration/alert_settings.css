@@ -1,0 +1,18 @@
+/* The alerts of the bot: `pages/dashboard/configuration/alert_settings.html`. */
+.alert-switch { display: flex; align-items: flex-start; gap: 0.75rem; }
+.alert-switch > div { flex: 1; min-width: 0; }
+.alert-switch p { margin: 0; font-size: 0.875rem; font-weight: 500; }
+.alert-switch small { color: var(--on-surface-variant); font-size: 0.8125rem; }
+.alert-switch__icon { display: grid; width: 2rem; height: 2rem; flex: none; place-items: center; border-radius: 0.5rem; background: var(--surface-container); color: var(--on-surface-variant); }
+.alert-email { padding-left: 2.75rem; }
+.alert-state { display: flex; align-items: center; gap: 0.75rem; color: var(--success-color); }
+.alert-state--off { color: var(--error-color); }
+.alert-state .icon { flex: none; }
+.alert-state p { margin: 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.alert-state b { display: block; color: var(--on-surface); font-size: 0.875rem; font-weight: 600; }
+.alert-summary { display: grid; gap: 0.75rem; margin: 0; padding: 0; font-size: 0.8125rem; list-style: none; }
+.alert-summary li { display: flex; align-items: center; gap: 0.75rem; }
+.alert-summary .icon { color: var(--on-surface-variant); }
+/* Beside the form, its button goes under what it does. */
+.beside > aside .callout { flex-wrap: wrap; }
+.beside > aside .callout__actions { flex-basis: 100%; }

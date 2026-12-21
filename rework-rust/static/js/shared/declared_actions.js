@@ -12,8 +12,12 @@
 // when it is that.
 // `data-offers` and `data-offers-text`: a field of the answer, to copy.
 // `data-tells-why`: a refusal is explained with the server's own words, or with
-// those `data-reasons='{"code_taken": "…"}'` around it gives for its code.
-// `data-confirms`: a question to answer first.
+// those `data-reasons='{"code_taken": "…"}'` around it gives for its code, where
+// `{detail}` is read in the `params` of the answer.
+// `data-notices='{"code": "…"}'`, around it too: what to say of the `notices` of the
+// answer, when it was saved but not quite as asked.
+// `data-confirms`: a question to answer first; with `data-confirms-word`, by writing
+// that word.
 // `data-goes-to`: the address to open after, `{event.id}` read in the answer.
 // The page reloads after a write: what it shows comes from the server.
 //   <form data-lists="…" data-numbers="…" data-nulls="…">
@@ -26,6 +30,7 @@
 //   <input data-number>                        its value sent as a number, or as null
 //                                              when it is empty; in an item too
 //   <input data-percent>                       30 sent as 0.3
+//   <input data-times="60">                    5 sent as 300
 //   <input type="date" data-sent-at="23:59:59">  sent as the instant of that time of
 //                                              the day, where the browser is
 //   <input data-unsent>                       never sent: it only shows other fields
@@ -41,21 +46,40 @@
 //   <input name="embed.title">                 sent as {"embed": {"title": …}}
 //   <fieldset data-item="rewards">             its fields are one object of the
 //                                              list `rewards`; dots nest there too;
-//                                              a disabled one is left out
+//                                              a disabled one is left out; one inside
+//                                              another goes in a list of that one
+//   <input data-field="mode" name="mode-2">    sent as `mode`: the radios of an item
+//                                              need a name of their own
+//   <input type="checkbox" data-listed>        its value is in the list of its name
+//                                              when it is checked
+//   <select data-or-null>                      sent as null when it is empty
 //   <form data-wraps="theme">                  sends its fields as {"theme": {…}}
 //   <fieldset data-also-writes="PUT /api/…">  a part of a form with its own address:
 //                                              written after the form, once it was
 //                                              edited; `data-body` and the lists of
 //                                              names above work on it too
 //   <form data-guards>                         asks before its edits are lost
+//   <span data-shown-edited hidden>, <button data-needs-edits>, <button data-needs-saved>
+//                                              in it: shown, or turned on, while it
+//                                              has edits, or while it has none; with
+//                                              `data-is-new` on it, it always has
+//   <button data-reverts>                      forgets them: the page reloads
 //   <button data-sends-form>                   sends the fields of its form too, which
-//                                              `formnovalidate` doesn't check
+//                                              `formnovalidate` doesn't check;
+//                                              `data-body` is added to them, and
+//                                              `data-empties` empties a field first,
+//                                              of its item or of the form
 // `data-stays`: the page doesn't reload, its edits stay.
+// `data-undo`, on a button: a text shown for a moment, in which the write can be
+// cancelled before it goes out.
+// Before the page reloads or moves on, `kotbo:written` is sent from the button or
+// the form, with the `answer`: a script that shows the change itself prevents it.
 // `data-stopped`: a script may send the write several times, by changing the
 // `bodies` of its event `kotbo:write`; what to say when one is refused after
 // others went through, `{done}` being how many.
 //   <form data-submits-on-change>              filters, applied as they are picked
 import { send } from 'kotbo/send';
+import { runLater } from 'kotbo/undo';
 import { instantIn } from 'kotbo/zoned-time';
 
 const write = (declared, body) => send(...declared.split(' ', 2), body);
@@ -72,11 +96,14 @@ const readable = (value) => (/^\d{4}-\d\d-\d\dT/.test(value) ? new Date(value).t
 const filled = (text, answer, written = readable) =>
   text.replace(/\{([\w.]+)\}/g, (_, path) => written(read(answer, path) ?? ''));
 
+const noticed = (answer, texts) => (answer?.notices ?? []).filter(({ code }) => texts[code]).map(({ code, params }) => filled(texts[code], params ?? {}));
+
 async function run(element, body) {
-  const { writes, then, thenBody, saysIf, says, warnsIf, warning, confirms, goesTo, tellsWhy, stays, offers, offersText, stopped } = element.dataset;
+  const { writes, then, thenBody, saysIf, says, warnsIf, warning, confirms, confirmsWord, goesTo, tellsWhy, stays, offers, offersText, stopped } = element.dataset;
+  const notices = JSON.parse(element.closest('[data-notices]')?.dataset.notices ?? '{}');
   const missing = whatIsMissing(element);
   if (missing) return alert(missing);
-  if (confirms && !confirm(confirms)) return;
+  if (confirms && (confirmsWord ? prompt(confirms)?.trim() !== confirmsWord : !confirm(confirms))) return;
   const buttons = element.matches('form') ? [...element.elements].filter(({ localName }) => localName === 'button') : [element];
   for (const button of buttons) button.disabled = true;
   const event = new CustomEvent('kotbo:write', { detail: { bodies: [body] } });
@@ -94,23 +121,53 @@ async function run(element, body) {
     }
     if (then) await write(then, JSON.parse(thenBody));
     const said = [[saysIf, says], [warnsIf, warning]].filter(([field, text]) => text && (!field || holds(answer, field)));
-    if (said.length) alert(said.map(([, text]) => filled(text, answer)).join('\n\n'));
+    const told = [...said.map(([, text]) => filled(text, answer)), ...noticed(answer, notices)];
+    if (told.length) alert(told.join('\n\n'));
     if (offers && read(answer, offers)) prompt(offersText, read(answer, offers));
-    if (element.matches('form')) saved.set(element, contentOf(element));
-    if (goesTo) location.assign(filled(goesTo, answer, encodeURIComponent));
-    else if (stays === undefined) location.reload();
-    else for (const button of buttons) button.disabled = false;
-  } catch ({ reason }) {
+    const form = element.matches('form') ? element : element.dataset.sendsForm !== undefined && stays === undefined && element.form;
+    if (form && (form === element || saved.has(form))) saved.set(form, contentOf(form));
+    const next = goesTo && filled(goesTo, answer, encodeURIComponent);
+    // Its bubble may have been closed or filled again meanwhile.
+    const isShown = isLeaving || !(element.isConnected ? element : document).dispatchEvent(new CustomEvent('kotbo:written', { bubbles: true, cancelable: true, detail: { goesTo: next, answer } }));
+    if (!isShown && next) location.assign(next);
+    else if (!isShown && stays === undefined) location.reload();
+    else {
+      for (const button of buttons) button.disabled = false;
+      if (form) showEdits(form);
+    }
+  } catch ({ reason, code, params }) {
     for (const button of buttons) button.disabled = false;
+    showEdits(element.form ?? element);
     if (stopped && done) {
       alert(stopped.replace('{done}', done));
       if (goesTo) location.assign(goesTo);
       else location.reload();
       return;
     }
-    const known = JSON.parse(element.closest('[data-reasons]')?.dataset.reasons ?? '{}')[reason];
-    alert(known || (tellsWhy !== undefined && typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
+    const reasons = JSON.parse(element.closest('[data-reasons]')?.dataset.reasons ?? '{}');
+    const known = reasons[code] ?? reasons[reason];
+    alert((known && params ? filled(known, params) : known) || (tellsWhy !== undefined && typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
   }
+}
+
+// A write still going out when the page is left must not call it back.
+let isLeaving = false;
+addEventListener('beforeunload', () => {
+  isLeaving = true;
+  // The member may choose to stay.
+  setTimeout(() => { isLeaving = false; }, 3000);
+});
+
+function later(button, body) {
+  runLater({
+    text: button.dataset.undo,
+    apply: () => button.setAttribute('aria-busy', 'true'),
+    commit: () => {
+      button.removeAttribute('aria-busy');
+      return run(button, body);
+    },
+    revert: () => button.removeAttribute('aria-busy'),
+  });
 }
 
 const linesOf = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean);
@@ -120,9 +177,23 @@ const valueOf = (field) =>
     : 'lines' in field.dataset ? linesOf(field.value)
     : 'number' in field.dataset ? (field.value === '' ? null : Number(field.value))
     : 'percent' in field.dataset ? Number(field.value) / 100
+    : field.dataset.times ? Number(field.value) * Number(field.dataset.times)
     : field.dataset.sentAt && field.value ? new Date(`${field.value}T${field.dataset.sentAt}`).toISOString()
     : field.type === 'select-multiple' ? [...field.selectedOptions].map((option) => option.value)
+    : 'orNull' in field.dataset ? field.value || null
     : field.type === 'checkbox' ? field.checked : field.value;
+
+const nameOf = (field) => field.dataset.field ?? field.name;
+
+function put(content, field) {
+  const name = nameOf(field);
+  if (!('listed' in field.dataset)) content[name] = valueOf(field);
+  else if (field.checked) (content[name] ??= []).push(field.value);
+  else content[name] ??= [];
+}
+
+const isAsOpened = (field) => (field.type === 'checkbox' ? field.checked === field.defaultChecked
+  : field.options ? [...field.options].every((option) => option.selected === option.defaultSelected) : field.value === field.defaultValue);
 
 const isFilled = (field) => (field.type === 'checkbox' ? field.checked : String(valueOf(field)).trim() !== '');
 
@@ -130,7 +201,7 @@ const isFilled = (field) => (field.type === 'checkbox' ? field.checked : String(
 const belongsTo = (form, element) => [null, form].includes(element.closest('[data-also-writes]'));
 
 const sentFields = (form) => [...form.elements].filter((field) =>
-  field.name && belongsTo(form, field) && !field.matches(':disabled') && !('unsent' in field.dataset) && !('ifChanged' in field.dataset && field.value === field.defaultValue) && (field.type !== 'radio' || field.checked));
+  field.name && belongsTo(form, field) && !field.matches(':disabled') && !('unsent' in field.dataset) && !('ifChanged' in field.dataset && isAsOpened(field)) && (field.type !== 'radio' || field.checked));
 
 /** What to say of the first group left empty, if any. */
 function whatIsMissing(element) {
@@ -138,7 +209,7 @@ function whatIsMissing(element) {
   const groups = [element, ...element.querySelectorAll('[data-needs-one]')];
   return groups.find((group) => {
     const { needsOne } = group.dataset;
-    if (!needsOne || (group !== element && group.matches(':disabled'))) return false;
+    if (!needsOne || (group !== element && (group.matches(':disabled') || group.closest('[hidden]')))) return false;
     const names = needsOne.split(' ');
     return !sentFields(form).some((field) => names.includes(field.name) && isFilled(field));
   })?.dataset.needsOneText;
@@ -149,24 +220,31 @@ function nested(body) {
   const whole = {};
   for (const [name, value] of Object.entries(body)) {
     const path = name.split('.');
+    // A name must never reach what every object is made from.
+    if (path.some((key) => ['__proto__', 'constructor', 'prototype'].includes(key))) continue;
     const last = path.pop();
     path.reduce((part, key) => (part[key] ??= {}), whole)[last] = value;
   }
   return whole;
 }
 
-function bodyOf(form) {
+/** What `form` sends. */
+export function bodyOf(form) {
   const body = JSON.parse(form.dataset.body ?? '{}');
   const fields = [];
   // Each one goes after those `data-body` already has.
   const items = new Map([...form.querySelectorAll('[data-item]:not(:disabled)')].filter((item) => belongsTo(form, item)).map((item) => [item, {}]));
   for (const field of sentFields(form)) {
     const item = field.closest('[data-item]');
-    if (item) items.get(item)[field.name] = valueOf(field);
+    if (item) put(items.get(item), field);
     else fields.push(field);
   }
-  for (const [{ dataset }, content] of items) (body[dataset.item] ??= []).push(nested(content));
-  for (const field of fields) body[field.name] = valueOf(field);
+  for (const [item, content] of items) items.set(item, nested(content));
+  for (const [item, content] of items) {
+    const around = items.get(item.parentElement.closest('[data-item]')) ?? body;
+    (around[item.dataset.item] ??= []).push(content);
+  }
+  for (const field of fields) put(body, field);
   const named = (kind) => form.dataset[kind]?.split(' ') ?? [];
   for (const name of named('lists')) {
     body[name] = fields.filter((field) => field.name === name && (field.type !== 'checkbox' || field.checked)).map((field) => ('number' in field.dataset ? Number(field.value) : field.value.trim())).filter((value) => value !== '');
@@ -179,12 +257,17 @@ function bodyOf(form) {
   return form.dataset.wraps ? { [form.dataset.wraps]: nested(body) } : nested(body);
 }
 
-for (const field of document.querySelectorAll('[data-instant]')) {
-  const date = new Date(field.dataset.instant);
-  // These fields hold the browser's own time, with no zone.
-  const local = new Date(date - date.getTimezoneOffset() * 60_000).toISOString();
-  field.value = field.defaultValue = local.slice(0, field.type === 'date' ? 10 : 16);
+function fillInstants(within) {
+  for (const field of within.querySelectorAll('[data-instant]')) {
+    const date = new Date(field.dataset.instant);
+    // These fields hold the browser's own time, with no zone.
+    const local = new Date(date - date.getTimezoneOffset() * 60_000).toISOString();
+    field.value = field.defaultValue = local.slice(0, field.type === 'date' ? 10 : 16);
+  }
 }
+fillInstants(document);
+// A part drawn again by `live_parts.js`.
+document.addEventListener('kotbo:replaced', ({ target }) => fillInstants(target));
 
 const writtenIn = (part) => JSON.stringify(bodyOf(part));
 const partsOf = (element) => (element.matches('form') ? [...element.querySelectorAll('[data-also-writes]:not(:disabled)')] : []);
@@ -192,18 +275,58 @@ const contentOf = (form) => [form, ...partsOf(form)].map(writtenIn).join('\n');
 const opened = new Map([...document.querySelectorAll('[data-also-writes]')].map((part) => [part, writtenIn(part)]));
 const editedParts = (element) => partsOf(element).filter((part) => writtenIn(part) !== opened.get(part));
 const saved = new Map([...document.querySelectorAll('form[data-guards]')].map((form) => [form, contentOf(form)]));
+
+const EDITS = '[data-shown-edited], [data-needs-edits], [data-needs-saved]';
+
+/** Whether `form`, which guards its edits, has any. */
+export const isEdited = (form) => saved.has(form) && saved.get(form) !== contentOf(form);
+
+function showEdits(form) {
+  if (!saved.has(form)) return;
+  const parts = form.querySelectorAll(EDITS);
+  if (!parts.length) return;
+  const hasEdits = form.dataset.isNew !== undefined || isEdited(form);
+  for (const part of parts) {
+    if (part.dataset.shownEdited !== undefined) part.hidden = !hasEdits;
+    else part.disabled = part.dataset.needsEdits !== undefined ? !hasEdits : hasEdits;
+  }
+}
+
+/** Says that what `form` holds is what the server has. */
+export function markSaved(form) {
+  saved.set(form, contentOf(form));
+  showEdits(form);
+}
+
+saved.forEach((_, form) => showEdits(form));
+for (const type of ['input', 'change']) document.addEventListener(type, ({ target }) => showEdits(target.form ?? target.closest('form')));
+
 addEventListener('beforeunload', (event) => {
   for (const [form, content] of saved) if (contentOf(form) !== content) event.preventDefault();
 });
 
 document.addEventListener('click', ({ target }) => {
+  const reverts = target.closest('button[data-reverts]');
+  if (reverts) {
+    saved.delete(reverts.form);
+    location.reload();
+  }
   const button = target.closest('button[data-writes]');
   if (!button || (button.dataset.sendsForm !== undefined && !button.formNoValidate && !button.form.reportValidity())) return;
-  run(button, button.dataset.sendsForm === undefined ? JSON.parse(button.dataset.body ?? '{}') : bodyOf(button.form));
+  const { empties, sendsForm, body: own = '{}' } = button.dataset;
+  if (empties) {
+    const field = button.closest('[data-item]')?.querySelector(`[name="${empties}"]`) ?? button.form.elements[empties];
+    field.value = '';
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  const body = { ...(sendsForm !== undefined && bodyOf(button.form)), ...JSON.parse(own) };
+  if (button.dataset.undo) later(button, body);
+  else run(button, body);
 });
 document.addEventListener('submit', (event) => {
   if (!event.target.matches('form[data-writes]')) return;
   event.preventDefault();
   run(event.target, bodyOf(event.target));
 });
-document.addEventListener('change', ({ target }) => target.closest('[data-submits-on-change]')?.requestSubmit());
+// The text a list is searched by has no name: only what is picked counts.
+document.addEventListener('change', ({ target }) => target.name && target.closest('[data-submits-on-change]')?.requestSubmit());

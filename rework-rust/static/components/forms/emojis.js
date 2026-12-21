@@ -32,7 +32,7 @@ const plain = (written) => written.normalize('NFD').replace(/\p{M}/gu, '').toLow
 
 // --- What a field holds ----------------------------------------------------
 
-const inputOf = (holder) => holder.querySelector('input');
+const inputOf = (holder) => holder.querySelector('input, textarea');
 const addsTo = (holder) => holder.dataset.emojiField === 'adds';
 
 function imageOf(value) {
@@ -56,7 +56,7 @@ function write(value) {
   const input = inputOf(field);
   if (addsTo(field)) {
     const [start, end] = [input.selectionStart, input.selectionEnd];
-    if (input.value.length - (end - start) + value.length > input.maxLength) return;
+    if (input.maxLength >= 0 && input.value.length - (end - start) + value.length > input.maxLength) return;
     input.setRangeText(value, start, end, 'end');
   } else {
     input.value = value;
@@ -216,7 +216,11 @@ async function takeImage(file) {
   part('refusal').textContent = refusal;
   if (refusal) return;
   // Not a `blob:` address, which the security policy refuses.
-  const address = await readImage(file);
+  const address = await readImage(file).catch(() => null);
+  if (!address) {
+    part('refusal').textContent = text.d1_emoji_upload_failed;
+    return;
+  }
   image = { type: file.type, data: address.split(',')[1] };
   part('image').src = address;
   part('image').hidden = false;

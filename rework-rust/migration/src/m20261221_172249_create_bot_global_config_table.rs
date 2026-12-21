@@ -6,28 +6,40 @@ pub struct Migration;
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
-async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
                     .table(Alias::new("bot_global_config"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("key")).string().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(Alias::new("key"))
+                            .string()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(Alias::new("value")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
-                    .to_owned()
+                    .col(
+                        ColumnDef::new(Alias::new("updatedAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
+                    .to_owned(),
             )
             .await?;
 
         Ok(())
-}
+    }
 
-async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_table(Table::drop()
-                .table(Alias::new("bot_global_config"))
-                .to_owned())
+            .drop_table(
+                Table::drop()
+                    .table(Alias::new("bot_global_config"))
+                    .to_owned(),
+            )
             .await?;
         Ok(())
-}
+    }
 }

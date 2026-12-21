@@ -8,7 +8,7 @@ function node(tag, className, attributes = {}) {
 
 function enhance(select) {
   const { id } = select;
-  const options = [...select.options];
+  let options = [...select.options];
   const wrapper = node('div', 'multi-select__box');
   const input = node('input', 'multi-select__input', {
     id,
@@ -24,14 +24,18 @@ function enhance(select) {
     role: 'listbox',
     'aria-multiselectable': 'true',
   });
-  for (const name of ['aria-describedby', 'aria-invalid']) {
+  for (const name of ['aria-describedby', 'aria-invalid', 'aria-label']) {
     if (select.hasAttribute(name)) input.setAttribute(name, select.getAttribute(name));
   }
-  input.placeholder = select.dataset.placeholder || '';
-  input.disabled = select.disabled;
   list.hidden = true;
   let shown = [];
   let active = -1;
+  // What an option is searched by, worked out once: a server has thousands of them.
+  const searched = new WeakMap();
+  const wordsOf = (option) => {
+    if (!searched.has(option)) searched.set(option, normalize(option.text));
+    return searched.get(option);
+  };
 
   const dispatch = (type) => select.dispatchEvent(new Event(type, { bubbles: true }));
   const selected = () => options.filter((option) => option.selected);
@@ -39,7 +43,13 @@ function enhance(select) {
     ? (select.dataset.accent === 'error' ? 'danger' : select.dataset.accent)
     : 'primary';
 
+  // `data-most`: how many at most, `data-full` being what to say then.
+  const most = Number(select.dataset.most ?? Infinity);
+  const isFull = () => selected().length >= most;
+
   function drawPills() {
+    input.disabled = select.disabled || isFull();
+    input.placeholder = isFull() ? select.dataset.full : select.dataset.placeholder || '';
     for (const pill of wrapper.querySelectorAll('.multi-select__pill')) pill.remove();
     for (const option of selected()) {
       const pill = node('span', `multi-select__pill multi-select__pill--${accent}`);
@@ -69,10 +79,8 @@ function enhance(select) {
   }
 
   function show(query) {
-    shown = options.filter((option) =>
-      !option.selected &&
-      (normalize(option.text).includes(normalize(query)) || option.value.includes(query.trim())),
-    );
+    const [asked, id] = [normalize(query), query.trim()];
+    shown = options.filter((option) => !option.selected && (wordsOf(option).includes(asked) || option.value.includes(id)));
     list.replaceChildren(...shown.map((option, index) => {
       const row = node('li', 'multi-select__option', {
         id: `${id}-option-${index}`,
@@ -96,7 +104,8 @@ function enhance(select) {
         : select.dataset.allSelected || 'Toutes les options sont sélectionnées';
       list.append(empty);
     }
-    active = shown.length ? Math.max(0, active) : -1;
+    // The list may be shorter than the one before.
+    active = Math.min(Math.max(0, active), shown.length - 1);
     list.hidden = false;
     input.setAttribute('aria-expanded', 'true');
     activate(active);
@@ -122,19 +131,21 @@ function enhance(select) {
   }
 
   function toggle(option) {
-    if (!option || select.disabled) return;
+    if (!option || select.disabled || isFull()) return;
     option.selected = true;
     dispatch('input');
     dispatch('change');
     input.value = '';
     drawPills();
+    if (isFull()) return hide();
     show('');
     input.focus();
   }
 
   input.addEventListener('focus', () => show(input.value));
   input.addEventListener('input', () => show(input.value));
-  input.addEventListener('blur', () => setTimeout(hide, 150));
+  // A click in the list doesn't take the focus away: nothing to wait for.
+  input.addEventListener('blur', hide);
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Backspace' && !input.value && selected().length) {
       selected().at(-1).selected = false;
@@ -160,7 +171,11 @@ function enhance(select) {
   wrapper.addEventListener('click', (event) => {
     if (!event.target.closest('button')) input.focus();
   });
-  select.addEventListener('change', drawPills);
+  select.addEventListener('change', () => {
+    // A script may have changed what is offered.
+    options = [...select.options];
+    drawPills();
+  });
 
   select.id = `${id}-values`;
   select.hidden = true;
@@ -171,3 +186,5 @@ function enhance(select) {
 }
 
 document.querySelectorAll('select[data-multi-select]').forEach(enhance);
+// A row added by `repeated_rows.js`.
+document.addEventListener('kotbo:added', ({ target }) => target.querySelectorAll('select[data-multi-select]').forEach(enhance));

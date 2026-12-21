@@ -1,0 +1,35 @@
+{# `warnings`: a `Warnings` of `pages/dashboard/staff/staff_management/warnings.rs`.
+   `writes`: the member warns too. #}
+{% component staff_warnings(warnings, server: string, writes: bool, text) %}
+{% if warnings.near %}{% <callout level="warning" title={warnings.near.title} text={warnings.near.text}> %}{% for close in warnings.near.members %}<span class="near-threshold">{{ <linked_user member={close.member} /> }}{{ <warn_meter count_label={close.meter.count_label} title={close.meter.title} tone={close.meter.tone} steps={close.meter.steps} /> }}</span>{% endfor %}{% </callout> %}{% endif %}
+<div class="staff-toolbar">
+  <form class="staff-search" action="{{ warnings.address }}" data-submits-on-change>
+    <input type="hidden" name="filter" value="{{ warnings.filter }}">
+    {{ <icon name="search" size={15} /> }}<input class="input" type="search" name="q" value="{{ warnings.query }}" placeholder="{{ text.sx_search_warnings }}" aria-label="{{ text.sx_search_warnings }}">
+  </form>
+  {{ <filters label={text.sx_filter_label} filters={warnings.filters} /> }}
+  {% if writes %}{{ <button label={text.sm_btn_new_warning} variant="primary" icon="plus" opens="warn-member" /> }}{% endif %}
+</div>
+{% <section_card flush={true}> %}
+{% if warnings.rows is none %}{% <empty_state title={text.sea_load_error} icon="alert-circle"> %}{{ <button label={text.sea_retry} href="" size="sm" icon="refresh-cw" /> }}{% </empty_state> %}
+{% elif warnings.is_empty %}{% <empty_state title={text.sm_empty_warnings_title} description={text.sm_empty_warnings_desc} icon="shield-check"> %}{% if writes %}{{ <button label={text.sm_btn_new_warning} variant="primary" size="sm" icon="plus" opens="warn-member" /> }}{% endif %}{% </empty_state> %}
+{% elif not warnings.rows %}{% <empty_state title={text.sx_no_match_title} description={warnings.no_match} icon="search"> %}{{ <button label={text.sx_show_all_warnings} href={warnings.everything} size="sm" icon="list" /> }}{% </empty_state> %}
+{% else %}
+<ul class="staff-rows">
+  {% for warning in warnings.rows %}
+  <li class="staff-row{% if not warning.is_active %} staff-row--past{% endif %}">
+    <div class="staff-row__member">{{ <linked_user member={warning.member} detail={warning.grade} size="md" /> }}</div>
+    <div class="staff-row__text">
+      <p>{{ warning.reason }}</p>
+      <small>{% if warning.by %}{{ warning.by }} · {% endif %}<span title="{{ warning.date }}">{{ warning.ago }}</span>{% if warning.expires %} · {{ warning.expires }}{% endif %}</small>
+    </div>
+    <div class="staff-row__end">
+      {% if warning.is_active %}{{ <badge label={text.sm_status_active} tone="warning" /> }}{% else %}{{ <badge label={text.sm_status_expired} /> }}{% endif %}
+      {% if warnings.deletes %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ server }}/warnings/{{ warning.id }}" data-undo="{{ text.sx_toast_warning_deleted }}" data-tells-why aria-label="{{ text.sm_title_delete_warning }}" title="{{ text.sm_title_delete_warning }}">{{ <icon name="trash-2" size={15} /> }}</button>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% </section_card> %}
+{% endcomponent staff_warnings %}

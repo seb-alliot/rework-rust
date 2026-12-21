@@ -1,0 +1,86 @@
+{# The ranking of another bot, brought here: `import.js` sends it. #}
+{% component level_import(api: string, text) %}
+<div class="level-how">{{ <icon name="info" size={20} /> }}<div><h3>{{ text.lv_import_how_title }}</h3><p>{{ text.lv_import_how_1 }}<strong>{{ text.lv_import_how_strong_username }}</strong>{{ text.lv_import_how_2 }}<strong>{{ text.lv_import_how_strong_display }}</strong>{{ text.lv_import_how_3 }}<strong>{{ text.lv_import_how_strong_tag }}</strong>{{ text.lv_import_how_4 }}</p></div></div>
+{% set told = {"busy": text.lv_import_source_busy, "fill": text.common_reason_fill_field, "many": text.lv_import_ai_too_many, "big": text.lv_import_ai_too_big, "nobody": text.lv_import_ai_empty, "read": text.lv_import_ai_done, "reading": text.lv_import_ai_reading, "ready": text.lv_import_ai_images_count, "empty": text.lv_import_err_empty, "json": text.lv_import_err_json, "list": text.lv_import_err_not_array, "type": text.lv_import_err_filetype, "unreadable": text.lv_import_err_read, "failed": text.lv_import_err_failed, "fetching": text.lv_import_source_fetching, "tried": text.lv_import_toast_dry_run, "done": text.lv_import_toast_ok, "refused": text.lv_import_failed_title, "tried_title": text.lv_import_result_dry_run, "done_title": text.lv_import_result, "matched": text.lv_import_matched, "success": text.lv_success} %}
+<div class="level-import" data-api="{{ api }}" data-told="{{ told | json_encode }}">
+<div class="stack">
+  {% <section_card title={text.lv_import_input_title} icon="upload"> %}
+  <form class="stack" id="import">
+    {% set sources = [{"value": "file", "label": text.lv_import_source_file}, {"value": "ai", "label": text.lv_import_source_ai}, {"value": "mee6", "label": "MEE6"}, {"value": "draftbot", "label": "DraftBot"}, {"value": "lurkr", "label": "Lurkr"}, {"value": "tatsu", "label": "Tatsu"}] %}
+    {{ <segmented name="source" label={text.lv_import_source_label} options={sources} value="file" /> }}
+    <fieldset class="settings-form stack" data-when="source" data-is="file">
+      <label class="drop-zone">{{ <icon name="upload" size={24} /> }}<b>{{ text.lv_import_drop }}</b><span>{{ text.lv_import_browse }}</span><input class="sr-only" type="file" accept=".json" aria-label="{{ text.lv_import_file }}"></label>
+      {% <field id="ranking-json" label={text.lv_import_paste}> %}<textarea class="input level-code" id="ranking-json" name="json" rows="10" spellcheck="false" placeholder='[
+  {
+    "username": "@klaynight",
+    "display_name": "Klaynight",
+    "level": 48,
+    "xp": 119652
+  }
+]'></textarea>{% </field> %}
+    </fieldset>
+    <fieldset class="settings-form stack" data-when="source" data-is="ai" hidden disabled>
+      <p class="field__hint">{{ text.lv_import_ai_hint }}</p>
+      <div class="field"><label class="field__label" for="captures">{{ text.lv_import_ai_images | replace(from="{max}", to="8") }}</label><input class="input" id="captures" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple><p class="field__hint" data-ready></p></div>
+      {% <field id="ranking-text" label={text.lv_import_ai_text}> %}<textarea class="input" id="ranking-text" name="text" rows="6"></textarea>{% </field> %}
+      <div class="form-buttons"><button class="btn btn-primary" type="button" data-reads>{{ text.lv_import_ai_run }}</button></div>
+    </fieldset>
+    {% set hints = {"mee6": text.lv_import_source_mee6_hint, "draftbot": text.lv_import_source_draftbot_hint, "lurkr": text.lv_import_source_lurkr_hint, "tatsu": text.lv_import_source_tatsu_hint} %}
+    {% for source in ["mee6", "draftbot", "lurkr", "tatsu"] %}
+    <fieldset class="settings-form stack" data-when="source" data-is="{{ source }}" hidden disabled>
+      <p class="level-note">{{ hints[source] }}</p>
+      {% if source == "tatsu" %}{% <field id="api-key" label={text.lv_import_source_tatsu_key}> %}<input class="input" id="api-key" type="password" name="apiKey" autocomplete="off">{% </field> %}<p class="field__hint">{{ text.lv_import_source_score_as_xp }}</p>
+      {% else %}<p class="field__hint">{{ text.lv_import_source_kept_level }}</p>{% endif %}
+    </fieldset>
+    {% endfor %}
+    <p class="level-said" role="status" data-said hidden></p>
+    <div class="form-buttons" data-runs>
+      <button class="btn btn-ghost" type="button" data-clears>{{ text.lv_clear }}</button>
+      <button class="btn btn-secondary" type="button" data-imports="dry">{{ text.lv_import_dry_run }}</button>
+      <button class="btn btn-primary" type="button" data-imports="real">{{ text.lv_run_import }}</button>
+    </div>
+  </form>
+  {% </section_card> %}
+  <section class="section-card" data-refused hidden>
+    <header class="section-card__header"><div class="section-card__titles"><h2 class="section-card__title"></h2><p class="section-card__description">{{ text.lv_import_failed_desc }}</p></div></header>
+    <div class="section-card__body"><div class="table-scroll level-refused" tabindex="0" role="region" aria-label="{{ text.lv_import_failed_desc }}"><table class="table"><thead><tr><th scope="col">Username</th><th scope="col">Display Name</th><th scope="col">{{ text.lv_reason }}</th></tr></thead><tbody></tbody></table></div></div>
+  </section>
+</div>
+<div class="stack">
+  <section class="section-card" data-report hidden aria-live="polite">
+    <header class="section-card__header"><div class="section-card__titles"><h2 class="section-card__title"></h2></div></header>
+    <div class="section-card__body stack">
+      <div class="level-figures"><div class="is-good"><b data-count="importedCount"></b><span data-imported-label></span></div><div class="is-bad"><b data-count="failedCount"></b><span>{{ text.lv_failures }}</span></div></div>
+      <dl class="level-facts">
+        <div data-hides-none><dt>{{ text.lv_import_stat_left }}</dt><dd data-count="leftCount"></dd></div>
+        <div><dt>{{ text.lv_import_stat_created }}</dt><dd data-count="createdCount"></dd></div>
+        <div><dt>{{ text.lv_import_stat_level_changes }}</dt><dd data-count="levelChangeCount"></dd></div>
+        <div><dt>{{ text.lv_import_stat_xp_lowered }}</dt><dd data-count="xpLoweredCount"></dd></div>
+      </dl>
+      <p class="level-note" data-dry>{{ text.lv_import_dry_run_notice }}</p>
+    </div>
+  </section>
+  {% <section_card title={text.lv_expected_format} icon="info"> %}
+  <div class="stack level-format">
+    <p>{{ text.lv_format_1 }}<code>username</code>{{ text.lv_format_2 }}<code>display_name</code>{{ text.lv_format_3 }}<code>level</code>{{ text.lv_format_4 }}<code>xp</code>{{ text.lv_format_5 }}</p>
+    <pre class="level-code">[
+  {
+    "username": "@klaynight",
+    "display_name": "Klaynight",
+    "level": 48,
+    "xp": 119652
+  },
+  {
+    "username": "@nathan_nrg4",
+    "display_name": "SailingTeam4",
+    "level": 44,
+    "xp": 99301
+  }
+]</pre>
+    <h3>{{ text.lv_conversion_rules }}</h3>
+    <ul><li>{{ text.lv_rule_1_a }}<strong>XP</strong>{{ text.lv_rule_1_b }}</li><li>{{ text.lv_rule_2_a }}<strong>{{ text.lv_rule_2_strong }}</strong>{{ text.lv_rule_2_b }}</li><li>{{ text.lv_rule_3 }}</li></ul>
+  </div>
+  {% </section_card> %}
+</div>
+</div>
+{% endcomponent level_import %}

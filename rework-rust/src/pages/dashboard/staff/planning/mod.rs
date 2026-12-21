@@ -3,7 +3,7 @@
 //! the server's. The address holds what is shown (`address.rs`).
 mod address;
 mod answer;
-mod clock;
+pub mod clock;
 mod details;
 mod forms;
 mod items;
@@ -26,8 +26,10 @@ use crate::pages::dashboard::{
     layout::page_frame::{self, Overview},
     shared::{
         form_choices::{self, Choice},
+        list_pins::PinLists,
         measures::PageTab,
         member_visit::Visit,
+        menu_items::MenuItem,
         page_links::link_to,
         translated_texts::{Texts, text, text_with, texts},
     },
@@ -42,12 +44,15 @@ use details::Details;
 use forms::{CallsForm, Choices, Edited, New};
 use items::{Item, Layer, coverage_threshold};
 use side::{Invite, Side, Today};
-use views::{List, Month, Scene, Team, Week, days_shown, person_color};
+use views::{List, Month, Scene, StripDay, Team, Week, days_shown, person_color};
 
 const TEMPLATE: &str = "pages/dashboard/staff/planning.html";
+/// What a bubble shows.
+const PART: &str = "pages/dashboard/staff/planning_part.html";
 const PATH: &str = "/planning";
 const MODULE: &str = "absences";
 const MEETINGS: &str = "meetings";
+const TASKS: &str = "tasks";
 /// `who` for the whole staff.
 const EVERYONE: &str = "all";
 /// The absences to decide, among the layers of `hide`.
@@ -79,6 +84,10 @@ struct Content {
     invite: Option<Invite>,
     /// How many items the search found.
     found: Option<String>,
+    /// The days of the week, on phones.
+    strip: Vec<StripDay>,
+    /// Whether the week is only a day.
+    is_day: bool,
     /// One of these is shown.
     week: Option<Week>,
     team: Option<Team>,
@@ -90,6 +99,16 @@ struct Content {
     edited: Option<Edited>,
     share: Option<Share>,
     calls: Option<CallsForm>,
+    poster: Option<Poster>,
+}
+
+/// The month in an image: `poster.js` draws it.
+#[derive(Serialize)]
+struct Poster {
+    /// `2026-12`
+    month: String,
+    reads: String,
+    has_giveaways: bool,
 }
 
 #[derive(Serialize)]
@@ -103,26 +122,12 @@ struct Toolbar {
     /// `None` when today is shown.
     today: Option<String>,
     views: Vec<PageTab>,
+    phone_views: Vec<PageTab>,
     search: String,
     search_fields: Vec<(&'static str, String)>,
     new: String,
     share: String,
     settings: Vec<MenuItem>,
-}
-
-/// As `components/actions/menu.html` takes it.
-#[derive(Default, Serialize)]
-struct MenuItem {
-    label: String,
-    description: String,
-    icon: &'static str,
-    href: String,
-    opens_new: bool,
-    opens: &'static str,
-    writes: String,
-    body: String,
-    confirms: String,
-    goes_to: String,
 }
 
 /// The layers and the people, to show or to hide.
@@ -260,6 +265,9 @@ pub async fn planning(
         content,
         text: texts(texts::TEXTS),
     };
+    if asked.part.is_some() {
+        return Ok(visit.show_part(PART, "planning", &page).await);
+    }
     Ok(visit.show(TEMPLATE, &shell, "planning", &page).await)
 }
 
@@ -327,7 +335,11 @@ async fn content(
     let adds_call = Asked::is(&asked.new, "call");
     let sets_calls = is_admin && asked.calls.is_some();
     let needs_channels = adds_call || asked.open.is_some();
-    let (calendar, around, extras, today_extras, tasks, superiors, calls, config, link) = tokio::join!(
+    let opens_task = asked
+        .open
+        .as_deref()
+        .is_some_and(|key| key.starts_with("task:"));
+    let (calendar, around, extras, today_extras, tasks, superiors, calls, config, link, lists) = tokio::join!(
         visit.ask_bot::<Calendar>(&shown_path),
         visit.ask_bot::<Calendar>(&around_path),
         visit.ask_bot::<Extras>(&extras_path),
@@ -337,6 +349,12 @@ async fn content(
         visit.ask_bot::<Calls>("/calls/config"),
         ask_if::<AbsenceConfig>(is_admin, visit, "/absences/config"),
         ask_if::<CalendarLink>(is_sharing && me.is_some(), visit, "/absences/ical-link"),
+        async {
+            if !opens_task {
+                return None;
+            }
+            PinLists::load(visit, state, TASKS).await
+        },
     );
     let channels = async {
         if !needs_channels {
@@ -400,6 +418,7 @@ async fn content(
         requires_approval: config.is_some_and(|config| config.requires_approval()),
         channels,
         link: link.map(|link| link.path),
+        lists,
     };
     Some(planning.content(superiors.unwrap_or_default(), calls_form))
 }
@@ -449,6 +468,7 @@ struct Planning<'a> {
     requires_approval: bool,
     channels: Vec<Choice>,
     link: Option<String>,
+    lists: Option<PinLists>,
 }
 
 impl<'a> Planning<'a> {
@@ -512,6 +532,7 @@ impl<'a> Planning<'a> {
             staff: self.staff,
             chosen: self.chosen,
             me: my_id,
+            rights: &self.rights,
             by_person: Asked::is(&self.asked.colors, "person"),
             keeps_weekend: Asked::is(&self.asked.weekend, "always"),
             only: self.asked.only.as_deref().and_then(Layer::named),
@@ -532,12 +553,15 @@ impl<'a> Planning<'a> {
             display,
             invite,
             found,
-            week: (view == View::Week).then(|| scene.week()),
+            strip: scene.strip(),
+            is_day: view == View::Day,
+            week: matches!(view, View::Week | View::Day).then(|| scene.week()),
             team: (view == View::Team).then(|| scene.team()),
             list: (view == View::List).then(|| scene.list()),
             month: (view == View::Month).then(|| scene.month()),
             side: Side::of(
                 self.address,
+                self.api,
                 self.tasks,
                 requests
                     .iter()
@@ -558,6 +582,11 @@ impl<'a> Planning<'a> {
                 exports: format!("{}/absences/export", self.api),
             }),
             calls,
+            poster: self.may_see(Layer::ServerEvent).then(|| Poster {
+                month: self.address.day.format("%Y-%m").to_string(),
+                reads: format!("{}/absences/planning-extras", self.api),
+                has_giveaways: self.may_see(Layer::Giveaway),
+            }),
             new: New::asked(
                 self.asked,
                 self.address,
@@ -610,8 +639,19 @@ impl<'a> Planning<'a> {
     }
 
     fn open(&self, channels: &[Choice]) -> Option<Details> {
-        let (layer, id) = self.asked.open.as_deref()?.split_once(':')?;
+        let key = self.asked.open.as_deref()?;
+        let (layer, id) = key.split_once(':')?;
         let layer = Layer::named(layer)?;
+        let mut details = self.read(layer, id, channels)?;
+        details.sheet = matches!(
+            layer,
+            Layer::Meeting | Layer::Call | Layer::Absence | Layer::Task
+        )
+        .then(|| self.address.opening(key));
+        Some(details)
+    }
+
+    fn read(&self, layer: Layer, id: &str, channels: &[Choice]) -> Option<Details> {
         let editing = |id: &str| self.address.with(&[("edit", id)]);
         let reader = details::Reader {
             clock: self.clock,
@@ -619,6 +659,8 @@ impl<'a> Planning<'a> {
             me: self.me.map(|me| me.id.as_str()),
             staff_count: self.staff.len(),
             channels,
+            sees_members: self.rights.settings || self.state.may_view("members"),
+            lists: self.lists.as_ref(),
             guild_id: self.guild_id,
             api: self.api,
             editing: &editing,
@@ -649,13 +691,19 @@ impl<'a> Planning<'a> {
         let meeting = meetings
             .chain(&self.around.meetings)
             .find(|meeting| self.rights.manages_meetings && meeting.id == id)?;
-        Some(Edited::of(meeting, self.address, self.api, &self.clock))
+        Some(Edited::of(
+            meeting,
+            self.address,
+            self.guild_id,
+            self.api,
+            &self.clock,
+        ))
     }
 
     fn period(&self) -> String {
         let (first, last) = (self.days[0], self.days[self.days.len() - 1]);
         match self.address.view {
-            View::Team => long_day(self.address.day),
+            View::Day | View::Team => long_day(self.address.day),
             View::Month => month_and_year(self.address.day),
             View::Week | View::List => {
                 let days = format!("{} – {}", short_day(first), short_day(last));
@@ -672,7 +720,7 @@ impl<'a> Planning<'a> {
         let (address, day) = (self.address, self.address.day);
         let one = Months::new(1);
         let (previous, next) = match address.view {
-            View::Team => (day - TimeDelta::days(1), day + TimeDelta::days(1)),
+            View::Day | View::Team => (day - TimeDelta::days(1), day + TimeDelta::days(1)),
             View::Month => (
                 day.checked_sub_months(one).unwrap_or(day),
                 day.checked_add_months(one).unwrap_or(day),
@@ -681,9 +729,15 @@ impl<'a> Planning<'a> {
         };
         let today = self.clock.today();
         let shows_today = match address.view {
-            View::Team => day == today,
+            View::Day | View::Team => day == today,
             View::Month => (day.year(), day.month()) == (today.year(), today.month()),
             View::Week | View::List => self.days.contains(&today),
+        };
+        let tab = |(view, key, label, icon): &(View, &str, &str, &'static str)| PageTab {
+            label: text(label),
+            icon,
+            href: address.with(&[("view", key)]),
+            active: *view == address.view,
         };
         Toolbar {
             period: self.period(),
@@ -692,15 +746,8 @@ impl<'a> Planning<'a> {
             previous: address.at_day(previous),
             next: address.at_day(next),
             today: (!shows_today).then(|| address.with(&[("date", "")])),
-            views: View::ALL
-                .iter()
-                .map(|(view, key, label, icon)| PageTab {
-                    label: text(label),
-                    icon,
-                    href: address.with(&[("view", key)]),
-                    active: *view == address.view,
-                })
-                .collect(),
+            views: View::ALL.iter().map(tab).collect(),
+            phone_views: View::ON_PHONES.iter().map(tab).collect(),
             search: self.asked.words().to_owned(),
             search_fields: address.fields_without(&["q"]),
             new: address.with(&[("new", self.asked.first_kind())]),
@@ -733,6 +780,13 @@ impl<'a> Planning<'a> {
                 link("planning_weekend_always", "calendar-days", href)
             },
         ];
+        if self.may_see(Layer::ServerEvent) {
+            menu.push(MenuItem {
+                description: text("event_poster_menu_desc"),
+                opens: "plan-poster",
+                ..link("event_poster_menu", "image", String::new())
+            });
+        }
         if self.rights.settings {
             menu.push(MenuItem {
                 description: text("planning_call_perms_tooltip"),

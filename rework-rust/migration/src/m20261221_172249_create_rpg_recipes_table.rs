@@ -6,25 +6,44 @@ pub struct Migration;
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
-async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
                     .table(Alias::new("rpg_recipes"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
+                    .col(
+                        ColumnDef::new(Alias::new("id"))
+                            .string()
+                            .not_null()
+                            .primary_key(),
+                    )
                     .col(ColumnDef::new(Alias::new("guildId")).string().null())
-                    .col(ColumnDef::new(Alias::new("resultItemId")).string().not_null())
+                    .col(
+                        ColumnDef::new(Alias::new("resultItemId"))
+                            .string()
+                            .not_null(),
+                    )
                     .col(ColumnDef::new(Alias::new("ingredients")).json().not_null())
-                    .col(ColumnDef::new(Alias::new("coinCost")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("levelRequired")).integer().not_null().default(1))
+                    .col(
+                        ColumnDef::new(Alias::new("coinCost"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("levelRequired"))
+                            .integer()
+                            .not_null()
+                            .default(1),
+                    )
                     .foreign_key(
                         ForeignKey::create()
                             .name("rpg_recipes_resultItemId_fkey")
                             .from(Alias::new("rpg_recipes"), Alias::new("resultItemId"))
                             .to(Alias::new("rpg_items"), Alias::new("id"))
                             .on_delete(ForeignKeyAction::Cascade)
-                            .on_update(ForeignKeyAction::Cascade)
+                            .on_update(ForeignKeyAction::Cascade),
                     )
                     .foreign_key(
                         ForeignKey::create()
@@ -32,9 +51,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                             .from(Alias::new("rpg_recipes"), Alias::new("guildId"))
                             .to(Alias::new("guilds"), Alias::new("id"))
                             .on_delete(ForeignKeyAction::Cascade)
-                            .on_update(ForeignKeyAction::Cascade)
+                            .on_update(ForeignKeyAction::Cascade),
                     )
-                    .to_owned()
+                    .to_owned(),
             )
             .await?;
 
@@ -59,14 +78,12 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .await?;
 
         Ok(())
-}
+    }
 
-async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_table(Table::drop()
-                .table(Alias::new("rpg_recipes"))
-                .to_owned())
+            .drop_table(Table::drop().table(Alias::new("rpg_recipes")).to_owned())
             .await?;
         Ok(())
-}
+    }
 }

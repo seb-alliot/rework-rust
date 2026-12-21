@@ -6,22 +6,42 @@ pub struct Migration;
 
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
-async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_table(
                 Table::create()
                     .table(Alias::new("broadcast_media"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("token")).string().not_null().unique_key())
+                    .col(
+                        ColumnDef::new(Alias::new("id"))
+                            .string()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("token"))
+                            .string()
+                            .not_null()
+                            .unique_key(),
+                    )
                     .col(ColumnDef::new(Alias::new("fileName")).string().not_null())
                     .col(ColumnDef::new(Alias::new("mimeType")).string().not_null())
                     .col(ColumnDef::new(Alias::new("size")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("data")).blob().not_null())
                     .col(ColumnDef::new(Alias::new("uploadedBy")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("usageCount")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
-                    .to_owned()
+                    .col(
+                        ColumnDef::new(Alias::new("usageCount"))
+                            .integer()
+                            .not_null()
+                            .default(0),
+                    )
+                    .col(
+                        ColumnDef::new(Alias::new("createdAt"))
+                            .date_time()
+                            .not_null()
+                            .default(Expr::current_timestamp()),
+                    )
+                    .to_owned(),
             )
             .await?;
 
@@ -36,14 +56,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .await?;
 
         Ok(())
-}
+    }
 
-async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_table(Table::drop()
-                .table(Alias::new("broadcast_media"))
-                .to_owned())
+            .drop_table(
+                Table::drop()
+                    .table(Alias::new("broadcast_media"))
+                    .to_owned(),
+            )
             .await?;
         Ok(())
-}
+    }
 }

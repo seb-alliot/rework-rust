@@ -1,7 +1,7 @@
 //! `/api/dashboard/guilds/{guild_id}/language`: the language the bot answers in.
 //! Without a choice, it follows the one the server declares on Discord.
-use runique::prelude::*;
 use runique::translation::{Lang, t};
+use runique::{prelude::*, utils::aliases::ADb};
 use serde_json::{Value, json};
 
 use super::{access::InGuild, not_found, save};
@@ -16,7 +16,8 @@ use crate::{
     entities::guild,
 };
 
-const AVAILABLE: [&str; 2] = ["fr", "en"];
+/// The languages the bot speaks.
+pub const AVAILABLE: [&str; 2] = ["fr", "en"];
 
 const FALLBACK: &str = "en";
 
@@ -67,8 +68,8 @@ pub async fn write(
 }
 
 async fn shown(guild_id: &str, chosen: Option<&str>) -> Result<Response, Failure> {
-    let server = server::server(guild_id).await?;
-    let detected = declared_by(&server);
+    // Discord out of reach only costs what it declares: the choice is saved.
+    let detected = of_discord_server(guild_id).await;
     Ok(Json(json!({
         "mode": if chosen.is_some() { "manual" } else { "auto" },
         "locale": chosen.or(detected).unwrap_or(FALLBACK),
@@ -90,6 +91,16 @@ pub async fn spoken(guild_id: &str, chosen: Option<&str>) -> Lang {
         None => of_discord_server(guild_id).await.unwrap_or(FALLBACK),
     };
     Lang::from(language)
+}
+
+/// The language the server chose for the bot, the usual one without a choice:
+/// what the bot writes in when it doesn't ask Discord.
+pub async fn chosen(db: &ADb, guild_id: &str) -> Lang {
+    let chosen: Result<Option<Option<String>>, DbErr> =
+        read_column::<guild::Entity, _>(db, guild::Column::Language, (guild::Column::Id, guild_id))
+            .await;
+    let chosen = chosen.ok().flatten().flatten();
+    Lang::from(chosen.as_deref().and_then(known).unwrap_or(FALLBACK))
 }
 
 /// The language to speak for the one the server declares; `None` when Discord

@@ -10,11 +10,11 @@ mod guild;
 mod health;
 mod notifications;
 mod pages;
+mod routes;
 mod settings;
 mod startup;
 mod telemetry;
 mod updates;
-mod url;
 mod user;
 
 use bot::relay::CALLED_BY_SERVICES;
@@ -58,7 +58,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let app = app
-        .routes(url::routes())
+        .routes(routes::routes())
         // As the bot, for who asks for neither.
         .with_lang("en")
         .with_public_url(&SETTINGS.dashboard_url)

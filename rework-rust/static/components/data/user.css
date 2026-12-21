@@ -18,3 +18,5 @@
 .user__name, .user__detail { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user__name { font-weight: 600; }
 .user__detail { color: var(--on-surface-variant); font-size: 0.75rem; }
+.linked-user { display: inline-flex; min-width: 0; color: inherit; text-decoration: none; }
+.linked-user:hover .user__name { text-decoration: underline; }

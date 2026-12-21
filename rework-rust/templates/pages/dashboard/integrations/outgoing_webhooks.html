@@ -16,11 +16,10 @@
 
 {% block content %}
 {% set text = webhooks.text %}
-{% set may_add = webhooks.may_manage and webhooks.is_answered and not webhooks.form and not webhooks.open %}
+{% set may_add = webhooks.may_manage and not webhooks.form and not webhooks.open %}
 {% <page_header title={text.nav_outgoing_webhooks} description={text.owh_page_desc}> %}{% if may_add and not webhooks.full %}{{ <button label={text.owh_add} href={webhooks.address ~ "?new=1"} variant="primary" icon="plus" /> }}{% endif %}{% </page_header> %}
 <div class="stack">
 {% if not webhooks.may_manage %}{% <section_card flush={true}> %}{{ <empty_state title={text.common_reason_no_permission} icon="lock" /> }}{% </section_card> %}
-{% elif not webhooks.is_answered %}{% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="send" /> }}{% </section_card> %}
 {% elif webhooks.is_missing %}{% <section_card flush={true}> %}{% <empty_state title={text.owh_not_found} description={text.owh_not_found_desc} icon="alert-circle"> %}{{ <button label={text.owh_back} href={webhooks.address} icon="arrow-left" size="sm" /> }}{% </empty_state> %}{% </section_card> %}
 
 {% elif webhooks.form %}
@@ -109,6 +108,7 @@
       <code class="hook-code hook-code--wraps" id="secret">{{ hook.secret }}</code>
       <div class="hook-buttons"><button class="btn btn-secondary btn-sm" type="button" data-copies="secret" data-copied="{{ text.owh_copied }}">{{ text.owh_copy }}</button>{{ <button label={text.common_close} href={hook.address} variant="ghost" size="sm" /> }}</div>
       {% else %}
+      {% if hook.secret_refusal %}{{ <callout level="danger" text={hook.secret_refusal} /> }}{% endif %}
       <code>whsec_••••••••••••••••</code>
       <div class="hook-buttons">{{ <button label={text.owh_reveal} href={hook.address ~ "&secret=1"} size="sm" icon="eye" /> }}<button class="btn btn-ghost btn-sm" type="button" data-writes="POST {{ hook.api }}/rotate-secret" data-confirms="{{ hook.rotate_question }}" data-goes-to="{{ hook.address }}&secret=new" data-tells-why>{{ <icon name="refresh-cw" size={14} /> }}{{ text.owh_rotate }}</button></div>
       {% endif %}
@@ -121,8 +121,7 @@
 
   {% <section_card title={text.owh_log_title} description={hook.log_hint} flush={true}> %}
   <div class="hook-filters">{{ <filters label={text.owh_filter_label} filters={hook.filters} /> }}</div>
-  {% if hook.log is none %}{{ <empty_state title={text.common_error_occurred} /> }}
-  {% elif not hook.log %}{{ <empty_state title={text.owh_log_empty} description={text.owh_log_empty_desc} /> }}
+  {% if not hook.log %}{{ <empty_state title={text.owh_log_empty} description={text.owh_log_empty_desc} /> }}
   {% else %}
   <ul class="hook-rows">
     {% for line in hook.log %}<li><a href="{{ line.href }}">{{ <badge label={line.result} tone={line.tone} /> }}<code>{{ line.event }}</code><small>{% for fact in line.facts %}<span>{{ fact }}</span>{% endfor %}</small></a></li>{% endfor %}

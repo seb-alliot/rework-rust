@@ -60,15 +60,18 @@ pub async fn write(
     let moved = move_to(&engine.db, &member.guild_id, channel_id).await;
     forget_server(&engine, &member.guild_id).await;
     let is_old_kept = moved?;
-    journal::add(
+    journal::note(
         &engine.db,
         &member,
-        "Mises à jour",
-        "Salon des notes de mise à jour",
-        &format!("Salon : <#{channel_id}>"),
-        Some(channel_id),
+        journal::Entry {
+            module: "Mises à jour",
+            action: "Salon des notes de mise à jour",
+            details: &format!("Salon : <#{channel_id}>"),
+            kind: "Manuel",
+            channel_id: Some(channel_id),
+        },
     )
-    .await?;
+    .await;
     Ok(Json(json!({ "channelId": channel_id, "oldFollowKept": is_old_kept })).into_response())
 }
 

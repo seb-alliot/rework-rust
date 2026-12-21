@@ -11,6 +11,7 @@
 }
 .modal--sm { max-width: 24rem; }
 .modal--lg { max-width: 42rem; }
+.modal--xl { max-width: 72rem; }
 .modal::backdrop { background: rgba(0, 0, 0, 0.4); }
 .modal__header {
   position: sticky;
@@ -23,6 +24,8 @@
   border-bottom: 1px solid var(--outline-variant);
   background: inherit;
 }
+/* A dialog that is one form. */
+.modal > form { background: inherit; }
 .modal__titles { flex: 1; min-width: 0; }
 .modal__title { font-size: 1rem; font-weight: 600; }
 .modal__description { margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.875rem; }

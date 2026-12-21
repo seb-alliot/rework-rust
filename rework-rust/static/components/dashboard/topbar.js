@@ -18,7 +18,8 @@ function chooseTheme(theme) {
 }
 
 function chooseLanguage(language) {
-  document.cookie = `lang=${language}; path=/; max-age=${YEAR}; samesite=lax`;
+  const secure = location.protocol === 'https:' ? '; secure' : '';
+  document.cookie = `lang=${language}; path=/; max-age=${YEAR}; samesite=lax${secure}`;
   localStorage.setItem('PARAGLIDE_LOCALE', language);
   location.reload();
 }

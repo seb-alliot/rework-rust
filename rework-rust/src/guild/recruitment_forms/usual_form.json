@@ -1,0 +1,114 @@
+{
+  "title": "Candidature Staff",
+  "description": "Merci de votre intérêt pour rejoindre notre équipe !",
+  "fields": [
+    {
+      "id": "discord_username",
+      "type": "short_text",
+      "label": "Pseudo Discord",
+      "description": "Votre pseudo exact sur Discord (ex: User#1234)",
+      "required": true
+    },
+    {
+      "id": "discord_id",
+      "type": "short_text",
+      "label": "ID Discord",
+      "description": "Votre ID Discord numérique (clic droit sur votre profil > Copier l'ID)",
+      "required": true,
+      "validation": {
+        "pattern": "^\\d{17,19}$"
+      }
+    },
+    {
+      "id": "age",
+      "type": "number",
+      "label": "Âge",
+      "description": "Votre âge en années",
+      "required": true,
+      "validation": {
+        "min": 13,
+        "max": 100
+      }
+    },
+    {
+      "id": "email",
+      "type": "email",
+      "label": "Email",
+      "description": "Une adresse email valide pour vous contacter",
+      "required": true
+    },
+    {
+      "id": "timezone",
+      "type": "dropdown",
+      "label": "Fuseau horaire",
+      "description": "Votre fuseau horaire principal",
+      "required": true,
+      "options": [
+        "UTC-12",
+        "UTC-11",
+        "UTC-10",
+        "UTC-9",
+        "UTC-8",
+        "UTC-7",
+        "UTC-6",
+        "UTC-5",
+        "UTC-4",
+        "UTC-3",
+        "UTC-2",
+        "UTC-1",
+        "UTC+0",
+        "UTC+1",
+        "UTC+2",
+        "UTC+3",
+        "UTC+4",
+        "UTC+5",
+        "UTC+6",
+        "UTC+7",
+        "UTC+8",
+        "UTC+9",
+        "UTC+10",
+        "UTC+11",
+        "UTC+12"
+      ]
+    },
+    {
+      "id": "availability",
+      "type": "paragraph",
+      "label": "Disponibilités",
+      "description": "Quels jours et horaires êtes-vous disponible pour la modération ?",
+      "required": true
+    },
+    {
+      "id": "experience",
+      "type": "paragraph",
+      "label": "Expérience de modération",
+      "description": "Décrivez votre expérience précédente en modération (serveurs, rôles, responsabilités)",
+      "required": true
+    },
+    {
+      "id": "motivation",
+      "type": "paragraph",
+      "label": "Motivation",
+      "description": "Pourquoi voulez-vous rejoindre notre équipe ? Qu'est-ce qui vous motive à devenir modérateur ?",
+      "required": true
+    },
+    {
+      "id": "microphone",
+      "type": "multiple_choice",
+      "label": "Microphone",
+      "description": "Avez-vous un microphone fonctionnel pour les entretiens vocaux ?",
+      "required": true,
+      "options": [
+        "Oui",
+        "Non"
+      ]
+    },
+    {
+      "id": "additional_info",
+      "type": "paragraph",
+      "label": "Informations supplémentaires",
+      "description": "Toute autre information que vous souhaitez partager (optionnel)",
+      "required": false
+    }
+  ]
+}

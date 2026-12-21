@@ -1,0 +1,115 @@
+{# `temp`: a `TempVoice`, whose parts have a form each. #}
+{% component temp_voice(temp, api: string, may_manage: bool, text) %}
+{% if temp.open %}
+{{ <temp_voice_switch temp={temp} api={api} may_manage={may_manage} text={text} /> }}
+{{ <open_channels open={temp.open} api={api} may_manage={may_manage} text={text} /> }}
+{% else %}
+<form class="stack" data-writes="PATCH {{ api }}"{% if temp.generators %} data-nulls="tempVoiceChannelId tempVoiceCategoryId tempVoiceRequiredRoleId" data-body='{"tempVoiceGenerators": []}'{% endif %} data-tells-why data-guards>
+<fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
+  {{ <temp_voice_header temp={temp} text={text} /> }}
+  <fieldset class="stack settings-form" data-when="tempVoiceEnabled" data-is="*" data-stays-sent{% if not temp.is_on %} hidden{% endif %}>
+    {% if temp.is_on %}{{ <page_tabs label={text.cm_tv_tabs_label} tabs={temp.parts} /> }}{% endif %}
+    {% if temp.generators %}{{ <generators generators={temp.generators} api={api} text={text} /> }}
+    {% elif temp.permissions %}{{ <temp_voice_permissions rights={temp.permissions} text={text} /> }}
+    {% elif temp.panel %}{{ <temp_voice_panel panel={temp.panel} text={text} /> }}{% endif %}
+  </fieldset>
+</fieldset>
+{{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+</form>
+{% endif %}
+{% endcomponent temp_voice %}
+
+{# Only sent when it is changed, out of the generators: with nothing else, the bot would
+   forget the channel and the category it uses. #}
+{% component temp_voice_header(temp, text) %}
+{% <section_card> %}{% <settings_row label={text.cm_temp_voice_title} description={text.cm_temp_voice_desc}> %}<input class="toggle" type="checkbox" role="switch" name="tempVoiceEnabled" aria-label="{{ text.cm_temp_voice_title }}"{% if not temp.generators %} data-if-changed{% endif %}{% if temp.is_on %} checked{% endif %}>{% </settings_row> %}{% </section_card> %}
+{% endcomponent temp_voice_header %}
+
+{# With the open channels: it has nothing else to save. #}
+{% component temp_voice_switch(temp, api: string, may_manage: bool, text) %}
+<form class="stack" data-writes="PATCH {{ api }}" data-tells-why data-guards>
+<fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
+  {{ <temp_voice_header temp={temp} text={text} /> }}
+  <div data-when="tempVoiceEnabled" data-is="" hidden>{{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}</div>
+</fieldset>
+</form>
+{{ <page_tabs label={text.cm_tv_tabs_label} tabs={temp.parts} /> }}
+{% endcomponent temp_voice_switch %}
+
+{# `policy`: a `Policy`, what a channel is made with. `key` ends the ids of its fields,
+   `prefix` starts their names. #}
+{% component temp_voice_policy(policy, choices, roles, key: string, text, prefix: string = "") %}
+<div class="stack policy">
+  <div><h4>{{ <icon name="shield" size={14} /> }}{{ text.cm_tv_policy_title }}</h4><p class="field__hint">{{ text.cm_tv_policy_desc }}</p></div>
+  <div class="field-pair">
+    {% <field id={"limit-" ~ key} label={text.cm_tv_user_limit_label} hint={text.cm_tv_user_limit_hint}> %}<input class="input" id="limit-{{ key }}" type="number" name="{{ prefix }}userLimit" min="0" max="{{ choices.most_users }}" value="{{ policy.user_limit }}" data-times="1" aria-describedby="limit-{{ key }}-help">{% </field> %}
+    <div class="field"><p class="field__label">{{ text.cm_tv_lock_label }}</p><label class="check-row"><input type="checkbox" name="{{ prefix }}lockOnCreate"{% if policy.lock_on_create %} checked{% endif %}><span>{{ text.cm_tv_lock_hint }}</span></label></div>
+  </div>
+  {{ <choice_cards name={prefix ~ "textChat-" ~ key} field={prefix ~ "textChat"} label={text.cm_tv_chat_label} options={choices.chats} value={policy.text_chat} /> }}
+  {% <field id={"allowed-" ~ key} label={text.cm_tv_auto_allow_label} hint={text.cm_tv_auto_allow_hint}> %}{{ <multi_select id={"allowed-" ~ key} name={prefix ~ "autoAllowRoleIds"} options={roles} options_from="roles" values={policy.auto_allow_role_ids} placeholder={text.cm_tv_auto_allow_placeholder} described_by={"allowed-" ~ key ~ "-help"} most={choices.most_roles} full={choices.roles_full} /> }}{% </field> %}
+  <fieldset class="choice-cards">
+    <legend class="field__label">{{ text.cm_tv_owner_powers_label }}</legend>
+    <p class="field__hint">{{ text.cm_tv_owner_powers_hint }}</p>
+    <div class="choice-cards__list">
+      {% for power in choices.powers %}<label class="choice-card"><input type="checkbox" name="{{ prefix }}ownerPowers" value="{{ power.value }}" data-listed{% if power.value in policy.owner_powers %} checked{% endif %}><span><span class="choice-card__label">{{ power.label }}</span>{% for hint in power.hints %}<span class="choice-card__hint">{{ hint }}</span>{% endfor %}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+</div>
+{% endcomponent temp_voice_policy %}
+
+{# `rights`: a `Permissions`. #}
+{% component temp_voice_permissions(rights, text) %}
+{% set policy = rights.policy %}
+{% set prefix = "tempVoiceModPermissions." %}
+{% <section_card> %}{{ <temp_voice_policy policy={policy} choices={rights.choices} roles={rights.roles} key="main" prefix="tempVoiceDefaults." text={text} /> }}{% </section_card> %}
+{% <section_card title={text.cm_tv_perso_title} description={text.cm_tv_perso_desc} icon="user"> %}
+<div class="stack">
+  <label class="check-row"><input type="checkbox" name="tempVoiceDefaults.reglagesPerso"{% if policy.reglages_perso %} checked{% endif %}><span>{{ text.cm_tv_reglages_perso_label }}<span class="field__hint">{{ text.cm_tv_reglages_perso_hint }}</span></span></label>
+  {{ <choice_cards name="tempVoiceDefaults.visibilite" label={text.cm_tv_visibilite_label} options={rights.visibilities} value={policy.visibilite} hint={text.cm_tv_visibilite_note} /> }}
+</div>
+{% </section_card> %}
+{% <section_card title={text.cm_tv_own_title} description={text.cm_tv_own_desc} icon="users"> %}
+<div class="stack">
+  <div class="settings-list">
+    {% for each in rights.handover %}{% <settings_row label={each.label} description={each.hint}> %}{{ <toggle name={prefix ~ each.name} label={each.label} checked={each.is_on} /> }}{% </settings_row> %}{% endfor %}
+  </div>
+  <fieldset class="settings-form" data-when="tempVoiceModPermissions.handoverDmEnabled" data-is="*" data-stays-shown data-stays-sent>
+    {% <field id="handover-delay" label={text.cm_tv_own_delay_label} hint={rights.delay_hint}> %}<input class="input" id="handover-delay" type="number" name="{{ prefix }}handoverDelaySeconds" min="{{ rights.shortest_delay }}" max="{{ rights.longest_delay }}" value="{{ rights.delay }}" data-number aria-describedby="handover-delay-help">{% </field> %}
+  </fieldset>
+  {{ <choice_cards name={prefix ~ "claimWho"} label={text.cm_tv_own_who_label} options={rights.claimers} value={rights.claimer} /> }}
+</div>
+{% </section_card> %}
+{% endcomponent temp_voice_permissions %}
+
+{# `panel`: a `Panel`, how the message its owner manages a channel with looks. #}
+{% component temp_voice_panel(panel, text) %}
+{% set prefix = "tempVoiceModPermissions." %}
+{% <section_card title={text.cm_management_embed_title} description={text.cm_management_embed_intro} icon="info"> %}
+<ul class="panel-powers">
+  <li><strong>{{ text.cm_embed_bullet_lock }}</strong> {{ text.cm_embed_bullet_lock_desc }}</li>
+  <li><strong>{{ text.cm_embed_bullet_rename }}</strong> {{ text.cm_embed_bullet_rename_desc }}</li>
+  <li><strong>{{ text.cm_embed_bullet_limit }}</strong> {{ text.cm_embed_bullet_limit_desc }}</li>
+  <li><strong>{{ text.cm_embed_bullet_kick }}</strong> {{ text.cm_embed_bullet_kick_desc }}</li>
+  <li><strong>{{ text.cm_embed_bullet_chat }}</strong> {{ text.cm_embed_bullet_chat_desc }}</li>
+</ul>
+{% </section_card> %}
+{% <section_card title={text.cm_tv_panel_title} description={text.cm_tv_panel_desc} icon="grid"> %}
+<div class="stack panel-look" data-panel-look>
+  {% <settings_row label={text.cm_tv_panel_per_gen_toggle_label} description={text.cm_tv_panel_per_gen_toggle_hint}> %}{{ <toggle name={prefix ~ "perGeneratorPresentation"} label={text.cm_tv_panel_per_gen_toggle_label} checked={panel.has_own_panels} /> }}{% </settings_row> %}
+  {{ <choice_cards name={prefix ~ "panelComponents"} label={text.cm_tv_panel_components_label} options={panel.components} value={panel.component} hint={text.cm_tv_panel_components_hint} /> }}
+  {{ <choice_cards name={prefix ~ "panelMode"} label={text.cm_tv_panel_mode_label} options={panel.modes} value={panel.mode} /> }}
+  <div>
+    {{ <choice_cards name={prefix ~ "stateLayout"} label={text.cm_tv_panel_state_layout_label} options={panel.layouts} value={panel.layout} /> }}
+    <p class="field__hint" data-look="native" hidden>{{ text.cm_tv_panel_state_layout_native_hint }}</p>
+    <p class="field__hint" data-look="image" hidden>{{ text.cm_tv_panel_state_layout_image_hint }}</p>
+  </div>
+  {{ <choice_cards name={prefix ~ "ownerMentionPlacement"} label={text.cm_tv_owner_mention_label} description={text.cm_tv_owner_mention_desc} options={panel.mentions} value={panel.mention} /> }}
+  <div>
+    <div data-look="colors">{{ <choice_cards name={prefix ~ "stateColors"} label={text.cm_tv_panel_state_colors_label} options={panel.colors} value={panel.color} /> }}</div>
+    <p class="field__hint" data-look="colors-used" hidden>{{ text.cm_tv_panel_state_colors_hint }}</p>
+    <p class="field__hint" data-look="colors-unused" hidden>{{ text.cm_tv_panel_state_colors_hint_disabled }}</p>
+  </div>
+</div>
+{% </section_card> %}
+{% endcomponent temp_voice_panel %}

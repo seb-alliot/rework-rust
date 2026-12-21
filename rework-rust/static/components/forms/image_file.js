@@ -18,18 +18,24 @@ for (const part of document.querySelectorAll('[data-image-file]')) {
     else image.removeAttribute('src');
     picker.nextElementSibling.textContent = content ? part.dataset.change : part.dataset.pick;
   };
+  const changed = () => {
+    show();
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  };
   picker.addEventListener('change', async () => {
     const [file] = picker.files;
     if (!file) return;
     field.value = JSON.stringify(await contentOf(file));
     // The same file can then be picked again once removed.
     picker.value = '';
-    show();
+    changed();
   });
   remove.addEventListener('click', () => {
     field.value = 'null';
-    show();
+    changed();
     picker.focus();
   });
+  // A script that fills the field itself sends it `kotbo:filled`.
+  field.addEventListener('kotbo:filled', show);
   show();
 }

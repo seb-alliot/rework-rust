@@ -1,0 +1,30 @@
+{# A text written for Discord: its marks, its emojis and its preview.
+   `markdown_field.js` writes them; the page holds `emojis` too. `templates`:
+   whether an agenda, a summary or an announcement can fill it. #}
+{% component markdown_field(id: string, name: string, label: string, text, value: string = "", rows: integer = 10, templates: bool = false) %}
+{% set marks = [["bold", "**", text.d1_dme_bold], ["italic", "*", text.d1_dme_italic], ["underline", "__", text.d1_dme_underline], ["strikethrough", "~~", text.d1_dme_strike], ["code", "`", text.d1_dme_inline_code]] %}
+{% set starts = [["H1", "# ", text.d1_dme_heading1], ["H2", "## ", text.d1_dme_heading2], ["H3", "### ", text.d1_dme_heading3]] %}
+<div class="field markdown-field" data-markdown-field data-sample="{{ text.d1_dme_sample_text }}" data-replaces="{{ text.d1_dme_apply_tpl_title }} {{ text.d1_dme_apply_tpl_desc }}" data-none="{{ text.d1_dme_preview_placeholder }}">
+  <label class="field__label" for="{{ id }}">{{ label }}</label>
+  <div class="markdown-field__box" data-emoji-field="adds">
+    <div class="markdown-field__bar" role="toolbar" aria-label="{{ text.d1_dme_markdown_discord }}">
+      {% for mark in marks %}<button type="button" data-mark="{{ mark[1] }}" aria-label="{{ mark[2] }}" title="{{ mark[2] }}">{% if mark[0] == "bold" %}<b>B</b>{% elif mark[0] == "underline" %}<u>U</u>{% else %}{{ <icon name={mark[0]} size={14} /> }}{% endif %}</button>{% endfor %}
+      <button type="button" data-mark="block" aria-label="{{ text.d1_dme_code_block }}" title="{{ text.d1_dme_code_block }}">{{ <icon name="terminal" size={14} /> }}</button>
+      <button type="button" data-mark="line" aria-label="{{ text.d1_dme_separator }}" title="{{ text.d1_dme_separator }}">{{ <icon name="minus" size={14} /> }}</button>
+      <span></span>
+      {% for start in starts %}<button type="button" data-start="{{ start[1] }}" aria-label="{{ start[2] }}" title="{{ start[2] }}">{{ start[0] }}</button>{% endfor %}
+      <button type="button" data-start="- " aria-label="{{ text.d1_dme_list }}" title="{{ text.d1_dme_list }}">{{ <icon name="list" size={14} /> }}</button>
+      <button type="button" data-start="> " aria-label="{{ text.d1_dme_quote }}" title="{{ text.d1_dme_quote }}">{{ <icon name="message-square" size={14} /> }}</button>
+      <span></span>
+      <button type="button" popovertarget="emoji-panel" aria-haspopup="dialog" aria-label="{{ text.d1_dme_emojis }}" title="{{ text.d1_dme_emojis }}">😀</button>
+      <button class="markdown-field__preview-button" type="button" data-previews aria-pressed="false">{{ text.d1_dme_preview }}</button>
+      <small data-count></small>
+    </div>
+    {% if templates %}
+    <div class="markdown-field__templates"><small>{{ text.d1_dme_templates }}</small><button type="button" data-template="{{ text.d1_dme_tpl_agenda_content }}">📋 {{ text.d1_dme_tpl_agenda_name }}</button><button type="button" data-template="{{ text.d1_dme_tpl_summary_content }}">📊 {{ text.d1_dme_tpl_summary_name }}</button><button type="button" data-template="{{ text.d1_dme_tpl_announce_content }}">📢 {{ text.d1_dme_tpl_announce_name }}</button></div>
+    {% endif %}
+    <textarea id="{{ id }}" name="{{ name }}" rows="{{ rows }}" placeholder="{{ text.d1_dme_placeholder }}">{{ value }}</textarea>
+    <div class="markdown-field__shown discord-markdown" data-shown-markdown hidden></div>
+  </div>
+</div>
+{% endcomponent markdown_field %}
