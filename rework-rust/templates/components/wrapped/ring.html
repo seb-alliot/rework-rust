@@ -1,0 +1,6 @@
+{% component wrapped_ring(progress: number, value: string, label: string) %}
+<div class="wrapped-ring" data-style="--progress: {{ progress }};">
+  <svg viewBox="0 0 110 110" aria-hidden="true"><circle class="wrapped-ring__background" cx="55" cy="55" r="46"></circle><circle class="wrapped-ring__foreground" cx="55" cy="55" r="46"></circle></svg>
+  <div><b>{{ value }}</b><span>{{ label }}</span></div>
+</div>
+{% endcomponent wrapped_ring %}

@@ -1,0 +1,27 @@
+/* The members' birthdays: `pages/dashboard/birthdays.html`. */
+.birthdays { display: grid; align-items: start; gap: 1.5rem; }
+.birthdays > * { min-width: 0; }
+@media (min-width: 1024px) {
+  .birthdays { grid-template-columns: minmax(0, 1fr) 20rem; }
+  .birthdays > aside { position: sticky; top: 5rem; }
+}
+.birthday-list { margin: 0; padding: 0; list-style: none; }
+.birthday-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.625rem 1.25rem; font-size: 0.875rem; }
+.birthday-list li + li { border-top: 1px solid var(--outline-variant); }
+.birthday-list li > :last-child { display: inline-flex; flex: none; align-items: center; gap: 0.375rem; color: var(--on-surface-variant); }
+.birthday-list li > .birthday-list__today { color: var(--primary-color); font-weight: 600; }
+.birthday-extra { display: flex; align-items: start; gap: 0.5rem; }
+.birthday-extra > :first-child { flex: 1; }
+form:not(:has([name="embedEnabled"]:checked)) .shown-with-embed,
+form:not(:has([name="dmEnabled"]:checked)) .shown-with-dm { display: none; }
+.birthday-check { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; cursor: pointer; }
+.birthday-live { padding: 1rem; }
+.birthday-live p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.birthday-live .discord-embed-preview { margin: 0.375rem 0 0; }
+.birthday-live [data-part="body"][hidden] + img { margin-top: 0; }
+.birthday-live__wish { display: inline-block; margin-top: 0.5rem; padding: 0.375rem 0.875rem; border-radius: 0.5rem; background: #5865f2; color: #fff; font-weight: 500; }
+.birthday-live [hidden] { display: none; }
+.birthday-try { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.birthday-try p { flex: 1 1 14rem; }
+.birthday-calendar summary { cursor: pointer; font-size: 0.8125rem; font-weight: 600; }
+.birthday-calendar img { display: block; width: 100%; max-width: 42rem; margin-top: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; }

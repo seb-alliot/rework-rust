@@ -1,0 +1,4 @@
+.trigger-notice { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.625rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-high) 50%, transparent); color: var(--on-surface-variant); font-size: 0.75rem; }
+.trigger-notice > .icon { flex: none; margin-top: 1px; }
+.trigger-notice--warning { border-color: color-mix(in srgb, var(--warning-color) 20%, transparent); background: color-mix(in srgb, var(--warning-color) 10%, transparent); color: var(--on-warning-container-color); }
+.trigger-notice a { font-weight: 600; text-decoration: underline; }

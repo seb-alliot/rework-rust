@@ -1719,7 +1719,7 @@
               </text>
             {/if}
             {#if room.key}
-              <g transform="translate({room.x * CELL + CELL - 22} {room.y * CELL + CELL - 22})" style="color: #fbbf24" pointer-events="none">
+              <g transform="translate({room.x * CELL + CELL - 22} {room.y * CELL + CELL - 22})" style:color="#fbbf24" pointer-events="none">
                 <Papicon icon="Lock" size={14} />
               </g>
             {/if}

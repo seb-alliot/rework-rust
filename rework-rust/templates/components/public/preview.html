@@ -1,0 +1,24 @@
+{# A server's page as its visitors see it, for `js/pages/public_preview.js` to
+   dress. `look`: a `Look` of `pages/dashboard/public_pages.rs`. #}
+{% component public_preview(look, server, text) %}
+<div class="pub-root" data-public-preview data-server="{{ server.name }}" data-icon="{{ server.icon_url or "" }}">
+  <div class="pub-page">
+    <img class="pub-banner" data-part="banner" alt="" crossorigin="anonymous" hidden>
+    <header class="pub-card pub-header">
+      <img class="pub-logo" data-part="logo" alt="" crossorigin="anonymous" hidden>
+      <span class="pub-logo" data-part="initials"></span>
+      <div><h3 data-part="title"></h3><p>{{ <icon name="trophy" size={14} /> }}{{ text.pph_preview_subtitle }}</p></div>
+      <span class="pub-live">{{ text.leveling_public_live_badge }}</span>
+    </header>
+    <p class="pub-welcome" data-part="welcome" hidden></p>
+    <div class="pub-figures">
+      <p class="pub-card"><b>128</b>{{ text.pph_preview_members }}</p>
+      <p class="pub-card"><b>42</b>{{ text.pph_preview_max }}</p>
+      <p class="pub-card"><b>18</b>{{ text.pph_preview_avg }}</p>
+    </div>
+    <ol class="pub-card pub-ranks">
+      {% for rank in look.ranks %}<li><b>{{ rank.place }}</b><i></i><span>{{ rank.name }}</span><small>{{ rank.score }}</small></li>{% endfor %}
+    </ol>
+  </div>
+</div>
+{% endcomponent public_preview %}

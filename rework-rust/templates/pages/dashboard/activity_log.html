@@ -1,0 +1,69 @@
+{# `log`: an `ActivityLogPage` of `pages/dashboard/activity_log/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ log.text.ctv_activity_log }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/activity_log.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = log.text %}
+{{ <page_header title={text.ctv_activity_log} description={log.description} /> }}
+
+{% if not log.content %}
+{% <section_card flush={true}> %}{{ <empty_state title={text.home_no_data} icon="history" /> }}{% </section_card> %}
+{% else %}
+{% set content = log.content %}
+<div class="stack">
+  <form class="log-filters" role="search" data-submits-on-change>
+    <input type="hidden" name="sort" value="{{ log.sort }}">
+    <input type="hidden" name="order" value="{{ log.order }}">
+    <input class="input log-filters__text" type="search" name="q" value="{{ log.query }}" placeholder="{{ text.ctv_action_details_module_user }}" aria-label="{{ text.act_search_label }}">
+    {% for select in content.selects %}{{ <filter_select select={select} /> }}{% endfor %}
+    <p>{{ content.count }}</p>
+    {% if log.reset %}{{ <button label={text.act_reset_filters_sort} href={log.reset} icon="rotate-ccw" size="sm" variant="ghost" /> }}{% endif %}
+  </form>
+
+  {% <section_card flush={true}> %}
+  {% if not content.rows %}{{ <empty_state title={text.ctv_aucun_vnement_ne_correspond_vo} icon="history" /> }}
+  {% else %}
+  <div class="table-scroll" tabindex="0" role="region" aria-label="{{ text.ctv_activity_log }}">
+    <table class="table log">
+      <thead><tr>
+        {% for column in content.columns %}
+        {% if loop.last %}<th scope="col">{{ text.act_col_details }}</th>{% endif %}
+        <th scope="col" aria-sort="{{ column.sorted }}"><a href="{{ column.href }}">{{ column.label }}</a></th>
+        {% endfor %}
+      </tr></thead>
+      <tbody>
+        {% for row in content.rows %}
+        <tr>
+          <td class="log__date"><b>{{ row.time }}</b><small>{{ row.date }}</small></td>
+          <td>{% if row.file %}<a href="{{ row.file }}">{{ row.user }}</a>{% else %}{{ row.user }}{% endif %}</td>
+          <td class="log__module">{% if row.module_page %}<a href="{{ row.module_page }}">{{ row.module }}</a>{% else %}{{ row.module }}{% endif %}</td>
+          <td>{{ row.action }}</td>
+          <td class="log__details">
+            {% if row.details.short %}<p>{% for field in row.details.short %}{{ <log_field field={field} /> }}{% endfor %}</p>{% endif %}
+            {% for field in row.details.long %}<blockquote>{{ <log_field field={field} title={text.act_col_details} long={true} /> }}</blockquote>{% endfor %}
+          </td>
+          <td>{% if row.is_automatic %}{{ <badge label={row.kind} tone="primary" /> }}{% else %}{{ <badge label={row.kind} tone="warning" /> }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% </section_card> %}
+
+  <div class="kpi-tiles">
+    {% for total in content.totals %}{{ <kpi_tile label={total.label ~ " · " ~ total.note} value={total.value} /> }}{% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock content %}

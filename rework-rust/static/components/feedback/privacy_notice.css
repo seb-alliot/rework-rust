@@ -1,0 +1,12 @@
+.privacy-notice {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--surface-container-low) 40%, transparent);
+  color: var(--on-surface-variant);
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+.privacy-notice--compact { padding: 0.5rem 0.75rem; font-size: 0.625rem; }
+.privacy-notice a { color: var(--primary-color); font-weight: 600; text-decoration: none; }
+.privacy-notice a:hover { text-decoration: underline; }

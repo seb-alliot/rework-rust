@@ -1,0 +1,14 @@
+/* The frame of the dashboard's pages (`layouts/dashboard.html`). */
+.dashboard { --sidebar-width: 16rem; }
+.dashboard__content { min-width: 0; margin-left: var(--sidebar-width); }
+.dashboard__main { max-width: 100rem; margin: 0 auto; padding: 1.5rem 2rem 5rem; }
+.dashboard__main:focus { outline: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link { position: fixed; top: 0.5rem; left: 0.5rem; z-index: 60; padding: 0.5rem 1rem; border-radius: 0.5rem; background: var(--primary-color); color: var(--on-primary-color); transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+@media (max-width: 1023px) {
+  .dashboard__content { margin-left: 0; }
+  .dashboard__main { padding: 1rem 1rem 4rem; }
+}
+.stack { display: grid; gap: 1rem; }
+.stack > * { min-width: 0; }

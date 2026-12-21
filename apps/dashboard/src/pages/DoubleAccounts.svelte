@@ -875,7 +875,7 @@ import DiscordAutomodEvents from '../lib/components/automod/DiscordAutomodEvents
               placeholder={m.da_detection_search_placeholder()}
               aria-label={m.da_detection_search_placeholder()}
               class="input"
-              style="padding-left: 2.25rem"
+              style:padding-left="2.25rem"
             />
           </div>
           <FilterPills

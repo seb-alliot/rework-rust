@@ -1,0 +1,27 @@
+{# The service prepares localized metrics, sparkline SVG coordinates and detection labels. #}
+{% component member_climate_card(title: string, description: string, empty_text: string, emotions_label: string = "", recent_title: string = "", metrics = [], emotions = [], points: string = "", detections = [], has_data: bool = true) %}
+{% <section_card title={title} description={description}> %}
+  <div class="member-climate-card">
+    {% if not has_data %}
+    <p class="member-climate-card__empty">{{ empty_text }}</p>
+    {% else %}
+    <dl class="member-climate-card__metrics">
+      {% for metric in metrics %}<div><dt>{{ metric.label }}</dt><dd{% if metric.tone %} class="member-climate-card__metric--{{ metric.tone }}"{% endif %}>{{ metric.value }}</dd></div>{% endfor %}
+    </dl>
+    {% if points %}<svg class="member-climate-card__sparkline" viewBox="0 0 280 32" role="img" aria-label="Recent trend"><polyline points="{{ points }}" fill="none" stroke="var(--error-color)" stroke-width="2"></polyline></svg>{% endif %}
+    {% if emotions %}
+    <div class="member-climate-card__mix" role="img" aria-label="{{ emotions_label }}">
+      {% for emotion in emotions %}{% if emotion.percent > 0 %}<span data-style="width: {{ emotion.percent }}%; background: {{ emotion.color }};" title="{{ emotion.label }} {{ emotion.percent_label }}"></span>{% endif %}{% endfor %}
+    </div>
+    {% endif %}
+    {% if detections %}
+    <div><p class="member-climate-card__recent-title">{{ recent_title }}</p><ul class="member-climate-card__recent">
+      {% for detection in detections %}
+      <li><div class="member-climate-card__recent-head"><strong>{{ detection.kind }}</strong>{% if detection.toxicity %}<span>{{ detection.toxicity }}</span>{% endif %}<small>{{ detection.status }} · {{ detection.date }}</small></div>{% if detection.excerpt %}<p>{{ detection.excerpt }}</p>{% endif %}</li>
+      {% endfor %}
+    </ul></div>
+    {% endif %}
+    {% endif %}
+  </div>
+{% </section_card> %}
+{% endcomponent member_climate_card %}

@@ -1,0 +1,10 @@
+{% component admin_badge(label: string, tone: string = "neutral", icon: string = "", dot: bool = false, pulse: bool = false, size: string = "md") %}
+<span class="admin-badge admin-badge--{{ tone }}{% if size == "sm" %} admin-badge--small{% endif %}">
+  {% if dot %}
+  <span class="admin-badge__dot{% if pulse %} admin-badge__dot--pulse{% endif %}" aria-hidden="true"></span>
+  {% elif icon %}
+  {{ <icon name={icon} size={12} /> }}
+  {% endif %}
+  {{ label }}
+</span>
+{% endcomponent admin_badge %}

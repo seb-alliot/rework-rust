@@ -1,0 +1,19 @@
+{# The server formats the delta and precomputes the optional sparkline SVG data. #}
+{% component admin_stat(label: string, value: string = "", hint: string = "", icon: string = "activity", tone: string = "primary", delta_label: string = "", delta_tone: string = "neutral", delta_icon: string = "", sparkline_id: string = "", sparkline_points: string = "", sparkline_area: string = "", loading: bool = false, href: string = "") %}
+{% if href %}<a class="admin-stat admin-stat--interactive" href="{{ href }}">{% else %}<div class="admin-stat">{% endif %}
+  <div class="admin-stat__top">
+    <div class="admin-stat__metric">
+      <p class="admin-stat__label">{{ label }}</p>
+      {% if loading %}<span class="admin-stat__skeleton" aria-label="Loading"></span>{% else %}<p class="admin-stat__value">{{ value }}</p>{% endif %}
+    </div>
+    <span class="admin-stat__icon admin-stat__icon--{{ tone }}">{{ <icon name={icon} size={17} /> }}</span>
+  </div>
+  <div class="admin-stat__bottom">
+    <div class="admin-stat__meta">
+      {% if delta_label and not loading %}<span class="admin-stat__delta admin-stat__delta--{{ delta_tone }}">{% if delta_icon %}{{ <icon name={delta_icon} size={10} /> }}{% endif %}{{ delta_label }}</span>{% endif %}
+      {% if hint %}<span class="admin-stat__hint">{{ hint }}</span>{% endif %}
+    </div>
+    {% if sparkline_points and sparkline_id %}{{ <sparkline id={sparkline_id} points={sparkline_points} area={sparkline_area} color="currentColor" /> }}{% endif %}
+  </div>
+{% if href %}</a>{% else %}</div>{% endif %}
+{% endcomponent admin_stat %}

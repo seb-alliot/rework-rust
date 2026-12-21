@@ -1,0 +1,8 @@
+{# Announcement strings and translated section labels are formatted upstream. #}
+{% component season_announcement_preview(start_title: string, start_body: string, end_title: string, end_body: string, start_label: string, end_label: string, reminder: bool = false, reminder_title: string = "", reminder_body: string = "", reminder_label: string = "") %}
+<div class="season-announcement-preview">
+  <p>{{ start_label }}</p>{{ <discord_embed_preview title={start_title} body_text={start_body} /> }}
+  {% if reminder %}<p>{{ reminder_label }}</p>{{ <discord_embed_preview title={reminder_title} body_text={reminder_body} /> }}{% endif %}
+  <p>{{ end_label }}</p>{{ <discord_embed_preview title={end_title} body_text={end_body} /> }}
+</div>
+{% endcomponent season_announcement_preview %}

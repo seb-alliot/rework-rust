@@ -1,0 +1,4 @@
+{# Tera uses the shared SVG symbol sprite for known site icon names. #}
+{% component site_icon(name: string, size: integer = 18) %}
+<span class="site-icon" aria-hidden="true">{{ <icon name={name} size={size} /> }}</span>
+{% endcomponent site_icon %}

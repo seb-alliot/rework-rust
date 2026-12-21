@@ -1,27 +1,28 @@
 //! What a browser opens outside `/api`: the built dashboard, and the pages the
-//! bot writes itself. Served after every route and outside the middlewares,
-//! like Runique's static files: these pages carry their own security policy,
-//! which Runique's would replace.
+//! bot writes itself. Routes of their own, so Runique's middlewares give the
+//! dashboard its CSRF token and its nonce. The bot's pages keep the security
+//! policy the bot gives them.
+mod boot;
 mod files;
 mod from_bot;
+mod outside_images;
 mod robots;
 
-pub use self::robots::robots_txt;
-
 use runique::axum::{
-    Router,
     extract::Request,
     http::{Method, StatusCode},
     response::{IntoResponse, Response},
 };
 
-/// Adds them to the built application's `router`, behind its routes.
-pub fn serve(router: Router) -> Router {
-    files::warn_if_not_built();
-    router.fallback(serve_browser_request)
-}
+pub use self::{
+    files::{dashboard_dist, warn_if_not_built},
+    from_bot::{is_preview_crawler, serve_link_preview},
+    outside_images::allow_outside_images,
+    robots::robots_txt,
+};
 
-async fn serve_browser_request(request: Request) -> Response {
+/// `/` and `/{*path}`: the routes before them answer first.
+pub async fn serve_browser_request(request: Request) -> Response {
     if !matches!(*request.method(), Method::GET | Method::HEAD) {
         return StatusCode::NOT_FOUND.into_response();
     }

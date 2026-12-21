@@ -1,0 +1,94 @@
+{# `filters`: a `FiltersPage` of `pages/dashboard/server_filters.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ filters.text.am_page_title }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/server_filters.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = filters.text %}
+{% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/raid-protection" %}
+{{ <page_header title={text.am_page_title} description={text.sff_page_desc} /> }}
+<div class="stack">
+{{ <page_tabs label={text.am_page_title} tabs={filters.tabs} /> }}
+
+{% if filters.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={filters.modules} /> }}
+{% elif not filters.content %}{% <section_card flush={true}> %}{{ <empty_state title={text.sff_load_error} icon="filter" /> }}{% </section_card> %}
+{% else %}
+{% set content = filters.content %}{% set rules = content.rules %}
+{# Its field is in the list of servers, inside the form of the settings. #}
+<form id="add-server" data-writes="POST {{ api }}/other-servers" data-tells-why></form>
+<form class="stack" data-writes="PATCH {{ api }}" data-lists="otherServers fileGroups" data-nulls="otherDurationMin fileDurationMin" data-tells-why data-guards>
+<fieldset class="stack settings-form"{% if not content.may_manage %} disabled{% endif %}>
+  {% <section_card title={text.sff_servers_title} description={text.sff_servers_desc} icon="globe"> %}
+  <div class="stack">
+    <div class="field-pair">
+      {{ <choice select={content.invites} hint={text.sff_invites_help} /> }}
+      {{ <choice select={content.forwards} hint={text.sff_forwards_help} /> }}
+      {{ <choice select={content.tags} hint={text.sff_tags_help} /> }}
+    </div>
+    <div class="field-pair shown-with-invites">{{ <choice select={content.friend_invites} /> }}</div>
+    {% <callout text={text.tam_sff_hint}> %}{{ <button label={text.tam_tab} href={content.tags_page} icon="tag" size="sm" /> }}{% </callout> %}
+    {% if not content.has_jail %}<div class="shown-with-tags">{{ <callout text={text.sff_no_jail} level="warning" /> }}</div>{% endif %}
+    <div class="filter-box" data-rows>
+      <p class="filter-box__title">{{ content.server_count }}</p>
+      {% if content.servers %}
+      <ul class="filter-servers">{% for server in content.servers %}<li data-row>{{ server.name }}<input type="hidden" name="otherServers" value="{{ server.entry }}"><button type="button" data-removes aria-label="{{ server.remove }}" title="{{ server.remove }}">{{ <icon name="x" size={13} /> }}</button></li>{% endfor %}</ul>
+      {% else %}<p class="field__hint">{{ text.sff_server_list_empty }}</p>{% endif %}
+      {% if content.has_room %}<div class="filter-add"><input class="input" form="add-server" name="invite" required placeholder="{{ text.sff_invite_ph }}" aria-label="{{ text.sff_invite_ph }}"><button class="btn btn-secondary btn-sm" form="add-server">{{ <icon name="plus" size={15} /> }}{{ text.sff_add }}</button></div>{% endif %}
+    </div>
+    <div class="field-pair filter-sanction">{{ <choice select={content.server_sanction.kind} hint={text.sff_sanction_hint} /> }}{{ <choice select={content.server_sanction.duration} /> }}</div>
+  </div>
+  {% </section_card> %}
+
+  {% <section_card title={text.sff_files_title} description={text.sff_files_desc} icon="file"> %}
+  <div class="stack">
+    {{ <choice select={content.files} hint={text.sff_server_rule_help} /> }}
+    <div class="stack shown-with-files">
+      {{ <file_groups groups={content.groups} name="fileGroups" /> }}
+      {% <field id="extensions" label={text.sff_extra_ext}> %}<input class="input" id="extensions" name="fileExtensions" value="{{ content.extensions }}" placeholder="exe, msi">{% </field> %}
+      <div class="shown-with-empty-list">{{ <callout text={text.sff_whitelist_empty} level="warning" /> }}</div>
+    </div>
+    {% <settings_row label={text.sff_disguised} description={text.sff_disguised_help}> %}{{ <toggle name="fileRejectCorrupted" label={text.sff_disguised} checked={content.rejects_disguised} /> }}{% </settings_row> %}
+    <div class="field-pair filter-sanction">{{ <choice select={content.file_sanction.kind} hint={text.sff_sanction_hint} /> }}{{ <choice select={content.file_sanction.duration} /> }}</div>
+  </div>
+  {% </section_card> %}
+</fieldset>
+{{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_manage} /> }}
+</form>
+
+{% <section_card title={rules.title} icon="hash"> %}
+<div class="stack">
+  {% if rules.list %}
+  <ul class="filter-rules">{% for rule in rules.list %}<li><div><b>{{ rule.title }}</b><p>{{ rule.files }}</p></div>{% if content.may_manage %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ api }}/file-rules/{{ rule.id }}" data-tells-why aria-label="{{ text.sff_remove_rule }}" title="{{ text.sff_remove_rule }}">{{ <icon name="trash-2" size={15} /> }}</button>{% endif %}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if content.may_manage and rules.has_room %}
+  <form class="stack" data-writes="POST {{ api }}/file-rules" data-lists="groups" data-needs-one="targetId" data-needs-one-text="{{ text.sff_target }} : {{ text.sff_choose }}" data-tells-why data-guards>
+    <div class="field-pair">
+      {% <field id="target" label={text.sff_target}> %}{{ <searchable_select id="target" name="targetId" options={rules.targets} placeholder={text.sff_choose} show_id={false} /> }}{% </field> %}
+      {{ <choice select={rules.mode} /> }}
+    </div>
+    {{ <file_groups groups={content.groups} name="groups" is_new={true} /> }}
+    <div class="filter-add"><input class="input" name="extensions" placeholder="{{ text.sff_extra_ext_ph }}" aria-label="{{ text.sff_extra_ext_ph }}">{{ <button label={text.sff_add} kind="submit" icon="plus" size="sm" /> }}</div>
+  </form>
+  {% endif %}
+</div>
+{% </section_card> %}
+{% endif %}
+</div>
+{% endblock content %}
+
+{% block scripts %}
+    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>
+{% endblock scripts %}

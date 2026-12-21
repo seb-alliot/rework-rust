@@ -1,0 +1,21 @@
+{# Markdown HTML and media URLs must be rendered/validated by trusted server helpers. #}
+{% component giveaway_preview(title_html: string = "", description_html: string = "", footer_html: string = "", accent_color: string = "#5865f2", thumbnail_url: string = "", image_url: string = "", button_label: string, button_style: string = "primary", button_emoji: string = "", preview_label: string = "Preview", sample_label: string = "Example", hint: string = "", compact: bool = false) %}
+<div class="giveaway-preview">
+  {% if not compact %}<header class="giveaway-preview__header"><span>{{ preview_label }}</span><span>{{ sample_label }}</span></header>{% endif %}
+  {% <discord_scope class_name="giveaway-preview__discord"> %}
+    <article class="giveaway-preview__container" data-style="--giveaway-accent: {{ accent_color }};">
+      {% if thumbnail_url %}
+      <div class="giveaway-preview__title-row">
+        {% if title_html %}<h3>{{ title_html | safe }}</h3>{% endif %}
+        <img src="{{ thumbnail_url }}" alt="" loading="lazy" crossorigin="anonymous">
+      </div>
+      {% elif title_html %}<h3>{{ title_html | safe }}</h3>{% endif %}
+      {% if description_html %}<div class="giveaway-preview__description">{{ description_html | safe }}</div>{% endif %}
+      {% if image_url %}<img class="giveaway-preview__image" src="{{ image_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}
+      {% if footer_html %}<hr><div class="giveaway-preview__footer">{{ footer_html | safe }}</div>{% endif %}
+    </article>
+    <div class="giveaway-preview__actions"><span class="giveaway-preview__button giveaway-preview__button--{{ button_style }}">{% if button_emoji %}<span>{{ button_emoji }}</span>{% endif %}{{ button_label }}</span></div>
+  {% </discord_scope> %}
+  {% if hint and not compact %}<p class="giveaway-preview__hint">{{ hint }}</p>{% endif %}
+</div>
+{% endcomponent giveaway_preview %}

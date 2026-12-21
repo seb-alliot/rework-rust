@@ -1,0 +1,19 @@
+/* What the server follows elsewhere: `pages/dashboard/social_networks.html`. */
+.follows-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.follows-title h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+.follows-title p { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; }
+.follows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.follows li { position: relative; display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-lowest); }
+.follows li:has(p a):hover { border-color: color-mix(in srgb, var(--primary-color) 40%, transparent); }
+.follows__icon { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; background: var(--surface-container-high); }
+.follows li > div { flex: 1; min-width: 0; }
+.follows p { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.875rem; font-weight: 600; }
+.follows p > :first-child { overflow: hidden; color: inherit; font-weight: 600; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+/* The whole line opens the follow, under its two buttons. */
+.follows p a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.follows p a:focus-visible::after { outline: 2px solid var(--primary-color); }
+.follows li > .btn { position: relative; z-index: 1; flex: none; }
+.follows small { display: block; overflow: hidden; color: var(--on-surface-variant); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+.follow-messages__title { margin: 0; font-size: 0.875rem; font-weight: 600; }
+.follow-news { padding: 0.625rem 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.follow-news:not(:has(.toggle:checked)) > .input { display: none; }

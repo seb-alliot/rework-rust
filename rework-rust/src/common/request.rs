@@ -1,5 +1,6 @@
 //! What a request says.
 use reqwest::Url;
+use runique::translation::t;
 use runique::{
     axum::{
         body::{Body, Bytes},
@@ -71,7 +72,7 @@ impl<S: Send + Sync> FromRequest<S> for JsonBody {
         if !is_json {
             return Err(json_error(
                 StatusCode::UNSUPPORTED_MEDIA_TYPE,
-                "Content-Type doit être application/json",
+                &t("api.json_expected"),
             ));
         }
         let body = Bytes::from_request(request, state)
@@ -82,6 +83,6 @@ impl<S: Send + Sync> FromRequest<S> for JsonBody {
         }
         serde_json::from_slice(&body)
             .map(Self)
-            .map_err(|_| json_error(StatusCode::BAD_REQUEST, "Format JSON invalide"))
+            .map_err(|_| json_error(StatusCode::BAD_REQUEST, &t("api.json_invalid")))
     }
 }

@@ -1,0 +1,15 @@
+{# Opened by a `button` whose `opens` is `id`. `close_label`: read out on its
+   cross. `size`: `sm`, `md` or `lg`. `footer`: what `set footer` captured. #}
+{% component modal(id: string, title: string, close_label: string, description: string = "", size: string = "md", footer = "") %}
+<dialog class="modal modal--{{ size }}" id="{{ id }}" aria-labelledby="{{ id }}-title">
+  <header class="modal__header">
+    <div class="modal__titles">
+      <h2 class="modal__title" id="{{ id }}-title">{{ title }}</h2>
+      {% if description %}<p class="modal__description">{{ description }}</p>{% endif %}
+    </div>
+    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-closes aria-label="{{ close_label }}">{{ <icon name="x" size={14} /> }}</button>
+  </header>
+  <div class="modal__body">{{ body }}</div>
+  {% if footer %}<footer class="modal__footer">{{ footer }}</footer>{% endif %}
+</dialog>
+{% endcomponent modal %}

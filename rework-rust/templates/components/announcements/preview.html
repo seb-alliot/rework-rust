@@ -1,0 +1,13 @@
+{# Timestamp and Markdown-rendered text are supplied as display strings. #}
+{% component announcement_preview(time_label: string, text: string, card_title: string = "", card_subtitle: string = "", card_image_url: string = "", author: string = "Kotbo") %}
+{% <discord_scope class_name="announcement-preview"> %}
+  <header class="announcement-preview__header"><span class="announcement-preview__avatar">K</span><span>{{ author }}</span><time>{{ time_label }}</time></header>
+  <p class="announcement-preview__text">{{ text }}</p>
+  {% if card_title %}
+  <article class="announcement-preview__card">
+    {% if card_image_url %}<img src="{{ card_image_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}
+    <div><strong>{{ card_title }}</strong><span>{{ card_subtitle }}</span></div>
+  </article>
+  {% endif %}
+{% </discord_scope> %}
+{% endcomponent announcement_preview %}

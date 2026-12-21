@@ -1422,6 +1422,7 @@ dependencies = [
 [[package]]
 name = "derive_form"
 version = "4.1.0-preview"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#41bcc90ecf5f6800710914114c52aee85a554030"
 dependencies = [
  "dotenvy",
  "proc-macro2",
@@ -4150,7 +4151,7 @@ name = "rework-rust"
 version = "1.0.0"
 dependencies = [
  "aes-gcm",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "chrono-tz",
  "getrandom 0.4.4",
@@ -4158,7 +4159,6 @@ dependencies = [
  "reqwest",
  "runique",
  "sea-orm",
- "sea-orm-migration",
  "serde",
  "unicode-normalization",
  "urlencoding",
@@ -4187,6 +4187,7 @@ dependencies = [
 [[package]]
 name = "runique"
 version = "4.1.0-preview"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#41bcc90ecf5f6800710914114c52aee85a554030"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -4261,6 +4262,7 @@ dependencies = [
 [[package]]
 name = "runique-cli"
 version = "0.1.0"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#41bcc90ecf5f6800710914114c52aee85a554030"
 dependencies = [
  "anyhow",
  "argon2",
@@ -4297,6 +4299,7 @@ dependencies = [
 [[package]]
 name = "runique_atomic"
 version = "0.1.0"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#41bcc90ecf5f6800710914114c52aee85a554030"
 dependencies = [
  "indexmap",
  "runique_i18n",
@@ -4307,6 +4310,7 @@ dependencies = [
 [[package]]
 name = "runique_dsl"
 version = "0.2.0"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#41bcc90ecf5f6800710914114c52aee85a554030"
 dependencies = [
  "proc-macro2",
  "runique_i18n",
@@ -4316,6 +4320,7 @@ dependencies = [
 [[package]]
 name = "runique_i18n"
 version = "0.1.0"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#41bcc90ecf5f6800710914114c52aee85a554030"
 dependencies = [
  "dotenvy",
  "serde_json",
@@ -5387,19 +5392,18 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "tokio"
-version = "1.54.2"
+version = "1.55.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f7702d3d4e86c25d85d951165f46c3ca888d603a63ed730268bec62f60d67312"
+checksum = "ecb21a858e7bdbe77dd1bc4a733743458aa1264d26f127ee7de297c57de2af1e"
 dependencies = [
  "bytes",
  "libc",
  "mio",
- "parking_lot",
  "pin-project-lite",
  "signal-hook-registry",
  "socket2",
  "tokio-macros",
- "windows-sys 0.61.2",
+ "windows-link 0.101.0",
 ]
 
 [[package]]

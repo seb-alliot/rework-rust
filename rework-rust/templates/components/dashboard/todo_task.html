@@ -1,0 +1,18 @@
+{# `task`: a `TaskLine` of `pages/dashboard/todo.rs`. #}
+{% component todo_task(task) %}
+<li>
+  <a class="todo__task" href="{{ task.href }}">
+    <span class="todo__icon todo__icon--{{ task.tone }}">{{ <icon name={task.icon} size={18} /> }}<span class="todo__count">{{ task.count }}</span></span>
+    <span class="todo__text">
+      <span class="todo__title">{{ task.title }}{% if task.severity %} {{ <badge label={task.severity} tone={task.tone} /> }}{% endif %}</span>
+      {% if task.previews or task.since %}
+      <span class="todo__details">
+        {% for preview in task.previews %}<span class="todo__preview">{{ preview }}</span>{% endfor %}
+        {% if task.since %}<span>{{ task.since }}</span>{% endif %}
+      </span>
+      {% endif %}
+    </span>
+    {{ <icon name="chevron-right" /> }}
+  </a>
+</li>
+{% endcomponent todo_task %}

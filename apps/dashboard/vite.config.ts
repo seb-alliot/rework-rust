@@ -21,6 +21,45 @@ function demoHead(): Plugin {
   }
 }
 
+/**
+ * En dev, quand le serveur Rust sert le build (`vite build --watch`) : la page
+ * se recharge d'elle-même après chaque build. Un fichier `/dev-reload.js` et
+ * non un script en ligne, que la CSP refuserait. Absent du build de production.
+ */
+function reloadOnBuild(): Plugin {
+  let watching = false
+  return {
+    name: 'kotbo-reload-on-build',
+    configResolved(config) {
+      watching = config.command === 'build' && Boolean(config.build.watch)
+    },
+    transformIndexHtml() {
+      if (!watching) return
+      return [{ tag: 'script', attrs: { src: '/dev-reload.js', defer: true }, injectTo: 'body' }]
+    },
+    generateBundle() {
+      if (!watching) return
+      this.emitFile({ type: 'asset', fileName: 'build-id.txt', source: String(Date.now()) })
+      this.emitFile({ type: 'asset', fileName: 'dev-reload.js', source: DEV_RELOAD })
+    },
+  }
+}
+
+/** Demande l'identifiant du build chaque seconde ; recharge quand il change. */
+const DEV_RELOAD = `(() => {
+  let seen = null
+  setInterval(async () => {
+    try {
+      const answer = await fetch('/build-id.txt', { cache: 'no-store' })
+      if (!answer.ok) return
+      const id = await answer.text()
+      if (seen === null) seen = id
+      // Laisse Vite finir d'écrire les autres fichiers du build.
+      else if (id !== seen) setTimeout(() => location.reload(), 300)
+    } catch {}
+  }, 1000)
+})()
+`
 
 const dashboardDir = dirname(fileURLToPath(import.meta.url))
 const localEnvDir = resolve(dashboardDir, '.')
@@ -50,6 +89,7 @@ export default defineConfig({
           }),
         ]),
     demoHead(),
+    reloadOnBuild(),
   ],
   server: {
     // Sites communautaires en développement : même relais que nginx en

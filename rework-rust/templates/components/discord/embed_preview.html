@@ -1,0 +1,20 @@
+{# Markdown text and media URLs are prepared/validated by the page context. #}
+{% component discord_embed_preview(title: string = "", body_text: string = "", color: string = "#5865f2", content: string = "", footer: string = "", image_url: string = "", thumbnail_url: string = "", author: string = "", author_icon_url: string = "", fields = [], class_name: string = "") %}
+{% <discord_scope class_name={class_name}> %}
+  {% if content %}<div class="discord-embed-preview__content">{{ content }}</div>{% endif %}
+  <article class="discord-embed-preview" data-style="--embed-color: {{ color }};">
+    {% if author %}<div class="discord-embed-preview__author">{% if author_icon_url %}<img src="{{ author_icon_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}<span>{{ author }}</span></div>{% endif %}
+    {% if thumbnail_url %}<img class="discord-embed-preview__thumbnail" src="{{ thumbnail_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}
+    {% if title %}<h3 class="discord-embed-preview__title">{{ title }}</h3>{% endif %}
+    {% if body_text %}<p class="discord-embed-preview__body">{{ body_text }}</p>{% endif %}
+    {% if fields %}
+    <dl class="discord-embed-preview__fields">
+      {% for field in fields %}<div{% if field.inline %} class="discord-embed-preview__field--inline"{% endif %}><dt>{{ field.name }}</dt><dd>{{ field.value }}</dd></div>{% endfor %}
+    </dl>
+    {% endif %}
+    {% if image_url %}<img class="discord-embed-preview__image" src="{{ image_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}
+    {% if footer %}<p class="discord-embed-preview__footer">{{ footer }}</p>{% endif %}
+    {{ body }}
+  </article>
+{% </discord_scope> %}
+{% endcomponent discord_embed_preview %}

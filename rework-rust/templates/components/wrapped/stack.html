@@ -1,0 +1,7 @@
+{% component wrapped_stack(cards, delay: integer = 1) %}
+<div class="wrapped-stack">
+  {% for card in cards %}
+  <div data-style="--d: {{ delay + loop.index0 }};"><article data-style="--rotation: {{ card.rotation | default(value=0) }}deg;"><b>{{ card.big }}</b><span>{{ card.title }}</span><small>{{ card.sub }}</small></article></div>
+  {% endfor %}
+</div>
+{% endcomponent wrapped_stack %}

@@ -1,0 +1,10 @@
+{# The browser's own list, for a field in a row added by `repeated_rows.js`:
+   `options` are `Choice`s of `pages/dashboard/pickers.rs`. `label` is its empty
+   option too. #}
+{% component native_choice(name: string, label: string, options, value: string = "", required: bool = false) %}
+<select class="input" name="{{ name }}" aria-label="{{ label }}"{% if required %} required{% endif %}>
+  <option value="">{{ label }}</option>
+  {% for option in options %}<option value="{{ option.id }}"{% if option.id == value %} selected{% endif %}>{{ option.name }}</option>
+  {% endfor %}
+</select>
+{% endcomponent native_choice %}

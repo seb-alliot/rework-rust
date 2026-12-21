@@ -252,3 +252,22 @@
 .site-canvas .site-testimonial-role { color: var(--site-muted); font-size: 0.86rem; }
 .site-canvas.is-readonly .site-section-handle, .site-canvas.is-readonly .site-testimonial-avatar { pointer-events: none; }
 @media (max-width: 860px) { .site-canvas .testimonials, .site-canvas .key-stats { grid-template-columns: 1fr; } }
+
+/* Alignement et sélections des collaborateurs en classes : pas de style en ligne sous la CSP. */
+.site-canvas .site-align-left { text-align: left; }
+.site-canvas .site-align-center { text-align: center; }
+.site-canvas .site-align-right { text-align: right; }
+.site-canvas .site-align-justify { text-align: justify; }
+.site-canvas .collab-selection { background: rgb(148 163 184 / 0.3); }
+.site-canvas .collab-hue-0 { background: hsl(0 70% 55% / 0.3); }
+.site-canvas .collab-hue-1 { background: hsl(30 70% 55% / 0.3); }
+.site-canvas .collab-hue-2 { background: hsl(60 70% 55% / 0.3); }
+.site-canvas .collab-hue-3 { background: hsl(90 70% 55% / 0.3); }
+.site-canvas .collab-hue-4 { background: hsl(120 70% 55% / 0.3); }
+.site-canvas .collab-hue-5 { background: hsl(150 70% 55% / 0.3); }
+.site-canvas .collab-hue-6 { background: hsl(180 70% 55% / 0.3); }
+.site-canvas .collab-hue-7 { background: hsl(210 70% 55% / 0.3); }
+.site-canvas .collab-hue-8 { background: hsl(240 70% 55% / 0.3); }
+.site-canvas .collab-hue-9 { background: hsl(270 70% 55% / 0.3); }
+.site-canvas .collab-hue-10 { background: hsl(300 70% 55% / 0.3); }
+.site-canvas .collab-hue-11 { background: hsl(330 70% 55% / 0.3); }

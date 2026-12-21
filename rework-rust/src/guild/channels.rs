@@ -1,5 +1,6 @@
 //! The channels of a server, to choose from.
 use runique::prelude::*;
+use runique::translation::t;
 use serde_json::{Value, json};
 
 use super::access::InGuild;
@@ -17,7 +18,7 @@ pub async fn list(member: InGuild) -> Result<Response, Failure> {
     let Some(server) = &*server else {
         return Ok(json_error(
             StatusCode::NOT_FOUND,
-            "Serveur Discord introuvable",
+            &t("api.discord_server_not_found"),
         ));
     };
     Ok(Json(json!({

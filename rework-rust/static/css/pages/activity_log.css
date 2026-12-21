@@ -1,0 +1,23 @@
+/* Who changed what: `pages/dashboard/activity_log.html`. */
+.log-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.log-filters .input { width: auto; max-width: 100%; }
+.log-filters select.input { flex: 0 1 11rem; min-width: 0; }
+.log-filters .log-filters__text { flex: 1 1 16rem; }
+.log-filters p { color: var(--on-surface-variant); font-size: 0.8125rem; }
+.log td { vertical-align: top; }
+.log a { color: inherit; font-weight: 600; text-decoration: none; }
+.log a:hover { text-decoration: underline; }
+.log thead a { font-weight: 500; }
+.log [aria-sort="ascending"] a::after { content: " ↑"; }
+.log [aria-sort="descending"] a::after { content: " ↓"; }
+.log__date { white-space: nowrap; }
+.log__date b, .log__date small { display: block; }
+.log__date small { color: var(--on-surface-variant); }
+.log__module { color: var(--primary-color); }
+.log__details { min-width: 18rem; overflow-wrap: anywhere; color: var(--on-surface-variant); }
+.log__details p { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.log__field { padding: 0.125rem 0.5rem; border-radius: 0.5rem; background: var(--surface-container-high); font-size: 0.75rem; }
+.log__field b { font-weight: 600; }
+.log blockquote { max-width: 32rem; margin: 0.375rem 0 0; padding: 0.375rem 0.75rem; border-left: 2px solid var(--primary-color); border-radius: 0 0.5rem 0.5rem 0; background: var(--surface-container-low); color: var(--on-surface); font-size: 0.75rem; }
+.log__text { white-space: pre-wrap; }
+.log cite { display: block; color: var(--primary-color); font-style: normal; font-weight: 600; }

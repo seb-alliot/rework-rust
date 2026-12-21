@@ -8,21 +8,22 @@ use std::{
 use runique::{
     axum::{
         body::Body,
-        extract::Request,
+        extract::{FromRequest, Request},
         http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header},
         response::{IntoResponse, Response},
     },
+    http::request::Request as Page,
     prelude::is_dev,
-    tower_http::services::{ServeDir, ServeFile},
+    tower_http::services::ServeDir,
 };
 
-use crate::{
-    settings::{SETTINGS, text},
-    startup::root,
-};
+use super::boot::boot_json;
+use crate::{settings::text, startup::root};
 
-/// Built with each deployment: never kept.
-const PAGE_CACHE: &str = "no-cache, must-revalidate";
+/// The page Runique renders, from the dashboard's build.
+const PAGE: &str = "index.html";
+/// Holds this visitor's CSRF token: no shared or stored copy.
+const PAGE_CACHE: &str = "private, no-store";
 /// Its name changes with its content: kept a year.
 const ASSET_CACHE: &str = "public, max-age=31536000, immutable";
 /// The service worker updates the others: always asked again.
@@ -33,31 +34,11 @@ const LASTING: [&str; 10] = [
 ];
 
 /// The built dashboard: `DASHBOARD_DIST`, else `apps/dashboard/dist`. `None`
-/// when it isn't built.
+/// when it isn't built; in development, Vite may still be building it.
 static DIST: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
     let dist =
         text("DASHBOARD_DIST").map_or_else(|| root().join("apps/dashboard/dist"), PathBuf::from);
-    dist.join("index.html").is_file().then_some(dist)
-});
-
-/// The dashboard's own policy: its page has inline scripts and styles. The
-/// API is on the same origin, its WebSockets with it.
-static POLICY: LazyLock<HeaderValue> = LazyLock::new(|| {
-    let sockets = SETTINGS.dashboard_origin.replacen("http", "ws", 1);
-    let policy = format!(
-        "default-src 'self'; \
-         script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; \
-         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; \
-         style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com; \
-         img-src 'self' data: https:; \
-         media-src 'self' https:; \
-         connect-src 'self' {sockets} https://cdn.jsdelivr.net; \
-         font-src 'self' data: https://fonts.gstatic.com; \
-         frame-src 'self'; \
-         frame-ancestors 'none';"
-    );
-    HeaderValue::from_str(&policy)
-        .unwrap_or_else(|_| HeaderValue::from_static("default-src 'self'"))
+    (is_dev() || dist.join("index.html").is_file()).then_some(dist)
 });
 
 /// Said once at start-up: in production, the dashboard comes from here.
@@ -89,19 +70,35 @@ pub async fn serve_file(request: Request) -> Response {
     with_headers(answer.map(|response| response.map(Body::new)), cache)
 }
 
-/// The dashboard's page, which opens the page asked for.
+/// The dashboard's page, which opens the page asked for. Rendered by Runique:
+/// `{% csrf %}` gives it the CSRF token, `{% csp %}` the nonce of its inline
+/// script, `boot_json` who is signed in. It is this visitor's, so no cache
+/// keeps it.
 pub async fn serve_dashboard_page(request: Request) -> Response {
-    let Some(dist) = DIST.as_deref() else {
+    if DIST.is_none() {
         return StatusCode::NOT_FOUND.into_response();
+    }
+    let headers = request.headers().clone();
+    let mut page = match Page::from_request(request, &()).await {
+        Ok(page) => page,
+        Err(refused) => return refused,
     };
-    let answer = ServeFile::new(dist.join("index.html"))
-        .precompressed_gzip()
-        .try_call(request)
-        .await;
-    with_headers(
-        answer.map(|response| response.map(Body::new)),
-        Some(PAGE_CACHE),
-    )
+    let boot = boot_json(&page.engine, &headers).await;
+    page.context.insert("boot_json", &boot);
+    let mut response = match page.render(PAGE) {
+        Ok(response) => response,
+        Err(failure) => return failure.into_response(),
+    };
+    let headers = response.headers_mut();
+    add_security_headers(headers);
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(PAGE_CACHE));
+    response
+}
+
+/// Where Runique finds the page among its templates, `None` when the dashboard
+/// isn't built.
+pub fn dashboard_dist() -> Option<&'static Path> {
+    DIST.as_deref()
 }
 
 fn cache_policy_of(path: &str) -> Option<&'static str> {
@@ -132,7 +129,6 @@ fn with_headers(answer: std::io::Result<Response>, cache: Option<&'static str>) 
 }
 
 fn add_security_headers(headers: &mut HeaderMap) {
-    headers.insert(header::CONTENT_SECURITY_POLICY, POLICY.clone());
     if !is_dev() {
         headers.insert(
             header::STRICT_TRANSPORT_SECURITY,

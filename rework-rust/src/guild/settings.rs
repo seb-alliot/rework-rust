@@ -1,6 +1,7 @@
 //! `PATCH /api/dashboard/guilds/{guild_id}/settings`: the channels, the roles and
 //! the switches of a server. Only the fields sent change.
 use runique::prelude::*;
+use runique::translation::t;
 use sea_orm::TransactionTrait;
 use serde_json::Value;
 
@@ -99,7 +100,7 @@ pub async fn write(
     let Ok(changes) = serde_json::from_value::<Changes>(body) else {
         return Ok(json_error(
             StatusCode::BAD_REQUEST,
-            "Payload settings invalide",
+            &t("api.settings_invalid"),
         ));
     };
     let guild_id = member.guild_id.as_str();
@@ -107,7 +108,7 @@ pub async fn write(
     if !are_chosen_on_server(&changes, guild_id).await? {
         return Ok(json_error(
             StatusCode::BAD_REQUEST,
-            "Salon ou rôle introuvable sur ce serveur",
+            &t("api.choice_not_on_server"),
         ));
     }
     let Some(before) = search!(guild::Entity => Id eq guild_id)

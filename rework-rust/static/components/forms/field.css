@@ -1,0 +1,28 @@
+/* Also the controls of `text_field`, `select_field` and `search_select`. */
+.field { display: flex; flex-direction: column; min-width: 0; }
+.field__label { margin-bottom: 0.375rem; font-size: 0.8125rem; font-weight: 500; }
+.field__required, .field__error { color: var(--error-color); }
+.field__hint { color: var(--on-surface-variant); }
+.field__hint, .field__error { margin-top: 0.25rem; font-size: 0.75rem; }
+
+.input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--field-border-color);
+  border-radius: 0.5rem;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.input::placeholder { color: color-mix(in srgb, var(--on-surface-variant) 80%, transparent); }
+.input:focus {
+  border-color: var(--primary-color);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 18%, transparent);
+}
+.input[aria-invalid="true"] { border-color: var(--error-color); }
+.input:disabled { opacity: 0.5; cursor: not-allowed; }
+textarea.input { resize: vertical; }

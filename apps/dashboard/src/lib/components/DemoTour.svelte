@@ -235,7 +235,7 @@
     <div class="tour-veil" style="top: {veil.top}px; left: 0; width: {veil.left}px; height: {veil.bottom - veil.top}px;" aria-hidden="true"></div>
     <div class="tour-veil" style="top: {veil.top}px; left: {veil.right}px; right: 0; height: {veil.bottom - veil.top}px;" aria-hidden="true"></div>
   {:else}
-    <div class="tour-veil" style="inset: 0;" aria-hidden="true" transition:fade={{ duration: 150 }}></div>
+    <div class="tour-veil" style:inset="0" aria-hidden="true" transition:fade={{ duration: 150 }}></div>
   {/if}
 
   {#if rect}

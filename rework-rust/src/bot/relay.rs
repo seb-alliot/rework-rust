@@ -1,7 +1,11 @@
 //! Handing requests over to the TypeScript bot.
 use runique::{
-    axum::{body::Body, http},
+    axum::{
+        body::{Body, to_bytes},
+        http::{self, header, request::Parts},
+    },
     prelude::*,
+    serde::de::DeserializeOwned,
     subprocess::Upstream,
 };
 
@@ -62,4 +66,35 @@ pub async fn forward_to_bot_at(mut request: http::Request<Body>, target: &str) -
         Err(_) => return StatusCode::BAD_REQUEST.into_response(),
     }
     forward_to_bot(request).await
+}
+
+/// The largest JSON read from the bot.
+const LARGEST_JSON: usize = 4 * 1024 * 1024;
+
+/// What the bot answers at `path` for the visitor who sent `request`, whose
+/// address and session it sees. The error is the status it refused with, 502
+/// for an answer that can't be read.
+pub async fn read_from_bot<T: DeserializeOwned>(
+    request: &Parts,
+    path: &str,
+) -> Result<T, StatusCode> {
+    let mut parts = request.clone();
+    parts.method = http::Method::GET;
+    // Read here, not by the browser: neither compressed nor "not modified".
+    for name in [
+        header::ACCEPT_ENCODING,
+        header::IF_NONE_MATCH,
+        header::IF_MODIFIED_SINCE,
+    ] {
+        parts.headers.remove(name);
+    }
+    let answer = forward_to_bot_at(http::Request::from_parts(parts, Body::empty()), path).await;
+    if !answer.status().is_success() {
+        return Err(answer.status());
+    }
+    let unreadable = StatusCode::BAD_GATEWAY;
+    let body = to_bytes(answer.into_body(), LARGEST_JSON)
+        .await
+        .map_err(|_| unreadable)?;
+    serde_json::from_slice(&body).map_err(|_| unreadable)
 }

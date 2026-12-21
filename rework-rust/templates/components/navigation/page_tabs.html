@@ -1,0 +1,9 @@
+{# The parts of a page, each at its own address. `tabs`: a list of `PageTab` of
+   `pages/dashboard/measures.rs`. #}
+{% component page_tabs(label: string, tabs) %}
+<nav class="tabs" aria-label="{{ label }}">
+  {% for tab in tabs %}
+  <a class="tabs__tab" href="{{ tab.href }}"{% if tab.active %} aria-current="page"{% endif %}>{% if tab.icon %}{{ <icon name={tab.icon} size={14} /> }}{% endif %}{{ tab.label }}</a>
+  {% endfor %}
+</nav>
+{% endcomponent page_tabs %}

@@ -50,7 +50,7 @@ export function parseDiscordEmojisAndMarkdown(text: string | null | undefined): 
   html = html.replace(/&lt;a?:(\w+):(\d+)&gt;/g, (match, name, id) => {
     const isAnimated = match.startsWith('&lt;a:');
     const ext = isAnimated ? 'gif' : 'webp';
-    return `<img src="https://cdn.discordapp.com/emojis/${id}.${ext}?size=48&quality=lossless" alt=":${name}:" title=":${name}:" class="inline-block h-[1.25em] w-[1.25em] mx-0.5 align-middle" style="vertical-align: -0.2em;" />`;
+    return `<img src="https://cdn.discordapp.com/emojis/${id}.${ext}?size=48&quality=lossless" alt=":${name}:" title=":${name}:" class="inline-block h-[1.25em] w-[1.25em] mx-0.5 align-[-0.2em]" />`;
   });
 
   // 4. Spoiler tags: ||text||

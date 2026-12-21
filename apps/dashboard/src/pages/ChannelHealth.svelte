@@ -439,7 +439,7 @@ onMount(async () => {
         </h3>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
           {#each data.pendingAlerts as alert}
-            <div class="bg-surface-container-low/30 border border-outline-variant/10 rounded-xl p-5 space-y-3 border-l-[3px]" style="border-left-color: #fee75c">
+            <div class="bg-surface-container-low/30 border border-outline-variant/10 rounded-xl p-5 space-y-3 border-l-[3px]" style:border-left-color="#fee75c">
               <div class="flex justify-between items-center">
                 <span class="text-xs font-medium text-warning">{alertTypeLabels[alert.type]?.() ?? alert.type}</span>
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/15 text-primary">{alert.confidence}%</span>

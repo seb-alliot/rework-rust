@@ -1,4 +1,5 @@
 //! The routes closed to visitors.
+use runique::translation::t;
 use runique::{axum::http, prelude::*};
 
 use super::session::{Session, session_of};
@@ -19,6 +20,6 @@ impl<S: Send + Sync> FromRequestParts<S> for SignedIn {
             .await
             .map_err(IntoResponse::into_response)?
             .map(Self)
-            .ok_or_else(|| json_error(StatusCode::UNAUTHORIZED, "Non authentifié"))
+            .ok_or_else(|| json_error(StatusCode::UNAUTHORIZED, &t("api.unauthenticated")))
     }
 }

@@ -1,4 +1,5 @@
 //! The gate of `/api/dashboard/guilds/{guild_id}/*`.
+use runique::translation::t;
 use runique::{axum::http, prelude::*};
 
 use super::{Access, activity, resolve};
@@ -63,12 +64,7 @@ async fn enter<S: Send + Sync>(
     may_write: fn(Access) -> bool,
 ) -> std::result::Result<InGuild, Response> {
     let SignedIn(session) = SignedIn::from_request_parts(parts, state).await?;
-    let closed = || {
-        json_error(
-            StatusCode::FORBIDDEN,
-            "Accès refusé au dashboard pour ce serveur.",
-        )
-    };
+    let closed = || json_error(StatusCode::FORBIDDEN, &t("api.forbidden_server"));
     let path = Path::<GuildInPath>::from_request_parts(parts, state).await;
     let Some(guild_id) = path.ok().and_then(|Path(path)| path.guild_id) else {
         return Err(closed());
@@ -109,7 +105,7 @@ async fn enter<S: Send + Sync>(
 fn too_many() -> Response {
     json_error(
         StatusCode::TOO_MANY_REQUESTS,
-        "Trop de requêtes en peu de temps. Réessayez dans une minute.",
+        &t("api.too_many_requests_minute"),
     )
 }
 
@@ -126,19 +122,15 @@ impl InGuild {
         may_write: fn(Access) -> bool,
     ) -> Option<Response> {
         if !is_from_dashboard(&parts.headers) {
-            return Some(json_error(StatusCode::FORBIDDEN, "Origine refusée"));
-        }
-        if !may_write(self.access) {
             return Some(json_error(
                 StatusCode::FORBIDDEN,
-                "Action réservée aux administrateurs du dashboard.",
+                &t("api.forbidden_origin"),
             ));
         }
-        (!WRITES.is_allowed(&self.rate_limit_key())).then(|| {
-            json_error(
-                StatusCode::TOO_MANY_REQUESTS,
-                "Trop de modifications en peu de temps. Réessayez dans une minute.",
-            )
-        })
+        if !may_write(self.access) {
+            return Some(json_error(StatusCode::FORBIDDEN, &t("api.admins_only")));
+        }
+        (!WRITES.is_allowed(&self.rate_limit_key()))
+            .then(|| json_error(StatusCode::TOO_MANY_REQUESTS, &t("api.too_many_changes")))
     }
 }

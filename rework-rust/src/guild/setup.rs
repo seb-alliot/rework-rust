@@ -1,13 +1,17 @@
 //! `/api/dashboard/guilds/{guild_id}/setup`: what is set, what is missing and
 //! where to set it, read from the settings themselves: a setting erased is to
-//! do again. As the bot's `setupJourney.ts`, in French as it answers.
+//! do again. As the bot's `setupJourney.ts`, in the server's language.
 use std::borrow::Cow;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{
+    prelude::*,
+    translation::{t, with_lang},
+    utils::aliases::ADb,
+};
 use sea_orm::DerivePartialModel;
 use serde_json::json;
 
-use super::{access::InGuild, not_found};
+use super::{access::InGuild, language, not_found};
 use crate::{
     common::response::{Failure, json_error},
     entities::{dashboard_feature_config as feature, guild, welcome_config},
@@ -23,6 +27,7 @@ struct Settings {
     moderator_role_id: Option<String>,
     regulation_channel_id: Option<String>,
     timezone: String,
+    language: Option<String>,
     ticket_category_id: Option<String>,
     ticket_staff_role_id: Option<String>,
     ticket_channel_id: Option<String>,
@@ -31,18 +36,18 @@ struct Settings {
 }
 
 #[derive(Serialize)]
-struct Step<'a> {
-    key: &'static str,
+pub struct Step<'a> {
+    pub key: &'static str,
     /// The order of the groups is the advised one.
-    group: &'static str,
-    label: &'static str,
+    pub group: &'static str,
+    pub label: Cow<'static, str>,
     /// What the server gains: without it, a box to tick is a chore.
-    why: &'static str,
-    done: bool,
-    href: &'static str,
+    pub why: Cow<'static, str>,
+    pub done: bool,
+    pub href: &'static str,
     /// What precisely is missing, when it isn't plain.
     #[serde(skip_serializing_if = "Option::is_none")]
-    detail: Option<Cow<'a, str>>,
+    pub detail: Option<Cow<'a, str>>,
 }
 
 impl Step<'_> {
@@ -50,15 +55,15 @@ impl Step<'_> {
         Self {
             key,
             group,
-            label: "",
-            why: "",
+            label: Cow::Borrowed(""),
+            why: Cow::Borrowed(""),
             done,
             href,
             detail: None,
         }
     }
 
-    fn with_texts(mut self, label: &'static str, why: &'static str) -> Self {
+    fn with_texts(mut self, label: Cow<'static, str>, why: Cow<'static, str>) -> Self {
         self.label = label;
         self.why = why;
         self
@@ -70,43 +75,71 @@ pub async fn setup_journey(
     member: InGuild,
 ) -> Result<Response, Failure> {
     if !member.access.can_manage_settings() {
-        return Ok(json_error(StatusCode::FORBIDDEN, "Accès refusé"));
+        return Ok(json_error(StatusCode::FORBIDDEN, &t("api.forbidden")));
     }
     let id = member.guild_id.as_str();
-    let (settings, modules, welcome) = tokio::try_join!(
-        guild::Entity::find_by_id(id)
-            .into_partial_model::<Settings>()
-            .one(&engine.db),
-        stored_module_states(&engine.db, id),
-        welcome_config::Entity::find()
-            .select_only()
-            .columns([
-                welcome_config::Column::WelcomeEnabled,
-                welcome_config::Column::WelcomeChannelId,
-            ])
-            .filter(welcome_config::Column::GuildId.eq(id))
-            .into_tuple::<(bool, Option<String>)>()
-            .one(&engine.db),
-    )?;
-    let Some(settings) = settings else {
+    let Some(progress) = Progress::read(&engine.db, id).await? else {
         return Ok(not_found());
     };
-    // A module without its line runs: a new server isn't all switched off.
-    let enabled = |key: &str| {
-        modules
-            .iter()
-            .find(|(found, _)| found == key)
-            .is_none_or(|(_, enabled)| *enabled)
-    };
-    let welcomes = welcome.is_some_and(|(on, channel)| on && is_filled(channel.as_deref()));
-
-    let steps = build_steps(&settings, &enabled, welcomes);
+    let lang = language::spoken(id, progress.settings.language.as_deref()).await;
+    let steps = with_lang(lang, async { progress.steps() }).await;
     let done = steps.iter().filter(|step| step.done).count();
     Ok(Json(json!({
         "steps": steps,
         "progress": { "done": done, "total": steps.len() },
     }))
     .into_response())
+}
+
+/// Whether nothing is left to set: the menu then drops the page.
+pub async fn is_done(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
+    let progress = Progress::read(db, guild_id).await?;
+    Ok(progress.is_some_and(|progress| progress.steps().iter().all(|step| step.done)))
+}
+
+/// What the steps are read from.
+pub struct Progress {
+    settings: Settings,
+    modules: Vec<(String, bool)>,
+    welcomes: bool,
+}
+
+impl Progress {
+    /// `None` for a server the database doesn't know.
+    pub async fn read(db: &ADb, id: &str) -> Result<Option<Self>, DbErr> {
+        let (settings, modules, welcome) = tokio::try_join!(
+            guild::Entity::find_by_id(id)
+                .into_partial_model::<Settings>()
+                .one(db),
+            stored_module_states(db, id),
+            welcome_config::Entity::find()
+                .select_only()
+                .columns([
+                    welcome_config::Column::WelcomeEnabled,
+                    welcome_config::Column::WelcomeChannelId,
+                ])
+                .filter(welcome_config::Column::GuildId.eq(id))
+                .into_tuple::<(bool, Option<String>)>()
+                .one(db),
+        )?;
+        Ok(settings.map(|settings| Self {
+            settings,
+            modules,
+            welcomes: welcome.is_some_and(|(on, channel)| on && is_filled(channel.as_deref())),
+        }))
+    }
+
+    /// In the language of the moment.
+    pub fn steps(&self) -> Vec<Step<'_>> {
+        // A module without its line runs: a new server isn't all switched off.
+        let enabled = |key: &str| {
+            self.modules
+                .iter()
+                .find(|(found, _)| found == key)
+                .is_none_or(|(_, enabled)| *enabled)
+        };
+        build_steps(&self.settings, &enabled, self.welcomes)
+    }
 }
 
 /// The states of the `MODULES` the server has a line for.
@@ -127,10 +160,19 @@ fn build_steps<'a>(
     welcomes: bool,
 ) -> Vec<Step<'a>> {
     let has = |value: &Option<String>| is_filled(value.as_deref());
-    let missing: Vec<&str> = [
-        (&settings.ticket_category_id, "catégorie"),
-        (&settings.ticket_staff_role_id, "rôle du staff"),
-        (&settings.ticket_channel_id, "salon du panneau"),
+    let missing: Vec<Cow<str>> = [
+        (
+            &settings.ticket_category_id,
+            t("bot.y4_setupJourney_detail_category"),
+        ),
+        (
+            &settings.ticket_staff_role_id,
+            t("bot.y4_setupJourney_detail_staff_role"),
+        ),
+        (
+            &settings.ticket_channel_id,
+            t("bot.y4_setupJourney_detail_panel_channel"),
+        ),
     ]
     .into_iter()
     .filter(|(value, _)| !has(value))
@@ -141,13 +183,16 @@ fn build_steps<'a>(
         // Always done, on purpose: a progress that starts at one is finished
         // more often. The server is only recorded once the bot is on it.
         Step::new("installed", "essentiel", true, "/").with_texts(
-            "Kotbo ajouté au serveur",
-            "C'est fait : le bot est sur le serveur et ce tableau de bord y est relié.",
+            t("bot.y4_setupJourney_installed_label"),
+            t("bot.y4_setupJourney_installed_why"),
         ),
-        Step::new("logs", "essentiel", has(&settings.log_channel_id), "/logs/config").with_texts(
-            "Salon de logs",
-            "Sans lui, aucune trace de ce que fait le bot ni de ce qui se passe sur le serveur.",
-        ),
+        Step::new(
+            "logs",
+            "essentiel",
+            has(&settings.log_channel_id),
+            "/logs/config",
+        )
+        .with_texts(t("bot.setup_step_logs_label"), t("bot.setup_step_logs_why")),
         Step::new(
             "moderator-role",
             "essentiel",
@@ -155,8 +200,8 @@ fn build_steps<'a>(
             "/security/sanctions/settings",
         )
         .with_texts(
-            "Rôle modérateur",
-            "Il décide qui peut sanctionner et prendre en charge un ticket. Sans lui, seuls les administrateurs le peuvent.",
+            t("bot.setup_step_moderator_role_label"),
+            t("bot.setup_step_moderator_role_why"),
         ),
         // It has a default: recalled so that nobody finds the offset later.
         Step {
@@ -168,8 +213,8 @@ fn build_steps<'a>(
                 "/management",
             )
             .with_texts(
-                "Fuseau horaire",
-                "Le bot tourne en UTC : sans fuseau, toute date affichée ou saisie est décalée.",
+                t("bot.setup_step_timezone_label"),
+                t("bot.setup_step_timezone_why"),
             )
         },
         Step::new(
@@ -179,8 +224,8 @@ fn build_steps<'a>(
             "/regulation",
         )
         .with_texts(
-            "Règlement publié",
-            "Une sanction sans règle écrite se conteste. Le règlement sert aussi de référence aux rapports.",
+            t("bot.setup_step_regulation_label"),
+            t("bot.setup_step_regulation_why"),
         ),
         Step::new(
             "security",
@@ -189,8 +234,8 @@ fn build_steps<'a>(
             "/security/quick-setup",
         )
         .with_texts(
-            "Protection activée",
-            "Filtres AutoMod et anti-raid. Un niveau de protection les règle tous d'un coup.",
+            t("bot.setup_step_security_label"),
+            t("bot.y4_setupJourney_security_why"),
         ),
         Step::new(
             "sanction-alerts",
@@ -199,8 +244,8 @@ fn build_steps<'a>(
             "/security/sanctions/settings",
         )
         .with_texts(
-            "Salon des alertes de sanction",
-            "Le staff voit passer les sanctions au lieu de les découvrir dans le casier.",
+            t("bot.setup_step_sanction_alerts_label"),
+            t("bot.setup_step_sanction_alerts_why"),
         ),
         Step {
             detail: (!missing.is_empty()).then(|| Cow::Owned(missing.join(", "))),
@@ -211,8 +256,8 @@ fn build_steps<'a>(
                 "/tickets/config",
             )
             .with_texts(
-                "Tickets opérationnels",
-                "Catégorie, rôle du staff et salon du panneau : sans les trois, un membre ne peut pas ouvrir de ticket.",
+                t("bot.setup_step_tickets_label"),
+                t("bot.setup_step_tickets_why"),
             )
         },
         Step::new(
@@ -222,8 +267,8 @@ fn build_steps<'a>(
             "/tickets/config",
         )
         .with_texts(
-            "Quotas de tickets",
-            "Sans quota, rien n'empêche un membre d'ouvrir dix tickets d'affilée.",
+            t("bot.setup_step_ticket_quotas_label"),
+            t("bot.setup_step_ticket_quotas_why"),
         ),
         // The message leaves from the welcome's own channel, not the
         // announcements' one.
@@ -234,8 +279,8 @@ fn build_steps<'a>(
             "/announcement/welcome",
         )
         .with_texts(
-            "Accueil des arrivants",
-            "Un serveur qui n'accueille pas perd la moitié de ses arrivants dans la première heure.",
+            t("bot.setup_step_welcome_label"),
+            t("bot.setup_step_welcome_why"),
         ),
     ]
 }

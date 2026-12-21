@@ -1,0 +1,29 @@
+.section-card {
+  border: 1px solid var(--outline-variant);
+  border-radius: 1.25rem;
+  background: var(--surface-container-lowest);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px -4px rgba(0, 0, 0, 0.06);
+}
+.section-card__header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem; padding: 1.25rem 1.25rem 0.25rem; }
+.section-card__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+/* Its buttons go under a title they would squeeze. */
+.section-card__titles { flex: 1 1 9rem; min-width: 0; }
+.section-card__title { font-size: 0.875rem; font-weight: 600; line-height: 1.25; }
+.section-card__description { margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.section-card__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.section-card__body { padding: 1.25rem; }
+.section-card--flush { overflow: hidden; }
+.section-card--flush .section-card__header { padding-bottom: 1rem; border-bottom: 1px solid var(--outline-variant); }
+.section-card--flush .section-card__body { padding: 0; }
+/* As high as the icon, for a title alone to be level with it. */
+.section-card__title:only-child { line-height: 2rem; }

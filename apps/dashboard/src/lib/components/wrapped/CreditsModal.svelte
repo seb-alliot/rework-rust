@@ -26,7 +26,7 @@
               <a href={track.sourceUrl} target="_blank" rel="noopener noreferrer" class="underline">{m.wr_credits_source()}</a>
             </span>
           </span>
-          <span class="list-row__control" style="font-weight:500;color:var(--on-surface-variant)">{MOOD_LABEL[mood]()}</span>
+          <span class="list-row__control" style:font-weight="500" style:color="var(--on-surface-variant)">{MOOD_LABEL[mood]()}</span>
         </div>
       {/each}
     </div>

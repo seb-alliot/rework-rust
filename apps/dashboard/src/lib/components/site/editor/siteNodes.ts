@@ -10,6 +10,7 @@
 import { Extension, Mark, Node, mergeAttributes, type Editor } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { TextAlign } from '@tiptap/extension-text-align';
 import { SITE_CALLOUT_VARIANTS, SITE_HIGHLIGHT_COLORS, SITE_IMAGE_WIDTHS, SITE_SECTION_DEFAULTS, sanitizeSiteHref, siteIconSvg, siteSectionPresentation, type SiteIconName } from '@kotbo/shared';
 
 /** Pictogramme de chaque style d'encadré, comme sur le site publié. */
@@ -436,7 +437,7 @@ export const Section = Node.create({
       const apply = (attrs: Record<string, unknown>) => {
         const look = siteSectionPresentation(attrs);
         dom.className = `${look.className} site-sect${active ? ' is-active' : ''}`;
-        dom.setAttribute('style', look.style);
+        dom.style.cssText = look.style;
         cols.className = `sect-cols layout-${attrs.layout}`;
         dom.dataset.anchor = look.anchor ?? '';
       };
@@ -884,4 +885,53 @@ export const SiteHighlight = Mark.create({
 /** Lien accepté par l'éditeur : les mêmes règles que le serveur. */
 export function isAllowedSiteUri(url: string): boolean {
   return sanitizeSiteHref(url) !== null;
+}
+
+/**
+ * L'alignement en classe (`site-align-center`) et non en `style="text-align…"` :
+ * la CSP du dashboard refuse les attributs `style`. Le document garde le même
+ * attribut `textAlign`, et l'ancien format en style se relit toujours.
+ */
+export const SiteTextAlign = TextAlign.extend({
+  addGlobalAttributes() {
+    const { types, alignments, defaultAlignment } = this.options;
+    return [
+      {
+        types,
+        attributes: {
+          textAlign: {
+            default: defaultAlignment,
+            parseHTML: (element) => {
+              const fromClass = alignments.find((a) => element.classList.contains(`site-align-${a}`));
+              const alignment = fromClass ?? element.style.textAlign;
+              return alignments.includes(alignment) ? alignment : defaultAlignment;
+            },
+            renderHTML: (attributes) =>
+              alignments.includes(attributes.textAlign) ? { class: `site-align-${attributes.textAlign}` } : {},
+          },
+        },
+      },
+    ];
+  },
+});
+
+/** Teintes des collaborateurs : une classe chacune, la CSP refusant les `style`. */
+export const COLLABORATOR_HUES = 12;
+
+/** La teinte d'un collaborateur, toujours parmi les `COLLABORATOR_HUES`. */
+export function collaboratorColor(id: string): string {
+  let hash = 0;
+  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return `hsl(${(hash % COLLABORATOR_HUES) * (360 / COLLABORATOR_HUES)} 70% 55%)`;
+}
+
+/**
+ * La sélection d'un collaborateur, en classe de sa teinte. Une couleur reçue
+ * hors palette (un autre client) prend la teinte neutre.
+ */
+export function collaboratorSelection(user: { color?: string }): { class: string } {
+  const hue = Number(/^hsl\((\d+) /.exec(user.color ?? '')?.[1]);
+  const step = 360 / COLLABORATOR_HUES;
+  const index = Number.isInteger(hue / step) && hue < 360 ? hue / step : null;
+  return { class: index === null ? 'collab-selection' : `collab-selection collab-hue-${index}` };
 }

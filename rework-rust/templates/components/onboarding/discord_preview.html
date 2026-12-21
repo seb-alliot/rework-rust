@@ -1,0 +1,3 @@
+{% component onboarding_discord_preview(channel: string, sanitized_content_html: string = "", author: string = "Kotbo", avatar_url: string = "/favicon.svg", bot: bool = true) %}
+{{ <discord_message_preview channel={channel} sanitized_content_html={sanitized_content_html} author={author} avatar_url={avatar_url} bot={bot} /> }}
+{% endcomponent onboarding_discord_preview %}

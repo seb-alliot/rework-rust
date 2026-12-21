@@ -1,5 +1,6 @@
 //! `/api/public/invite`: adding the bot to a server.
 use reqwest::Url;
+use runique::translation::t;
 use runique::{
     axum::{body::Body, http},
     prelude::*,
@@ -92,7 +93,7 @@ pub async fn invite(Query(asked): Query<InviteQuery>, request: http::Request<Bod
     if SETTINGS.discord_client_id.is_empty() {
         return json_error(
             StatusCode::SERVICE_UNAVAILABLE,
-            "L'invitation n'est pas disponible pour le moment.",
+            &t("api.invite_unavailable"),
         );
     }
 

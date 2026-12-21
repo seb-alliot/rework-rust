@@ -1,0 +1,20 @@
+.tournament-match-card { display: block; width: 13rem; flex: none; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 0.625rem; background: var(--surface-container-lowest); color: var(--on-surface); font-size: 0.875rem; text-align: left; text-decoration: none; }
+.tournament-match-card--wide { width: 100%; }
+.tournament-match-card--ready { border-color: color-mix(in srgb, var(--primary-color) 50%, var(--outline-variant)); }
+.tournament-match-card--waiting { border-style: dashed; }
+.tournament-match-card[href]:hover { border-color: var(--primary-color); }
+.tournament-match-card[href]:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.tournament-match-card header, .tournament-match-card footer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.375rem 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.tournament-match-card header { border-bottom: 1px solid var(--outline-variant); }
+.tournament-match-card footer { justify-content: flex-start; overflow: hidden; border-top: 1px solid var(--outline-variant); font-size: 0.625rem; font-weight: 400; }
+.tournament-match-card footer span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tournament-match-card__slot { display: flex; height: 2rem; align-items: center; gap: 0.5rem; padding: 0 0.5rem; }
+.tournament-match-card__slot--border { border-bottom: 1px solid var(--outline-variant); }
+.tournament-match-card__slot--highlight { background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
+.tournament-match-card__seed { width: 1rem; flex: none; color: var(--on-surface-variant); font-size: 0.625rem; text-align: right; font-variant-numeric: tabular-nums; }
+.tournament-match-card__slot img { width: 1.25rem; height: 1.25rem; flex: none; border-radius: 50%; object-fit: cover; }
+.tournament-match-card__name { min-width: 0; flex: 1; overflow: hidden; color: var(--on-surface); text-overflow: ellipsis; white-space: nowrap; }
+.tournament-match-card__name--winner { font-weight: 700; }
+.tournament-match-card__name--lost { color: var(--on-surface-variant); }
+.tournament-match-card__score { display: grid; min-width: 1.5rem; height: 1.5rem; flex: none; place-items: center; padding: 0 0.25rem; border-radius: 0.25rem; background: var(--surface-container-high); color: var(--on-surface); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tournament-match-card__score--winner { background: var(--primary-color); color: var(--on-primary-color); }

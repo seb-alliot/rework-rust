@@ -2,6 +2,7 @@
 //! for the dashboard's banner and menu. Indexed reads, never a computation:
 //! the snapshots are made by the bot (`wrappedStatus.ts`).
 use runique::prelude::*;
+use runique::translation::t;
 use serde_json::json;
 
 use super::access;
@@ -46,10 +47,10 @@ pub async fn guild_status(
     if !READS.is_allowed(user_id) {
         return Ok(json_error(
             StatusCode::TOO_MANY_REQUESTS,
-            "Trop de requêtes. Réessaie dans un instant.",
+            &t("api.too_many_requests_moment"),
         ));
     }
-    let unknown = || json_error(StatusCode::NOT_FOUND, "Serveur introuvable.");
+    let unknown = || json_error(StatusCode::NOT_FOUND, &t("api.server_not_found"));
     let Some(guild_id) = path.guild_id.as_deref() else {
         return Ok(unknown());
     };

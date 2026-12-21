@@ -1,0 +1,10 @@
+.birthday-status-panel { display: grid; gap: 0.5rem; margin: 0; font-size: 0.875rem; }
+.birthday-status-panel__row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.birthday-status-panel__row--divider { padding-top: 0.5rem; border-top: 1px solid var(--outline-variant); }
+.birthday-status-panel dt { flex: none; color: var(--on-surface-variant); }
+.birthday-status-panel dd { margin: 0; overflow: hidden; font-weight: 600; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.birthday-status-panel__muted { color: var(--on-surface-variant); }
+.birthday-status-panel__loading { display: grid; gap: 0.75rem; }
+.birthday-status-panel__loading i { display: block; height: 0.875rem; border-radius: 0.25rem; background: var(--surface-container-high); animation: birthday-status-pulse 1.5s ease-in-out infinite; }
+@keyframes birthday-status-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .birthday-status-panel__loading i { animation: none; } }

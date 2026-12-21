@@ -1610,7 +1610,7 @@
       <div
         aria-hidden="true"
         class="pointer-events-none absolute inset-0"
-        style="background: linear-gradient(to top, color-mix(in srgb, var(--surface-container-lowest) 94%, transparent) 0%, color-mix(in srgb, var(--surface-container-lowest) 68%, transparent) 58%, color-mix(in srgb, var(--surface-container-lowest) 12%, transparent) 100%);"
+        style:background="linear-gradient(to top, color-mix(in srgb, var(--surface-container-lowest) 94%, transparent) 0%, color-mix(in srgb, var(--surface-container-lowest) 68%, transparent) 58%, color-mix(in srgb, var(--surface-container-lowest) 12%, transparent) 100%)"
       ></div>
 
       <div class="relative z-10 min-w-0 space-y-1 mt-auto pt-6">
@@ -2617,7 +2617,7 @@
             </div>
             <div
               class="space-y-2 grow text-xs flex flex-col overflow-y-auto"
-              style="scrollbar-width: thin;"
+              style:scrollbar-width="thin"
             >
               {#if changelogLoading}
                 <div class="flex items-center justify-center grow">

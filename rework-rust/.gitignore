@@ -14,7 +14,5 @@
 # The locks of the runique commands: one at a time on a project
 /migration/.runique/
 
-# Files your users upload (the project's own media are listed below)
+# Files the users upload
 /media/*
-!/media/favicon/
-!/media/toshiro.avif

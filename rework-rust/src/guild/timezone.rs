@@ -2,6 +2,7 @@
 //! dates and hours.
 use chrono_tz::{TZ_VARIANTS, Tz};
 use runique::prelude::*;
+use runique::translation::t;
 use serde_json::{Value, json};
 
 use super::{access::InGuild, not_found, save};
@@ -67,7 +68,7 @@ pub async fn write(
     let Some(timezone) = body.get("timezone").and_then(known) else {
         return Ok(json_error(
             StatusCode::BAD_REQUEST,
-            "Fuseau horaire invalide : utilisez un identifiant IANA (ex. Europe/Paris)",
+            &t("api.timezone_invalid"),
         ));
     };
     let changes = guild::ActiveModel {

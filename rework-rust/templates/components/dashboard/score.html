@@ -1,0 +1,4 @@
+{# A score out of 100: `{value, tone}`. With `bar`, its width shows it too. #}
+{% component score(score, bar: bool = false) %}
+<span class="score score--{{ score.tone }}"><strong>{{ score.value }}</strong>{% if bar %}<span class="score__track" aria-hidden="true"><i data-style="width: {{ score.value }}%;"></i></span>{% endif %}</span>
+{% endcomponent score %}

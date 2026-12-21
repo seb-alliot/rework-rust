@@ -529,7 +529,7 @@
       <!-- ══════════════ CONTENU ══════════════ -->
       {:else if tab === 'contenu'}
         <section class="section-card p-5">
-          <dl class="sheet-kpis" style="--kpis: 3">
+          <dl class="sheet-kpis" style:--kpis="3">
             <div><dt><Papicon icon="paperclip" size={13} />{m.chd_counter_attachments()}</dt><dd>{fmtNumber(details.content.counters.attachments)}</dd></div>
             <div><dt><Papicon icon="corner-up-left" size={13} />{m.chd_counter_replies()}</dt><dd>{fmtNumber(details.content.counters.replies)}</dd></div>
             <div><dt><Papicon icon="cpu" size={13} />{m.chd_counter_bots()}</dt><dd>{fmtNumber(details.content.counters.botMessages)}</dd></div>
@@ -647,7 +647,7 @@
           <SectionCard>{@render empty(m.chd_logging_required())}</SectionCard>
         {:else}
           <section class="section-card p-5">
-            <dl class="sheet-kpis" style="--kpis: 2">
+            <dl class="sheet-kpis" style:--kpis="2">
               <div><dt><Papicon icon="trash" size={13} />{m.chd_deleted_messages()}</dt><dd class="text-error">{fmtNumber(details.moderation.deleted)}</dd></div>
               <div><dt><Papicon icon="edit" size={13} />{m.chd_edited_messages()}</dt><dd>{fmtNumber(details.moderation.edited)}</dd></div>
             </dl>

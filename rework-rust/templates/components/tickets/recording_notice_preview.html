@@ -1,0 +1,3 @@
+{% component ticket_recording_notice_preview(title: string, body_text: string, seconds_label: string, color: string = "#5865f2") %}
+{{ <discord_embed_preview title={title} body_text={body_text} footer={seconds_label} color={color} /> }}
+{% endcomponent ticket_recording_notice_preview %}

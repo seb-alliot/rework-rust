@@ -1,0 +1,11 @@
+.skeleton {
+  display: block;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--surface-container-highest) 60%, transparent);
+  animation: skeleton 1.8s ease-in-out infinite;
+}
+.skeleton--line { height: 1rem; }
+.skeleton--block { height: 6rem; border-radius: 0.75rem; }
+.skeleton--avatar { width: 2.25rem; height: 2.25rem; }
+@keyframes skeleton { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

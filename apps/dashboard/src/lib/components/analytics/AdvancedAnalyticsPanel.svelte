@@ -780,7 +780,7 @@
       {@const hotMap = new Map<string, number>(data.hotHours.map((h) => [`${h.dow}-${h.hour}`, Number(h.count)]))}
       <div class="overflow-x-auto p-5">
         <div class="min-w-150">
-          <div class="grid gap-0.5" style="grid-template-columns: 2.5rem repeat(24, 1fr)">
+          <div class="grid gap-0.5" style:grid-template-columns="2.5rem repeat(24, 1fr)">
             <div></div>
             {#each Array(24) as _, h}
               <div class="text-center text-2xs text-on-surface-variant/40">{h}</div>

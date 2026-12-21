@@ -257,13 +257,13 @@
     <!-- ── Success ── -->
     <div class="max-w-lg mx-auto">
       <div class="pf-card rounded-xl overflow-hidden shadow-sm border border-outline-variant/20">
-        <div class="h-3" style="background:var(--form-color)"></div>
+        <div class="h-3" style:background="var(--form-color)"></div>
         <div class="bg-surface p-10 text-center">
           <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg"
-            style="background:color-mix(in srgb, var(--form-color) 15%, transparent)">
+            style:background="color-mix(in srgb, var(--form-color) 15%, transparent)">
             <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none">
               <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-                style="stroke:var(--form-color)" />
+                style:stroke="var(--form-color)" />
             </svg>
           </div>
           <h1 class="text-2xl font-semibold text-on-surface mb-3">{m.pfm_sent()}</h1>
@@ -271,7 +271,7 @@
             {theme?.confirmationText || m.pfm_sent_desc()}
           </p>
           <div class="mt-8 text-xs text-on-surface-variant/40">
-            {m.pfm_powered_by()} <span class="font-bold" style="color:var(--form-color)">Kotbo</span>
+            {m.pfm_powered_by()} <span class="font-bold" style:color="var(--form-color)">Kotbo</span>
           </div>
         </div>
       </div>
@@ -301,7 +301,7 @@
 
       <!-- Header card -->
       <div class="pf-card rounded-xl overflow-hidden shadow-lg border border-outline-variant/20">
-        <div class="h-3" style="background:var(--form-color)"></div>
+        <div class="h-3" style:background="var(--form-color)"></div>
         <div class="bg-surface p-6">
           {#if theme?.logoUrl}
             <img src={theme.logoUrl} alt="" class="pf-logo w-14 h-14 rounded-2xl object-cover mb-3 shadow-md" />
@@ -311,7 +311,7 @@
             <p class="text-on-surface-variant mt-2 text-sm leading-relaxed">{form.description}</p>
           {/if}
           {#if theme?.welcomeText}
-            <p class="mt-3 text-sm leading-relaxed" style="color:var(--form-color)">{theme.welcomeText}</p>
+            <p class="mt-3 text-sm leading-relaxed" style:color="var(--form-color)">{theme.welcomeText}</p>
           {/if}
           {#if currentSection > 0}
             <div class="mt-4 pt-4 border-t border-outline-variant/10">
@@ -431,7 +431,7 @@
  {answers[field.id] === opt ? 'border-primary' : 'border-outline-variant/50 group-hover:border-primary/50'}"
                     style={answers[field.id] === opt ? `border-color:var(--form-color)` : ''}>
                     {#if answers[field.id] === opt}
-                      <div class="w-2.5 h-2.5 rounded-full" style="background:var(--form-color)"></div>
+                      <div class="w-2.5 h-2.5 rounded-full" style:background="var(--form-color)"></div>
                     {/if}
                   </div>
                   <input type="radio" name={field.id} value={opt} class="sr-only"
@@ -592,7 +592,7 @@
         <div class="flex-1"></div>
         <button onclick={nextSection} disabled={submitting}
           class="pf-submit px-8 py-3 rounded-xl text-white font-semibold text-sm shadow-lg transition-all active:scale-[0.98] disabled:opacity-60 disabled:scale-100"
-          style="background:var(--form-color)">
+          style:background="var(--form-color)">
           {#if submitting}
             <span class="flex items-center gap-2">
               <div class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></div>
@@ -609,7 +609,7 @@
 
       <!-- Footer -->
       <div class="text-center pb-4 text-xs text-on-surface-variant/30">
-        {m.pfm_powered_by()} <span class="font-bold" style="color:var(--form-color)">Kotbo</span>
+        {m.pfm_powered_by()} <span class="font-bold" style:color="var(--form-color)">Kotbo</span>
       </div>
     </div>
   {/if}

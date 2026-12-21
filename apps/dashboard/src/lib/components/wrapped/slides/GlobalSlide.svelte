@@ -38,7 +38,7 @@
 {:else if item.id === 'personality'}
   {@const d = as('personality')}
   <Lead>{m.wr_g_pers_lead()}</Lead>
-  <div class="r tw" style="--d:1;--w:100%"><img class="tilt" style="--rot:3deg" src={archetypeArt(d.archetype.id)} alt={archetypeLabel(d.archetype.id)} /></div>
+  <div class="r tw" style:--d="1" style:--w="100%"><img class="tilt" style:--rot="3deg" src={archetypeArt(d.archetype.id)} alt={archetypeLabel(d.archetype.id)} /></div>
   <Hero value={archetypeLabel(d.archetype.id)} d={2} mode="w" />
-  <p class="sub r" style="--d:3">{archetypePhrase(d.archetype.id)}</p>
+  <p class="sub r" style:--d="3">{archetypePhrase(d.archetype.id)}</p>
 {/if}

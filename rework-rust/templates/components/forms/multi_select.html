@@ -1,0 +1,10 @@
+{# Searchable multiple choice. The native select remains usable without JS
+   and submits one `name` value per selected option. #}
+{% component multi_select(id: string, name: string, options, values, placeholder: string = "", described_by: string = "", disabled: bool = false, accent: string = "primary", no_results: string = "Aucun résultat", all_selected: string = "Toutes les options sont sélectionnées", remove_label: string = "Retirer") %}
+<div class="multi-select">
+  <select id="{{ id }}" name="{{ name }}" multiple data-multi-select data-placeholder="{{ placeholder }}" data-no-results="{{ no_results }}" data-all-selected="{{ all_selected }}" data-remove-label="{{ remove_label }}" data-accent="{{ accent }}"{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if disabled %} disabled{% endif %}>
+    {% for option in options %}<option value="{{ option.id }}"{% if option.id in values %} selected{% endif %}>{{ option.name }}</option>
+    {% endfor %}
+  </select>
+</div>
+{% endcomponent multi_select %}

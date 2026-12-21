@@ -1,0 +1,6 @@
+{# The server supplies the dashboard theme, locale, time zone and resolved entities. #}
+{% component discord_scope(class_name: string = "", theme: string = "dark", locale: string = "en-US", time_zone: string = "UTC", entities = none) %}
+<section class="discord-scope discord-scope--{{ theme }} {{ class_name }}" lang="{{ locale }}" data-time-zone="{{ time_zone }}">
+  {{ body }}
+</section>
+{% endcomponent discord_scope %}

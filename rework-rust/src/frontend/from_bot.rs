@@ -1,6 +1,6 @@
 //! The pages the TypeScript bot writes, under the dashboard's paths: the
-//! servers' websites, the shared recaps and the previews
-//! of links. They keep the headers the bot gives them.
+//! servers' websites and the previews of links, those of the shared recaps
+//! (`/w/`) included. They keep the headers the bot gives them.
 use runique::axum::{
     extract::Request,
     http::{HeaderMap, HeaderValue, StatusCode, Uri, header},
@@ -51,8 +51,6 @@ pub fn bot_path_of(uri: &Uri) -> Option<String> {
     let asked = uri.path_and_query().map_or(path, |asked| asked.as_str());
     if path == "/s" || path.starts_with("/s/") {
         Some(format!("/api/site/render{asked}"))
-    } else if path.starts_with("/w/") {
-        Some(asked.to_owned())
     } else {
         None
     }

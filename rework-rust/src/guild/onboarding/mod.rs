@@ -3,6 +3,7 @@
 mod acquisition;
 mod screens;
 
+use runique::translation::t;
 use runique::{prelude::*, utils::aliases::ADb};
 use serde_json::{Value, json};
 
@@ -44,7 +45,7 @@ pub async fn write(
         _ => {
             return Ok(json_error(
                 StatusCode::BAD_REQUEST,
-                "L'état du parcours doit être un objet.",
+                &t("api.onboarding_not_object"),
             ));
         }
     };
@@ -54,7 +55,7 @@ pub async fn write(
     {
         return Ok(json_error(
             StatusCode::PAYLOAD_TOO_LARGE,
-            "L'état du parcours est trop volumineux.",
+            &t("api.onboarding_too_large"),
         ));
     }
 

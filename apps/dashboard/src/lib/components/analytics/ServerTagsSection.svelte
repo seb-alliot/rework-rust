@@ -164,7 +164,7 @@
               <input
                 type="search"
                 class="input w-full"
-                style="padding-left: 2.1rem;"
+                style:padding-left="2.1rem"
                 placeholder={m.anx_tags_members_search()}
                 aria-label={m.anx_tags_members_search()}
                 bind:value={searchQuery}

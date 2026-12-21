@@ -1,0 +1,4 @@
+{# `name`: the id of a symbol in `static/icons.svg`. #}
+{% component icon(name: string, size: integer = 16) %}
+<svg class="icon" width="{{ size }}" height="{{ size }}" aria-hidden="true"><use href="{{ "icons.svg" | static }}#{{ name }}"></use></svg>
+{% endcomponent icon %}

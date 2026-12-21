@@ -1,0 +1,8 @@
+.login-dashboard-sketch { width: 100%; height: auto; color: var(--on-surface-variant); }
+.login-dashboard-sketch__ink-strong { stroke: currentColor; opacity: 0.7; }
+.login-dashboard-sketch__ink { stroke: currentColor; opacity: 0.45; }
+.login-dashboard-sketch__ink-faint { stroke: currentColor; opacity: 0.28; }
+.login-dashboard-sketch__accent-stroke { stroke: var(--primary-color); }
+.login-dashboard-sketch__accent-fill { fill: var(--primary-color); }
+.login-dashboard-sketch__label { fill: var(--on-surface-variant); font-family: var(--font-body); font-size: 13px; font-style: italic; letter-spacing: 0.01em; }
+@media (max-width: 1280px) { .login-dashboard-sketch__label { font-size: 14px; } }

@@ -1,0 +1,16 @@
+.menu {
+  position: fixed;
+  inset: auto;
+  width: 16rem;
+  margin: 0;
+  padding: 0.25rem 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.625rem;
+  background: var(--surface-container-lowest);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.16), 0 4px 10px -4px rgba(0, 0, 0, 0.08);
+  color: var(--on-surface);
+}
+.menu__item { display: flex; gap: 0.625rem; padding: 0.5rem 0.75rem; color: inherit; font-size: 0.875rem; text-decoration: none; }
+.menu__item:hover, .menu__item:focus-visible { background: var(--surface-container-high); outline: none; }
+.menu__item .icon { margin-top: 0.1875rem; color: var(--on-surface-variant); }
+.menu__description { display: block; color: var(--on-surface-variant); font-size: 0.75rem; }

@@ -1,0 +1,12 @@
+{# A row of a `section_card` that is `flush`. The whole row is a link with
+   `href`; otherwise its control goes between its tags. #}
+{% component list_row(label: string, description: string = "", icon: string = "", href: string = "") %}
+<{% if href %}a href="{{ href }}"{% else %}div{% endif %} class="list-row">
+  {% if icon %}<span class="list-row__icon">{{ <icon name={icon} /> }}</span>{% endif %}
+  <span class="list-row__text">
+    <span class="list-row__label">{{ label }}</span>
+    {% if description %}<span class="list-row__description">{{ description }}</span>{% endif %}
+  </span>
+  {% if href %}{{ <icon name="chevron-right" size={15} /> }}{% else %}{{ body }}{% endif %}
+</{% if href %}a{% else %}div{% endif %}>
+{% endcomponent list_row %}

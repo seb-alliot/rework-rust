@@ -1,0 +1,5 @@
+{# What the modules import by name. The integrity goes with it: an `import`
+   can't carry one. `static_integrity` is empty in development. Before any
+   module script. #}
+{% set send = "js/shared/send.js" %}
+<script {% csp %} type="importmap">{"imports": {"kotbo/send": "{{ send | static | safe }}"}{% if send | static_integrity %}, "integrity": {"{{ send | static | safe }}": "{{ send | static_integrity | safe }}"}{% endif %}}</script>

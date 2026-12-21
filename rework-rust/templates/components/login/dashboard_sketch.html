@@ -1,0 +1,33 @@
+{# Decorative login-page illustration; only the accessible surrounding copy is meaningful. #}
+{% component login_dashboard_sketch(id: string, label_servers: string, label_analytics: string, label_logs: string, class_name: string = "") %}
+<svg viewBox="0 0 600 400" class="login-dashboard-sketch {{ class_name }}" fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="sketch-pencil-{{ id }}" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="noise"></feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+    </filter>
+    <marker id="sketch-arrow-{{ id }}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9" class="login-dashboard-sketch__accent-stroke" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+    </marker>
+  </defs>
+  <g filter="url(#sketch-pencil-{{ id }})" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="140" y="80" width="380" height="250" rx="10" class="login-dashboard-sketch__ink-strong" stroke-width="1.7"></rect>
+    <line x1="140" y1="108" x2="520" y2="108" class="login-dashboard-sketch__ink" stroke-width="1.3"></line>
+    <circle cx="158" cy="94" r="3.2" class="login-dashboard-sketch__ink" stroke-width="1.3"></circle><circle cx="170" cy="94" r="3.2" class="login-dashboard-sketch__ink" stroke-width="1.3"></circle><circle cx="182" cy="94" r="3.2" class="login-dashboard-sketch__ink" stroke-width="1.3"></circle>
+    <line x1="192" y1="108" x2="192" y2="330" class="login-dashboard-sketch__ink" stroke-width="1.3"></line>
+    <rect x="152" y="124" width="30" height="6" rx="3" class="login-dashboard-sketch__ink" stroke-width="1.2"></rect><rect x="152" y="140" width="30" height="6" rx="3" class="login-dashboard-sketch__ink" stroke-width="1.2"></rect><rect x="152" y="156" width="30" height="6" rx="3" class="login-dashboard-sketch__ink" stroke-width="1.2"></rect><rect x="152" y="172" width="22" height="6" rx="3" class="login-dashboard-sketch__ink" stroke-width="1.2"></rect>
+    <rect x="204" y="122" width="304" height="92" rx="8" class="login-dashboard-sketch__ink" stroke-width="1.4"></rect>
+    <line x1="218" y1="136" x2="262" y2="136" class="login-dashboard-sketch__ink-faint" stroke-width="1.2"></line><line x1="218" y1="204" x2="494" y2="204" class="login-dashboard-sketch__ink-faint" stroke-width="1.1" stroke-dasharray="3 5"></line>
+    <path d="M 220 194 L 252 170 L 284 180 L 316 150 L 348 160 L 380 136 L 412 152 L 444 130 L 476 140" class="login-dashboard-sketch__accent-stroke" stroke-width="2"></path><circle cx="476" cy="140" r="3.4" class="login-dashboard-sketch__accent-fill"></circle>
+    <rect x="204" y="226" width="146" height="48" rx="8" class="login-dashboard-sketch__ink" stroke-width="1.4"></rect><line x1="216" y1="264" x2="338" y2="264" class="login-dashboard-sketch__ink-faint" stroke-width="1.1"></line>
+    <line x1="224" y1="264" x2="224" y2="248" class="login-dashboard-sketch__ink-strong" stroke-width="3.4"></line><line x1="242" y1="264" x2="242" y2="240" class="login-dashboard-sketch__ink-strong" stroke-width="3.4"></line><line x1="260" y1="264" x2="260" y2="252" class="login-dashboard-sketch__ink-strong" stroke-width="3.4"></line><line x1="278" y1="264" x2="278" y2="238" class="login-dashboard-sketch__accent-stroke" stroke-width="3.4"></line><line x1="296" y1="264" x2="296" y2="246" class="login-dashboard-sketch__ink-strong" stroke-width="3.4"></line>
+    <rect x="362" y="226" width="146" height="48" rx="8" class="login-dashboard-sketch__ink" stroke-width="1.4"></rect><circle cx="394" cy="250" r="15" class="login-dashboard-sketch__ink" stroke-width="1.6"></circle><path d="M 394 235 A 15 15 0 0 1 407 258" class="login-dashboard-sketch__accent-stroke" stroke-width="2.6"></path>
+    <line x1="424" y1="242" x2="488" y2="242" class="login-dashboard-sketch__ink-faint" stroke-width="1.2"></line><line x1="424" y1="252" x2="470" y2="252" class="login-dashboard-sketch__ink-faint" stroke-width="1.2"></line><line x1="424" y1="262" x2="480" y2="262" class="login-dashboard-sketch__ink-faint" stroke-width="1.2"></line>
+    <rect x="204" y="286" width="304" height="32" rx="8" class="login-dashboard-sketch__ink" stroke-width="1.4"></rect><circle cx="220" cy="302" r="3.2" class="login-dashboard-sketch__accent-fill"></circle><line x1="234" y1="298" x2="352" y2="298" class="login-dashboard-sketch__ink-faint" stroke-width="1.2"></line><line x1="234" y1="307" x2="300" y2="307" class="login-dashboard-sketch__ink-faint" stroke-width="1.2"></line><line x1="470" y1="302" x2="494" y2="302" class="login-dashboard-sketch__ink-faint" stroke-width="1.2"></line>
+    <path d="M 128 146 C 146 150 154 152 166 152" class="login-dashboard-sketch__accent-stroke" stroke-width="1.4" marker-end="url(#sketch-arrow-{{ id }})"></path><path d="M 528 62 C 508 86 494 116 482 142" class="login-dashboard-sketch__accent-stroke" stroke-width="1.4" marker-end="url(#sketch-arrow-{{ id }})"></path><path d="M 352 372 C 344 352 340 336 336 322" class="login-dashboard-sketch__accent-stroke" stroke-width="1.4" marker-end="url(#sketch-arrow-{{ id }})"></path>
+  </g>
+  <text x="120" y="142" text-anchor="end" class="login-dashboard-sketch__label">{{ label_servers }}</text>
+  <text x="592" y="52" text-anchor="end" class="login-dashboard-sketch__label">{{ label_analytics }}</text>
+  <text x="362" y="380" text-anchor="start" class="login-dashboard-sketch__label">{{ label_logs }}</text>
+</svg>
+{% endcomponent login_dashboard_sketch %}

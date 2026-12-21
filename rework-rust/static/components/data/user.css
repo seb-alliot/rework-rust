@@ -1,0 +1,20 @@
+.user { --avatar: 2.25rem; display: inline-flex; align-items: center; gap: 0.625rem; min-width: 0; font-size: 0.875rem; }
+.user--sm { --avatar: 1.75rem; gap: 0.5rem; font-size: 0.75rem; }
+.user--lg { --avatar: 3rem; gap: 0.75rem; font-size: 1rem; }
+.user__avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--avatar);
+  height: var(--avatar);
+  border-radius: 0.5rem;
+  background: var(--primary-container-color);
+  color: var(--on-primary-container-color);
+  font-weight: 700;
+  object-fit: cover;
+}
+.user__text { min-width: 0; line-height: 1.3; }
+.user__name, .user__detail { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user__name { font-weight: 600; }
+.user__detail { color: var(--on-surface-variant); font-size: 0.75rem; }

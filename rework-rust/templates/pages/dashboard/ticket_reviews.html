@@ -1,0 +1,107 @@
+{# `reviews`: a `ReviewsPage` of `pages/dashboard/ticket_reviews.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ reviews.text.nav_ticket_reviews }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/ring.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/score.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/ticket_reviews.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = reviews.text %}
+{{ <page_header title={text.nav_ticket_reviews} description={text.tks2_intro} /> }}
+
+{% if not reviews.content %}
+{% <section_card flush={true}> %}{{ <empty_state title={text.e1_tickets_err_load_satisfaction} icon="star" /> }}{% </section_card> %}
+{% elif reviews.is_empty %}
+{% <section_card flush={true}> %}{{ <empty_state title={text.e1_tickets_sat_empty} description={text.tks2_empty_desc} icon="smile" /> }}{% </section_card> %}
+{% else %}
+{% set content = reviews.content %}{% set feed = content.feed %}
+<div class="stack">
+  <div class="review-period">
+    {{ <filters label={text.th_period} filters={reviews.periods} /> }}
+    <a class="btn btn-ghost btn-sm" href="{{ reviews.comparison.href }}"{% if reviews.comparison.active %} aria-current="true"{% endif %}>{{ <icon name={reviews.comparison.icon} size={15} /> }}{{ reviews.comparison.label }}</a>
+  </div>
+
+  <div class="review-top">
+    {% <section_card> %}
+    <div class="review-average">
+      {{ <ring label={text.tks2_avg ~ " : " ~ content.average.value ~ "/5"} value={content.average.value} most="5" percent={content.average.percent} tone={content.average.tone} size={84} /> }}
+      <p><b>{{ text.tks2_avg }}</b>{{ content.responses }}<br>{{ text.tks2_all_time }}</p>
+    </div>
+    <nav class="review-shares" aria-label="{{ text.tks2_distribution }}">
+      {% for share in content.shares %}
+      <a href="{{ share.href }}" title="{{ share.label }}"{% if share.active %} aria-current="true"{% endif %}><span>{{ share.rating }}</span><span class="review-bar score--{{ share.tone }}" aria-hidden="true"><i data-style="width: {{ share.percent }}%;"></i></span><small>{{ share.count }}</small></a>
+      {% endfor %}
+    </nav>
+    {% </section_card> %}
+
+    {% <section_card> %}
+    {% if content.evolution %}
+    <div class="stack">
+      {% set compared_to %}{% if reviews.comparison.active %}{{ text.th_previous_period }}{% endif %}{% endset %}
+      {{ <metric_tabs label={text.tks2_trend_label} metrics={content.evolution.metrics} compared_to={compared_to} /> }}
+      {{ <series_chart chart={content.evolution.chart} /> }}
+    </div>
+    {% else %}<p class="review-quiet">{{ text.e1_tickets_err_load_satisfaction }}</p>{% endif %}
+    {% </section_card> %}
+  </div>
+
+  {% <section_card title={text.e1_tickets_sat_by_staff}> %}
+  {% if content.staff %}
+  <ul class="review-staff">
+    {% for staff in content.staff %}
+    <li{% if staff.active %} class="is-picked"{% endif %}>
+      <p>{{ <user name={staff.name} avatar_url={staff.avatar_url or ""} detail={staff.detail} /> }}<strong class="score--{{ staff.rated.tone }}">{{ staff.rated.value }}</strong></p>
+      <span class="review-bar score--{{ staff.rated.tone }}" aria-hidden="true"><i data-style="width: {{ staff.rated.percent }}%;"></i></span>
+      {{ <button label={staff.link} href={staff.href} size="sm" full={true} /> }}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="review-quiet">{{ text.e1_tickets_sat_no_staff_data }}</p>{% endif %}
+  {% </section_card> %}
+
+  <div id="reviews">
+  {% <section_card title={text.tks2_feed_title} description={feed.count} flush={true}> %}
+  <form class="review-filters" role="search" action="#reviews" data-submits-on-change>
+    {% for field in feed.kept %}{% if field[1] %}<input type="hidden" name="{{ field[0] }}" value="{{ field[1] }}">{% endif %}{% endfor %}
+    <input class="input review-filters__text" type="search" name="q" value="{{ feed.query }}" placeholder="{{ text.tks2_search_ph }}" aria-label="{{ text.tks2_search_aria }}">
+    {% for select in feed.selects %}{{ <filter_select select={select} /> }}{% endfor %}
+    {% if feed.reset %}{{ <button label={text.tks2_reset} href={feed.reset} icon="rotate-ccw" size="sm" variant="ghost" /> }}{% endif %}
+  </form>
+  {% if feed.reviews %}
+  <ul class="review-list">
+    {% for review in feed.reviews %}
+    <li>
+      <span class="review-list__rating score--{{ review.tone }}" title="{{ review.label }}">{{ review.rating }}</span>
+      <div>
+        <p class="review-list__top">{{ <user name={review.author} avatar_url={review.avatar_url or ""} size="sm" /> }}{% if review.staff %}<small>{{ text.tks2_handled_by }} <b>{{ review.staff }}</b></small>{% endif %}<small>{{ review.age }}</small></p>
+        {% if review.comment %}<p class="review-list__comment">{{ review.comment }}</p>{% endif %}
+        <a href="{{ review.ticket }}">{{ text.tks2_view_ticket }}{{ <icon name="arrow-right" size={12} /> }}</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="review-quiet review-quiet--inset">{% if feed.reviews is not defined %}{{ text.e1_tickets_err_load_satisfaction }}{% elif feed.reset %}{{ text.tks2_no_match }}{% else %}{{ text.e1_tickets_sat_no_review }}{% endif %}</p>
+  {% endif %}
+  {% if feed.previous or feed.next %}
+  <nav class="review-pages" aria-label="{{ text.tks2_feed_title }}">
+    {% if feed.previous %}<a class="btn btn-secondary btn-sm btn-icon" href="{{ feed.previous }}" rel="prev" aria-label="←">{{ <icon name="chevron-left" size={15} /> }}</a>{% endif %}
+    <span>{{ feed.page }}</span>
+    {% if feed.next %}<a class="btn btn-secondary btn-sm btn-icon" href="{{ feed.next }}" rel="next" aria-label="→">{{ <icon name="chevron-right" size={15} /> }}</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% </section_card> %}
+  </div>
+</div>
+{% endif %}
+{% endblock content %}

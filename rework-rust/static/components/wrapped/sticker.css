@@ -1,0 +1,6 @@
+.wrapped-sticker { position: relative; display: inline-block; flex: none; filter: drop-shadow(0 3px 8px rgb(0 0 0 / 0.28)); }
+.wrapped-sticker__face, .wrapped-sticker__logo { position: absolute; inset: 0; }
+.wrapped-sticker__face { box-shadow: none; color: #17181c; background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.85) 46%, transparent 62%) 0 0 / 230% 100%, conic-gradient(from 210deg at 50% 50%, #ddd3f8, #d2e9fa, #dcf5e2, #faf4cf, #f9dbe6, #ddd3f8 78%, #dbdee6 90%, #ddd3f8); animation: wrapped-sticker-shine 6s ease-in-out infinite alternate; }
+.wrapped-sticker__logo { display: grid; place-items: center; }
+@keyframes wrapped-sticker-shine { to { background-position: 100% 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .wrapped-sticker__face { animation: none; } }

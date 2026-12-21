@@ -351,13 +351,13 @@
       {/if}
       <!-- Bannière / logo du thème -->
       {#if theme.bannerUrl}
-        <div class="pf-banner rounded-xl overflow-hidden shadow-lg" style="border-radius:var(--form-radius,12px)">
+        <div class="pf-banner rounded-xl overflow-hidden shadow-lg" style:border-radius="var(--form-radius,12px)">
           <img src={theme.bannerUrl} alt={m.fb_banner_alt()} class="w-full h-40 object-cover" />
         </div>
       {/if}
       <!-- Header card -->
-      <div class="pf-card rounded-lg overflow-hidden shadow-lg" style="border-radius:var(--form-radius,12px)">
-        <div class="h-2" style="background:var(--form-color)"></div>
+      <div class="pf-card rounded-lg overflow-hidden shadow-lg" style:border-radius="var(--form-radius,12px)">
+        <div class="h-2" style:background="var(--form-color)"></div>
         <div class="border border-outline-variant/20 p-6 rounded-b-2xl"
           style="background:{theme.cardColor || 'var(--color-surface, #fff)'};{theme.glass ? 'backdrop-filter:blur(12px);background:color-mix(in srgb, ' + (theme.cardColor || '#151823') + ' 70%, transparent);' : ''}">
           {#if theme.logoUrl}
@@ -365,7 +365,7 @@
           {/if}
           <h1 class="text-2xl font-semibold text-on-surface" style={theme.textColor ? `color:${theme.textColor}` : ''}>{formName}</h1>
           {#if formDescription}<p class="text-on-surface-variant mt-2 text-sm">{formDescription}</p>{/if}
-          {#if theme.welcomeText}<p class="mt-3 text-sm" style="color:var(--form-color)">{theme.welcomeText}</p>{/if}
+          {#if theme.welcomeText}<p class="mt-3 text-sm" style:color="var(--form-color)">{theme.welcomeText}</p>{/if}
         </div>
       </div>
 

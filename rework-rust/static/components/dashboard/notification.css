@@ -1,0 +1,28 @@
+.inbox { margin: 0; padding: 0; list-style: none; }
+.inbox__filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
+.inbox__choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.inbox__choices .input { width: auto; max-width: 14rem; padding: 0.3125rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 500; cursor: pointer; }
+.inbox__more { display: flex; justify-content: center; padding: 1rem; border-top: 1px solid var(--outline-variant); }
+
+.notification { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem 1rem; }
+.notification + .notification { border-top: 1px solid var(--outline-variant); }
+.notification:hover { background: var(--surface-hover); }
+.notification__icon { display: grid; flex: none; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: color-mix(in srgb, currentColor 10%, transparent); }
+.notification__icon--primary { color: var(--primary-color); }
+.notification__icon--success { color: var(--success-color); }
+.notification__icon--warning { color: var(--warning-color); }
+.notification__icon--danger { color: var(--error-color); }
+.notification__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.notification__title { font-size: 0.875rem; font-weight: 600; line-height: 1.4; }
+.notification:not(.notification--read) .notification__title::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.5rem; border-radius: 50%; background: var(--primary-color); vertical-align: 0.0625rem; }
+.notification--read .notification__title { color: var(--on-surface-variant); }
+.notification__grouped { margin-left: 0.25rem; color: var(--primary-color); font-size: 0.6875rem; }
+.notification__source, .notification__message { color: var(--on-surface-variant); font-size: 0.75rem; }
+.notification__source .icon { margin-right: 0.25rem; vertical-align: -0.0625rem; }
+.notification__message { margin-top: 0.25rem; white-space: pre-line; }
+.notification__actions { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+@media (max-width: 767px) {
+  .notification { flex-wrap: wrap; }
+  .notification__text { flex-basis: calc(100% - 2.75rem); }
+  .notification__actions { flex: 1 1 calc(100% - 2.75rem); margin-left: 2.75rem; }
+}

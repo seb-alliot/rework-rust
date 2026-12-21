@@ -1,0 +1,3 @@
+.optional-color__pick { display: flex; align-items: center; gap: 0.25rem; }
+.optional-color__pick .color-input { flex: 1; min-width: 0; }
+.optional-color__pick [hidden] { display: none; }

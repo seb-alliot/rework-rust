@@ -1,6 +1,7 @@
 //! `/api/dashboard/notifications/preferences`: where each family of
 //! notifications reaches the member, on all their servers.
 use runique::prelude::*;
+use runique::translation::t;
 use sea_query::OnConflict;
 
 use super::{CATEGORIES, is_category};
@@ -51,7 +52,10 @@ pub async fn write(
         .ok()
         .filter(|asked| is_category(&asked.category));
     let Some(mut preference) = asked else {
-        return Ok(json_error(StatusCode::BAD_REQUEST, "Préférence invalide"));
+        return Ok(json_error(
+            StatusCode::BAD_REQUEST,
+            &t("api.preference_invalid"),
+        ));
     };
     preference.digest &= preference.dm;
 

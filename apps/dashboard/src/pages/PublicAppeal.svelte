@@ -285,7 +285,7 @@
 
       <!-- En-tête serveur -->
       <div class="pf-card rounded-xl overflow-hidden shadow-lg border border-outline-variant/20">
-        <div class="h-3" style="background:var(--form-color)"></div>
+        <div class="h-3" style:background="var(--form-color)"></div>
         <div class="bg-surface p-6 flex items-center gap-4">
           {#if theme?.logoUrl || data.guildIcon}
             <img src={theme?.logoUrl || data.guildIcon} alt="" class="pf-logo w-16 h-16 rounded-2xl object-cover shadow-md shrink-0" />
@@ -294,7 +294,7 @@
             <h1 class="text-2xl font-semibold text-on-surface truncate">{data.guildName}</h1>
             <p class="text-on-surface-variant text-sm mt-1">{m.pa_title()}</p>
             {#if data.welcomeText || theme?.welcomeText}
-              <p class="mt-2 text-sm leading-relaxed" style="color:var(--form-color)">{data.welcomeText || theme?.welcomeText}</p>
+              <p class="mt-2 text-sm leading-relaxed" style:color="var(--form-color)">{data.welcomeText || theme?.welcomeText}</p>
             {/if}
           </div>
         </div>
@@ -312,7 +312,7 @@
           </p>
           <button onclick={loginWithDiscord}
             class="pf-submit px-6 py-3 rounded-xl text-white font-semibold text-sm shadow-lg transition-all "
-            style="background:#5865F2">
+            style:background="#5865F2">
             {m.pa_login_button()}
           </button>
         </div>
@@ -321,9 +321,9 @@
         <!-- Confirmation de soumission -->
         <div class="pf-card rounded-xl bg-surface border border-outline-variant/20 p-10 text-center shadow-sm">
           <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6"
-            style="background:color-mix(in srgb, var(--form-color) 15%, transparent)">
+            style:background="color-mix(in srgb, var(--form-color) 15%, transparent)">
             <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none">
-              <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--form-color)" />
+              <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style:stroke="var(--form-color)" />
             </svg>
           </div>
           <h2 class="text-2xl font-semibold text-on-surface mb-3">{m.pa_sent_title()}</h2>
@@ -372,7 +372,7 @@
           <div class="flex justify-end">
             <button onclick={sendInfoResponse} disabled={submitting} use:explainDisabled={(!infoResponseText.trim()) ? m.common_reason_fill_field() : ''}
               class="pf-submit px-6 py-2.5 rounded-xl text-white font-semibold text-sm shadow disabled:opacity-50"
-              style="background:var(--form-color)">
+              style:background="var(--form-color)">
               {submitting ? m.pa_sending() : m.pa_send_response()}
             </button>
           </div>
@@ -475,7 +475,7 @@
                 {lastAppeal?.decisionReason ? m.pa_denied_recently_desc_reason({ reason: lastAppeal.decisionReason }) : m.pa_denied_recently_desc()}
                 {#if blocked.cooldownEndsAt}
                   {m.pa_cooldown_until()}
-                  <span class="font-semibold" style="color:var(--form-color)">{formatDate(blocked.cooldownEndsAt)}</span>.
+                  <span class="font-semibold" style:color="var(--form-color)">{formatDate(blocked.cooldownEndsAt)}</span>.
                 {/if}
               </p>
             </div>
@@ -633,7 +633,7 @@
         <div class="flex justify-end pb-8">
           <button onclick={submit} disabled={submitting}
             class="pf-submit px-8 py-3 rounded-xl text-white font-semibold text-sm shadow-lg transition-all active:scale-[0.98] disabled:opacity-60 disabled:scale-100"
-            style="background:var(--form-color)">
+            style:background="var(--form-color)">
             {submitting ? m.pa_sending() : m.pa_submit()}
           </button>
         </div>
@@ -649,7 +649,7 @@
       {/if}
 
       <div class="text-center pb-4 text-xs text-on-surface-variant/30">
-        {m.pa_powered_by()} <span class="font-bold" style="color:var(--form-color)">Kotbo</span>
+        {m.pa_powered_by()} <span class="font-bold" style:color="var(--form-color)">Kotbo</span>
       </div>
     </div>
   {/if}

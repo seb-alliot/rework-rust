@@ -1,0 +1,27 @@
+.offers { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; }
+.offer {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.75rem;
+  background: var(--surface-container-low);
+}
+.offer h2 { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.offer p { margin-top: 0.25rem; font-size: 0.75rem; color: var(--on-surface-variant); overflow-wrap: anywhere; }
+.offer-top, .offer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.offer-top { margin-bottom: 0.5rem; }
+.offer-bottom { padding-top: 0.75rem; border-top: 1px solid var(--outline-variant); }
+.offer-kind {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--shop-accent) 15%, transparent);
+  color: var(--shop-accent);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+.offer-price { font-weight: 700; font-variant-numeric: tabular-nums; }
+.offer-note { font-size: 0.6875rem; font-weight: 400; color: var(--on-surface-variant); }
+.offer-sold-out { font-size: 0.6875rem; font-weight: 600; color: var(--error-color); }

@@ -1,0 +1,19 @@
+/* The look of the public pages: `pages/dashboard/public_pages.html`. */
+.public-look { display: grid; align-items: start; gap: 1.5rem; }
+.public-look > * { min-width: 0; }
+@media (min-width: 1100px) {
+  .public-look { grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); }
+}
+.public-look__colors { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.public-look__radius { width: 100%; accent-color: var(--primary-color); }
+.public-look__css { font-family: ui-monospace, monospace; font-size: 0.75rem; }
+.public-links { margin: 0; padding: 0; list-style: none; }
+.public-links a { display: flex; align-items: center; gap: 0.375rem; padding: 0.375rem 0.5rem; border-radius: 0.5rem; color: inherit; font-size: 0.875rem; text-decoration: none; }
+.public-links a:hover { background: var(--surface-hover); }
+.public-links span { flex: 1; }
+.public-links code, .public-links .icon { color: var(--on-surface-variant); font-size: 0.75rem; }
+form:not(:has([name="enabled"]:checked)) .shown-with-announce { display: none; }
+.wrapped-announce__message { margin: 0; padding: 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container); font-size: 0.875rem; }
+.wrapped-announce__message figcaption { margin-bottom: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.wrapped-announce__message p { margin: 0.25rem 0 0.625rem; color: var(--on-surface-variant); }
+.wrapped-announce__message span { display: inline-block; padding: 0.25rem 0.625rem; border-radius: 0.375rem; background: var(--surface-container-high); font-size: 0.75rem; font-weight: 600; }

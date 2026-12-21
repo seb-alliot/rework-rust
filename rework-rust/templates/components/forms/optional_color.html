@@ -1,0 +1,13 @@
+{# A color that may be left unpicked: sent empty then. `color`: a `Color` of
+   `pages/dashboard/pickers.rs`; `optional_color.js` keeps both fields
+   together. #}
+{% component optional_color(color, reset: string) %}
+<div class="field optional-color" data-usual="{{ color.usual }}">
+  <label class="field__label" for="pick-{{ color.name }}">{{ color.label }}</label>
+  <span class="optional-color__pick">
+    <input class="color-input" id="pick-{{ color.name }}" type="color" value="{{ color.value or color.usual }}">
+    <input type="hidden" name="{{ color.name }}" value="{{ color.value }}">
+    <button class="btn btn-ghost btn-sm btn-icon" type="button" aria-label="{{ reset }}" title="{{ reset }}"{% if not color.value %} hidden{% endif %}>{{ <icon name="x" size={14} /> }}</button>
+  </span>
+</div>
+{% endcomponent optional_color %}

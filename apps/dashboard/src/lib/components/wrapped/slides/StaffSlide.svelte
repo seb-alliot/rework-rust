@@ -33,9 +33,9 @@
   {#if d.previousYearMedianMinutes !== null && d.previousYearMedianMinutes > d.medianMinutes}
     <Lead d={2}>{m.wr_t_fr_better({ n: Math.round(d.previousYearMedianMinutes - d.medianMinutes) })}</Lead>
   {/if}
-  <div class="r" style="--d:3">
+  <div class="r" style:--d="3">
     <div class="well">
-      <div class="hist" style="height:calc(22 * var(--u))" role="img" aria-label={m.wr_t_fr_lead()}>{#each months as v, i (i)}<i style="height:{(v / top) * 100}%;--k:{i}" class={i === months.length - 1 ? 'm' : ''}></i>{/each}</div>
+      <div class="hist" style:height="calc(22 * var(--u))" role="img" aria-label={m.wr_t_fr_lead()}>{#each months as v, i (i)}<i style="height:{(v / top) * 100}%;--k:{i}" class={i === months.length - 1 ? 'm' : ''}></i>{/each}</div>
       <div class="hax"><span>{m.wr_t_fr_axis_start()}</span><span>{m.wr_t_fr_axis_end()}</span></div>
     </div>
   </div>
@@ -53,7 +53,7 @@
   {@const d = as('arrivals')}
   <Lead>{m.wr_t_arr_lead()} {d.people.map((p) => p.displayName).filter(Boolean).join(', ')}</Lead>
   <Hero value={d.people.length} unit={m.wr_t_arr_unit()} d={1} />
-  <div class="coll r" style="--d:2">
+  <div class="coll r" style:--d="2">
     {#each d.people.slice(0, 6) as p, i (p.userId)}<span style="--rot:{[-8, 6, -4, 9][i % 4]}deg">{#if p.avatarUrl}<img src={p.avatarUrl} alt="" />{:else}<span class="av">{initials(p.displayName)}</span>{/if}<b>{p.displayName ?? '—'}</b></span>{/each}
   </div>
   <Foot d={3} items={[[d.tutoringsDone, m.wr_t_arr_tutorings()], [d.missionsDone, m.wr_t_arr_missions()]]} />
@@ -61,22 +61,22 @@
   {@const d = as('meetingsTasks')}
   <Lead>{m.wr_t_mt_lead()}</Lead>
   <Hero value={d.tasksDone} d={1} />
-  <div class="r" style="--d:2">
+  <div class="r" style:--d="2">
     <div class="duo">
       {#if d.attendancePercent !== null}<Ring p={d.attendancePercent / 100} value="{Math.round(d.attendancePercent)} %" label={m.wr_t_mt_attendance()} />{/if}
-      <div class="foot bare" style="display:grid"><span><b>{d.meetings}</b>{d.meetings === 1 ? m.wr_t_mt_meetings_one() : m.wr_t_mt_meetings()}</span><span><b>{d.tasksOpen}</b>{d.tasksOpen === 1 ? m.wr_t_mt_open_one() : m.wr_t_mt_open()}</span></div>
+      <div class="foot bare" style:display="grid"><span><b>{d.meetings}</b>{d.meetings === 1 ? m.wr_t_mt_meetings_one() : m.wr_t_mt_meetings()}</span><span><b>{d.tasksOpen}</b>{d.tasksOpen === 1 ? m.wr_t_mt_open_one() : m.wr_t_mt_open()}</span></div>
     </div>
   </div>
 {:else if item.id === 'mvp'}
   {@const d = as('mvp')}
-  {#if d.person.avatarUrl}<div class="r tw" style="--d:0;--w:50%"><img class="tilt round" style="--rot:-6deg" src={d.person.avatarUrl} alt="" /></div>{/if}
+  {#if d.person.avatarUrl}<div class="r tw" style:--d="0" style:--w="50%"><img class="tilt round" style:--rot="-6deg" src={d.person.avatarUrl} alt="" /></div>{/if}
   <Lead d={1}>{m.wr_t_mvp_lead()}</Lead>
   <Hero value={d.person.displayName ?? '—'} d={2} mode="w" />
   <Foot d={3} items={[[d.tickets, m.wr_t_mvp_tickets()], ...(d.firstResponseMedianMinutes !== null ? [[`${Math.round(d.firstResponseMedianMinutes)} min`, m.wr_t_mvp_response()] as const] : [])]} />
 {:else if item.id === 'sheet'}
   <p class="kick r">{m.wr_t_sheet_kick()}</p>
   <Lead d={1}>{m.wr_t_sheet_lead({ name: sheet.person.displayName ?? '' })}</Lead>
-  <div class="r" style="--d:2">
+  <div class="r" style:--d="2">
     <div class="section-card list-rows">
       <div class="list-row"><span class="list-row__label">{m.wr_t_sheet_tickets()}</span><span class="list-row__control">{sheet.ticketsHandled}</span></div>
       <div class="list-row"><span class="list-row__label">{m.wr_t_sheet_response()}</span><span class="list-row__control">{sheet.firstResponseMedianMinutes !== null ? minutesLabel(sheet.firstResponseMedianMinutes) : '—'}</span></div>
@@ -85,5 +85,5 @@
       <div class="list-row"><span><span class="list-row__label">{m.wr_t_sheet_absences()}</span><span class="list-row__desc">{m.wr_t_sheet_days({ n: sheet.absences.days })}</span></span><span class="list-row__control">{sheet.absences.count}</span></div>
     </div>
   </div>
-  <div class="r" style="--d:3"><Button variant="primary" onclick={() => env.act('recap')}>{m.wr_recap_view()}</Button></div>
+  <div class="r" style:--d="3"><Button variant="primary" onclick={() => env.act('recap')}>{m.wr_recap_view()}</Button></div>
 {/if}

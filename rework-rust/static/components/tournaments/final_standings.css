@@ -1,0 +1,8 @@
+.tournament-final-standings { overflow-x: auto; }
+.tournament-final-standings table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.tournament-final-standings th { padding: 0.375rem 0.5rem; color: var(--on-surface-variant); text-align: left; font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+.tournament-final-standings th:nth-child(n+3), .tournament-final-standings td:nth-child(n+3) { text-align: right; }
+.tournament-final-standings td { padding: 0.5rem; border-top: 1px solid var(--outline-variant); }
+.tournament-final-standings td:first-child { width: 3rem; font-weight: 600; }
+.tournament-final-standings__first { color: var(--primary-color); }
+.tournament-final-standings__note { margin-top: 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; }

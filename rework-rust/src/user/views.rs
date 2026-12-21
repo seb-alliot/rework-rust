@@ -36,16 +36,16 @@ pub async fn me(
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct OpenGuild<'a> {
-    id: &'a str,
-    name: &'a str,
-    icon: Option<&'a str>,
+pub struct OpenGuild<'a> {
+    pub id: &'a str,
+    pub name: &'a str,
+    pub icon: Option<&'a str>,
     owner: bool,
     bot_present: bool,
     access_level: &'static str,
-    is_staff_server: bool,
-    paired_guild_id: Option<String>,
-    billing_access: bool,
+    pub is_staff_server: bool,
+    pub paired_guild_id: Option<String>,
+    pub billing_access: bool,
 }
 
 /// `?refresh=1` asks Discord again at once.
@@ -71,19 +71,53 @@ pub async fn guilds(
     if !missing.is_empty() {
         return Ok(missing_settings_response(&missing));
     }
-    let (is_bot_admin, present, mine) = tokio::join!(
-        access::is_bot_admin(&engine.db, &session.user_id),
-        guilds::of_bot(),
-        member_guilds(&session, asked.is_asked()),
-    );
-    let (is_bot_admin, present) = (is_bot_admin?, present?);
-    // Every server is open to a bot administrator, with or without their list.
-    if mine.is_none() && !is_bot_admin {
-        let cause = "serveurs du membre inconnus".to_string();
-        return Err(DiscordError::Unavailable(cause).into());
-    }
-    let guilds = open_guilds(&engine.db, &session, is_bot_admin, &present, mine.as_ref()).await?;
+    let reachable = Reachable::ask(&engine.db, &session, asked.is_asked()).await?;
+    let guilds = reachable.open_guilds(&engine.db, &session).await?;
     Ok(Json(serde_json::json!({ "guilds": guilds })).into_response())
+}
+
+/// What tells which dashboards a member may open.
+pub struct Reachable {
+    is_bot_admin: bool,
+    present: Guilds,
+    mine: Option<Guilds>,
+}
+
+impl Reachable {
+    pub async fn ask(db: &ADb, session: &Session, refresh: bool) -> Result<Self, Failure> {
+        let (is_bot_admin, present, mine) = tokio::join!(
+            access::is_bot_admin(db, &session.user_id),
+            guilds::of_bot(),
+            member_guilds(session, refresh),
+        );
+        let (is_bot_admin, present) = (is_bot_admin?, present?);
+        // Every server is open to a bot administrator, with or without their list.
+        if mine.is_none() && !is_bot_admin {
+            let cause = "serveurs du membre inconnus".to_string();
+            return Err(DiscordError::Unavailable(cause).into());
+        }
+        Ok(Self {
+            is_bot_admin,
+            present,
+            mine,
+        })
+    }
+
+    /// The servers with the bot whose dashboard the member may open, by name.
+    pub async fn open_guilds(
+        &self,
+        db: &ADb,
+        session: &Session,
+    ) -> Result<Vec<OpenGuild<'_>>, DbErr> {
+        open_guilds(
+            db,
+            session,
+            self.is_bot_admin,
+            &self.present,
+            self.mine.as_ref(),
+        )
+        .await
+    }
 }
 
 /// Borrowed from the bot's servers, `present`.

@@ -1,0 +1,11 @@
+{# A label and help text beside a control. The control goes between the tags. #}
+{% component settings_row(label: string = "", description: string = "", label_for: string = "", stacked: bool = false) %}
+<div class="settings-row{% if stacked %} settings-row--stacked{% endif %}">
+  <div class="settings-row__text">
+    {% if label_for %}<label class="settings-row__label" for="{{ label_for }}">{{ label }}</label>
+    {% else %}<p class="settings-row__label">{{ label }}</p>{% endif %}
+    {% if description %}<p class="settings-row__description">{{ description }}</p>{% endif %}
+  </div>
+  <div class="settings-row__control">{{ body }}</div>
+</div>
+{% endcomponent settings_row %}

@@ -1,0 +1,15 @@
+{# Match results, labels and schedule text are prepared upstream; `href` is an optional read-only destination. #}
+{% component tournament_match_card(number: string, aria_label: string, slots, schedule: string = "", href: string = "", status: string = "waiting", wide: bool = false) %}
+{% if href %}<a class="tournament-match-card{% if wide %} tournament-match-card--wide{% endif %} tournament-match-card--{{ status }}" href="{{ href }}" aria-label="{{ aria_label }}">{% else %}<article class="tournament-match-card{% if wide %} tournament-match-card--wide{% endif %} tournament-match-card--{{ status }}">{% endif %}
+  <header><span>Match</span><span>#{{ number }}</span></header>
+  {% for slot in slots %}
+  <div class="tournament-match-card__slot{% if slot.highlight %} tournament-match-card__slot--highlight{% endif %}{% if loop.first %} tournament-match-card__slot--border{% endif %}">
+    <span class="tournament-match-card__seed">{{ slot.seed }}</span>
+    {% if slot.avatar_url %}<img src="{{ slot.avatar_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}
+    <span class="tournament-match-card__name{% if slot.winner %} tournament-match-card__name--winner{% elif slot.lost %} tournament-match-card__name--lost{% endif %}">{{ slot.label }}</span>
+    <span class="tournament-match-card__score{% if slot.winner %} tournament-match-card__score--winner{% endif %}">{{ slot.score }}</span>
+  </div>
+  {% endfor %}
+  {% if schedule %}<footer><span aria-hidden="true">◷</span><span>{{ schedule }}</span></footer>{% endif %}
+{% if href %}</a>{% else %}</article>{% endif %}
+{% endcomponent tournament_match_card %}

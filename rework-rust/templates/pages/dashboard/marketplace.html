@@ -1,0 +1,61 @@
+{# `market`: a `MarketplacePage` of `pages/dashboard/marketplace.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ market.text.mar_page_title }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/marketplace.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = market.text %}
+{{ <page_header title={text.mar_page_title} description={text.mar_page_desc} /> }}
+
+{% if market.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={market.modules} /> }}
+{% elif not market.content %}{% <section_card flush={true}> %}{{ <empty_state title={text.mar_load_error} icon="shopping-bag" /> }}{% </section_card> %}
+{% else %}
+{% set content = market.content %}
+<div class="stack">
+  <div class="kpi-tiles">
+    {{ <kpi_tile label={text.mar_active_listings_stat} value={content.listed} /> }}
+    {{ <kpi_tile label={text.mar_total_tx_stat} value={content.sold} /> }}
+    {{ <kpi_tile label={text.mar_total_volume_stat} value={content.volume} /> }}
+  </div>
+  {{ <page_tabs label={text.mar_page_title} tabs={content.tabs} /> }}
+
+  {% if content.listings %}
+  <ul class="market">
+    {% for listing in content.listings %}
+    <li class="listing">
+      <p><b>{{ listing.item }}</b>{{ <badge label={listing.status} tone={listing.status_tone} /> }}</p>
+      <p><strong>{{ listing.price }}</strong><small>x{{ listing.quantity }}</small></p>
+      {% if listing.bid %}<p class="listing__bid">{{ <icon name="trending-up" size={13} /> }}{{ listing.bid }}</p>{% endif %}
+      <p class="listing__facts">{{ <badge label={listing.kind} /> }}<span>{{ <icon name="clock" size={12} /> }}{{ listing.left }}</span></p>
+      {{ <trader trader={listing.seller} /> }}
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif content.sales %}
+  <ul class="sales">
+    {% for sale in content.sales %}
+    <li>
+      <p><b>{{ sale.item }}</b> <small>x{{ sale.quantity }}</small></p>
+      <p class="sales__traders">{{ <trader trader={sale.seller} /> }}{{ <icon name="arrow-right" size={16} /> }}{{ <trader trader={sale.buyer} /> }}</p>
+      <p class="sales__price"><strong>{{ sale.price }}</strong><small>{{ sale.date }}</small></p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  {% <section_card flush={true}> %}
+  {% if content.tabs[0].active %}{{ <empty_state title={text.mar_empty_listings_title} description={text.mar_empty_listings_desc} icon="shopping-bag" /> }}
+  {% else %}{{ <empty_state title={text.mar_empty_history_title} description={text.mar_empty_history_desc} icon="clock" /> }}{% endif %}
+  {% </section_card> %}
+  {% endif %}
+</div>
+{% endif %}
+{% endblock content %}

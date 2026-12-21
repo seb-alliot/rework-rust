@@ -1,0 +1,13 @@
+{# A Discord member. `avatar_url` may be missing: the first letter of the name
+   replaces it. `size`: `sm`, `md` or `lg`. `crossorigin`: without it, the
+   browser refuses Discord's images under Runique's embedder policy. #}
+{% component user(name: string, avatar_url = "", detail: string = "", size: string = "md") %}
+<span class="user user--{{ size }}">
+  {% if avatar_url %}<img class="user__avatar" src="{{ avatar_url }}" alt="" loading="lazy" crossorigin="anonymous">
+  {% else %}<span class="user__avatar" aria-hidden="true">{{ name[:1] | upper }}</span>{% endif %}
+  <span class="user__text">
+    <span class="user__name">{{ name }}</span>
+    {% if detail %}<span class="user__detail">{{ detail }}</span>{% endif %}
+  </span>
+</span>
+{% endcomponent user %}

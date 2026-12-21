@@ -1,0 +1,7 @@
+.analytics-bar-list { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.analytics-bar-list__heading { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.25rem; }
+.analytics-bar-list__label { min-width: 0; overflow: hidden; color: var(--on-surface); font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+.analytics-bar-list__value { flex: none; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.analytics-bar-list__track { display: block; height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--surface-container-high); }
+.analytics-bar-list__fill { display: block; height: 100%; border-radius: inherit; }
+.analytics-bar-list__empty { padding: 1rem 0; color: var(--on-surface-variant); font-size: 0.8125rem; }

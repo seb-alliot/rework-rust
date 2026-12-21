@@ -1,0 +1,4 @@
+.wrapped-global-slide { display: grid; gap: 1rem; }
+.wrapped-global-slide__art { display: flex; justify-content: center; animation: wrapped-enter 0.45s ease both; animation-delay: 90ms; }
+.wrapped-global-slide__art img { display: block; width: min(100%, 22rem); max-height: 45vh; object-fit: contain; }
+.wrapped-global-slide__phrase { margin: 0; color: var(--mut); text-align: center; animation: wrapped-enter 0.45s ease both; animation-delay: 270ms; }

@@ -784,7 +784,7 @@
           <div class="flex flex-wrap gap-2 border-b border-outline-variant px-5 py-3">
             <div class="relative min-w-50 flex-1">
               <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-on-surface-variant"><Papicon icon="search" size={15} /></span>
-              <input type="search" class="input" style="padding-left: 2.25rem;" bind:value={joinSearch} oninput={() => (joinPage = 1)} placeholder={m.d7_inv_search_placeholder()} aria-label={m.d7_inv_search_placeholder()} />
+              <input type="search" class="input" style:padding-left="2.25rem" bind:value={joinSearch} oninput={() => (joinPage = 1)} placeholder={m.d7_inv_search_placeholder()} aria-label={m.d7_inv_search_placeholder()} />
             </div>
             <select class="input w-auto" bind:value={joinStatus} onchange={() => (joinPage = 1)} aria-label={m.d7_inv_status()}>
               <option value="all">{m.d7_inv_filter_all()}</option>

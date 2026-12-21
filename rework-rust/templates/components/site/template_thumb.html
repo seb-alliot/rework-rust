@@ -1,0 +1,15 @@
+{# Palette, layout weights and node silhouettes are resolved by the server from the saved site document. #}
+{% component site_template_thumb(accent: string, radius: integer, palette, sections) %}
+<div class="site-template-thumb" data-style="--site-accent: {{ accent }}; --site-radius: {{ radius }}px; --site-bg: {{ palette.background }}; --site-text: {{ palette.text }}; --site-surface: {{ palette.surface }}; --site-surface-strong: {{ palette.surface_strong }}; --site-border: {{ palette.border }}; --site-muted: {{ palette.muted }};" aria-hidden="true">
+  <div class="site-template-thumb__nav"><span></span><span></span><span></span></div>
+  {% for section in sections %}
+  <div class="site-template-thumb__section site-template-thumb__section--{{ section.background }} site-template-thumb__gradient--{{ section.gradient }}{% if section.tall %} site-template-thumb__section--tall{% endif %}{% if section.centered %} site-template-thumb__section--centered{% endif %}">
+    {% for column in section.columns %}
+    <div class="site-template-thumb__column" data-style="flex: {{ column.weight }};">
+      {% for part in column.parts %}<span class="site-template-thumb__part site-template-thumb__part--{{ part }}"></span>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endcomponent site_template_thumb %}

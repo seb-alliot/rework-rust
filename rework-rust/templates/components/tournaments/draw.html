@@ -1,0 +1,9 @@
+{% component tournament_draw(title: string, last_name: string = "", last_seed: string = "", progress_value: number = 0, progress_total: number = 0, progress_label: string = "", drawn = []) %}
+<section class="tournament-draw">
+  <p class="tournament-draw__title">{{ title }}</p>
+  {% if last_name %}<p class="tournament-draw__last" role="status">{{ last_seed }}. {{ last_name }}</p>{% else %}<p class="tournament-draw__empty" role="status">{{ progress_label }}</p>{% endif %}
+  {{ <tournament_progress_bar value={progress_value} total={progress_total} /> }}
+  <p class="tournament-draw__progress">{{ progress_label }}</p>
+  {% if drawn %}<ol class="tournament-draw__list">{% for entrant in drawn %}<li><span>{{ entrant.seed }}</span>{{ <tournament_entrant_label label={entrant.name} avatar_url={entrant.avatar_url} initial={entrant.initial} /> }}</li>{% endfor %}</ol>{% endif %}
+</section>
+{% endcomponent tournament_draw %}

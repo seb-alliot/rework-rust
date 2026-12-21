@@ -1,0 +1,310 @@
+{% extends "layouts/public.html" %}
+
+{% block title %}Composants{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/card.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/content_mix.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/dashboard_sketch.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/heatmap.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/stat.css" %}'>
+    <link rel="stylesheet" href='{% static "components/aegis/member_climate_card.css" %}'>
+    <link rel="stylesheet" href='{% static "components/aegis/scale.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/rising_words.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/share_bar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/skeleton.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/sparkline.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/tag_joins_card.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/trend_chart.css" %}'>
+    <link rel="stylesheet" href='{% static "components/announcements/preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/birthdays/preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/birthdays/section_header.css" %}'>
+    <link rel="stylesheet" href='{% static "components/birthdays/status_panel.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/booster_badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/identity_card.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/metric_card.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/offer_card.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/server_header.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/server_tag.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/skeleton.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/stat.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/button_message_preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/embed_preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/message_preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/inline_feedback.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/instance_blocked_banner.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/privacy_notice.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/simple_mode_notice.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet" href='{% static "components/giveaways/preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/list_group.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/settings_group.css" %}'>
+    <link rel="stylesheet" href='{% static "components/login/dashboard_sketch.css" %}'>
+    <link rel="stylesheet" href='{% static "components/navigation/breadcrumbs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/onboarding/kotbo_mark.css" %}'>
+    <link rel="stylesheet" href='{% static "components/onboarding/quick_setup_hub.css" %}'>
+    <link rel="stylesheet" href='{% static "components/sanctions/selected_rule_chips.css" %}'>
+    <link rel="stylesheet" href='{% static "components/site/funnel_card.css" %}'>
+    <link rel="stylesheet" href='{% static "components/site/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/site/template_thumb.css" %}'>
+    <link rel="stylesheet" href='{% static "components/staff/grade_chip.css" %}'>
+    <link rel="stylesheet" href='{% static "components/staff/hierarchy_icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/staff/staff_avatar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/staff/warn_meter.css" %}'>
+    <link rel="stylesheet" href='{% static "components/tournaments/champion.css" %}'>
+    <link rel="stylesheet" href='{% static "components/tournaments/draw.css" %}'>
+    <link rel="stylesheet" href='{% static "components/tournaments/entrant_label.css" %}'>
+    <link rel="stylesheet" href='{% static "components/tournaments/final_standings.css" %}'>
+    <link rel="stylesheet" href='{% static "components/tournaments/match_card.css" %}'>
+    <link rel="stylesheet" href='{% static "components/tournaments/mini_graph.css" %}'>
+    <link rel="stylesheet" href='{% static "components/tournaments/progress_bar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/tournaments/standings.css" %}'>
+    <link rel="stylesheet" href='{% static "components/triggers/notices.css" %}'>
+    <link rel="stylesheet" href='{% static "components/wrapped/global_slide.css" %}'>
+    <link rel="stylesheet" href='{% static "components/wrapped/primitives.css" %}'>
+    <link rel="stylesheet" href='{% static "components/wrapped/sticker.css" %}'>
+    <link rel="stylesheet" href='{% static "css/dev/components_demo.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+<main class="page">
+  <div class="page-content">
+    <header class="demo-row">
+      <h1>Composants</h1>
+      <button class="btn btn-secondary btn-sm" type="button" id="theme-switch">Clair / sombre</button>
+    </header>
+
+    {{ <breadcrumbs label="Vous êtes ici" items={[{"label": "Accueil", "href": "#accueil"}, {"label": "Serveurs", "href": "#serveurs"}, {"label": "Kotbo", "href": ""}]} /> }}
+
+    {% <section_card title="Boutons" icon="mouse-pointer"> %}
+      <div class="demo-row">
+        {{ <button label="Enregistrer" variant="primary" icon="check" /> }}
+        {{ <button label="Annuler" /> }}
+        {{ <button label="Ignorer" variant="ghost" /> }}
+        {{ <button label="Supprimer" variant="danger" icon="trash-2" /> }}
+        {{ <button label="Désactivé" variant="primary" disabled={true} /> }}
+        {{ <button label="Petit" size="sm" icon="plus" /> }}
+        {{ <button label="Actualiser" size="sm" icon="refresh-cw" icon_only={true} /> }}
+        {{ <button label="Lien" href="#modale" icon="external-link" /> }}
+      </div>
+    {% </section_card> %}
+
+    {% <section_card title="Règles de modération" icon="shield"> %}
+      {{ <selected_rule_chips rules={[{"label": "Spam", "icon": "message-square-warning"}, {"label": "Liens interdits", "icon": "link"}]} /> }}
+    {% </section_card> %}
+
+    {% <section_card title="Badges admin" icon="shield-check"> %}
+      <div class="demo-row">
+        {{ <admin_badge label="En ligne" tone="success" dot={true} pulse={true} /> }}
+        {{ <admin_badge label="À vérifier" tone="warning" icon="clock" size="sm" /> }}
+        {{ <admin_badge label="Désactivé" tone="neutral" /> }}
+      </div>
+    {% </section_card> %}
+
+    {% <section_card title="Marque" icon="sparkles"> %}
+      {{ <kotbo_mark size={48} halo={true} /> }}
+    {% </section_card> %}
+
+    {% <section_card title="Tournoi" icon="trophy"> %}
+      <div class="demo-stack">
+        {{ <tournament_champion name="Camille remporte le tournoi" avatar_url="https://cdn.discordapp.com/embed/avatars/0.png" /> }}
+        {{ <tournament_entrant_label label="Noor" initial="N" /> }}
+        {{ <tournament_entrant_label label="En attente d'un participant" empty={true} /> }}
+      </div>
+    {% </section_card> %}
+
+    {% <section_card title="Badges et messages" icon="info"> %}
+      <div class="demo-stack">
+        <div class="demo-row">
+          {{ <badge label="Neutre" /> }}
+          {{ <badge label="Principal" tone="primary" /> }}
+          {{ <badge label="Actif" tone="success" icon="check" /> }}
+          {{ <badge label="En attente" tone="warning" icon="clock" /> }}
+          {{ <badge label="Banni" tone="danger" icon="x" /> }}
+        </div>
+        {{ <callout text="Le bot applique ce réglage en moins d'une minute." /> }}
+        {{ <callout level="success" title="Enregistré" text="Les réglages du serveur sont à jour." /> }}
+        {{ <callout level="warning" text="Ce salon n'est pas visible par le bot." /> }}
+        {{ <callout level="danger" title="Échec" text="Discord n'a pas répondu." /> }}
+      </div>
+    {% </section_card> %}
+
+    {% <section_card title="Indicateur et informations" icon="activity"> %}
+      <div class="demo-stack">
+        {{ <metric_card label="Membres actifs" value="248" note="Sur les 30 derniers jours" icon="users" tone_class="metric-card__icon--success" /> }}
+        {{ <metric_card label="Messages" value="" loading={true} /> }}
+        {{ <simple_mode_notice message="La valeur enregistrée ne correspond à aucun palier prédéfini." /> }}
+        {{ <privacy_notice text="Vos données restent protégées." terms_label="Conditions" cookies_label="Cookies" show_dpa={true} dpa_label="Accord de traitement" compact={true} /> }}
+        {{ <discord_events_notice can_create_events={false} title="Événements indisponibles" description="Le bot ne peut pas créer d’événements Discord." /> }}
+        {{ <inline_feedback message="Les changements ont été enregistrés." /> }}
+        {{ <inline_feedback error="L'enregistrement a échoué." /> }}
+      </div>
+    {% </section_card> %}
+
+    {% <section_card title="En-têtes et indicateurs" icon="chart-no-axes-column-increasing"> %}
+      <div class="demo-stack">
+        {{ <birthday_section_header icon="cake" title="Anniversaires" description="Les prochains anniversaires des membres." /> }}
+        <div class="demo-row">
+          {{ <grade_chip name="Modération" color="#8b5cf6" /> }}
+          {{ <grade_chip name="Équipe" small={true} /> }}
+        </div>
+        {{ <kpi_tile label="Activité" value="18,4 %" compare={true} direction="up" verdict="up" delta_label="+2,1 %" hint="Comparaison avec la période précédente" /> }}
+        {{ <bar_list empty="Aucune donnée." items={[{"label": "Messages", "value_label": "120", "percent": 72}, {"label": "Réactions", "value_label": "48", "percent": 28}]} /> }}
+        {{ <share_bar total_value={100} show_counts={true} segments={[{"label": "Membres", "value": 72, "percent": 72, "percent_label": "72 %", "count_label": "72", "color": "#818cf8"}, {"label": "Bots", "value": 28, "percent": 28, "percent_label": "28 %", "count_label": "28", "color": "#34d399"}]} /> }}
+        {{ <sparkline id="demo-activity" points="1.5,20 18,13 35,16 52,7 70.5,3" area="M1.5,22 L1.5,20 L18,13 L35,16 L52,7 L70.5,3 L70.5,22 Z" /> }}
+        {{ <analytics_skeleton compact={true} compact_rows={[1, 2, 3]} /> }}
+      </div>
+    {% </section_card> %}
+
+    {% set tag_metrics = {"holders_label": "Porteurs du tag", "holders_value": "36", "gained_label": "Nouveaux", "gained_value": "+12", "unknown_label": "Sans source connue", "unknown_value": "8", "unknown_hint": "8 arrivées (22 %) ne sont pas attribuées à un tag.", "days_text": "Mesuré sur 30 jours"} %}
+    {{ <tag_joins_card title="Impact du tag" description="Estimation des arrivées." empty_text="Aucune donnée." tag={tag_metrics} /> }}
+
+    {% <section_card title="Composants de présentation supplémentaires" icon="layout-dashboard"> %}
+      <div class="demo-stack">
+        {% <admin_card title="Activité du serveur" description="Résumé de la période." icon="activity" tone="primary"> %}Statistiques affichées ici.{% </admin_card> %}
+        {{ <admin_stat label="Membres actifs" value="248" hint="sur les 30 derniers jours" icon="users" tone="success" delta_label="+4,2 %" delta_tone="up" delta_icon="arrow-up" sparkline_id="admin-stat-demo" sparkline_points="0,18 18,13 36,15 54,7 72,3" sparkline_area="M0,22 L0,18 L18,13 L36,15 L54,7 L72,3 L72,22 Z" /> }}
+        {{ <server_tag tag="Communauté" badge_url="/favicon.svg" title="Tag du serveur" href="#serveur" /> }}
+        {{ <identity_card title="Kotbo Community" subtitle="Serveur de démonstration" banner_url="/favicon.svg" square={true} pictures={[{"src": "/favicon.svg", "alt": "Kotbo"}, {"src": "/favicon.svg", "alt": "Logo secondaire"}]} facts={[{"label": "Membres", "value": "248", "href": "#membres"}, {"label": "Langue", "value": "Français"}]} /> }}
+        {{ <giveaway_preview title_html="<h3>Concours communautaire</h3>" description_html="Gagnez un rôle <strong>VIP</strong> !" footer_html="Se termine dans 2 jours" accent_color="#5865f2" button_label="Participer" button_style="success" preview_label="Aperçu" sample_label="Exemple" hint="Aperçu statique avec données préparées." /> }}
+        {{ <tournament_match_card number="12" aria_label="Match 12" status="done" schedule="Samedi, 18 h" slots={[{"seed": "1", "label": "Camille", "avatar_url": "/favicon.svg", "score": "2", "winner": true}, {"seed": "4", "label": "Noor", "score": "1", "lost": true}]} /> }}
+        {{ <warn_meter count_label="2/4" title="2 avertissements, 2 avant rétrogradation" tone="warning" steps={[true, true, false, false]} /> }}
+        {{ <login_dashboard_sketch id="components-demo-sketch" label_servers="Serveurs" label_analytics="Analyses" label_logs="Journaux" class_name="max-w-xl" /> }}
+        {{ <wrapped_sticker size={92} logo_size={57} polygon_points="50% 3.5%, 68% 7%, 83% 18%, 96.5% 50%, 83% 82%, 68% 93%, 50% 96.5%, 32% 93%, 17% 82%, 3.5% 50%, 17% 18%, 32% 7%" number_path="M 28 20 H 80 V 72" word_path="M 18 115 H 30" id="wrapped-demo" /> }}
+        {% set palette = {"background": "#111827", "text": "#f9fafb", "surface": "#1f2937", "surface_strong": "#374151", "border": "#4b5563", "muted": "#9ca3af"} %}
+        {# Tera refuses lists nested more than two deep: each level has its name. #}
+        {% set text_parts = ["title", "text", "button"] %}
+        {% set media_parts = ["media", "cards"] %}
+        {% set columns = [{"weight": 1, "parts": text_parts}, {"weight": 1, "parts": media_parts}] %}
+        <div class="demo-thumb">{{ <site_template_thumb accent="#6366f1" radius={8} palette={palette} sections={[{"background": "gradient", "gradient": "ocean", "tall": true, "centered": true, "columns": columns}]} /> }}</div>
+        {{ <admin_dashboard_sketch title="Aperçu du tableau de bord" range_label="30 derniers jours" series_label="Messages" /> }}
+        {{ <trend_chart id="demo-trend" label="Cette période" previous_label="Période précédente" points="0,180 200,130 400,155 600,82 800,100 1000,30" previous_points="0,190 200,160 400,175 600,145 800,120 1000,115" compare={true} /> }}
+        {{ <site_icon name="activity" size={18} /> }}
+        {{ <discord_message_preview channel="bienvenue" author="Kotbo" sanitized_content_html="<p>Bienvenue sur le serveur !</p>" /> }}
+        {{ <wrapped_hero value="12 480" unit="messages" /> }}
+        {{ <aegis_scale review_width={55} auto_width={80} marker={67} aria_label="Échelle de modération" labels={[{"position": 0, "text": "0"}, {"position": 55, "text": "55"}, {"position": 80, "text": "80"}, {"position": 100, "text": "100"}]} zone_labels={["Aucune action", "À vérifier", "Action automatique"]} /> }}
+      </div>
+    {% </section_card> %}
+
+    <div class="demo-grid">
+      {{ <stat label="Membres" value="12 480" icon="users" tone="primary" /> }}
+      {{ <stat label="Tickets ouverts" value="7" icon="ticket" tone="warning" /> }}
+      {{ <stat label="Sanctions" value="23" icon="gavel" tone="danger" /> }}
+    </div>
+
+    {% set actions %}{{ <button label="Ajouter" size="sm" icon="plus" /> }}{% endset %}
+    {% <section_card title="Lignes" description="Un réglage, un lien ou un membre par ligne." icon="list" actions={actions} flush={true}> %}
+      {% <list_row label="Message de bienvenue" description="Envoyé à chaque arrivée." icon="bell"> %}{{ <toggle name="welcome" label="Message de bienvenue" checked={true} /> }}{% </list_row> %}
+      {% <list_row label="Niveaux" icon="star"> %}{{ <toggle name="levels" label="Niveaux" /> }}{% </list_row> %}
+      {{ <list_row label="Permissions" description="Qui peut ouvrir le dashboard." icon="shield" href="#lignes" /> }}
+      {% <list_row label="Responsable"> %}{{ <user name="Camille" detail="Modération" size="sm" /> }}{% </list_row> %}
+    {% </section_card> %}
+
+    {% <section_card title="Membres et chargement" icon="users"> %}
+      <div class="demo-stack">
+        <div class="demo-row">
+          {{ <user name="Camille" size="sm" /> }}
+          {{ <user name="Noor" detail="En ligne" /> }}
+          {{ <user name="Kotbo" detail="Avatar de Discord" size="lg" avatar_url="https://cdn.discordapp.com/embed/avatars/0.png" /> }}
+        </div>
+        {{ <skeleton shape="avatar" /> }}
+        {{ <skeleton /> }}
+        {{ <skeleton shape="block" /> }}
+      </div>
+    {% </section_card> %}
+
+    {% <section_card title="Formulaire" icon="pencil"> %}
+      <form class="demo-stack">
+        {{ <text_field name="subject" label="Sujet" placeholder="En quelques mots" hint="80 caractères au plus." max_length={80} required={true} /> }}
+        {{ <text_field name="email" label="Adresse e-mail" kind="email" value="camille@" error="Adresse incomplète." /> }}
+        {{ <text_field name="message" label="Message" rows={4} /> }}
+        {{ <select_field name="priority" label="Priorité" value="normal" options={[{"value": "low", "label": "Basse"}, {"value": "normal", "label": "Normale"}, {"value": "high", "label": "Haute"}]} /> }}
+        {{ <select_field name="channel" label="Salon, avec recherche" value="2" searchable={true} no_result="Aucun salon trouvé" options={[{"value": "1", "label": "#général"}, {"value": "2", "label": "#annonces"}, {"value": "3", "label": "#entraide"}, {"value": "4", "label": "#événements"}]} /> }}
+        <label class="field__label" for="demo-role">Rôle avec recherche</label>
+        {{ <searchable_select id="demo-role" name="role" value="12345678" options={[{"id": "12345678", "name": "Modération", "color": "#a78bfa"}, {"id": "87654321", "name": "Membres"}, {"id": "23456789", "name": "Équipe"}]} placeholder="Choisir un rôle" class_name="w-full" /> }}
+        <label class="field__label" for="demo-roles">Rôles multiples</label>
+        {{ <multi_select id="demo-roles" name="roles" values={["moderator"]} options={[{"id": "moderator", "name": "Modération"}, {"id": "member", "name": "Membre"}, {"id": "staff", "name": "Équipe"}]} placeholder="Rechercher un rôle" /> }}
+      </form>
+    {% </section_card> %}
+
+    {% <section_card title="Onglets, filtres et menu" icon="sliders-horizontal"> %}
+      <div class="demo-stack">
+        {{ <tabs label="Exemple d'onglets" active="overview" tabs={[{"id": "overview", "label": "Aperçu", "icon": "home"}, {"id": "history", "label": "Historique", "count": 12}, {"id": "settings", "label": "Réglages", "icon": "settings"}]} /> }}
+        <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">Contenu de l'aperçu.</div>
+        <div role="tabpanel" id="panel-history" aria-labelledby="tab-history" hidden>Contenu de l'historique.</div>
+        <div role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" hidden>Contenu des réglages.</div>
+        {{ <filters label="Exemple de filtres" filters={[{"label": "Tous", "href": "?status=all", "count": 19, "active": true}, {"label": "Ouverts", "href": "?status=open", "count": 7}, {"label": "Fermés", "href": "?status=closed", "count": 0}, {"label": "Sans compteur", "href": "?status=other"}]} /> }}
+        <div>{{ <menu id="demo-menu" label="Autres actions" items={[{"label": "Modifier", "href": "#modifier", "icon": "pencil"}, {"label": "Exporter", "href": "#exporter", "icon": "download", "description": "Un fichier CSV."}, {"label": "Aide", "href": "#aide"}]} /> }}</div>
+      </div>
+    {% </section_card> %}
+
+    {% <section_card title="Choix exclusif" icon="list-filter"> %}
+      {{ <segmented name="view" label="Affichage" value="overview" options={[{"value": "overview", "label": "Aperçu", "icon": "layout-dashboard"}, {"value": "activity", "label": "Activité", "icon": "activity"}, {"value": "members", "label": "Membres", "icon": "users"}]} /> }}
+    {% </section_card> %}
+
+    {% <list_group title="Groupe de réglages" footer="Un court texte d'aide peut préciser l'effet des options."> %}
+      {% <list_row label="Notifications" description="Recevoir les alertes importantes." icon="bell"> %}{{ <toggle name="notifications" label="Notifications" checked={true} /> }}{% </list_row> %}
+      {{ <list_row label="Confidentialité" description="Gérer les informations visibles." icon="shield" href="#privacy" /> }}
+    {% </list_group> %}
+
+    {% set actions %}{{ <button label="Enregistrer" size="sm" /> }}{% endset %}
+    {% <settings_group title="Réglages du profil" description="Choisissez les informations visibles." actions={actions}> %}
+      {% <settings_row label="Nom affiché" description="Visible par les membres." label_for="display-name"> %}
+        <input class="input" id="display-name" name="display-name" value="Camille">
+      {% </settings_row> %}
+      {% <settings_row label="Recevoir les nouveautés" stacked={true}> %}
+        {{ <toggle name="updates" label="Recevoir les nouveautés" checked={true} /> }}
+      {% </settings_row> %}
+    {% </settings_group> %}
+
+    {% <section_card title="Modale" icon="square"> %}
+      {{ <button label="Ouvrir la modale" opens="demo-modal" /> }}
+    {% </section_card> %}
+    {% set footer %}
+      <button class="btn btn-secondary btn-md" type="button" data-closes>Annuler</button>
+      {{ <button label="Supprimer" variant="danger" /> }}
+    {% endset %}
+    {% <modal id="demo-modal" title="Supprimer ce salon ?" description="Ses messages seront perdus." close_label="Fermer" size="sm" footer={footer}> %}
+      <p>Le bot ne pourra pas les retrouver.</p>
+    {% </modal> %}
+
+    {% <section_card title="Liste vide"> %}
+      {% <empty_state title="Aucun ticket" description="Les demandes des membres arriveront ici." icon="ticket"> %}{{ <button label="Ouvrir un ticket" variant="primary" size="sm" /> }}{% </empty_state> %}
+    {% </section_card> %}
+
+    {{ <server_header title="Serveur d'exemple" description="L'en-tête des pages publiques." icon_url="https://cdn.discordapp.com/embed/avatars/1.png" banner_url={none} /> }}
+    {% set offer = {"name": "Rôle VIP", "kind": "Rôle", "description": "Un salon réservé.", "price": "1 500 🪙 pièces", "period": "/ 30 j", "stock": "Stock : 4", "sold_out": false, "where_to_buy": "À acheter sur Discord"} %}
+    {{ <offer_card offer={offer} /> }}
+  </div>
+</main>
+{% endblock content %}
+
+{% block scripts %}
+    <script {% csp %} type="module" src='{% static "components/actions/tabs.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/actions/menu.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/dev/components_demo.js" %}'></script>
+{% endblock scripts %}

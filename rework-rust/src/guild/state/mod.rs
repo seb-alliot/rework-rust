@@ -7,6 +7,7 @@ mod trends;
 
 pub use self::settings::runtime;
 
+use runique::translation::t;
 use runique::{prelude::*, utils::aliases::ADb};
 use serde_json::{Value, json};
 
@@ -44,10 +45,15 @@ pub async fn state(
             tracing::error!(error = %cause, guild_id = member.guild_id, "état du serveur illisible");
             json_error(
                 StatusCode::INTERNAL_SERVER_ERROR,
-                "Erreur interne de chargement de l'état de la guilde",
+                &t("api.state_unreadable"),
             )
         }
     }
+}
+
+/// The state the home page needs, without its lists, for the pages in Tera.
+pub async fn overview(db: &ADb, member: &InGuild) -> Result<Option<Value>, DbErr> {
+    build(db, member, true).await
 }
 
 /// `None` for a server the database doesn't know.

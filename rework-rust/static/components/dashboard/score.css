@@ -1,0 +1,13 @@
+.score { display: inline-flex; align-items: center; gap: 0.5rem; }
+.score--success { color: var(--success-color); }
+.score--primary { color: var(--primary-color); }
+.score--warning { color: var(--warning-color); }
+.score--danger { color: var(--error-color); }
+.score--neutral { color: var(--on-surface-variant); }
+.score__track { width: 4rem; height: 0.375rem; overflow: hidden; border-radius: 999px; background: var(--surface-container-highest); }
+.score__track i { display: block; width: 0; height: 100%; border-radius: inherit; background: currentColor; }
+.score__trend { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 600; }
+.score-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 1rem; margin: 0; }
+.score-totals dt { color: var(--on-surface-variant); font-size: 0.75rem; }
+.score-totals dd { margin: 0.125rem 0 0; font-size: 1.5rem; font-weight: 600; }
+.score-totals small { color: var(--on-surface-variant); font-size: 0.875rem; font-weight: 400; }

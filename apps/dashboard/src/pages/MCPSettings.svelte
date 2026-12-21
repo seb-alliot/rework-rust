@@ -72,7 +72,7 @@
   let creating = $state(false);
   let createdKey = $state<CreatedKey | null>(null);
   let helpOpen = $state(false);
-  let selectedAi = $state<'claude' | 'chatgpt' | 'gemini'>('claude');
+  let selectedAi = $state<'claude' | 'chatgpt' | 'gemini' | 'mammouth'>('claude');
   let diagOpen = $state(false);
   let diagRunning = $state(false);
   let diagLogs = $state<McpLogEntry[]>([]);
@@ -184,6 +184,27 @@
         m.mcp_help_gemini_step3(),
         m.mcp_help_gemini_step4(),
         m.mcp_help_gemini_step5(),
+      ],
+    },
+    mammouth: {
+      name: 'Mammouth',
+      logoUrl: localInitialAvatar('Mammouth'),
+      badge: m.mcp_help_guide_mammouth_badge(),
+      setupUrl: 'https://mammouth.ai/',
+      docsUrl: 'https://mammouth.ai/',
+      primaryAction: m.mcp_help_mammouth_action(),
+      note: m.mcp_help_mammouth_note(),
+      fields: [
+        { label: 'Name', value: 'Kotbo' },
+        { label: 'MCP server URL', value: m.mcp_help_mammouth_field_url() },
+        { label: 'Authentication', value: m.mcp_help_mammouth_field_auth() },
+      ],
+      steps: [
+        m.mcp_help_mammouth_step1(),
+        m.mcp_help_mammouth_step2(),
+        m.mcp_help_mammouth_step3(),
+        m.mcp_help_mammouth_step4(),
+        m.mcp_help_mammouth_step5(),
       ],
     },
   });
@@ -320,7 +341,7 @@
   }
 
   function selectAiGuide(id: string) {
-    if (id === 'claude' || id === 'chatgpt' || id === 'gemini') {
+    if (id === 'claude' || id === 'chatgpt' || id === 'gemini' || id === 'mammouth') {
       selectedAi = id;
     }
   }
@@ -765,7 +786,7 @@
 <!-- ── AI setup helper ───────────────────────────────────────────────────── -->
 <Modal bind:open={helpOpen} onClose={() => { helpOpen = false; }} title={m.mcp_help_modal_title()} size="xl">
   <div class="space-y-5">
-    <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
       {#each Object.entries(aiGuides) as [id, guide]}
         <button
           type="button"

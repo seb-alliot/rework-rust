@@ -123,7 +123,7 @@
     bind:this={fileInput}
     onchange={onFileSelected}
     accept="image/*,application/pdf,video/*"
-    style="display: none;"
+    style:display="none"
   />
 
   {#each links as link, index (index)}

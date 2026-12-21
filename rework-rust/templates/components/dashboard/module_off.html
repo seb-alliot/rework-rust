@@ -1,0 +1,7 @@
+{# In place of a page whose module is off: the bot closes its API. `modules`:
+   where to turn it on. #}
+{% component module_off(title: string, action: string, modules: string) %}
+{% <section_card flush={true}> %}
+{% <empty_state title={title} icon="power"> %}{{ <button label={action} href={modules} icon="package" size="sm" /> }}{% </empty_state> %}
+{% </section_card> %}
+{% endcomponent module_off %}

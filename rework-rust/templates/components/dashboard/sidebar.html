@@ -1,0 +1,36 @@
+{# `shell`: a `Shell` of `pages/dashboard/shell.rs`. One group open at a time:
+   the browser closes the others, which share the `name` of their `details`. #}
+{% component sidebar(shell) %}
+<div class="sidebar-backdrop" data-closes-sidebar></div>
+<aside class="sidebar" id="sidebar" data-pinned="{{ shell.favorites | json_encode }}">
+  <div class="sidebar__brand">
+    <a class="sidebar__home" href="{{ shell.home }}"><img src="/favicon.svg" alt="" width="28" height="28">Kotbo</a>
+    <button class="btn btn-ghost btn-sm btn-icon sidebar__close" type="button" data-closes-sidebar aria-label="{{ shell.text.sbx_close }}">{{ <icon name="x" /> }}</button>
+  </div>
+  <nav class="sidebar__nav" aria-label="{{ shell.text.a11y_main_nav }}">
+    {% if shell.menu.pinned %}
+    <p class="sidebar__heading">{{ shell.text.nav_pinned }}</p>
+    <div class="sidebar__pages">
+      {% for page in shell.menu.pinned %}{{ <menu_page page={page} text={shell.text} /> }}{% endfor %}
+    </div>
+    {% endif %}
+    <div class="sidebar__pages">
+      {% for page in shell.menu.general %}{{ <menu_page page={page} text={shell.text} /> }}{% endfor %}
+    </div>
+    {% for space in shell.menu.spaces %}
+    <details class="space{% if space.current %} space--current{% endif %}" name="space"{% if space.current %} open{% endif %}>
+      <summary class="space__title">{{ <icon name={space.icon} /> }}<span>{{ space.name }}</span>{{ <icon name="chevron-down" size={12} /> }}</summary>
+      <div class="space__pages">
+        {% for page in space.pages %}{{ <menu_page page={page} text={shell.text} with_icon={false} /> }}{% endfor %}
+      </div>
+    </details>
+    {% endfor %}
+  </nav>
+  {% if shell.trial or shell.menu.footer %}
+  <div class="sidebar__footer">
+    {% if shell.trial %}<a class="sidebar__trial" href="{{ shell.trial.href }}">{{ <icon name="clock" size={14} /> }}{{ shell.trial.text }}</a>{% endif %}
+    {% for page in shell.menu.footer %}{{ <menu_page page={page} text={shell.text} can_pin={false} /> }}{% endfor %}
+  </div>
+  {% endif %}
+</aside>
+{% endcomponent sidebar %}

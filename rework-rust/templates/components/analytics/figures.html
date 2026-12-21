@@ -1,0 +1,10 @@
+{# Figures side by side. `figures`: a list of `Figure` of
+   `pages/dashboard/measures.rs`. #}
+{% component figures(figures, compared_to: string = "") %}
+<div class="kpi-tiles">
+  {% for figure in figures %}
+  {% if figure.change %}{{ <kpi_tile label={figure.label} value={figure.value} hint={figure.hint} compare={true} delta_label={figure.change.text} direction={figure.change.direction} verdict={figure.change.direction} compared_to={compared_to} /> }}
+  {% else %}{{ <kpi_tile label={figure.label} value={figure.value} hint={figure.hint} /> }}{% endif %}
+  {% endfor %}
+</div>
+{% endcomponent figures %}

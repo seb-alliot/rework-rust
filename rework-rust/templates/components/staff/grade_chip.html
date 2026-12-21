@@ -1,0 +1,6 @@
+{% component grade_chip(name: string, color: string = "", small: bool = false) %}
+<span class="grade-chip{% if small %} grade-chip--small{% endif %}">
+  <span class="grade-chip__dot" data-style="background: {% if color %}{{ color }}{% else %}var(--outline-variant){% endif %};" aria-hidden="true"></span>
+  <span class="grade-chip__name">{{ name }}</span>
+</span>
+{% endcomponent grade_chip %}

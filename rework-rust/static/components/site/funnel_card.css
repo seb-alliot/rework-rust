@@ -1,0 +1,11 @@
+.site-funnel-card { display: grid; gap: 1.25rem; padding: 0.75rem 1.25rem 1.25rem; }
+.site-funnel-card ol { display: grid; gap: 0.875rem; margin: 0; padding: 0; list-style: none; }
+.site-funnel-card ol li { display: grid; gap: 0.3125rem; }
+.site-funnel-card ol li > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.site-funnel-card ol li > div span { color: var(--on-surface); font-size: 0.875rem; }
+.site-funnel-card ol li strong { color: var(--on-surface); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.site-funnel-card ol li strong small { margin-left: 0.375rem; color: var(--on-surface-variant); font-weight: 500; }
+.site-funnel-card__track { height: 0.625rem; overflow: hidden; border-radius: 999px; background: var(--surface-container); }
+.site-funnel-card__track i { display: block; height: 100%; border-radius: inherit; }
+.site-funnel-card ol li > small, .site-funnel-card__sources-title { color: var(--on-surface-variant); font-size: 0.75rem; }
+.site-funnel-card__sources-title { margin: 0 0 0.5rem; font-weight: 600; }

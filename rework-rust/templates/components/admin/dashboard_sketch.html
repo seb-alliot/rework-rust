@@ -1,0 +1,15 @@
+{# Decorative static dashboard diagram; values and labels are intentionally omitted. #}
+{% component admin_dashboard_sketch(title: string, range_label: string, series_label: string) %}
+<div class="admin-dashboard-sketch" role="img" aria-label="{{ title }}">
+  <header><span>{{ title }}</span><span>{{ range_label }}</span></header>
+  <div class="admin-dashboard-sketch__stats"><i></i><i></i><i></i></div>
+  <div class="admin-dashboard-sketch__chart">
+    <div><span>{{ series_label }}</span><i></i></div>
+    <svg viewBox="0 0 360 100" preserveAspectRatio="none" aria-hidden="true">
+      <path class="admin-dashboard-sketch__grid" d="M0 20H360 M0 50H360 M0 80H360"></path>
+      <path class="admin-dashboard-sketch__line" d="M0 75 C25 72 30 55 55 58 S90 71 110 48 S145 47 165 38 S205 53 225 33 S250 39 275 21 S320 32 360 8"></path>
+      <path class="admin-dashboard-sketch__area" d="M0 75 C25 72 30 55 55 58 S90 71 110 48 S145 47 165 38 S205 53 225 33 S250 39 275 21 S320 32 360 8 V100 H0Z"></path>
+    </svg>
+  </div>
+</div>
+{% endcomponent admin_dashboard_sketch %}

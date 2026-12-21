@@ -1,0 +1,4 @@
+{# A checkbox drawn as a switch: sent as `name=on` when it is on. #}
+{% component toggle(name: string, label: string, checked: bool = false, disabled: bool = false) %}
+<input class="toggle" type="checkbox" role="switch" name="{{ name }}" aria-label="{{ label }}"{% if checked %} checked{% endif %}{% if disabled %} disabled{% endif %}>
+{% endcomponent toggle %}

@@ -1,0 +1,7 @@
+{# The scalloped polygon is generated from the same fixed 14-lobed shape upstream. #}
+{% component wrapped_sticker(size: integer = 92, logo_size: integer, polygon_points: string, number_path: string, word_path: string, id: string) %}
+<span class="wrapped-sticker" data-style="width: {{ size }}px; height: {{ size }}px;" aria-hidden="true">
+  <span class="wrapped-sticker__face" data-style="clip-path: polygon({{ polygon_points }});"></span>
+  <span class="wrapped-sticker__logo">{{ <wrapped_logo number_path={number_path} word_path={word_path} id={id} size={logo_size} /> }}</span>
+</span>
+{% endcomponent wrapped_sticker %}

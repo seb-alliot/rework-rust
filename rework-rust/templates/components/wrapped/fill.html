@@ -1,0 +1,11 @@
+{# `percent` is a validated 0..100 width; any count formatting is precomputed. #}
+{% component wrapped_fill(rows, delay: integer = 2) %}
+<div class="wrapped-fill" data-style="--d: {{ delay }};">
+  {% for row in rows %}
+  <div>
+    <div class="wrapped-fill__heading"><span>{% if row.color %}<i data-style="--item-color: {{ row.color }};"></i>{% endif %}{{ <wrapped_emoji value={row.label} is_custom={row.is_custom} image_url={row.image_url} alt={row.emoji_alt} /> }}</span><b>{{ row.text }}</b></div>
+    <div class="wrapped-fill__track"><i data-style="--width: {{ row.percent }}%;{% if row.color %}--item-color: {{ row.color }};{% endif %}"></i></div>
+  </div>
+  {% endfor %}
+</div>
+{% endcomponent wrapped_fill %}

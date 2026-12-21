@@ -1,67 +1,24 @@
-/* Service worker Kotbo - PWA (offline shell) + widget Windows 11/Edge */
+/* Service worker Kotbo - PWA + widget Windows 11/Edge */
 
-const VERSION = 'v2';
-const SHELL_CACHE = `kotbo-shell-${VERSION}`;
 const WIDGET_TAG = 'kotbo-stats';
 
 // ---------------------------------------------------------------------------
 // Cycle de vie
 // ---------------------------------------------------------------------------
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', () => {
   self.skipWaiting();
-  event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.add('/').catch(() => undefined)),
-  );
 });
 
+// La page n'est plus jamais mise en cache : le serveur y écrit le compte
+// connecté et son jeton CSRF. Une copie hors-ligne les aurait resservis après
+// une déconnexion. Les anciennes copies (kotbo-shell-*) sont effacées ici.
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    if (self.registration.navigationPreload) {
-      await self.registration.navigationPreload.enable();
-    }
     const keys = await caches.keys();
-    await Promise.all(
-      keys
-        .filter((key) => key.startsWith('kotbo-') && key !== SHELL_CACHE)
-        .map((key) => caches.delete(key)),
-    );
+    await Promise.all(keys.filter((key) => key.startsWith('kotbo-')).map((key) => caches.delete(key)));
     await self.clients.claim();
   })());
-});
-
-// ---------------------------------------------------------------------------
-// Stratégies de cache
-//  - navigations : network-first, fallback sur le shell en cache (hors-ligne)
-//  - /assets/ : cache HTTP natif (immutable côté nginx), sans duplication SW
-//  - /api/ : jamais mis en cache
-// ---------------------------------------------------------------------------
-
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;
-
-  if (request.mode === 'navigate') {
-    event.respondWith((async () => {
-      try {
-        const fresh = (await event.preloadResponse) || await fetch(request);
-        if (fresh.ok) {
-          const cache = await caches.open(SHELL_CACHE);
-          cache.put('/', fresh.clone());
-        }
-        return fresh;
-      } catch {
-        const cached = await caches.match('/');
-        if (cached) return cached;
-        throw new Error('offline');
-      }
-    })());
-    return;
-  }
 });
 
 // ---------------------------------------------------------------------------

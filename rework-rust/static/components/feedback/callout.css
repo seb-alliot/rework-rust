@@ -1,0 +1,28 @@
+.callout {
+  --callout-color: var(--primary-color);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--callout-color) 25%, transparent);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--callout-color) 6%, transparent);
+}
+.callout--success { --callout-color: var(--success-color); }
+.callout--warning { --callout-color: var(--warning-color); }
+.callout--danger { --callout-color: var(--error-color); }
+.callout__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--callout-color) 12%, transparent);
+  color: var(--callout-color);
+}
+.callout__body { flex: 1; min-width: 0; padding-top: 0.3125rem; }
+.callout__title { margin-bottom: 0.125rem; font-size: 0.875rem; font-weight: 600; }
+.callout__text { color: var(--on-surface-variant); font-size: 0.8125rem; line-height: 1.55; }
+.callout__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }

@@ -19,7 +19,7 @@
       <span class="l">{tile.label}</span>
       {#if tile.bars}
         {@const top = Math.max(...tile.bars.values, 1)}
-        <div class="flex items-end gap-px" style="height:48px;margin-top:8px" role="img" aria-label={tile.value}>
+        <div class="flex items-end gap-px" style:height="48px" style:margin-top="8px" role="img" aria-label={tile.value}>
           {#each tile.bars.values as v, h (h)}<i class="flex-1 rounded-t-sm" style="height:{(v / top) * 100}%;background:{h === tile.bars.peak ? '#fff' : 'rgb(255 255 255 / .35)'}"></i>{/each}
         </div>
       {/if}

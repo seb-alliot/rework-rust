@@ -1,0 +1,10 @@
+{# `value`: a number already written. `tone`: as a `badge`. #}
+{% component stat(label: string, value: string, icon: string, tone: string = "neutral") %}
+<div class="stat">
+  <span class="stat__icon stat__icon--{{ tone }}">{{ <icon name={icon} size={20} /> }}</span>
+  <span class="stat__text">
+    <span class="stat__value">{{ value }}</span>
+    <span class="stat__label">{{ label }}</span>
+  </span>
+</div>
+{% endcomponent stat %}

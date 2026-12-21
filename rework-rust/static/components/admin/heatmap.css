@@ -1,0 +1,6 @@
+.admin-heatmap { display: grid; grid-template-columns: auto repeat(24, minmax(0, 1fr)); gap: 3px; }
+.admin-heatmap__day { align-self: center; padding-right: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.admin-heatmap__cell { aspect-ratio: 1; min-height: 12px; max-height: 26px; border-radius: 5px; background: color-mix(in srgb, var(--primary-color) calc(var(--level) * 100%), var(--surface-container)); }
+.admin-heatmap__hour { color: var(--on-surface-variant); font-size: 0.625rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-heatmap__peak { margin-top: 0.75rem; color: var(--on-surface-variant); font-size: 0.875rem; }
+.admin-heatmap__peak strong { color: var(--on-surface); }

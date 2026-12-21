@@ -1,0 +1,8 @@
+.table-scroll { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; text-align: left; }
+.table th, .table td { padding: 0.625rem 1.25rem; font-variant-numeric: tabular-nums; }
+.table thead th { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+.table tbody tr { border-top: 1px solid var(--outline-variant); }
+.table tbody tr:hover { background: var(--surface-hover); }
+.table tbody th { font-weight: 600; }
+.table__quiet { color: var(--on-surface-variant); font-size: 0.75rem; white-space: nowrap; }

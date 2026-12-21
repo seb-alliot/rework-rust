@@ -221,7 +221,7 @@
       </span>
       <input
         type="search"
-        class="input" style="padding-left: 2.25rem;"
+        class="input" style:padding-left="2.25rem"
         placeholder={m.sx_search_members()}
         aria-label={m.sx_search_members()}
         bind:value={query}
@@ -239,7 +239,7 @@
           </Button>
         {/if}
       {/if}
-      <select class="input h-9 py-0 pr-8 text-sm" style="width: auto;" aria-label={m.sx_sort_label()} bind:value={sort}>
+      <select class="input h-9 py-0 pr-8 text-sm" style:width="auto" aria-label={m.sx_sort_label()} bind:value={sort}>
         <option value="grade">{m.sx_sort_by({ what: m.sx_sort_grade() })}</option>
         <option value="name">{m.sx_sort_by({ what: m.sx_sort_name() })}</option>
         <option value="tenure">{m.sx_sort_by({ what: m.sx_sort_tenure() })}</option>

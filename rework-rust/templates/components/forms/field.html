@@ -1,0 +1,11 @@
+{# The label, the hint and the error around the control written between its
+   tags. The control has the id `id`, and `aria-describedby` with `{id}-help`
+   when there is a hint or an error. #}
+{% component field(id: string, label: string, hint: string = "", error: string = "", required: bool = false) %}
+<div class="field">
+  <label class="field__label" for="{{ id }}">{{ label }}{% if required %} <span class="field__required" aria-hidden="true">*</span>{% endif %}</label>
+  {{ body }}
+  {% if error %}<p class="field__error" id="{{ id }}-help">{{ error }}</p>
+  {% elif hint %}<p class="field__hint" id="{{ id }}-help">{{ hint }}</p>{% endif %}
+</div>
+{% endcomponent field %}

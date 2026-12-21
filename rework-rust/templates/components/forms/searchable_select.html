@@ -1,0 +1,11 @@
+{# Searchable single choice. The native select remains usable without JS and
+   submits `name`; listen for `kotbo:create-option` to provide `create`. #}
+{% component searchable_select(id: string, name: string, options, value: string = "", placeholder: string = "", class_name: string = "", described_by: string = "", clearable: bool = true, disabled: bool = false, show_id: bool = true, no_results: string = "Aucun résultat", clear_label: string = "Effacer", create: bool = false, create_label: string = "Créer") %}
+<div class="searchable-select{% if class_name %} {{ class_name }}{% endif %}">
+  <select class="input" id="{{ id }}" name="{{ name }}" data-searchable-select data-class-name="{{ class_name }}" data-placeholder="{{ placeholder }}" data-no-result="{{ no_results }}" data-clear-label="{{ clear_label }}" data-create-label="{{ create_label }}" data-show-id="{{ show_id }}"{% if clearable %} data-clearable{% endif %}{% if create %} data-create{% endif %}{% if described_by %} aria-describedby="{{ described_by }}"{% endif %}{% if disabled %} disabled{% endif %}>
+    <option value=""{% if not value %} selected{% endif %}>{{ placeholder }}</option>
+    {% for option in options %}<option value="{{ option.id }}" data-search-id="{{ option.id }}"{% if option.color %} data-color="{{ option.color }}"{% endif %}{% if option.id == value %} selected{% endif %}>{{ option.name }}</option>
+    {% endfor %}
+  </select>
+</div>
+{% endcomponent searchable_select %}

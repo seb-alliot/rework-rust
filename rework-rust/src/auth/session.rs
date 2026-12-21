@@ -1,6 +1,7 @@
 //! The dashboard's sessions, in the format the TypeScript bot writes them in
 //! Redis: signed in on one server, a member is signed in on the other. Any
 //! change here must be made in the bot's `sessionStore.ts` too.
+use runique::translation::t;
 use std::fmt;
 
 use redis::{AsyncCommands, RedisError, aio::ConnectionManager};
@@ -70,7 +71,7 @@ impl IntoResponse for SessionError {
         tracing::error!(error = %self, "sessions du dashboard indisponibles");
         json_error(
             StatusCode::SERVICE_UNAVAILABLE,
-            "Connexion momentanément indisponible.",
+            &t("api.sessions_unavailable"),
         )
     }
 }

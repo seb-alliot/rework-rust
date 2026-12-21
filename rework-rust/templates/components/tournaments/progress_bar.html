@@ -1,0 +1,7 @@
+{% component tournament_progress_bar(value: number, total: number) %}
+{% set percent = 0 %}
+{% if total > 0 %}{% set percent = value / total * 100 %}{% endif %}
+<span class="tournament-progress" role="progressbar" aria-valuenow="{{ value }}" aria-valuemin="0" aria-valuemax="{{ total }}">
+  <span class="tournament-progress__value" data-style="width: {{ percent }}%;"></span>
+</span>
+{% endcomponent tournament_progress_bar %}

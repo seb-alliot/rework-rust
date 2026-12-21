@@ -11,14 +11,13 @@ members = ["migration"]
 
 [dependencies]
 
-runique = { path = "../../runique/runique", features = ["postgres", "pk-string", "subprocess"] }
+runique = { git = "https://github.com/seb-alliot/runique.git", branch = "main", features = ["postgres", "pk-string", "subprocess"] }
 
 serde = { version = "1", features = ["derive"] }
 chrono = "0.4"
 
-# The exact versions runique is built with: change them only with runique.
+# The exact version runique is built with: change it only with runique.
 sea-orm = "=2.0.4"
-sea-orm-migration = "=2.0.4"
 
 # Redis, shared with the TypeScript bot: the dashboard sessions live there.
 redis = { version = "1.8", default-features = false, features = ["tokio-comp", "connection-manager"] }
@@ -26,7 +25,7 @@ redis = { version = "1.8", default-features = false, features = ["tokio-comp", "
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "form", "rustls"] }
 # The tokens in a session, encrypted as the bot does.
 aes-gcm = "0.11"
-base64 = "0.22"
+base64 = "0.23"
 getrandom = "0.4"
 urlencoding = "2.1"
 # The names of the time zones, with the version runique already brings.

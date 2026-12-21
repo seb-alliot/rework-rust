@@ -18,7 +18,6 @@
   import StarterKit from '@tiptap/starter-kit';
   import { TableKit } from '@tiptap/extension-table';
   import { TaskItem, TaskList } from '@tiptap/extension-list';
-  import { TextAlign } from '@tiptap/extension-text-align';
   import { Subscript } from '@tiptap/extension-subscript';
   import { Superscript } from '@tiptap/extension-superscript';
   import { Placeholder } from '@tiptap/extensions';
@@ -60,6 +59,8 @@
     SiteDocumentNode,
     ActiveSection as ActiveSectionMark,
     SiteHighlight,
+    SiteTextAlign,
+    collaboratorSelection,
     SiteImage,
     SiteNodesBridge,
     Testimonial,
@@ -220,7 +221,7 @@
         undoRedo: mode === 'collab' ? false : undefined,
         link: { openOnClick: false, autolink: true, isAllowedUri: (url) => isAllowedSiteUri(url), HTMLAttributes: { rel: 'noopener noreferrer' } },
       }),
-      TextAlign.configure({ types: ['heading', 'paragraph'] }),
+      SiteTextAlign.configure({ types: ['heading', 'paragraph'] }),
       Subscript,
       Superscript,
       TaskList,
@@ -261,7 +262,7 @@
     ];
     if (mode === 'collab' && ydoc && provider) {
       extensions.push(Collaboration.configure({ document: ydoc, field: 'default' }) as never);
-      extensions.push(CollaborationCaret.configure({ provider, user }) as never);
+      extensions.push(CollaborationCaret.configure({ provider, user, selectionRender: collaboratorSelection }) as never);
     }
 
     const instance = new Editor({

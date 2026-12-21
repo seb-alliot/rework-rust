@@ -19,7 +19,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Kotbo Dashboard" />
     <meta property="og:description" content="Kotbo : gestion de communauté Discord - modération, économie, tickets et analytique dans un seul dashboard." />
-    <meta property="og:image" content="/icons/icon-512.png" />
+    <meta property="og:image" content="{{ og_image }}" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Kotbo Dashboard" />
     <meta name="twitter:description" content="Kotbo : gestion de communauté Discord - modération, économie, tickets et analytique dans un seul dashboard." />
@@ -37,7 +37,11 @@
          nulle part dans src/. -->
   </head>
   <body>
-    <script>
+    <!-- Rendu par Runique (Tera) : le jeton CSRF que lit src/lib/api/csrf.ts. -->
+    <div hidden>{% csrf %}</div>
+    <!-- Rendu par Runique : qui est connecté, lu par src/lib/stores/auth.svelte.ts. -->
+    <script type="application/json" id="kotbo-boot">{{ boot_json | safe }}</script>
+    <script {% csp %}>
       /*
        * Le theme est applique par le store, donc apres le premier rendu : entre
        * la peinture de la feuille de style et l'execution du bundle, une page

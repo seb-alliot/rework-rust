@@ -1,0 +1,14 @@
+{# A button opening a list of links. `id`: unique in the page. `items`: a list
+   of `{label, href, icon, description}`, the last two optional. The browser
+   opens and closes it (`popover`); `menu.js` places it. #}
+{% component menu(id: string, label: string, items, icon: string = "ellipsis") %}
+<button class="btn btn-ghost btn-sm btn-icon" type="button" popovertarget="{{ id }}" aria-label="{{ label }}">{{ <icon name={icon} size={15} /> }}</button>
+<nav class="menu" id="{{ id }}" popover aria-label="{{ label }}">
+  {% for item in items %}
+  <a class="menu__item" href="{{ item.href }}">
+    {% if item.icon %}{{ <icon name={item.icon} size={15} /> }}{% endif %}
+    <span>{{ item.label }}{% if item.description %}<span class="menu__description">{{ item.description }}</span>{% endif %}</span>
+  </a>
+  {% endfor %}
+</nav>
+{% endcomponent menu %}

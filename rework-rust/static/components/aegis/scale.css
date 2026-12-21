@@ -1,0 +1,15 @@
+.aegis-scale { display: flex; flex-direction: column; gap: 0.375rem; }
+.aegis-scale__track { position: relative; display: flex; height: 0.625rem; overflow: visible; border-radius: 999px; }
+.aegis-scale__none, .aegis-scale__review, .aegis-scale__auto { height: 100%; }
+.aegis-scale__none { border-radius: 999px 0 0 999px; background: color-mix(in srgb, var(--success-color) 35%, var(--surface-container)); }
+.aegis-scale__review { background: color-mix(in srgb, var(--warning-color) 55%, var(--surface-container)); }
+.aegis-scale__auto { border-radius: 0 999px 999px 0; background: color-mix(in srgb, var(--error-color) 60%, var(--surface-container)); }
+.aegis-scale__marker { position: absolute; top: -0.3125rem; width: 0.25rem; height: 1.25rem; border-radius: 999px; background: var(--on-surface); box-shadow: 0 0 0 2px var(--surface); transform: translateX(-50%); }
+.aegis-scale__labels { position: relative; height: 1rem; color: var(--on-surface-variant); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
+.aegis-scale__labels span { position: absolute; white-space: nowrap; }
+.aegis-scale__legend { display: flex; flex-wrap: wrap; gap: 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.aegis-scale__legend span { display: inline-flex; align-items: center; gap: 0.375rem; }
+.aegis-scale__dot { display: inline-block; width: 0.625rem; height: 0.625rem; border-radius: 999px; }
+.aegis-scale__dot--0 { background: color-mix(in srgb, var(--success-color) 35%, var(--surface-container)); }
+.aegis-scale__dot--1 { background: color-mix(in srgb, var(--warning-color) 55%, var(--surface-container)); }
+.aegis-scale__dot--2 { background: color-mix(in srgb, var(--error-color) 60%, var(--surface-container)); }

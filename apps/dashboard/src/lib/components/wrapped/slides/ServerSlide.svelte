@@ -25,7 +25,7 @@
 
 {#if item.id === 'intro'}
   {@const d = as('intro')}
-  {#if env.guild?.iconUrl}<div class="r tw" style="--d:0;--w:30%"><img class="tilt round" style="--rot:8deg" src={env.guild.iconUrl} alt="" /></div>{/if}
+  {#if env.guild?.iconUrl}<div class="r tw" style:--d="0" style:--w="30%"><img class="tilt round" style:--rot="8deg" src={env.guild.iconUrl} alt="" /></div>{/if}
   <Lead d={2}>{m.wr_s_intro_lead({ guild: guildName })}</Lead>
   <Hero value={d.members} d={3} />
   <Lead d={4}>{m.wr_s_intro_after()}</Lead>
@@ -46,7 +46,7 @@
   {@const order = [d.top[1], d.top[0], d.top[2]]}
   {@const heights = [56, 100, 40]}
   <Lead>{m.wr_s_pod_lead()}</Lead>
-  <div class="r" style="--d:1">
+  <div class="r" style:--d="1">
     <div class="podium">
       {#each order as p, i (i)}
         {#if p}
@@ -90,7 +90,7 @@
   {#if d.top[0]}<Hero value={d.top[0].count} unit={m.wr_s_re_unit()} d={1} mode="m" />{/if}
   <Fill d={2} rows={d.top.map((e) => ({ label: `${e.emoji}`, value: e.count }))} />
   {#if d.monthly.length}
-    <div class="r" style="--d:4">
+    <div class="r" style:--d="4">
       <div class="mbars" role="img" aria-label={m.wr_s_re_peak()}>{#each d.monthly as v, i (i)}<i class={i === peak ? 'pk' : ''} style="--h:{top ? v / top : 0};--k:{i}"></i>{/each}</div>
       <div class="max"><span>{new Intl.DateTimeFormat(env.locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1)))}</span><span>{m.wr_s_re_peak()}</span><span>{new Intl.DateTimeFormat(env.locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 11, 1)))}</span></div>
     </div>
@@ -98,7 +98,7 @@
   <Foot d={5} items={[[d.total, m.wr_s_re_total()], [d.mentions, m.wr_s_re_mentions()]]} />
 {:else if item.id === 'markdown'}
   {@const d = as('markdown')}
-  <div class="coll r" style="--d:0">
+  <div class="coll r" style:--d="0">
     {#each d.topEmojis.slice(0, 4) as e, i (i)}<span style="--rot:{[-8, 6, -4, 9][i % 4]}deg"><span class="ce" aria-hidden="true"><Emoji value={e.emoji} /></span><b>{fmt(e.count)}</b></span>{/each}
   </div>
   <Lead d={1}>{m.wr_s_md_lead()}</Lead>
@@ -111,10 +111,10 @@
 {:else if item.id === 'climate'}
   {@const d = as('climate')}
   <Lead>{m.wr_s_cl_lead()}</Lead>
-  <div class="r" style="--d:1">
+  <div class="r" style:--d="1">
     <div class="duo">
       {#if d.pulseAverage !== null}<Ring p={d.pulseAverage / 100} value={String(Math.round(d.pulseAverage))} label={m.wr_s_cl_label()} />{/if}
-      {#if d.trend}<div><Lead>{m.wr_s_cl_trend()}</Lead><div class="hero w" style="font-size:calc(12 * var(--u))">{trendLabel(d.trend)}</div></div>{/if}
+      {#if d.trend}<div><Lead>{m.wr_s_cl_trend()}</Lead><div class="hero w" style:font-size="calc(12 * var(--u))">{trendLabel(d.trend)}</div></div>{/if}
     </div>
   </div>
   {#if d.emotions?.length}
@@ -134,7 +134,7 @@
 {:else if item.id === 'kotboMoved'}
   <Lead>{m.wr_s_moved_lead()}</Lead>
   <Hero value={WRAPPED_RELEASES.length} unit={m.wr_s_moved_unit()} d={1} />
-  <div class="fan r" style="--d:2" aria-hidden="true">
+  <div class="fan r" style:--d="2" aria-hidden="true">
     {#each [['10.0', '#7c3aed', '#be123c'], ['10.1', '#0e7490', '#4f46e5'], ['10.2', '#9a3412', '#be185d']] as [v, c1, c2], i (v)}<span style="--i:{i};--c1:{c1};--c2:{c2}">v{v}</span>{/each}
   </div>
   <Lead d={3}>{m.wr_s_moved_after()}</Lead>
@@ -146,10 +146,10 @@
     title: { giveaways: m.wr_s_used_giveaways(), site: m.wr_s_used_site(), shield: m.wr_s_used_shield(), quests: m.wr_s_used_quests(), tickets: m.wr_s_used_tickets() }[i.key],
     sub: { giveaways: m.wr_s_used_giveaways_sub(), site: m.wr_s_used_site_sub(), shield: m.wr_s_used_shield_sub(), quests: m.wr_s_used_quests_sub(), tickets: m.wr_s_used_tickets_sub() }[i.key],
   }))} />
-  <div class="r" style="--d:5"><Button variant="primary" onclick={() => env.act('trailer')}>{m.wr_s_used_trailer()}</Button></div>
+  <div class="r" style:--d="5"><Button variant="primary" onclick={() => env.act('trailer')}>{m.wr_s_used_trailer()}</Button></div>
 {:else if item.id === 'end'}
   <Lead>{m.wr_s_end_lead()}</Lead>
   <Hero value={m.wr_s_end_hero({ guild: guildName })} d={1} mode="w" />
-  <p class="sub r" style="--d:2">{m.wr_s_end_sub()}</p>
-  <div class="r" style="--d:3"><Button variant="primary" onclick={() => env.act('recap')}>{m.wr_recap_view_server()}</Button></div>
+  <p class="sub r" style:--d="2">{m.wr_s_end_sub()}</p>
+  <div class="r" style:--d="3"><Button variant="primary" onclick={() => env.act('recap')}>{m.wr_recap_view_server()}</Button></div>
 {/if}

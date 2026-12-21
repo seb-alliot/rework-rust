@@ -1,5 +1,6 @@
 //! The answers several routes give.
 use reqwest::Url;
+use runique::translation::t;
 use runique::{axum::http, prelude::*};
 
 use crate::discord::DiscordError;
@@ -12,7 +13,7 @@ pub fn missing_settings_response(missing: &[&str]) -> Response {
     (
         StatusCode::INTERNAL_SERVER_ERROR,
         Json(serde_json::json!({
-            "error": "Configuration Discord invalide côté serveur.",
+            "error": t("api.discord_misconfigured"),
             "missing": missing,
         })),
     )
@@ -68,16 +69,13 @@ impl IntoResponse for Failure {
         match self {
             Self::Db(cause) => {
                 tracing::error!(error = %cause, "lecture de la base impossible");
-                json_error(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "Une erreur interne est survenue",
-                )
+                json_error(StatusCode::INTERNAL_SERVER_ERROR, &t("api.internal"))
             }
             Self::Discord(cause) => {
                 tracing::error!(error = %cause, "Discord indisponible");
                 json_error(
                     StatusCode::SERVICE_UNAVAILABLE,
-                    "Discord est momentanément indisponible.",
+                    &t("api.discord_unavailable"),
                 )
             }
         }

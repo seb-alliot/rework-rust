@@ -1,6 +1,7 @@
 //! `/api/dashboard/guilds/{guild_id}/language`: the language the bot answers in.
 //! Without a choice, it follows the one the server declares on Discord.
 use runique::prelude::*;
+use runique::translation::{Lang, t};
 use serde_json::{Value, json};
 
 use super::{access::InGuild, not_found, save};
@@ -48,7 +49,7 @@ pub async fn write(
         let Some(language) = asked.and_then(Value::as_str).and_then(known) else {
             return Ok(json_error(
                 StatusCode::BAD_REQUEST,
-                "Langue invalide : utilisez 'fr', 'en', ou mode 'auto'",
+                &t("api.language_invalid"),
             ));
         };
         Some(language)
@@ -79,6 +80,25 @@ async fn shown(guild_id: &str, chosen: Option<&str>) -> Result<Response, Failure
         "rerender": null,
     }))
     .into_response())
+}
+
+/// The language the bot speaks on the server: `chosen` (the server's own
+/// setting), else the one it declares on Discord. Discord out of reach only
+/// costs that last one.
+pub async fn spoken(guild_id: &str, chosen: Option<&str>) -> Lang {
+    let language = match chosen.and_then(known) {
+        Some(chosen) => chosen,
+        None => server::server(guild_id)
+            .await
+            .ok()
+            .and_then(|server| {
+                (*server)
+                    .as_ref()
+                    .and_then(|server| server.preferred_locale.as_deref().map(closest))
+            })
+            .unwrap_or(FALLBACK),
+    };
+    Lang::from(language)
 }
 
 fn known(language: &str) -> Option<&'static str> {

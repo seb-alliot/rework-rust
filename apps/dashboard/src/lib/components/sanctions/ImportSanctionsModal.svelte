@@ -136,7 +136,7 @@
           bind:this={fileInput}
           onchange={onFileSelected}
           accept=".json,.csv,.xlsx,.xls"
-          style="display: none;"
+          style:display="none"
         />
         <button
           type="button"

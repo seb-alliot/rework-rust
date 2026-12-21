@@ -1,0 +1,8 @@
+.warn-meter { --warn-tone: var(--on-surface-variant); display: inline-flex; align-items: center; gap: 0.5rem; }
+.warn-meter--notice, .warn-meter--warning { --warn-tone: var(--warning-color); }
+.warn-meter--danger { --warn-tone: var(--error-color); }
+.warn-meter__track { display: inline-flex; gap: 3px; }
+.warn-meter__step { width: 10px; height: 6px; border-radius: 2px; background: var(--surface-container-high); }
+.warn-meter__step--active { background: var(--warn-tone); }
+.warn-meter__count { color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.warn-meter--warning .warn-meter__count, .warn-meter--danger .warn-meter__count { color: var(--warn-tone); font-weight: 600; }

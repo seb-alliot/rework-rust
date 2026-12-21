@@ -1,0 +1,24 @@
+{# Percentages and formatted counts are prepared by the page context. #}
+{% component share_bar(segments, total_value: number = 0, columns: integer = 3, show_counts: bool = false) %}
+<div class="share-bar-component">
+  <div class="share-bar-component__bar" aria-hidden="true">
+    {% if total_value <= 0 %}
+    <span class="share-bar-component__empty"></span>
+    {% else %}
+      {% for segment in segments %}
+        {% if segment.value > 0 %}<span class="share-bar-component__segment" data-style="width: {{ segment.percent }}%; background: {{ segment.color }};" title="{{ segment.label }} : {{ segment.percent_label }}"></span>{% endif %}
+      {% endfor %}
+    {% endif %}
+  </div>
+  <ul class="share-bar-component__legend" data-style="--cols: {{ columns }};">
+    {% for segment in segments %}
+    <li class="share-bar-component__item">
+      <span class="share-bar-component__dot" data-style="background: {{ segment.color }};"></span>
+      <span class="share-bar-component__label">{{ segment.label }}</span>
+      <span class="share-bar-component__percent">{{ segment.percent_label }}</span>
+      {% if show_counts %}<span class="share-bar-component__count">{{ segment.count_label }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endcomponent share_bar %}

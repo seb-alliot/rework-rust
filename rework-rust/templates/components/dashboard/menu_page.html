@@ -1,0 +1,16 @@
+{# `page`: a `MenuPage` of `pages/dashboard/menu.rs`. `sidebar.js` keeps the
+   star. #}
+{% component menu_page(page, text, with_icon: bool = true, can_pin: bool = true) %}
+<div class="menu-page{% if page.current %} menu-page--current{% endif %}{% if page.off %} menu-page--off{% endif %}">
+  <a class="menu-page__link" href="{{ page.href }}"{% if page.current %} aria-current="page"{% endif %}{% if page.off %} title="{{ text.mp_module_off_title }}"{% endif %}>
+    {% if with_icon %}{{ <icon name={page.icon} /> }}{% endif %}
+    <span class="menu-page__name">{{ page.name }}</span>
+    {% if page.off %}<span class="sr-only">{{ text.mp_module_off_title }}</span>{% endif %}
+    {% if page.plan %}
+    {% set plan = text.nav_plan_freemium %}{% if page.plan == "plus" %}{% set plan = text.nav_plan_plus %}{% endif %}
+    <span class="menu-page__plan menu-page__plan--{{ page.plan }}" title="{{ plan }}">{{ <icon name="crown" size={12} /> }}<span class="sr-only">{{ plan }}</span></span>
+    {% endif %}
+  </a>
+  {% if can_pin %}<button class="menu-page__pin" type="button" data-pins="{{ page.path }}" aria-pressed="{{ page.pinned }}" aria-label="{{ page.pin_label }}">{{ <icon name="star" size={12} /> }}</button>{% endif %}
+</div>
+{% endcomponent menu_page %}

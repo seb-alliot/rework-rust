@@ -43,23 +43,31 @@
     CUSTOM: m.pshop_kind_custom,
   };
 
-  // Le CSS du serveur est posé comme texte d'un <style> : aucun HTML n'est interprété,
-  // contrairement à un {@html} qu'un « </style> » déguisé pourrait refermer.
-  let styleEl: HTMLStyleElement | null = null;
+  // Le CSS du serveur passe par une feuille construite en JS : aucun HTML n'est
+  // interprété, contrairement à un {@html} qu'un « </style> » déguisé pourrait refermer.
+  let shopSheet: CSSStyleSheet | null = null;
+
+  function removeShopSheet() {
+    if (!shopSheet) return;
+    const sheet = shopSheet;
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+    shopSheet = null;
+  }
   $effect(() => {
     const css = shop?.branding.customCss ?? '';
     if (!css) {
-      styleEl?.remove();
-      styleEl = null;
+      removeShopSheet();
       return;
     }
-    if (!styleEl) {
-      styleEl = document.createElement('style');
-      document.head.appendChild(styleEl);
+    // La CSP refuse une balise <style> sans nonce. replaceSync ignore aussi les
+    // @import du CSS de la boutique.
+    if (!shopSheet) {
+      shopSheet = new CSSStyleSheet();
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, shopSheet];
     }
-    styleEl.textContent = css;
+    shopSheet.replaceSync(css);
   });
-  onDestroy(() => styleEl?.remove());
+  onDestroy(removeShopSheet);
 
   onMount(async () => {
     if (!guildId) {
@@ -124,7 +132,7 @@
             <article class="rounded-xl border border-outline-variant bg-surface-container-low p-5 flex flex-col justify-between gap-4">
               <div>
                 <div class="flex items-center justify-between gap-2 mb-2">
-                  <span class="text-2xs font-semibold px-2 py-0.5 rounded-full" style="background: color-mix(in srgb, var(--shop-accent) 15%, transparent); color: var(--shop-accent);">
+                  <span class="text-2xs font-semibold px-2 py-0.5 rounded-full" style:background="color-mix(in srgb, var(--shop-accent) 15%, transparent)" style:color="var(--shop-accent)">
                     {KIND_LABEL[offer.kind]?.() ?? offer.kind}
                   </span>
                   {#if offer.stock === 0}

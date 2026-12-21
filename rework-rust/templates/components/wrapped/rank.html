@@ -1,0 +1,12 @@
+{% component wrapped_rank(rows, delay: integer = 2) %}
+<ol class="wrapped-rank">
+  {% for row in rows %}
+  <li data-style="--d: {{ delay + loop.index0 }};">
+    <span class="wrapped-rank__index">{{ loop.index }}</span>
+    {% if row.avatar_url %}<img src="{{ row.avatar_url }}" alt="" loading="lazy" crossorigin="anonymous">{% else %}<span class="wrapped-rank__avatar">{{ row.initials }}</span>{% endif %}
+    <span class="wrapped-rank__name">{{ row.name }}{% if row.subtitle %}<small>{{ row.subtitle }}</small>{% endif %}</span>
+    <b>{{ row.value }}</b>
+  </li>
+  {% endfor %}
+</ol>
+{% endcomponent wrapped_rank %}

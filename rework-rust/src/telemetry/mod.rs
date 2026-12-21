@@ -5,6 +5,7 @@ mod entry;
 mod visitors;
 
 use runique::prelude::*;
+use runique::translation::t;
 use serde_json::Value;
 
 pub use self::counters::flush;
@@ -36,7 +37,7 @@ pub async fn record(
     if !REQUESTS.is_allowed(user_id) {
         return Ok(json_error(
             StatusCode::TOO_MANY_REQUESTS,
-            "Trop de requêtes",
+            &t("api.too_many_requests"),
         ));
     }
     let mut entries: Vec<Entry> = body

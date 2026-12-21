@@ -1,0 +1,16 @@
+{
+  "default_title": "Boutique",
+  "server_not_found": "Serveur introuvable",
+  "load_failed": "Impossible de charger la boutique.",
+  "disabled": "La boutique web publique n'est pas activée sur ce serveur.",
+  "catalog": "Catalogue",
+  "empty": "Aucune offre disponible pour le moment.",
+  "kind_role": "Rôle",
+  "kind_item": "Objet",
+  "kind_subscription": "Abonnement",
+  "kind_custom": "Sur demande",
+  "sold_out": "Épuisé",
+  "stock": "Stock : {count}",
+  "per_days": "/ {days} j",
+  "buy_on_discord": "À acheter sur Discord"
+}

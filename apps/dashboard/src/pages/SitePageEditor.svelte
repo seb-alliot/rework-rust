@@ -12,6 +12,7 @@
   import type { Editor } from '@tiptap/core';
   import { siteIconSvg, type SiteDocument } from '@kotbo/shared';
   import SiteEditor, { type ActiveSection, type CollabStatus, type Collaborator } from '../lib/components/site/editor/SiteEditor.svelte';
+  import { collaboratorColor } from '../lib/components/site/editor/siteNodes';
   import AssetPicker from '../lib/components/site/editor/AssetPicker.svelte';
   import AddPanel from '../lib/components/site/editor/AddPanel.svelte';
   import SectionInspector from '../lib/components/site/editor/SectionInspector.svelte';
@@ -85,14 +86,9 @@
 
   const me = $derived<Collaborator>({
     name: authStore.user?.username ?? 'Kotbo',
-    color: colorFor(authStore.user?.id ?? 'x'),
+    color: collaboratorColor(authStore.user?.id ?? 'x'),
   });
 
-  function colorFor(id: string): string {
-    let hash = 0;
-    for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-    return `hsl(${hash % 360} 70% 55%)`;
-  }
 
   const kindRoot = $derived(fromSpace ? '/me' : page?.kind === 'WIKI' ? '/site/wiki' : page?.kind === 'BLOG' ? '/site/blog' : '/site/contenu');
   const publicUrl = $derived.by(() => {

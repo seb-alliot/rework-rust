@@ -1,0 +1,12 @@
+{# A message in which words are replaced, `{user}` by a member. `marks`: a list
+   of `{token, label}`, a button each. With `is_named` false, `label` is only
+   read out: for the rows of a list. #}
+{% component macro_field(name: string, label: string, marks, value: string = "", hint: string = "", placeholder: string = "", rows: integer = 3, max_length: integer = 1000, id: string = "", is_named: bool = true) %}
+{% set field_id = id or name %}
+<div class="field macro-field">
+  {% if is_named %}<label class="field__label" for="{{ field_id }}">{{ label }}</label>{% endif %}
+  <textarea class="input" name="{{ name }}" rows="{{ rows }}" maxlength="{{ max_length }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if is_named %} id="{{ field_id }}"{% if hint %} aria-describedby="{{ field_id }}-help"{% endif %}{% else %} aria-label="{{ label }}"{% endif %}>{{ value }}</textarea>
+  <div class="macro-field__marks">{% for mark in marks %}<button type="button" data-inserts="{{ mark.token }}" title="{{ mark.label }}">{{ mark.token }}</button>{% endfor %}</div>
+  {% if hint %}<p class="field__hint"{% if is_named %} id="{{ field_id }}-help"{% endif %}>{{ hint }}</p>{% endif %}
+</div>
+{% endcomponent macro_field %}

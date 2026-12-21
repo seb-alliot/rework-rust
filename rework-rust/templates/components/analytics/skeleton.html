@@ -1,0 +1,33 @@
+{# Compact mode takes a list of placeholder row keys; full mode lays out a page skeleton. #}
+{% component analytics_skeleton(compact: bool = false, compact_rows = []) %}
+{% if compact %}
+<div class="analytics-skeleton__compact" aria-busy="true">
+  {% for row in compact_rows %}
+  <div class="analytics-skeleton__compact-row">
+    <span class="analytics-skeleton__block analytics-skeleton__avatar"></span>
+    <span class="analytics-skeleton__lines"><i></i><i></i></span>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="analytics-skeleton" aria-busy="true">
+  <div class="analytics-skeleton__kpis">
+    {% for item in [1, 2, 3, 4] %}
+    <div class="analytics-skeleton__card">
+      <div class="analytics-skeleton__top"><i></i><i></i></div>
+      <div class="analytics-skeleton__bottom"><i></i><i></i></div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="analytics-skeleton__main">
+    <div class="analytics-skeleton__chart">
+      <div class="analytics-skeleton__chart-head"><span class="analytics-skeleton__identity"><i></i><span class="analytics-skeleton__lines"><i></i><i></i></span></span><i></i></div>
+      <i class="analytics-skeleton__chart-area"></i>
+    </div>
+    <div class="analytics-skeleton__side">
+      <div class="analytics-skeleton__card"><i class="analytics-skeleton__side-area"></i><i></i><i></i></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endcomponent analytics_skeleton %}

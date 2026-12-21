@@ -1,0 +1,26 @@
+{# A reward added to a quest, one row of the list `[data-rows]`. `kind`: `ROLE`,
+   `ITEM`, `GIVEAWAY_ENTRY` or `MESSAGE`; `form`: the page's `Form`, whose
+   choices it offers; `reward`: a saved `Reward`, or nothing for a new row. #}
+{% component quest_reward(kind: string, label: string, form, text, reward = {}) %}
+<fieldset class="quest-reward" data-row data-item="rewards">
+  <input type="hidden" name="type" value="{{ kind }}">
+  <header><b>{{ label }}</b><button class="btn btn-ghost btn-sm" type="button" data-removes>{{ text.quz_rew_remove }}</button></header>
+  {% if kind == "ROLE" %}
+  <div class="field-pair">
+    {{ <native_choice name="roleId" label={text.quz_rew_role_pick} options={form.roles} value={reward.role_id or ""} required={true} /> }}
+    <input class="input" type="number" min="1" name="durationHours" value="{{ reward.duration_hours or "" }}" placeholder="{{ text.quz_rew_duration }}" aria-label="{{ text.quz_rew_duration }}">
+  </div>
+  {% elif kind == "ITEM" %}
+  <div class="field-pair">
+    {{ <native_choice name="itemId" label={text.quz_rew_item_pick} options={form.items} value={reward.item_id or ""} required={true} /> }}
+    <input class="input" type="number" min="1" name="quantity" value="{{ reward.quantity or 1 }}" aria-label="{{ text.quz_rew_qty }}">
+  </div>
+  {% elif kind == "GIVEAWAY_ENTRY" %}
+  {{ <native_choice name="giveawayId" label={text.quz_rew_giveaway_pick} options={form.giveaways} value={reward.giveaway_id or ""} required={true} /> }}
+  {% else %}
+  <textarea class="input" name="content" rows="3" required maxlength="{{ form.longest_message }}" aria-label="{{ text.quz_rew_message }}">{{ reward.content or "" }}</textarea>
+  <p class="field__hint">{{ text.quz_rew_message_hint }}</p>
+  {{ <native_choice name="channelId" label={text.quz_rew_channel} options={form.channels} value={reward.channel_id or ""} /> }}
+  {% endif %}
+</fieldset>
+{% endcomponent quest_reward %}

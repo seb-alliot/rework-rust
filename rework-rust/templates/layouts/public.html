@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="{{ lang }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Kotbo{% endblock title %}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    {# Before the styles: the page is never painted in the wrong theme. #}
+    <script {% csp %} src='{% static "js/shared/theme.js" %}'></script>
+    <link rel="stylesheet" href='{% static "css/base.css" %}'>
+    {% block styles %}{% endblock styles %}
+  </head>
+  <body>
+    {% block content %}{% endblock content %}
+    <script {% csp %} type="module" src='{% static "js/shared/computed_styles.js" %}'></script>
+    {% block scripts %}{% endblock scripts %}
+  </body>
+</html>

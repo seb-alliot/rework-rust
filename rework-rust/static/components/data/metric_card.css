@@ -1,0 +1,37 @@
+.metric-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 0.875rem;
+  background: var(--surface-container-lowest);
+}
+.metric-card__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--primary-color) 10%, transparent);
+  color: var(--primary-color);
+}
+.metric-card__icon--success { background: color-mix(in srgb, var(--success-color) 10%, transparent); color: var(--success-color); }
+.metric-card__content { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.metric-card__label, .metric-card__note { overflow: hidden; color: var(--on-surface-variant); text-overflow: ellipsis; white-space: nowrap; }
+.metric-card__label, .metric-card__note { font-size: 0.75rem; }
+.metric-card__value { overflow: hidden; margin-top: 0.125rem; color: var(--on-surface); font-size: 1.5rem; font-weight: 600; letter-spacing: -0.025em; text-overflow: ellipsis; white-space: nowrap; }
+.metric-card__note { margin-top: 0.125rem; }
+.metric-card__skeleton {
+  width: 3.5rem;
+  height: 1.75rem;
+  margin-top: 0.375rem;
+  border-radius: 0.25rem;
+  background: var(--surface-container-high);
+  animation: metric-card-pulse 1.5s ease-in-out infinite;
+}
+@keyframes metric-card-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .metric-card__skeleton { animation: none; } }

@@ -3,7 +3,8 @@
 //! everywhere.
 mod todo;
 
-use runique::prelude::*;
+use runique::translation::t;
+use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::TransactionTrait;
 use serde_json::{Value, json};
 
@@ -52,7 +53,10 @@ pub async fn write(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let Ok(changes) = serde_json::from_value::<Changes>(body) else {
-        return Ok(json_error(StatusCode::BAD_REQUEST, "Préférences invalides"));
+        return Ok(json_error(
+            StatusCode::BAD_REQUEST,
+            &t("api.preferences_invalid"),
+        ));
     };
     let (guild_id, user_id) = (&member.guild_id, &member.session.user_id);
     let transaction = engine.db.begin().await?;
@@ -101,6 +105,13 @@ pub async fn write(
     transaction.commit().await?;
     let settings = shown(saved.as_ref(), saved.as_ref());
     Ok(Json(json!({ "ok": true, "settings": settings })).into_response())
+}
+
+/// What the member put aside in the home page's to-do list.
+pub async fn home_todo(db: &ADb, guild_id: &str, user_id: &str) -> Result<Value, DbErr> {
+    let saved = on_server(db, guild_id, user_id).await?;
+    let saved = saved.and_then(|settings| settings.home_todo_prefs);
+    Ok(todo::normalized(&saved.unwrap_or_default()))
 }
 
 async fn on_server<C: ConnectionTrait>(

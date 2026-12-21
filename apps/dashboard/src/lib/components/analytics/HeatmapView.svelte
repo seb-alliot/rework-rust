@@ -154,9 +154,9 @@
 
         <div class="hm-legend">
           {#if diverging}
-            <span><span class="hm-swatch" style="background: var(--series-2);"></span>{view === 'change' ? m.anx_hm_less() : m.anx_hm_net_loss()}</span>
-            <span><span class="hm-swatch" style="background: var(--color-surface-container);"></span>{m.anx_hm_neutral()}</span>
-            <span><span class="hm-swatch" style="background: var(--series-1);"></span>{view === 'change' ? m.anx_hm_more() : m.anx_hm_net_gain()}</span>
+            <span><span class="hm-swatch" style:background="var(--series-2)"></span>{view === 'change' ? m.anx_hm_less() : m.anx_hm_net_loss()}</span>
+            <span><span class="hm-swatch" style:background="var(--color-surface-container)"></span>{m.anx_hm_neutral()}</span>
+            <span><span class="hm-swatch" style:background="var(--series-1)"></span>{view === 'change' ? m.anx_hm_more() : m.anx_hm_net_gain()}</span>
           {:else}
             <span>{m.anx_hm_low()}</span>
             <span class="hm-ramp" aria-hidden="true"></span>

@@ -1,0 +1,7 @@
+.discord-button-message-preview--compact .discord-embed-preview__body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.discord-button-message-preview__row { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0 1rem 0.5rem; }
+.discord-button-message-preview__button { display: inline-flex; min-height: 2rem; align-items: center; justify-content: center; padding: 0 1rem; border-radius: 0.25rem; background: #4e5058; color: #fff; font-size: 0.8125rem; font-weight: 500; }
+.discord-button-message-preview__button--primary { background: #5865f2; }
+.discord-button-message-preview__button--success { background: #248046; }
+.discord-button-message-preview__button--danger { background: #da373c; }
+.discord-button-message-preview__button--disabled { opacity: 0.45; }

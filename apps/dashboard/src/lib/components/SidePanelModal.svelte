@@ -61,7 +61,7 @@
 </script>
 
 {#if open}
-  <div use:portal use:scrollLock class="fixed inset-0 flex items-center justify-center p-4" style="z-index: var(--layer-modal, 9999)" role="presentation">
+  <div use:portal use:scrollLock class="fixed inset-0 flex items-center justify-center p-4" style:z-index="var(--layer-modal, 9999)" role="presentation">
     <button type="button" class="absolute inset-0 bg-black/40 cursor-default" tabindex="-1" aria-label={m.common_close()} onclick={close}></button>
 
     <!--

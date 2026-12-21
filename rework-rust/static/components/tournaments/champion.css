@@ -1,0 +1,3 @@
+.tournament-champion { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border: 1px solid color-mix(in srgb, var(--warning-color) 30%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--warning-color) 10%, transparent); color: var(--on-warning-container-color); font-size: 0.875rem; font-weight: 600; }
+.tournament-champion > .icon { flex: none; }
+.tournament-champion img { width: 1.5rem; height: 1.5rem; flex: none; border-radius: 999px; object-fit: cover; }

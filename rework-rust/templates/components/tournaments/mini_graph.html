@@ -1,0 +1,13 @@
+{# Graph coordinates and path strings are calculated before rendering. #}
+{% component tournament_mini_graph(width: integer, height: integer, entrants_x: integer, entrants_y: integer, phases = []) %}
+<svg class="tournament-mini-graph" viewBox="0 0 {{ width }} {{ height }}" aria-hidden="true">
+  <circle cx="{{ entrants_x }}" cy="{{ entrants_y }}" r="4" fill="currentColor"></circle>
+  {% for phase in phases %}
+  <path d="{{ phase.connector }}" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+  <g transform="translate({{ phase.x }} {{ phase.y }})" fill="none" stroke="currentColor" stroke-width="1.5">
+    <rect width="{{ phase.width }}" height="{{ phase.height }}" rx="4" fill="var(--surface-container)"></rect>
+    {% if phase.kind == "SINGLE" or phase.kind == "DOUBLE" %}<path d="M 6 5 H 13 V 17 H 6 M 13 11 H 21 M 21 6 H 28 V 16 H 21"></path>{% elif phase.kind == "GROUPS" %}<path d="M 6 6 H 15 V 16 H 6 Z M 19 6 H 28 V 16 H 19 Z"></path>{% elif phase.kind == "SWISS" %}<path d="M 6 7 H 14 M 20 7 H 28 M 6 15 H 14 M 20 15 H 28"></path>{% elif phase.kind == "HEATS" %}<path d="M 6 6 H 28 L 21 16 H 13 Z"></path>{% else %}<circle cx="10" cy="11" r="2.5"></circle><circle cx="17" cy="11" r="2.5"></circle><circle cx="24" cy="11" r="2.5"></circle>{% endif %}
+  </g>
+  {% endfor %}
+</svg>
+{% endcomponent tournament_mini_graph %}

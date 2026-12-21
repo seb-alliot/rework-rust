@@ -2971,7 +2971,7 @@
                   >
                     <span
                       class="text-2xs font-semibold"
-                      style="color: var(--evt)"
+                      style:color="var(--evt)"
                     >
                       {m.planning_next_title()} · {nextUp.start.getTime() <=
                       Date.now()

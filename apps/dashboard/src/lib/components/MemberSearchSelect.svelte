@@ -106,7 +106,7 @@
   }
 </script>
 
-<div style="position:relative">
+<div style:position="relative">
   <input
     {id}
     aria-describedby={describedBy}

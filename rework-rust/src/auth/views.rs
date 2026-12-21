@@ -1,5 +1,6 @@
 //! `/api/auth/*` and `/api/config`, as the bot answers them.
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use runique::translation::t;
 use runique::{
     axum::{body::Body, http},
     prelude::*,
@@ -174,7 +175,10 @@ pub async fn logout(
     headers: http::HeaderMap,
 ) -> Result<Response, SessionError> {
     if !is_from_dashboard(&headers) {
-        return Ok(json_error(StatusCode::FORBIDDEN, "Origine refusée"));
+        return Ok(json_error(
+            StatusCode::FORBIDDEN,
+            &t("api.forbidden_origin"),
+        ));
     }
     close_session(&engine, &headers).await?;
     let mut response = Json(serde_json::json!({ "success": true })).into_response();

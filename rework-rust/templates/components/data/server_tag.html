@@ -1,0 +1,6 @@
+{% component server_tag(tag: string, badge_url: string = "", title: string = "", href: string = "") %}
+{% if href %}<a class="server-tag" href="{{ href }}" title="{{ title }}">{% else %}<span class="server-tag" {% if title %}title="{{ title }}"{% endif %}>{% endif %}
+  {% if badge_url %}<img src="{{ badge_url }}" alt="" loading="lazy" crossorigin="anonymous">{% else %}{{ <icon name="tag" size={11} /> }}{% endif %}
+  <span>{{ tag }}</span>
+{% if href %}</a>{% else %}</span>{% endif %}
+{% endcomponent server_tag %}

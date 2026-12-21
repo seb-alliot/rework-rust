@@ -1,0 +1,3 @@
+.inline-feedback { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.inline-feedback--error { color: var(--error-color); }
+.inline-feedback--success { color: var(--success-color); }

@@ -13,9 +13,9 @@ path = "src/lib.rs"
 # Same database feature as the app; the primary key features (big-pk, pk-uuid)
 # follow the app's through the workspace.
 
-runique = { path = "../../../runique/runique", features = ["postgres", "pk-string"] }
+runique = { git = "https://github.com/seb-alliot/runique.git", branch = "main", features = ["postgres", "pk-string"] }
 
-runique-cli = { path = "../../../runique/runique/runique_cli", default-features = false, features = ["postgres", "pk-string"] }
+runique-cli = { git = "https://github.com/seb-alliot/runique.git", branch = "main", default-features = false, features = ["postgres", "pk-string"] }
 
 sea-orm-migration = { version = "=2.0.4", features = [
     "runtime-tokio-rustls",

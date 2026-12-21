@@ -25,6 +25,14 @@ pub fn name_sort_key(name: &str) -> Vec<(u8, char)> {
         .collect()
 }
 
+/// `text` in lower case and without accents, to search in it.
+pub fn without_accents(text: &str) -> String {
+    text.nfd()
+        .filter(|c| !is_combining_mark(*c))
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
 /// The texts of a JSON list, without its other values.
 pub fn strings_in(list: &Value) -> impl Iterator<Item = &str> {
     list.as_array()
@@ -42,4 +50,18 @@ pub fn discord_id_in(text: &str) -> Option<String> {
 
 pub fn is_discord_id(id: &str) -> bool {
     (17..=20).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// `1234567` as the language `lang` writes it: `1 234 567` or `1,234,567`.
+pub fn grouped_number(number: i64, lang: &str) -> String {
+    let separator = if lang == "fr" { '\u{202f}' } else { ',' };
+    let digits = number.unsigned_abs().to_string();
+    let mut written = String::from(if number < 0 { "-" } else { "" });
+    for (at, digit) in digits.chars().enumerate() {
+        if at > 0 && (digits.len() - at).is_multiple_of(3) {
+            written.push(separator);
+        }
+        written.push(digit);
+    }
+    written
 }

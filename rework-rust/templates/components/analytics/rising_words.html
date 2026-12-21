@@ -1,0 +1,16 @@
+{# Each section and word label is localized and formatted before rendering. #}
+{% component rising_words(sections, opacity: bool = false) %}
+<div class="rising-words{% if opacity %} rising-words--loading{% endif %}">
+  {% for section in sections %}
+  {% <section_card title={section.title} description={section.description}> %}
+    {% if section.words %}
+    <ol class="rising-words__list">
+      {% for word in section.words %}
+      <li><span class="rising-words__word">{{ word.word }}</span><span class="rising-words__count">{{ word.count }}</span><span class="rising-words__change rising-words__change--{{ section.kind }}">{{ word.change }}</span></li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="rising-words__empty">{{ section.empty_text }}</p>{% endif %}
+  {% </section_card> %}
+  {% endfor %}
+</div>
+{% endcomponent rising_words %}

@@ -3,6 +3,25 @@ import type { SessionGuild, SessionMember, SessionUser } from '@kotbo/contracts'
 import { API_BASE_URL } from '../api';
 import { clearNavigationStorage } from './navigationStorage';
 
+/** Ce que le serveur Rust écrit dans la page (`#kotbo-boot`). */
+interface Boot {
+    authenticated: boolean;
+    user: SessionUser | null;
+}
+
+/**
+ * La session rendue dans la page, `null` sans elle (serveur de Vite en dev,
+ * session illisible côté serveur) : on la demande alors à l'API.
+ */
+function bootFromPage(): Boot | null {
+    try {
+        const boot = JSON.parse(document.getElementById('kotbo-boot')?.textContent ?? '');
+        return typeof boot?.authenticated === 'boolean' ? boot : null;
+    } catch {
+        return null;
+    }
+}
+
 class AuthStore {
     // Compatibility marker for components that still gate requests on `token`.
     // It is never persisted and contains no credential.
@@ -42,6 +61,21 @@ class AuthStore {
                     credentials: 'include',
                     headers: { Authorization: `Bearer ${legacyToken}` },
                 }).catch(() => undefined);
+            }
+
+            // Une session migrée à l'instant n'est pas encore celle de la page.
+            const boot = legacyToken ? null : bootFromPage();
+            if (boot) {
+                if (boot.authenticated && boot.user) {
+                    this.user = boot.user;
+                    this.token = 'cookie-session';
+                    await this.fetchGuilds();
+                } else {
+                    this.clearLocalSession();
+                }
+                this.initialized = true;
+                this.loading = false;
+                return;
             }
 
             try {

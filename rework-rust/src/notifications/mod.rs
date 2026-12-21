@@ -2,6 +2,7 @@
 //! They only ever reach their own notifications.
 pub mod preferences;
 
+use runique::translation::t;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 use serde_json::{Value, json};
@@ -19,7 +20,7 @@ use crate::{
 
 /// The families of notifications (`NOTIFICATION_CATEGORIES` of
 /// `packages/contracts`).
-const CATEGORIES: [&str; 8] = [
+pub const CATEGORIES: [&str; 8] = [
     "staff",
     "planning",
     "recruitment",
@@ -31,17 +32,17 @@ const CATEGORIES: [&str; 8] = [
 ];
 
 /// What the inbox shows: a filter, and where the last page ended.
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 pub struct InboxQuery {
     #[serde(default, deserialize_with = "non_empty")]
     limit: Option<String>,
     /// `unread` or `archived`; the others are shown otherwise.
     #[serde(default, deserialize_with = "non_empty")]
-    status: Option<String>,
+    pub status: Option<String>,
     #[serde(default, deserialize_with = "valid_discord_id")]
-    guild: Option<String>,
+    pub guild: Option<String>,
     #[serde(default, deserialize_with = "non_empty")]
-    category: Option<String>,
+    pub category: Option<String>,
     #[serde(default, deserialize_with = "non_empty")]
     cursor: Option<String>,
 }
@@ -49,29 +50,23 @@ pub struct InboxQuery {
 const PAGE: u64 = 30;
 const MAX_PAGE: u64 = 50;
 
+/// A page of the inbox, and the notification the next one starts after.
+pub struct Inbox {
+    pub notifications: Vec<Model>,
+    pub next: Option<String>,
+}
+
 /// A page of the inbox, with what is left to read on each server.
 pub async fn list(
     Extension(engine): Extension<AEngine>,
     SignedIn(session): SignedIn,
     Query(asked): Query<InboxQuery>,
 ) -> Result<Response, Failure> {
-    let size = asked
-        .limit
-        .as_deref()
-        .and_then(|limit| limit.parse().ok())
-        .filter(|limit| *limit > 0)
-        .unwrap_or(PAGE)
-        .min(MAX_PAGE);
-    // One more than the page tells whether there is a next one.
-    let (mut page, unread) = tokio::try_join!(
-        find(&engine.db, &session.user_id, &asked, size + 1),
+    let (inbox, unread) = tokio::try_join!(
+        read_inbox(&engine.db, &session.user_id, &asked),
         unread(&engine.db, &session.user_id),
     )?;
-    let has_next = page.len() as u64 > size;
-    if has_next {
-        page.pop();
-    }
-    let next = page.last().filter(|_| has_next).map(|last| &last.id);
+    let page = &inbox.notifications;
 
     let guilds = if page.is_empty() {
         None
@@ -86,7 +81,7 @@ pub async fn list(
     let notifications: Vec<Value> = page.iter().map(|entry| shown(entry, guilds)).collect();
     Ok(Json(json!({
         "notifications": notifications,
-        "nextCursor": next,
+        "nextCursor": inbox.next,
         "unread": unread.values().sum::<i64>(),
         "unreadByGuild": unread,
     }))
@@ -161,6 +156,31 @@ pub async fn read_all(
     Ok(Json(json!({ "updated": updated })).into_response())
 }
 
+/// The page of the member's inbox the query asks for.
+pub async fn read_inbox(db: &ADb, user_id: &str, asked: &InboxQuery) -> Result<Inbox, DbErr> {
+    let size = asked
+        .limit
+        .as_deref()
+        .and_then(|limit| limit.parse().ok())
+        .filter(|limit| *limit > 0)
+        .unwrap_or(PAGE)
+        .min(MAX_PAGE);
+    // One more than the page tells whether there is a next one.
+    let mut notifications = find(db, user_id, asked, size + 1).await?;
+    let has_next = notifications.len() as u64 > size;
+    if has_next {
+        notifications.pop();
+    }
+    let next = notifications
+        .last()
+        .filter(|_| has_next)
+        .map(|last| last.id.clone());
+    Ok(Inbox {
+        notifications,
+        next,
+    })
+}
+
 /// The latest notifications the query asks for, after its cursor if it has one.
 async fn find(
     db: &ADb,
@@ -208,7 +228,7 @@ async fn find(
 }
 
 /// How many notifications are left to read, by server.
-async fn unread(db: &ADb, user_id: &str) -> Result<HashMap<String, i64>, DbErr> {
+pub async fn unread(db: &ADb, user_id: &str) -> Result<HashMap<String, i64>, DbErr> {
     let counts: Vec<(String, i64)> = Entity::find()
         .select_only()
         .column(Column::GuildId)
@@ -247,13 +267,13 @@ fn shown(entry: &Model, guilds: &[Guild]) -> Value {
     })
 }
 
-fn is_category(name: &str) -> bool {
+pub fn is_category(name: &str) -> bool {
     CATEGORIES.contains(&name)
 }
 
 fn done(rows: u64) -> Response {
     if rows == 0 {
-        return json_error(StatusCode::NOT_FOUND, "Notification introuvable");
+        return json_error(StatusCode::NOT_FOUND, &t("api.notification_not_found"));
     }
     Json(json!({ "ok": true })).into_response()
 }

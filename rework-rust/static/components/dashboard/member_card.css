@@ -1,0 +1,23 @@
+.member-search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.member-search .input { width: auto; font-size: 0.8125rem; }
+.member-search .member-search__text { flex: 1 1 16rem; }
+.member-search__summary { margin: 0.75rem 0 1rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.member-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.875rem; margin: 0; padding: 0; list-style: none; }
+.member-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; height: 100%; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-lowest); color: inherit; text-decoration: none; }
+.member-card:hover { border-color: color-mix(in srgb, var(--primary-color) 40%, transparent); background: var(--surface-hover); }
+.member-card--left { border-color: color-mix(in srgb, var(--error-color) 30%, transparent); }
+.member-card > .icon { color: var(--on-surface-variant); }
+.member-card small { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; }
+.member-card__avatar { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--primary-container-color); color: var(--on-primary-container-color); font-weight: 600; }
+.member-card__avatar img { border-radius: 50%; }
+.member-card__avatar::after { content: ""; position: absolute; right: 0; bottom: 0; width: 0.75rem; height: 0.75rem; border: 2px solid var(--surface-container-lowest); border-radius: 50%; background: var(--on-surface-variant); }
+.member-card__avatar--online::after { background: var(--success-color); }
+.member-card__avatar--idle::after { background: var(--warning-color); }
+.member-card__avatar--dnd::after { background: var(--error-color); }
+.member-card__names { display: grid; min-width: 0; font-size: 0.875rem; }
+.member-card__names > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member-card__names .icon { margin-left: 0.375rem; color: var(--primary-color); vertical-align: -0.125rem; }
+.member-card__facts { display: grid; grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 0.75rem; font-size: 0.8125rem; }
+.member-card__facts > span { display: grid; }
+.member-pages { display: flex; align-items: center; gap: 0.75rem; margin-top: 1.25rem; font-size: 0.8125rem; }
+.member-pages p { margin-right: auto; color: var(--on-surface-variant); font-size: 0.75rem; }

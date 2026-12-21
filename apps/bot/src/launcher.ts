@@ -363,6 +363,11 @@ async function shutdown(signal: NodeJS.Signals) {
 
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));
+// Lancé par le serveur Rust : il n'envoie pas de signal, il ferme l'entrée standard.
+if (process.env.RUNIQUE_SUBPROCESS_PORT) {
+  process.stdin.on('close', () => void shutdown('SIGTERM'));
+  process.stdin.resume();
+}
 
 main().catch((error) => {
   // Tuer un shard en cours de demarrage fait rejeter `manager.spawn` : c'est

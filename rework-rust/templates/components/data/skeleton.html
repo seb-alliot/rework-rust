@@ -1,0 +1,5 @@
+{# Holds the place of what is still loading. `shape`: `line`, `block` or
+   `avatar`. #}
+{% component skeleton(shape: string = "line") %}
+<span class="skeleton skeleton--{{ shape }}" aria-hidden="true"></span>
+{% endcomponent skeleton %}

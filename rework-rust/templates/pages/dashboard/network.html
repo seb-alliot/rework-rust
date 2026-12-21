@@ -1,0 +1,62 @@
+{# `network`: a `NetworkPage` of `pages/dashboard/network.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ network.text.nav_network }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/network.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = network.text %}
+{% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/billing/network" %}
+<div class="network">
+{{ <page_header title={text.nav_network} description={network.description} /> }}
+
+{% if network.is_closed %}
+{% <section_card flush={true}> %}{{ <empty_state title={text.da_admin_only_title} icon="lock" /> }}{% </section_card> %}
+
+{% elif not network.content %}
+{% <section_card flush={true}> %}
+{% <empty_state title={text.network_load_failed} icon="network"> %}{{ <button label={text.common_retry} href={"/dashboard/" ~ shell.guild_id ~ "/network"} icon="refresh-cw" size="sm" /> }}{% </empty_state> %}
+{% </section_card> %}
+
+{% elif not network.content.group %}
+{% <section_card> %}
+<form class="network__form" data-writes="POST {{ api }}" data-tells-why>
+  <input class="input" name="name" required maxlength="80" value="{{ text.network_default_name }}" placeholder="{{ text.network_name_ph }}" aria-label="{{ text.a11y_network_name }}">
+  {{ <button label={text.network_create} kind="submit" variant="primary" /> }}
+</form>
+{% </section_card> %}
+
+{% else %}
+{% set group = network.content.group %}
+{% set count %}{{ <badge label={group.count} tone="primary" /> }}{% endset %}
+{% <section_card title={group.name} icon="network" actions={count}> %}
+<ul class="network__servers">
+  {% for server in group.servers %}
+  <li>
+    {{ <server_icon name={server.name} icon_url={server.icon_url or ""} /> }}
+    <b>{{ server.name }}</b>
+    {% if server.is_main %}{{ <badge label={server.role} tone="primary" /> }}{% else %}{{ <badge label={server.role} /> }}{% endif %}
+    {% if server.removal %}<button class="btn btn-ghost btn-sm" type="button" data-writes="DELETE {{ api }}/guilds/{{ server.id }}" data-tells-why{% if server.removal.question %} data-confirms="{{ server.removal.question }}"{% endif %}>{{ server.removal.label }}</button>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% if not group.can_edit %}<p class="network__note">{{ text.network_primary_only }}</p>
+{% elif group.others %}
+<form class="network__form" data-writes="POST {{ api }}/guilds" data-tells-why data-says="{{ group.attached }}" data-says-if="merge" data-warns-if="merge.kept.length" data-warning="{{ group.kept }}">
+  <select class="input" name="targetGuildId" required aria-label="{{ text.a11y_network_link_server }}">
+    <option value="">{{ text.network_pick_server }}</option>
+    {% for server in group.others %}<option value="{{ server.id }}">{{ server.name }}</option>{% endfor %}
+  </select>
+  {{ <button label={text.network_attach} kind="submit" /> }}
+</form>
+{% endif %}
+{% </section_card> %}
+{% endif %}
+</div>
+{% endblock content %}

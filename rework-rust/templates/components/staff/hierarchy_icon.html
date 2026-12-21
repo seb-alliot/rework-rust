@@ -1,0 +1,8 @@
+{# The caller supplies `icon_is_name` after validating the icon identifier. #}
+{% component hierarchy_icon(icon: string = "", color: string = "", size: integer = 32, icon_size: integer = 16, icon_is_name: bool = false) %}
+{% set tint = color %}
+{% if not tint %}{% set tint = "var(--primary-color)" %}{% endif %}
+<span class="hierarchy-icon" data-style="width: {{ size }}px; height: {{ size }}px; color: {{ tint }}; background: color-mix(in srgb, {{ tint }} 14%, transparent);" aria-hidden="true">
+  {% if icon_is_name %}{{ <icon name={icon} size={icon_size} /> }}{% elif icon %}<span data-style="font-size: {{ icon_size }}px;">{{ icon }}</span>{% else %}{{ <icon name="layers" size={icon_size} /> }}{% endif %}
+</span>
+{% endcomponent hierarchy_icon %}

@@ -1,14 +1,17 @@
-//! The dashboard's Vite server, started with this one in development. In
-//! production, this server serves it built (`frontend`).
+//! The dashboard in development, started with this server. When `DASHBOARD_URL`
+//! is this server, it serves the build as in production (`frontend`) and Vite
+//! rebuilds it at each change; otherwise Vite serves it on its own port. In
+//! production, this server serves it built.
 use reqwest::Url;
 use runique::{prelude::is_dev, subprocess::Upstream, tokio::process::Command};
 
 use super::{is_taken, launch, root};
 use crate::settings::SETTINGS;
 
-/// Starts Vite on the port of `DASHBOARD_URL`, with `api` as its API. `None`
-/// in production, or when it is already running or can't start.
-pub async fn start(api: &str) -> Option<Upstream> {
+/// Starts Vite for this server on `port`: rebuilding the dashboard when
+/// `DASHBOARD_URL` is this server, else serving it on its own port. `None` in
+/// production, or when it is already running or can't start.
+pub async fn start(port: u16) -> Option<Upstream> {
     if !is_dev() {
         return None;
     }
@@ -16,8 +19,9 @@ pub async fn start(api: &str) -> Option<Upstream> {
     if !matches!(url.host_str(), Some("localhost" | "127.0.0.1")) {
         return None;
     }
-    let port = url.port_or_known_default()?;
-    if is_taken(port).await {
+    let vite_port = url.port_or_known_default()?;
+    let served_here = vite_port == port;
+    if !served_here && is_taken(vite_port).await {
         println!("Dashboard : déjà lancé sur {}", SETTINGS.dashboard_url);
         return None;
     }
@@ -30,14 +34,27 @@ pub async fn start(api: &str) -> Option<Upstream> {
         );
         return None;
     }
+    let api_url = if served_here {
+        String::new()
+    } else {
+        format!("http://localhost:{port}")
+    };
     // Vite publishes every `DISCORD_*` variable it gets in the pages: the
     // bot's token must never reach it. `spawn` passes none of ours on.
     let mut command = Command::new("node");
-    command
-        .arg(vite)
+    command.arg(vite);
+    if served_here {
+        // The page reloads itself after each build (`reloadOnBuild` in
+        // vite.config.ts).
+        command.args(["build", "--watch"]);
+    } else {
         // Another port would break signing in, which comes back to this one.
-        .args(["--port", &port.to_string(), "--strictPort"])
+        command.args(["--port", &vite_port.to_string(), "--strictPort"]);
+    }
+    command
         .current_dir(root().join("apps/dashboard"))
-        .env("VITE_API_URL", api);
-    launch("Dashboard", Upstream::local(port), command)
+        // Served here, the dashboard calls its API on its own origin, whatever
+        // the host it is opened on.
+        .env("VITE_API_URL", api_url);
+    launch("Dashboard", Upstream::local(vite_port), command)
 }

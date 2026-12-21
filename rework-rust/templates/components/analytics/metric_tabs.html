@@ -1,0 +1,16 @@
+{# Figures that pick the curve below them. `metrics`: a list of `MetricTab` of
+   `pages/dashboard/measures.rs`; `compared_to`: what their change is against. #}
+{% component metric_tabs(label: string, metrics, compared_to: string = "") %}
+<nav class="metric-tabs" aria-label="{{ label }}">
+  {% for metric in metrics %}
+  <a class="metric-tab" href="{{ metric.href }}" data-style="--metric-color: {{ metric.color }};"{% if metric.active %} aria-current="true"{% endif %}>
+    <span class="metric-tab__label">{{ metric.label }}</span>
+    <span class="metric-tab__row">
+      <span class="metric-tab__value">{{ metric.value }}</span>
+      {% if metric.spark %}<svg class="metric-tab__spark" viewBox="0 0 72 22" width="72" height="22" aria-hidden="true"><polyline points="{{ metric.spark }}"></polyline></svg>{% endif %}
+    </span>
+    {% if metric.change %}<span class="metric-tab__change metric-tab__change--{{ metric.change.direction }}">{% if metric.change.direction != "flat" %}{{ <icon name={"trending-" ~ metric.change.direction} size={12} /> }}{% endif %}{{ metric.change.text }}{% if compared_to %} <small>{{ compared_to }}</small>{% endif %}</span>{% endif %}
+  </a>
+  {% endfor %}
+</nav>
+{% endcomponent metric_tabs %}

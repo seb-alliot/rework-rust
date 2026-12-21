@@ -1,0 +1,17 @@
+{# `items`: a list of `{label, href}`; the last item is the current page. #}
+{% component breadcrumbs(label: string = "Breadcrumbs", items) %}
+<nav class="breadcrumbs" aria-label="{{ label }}">
+  <ol class="breadcrumbs__list">
+    {% for item in items %}
+    <li class="breadcrumbs__item">
+      {% if not loop.last and item.href %}
+      <a class="breadcrumbs__link" href="{{ item.href }}">{{ item.label }}</a>
+      <span class="breadcrumbs__separator">{{ <icon name="chevron-right" size={14} /> }}</span>
+      {% else %}
+      <span{% if loop.last %} aria-current="page"{% endif %}>{{ item.label }}</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+{% endcomponent breadcrumbs %}

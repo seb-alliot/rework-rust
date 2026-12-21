@@ -1,0 +1,6 @@
+/* The spacing of `/dev/components`. */
+.demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.demo-row h1 { margin-right: auto; }
+.demo-stack { display: grid; gap: 1rem; }
+.demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.demo-thumb { max-width: 16rem; }

@@ -1,0 +1,10 @@
+{# A value on its scale, drawn as a ring. `percent`: how much of it is filled;
+   `tone`: a color of `components/dashboard/score.css`. #}
+{% component ring(label: string, value: string, most: string, percent: number, tone: string, size: integer = 112) %}
+<svg class="ring score--{{ tone }}" viewBox="0 0 120 120" width="{{ size }}" height="{{ size }}" role="img" aria-label="{{ label }}">
+  <circle cx="60" cy="60" r="52"></circle>
+  <circle class="ring__value" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="{{ percent }} 100"></circle>
+  <text x="60" y="66">{{ value }}</text>
+  <text class="ring__max" x="60" y="84">/{{ most }}</text>
+</svg>
+{% endcomponent ring %}

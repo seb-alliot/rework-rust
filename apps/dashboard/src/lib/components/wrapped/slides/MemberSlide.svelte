@@ -40,7 +40,7 @@
 {#if item.id === 'intro'}
   {@const d = as('intro')}
   {#if env.subject?.avatarUrl}
-    <div class="r tw" style="--d:0;--w:46%"><img class="tilt round" style="--rot:-7deg" src={env.subject.avatarUrl} alt="" /></div>
+    <div class="r tw" style:--d="0" style:--w="46%"><img class="tilt round" style:--rot="-7deg" src={env.subject.avatarUrl} alt="" /></div>
   {/if}
   <Lead d={1}>{env.isPublic ? m.wr_m_intro_public({ guild: guildName }) : m.wr_m_intro_hello({ name, guild: guildName })}</Lead>
   <Hero value="2026" d={2} />
@@ -64,7 +64,7 @@
   <Lead>{pub ? m.wr_m_streak_lead_pub() : m.wr_m_streak_lead()}</Lead>
   <Hero value={d.longestDays} unit={m.wr_m_streak_unit()} d={1} />
   <Lead d={2}>{m.wr_m_streak_after({ from: dayMonth(d.from, env.locale), to: dayMonth(d.to, env.locale) })}</Lead>
-  <div class="r" style="--d:3">
+  <div class="r" style:--d="3">
     <div class="well">
       <div class="cal" role="img" aria-label={m.wr_m_streak_cal({ n: d.activeDays })}>
         {#each Array(JAN_OFFSET) as _, i (i)}<i class="e"></i>{/each}
@@ -78,7 +78,7 @@
   {@const top = Math.max(...d.hourly, 1)}
   <Lead>{pub ? m.wr_m_peak_lead_pub() : m.wr_m_peak_lead()}</Lead>
   <Hero value={d.peakHour} unit=" h" d={1} />
-  <div class="r" style="--d:2">
+  <div class="r" style:--d="2">
     <div class="well">
       <div class="hist" role="img" aria-label={hourLabel(d.peakHour)}>
         {#each d.hourly as v, i (i)}<i style="height:{(v / top) * 100}%;--k:{i}" class={i === d.peakHour ? 'm' : i >= 23 || i < 4 ? 'n' : ''}></i>{/each}
@@ -90,8 +90,8 @@
 {:else if item.id === 'favoriteChannel'}
   {@const d = as('favoriteChannel')}
   <Lead>{pub ? m.wr_m_quiz_lead_pub({ who: whoMid }) : m.wr_m_quiz_lead()}</Lead>
-  <p class="sub r" style="--d:1">{m.wr_m_quiz_sub()}</p>
-  <div class="opts r" style="--d:2" role="group" aria-label={pub ? m.wr_m_quiz_lead_pub({ who: whoMid }) : m.wr_m_quiz_lead()}>
+  <p class="sub r" style:--d="1">{m.wr_m_quiz_sub()}</p>
+  <div class="opts r" style:--d="2" role="group" aria-label={pub ? m.wr_m_quiz_lead_pub({ who: whoMid }) : m.wr_m_quiz_lead()}>
     {#each d.options as option (option.channelId)}
       {@const good = option.channelId === d.top.channelId}
       <button class="opt" class:ok={picked && good} class:no={picked && !good} disabled={picked !== null} onclick={() => pick(option.channelId)}>
@@ -100,9 +100,9 @@
       </button>
     {/each}
   </div>
-  <div style="min-height:6em" aria-live="polite">
+  <div style:min-height="6em" aria-live="polite">
     {#if picked}
-      <div class="r" style="--d:0;opacity:1;transform:none">
+      <div class="r" style:--d="0" style:opacity="1" style:transform="none">
         <Hero value={d.top.messages} d={0} mode="m" />
         <p class="sub">{pub ? m.wr_m_quiz_reveal_pub({ channel: d.top.name, pct: d.top.percent }) : m.wr_m_quiz_reveal({ channel: d.top.name, pct: d.top.percent })} {picked === d.top.channelId ? m.wr_quiz_win() : m.wr_quiz_lose()}</p>
       </div>
@@ -120,10 +120,10 @@
 {:else if item.id === 'emojis'}
   {@const d = as('emojis')}
   {@const since = sinceDate(env.since, 'reactionsReceived')}
-  {#if d.signature}<span class="bigemo r" style="--d:0;--rot:-10deg" aria-hidden="true"><Emoji value={d.signature.emoji} /></span>{/if}
+  {#if d.signature}<span class="bigemo r" style:--d="0" style:--rot="-10deg" aria-hidden="true"><Emoji value={d.signature.emoji} /></span>{/if}
   <Lead d={1}>{pub ? m.wr_m_emoji_lead_pub() : m.wr_m_emoji_lead()}</Lead>
   {#if d.signature}<Hero value={d.signature.count} unit={m.wr_m_emoji_unit()} d={2} mode="m" />{/if}
-  <div class="coll r" style="--d:3">
+  <div class="coll r" style:--d="3">
     {#each d.top as e, i (i)}<span style="--rot:{[-8, 6, -4, 9][i % 4]}deg"><span class="ce" aria-hidden="true"><Emoji value={e.emoji} /></span><b>{fmt(e.count)}</b></span>{/each}
   </div>
   <Foot d={5} items={[
@@ -148,7 +148,7 @@
   <Hero value={d.total} unit={m.wr_m_roles_unit()} d={1} />
   {#if d.gained.length}
     <Lead d={2}>{m.wr_m_roles_gained({ n: d.gained.length })}</Lead>
-    <div class="rolec r" style="--d:3">
+    <div class="rolec r" style:--d="3">
       {#each d.gained as role (role.roleId)}<span><i style="--c:{role.color}"></i>{role.name} <small>{dayMonth(role.date, env.locale)}</small></span>{/each}
     </div>
   {/if}
@@ -172,13 +172,13 @@
 {:else if item.id === 'personality'}
   {@const d = as('personality')}
   <Lead>{pub ? m.wr_m_pers_lead_pub({ who: whoMid }) : m.wr_m_pers_lead()}</Lead>
-  <div class="r tw" style="--d:4;--w:100%"><img class="tilt" style="--rot:-3deg" src={archetypeArt(d.archetype.id)} alt={archetypeLabel(d.archetype.id)} /></div>
+  <div class="r tw" style:--d="4" style:--w="100%"><img class="tilt" style:--rot="-3deg" src={archetypeArt(d.archetype.id)} alt={archetypeLabel(d.archetype.id)} /></div>
   <Hero value={archetypeLabel(d.archetype.id)} d={7} mode="w" />
-  <p class="sub r" style="--d:9">
+  <p class="sub r" style:--d="9">
     {#if d.archetype.id === 'night_owl' && d.archetype.evidence.nightPercent}{pub ? m.wr_arch_night_percent_pub({ n: d.archetype.evidence.nightPercent }) : m.wr_arch_night_percent({ n: d.archetype.evidence.nightPercent })}{' '}{/if}{archetypePhrase(d.archetype.id, pub)}
   </p>
 {:else if item.id === 'end'}
   <Lead>{m.wr_m_end_lead({ guild: guildName })}</Lead>
   <Hero value={m.wr_m_end_hero()} d={1} mode="w" />
-  <div class="r" style="--d:2"><Button variant="primary" onclick={() => env.act('recap')}>{m.wr_recap_view()}</Button></div>
+  <div class="r" style:--d="2"><Button variant="primary" onclick={() => env.act('recap')}>{m.wr_recap_view()}</Button></div>
 {/if}

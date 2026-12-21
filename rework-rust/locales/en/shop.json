@@ -1,0 +1,16 @@
+{
+  "default_title": "Shop",
+  "server_not_found": "Server not found",
+  "load_failed": "Could not load the shop.",
+  "disabled": "The public web shop is not enabled on this server.",
+  "catalog": "Catalog",
+  "empty": "No items available yet.",
+  "kind_role": "Role",
+  "kind_item": "Item",
+  "kind_subscription": "Subscription",
+  "kind_custom": "On request",
+  "sold_out": "Sold out",
+  "stock": "Stock: {count}",
+  "per_days": "/ {days} d",
+  "buy_on_discord": "Buy on Discord"
+}
