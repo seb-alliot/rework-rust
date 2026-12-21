@@ -9,19 +9,18 @@ use runique::prelude::*;
 model! {
     GiveawayConfig,
     table: "giveaway_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
-
         // Rôles autorisés à créer, clôturer, relancer et supprimer un giveaway,
         // en plus des administrateurs et des porteurs de « Gérer les messages ».
-        manager_role_ids: json [default: "[]"],
+        manager_role_ids: array(text) [nullable, default: []],
 
         // Rôles exigés pour participer. Vide = ouvert à tout le serveur.
-        required_role_ids: json [default: "[]"],
+        required_role_ids: array(text) [nullable, default: []],
 
         // Rôles exclus de la participation, prioritaires sur `requiredRoleIds`.
-        blocked_role_ids: json [default: "[]"],
+        blocked_role_ids: array(text) [nullable, default: []],
 
         // Ancienneté minimale du compte Discord, en jours. 0 = pas de condition.
         min_account_age_days: int [default: 0],
@@ -39,7 +38,7 @@ model! {
 
         // Chances supplémentaires par rôle : `[{ roleId, weight }]`. Le poids le plus
         // élevé parmi les rôles portés s'applique, les rôles ne se cumulent pas.
-        bonus_entries: json [default: "[]"],
+        bonus_entries: json_binary [default: "[]"],
 
         // Reprend le bonus de concours accordé au clan vainqueur dans la section
         // Clans. Décocher le refuse pour les giveaways sans toucher aux Clans.
@@ -97,10 +96,10 @@ model! {
         denied_level_template: text [nullable],
         denied_linked_template: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "giveaway_configs_guildId_fkey",
     },
 }

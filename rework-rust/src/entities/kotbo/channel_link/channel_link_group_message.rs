@@ -9,6 +9,7 @@ use runique::prelude::*;
 model! {
     ChannelLinkGroupMessage,
     table: "channel_link_group_messages",
+    columns: camelCase,
     pk: id => Pk,
     {
         group_id: Pk [required],
@@ -19,19 +20,21 @@ model! {
         relayed_guild_id: text [required],
         webhook_id: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: ChannelLinkGroup via group_id [cascade],
+        belongs_to: ChannelLinkGroup via group_id [cascade, cascade] as "channel_link_group_messages_groupId_fkey",
     },
     meta: {
-        unique_together: [(group_id, source_message_id, relayed_channel_id) as "channel_link_group_messages_origin_dest_key"],
+        unique_together: [
+            (group_id, source_message_id, relayed_channel_id) as "channel_link_group_messages_origin_dest_key",
+        ],
         indexes: [
-            (group_id, source_message_id),
-            (group_id, relayed_message_id),
-            (source_channel_id, source_message_id) as "idx_channel_link_group_messages_source_message_id",
+            (group_id, source_message_id) as "channel_link_group_messages_groupId_sourceMessageId_idx",
+            (group_id, relayed_message_id) as "channel_link_group_messages_groupId_relayedMessageId_idx",
+            (source_channel_id, source_message_id) as "channel_link_group_messages_sourceChannelId_sourceMessageId_idx",
             (relayed_channel_id, relayed_message_id) as "channel_link_group_messages_dest_lookup_idx",
-            (created_at),
+            (created_at) as "channel_link_group_messages_createdAt_idx",
         ],
     },
 }

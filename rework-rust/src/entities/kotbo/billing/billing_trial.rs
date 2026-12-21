@@ -19,6 +19,7 @@ use runique::prelude::*;
 model! {
     BillingTrial,
     table: "billing_trials",
+    columns: camelCase,
     // Utilisateur Discord qui a déclenché l'essai.
     pk: discord_user_id => Pk,
     {
@@ -37,17 +38,17 @@ model! {
         // Abonnement issu de l'essai, renseigné quand la session aboutit. Une ligne
         // qui l'a encore à `null` est une réservation, pas un essai consommé.
         subscription_id: text [nullable],
-        reserved_at: timestamp_tz [auto_now],
+        reserved_at: timestamp [auto_now],
         // Date de démarrage effectif de l'essai côté Stripe.
-        started_at: timestamp_tz [nullable],
+        started_at: timestamp [nullable],
         // Code de parrainage saisi : l'essai n'est offert qu'avec lui. Garde la
         // trace de qui a parrainé quel serveur.
         referral_code: text [nullable],
     },
     meta: {
         indexes: [
-            (guild_id),
-            (referral_code),
+            (guild_id) as "billing_trials_guildId_idx",
+            (referral_code) as "billing_trials_referralCode_idx",
         ],
     },
 }

@@ -13,8 +13,8 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("referral_codes"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("code")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("discord_user_id")).string().not_null().unique_key())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("discordUserId")).string().not_null().unique_key())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;

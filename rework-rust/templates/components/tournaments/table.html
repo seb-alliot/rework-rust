@@ -1,0 +1,38 @@
+{# The ranking of a group, of a Swiss phase or of lobbies. `table`: a `Table` of
+   `community/tournaments/phase_board.rs`. #}
+{% component tournament_table(table, text) %}
+<table class="tournament-table" aria-label="{{ text.trn_tab_standings }}">
+  <thead>
+    <tr>
+      <th scope="col">#</th>
+      <th scope="col">{{ text.trn_col_entrant }}</th>
+      {% if table.kind == "points" %}
+      <th scope="col">{{ text.trn_col_played }}</th>
+      <th scope="col">{{ text.trn_col_firsts }}</th>
+      <th scope="col">{{ text.trn_col_points }}</th>
+      {% else %}
+      <th scope="col">{{ text.trn_col_record }}</th>
+      <th scope="col">{{ text.trn_col_sets }}</th>
+      {% if table.kind == "swiss" %}<th scope="col" title="{{ text.trn_col_buchholz_hint }}">{{ text.trn_col_buchholz }}</th>{% endif %}
+      {% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in table.rows %}
+    <tr{% if row.is_cut %} class="tournament-table__cut"{% endif %}{% if row.entrant.entrant %} data-entrant="{{ row.entrant.entrant }}"{% endif %}>
+      <td>{{ row.rank }}</td>
+      <td>{{ <tournament_entrant who={row.entrant} withdrawn_label={text.trn_withdrawn} /> }}</td>
+      {% if table.kind == "points" %}
+      <td>{{ row.played }}</td>
+      <td>{{ row.wins }}</td>
+      <td><b>{{ row.points }}</b></td>
+      {% else %}
+      <td><b>{{ row.record }}</b></td>
+      <td>{{ row.sets }}</td>
+      {% if table.kind == "swiss" %}<td>{{ row.buchholz }}</td>{% endif %}
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endcomponent tournament_table %}

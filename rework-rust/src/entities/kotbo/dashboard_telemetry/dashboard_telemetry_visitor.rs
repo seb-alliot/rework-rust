@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     DashboardTelemetryVisitor,
     table: "dashboard_telemetry_visitors",
+    columns: camelCase,
     pk: id => Pk,
     {
         date_key: text [required],
@@ -13,10 +14,14 @@ model! {
         scope: text [required],
         visitor_hash: text [required],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     meta: {
-        unique_together: [(date_key, guild_id, scope, visitor_hash) as "dashboard_telemetry_visitors_key"],
-        indexes: [(date_key, scope)],
+        unique_together: [
+            (date_key, guild_id, scope, visitor_hash) as "dashboard_telemetry_visitors_key",
+        ],
+        indexes: [
+            (date_key, scope) as "dashboard_telemetry_visitors_dateKey_scope_idx",
+        ],
     },
 }

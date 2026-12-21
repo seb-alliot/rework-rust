@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     VisionReview,
     table: "vision_reviews",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -24,16 +25,16 @@ model! {
         status: text [default: "PENDING"],
         review_message_id: text [nullable],
         handled_by: text [nullable],
-        handled_at: timestamp_tz [nullable],
-        created_at: timestamp_tz [auto_now],
+        handled_at: timestamp [nullable],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "vision_reviews_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, status),
-            (guild_id, sha256),
+            (guild_id, status) as "vision_reviews_guildId_status_idx",
+            (guild_id, sha256) as "vision_reviews_guildId_sha256_idx",
         ],
     },
 }

@@ -13,24 +13,24 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("billing_invoices"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("customer_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("subscription_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().null())
+                    .col(ColumnDef::new(Alias::new("customerId")).string().null())
+                    .col(ColumnDef::new(Alias::new("subscriptionId")).string().null())
                     .col(ColumnDef::new(Alias::new("plan")).string().not_null())
                     .col(ColumnDef::new(Alias::new("interval")).string().null())
                     .col(ColumnDef::new(Alias::new("status")).string().not_null())
                     .col(ColumnDef::new(Alias::new("currency")).string().not_null().default("eur"))
-                    .col(ColumnDef::new(Alias::new("subtotal_cents")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("discount_cents")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("tax_cents")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("total_cents")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("amount_paid_cents")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("amount_refunded_cents")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("period_start")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("period_end")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("issued_at")).timestamp_with_time_zone().not_null())
-                    .col(ColumnDef::new(Alias::new("paid_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("ingested_by")).string().not_null().default("webhook"))
+                    .col(ColumnDef::new(Alias::new("subtotalCents")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("discountCents")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("taxCents")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("totalCents")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("amountPaidCents")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("amountRefundedCents")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("periodStart")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("periodEnd")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("issuedAt")).date_time().not_null())
+                    .col(ColumnDef::new(Alias::new("paidAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("ingestedBy")).string().not_null().default("webhook"))
                     .to_owned()
             )
             .await?;
@@ -38,10 +38,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_billing_invoices_guild_id_issued_at")
+                    .name("billing_invoices_guildId_issuedAt_idx")
                     .table(Alias::new("billing_invoices"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("issued_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("issuedAt"))
                     .to_owned(),
             )
             .await?;
@@ -49,9 +49,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_billing_invoices_issued_at")
+                    .name("billing_invoices_issuedAt_idx")
                     .table(Alias::new("billing_invoices"))
-                    .col(Alias::new("issued_at"))
+                    .col(Alias::new("issuedAt"))
                     .to_owned(),
             )
             .await?;
@@ -59,7 +59,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_billing_invoices_status")
+                    .name("billing_invoices_status_idx")
                     .table(Alias::new("billing_invoices"))
                     .col(Alias::new("status"))
                     .to_owned(),
@@ -69,9 +69,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_billing_invoices_subscription_id")
+                    .name("billing_invoices_subscriptionId_idx")
                     .table(Alias::new("billing_invoices"))
-                    .col(Alias::new("subscription_id"))
+                    .col(Alias::new("subscriptionId"))
                     .to_owned(),
             )
             .await?;
@@ -81,19 +81,19 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_billing_invoices_guild_id_issued_at").table(Alias::new("billing_invoices")).to_owned())
+            .drop_index(Index::drop().name("billing_invoices_guildId_issuedAt_idx").table(Alias::new("billing_invoices")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_billing_invoices_issued_at").table(Alias::new("billing_invoices")).to_owned())
+            .drop_index(Index::drop().name("billing_invoices_issuedAt_idx").table(Alias::new("billing_invoices")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_billing_invoices_status").table(Alias::new("billing_invoices")).to_owned())
+            .drop_index(Index::drop().name("billing_invoices_status_idx").table(Alias::new("billing_invoices")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_billing_invoices_subscription_id").table(Alias::new("billing_invoices")).to_owned())
+            .drop_index(Index::drop().name("billing_invoices_subscriptionId_idx").table(Alias::new("billing_invoices")).to_owned())
             .await?;
 
         manager

@@ -13,14 +13,14 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("banned_instances"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("bot_client_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("machine_fingerprint")).string().null())
+                    .col(ColumnDef::new(Alias::new("botClientId")).string().null())
+                    .col(ColumnDef::new(Alias::new("machineFingerprint")).string().null())
                     .col(ColumnDef::new(Alias::new("reason")).string().null())
                     .col(ColumnDef::new(Alias::new("mode")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("banned_by")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("unbanned_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("unbanned_by")).string().null())
+                    .col(ColumnDef::new(Alias::new("bannedBy")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("unbannedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("unbannedBy")).string().null())
                     .to_owned()
             )
             .await?;
@@ -28,9 +28,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_banned_instances_bot_client_id")
+                    .name("banned_instances_botClientId_idx")
                     .table(Alias::new("banned_instances"))
-                    .col(Alias::new("bot_client_id"))
+                    .col(Alias::new("botClientId"))
                     .to_owned(),
             )
             .await?;
@@ -38,9 +38,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_banned_instances_machine_fingerprint")
+                    .name("banned_instances_machineFingerprint_idx")
                     .table(Alias::new("banned_instances"))
-                    .col(Alias::new("machine_fingerprint"))
+                    .col(Alias::new("machineFingerprint"))
                     .to_owned(),
             )
             .await?;
@@ -48,9 +48,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_banned_instances_unbanned_at")
+                    .name("banned_instances_unbannedAt_idx")
                     .table(Alias::new("banned_instances"))
-                    .col(Alias::new("unbanned_at"))
+                    .col(Alias::new("unbannedAt"))
                     .to_owned(),
             )
             .await?;
@@ -60,15 +60,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_banned_instances_bot_client_id").table(Alias::new("banned_instances")).to_owned())
+            .drop_index(Index::drop().name("banned_instances_botClientId_idx").table(Alias::new("banned_instances")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_banned_instances_machine_fingerprint").table(Alias::new("banned_instances")).to_owned())
+            .drop_index(Index::drop().name("banned_instances_machineFingerprint_idx").table(Alias::new("banned_instances")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_banned_instances_unbanned_at").table(Alias::new("banned_instances")).to_owned())
+            .drop_index(Index::drop().name("banned_instances_unbannedAt_idx").table(Alias::new("banned_instances")).to_owned())
             .await?;
 
         manager

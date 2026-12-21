@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     ChannelLinkGroup,
     table: "channel_link_groups",
+    columns: camelCase,
     pk: id => Pk,
     {
         name: text [nullable],
@@ -27,11 +28,11 @@ model! {
 
         created_by_user_id: text [required],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via owner_guild_id [cascade],
+        belongs_to: Guild via owner_guild_id [cascade, cascade] as "channel_link_groups_ownerGuildId_fkey",
         has_many: ChannelLinkInvite via group_id as invites,
         has_many: ChannelLinkGroupMember via group_id as members,
         has_many: ChannelLinkGroupMessage via group_id as messages,
@@ -40,8 +41,8 @@ model! {
     },
     meta: {
         indexes: [
-            (owner_guild_id),
-            (enabled),
+            (owner_guild_id) as "channel_link_groups_ownerGuildId_idx",
+            (enabled) as "channel_link_groups_enabled_idx",
         ],
     },
 }

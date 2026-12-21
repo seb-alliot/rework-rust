@@ -1,0 +1,18 @@
+{# A setting of the format. It is never sent as it is: `tournament_studio.js` puts
+   it in the state of the studio, at `data-sets`. `setting`: a `Setting` of
+   `community/tournaments/studio/settings.rs`. `inline`: in a sentence. #}
+{% component tournament_setting(setting, inline: bool = false) %}
+{% if setting.kind == "check" %}
+<label class="tournament-check"><input type="checkbox" id="{{ setting.id }}" data-sets="{{ setting.sets }}" data-on="{{ setting.on }}" data-off="{{ setting.off }}"{% if setting.is_on %} checked{% endif %}{% if setting.is_locked %} disabled{% endif %}>{{ setting.label }}</label>
+{% else %}
+{% set control %}
+{% if setting.kind == "choice" %}<select class="input" id="{{ setting.id }}" data-sets="{{ setting.sets }}"{% if setting.is_locked %} disabled{% endif %}>{% for option in setting.options %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>
+{% elif setting.kind == "number" %}<input class="input" id="{{ setting.id }}" type="number" min="{{ setting.min }}" max="{{ setting.max }}" value="{{ setting.value }}" data-sets="{{ setting.sets }}"{% if setting.hint and not inline %} aria-describedby="{{ setting.id }}-help"{% endif %}{% if setting.is_locked %} disabled{% endif %}>
+{% elif setting.kind == "list" %}<input class="input" id="{{ setting.id }}" type="text" inputmode="numeric" value="{{ setting.value }}" data-sets="{{ setting.sets }}" data-numbers-list aria-describedby="{{ setting.id }}-help"{% if setting.is_locked %} disabled{% endif %}>
+{% else %}<input class="input" id="{{ setting.id }}" type="text" maxlength="{{ setting.max }}" value="{{ setting.value }}" placeholder="{{ setting.hint }}" data-sets="{{ setting.sets }}">{% endif %}
+{% endset %}
+{% if inline %}<label class="tournament-inline" for="{{ setting.id }}"><span>{{ setting.label }}</span>{{ control }}</label>
+{% elif setting.kind == "text" %}{% <field id={setting.id} label={setting.label}> %}{{ control }}{% </field> %}
+{% else %}{% <field id={setting.id} label={setting.label} hint={setting.hint}> %}{{ control }}{% </field> %}{% endif %}
+{% endif %}
+{% endcomponent tournament_setting %}

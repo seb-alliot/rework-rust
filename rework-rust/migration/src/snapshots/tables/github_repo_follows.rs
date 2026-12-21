@@ -13,25 +13,25 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("github_repo_follows"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("repo")).string().not_null())
                     .col(ColumnDef::new(Alias::new("branch")).string().null())
-                    .col(ColumnDef::new(Alias::new("discord_channel_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("discordChannelId")).string().null())
                     .col(ColumnDef::new(Alias::new("mention")).string().null())
-                    .col(ColumnDef::new(Alias::new("notify_commits")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("notify_releases")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("notify_pull_requests")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("notify_issues")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("commit_message")).string().null())
-                    .col(ColumnDef::new(Alias::new("release_message")).string().null())
-                    .col(ColumnDef::new(Alias::new("pull_request_message")).string().null())
-                    .col(ColumnDef::new(Alias::new("issue_message")).string().null())
-                    .col(ColumnDef::new(Alias::new("last_commit_sha")).string().null())
-                    .col(ColumnDef::new(Alias::new("last_release_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("last_pull_number")).integer().null())
-                    .col(ColumnDef::new(Alias::new("last_issue_number")).integer().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("notifyCommits")).boolean().not_null().default(true))
+                    .col(ColumnDef::new(Alias::new("notifyReleases")).boolean().not_null().default(true))
+                    .col(ColumnDef::new(Alias::new("notifyPullRequests")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("notifyIssues")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("commitMessage")).string().null())
+                    .col(ColumnDef::new(Alias::new("releaseMessage")).string().null())
+                    .col(ColumnDef::new(Alias::new("pullRequestMessage")).string().null())
+                    .col(ColumnDef::new(Alias::new("issueMessage")).string().null())
+                    .col(ColumnDef::new(Alias::new("lastCommitSha")).string().null())
+                    .col(ColumnDef::new(Alias::new("lastReleaseId")).string().null())
+                    .col(ColumnDef::new(Alias::new("lastPullNumber")).integer().null())
+                    .col(ColumnDef::new(Alias::new("lastIssueNumber")).integer().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -39,11 +39,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("github_repo_follows_guild_id_guilds_fkey")
-                    .from(Alias::new("github_repo_follows"), Alias::new("guild_id"))
+                    .name("github_repo_follows_guildId_fkey")
+                    .from(Alias::new("github_repo_follows"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -51,9 +51,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("github_repo_follows_guild_id_repo_uniq")
+                    .name("github_repo_follows_guildId_repo_key")
                     .table(Alias::new("github_repo_follows"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("repo"))
                     .unique()
                     .to_owned(),
@@ -63,7 +63,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_github_repo_follows_repo")
+                    .name("github_repo_follows_repo_idx")
                     .table(Alias::new("github_repo_follows"))
                     .col(Alias::new("repo"))
                     .to_owned(),
@@ -78,17 +78,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("github_repo_follows"))
-                    .name("github_repo_follows_guild_id_guilds_fkey")
+                    .name("github_repo_follows_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("github_repo_follows_guild_id_repo_uniq").table(Alias::new("github_repo_follows")).to_owned())
+            .drop_index(Index::drop().name("github_repo_follows_guildId_repo_key").table(Alias::new("github_repo_follows")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_github_repo_follows_repo").table(Alias::new("github_repo_follows")).to_owned())
+            .drop_index(Index::drop().name("github_repo_follows_repo_idx").table(Alias::new("github_repo_follows")).to_owned())
             .await?;
 
         manager

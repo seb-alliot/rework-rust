@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     RankedMember,
     table: "ranked_members",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -38,18 +39,20 @@ model! {
         // Retrait individuel du classement global (le serveur, lui, a sa config).
         global_opt_out: bool [default: false],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "ranked_members_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, user_id)],
+        unique_together: [
+            (guild_id, user_id) as "ranked_members_guildId_userId_key",
+        ],
         indexes: [
-            (guild_id, rp),
-            (guild_id, streak_days),
-            (user_id),
+            (guild_id, rp) as "ranked_members_guildId_rp_idx",
+            (guild_id, streak_days) as "ranked_members_guildId_streakDays_idx",
+            (user_id) as "ranked_members_userId_idx",
         ],
     },
 }

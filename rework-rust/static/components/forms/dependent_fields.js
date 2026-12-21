@@ -1,12 +1,18 @@
 // Fields that depend on another one of their form.
 //   <fieldset data-when="type" data-is="A B">  shown, and sent, only while the
-//                                              field `type` is A or B
+//                                              field `type` is A or B; `*` is
+//                                              any value, and "" none; a checkbox
+//                                              that isn't checked has none
+//   `data-stays-shown`                         it is greyed instead of hidden
 //   <select data-fills="cron">                 writes the picked value in the field
 //                                              `cron`, shown when it is empty: the
 //                                              member then writes their own
 function follow(part) {
   const field = part.closest('form').elements[part.dataset.when];
-  part.disabled = part.hidden = !part.dataset.is.split(' ').includes(field.value);
+  const { is, staysShown } = part.dataset;
+  const value = field.type === 'checkbox' && !field.checked ? '' : field.value;
+  part.disabled = is === '*' ? !value : !is.split(' ').includes(value);
+  part.hidden = part.disabled && staysShown === undefined;
 }
 
 function fill(select) {

@@ -1,5 +1,5 @@
 {# An announcement of Kotbo. `update`: an `Update` of
-   `pages/dashboard/updates.rs`. `markdown` cleans the HTML it makes. #}
+   `pages/dashboard/general/kotbo_updates.rs`. `markdown` cleans the HTML it makes. #}
 {% component update(update, text, guild_id: string) %}
 <article class="section-card update{% if update.is_asked %} update--asked{% endif %}" id="update-{{ update.id }}"{% if update.is_asked %} tabindex="-1" autofocus{% endif %}>
   <div class="update__message" data-style="--update-color: {{ update.color }};">

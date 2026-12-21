@@ -13,25 +13,25 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("ranked_members"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("rp")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("peak_rp")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("tier_key")).string().not_null().default("BRONZE_1"))
-                    .col(ColumnDef::new(Alias::new("previous_tier_key")).string().null())
-                    .col(ColumnDef::new(Alias::new("peak_tier_key")).string().null())
-                    .col(ColumnDef::new(Alias::new("streak_days")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("best_streak")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("last_active_date")).string().null())
-                    .col(ColumnDef::new(Alias::new("streak_freezes")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("daily_rp")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("daily_rp_date")).string().null())
-                    .col(ColumnDef::new(Alias::new("daily_reactions")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("last_decay_date")).string().null())
-                    .col(ColumnDef::new(Alias::new("total_rp_earned")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("global_opt_out")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("peakRp")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("tierKey")).string().not_null().default("BRONZE_1"))
+                    .col(ColumnDef::new(Alias::new("previousTierKey")).string().null())
+                    .col(ColumnDef::new(Alias::new("peakTierKey")).string().null())
+                    .col(ColumnDef::new(Alias::new("streakDays")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("bestStreak")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("lastActiveDate")).string().null())
+                    .col(ColumnDef::new(Alias::new("streakFreezes")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("dailyRp")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("dailyRpDate")).string().null())
+                    .col(ColumnDef::new(Alias::new("dailyReactions")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("lastDecayDate")).string().null())
+                    .col(ColumnDef::new(Alias::new("totalRpEarned")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("globalOptOut")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -39,11 +39,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("ranked_members_guild_id_guilds_fkey")
-                    .from(Alias::new("ranked_members"), Alias::new("guild_id"))
+                    .name("ranked_members_guildId_fkey")
+                    .from(Alias::new("ranked_members"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -51,10 +51,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("ranked_members_guild_id_user_id_uniq")
+                    .name("ranked_members_guildId_userId_key")
                     .table(Alias::new("ranked_members"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("userId"))
                     .unique()
                     .to_owned(),
             )
@@ -63,9 +63,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_ranked_members_guild_id_rp")
+                    .name("ranked_members_guildId_rp_idx")
                     .table(Alias::new("ranked_members"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("rp"))
                     .to_owned(),
             )
@@ -74,10 +74,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_ranked_members_guild_id_streak_days")
+                    .name("ranked_members_guildId_streakDays_idx")
                     .table(Alias::new("ranked_members"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("streak_days"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("streakDays"))
                     .to_owned(),
             )
             .await?;
@@ -85,9 +85,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_ranked_members_user_id")
+                    .name("ranked_members_userId_idx")
                     .table(Alias::new("ranked_members"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("userId"))
                     .to_owned(),
             )
             .await?;
@@ -100,25 +100,25 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("ranked_members"))
-                    .name("ranked_members_guild_id_guilds_fkey")
+                    .name("ranked_members_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("ranked_members_guild_id_user_id_uniq").table(Alias::new("ranked_members")).to_owned())
+            .drop_index(Index::drop().name("ranked_members_guildId_userId_key").table(Alias::new("ranked_members")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_ranked_members_guild_id_rp").table(Alias::new("ranked_members")).to_owned())
+            .drop_index(Index::drop().name("ranked_members_guildId_rp_idx").table(Alias::new("ranked_members")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_ranked_members_guild_id_streak_days").table(Alias::new("ranked_members")).to_owned())
+            .drop_index(Index::drop().name("ranked_members_guildId_streakDays_idx").table(Alias::new("ranked_members")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_ranked_members_user_id").table(Alias::new("ranked_members")).to_owned())
+            .drop_index(Index::drop().name("ranked_members_userId_idx").table(Alias::new("ranked_members")).to_owned())
             .await?;
 
         manager

@@ -1,0 +1,4 @@
+{# A native list: `options` are `SelectOption`s of `pages/dashboard/shared/form_choices.rs`. #}
+{% component options(id: string, name: string, label: string, options, hint: string = "") %}
+{% <field id={id} label={label} hint={hint}> %}<select class="input" id="{{ id }}" name="{{ name }}"{% if hint %} aria-describedby="{{ id }}-help"{% endif %}>{% for option in options %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% </field> %}
+{% endcomponent options %}

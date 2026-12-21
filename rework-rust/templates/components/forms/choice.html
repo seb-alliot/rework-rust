@@ -1,5 +1,5 @@
 {# A list to pick from, with its label. `select`: a `Select` of
-   `pages/dashboard/pickers.rs`. #}
+   `pages/dashboard/shared/form_choices.rs`. #}
 {% component choice(select, hint: string = "") %}
 {% <field id={select.name} label={select.label} hint={hint}> %}
 <select class="input" id="{{ select.name }}" name="{{ select.name }}"{% if hint %} aria-describedby="{{ select.name }}-help"{% endif %}>

@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     SiteMemberSettings,
     table: "site_member_settings",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -12,19 +13,21 @@ model! {
 
         profile_hidden: bool [default: false],
         // { comments, tickets, shop, voteReminder } : booléens.
-        notifications: json [default: "{}"],
+        notifications: json_binary [default: "{}"],
 
         daily_streak: int [default: 0],
         last_daily_key: text [nullable],
 
         vote_streak: int [default: 0],
         last_vote_day_key: text [nullable],
-        last_vote_reminder_at: timestamp_tz [nullable],
+        last_vote_reminder_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     meta: {
-        unique_together: [(guild_id, user_id)],
+        unique_together: [
+            (guild_id, user_id) as "site_member_settings_key",
+        ],
     },
 }

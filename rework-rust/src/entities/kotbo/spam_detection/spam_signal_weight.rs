@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     SpamSignalWeight,
     table: "spam_signal_weights",
+    columns: camelCase,
     pk: id => Pk,
     {
         // null = global
@@ -13,14 +14,18 @@ model! {
 
         sample_size: int [default: 0],
 
-        updated_at: timestamp_tz [auto_now_update],
-        created_at: timestamp_tz [auto_now],
+        updated_at: timestamp [auto_now_update],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "spam_signal_weights_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, signal_type)],
-        indexes: [(signal_type)],
+        unique_together: [
+            (guild_id, signal_type) as "spam_signal_weights_guildId_signalType_key",
+        ],
+        indexes: [
+            (signal_type) as "spam_signal_weights_signalType_idx",
+        ],
     },
 }

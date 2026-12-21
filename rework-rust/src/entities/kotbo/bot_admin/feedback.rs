@@ -5,27 +5,28 @@ use runique::prelude::*;
 model! {
     Feedback,
     table: "feedbacks",
+    columns: camelCase,
     pk: id => Pk,
     {
         user_id: text [required],
         username: text [required],
         // retour | bloquage | suggestion | autre
-        kind: text [required],
+        kind: text [required, column: "type"],
         message: text [required],
         url: text [required],
         guild_id: text [nullable],
         // NEW | ACKNOWLEDGED | PLANNED | DONE | DECLINED
         status: text [default: "NEW"],
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
         has_many: FeedbackMessage via feedback_id as messages,
     },
     meta: {
         indexes: [
-            (user_id, created_at),
-            (status, created_at),
+            (user_id, created_at) as "feedbacks_userId_createdAt_idx",
+            (status, created_at) as "feedbacks_status_createdAt_idx",
         ],
     },
 }

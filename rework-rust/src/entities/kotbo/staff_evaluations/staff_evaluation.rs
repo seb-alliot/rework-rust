@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     StaffEvaluation,
     table: "staff_evaluations",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -10,8 +11,8 @@ model! {
         // null = auto-généré
         evaluator_id: text [nullable],
 
-        period_start: timestamp_tz [required],
-        period_end: timestamp_tz [required],
+        period_start: timestamp [required],
+        period_end: timestamp [required],
 
         // Métriques quantitatives
         total_messages: int [default: 0],
@@ -40,16 +41,16 @@ model! {
         // DRAFT, PUBLISHED, ACKNOWLEDGED
         status: text [default: "DRAFT"],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "staff_evaluations_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, staff_user_id),
-            (guild_id, period_end),
+            (guild_id, staff_user_id) as "staff_evaluations_guildId_staffUserId_idx",
+            (guild_id, period_end) as "staff_evaluations_guildId_periodEnd_idx",
         ],
     },
 }

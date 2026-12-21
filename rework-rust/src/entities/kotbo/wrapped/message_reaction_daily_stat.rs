@@ -4,7 +4,8 @@ use runique::prelude::*;
 model! {
     MessageReactionDailyStat,
     table: "message_reaction_daily_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, date_key, channel_id, message_id),
     {
         guild_id: text [required],
         // YYYY-MM-DD
@@ -14,10 +15,11 @@ model! {
         reactions_count: int [default: 0],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "message_reaction_daily_stats_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, date_key, channel_id, message_id) as "message_reaction_daily_stats_key"],
-        indexes: [(date_key)],
+        indexes: [
+            (date_key) as "message_reaction_daily_stats_dateKey_idx",
+        ],
     },
 }

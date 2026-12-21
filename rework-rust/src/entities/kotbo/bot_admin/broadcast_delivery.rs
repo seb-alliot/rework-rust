@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     BroadcastDelivery,
     table: "broadcast_deliveries",
+    columns: camelCase,
     pk: id => Pk,
     {
         broadcast_id: Pk [required],
@@ -17,16 +18,16 @@ model! {
         reason: text [nullable],
         message_id: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: BroadcastLog via broadcast_id [cascade],
+        belongs_to: BroadcastLog via broadcast_id [cascade, cascade] as "broadcast_deliveries_broadcastId_fkey",
     },
     meta: {
         indexes: [
-            (broadcast_id),
-            (guild_id),
-            (status),
+            (broadcast_id) as "broadcast_deliveries_broadcastId_idx",
+            (guild_id) as "broadcast_deliveries_guildId_idx",
+            (status) as "broadcast_deliveries_status_idx",
         ],
     },
 }

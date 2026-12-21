@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     RpgRaidTeam,
     table: "rpg_raid_teams",
+    columns: camelCase,
     pk: id => Pk,
     {
         raid_id: Pk [required],
@@ -16,14 +17,16 @@ model! {
 
         total_health: int [required],
         remaining_health: int [required],
-        defeated_at: timestamp_tz [nullable],
-        rewarded_at: timestamp_tz [nullable],
+        defeated_at: timestamp [nullable],
+        rewarded_at: timestamp [nullable],
     },
     relations: {
-        belongs_to: RpgRaid via raid_id [cascade],
+        belongs_to: RpgRaid via raid_id [cascade, cascade] as "rpg_raid_teams_raidId_fkey",
         has_many: RpgRaidAssault via raid_team_id as assaults,
     },
     meta: {
-        unique_together: [(raid_id, team_key)],
+        unique_together: [
+            (raid_id, team_key) as "rpg_raid_teams_raidId_teamKey_key",
+        ],
     },
 }

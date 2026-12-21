@@ -10,6 +10,7 @@ use runique::prelude::*;
 model! {
     RpgRaidBonus,
     table: "rpg_raid_bonuses",
+    columns: camelCase,
     pk: id => Pk,
     {
         raid_id: Pk [required],
@@ -17,13 +18,15 @@ model! {
 
         extra_assaults: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: RpgRaid via raid_id [cascade],
+        belongs_to: RpgRaid via raid_id [cascade, cascade] as "rpg_raid_bonuses_raidId_fkey",
     },
     meta: {
-        unique_together: [(raid_id, user_id)],
+        unique_together: [
+            (raid_id, user_id) as "rpg_raid_bonuses_raidId_userId_key",
+        ],
     },
 }

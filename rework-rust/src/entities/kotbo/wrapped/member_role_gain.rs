@@ -4,7 +4,8 @@ use runique::prelude::*;
 model! {
     MemberRoleGain,
     table: "member_role_gains",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, user_id, role_id, date_key),
     {
         guild_id: text [required],
         user_id: text [required],
@@ -14,13 +15,12 @@ model! {
         gains: int [default: 0],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "member_role_gains_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, user_id, role_id, date_key)],
         indexes: [
-            (user_id),
-            (date_key),
+            (user_id) as "member_role_gains_userId_idx",
+            (date_key) as "member_role_gains_dateKey_idx",
         ],
     },
 }

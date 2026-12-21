@@ -14,7 +14,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("key")).string().not_null().primary_key())
                     .col(ColumnDef::new(Alias::new("value")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;

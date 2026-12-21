@@ -1,0 +1,69 @@
+{# `evaluations`: an `EvaluationsPage` of `pages/dashboard/staff/staff_evaluations.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ evaluations.text.evx_title }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/score.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = evaluations.text %}
+{% <page_header title={text.evx_title} description={text.evx_desc}> %}
+  <button class="btn btn-primary btn-sm" type="button" data-writes="POST /api/dashboard/guilds/{{ shell.guild_id }}/evaluations/generate" data-body='{"periodDays": 30}'>{{ <icon name="zap" size={15} /> }}{{ text.evx_generate_all }}</button>
+{% </page_header> %}
+
+{% if not evaluations.content %}
+{% <section_card flush={true}> %}{{ <empty_state title={text.home_no_data} icon="award" /> }}{% </section_card> %}
+{% elif not evaluations.content.latest %}
+{% <section_card flush={true}> %}{{ <empty_state title={text.evx_empty} description={text.evx_empty_desc} icon="award" /> }}{% </section_card> %}
+{% else %}
+{% set content = evaluations.content %}
+<div class="stack">
+  {% <section_card> %}
+  <dl class="score-totals">
+    <div><dt>{{ text.evx_avg }}</dt><dd>{{ <score score={content.average} /> }}<small>/100</small></dd></div>
+    <div><dt>{{ text.evx_count }}</dt><dd>{{ content.staff_count }}</dd></div>
+    <div><dt>{{ text.evx_total }}</dt><dd>{{ content.total }}</dd></div>
+  </dl>
+  {% </section_card> %}
+
+  {% <section_card title={text.evx_latest} icon="award" flush={true}> %}
+  <div class="table-scroll" tabindex="0" role="region" aria-label="{{ text.evx_latest }}">
+    <table class="table">
+      <thead><tr>
+        <th scope="col">{{ text.evx_col_staff }}</th><th scope="col">{{ text.evx_col_activity }}</th><th scope="col">{{ text.evx_col_moderation }}</th><th scope="col">{{ text.evx_col_presence }}</th><th scope="col">{{ text.evx_col_global }}</th><th scope="col">{{ text.evx_col_trend }}</th><th scope="col">{{ text.evx_col_period }}</th>
+      </tr></thead>
+      <tbody>
+        {% for row in content.latest %}
+        <tr>
+          <th scope="row">{{ row.name }}</th>
+          {% for score in row.scores %}<td>{{ <score score={score} bar={true} /> }}</td>{% endfor %}
+          <td>{{ <score score={row.overall} /> }}</td>
+          <td><span class="score__trend score--{{ row.trend_tone }}">{{ <icon name={row.trend_icon} size={14} /> }}{{ row.change }}</span></td>
+          <td class="table__quiet">{{ row.period }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% </section_card> %}
+
+  {% if content.history %}
+  {% <section_card title={text.evx_history} icon="history" flush={true}> %}
+  <div class="table-scroll" tabindex="0" role="region" aria-label="{{ text.evx_history }}">
+    <table class="table">
+      <tbody>
+        {% for row in content.history %}
+        <tr><th scope="row">{{ row.name }}</th><td>{{ <score score={row.overall} /> }}/100</td><td class="table__quiet">{{ row.summary }}</td><td class="table__quiet">{{ row.date }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% </section_card> %}
+  {% endif %}
+</div>
+{% endif %}
+{% endblock content %}

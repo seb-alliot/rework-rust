@@ -7,7 +7,7 @@ use crate::{
     entities::{
         dashboard_feature_role_access as role_rule, dashboard_feature_user_access as user_grant,
     },
-    guild::{access::Access, modules},
+    guild::{access::Access, modules, network::data_server},
 };
 
 /// Where moderating is open to a moderator, without any rule on the section.
@@ -41,8 +41,8 @@ const MODERATED: [&str; 20] = [
 pub struct Rights {
     pub can_view: bool,
     can_moderate: bool,
-    can_configure: bool,
-    can_delete: bool,
+    pub can_configure: bool,
+    pub can_delete: bool,
 }
 
 impl Rights {
@@ -76,9 +76,11 @@ pub async fn of_member(
             .collect());
     }
 
+    let data_id = data_server(db, guild_id).await;
+    let data_id = data_id.as_str();
     let (rules, grants) = tokio::try_join!(
         search!(role_rule::Entity => GuildId eq guild_id).all(db),
-        search!(user_grant::Entity => GuildId eq guild_id, UserId eq user_id).all(db),
+        search!(user_grant::Entity => GuildId eq data_id, UserId eq user_id).all(db),
     )?;
     let role = |id: &str| server?.roles.iter().find(|role| role.id == id);
     let holds = |id: &str| {

@@ -13,11 +13,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("clan_bet_season_awards"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("season")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("laureates")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("awarded_points")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("awardedPoints")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -25,11 +25,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("clan_bet_season_awards_guild_id_guilds_fkey")
-                    .from(Alias::new("clan_bet_season_awards"), Alias::new("guild_id"))
+                    .name("clan_bet_season_awards_guildId_fkey")
+                    .from(Alias::new("clan_bet_season_awards"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -37,9 +37,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("clan_bet_season_awards_guild_id_season_uniq")
+                    .name("clan_bet_season_awards_guildId_season_key")
                     .table(Alias::new("clan_bet_season_awards"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("season"))
                     .unique()
                     .to_owned(),
@@ -54,13 +54,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("clan_bet_season_awards"))
-                    .name("clan_bet_season_awards_guild_id_guilds_fkey")
+                    .name("clan_bet_season_awards_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("clan_bet_season_awards_guild_id_season_uniq").table(Alias::new("clan_bet_season_awards")).to_owned())
+            .drop_index(Index::drop().name("clan_bet_season_awards_guildId_season_key").table(Alias::new("clan_bet_season_awards")).to_owned())
             .await?;
 
         manager

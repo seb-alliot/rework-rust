@@ -4,7 +4,8 @@ use runique::prelude::*;
 model! {
     WrappedBaseline,
     table: "wrapped_baselines",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, user_id),
     {
         guild_id: text [required],
         user_id: text [required],
@@ -12,13 +13,14 @@ model! {
         balance: int [nullable],
         rpg_level: int [nullable],
         rpg_xp: int [nullable],
-        taken_at: timestamp_tz [auto_now],
+        taken_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "wrapped_baselines_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, user_id)],
-        indexes: [(user_id)],
+        indexes: [
+            (user_id) as "wrapped_baselines_userId_idx",
+        ],
     },
 }

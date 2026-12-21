@@ -32,3 +32,7 @@ urlencoding = "2.1"
 chrono-tz = "0.10"
 # Server names sorted without their accents.
 unicode-normalization = "0.1"
+
+# Keeps the work between two builds: remove for a real deployment.
+[profile.release]
+incremental = true

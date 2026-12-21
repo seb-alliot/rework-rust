@@ -13,14 +13,14 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("sanction_evidence_files"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("sanction_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("file_name")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("mime_type")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("sanctionId")).string().null())
+                    .col(ColumnDef::new(Alias::new("fileName")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("mimeType")).string().not_null())
                     .col(ColumnDef::new(Alias::new("size")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("data")).blob().not_null())
-                    .col(ColumnDef::new(Alias::new("uploaded_by_user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("uploadedByUserId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -28,11 +28,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("sanction_evidence_files_guild_id_guilds_fkey")
-                    .from(Alias::new("sanction_evidence_files"), Alias::new("guild_id"))
+                    .name("sanction_evidence_files_guildId_fkey")
+                    .from(Alias::new("sanction_evidence_files"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -40,11 +40,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("sanction_evidence_files_sanction_id_sanctions_fkey")
-                    .from(Alias::new("sanction_evidence_files"), Alias::new("sanction_id"))
+                    .name("sanction_evidence_files_sanctionId_fkey")
+                    .from(Alias::new("sanction_evidence_files"), Alias::new("sanctionId"))
                     .to(Alias::new("sanctions"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::SetNull)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -52,10 +52,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_sanction_evidence_files_guild_id_sanction_id")
+                    .name("sanction_evidence_files_guildId_sanctionId_idx")
                     .table(Alias::new("sanction_evidence_files"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("sanction_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("sanctionId"))
                     .to_owned(),
             )
             .await?;
@@ -63,10 +63,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_sanction_evidence_files_guild_id_created_at")
+                    .name("sanction_evidence_files_guildId_createdAt_idx")
                     .table(Alias::new("sanction_evidence_files"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -74,9 +74,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_sanction_evidence_files_sanction_id")
+                    .name("idx_sanction_evidence_files_sanctionId")
                     .table(Alias::new("sanction_evidence_files"))
-                    .col(Alias::new("sanction_id"))
+                    .col(Alias::new("sanctionId"))
                     .to_owned(),
             )
             .await?;
@@ -89,7 +89,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("sanction_evidence_files"))
-                    .name("sanction_evidence_files_guild_id_guilds_fkey")
+                    .name("sanction_evidence_files_guildId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -98,21 +98,21 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("sanction_evidence_files"))
-                    .name("sanction_evidence_files_sanction_id_sanctions_fkey")
+                    .name("sanction_evidence_files_sanctionId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_sanction_evidence_files_guild_id_sanction_id").table(Alias::new("sanction_evidence_files")).to_owned())
+            .drop_index(Index::drop().name("sanction_evidence_files_guildId_sanctionId_idx").table(Alias::new("sanction_evidence_files")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_sanction_evidence_files_guild_id_created_at").table(Alias::new("sanction_evidence_files")).to_owned())
+            .drop_index(Index::drop().name("sanction_evidence_files_guildId_createdAt_idx").table(Alias::new("sanction_evidence_files")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_sanction_evidence_files_sanction_id").table(Alias::new("sanction_evidence_files")).to_owned())
+            .drop_index(Index::drop().name("idx_sanction_evidence_files_sanctionId").table(Alias::new("sanction_evidence_files")).to_owned())
             .await?;
 
         manager

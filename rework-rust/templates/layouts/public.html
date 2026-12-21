@@ -7,11 +7,12 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     {# Before the styles: the page is never painted in the wrong theme. #}
     <script {% csp %} src='{% static "js/shared/theme.js" %}'></script>
-    <link rel="stylesheet" href='{% static "css/base.css" %}'>
+    <link rel="stylesheet" href='{% static "css/shared/base.css" %}'>
     {% block styles %}{% endblock styles %}
   </head>
   <body>
     {% block content %}{% endblock content %}
+    {% include "includes/import_map.html" %}
     <script {% csp %} type="module" src='{% static "js/shared/computed_styles.js" %}'></script>
     {% block scripts %}{% endblock scripts %}
   </body>

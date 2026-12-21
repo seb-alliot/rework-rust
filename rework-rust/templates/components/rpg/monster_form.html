@@ -1,0 +1,64 @@
+{# One creature. `form`: a `Form` of
+   `pages/dashboard/economy/rpg/bestiary/form.rs`. #}
+{% component rpg_monster_form(form, text) %}
+<form class="stack" data-writes="{{ form.writes }}" data-body="{{ form.kept }}" data-nulls="winTitleId firstKillItemName firstKillRoleId firstKillTitleId" data-goes-to="{{ form.closes_to }}" data-tells-why data-guards data-live-errors>
+  {% <section_card title={form.title} icon="ghost"> %}
+  <div class="stack">
+    <div class="rpg-named">
+      <div class="field"><span class="field__label">{{ text.eco_bestiary_emoji }}</span>{{ <emoji_field name="emoji" emojis={form.emojis} value={form.emoji} /> }}</div>
+      {% set name_hint = "" %}{% if form.is_name_locked %}{% set name_hint = text.eco_bestiary_name_locked %}{% endif %}
+      {% <field id="monster-name" label={text.eco_bestiary_name} required={true} hint={name_hint}> %}<input class="input" id="monster-name" name="name" required pattern=".*\S.*" data-refused="{{ text.eco_toast_missing_fields }}" maxlength="60" value="{{ form.name }}"{% if form.is_name_locked %} disabled aria-describedby="monster-name-help"{% endif %}>{% </field> %}
+    </div>
+    {% <field id="monster-text" label={text.eco_bestiary_desc_field} required={true}> %}<textarea class="input" id="monster-text" name="description" rows="3" required data-refused="{{ text.eco_toast_missing_fields }}" maxlength="400">{{ form.description }}</textarea>{% </field> %}
+  </div>
+  {% </section_card> %}
+  {% <section_card title={text.eco_stats_effects} icon="zap"> %}
+  <div class="rpg-figures">{{ <rpg_figures figures={form.figures} prefix="monster" /> }}</div>
+  {% </section_card> %}
+  {% <section_card> %}
+  <div class="stack">
+    {% <settings_row label={text.eco_bestiary_is_boss_title} description={text.eco_bestiary_is_boss_desc}> %}{{ <toggle name="isBoss" label={text.eco_bestiary_is_boss_title} checked={form.is_boss} /> }}{% </settings_row> %}
+    <fieldset class="settings-form" data-when="isBoss" data-is="*"{% if not form.is_boss %} hidden disabled{% endif %}>{{ <rpg_number id="monster-respawn" name="bossRespawnHours" label={text.eco_bestiary_respawn_hours} value={form.respawn} min={1} max={720} /> }}</fieldset>
+    {% if form.points %}{{ <rpg_number id="monster-points" name="clanPoints" label={form.points.label} value={form.points.value} max={100000} hint={form.points.hint} /> }}{% endif %}
+    {% <field id="monster-title" label={text.eco_bestiary_win_title} hint={text.eco_bestiary_win_title_hint}> %}{{ <searchable_select id="monster-title" name="winTitleId" options={form.titles} value={form.win_title} placeholder={form.no_title} described_by="monster-title-help" show_id={false} /> }}{% </field> %}
+    {% <settings_row label={text.eco_bestiary_enabled_title} description={text.eco_bestiary_enabled_desc}> %}{{ <toggle name="enabled" label={text.eco_bestiary_enabled_title} checked={form.is_on} /> }}{% </settings_row> %}
+  </div>
+  {% </section_card> %}
+  {% <section_card> %}
+  <div class="stack">
+    {% <settings_row label={text.eco_bestiary_first_kill_title} description={text.eco_bestiary_first_kill_desc}> %}<input class="toggle" type="checkbox" role="switch" name="hasFirstKill" data-unsent aria-label="{{ text.eco_bestiary_first_kill_title }}"{% if form.has_first_kill %} checked{% endif %}>{% </settings_row> %}
+    {% if form.first_kill %}<p class="field__hint">{{ form.first_kill }}</p>{% endif %}
+    <fieldset class="settings-form" data-when="hasFirstKill" data-is="*"{% if not form.has_first_kill %} hidden disabled{% endif %}>
+      <div class="field-pair">
+        {{ <rpg_number id="first-coins" name="firstKillCoinReward" label={form.coins_label} value={form.first_kill_coins} /> }}
+        {{ <rpg_number id="first-xp" name="firstKillXpReward" label={text.eco_bestiary_xp_reward} value={form.first_kill_xp} /> }}
+        {% if form.points %}{{ <rpg_number id="first-points" name="firstKillClanPoints" label={form.points.label} value={form.first_kill_points} max={100000} /> }}{% else %}<input type="hidden" name="firstKillClanPoints" data-number value="{{ form.first_kill_points }}">{% endif %}
+        <div class="field"><span class="field__label">{{ text.eco_bestiary_first_kill_item }}</span>{{ <rpg_item name="firstKillItemName" label={text.eco_bestiary_first_kill_item} none={text.eco_bestiary_first_kill_item_none} items={form.items} value={form.first_kill_item} /> }}</div>
+        {% <field id="first-role" label={text.eco_bestiary_first_kill_role} hint={text.eco_bestiary_first_kill_role_hint}> %}{{ <searchable_select id="first-role" name="firstKillRoleId" options={form.roles} value={form.first_kill_role} placeholder={text.eco_bestiary_first_kill_role_none} described_by="first-role-help" /> }}{% </field> %}
+        {% <field id="first-title" label={text.eco_bestiary_first_kill_title_reward}> %}{{ <searchable_select id="first-title" name="firstKillTitleId" options={form.titles} value={form.first_kill_title} placeholder={form.no_title} show_id={false} /> }}{% </field> %}
+      </div>
+    </fieldset>
+  </div>
+  {% </section_card> %}
+  {% <section_card title={text.eco_bestiary_drops_title} description={text.eco_bestiary_drops_desc} icon="package"> %}
+  <div class="stack" data-rows data-most="{{ form.most_loot }}">
+    {% for loot in form.loot %}{{ <rpg_loot form={form} text={text} item={loot.item} emoji={loot.emoji} chance={loot.chance} bonus={loot.bonus} /> }}{% endfor %}
+    <template>{{ <rpg_loot form={form} text={text} /> }}</template>
+    <p class="field__hint rpg-no-row">{{ text.eco_bestiary_drops_empty }}</p>
+    <p><button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={14} /> }}{{ text.eco_bestiary_drop_add }}</button></p>
+  </div>
+  {% </section_card> %}
+  {{ <rpg_form_end address={form.closes_to} text={text} /> }}
+</form>
+{% endcomponent rpg_monster_form %}
+
+{# The emoji is that of the item: `js/pages/dashboard/economy/rpg.js`. #}
+{% component rpg_loot(form, text, item: string = "", emoji: string = "📦", chance: integer = 25, bonus: integer = 0) %}
+<fieldset class="rpg-row rpg-row--loot" data-row data-item="drops">
+  <input type="hidden" name="emoji" value="{{ emoji }}">
+  <div class="field"><span class="field__label">{{ text.eco_bestiary_drop_item }}</span>{{ <rpg_item name="itemName" label={text.eco_bestiary_drop_item} none={text.eco_bestiary_drop_select} items={form.items} value={item} required={true} /> }}</div>
+  <label class="field"><span class="field__label">{{ text.eco_bestiary_drop_chance }}</span><input class="input" type="number" name="chance" data-percent required min="1" max="100" value="{{ chance }}"></label>
+  <label class="field"><span class="field__label">{{ text.eco_bestiary_drop_bonus }}</span><input class="input" type="number" name="coinBonus" data-number required min="0" max="1000000" value="{{ bonus }}"></label>
+  {{ <rpg_removes label={text.fb_delete} /> }}
+</fieldset>
+{% endcomponent rpg_loot %}

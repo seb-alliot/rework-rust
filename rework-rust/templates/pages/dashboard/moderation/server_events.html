@@ -1,0 +1,84 @@
+{# `events`: an `EventsPage` of `pages/dashboard/moderation/server_events.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ events.text.ev_page_title }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/moderation/server_events.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = events.text %}
+{% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/events" %}
+{% <page_header title={text.ev_page_title} description={text.ev_page_desc}> %}
+  {% if events.kinds %}{{ <button label={text.ev_new_event} icon="plus" variant="primary" size="sm" opens="new-event" /> }}{% endif %}
+{% </page_header> %}
+
+{% if not events.content %}
+{% <section_card flush={true}> %}{{ <empty_state title={text.home_no_data} icon="zap" /> }}{% </section_card> %}
+{% else %}
+{% set content = events.content %}
+<div class="stack">
+  <div class="kpi-tiles">
+    {{ <kpi_tile label={text.ev_total_events} value={content.total} /> }}
+    {{ <kpi_tile label={text.ev_ongoing_events} value={content.ongoing} /> }}
+    {{ <kpi_tile label={text.ev_participations_registrations} value={content.people} /> }}
+  </div>
+
+  {% set filters %}{% if not content.is_empty %}{{ <filters label={text.ev_filter_label} filters={content.filters} /> }}{% endif %}{% endset %}
+  {% <section_card title={text.ev_list_title} icon="calendar" flush={true} actions={filters}> %}
+  {% if content.is_empty %}
+  {% <empty_state title={text.ev_no_event_title} description={text.ev_no_event_desc} icon="zap"> %}
+  {% if events.kinds %}{{ <button label={text.ev_create_first} icon="plus" size="sm" opens="new-event" /> }}{% endif %}
+  {% </empty_state> %}
+  {% elif not content.events %}
+  {{ <empty_state title={text.ev_filter_empty} icon="list-filter" /> }}
+  {% else %}
+  <ul class="events">
+    {% for event in content.events %}
+    <li class="event">
+      <a class="event__name" href="{{ event.edit }}">
+        <span class="event__icon event__icon--{{ event.tone }}">{{ <icon name={event.icon} size={20} /> }}</span>
+        <span class="event__text">
+          <span><b>{{ event.title }}</b> {{ <badge label={event.status} tone={event.status_tone} /> }}</span>
+          <small>{{ event.detail }}</small>
+        </span>
+      </a>
+      <div class="event__actions">
+        <a class="btn btn-sm {% if event.action.is_main %}btn-primary{% else %}btn-secondary{% endif %}" href="{{ event.action.href }}">{{ <icon name={event.action.icon} size={15} /> }}{{ event.action.label }}</a>
+        {% if event.public %}{{ <button label={text.tn_open_public} href={event.public} icon="external-link" variant="ghost" size="sm" icon_only={true} /> }}{% endif %}
+        {% if events.kinds %}
+        {{ <button label={text.ev_btn_edit} href={event.edit} icon="pencil" variant="ghost" size="sm" icon_only={true} /> }}
+        <button class="btn btn-ghost btn-sm btn-icon" type="button" aria-label="{{ text.ev_btn_delete }}" title="{{ text.ev_btn_delete }}" data-writes="DELETE {{ api }}/{{ event.id }}" data-confirms="{{ event.warning }}">{{ <icon name="trash-2" size={15} /> }}</button>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% </section_card> %}
+</div>
+{% endif %}
+
+{% if events.kinds %}
+{% <modal id="new-event" title={text.ev_select_type_title} description={text.ev_select_type_desc} close_label={text.sbx_close} size="lg"> %}
+<div class="event-kinds">
+  {% for kind in events.kinds %}
+  <button class="event-kind" type="button" data-writes="POST {{ api }}" data-body="{{ kind.body }}" data-goes-to="{{ events.opens }}">
+    <span class="event-kind__top"><span class="event__icon event__icon--{{ kind.tone }}">{{ <icon name={kind.icon} size={20} /> }}</span><span><b>{{ kind.label }}</b><small>{{ kind.tag }}</small></span></span>
+    <span>{{ kind.description }}</span>
+  </button>
+  {% endfor %}
+</div>
+{% </modal> %}
+{% endif %}
+{% endblock content %}
+
+{% block scripts %}
+    <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
+{% endblock scripts %}

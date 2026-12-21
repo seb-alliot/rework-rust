@@ -3,13 +3,14 @@ use runique::prelude::*;
 model! {
     Guild,
     table: "guilds",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        DigestFrequency: [
+        DigestFrequency as "DigestFrequency": [
             Daily = "DAILY",
             Weekly = "WEEKLY",
         ],
-        GuildSanctionType: [
+        SanctionType as "SanctionType": [
             Warn = "WARN",
             Kick = "KICK",
             Timeout = "TIMEOUT",
@@ -18,15 +19,15 @@ model! {
             Softban = "SOFTBAN",
             Jail = "JAIL",
         ],
-        VerificationMode: [
+        VerificationMode as "VerificationMode": [
             Dm = "DM",
             Embed = "EMBED",
         ],
-        VerificationAction: [
+        VerificationAction as "VerificationAction": [
             AutoLink = "AUTO_LINK",
             NotifyStaff = "NOTIFY_STAFF",
         ],
-        GuildVerificationLevel: [
+        VerificationLevel as "VerificationLevel": [
             Link = "LINK",
             Low = "LOW",
             Medium = "MEDIUM",
@@ -50,12 +51,12 @@ model! {
         // alors publié en plusieurs messages. `regulationMessageId` reste le premier
         // message (compatibilité dashboard), `regulationMessageIds` liste la suite dans
         // l'ordre de publication.
-        regulation_message_ids: json [default: "[]"],
+        regulation_message_ids: array(text) [nullable, default: []],
         regulation_verification_enabled: bool [default: false],
         regulation_role_id: text [nullable],
         regulation_lock_enabled: bool [default: false],
         // Valeurs « Voir le salon » d'avant le masquage, seules à être restaurées.
-        regulation_lock_snapshot: json [nullable],
+        regulation_lock_snapshot: json_binary [nullable],
         public_channel_id: text [nullable],
         digest_channel_id: text [nullable],
         meeting_announcement_channel_id: text [nullable],
@@ -94,16 +95,16 @@ model! {
         // le bot est décalée du fuseau réel du serveur.
         timezone: text [default: "Europe/Paris"],
 
-        global_include_keywords: json [default: "[]"],
-        global_exclude_keywords: json [default: "[]"],
-        global_ignored_keywords: json [default: "[]"],
+        global_include_keywords: array(text) [nullable, default: []],
+        global_exclude_keywords: array(text) [nullable, default: []],
+        global_ignored_keywords: array(text) [nullable, default: []],
         preferences_migrated: bool [default: false],
 
         code_police_enabled: bool [default: false],
 
         auto_nickname_moderation_enabled: bool [default: false],
-        nickname_moderation_whitelist: json [default: "[]"],
-        nickname_moderation_bypass: json [default: "[]"],
+        nickname_moderation_whitelist: array(text) [nullable, default: []],
+        nickname_moderation_bypass: array(text) [nullable, default: []],
         nick_mod_on_join: bool [default: true],
         nick_mod_on_update: bool [default: true],
         nick_mod_check_invisible: bool [default: true],
@@ -113,12 +114,12 @@ model! {
 
         github_releases_enabled: bool [default: false],
         github_releases_channel_id: text [nullable],
-        github_repositories: json [default: "[\"facebook/react\",\"docker/compose\",\"microsoft/typescript\",\"vercel/next.js\",\"sveltejs/svelte\"]"],
+        github_repositories: array(text) [nullable, default: ["facebook/react", "docker/compose", "microsoft/typescript", "vercel/next.js", "sveltejs/svelte"]],
 
         status_check_channel_id: text [nullable],
         log_channel_id: text [nullable],
         // Salons dont l'activité ne doit générer aucun log avancé (messages, vocal).
-        log_ignored_channel_ids: json [default: "[]"],
+        log_ignored_channel_ids: array(text) [nullable, default: []],
 
         youtube_enabled: bool [default: false],
         youtube_channel_id: text [nullable],
@@ -128,7 +129,7 @@ model! {
 
         // Habillage commun des pages publiques du serveur (classements, clans, giveaways...).
         // Thème structuré, validé par `sanitizePublicTheme` ; null = apparence par défaut.
-        public_theme: json [nullable],
+        public_theme: json_binary [nullable],
 
         // Configuration de la modération du personnel
         warns_to_demote: int [default: 3],
@@ -154,7 +155,7 @@ model! {
         broadcast_followed_source_id: text [nullable],
 
         activated: bool [default: false],
-        activated_at: timestamp_tz [nullable],
+        activated_at: timestamp [nullable],
         activation_code: text [nullable],
         // Fin du parcours de configuration, et rien d'autre : ni l'offre, ni un
         // acces accorde, ni le statut de la personne connectee ne le remplacent.
@@ -162,7 +163,7 @@ model! {
         // seule sortie, et elle appartient au serveur, pas au navigateur ni au
         // visiteur. Ecrite par le paiement (`syncSubscription`) ou par le dernier
         // ecran quand il n'y a rien a payer.
-        onboarding_completed_at: timestamp_tz [nullable],
+        onboarding_completed_at: timestamp [nullable],
         // Ou l'on en est du parcours, et ce qu'on y a repondu.
         //
         // Le parcours vivait dans le seul `localStorage` : changer d'appareil en
@@ -176,7 +177,7 @@ model! {
         // ecran qu'on lui ajoute, et une migration par question rendrait le parcours
         // couteux a faire evoluer. Rien ici ne fait foi cote bot - le serveur Discord
         // reste seul juge de ce qui est reellement pose.
-        onboarding_state: json [nullable],
+        onboarding_state: json_binary [nullable],
         // true si l'activation provient d'une cascade StaffServerLink (serveur staff lié à un principal activé), pas d'un code direct
         activated_via_staff_link: bool [default: false],
 
@@ -186,15 +187,15 @@ model! {
         // module de paiement) via `accessService`, jamais écrit à la main ailleurs.
         access_type: text [default: "PERMANENT"],
         // Date d'expiration de l'accès. null quand accessType = PERMANENT.
-        access_expires_at: timestamp_tz [nullable],
+        access_expires_at: timestamp [nullable],
         // Date à laquelle l'accès a effectivement expiré (trace conservée après désactivation).
-        access_expired_at: timestamp_tz [nullable],
+        access_expired_at: timestamp [nullable],
         // Durée totale de la période en cours, en minutes. Sert à calculer des paliers
         // de rappel proportionnels ; stockée ici pour rester juste même quand l'accès
         // ne vient pas d'un code (geste commercial, futur paiement).
         access_duration_minutes: int [nullable],
         // Paliers de rappel (en minutes restantes) déjà notifiés, pour ne jamais renvoyer deux fois le même.
-        access_reminders_sent: json [default: "[]"],
+        access_reminders_sent: array(i32) [nullable, default: []],
 
         // ── Offre commerciale (facturation Stripe) ─────────────────────────────────
         // Offre courante : FREE | PLUS | PRO | ULTIMATE | CUSTOM. Décide des modules
@@ -219,7 +220,7 @@ model! {
         stripe_cancel_at_period_end: bool [default: false],
         // Fin de la période payée en cours, telle que Stripe la déclare. C'est elle
         // qui alimente `accessExpiresAt`, donc les rappels et l'expiration.
-        stripe_current_period_end: timestamp_tz [nullable],
+        stripe_current_period_end: timestamp [nullable],
         // Utilisateur Discord qui a engagé la dépense : celui qui a lancé le
         // paiement, ou qui a reçu le serveur en cadeau. C'est lui « le payeur » au
         // sens de la page Facturation, qui lui reste ouverte même s'il perd ses
@@ -238,12 +239,12 @@ model! {
         // reconduction tacite. Stocker la date d'echeance visee - et non un simple
         // booleen - rend l'envoi idempotent d'une annee sur l'autre : a la
         // reconduction suivante, `stripeCurrentPeriodEnd` change, et l'avis repart.
-        renewal_notice_sent_for: timestamp_tz [nullable],
+        renewal_notice_sent_for: timestamp [nullable],
         // Premier prélèvement refusé de l'impayé en cours : l'offre reste ouverte
         // trois jours à partir de là. Null dès que l'abonnement n'est plus `past_due`.
-        payment_failed_at: timestamp_tz [nullable],
+        payment_failed_at: timestamp [nullable],
         // Échéance de carte déjà signalée au payeur, pour ne prévenir qu'une fois par carte.
-        card_expiry_notice_sent_for: timestamp_tz [nullable],
+        card_expiry_notice_sent_for: timestamp [nullable],
 
         // Relances en message privé aux administrateurs (adminLifecycleService) :
         // reprendre une configuration laissée en plan, une étape utile restante,
@@ -251,11 +252,11 @@ model! {
         // fois par serveur (`lifecycleRemindersSent`), jamais deux à moins d'une
         // semaine d'écart, et le bouton du message les coupe pour le serveur.
         lifecycle_reminders_enabled: bool [default: true],
-        lifecycle_reminders_sent: json [default: "[]"],
-        last_lifecycle_reminder_at: timestamp_tz [nullable],
+        lifecycle_reminders_sent: array(text) [nullable, default: []],
+        last_lifecycle_reminder_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
 
         clans_enabled: bool [default: false],
         // Héritée : l'unicité de clan est désormais toujours appliquée. La colonne
@@ -267,8 +268,8 @@ model! {
         // un salon de discussion où personne n'a demandé à recevoir un rapport.
         clan_weekly_digest: bool [default: false],
         current_clan_season: int [default: 1],
-        clan_season_starts_at: timestamp_tz [nullable],
-        clan_season_ends_at: timestamp_tz [nullable],
+        clan_season_starts_at: timestamp [nullable],
+        clan_season_ends_at: timestamp [nullable],
         clan_xp_from_level_up: bool [default: false],
         clan_xp_per_level_up: int [default: 50],
         // Verse un montant proportionnel à l'XP réellement franchie au lieu du
@@ -351,7 +352,7 @@ model! {
         bet_debt_reset_on_season: bool [default: false],
 
         // Rôles autorisés à trancher un pari, en plus des administrateurs.
-        bet_resolver_role_ids: json [default: "[]"],
+        bet_resolver_role_ids: array(text) [nullable, default: []],
         clan_reward_giveaway: bool [default: false],
         clan_reward_xp_boost: bool [default: false],
         clan_reward_xp_boost_rate: float [default: 1.2],
@@ -391,7 +392,7 @@ model! {
         // Règles de ramassage (configuration avancée) : `{ dailyLimit, minMemberDays,
         // requiredRoleId }`. Objet vide = aucune règle, tout le monde ramasse. JSON
         // plutôt qu'une colonne par règle : en ajouter une ne demande pas de migration.
-        drop_claim_rules: json [default: "{}"],
+        drop_claim_rules: json_binary [default: "{}"],
 
         // Rôle Discord du Resp Staff global
         chief_staff_role_id: text [nullable],
@@ -405,9 +406,9 @@ model! {
         ticket_staff_role_id: text [nullable],
         // Rôles staff de base en plus du précédent, supervision de tous les tickets et
         // rôles mentionnés à l'ouverture. Un type de ticket a les siens dans `ticketTypes`.
-        ticket_staff_role_ids: json [default: "[]"],
-        ticket_supervisor_role_ids: json [default: "[]"],
-        ticket_ping_role_ids: json [default: "[]"],
+        ticket_staff_role_ids: array(text) [nullable, default: []],
+        ticket_supervisor_role_ids: array(text) [nullable, default: []],
+        ticket_ping_role_ids: array(text) [nullable, default: []],
         ticket_channel_id: text [nullable],
         ticket_embed_title: text [default: "Support Technique"],
         ticket_embed_desc: text [default: "Cliquez sur le bouton ci-dessous pour ouvrir un ticket d'assistance."],
@@ -418,9 +419,9 @@ model! {
         // "CHANNEL", "DM", "THREAD"
         ticket_mode: text [default: "CHANNEL"],
         ticket_dm_relay_channel_id: text [nullable],
-        ticket_types: json [nullable],
+        ticket_types: json_binary [nullable],
         ticket_form_enabled: bool [default: true],
-        ticket_form_custom_fields: json [nullable],
+        ticket_form_custom_fields: json_binary [nullable],
         ticket_embed_thumbnail: text [nullable],
         ticket_embed_image: text [nullable],
         ticket_embed_footer: text [nullable],
@@ -434,7 +435,7 @@ model! {
         ticket_welcome_footer: text [default: "Kotbo · Ticket ID: {ticket_id}"],
         ticket_allow_overclaim: bool [default: true],
         // Profils d'equipe pour repondre aux tickets : [{ id, name, avatarUrl }].
-        ticket_reply_profiles: json [nullable],
+        ticket_reply_profiles: json_binary [nullable],
         // "ANY", "SUPERIOR_OR_EQUAL", "NONE"
         ticket_overclaim_permission: text [default: "ANY"],
         // Le premier message d'un staff dans un ticket OPEN vaut prise en charge :
@@ -455,9 +456,9 @@ model! {
         // Blacklist commune aux modules de progression (niveaux, saisons, RPG,
         // économie, quêtes...) : ni gain passif, ni commande, ni bouton. Les salons
         // couvrent aussi leurs fils et les salons d'une catégorie listée.
-        progression_blacklist_user_ids: json [default: "[]"],
-        progression_blacklist_role_ids: json [default: "[]"],
-        progression_blacklist_channel_ids: json [default: "[]"],
+        progression_blacklist_user_ids: array(text) [nullable, default: []],
+        progression_blacklist_role_ids: array(text) [nullable, default: []],
+        progression_blacklist_channel_ids: array(text) [nullable, default: []],
         // Question facultative posée après la note du sondage de satisfaction.
         ticket_satisfaction_comment_enabled: bool [default: true],
         ticket_satisfaction_comment_question: text [default: ""],
@@ -495,7 +496,7 @@ model! {
         ticket_quota_staff_load_max: int [default: 5],
         // Roles qui passent outre le plafond de charge, meme en mode BLOCK : sans
         // eux, un serveur ou tout le staff est plein ne peut plus prendre un ticket.
-        ticket_quota_staff_load_bypass_role_ids: json [default: "[]"],
+        ticket_quota_staff_load_bypass_role_ids: array(text) [nullable, default: []],
         // Reouvertures d'un meme ticket. Remplace la constante MAX_TICKET_RESTORES.
         ticket_quota_reopen_enabled: bool [default: false],
         ticket_quota_reopen_max: int [default: 3],
@@ -534,12 +535,12 @@ model! {
         ticket_inbound_email_secret: text [nullable],
 
         auto_thread_enabled: bool [default: false],
-        auto_thread_channels: json [default: "[]"],
+        auto_thread_channels: array(text) [nullable, default: []],
         auto_thread_bots_enabled: bool [default: false],
 
         // Statistics Channels
         stats_enabled: bool [default: false],
-        stats_config: json [nullable],
+        stats_config: json_binary [nullable],
 
         // ── Collecte analytique (opt-out serveur) ─────────────────────────────────
         // Interrupteur unique du module « analytics ». À false, plus aucune activité
@@ -552,19 +553,19 @@ model! {
         // Message logging / global message search
         message_logging_enabled: bool [default: false],
         message_logging_retention_days: int [default: 90],
-        message_logging_ignored_channels: json [default: "[]"],
-        message_logging_status: json [nullable],
+        message_logging_ignored_channels: array(text) [nullable, default: []],
+        message_logging_status: json_binary [nullable],
 
         // Mise en place guidée du serveur : une seule fois par serveur, l'horodatage
         // faisant foi. Un administrateur du bot peut le remettre à null pour rouvrir
         // la création.
-        server_template_applied_at: timestamp_tz [nullable],
+        server_template_applied_at: timestamp [nullable],
         server_template_applied_by: text [nullable],
-        server_template_sections: json [default: "[]"],
+        server_template_sections: array(text) [nullable, default: []],
         // Identifiants créés, par clé du plan. Tous les salons du plan n'ont pas de
         // champ de configuration où se ranger : sans cette trace, une reprise après
         // échec les créerait une seconde fois.
-        server_template_refs: json [nullable],
+        server_template_refs: json_binary [nullable],
 
         // Temporary Voice Channels
         temp_voice_enabled: bool [default: false],
@@ -575,15 +576,15 @@ model! {
         // Politique appliquee aux salons crees par le generateur principal :
         // places, verrouillage, roles autorises d'office, chat texte et pouvoirs du
         // proprietaire. `null` = comportement historique (voir tempVoiceService).
-        temp_voice_defaults: json [nullable],
-        temp_voice_generators: json [nullable],
+        temp_voice_defaults: json_binary [nullable],
+        temp_voice_generators: json_binary [nullable],
         // Demandes d'accès (bouton sur salon verrouillé/réservé) et permissions
         // modérateur, action par action (cf. temp-voice-access.prisma)
 
         // Honeypot trap channels
         honeypot_enabled: bool [default: false],
         honeypot_channel_id: text [nullable],
-        honeypot_sanction: choice [enum(GuildSanctionType), default: "TIMEOUT"],
+        honeypot_sanction: choice [enum(SanctionType), default: "TIMEOUT"],
         honeypot_reinvite: bool [default: false],
         // Délai avant sanction : le membre peut signaler son erreur par un bouton.
         // 0 = sanction immédiate.
@@ -646,8 +647,8 @@ model! {
         verification_on_join: bool [default: true],
         verification_save_ip: bool [default: true],
         verification_save_device: bool [default: true],
-        verification_level_command: choice [enum(GuildVerificationLevel), default: "HIGH"],
-        verification_level_join: choice [enum(GuildVerificationLevel), default: "HIGH"],
+        verification_level_command: choice [enum(VerificationLevel), default: "HIGH"],
+        verification_level_join: choice [enum(VerificationLevel), default: "HIGH"],
         // null = désactivé. Nombre de warns déclenchant la vérif auto
         verification_warn_threshold: int [nullable],
         // FULL_AUTO | NOTIFY_STAFF
@@ -674,13 +675,13 @@ model! {
         // Statistiques de mots fréquents (agrégats anonymes par jour, sans contenu brut)
         word_stats_enabled: bool [default: false],
         // Suivi de l'indexation initiale depuis les messages déjà journalisés
-        word_stats_backfill_status: json [nullable],
+        word_stats_backfill_status: json_binary [nullable],
         // Rattrapage des stats de contenu depuis message_logs. La migration qui l'a
         // créé y a posé `cutoff` : le rattrapage ne lit que les messages antérieurs,
         // le tracker live compte tout ce qui suit. Null = rien à rattraper.
-        content_stats_backfill_status: json [nullable],
+        content_stats_backfill_status: json_binary [nullable],
         // Rattrapage des stats de conversation (temps de réponse, interactions), même forme.
-        conversation_stats_backfill_status: json [nullable],
+        conversation_stats_backfill_status: json_binary [nullable],
 
         // Hygiène des bans : détection des comptes bannis supprimés par Discord
         ban_hygiene_enabled: bool [default: true],
@@ -728,7 +729,7 @@ model! {
         // Staff Simulator (entraînement des modérateurs)
     },
     relations: {
-        belongs_to: WhiteLabelInstance via instance_id [set_null],
+        belongs_to: WhiteLabelInstance via instance_id [set_null, cascade] as "guilds_instanceId_fkey",
         has_many: AdminPermissionRequest via guild_id as admin_permission_requests,
         has_one: AegisConfig via guild_id as aegis_config,
         has_many: AegisDetection via guild_id as aegis_detections,

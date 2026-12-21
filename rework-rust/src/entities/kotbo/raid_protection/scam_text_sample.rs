@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     ScamTextSample,
     table: "scam_text_samples",
+    columns: camelCase,
     pk: id => Pk,
     {
         // null = empreinte globale
@@ -16,21 +17,25 @@ model! {
         // texte normalisé, tronqué
         sample: text [required],
         // signaux heuristiques déclenchés (giveaway, crypto_casino…)
-        signals: json [default: "[]"],
+        signals: array(text) [nullable, default: []],
         // domaines trouvés dans le message
-        domains: json [default: "[]"],
+        domains: array(text) [nullable, default: []],
         // HONEYPOT | MANUAL | PROMOTED | OCR
         source: text [default: "HONEYPOT"],
         hits: int [default: 1],
 
-        first_seen_at: timestamp_tz [auto_now],
-        last_seen_at: timestamp_tz [auto_now],
+        first_seen_at: timestamp [auto_now],
+        last_seen_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "scam_text_samples_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, fingerprint)],
-        indexes: [(fingerprint)],
+        unique_together: [
+            (guild_id, fingerprint) as "scam_text_samples_guildId_fingerprint_key",
+        ],
+        indexes: [
+            (fingerprint) as "scam_text_samples_fingerprint_idx",
+        ],
     },
 }

@@ -3,19 +3,22 @@ use runique::prelude::*;
 model! {
     TutoringLog,
     table: "tutoring_logs",
+    columns: camelCase,
     pk: id => Pk,
     {
-        period_id: Pk [required],
+        period_id: Pk [required, column: "testingPeriodId"],
         content: text [required],
-        date: timestamp_tz [auto_now],
+        date: timestamp [auto_now],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: TestingPeriod via period_id [cascade],
+        belongs_to: TestingPeriod via period_id [cascade, cascade] as "tutoring_logs_testingPeriodId_fkey",
     },
     meta: {
-        indexes: [(period_id, date)],
+        indexes: [
+            (period_id, date) as "tutoring_logs_testingPeriodId_date_idx",
+        ],
     },
 }

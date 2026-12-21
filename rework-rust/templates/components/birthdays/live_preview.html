@@ -1,11 +1,11 @@
-{# The announcement with the settings being typed: `js/pages/birthday_preview.js`
-   fills it. `example`: an `Example` of `pages/dashboard/birthdays.rs`. #}
+{# The announcement with the settings being typed: `js/pages/dashboard/community/birthday_preview.js`
+   fills it. `example`: an `Example` of `pages/dashboard/community/birthdays.rs`. #}
 {% component birthday_live_preview(example, text) %}
 <div data-birthday-preview data-name="{{ example.name }}" data-server="{{ example.server }}" data-users="{{ example.users }}" data-message="{{ text.bdy_default_message }}" data-group="{{ text.bdy_default_group }}">
   <label class="birthday-check"><input type="checkbox" data-shows-group>{{ text.bdy_preview_group_toggle }}</label>
   {% <discord_scope class_name="birthday-live"> %}
   <p data-part="text"></p>
-  <div class="discord-embed-preview" data-part="embed" hidden><p class="discord-embed-preview__body" data-part="body"></p><img class="discord-embed-preview__image" data-part="image" alt="" crossorigin="anonymous" hidden></div>
+  <div class="discord-embed-preview" data-part="embed" hidden><p class="discord-embed-preview__body" data-part="body"></p><img class="discord-embed-preview__image" data-part="image" alt="" hidden></div>
   <span class="birthday-live__wish" data-part="wish" hidden>{{ text.bdy_wish_button_preview }}</span>
   {% </discord_scope> %}
 </div>

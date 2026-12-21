@@ -1,4 +1,4 @@
-{# A buyer or a seller: a `Trader` of `pages/dashboard/marketplace.rs`, linked to
+{# A buyer or a seller: a `Trader` of `pages/dashboard/economy/marketplace.rs`, linked to
    their file when it may be opened. #}
 {% component trader(trader) %}
 {% if trader.file %}<a class="trader" href="{{ trader.file }}">{{ <user name={trader.name} avatar_url={trader.avatar_url or ""} size="sm" /> }}</a>

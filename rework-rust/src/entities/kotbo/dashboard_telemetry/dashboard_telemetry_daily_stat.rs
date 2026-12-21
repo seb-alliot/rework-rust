@@ -3,7 +3,8 @@ use runique::prelude::*;
 model! {
     DashboardTelemetryDailyStat,
     table: "dashboard_telemetry_daily_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (date_key, guild_id, page, tab, feature, event, dimension),
     {
         // YYYY-MM-DD (UTC)
         date_key: text [required],
@@ -24,14 +25,13 @@ model! {
         // se lit valueSum / count.
         value_sum: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     meta: {
-        unique_together: [(date_key, guild_id, page, tab, feature, event, dimension) as "dashboard_telemetry_daily_stats_key"],
         indexes: [
-            (event, date_key),
-            (guild_id, date_key),
+            (event, date_key) as "dashboard_telemetry_daily_stats_event_dateKey_idx",
+            (guild_id, date_key) as "dashboard_telemetry_daily_stats_guildId_dateKey_idx",
         ],
     },
 }

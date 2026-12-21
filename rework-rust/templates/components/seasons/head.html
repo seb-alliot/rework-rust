@@ -1,0 +1,11 @@
+{# The name, the number, the state and the dates of a season. `head`: a `Head` of
+   `pages/dashboard/leveling/seasons/mod.rs`. Its buttons go between its tags. #}
+{% component season_head(head) %}
+<header class="season-head">
+  <div>
+    <h2>{{ head.title }}<small>{{ head.number }}</small>{{ <badge label={head.status} tone={head.tone} /> }}</h2>
+    <p class="season-quiet">{{ <icon name="calendar" size={13} /> }}{{ head.period }}</p>
+  </div>
+  {% if body %}<div class="season-head__actions">{{ body }}</div>{% endif %}
+</header>
+{% endcomponent season_head %}

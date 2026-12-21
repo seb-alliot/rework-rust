@@ -13,12 +13,12 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("staff_server_role_mappings"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("link_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("staff_role_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("main_discord_role_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("staff_discord_role_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("staffServerLinkId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("staffRoleId")).string().null())
+                    .col(ColumnDef::new(Alias::new("mainDiscordRoleId")).string().null())
+                    .col(ColumnDef::new(Alias::new("staffDiscordRoleId")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -26,11 +26,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("staff_server_role_mappings_link_id_staff_server_links_fkey")
-                    .from(Alias::new("staff_server_role_mappings"), Alias::new("link_id"))
+                    .name("staff_server_role_mappings_staffServerLinkId_fkey")
+                    .from(Alias::new("staff_server_role_mappings"), Alias::new("staffServerLinkId"))
                     .to(Alias::new("staff_server_links"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -38,11 +38,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("staff_server_role_mappings_staff_role_id_staff_roles_fkey")
-                    .from(Alias::new("staff_server_role_mappings"), Alias::new("staff_role_id"))
+                    .name("staff_server_role_mappings_staffRoleId_fkey")
+                    .from(Alias::new("staff_server_role_mappings"), Alias::new("staffRoleId"))
                     .to(Alias::new("staff_roles"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::SetNull)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -50,10 +50,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("staff_server_role_mappings_link_id_staff_role_id_uniq")
+                    .name("staff_server_role_mappings_staffServerLinkId_staffRoleId_key")
                     .table(Alias::new("staff_server_role_mappings"))
-                    .col(Alias::new("link_id"))
-                    .col(Alias::new("staff_role_id"))
+                    .col(Alias::new("staffServerLinkId"))
+                    .col(Alias::new("staffRoleId"))
                     .unique()
                     .to_owned(),
             )
@@ -62,9 +62,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_server_role_mappings_link_id")
+                    .name("staff_server_role_mappings_staffServerLinkId_idx")
                     .table(Alias::new("staff_server_role_mappings"))
-                    .col(Alias::new("link_id"))
+                    .col(Alias::new("staffServerLinkId"))
                     .to_owned(),
             )
             .await?;
@@ -72,9 +72,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_server_role_mappings_staff_role_id")
+                    .name("idx_staff_server_role_mappings_staffRoleId")
                     .table(Alias::new("staff_server_role_mappings"))
-                    .col(Alias::new("staff_role_id"))
+                    .col(Alias::new("staffRoleId"))
                     .to_owned(),
             )
             .await?;
@@ -87,7 +87,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("staff_server_role_mappings"))
-                    .name("staff_server_role_mappings_link_id_staff_server_links_fkey")
+                    .name("staff_server_role_mappings_staffServerLinkId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -96,21 +96,21 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("staff_server_role_mappings"))
-                    .name("staff_server_role_mappings_staff_role_id_staff_roles_fkey")
+                    .name("staff_server_role_mappings_staffRoleId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("staff_server_role_mappings_link_id_staff_role_id_uniq").table(Alias::new("staff_server_role_mappings")).to_owned())
+            .drop_index(Index::drop().name("staff_server_role_mappings_staffServerLinkId_staffRoleId_key").table(Alias::new("staff_server_role_mappings")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_server_role_mappings_link_id").table(Alias::new("staff_server_role_mappings")).to_owned())
+            .drop_index(Index::drop().name("staff_server_role_mappings_staffServerLinkId_idx").table(Alias::new("staff_server_role_mappings")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_server_role_mappings_staff_role_id").table(Alias::new("staff_server_role_mappings")).to_owned())
+            .drop_index(Index::drop().name("idx_staff_server_role_mappings_staffRoleId").table(Alias::new("staff_server_role_mappings")).to_owned())
             .await?;
 
         manager

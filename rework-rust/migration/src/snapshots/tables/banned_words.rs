@@ -13,12 +13,12 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("banned_words"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().null())
                     .col(ColumnDef::new(Alias::new("word")).string().not_null())
                     .col(ColumnDef::new(Alias::new("category")).string().not_null().default("custom"))
                     .col(ColumnDef::new(Alias::new("enabled")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -26,11 +26,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("banned_words_guild_id_guilds_fkey")
-                    .from(Alias::new("banned_words"), Alias::new("guild_id"))
+                    .name("banned_words_guildId_fkey")
+                    .from(Alias::new("banned_words"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -38,9 +38,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_banned_words_guild_id_word")
+                    .name("banned_words_guildId_word_idx")
                     .table(Alias::new("banned_words"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("word"))
                     .to_owned(),
             )
@@ -49,9 +49,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_banned_words_guild_id_enabled")
+                    .name("banned_words_guildId_enabled_idx")
                     .table(Alias::new("banned_words"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("enabled"))
                     .to_owned(),
             )
@@ -65,17 +65,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("banned_words"))
-                    .name("banned_words_guild_id_guilds_fkey")
+                    .name("banned_words_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_banned_words_guild_id_word").table(Alias::new("banned_words")).to_owned())
+            .drop_index(Index::drop().name("banned_words_guildId_word_idx").table(Alias::new("banned_words")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_banned_words_guild_id_enabled").table(Alias::new("banned_words")).to_owned())
+            .drop_index(Index::drop().name("banned_words_guildId_enabled_idx").table(Alias::new("banned_words")).to_owned())
             .await?;
 
         manager

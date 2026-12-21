@@ -1,4 +1,4 @@
-{# A choice of a filter form. `select`: a `Select` of `pages/dashboard/pickers.rs`. #}
+{# A choice of a filter form. `select`: a `Select` of `pages/dashboard/shared/form_choices.rs`. #}
 {% component filter_select(select) %}
 <select class="input" name="{{ select.name }}" aria-label="{{ select.label }}">{% for option in select.options %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>
 {% endcomponent filter_select %}

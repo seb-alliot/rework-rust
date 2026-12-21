@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     RankedSeasonEntry,
     table: "ranked_season_entries",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -18,17 +19,19 @@ model! {
         peak_rp: int [default: 0],
         best_streak: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: LevelingSeason via season_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "ranked_season_entries_guildId_fkey",
+        belongs_to: LevelingSeason via season_id [cascade, cascade] as "ranked_season_entries_seasonId_fkey",
     },
     meta: {
-        unique_together: [(season_id, user_id)],
+        unique_together: [
+            (season_id, user_id) as "ranked_season_entries_seasonId_userId_key",
+        ],
         indexes: [
-            (guild_id, season_id),
-            (season_id, rp),
+            (guild_id, season_id) as "ranked_season_entries_guildId_seasonId_idx",
+            (season_id, rp) as "ranked_season_entries_seasonId_rp_idx",
         ],
     },
 }

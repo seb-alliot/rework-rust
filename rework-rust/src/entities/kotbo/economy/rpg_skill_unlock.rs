@@ -9,6 +9,7 @@ use runique::prelude::*;
 model! {
     RpgSkillUnlock,
     table: "rpg_skill_unlocks",
+    columns: camelCase,
     pk: id => Pk,
     {
         rpg_profile_id: Pk [required],
@@ -16,14 +17,18 @@ model! {
         // Rang atteint sur ce nœud, de 1 à `maxRank`. Les nœuds à rang unique valent 1.
         rank: int [default: 1],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: RpgProfile via rpg_profile_id [cascade],
+        belongs_to: RpgProfile via rpg_profile_id [cascade, cascade] as "rpg_skill_unlocks_rpgProfileId_fkey",
     },
     meta: {
-        unique_together: [(rpg_profile_id, node_id)],
-        indexes: [(rpg_profile_id)],
+        unique_together: [
+            (rpg_profile_id, node_id) as "rpg_skill_unlocks_rpgProfileId_nodeId_key",
+        ],
+        indexes: [
+            (rpg_profile_id) as "rpg_skill_unlocks_rpgProfileId_idx",
+        ],
     },
 }

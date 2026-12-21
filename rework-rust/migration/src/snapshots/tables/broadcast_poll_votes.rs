@@ -12,13 +12,13 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                 Table::create()
                     .table(Alias::new("broadcast_poll_votes"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("broadcast_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("option_index")).integer().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("broadcastId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("optionIndex")).integer().not_null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .primary_key(Index::create().col(Alias::new("broadcastId")).col(Alias::new("userId")))
                     .to_owned()
             )
             .await?;
@@ -26,11 +26,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("broadcast_poll_votes_broadcast_id_broadcast_logs_fkey")
-                    .from(Alias::new("broadcast_poll_votes"), Alias::new("broadcast_id"))
+                    .name("broadcast_poll_votes_broadcastId_fkey")
+                    .from(Alias::new("broadcast_poll_votes"), Alias::new("broadcastId"))
                     .to(Alias::new("broadcast_logs"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -38,22 +38,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("broadcast_poll_votes_broadcast_id_user_id_uniq")
+                    .name("broadcast_poll_votes_broadcastId_optionIndex_idx")
                     .table(Alias::new("broadcast_poll_votes"))
-                    .col(Alias::new("broadcast_id"))
-                    .col(Alias::new("user_id"))
-                    .unique()
-                    .to_owned(),
-            )
-            .await?;
-
-        manager
-            .create_index(
-                Index::create()
-                    .name("idx_broadcast_poll_votes_broadcast_id_option_index")
-                    .table(Alias::new("broadcast_poll_votes"))
-                    .col(Alias::new("broadcast_id"))
-                    .col(Alias::new("option_index"))
+                    .col(Alias::new("broadcastId"))
+                    .col(Alias::new("optionIndex"))
                     .to_owned(),
             )
             .await?;
@@ -66,17 +54,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("broadcast_poll_votes"))
-                    .name("broadcast_poll_votes_broadcast_id_broadcast_logs_fkey")
+                    .name("broadcast_poll_votes_broadcastId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("broadcast_poll_votes_broadcast_id_user_id_uniq").table(Alias::new("broadcast_poll_votes")).to_owned())
-            .await?;
-
-        manager
-            .drop_index(Index::drop().name("idx_broadcast_poll_votes_broadcast_id_option_index").table(Alias::new("broadcast_poll_votes")).to_owned())
+            .drop_index(Index::drop().name("broadcast_poll_votes_broadcastId_optionIndex_idx").table(Alias::new("broadcast_poll_votes")).to_owned())
             .await?;
 
         manager

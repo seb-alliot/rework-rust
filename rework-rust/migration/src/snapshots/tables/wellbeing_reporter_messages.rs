@@ -13,11 +13,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("wellbeing_reporter_messages"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("case_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("from_reporter")).boolean().not_null())
+                    .col(ColumnDef::new(Alias::new("caseId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("fromReporter")).boolean().not_null())
                     .col(ColumnDef::new(Alias::new("content")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("author_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("authorId")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -25,11 +25,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("wellbeing_reporter_messages_case_id_wellbeing_cases_fkey")
-                    .from(Alias::new("wellbeing_reporter_messages"), Alias::new("case_id"))
+                    .name("wellbeing_reporter_messages_caseId_fkey")
+                    .from(Alias::new("wellbeing_reporter_messages"), Alias::new("caseId"))
                     .to(Alias::new("wellbeing_cases"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -37,10 +37,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_wellbeing_reporter_messages_case_id_created_at")
+                    .name("wellbeing_reporter_messages_caseId_createdAt_idx")
                     .table(Alias::new("wellbeing_reporter_messages"))
-                    .col(Alias::new("case_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("caseId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -53,13 +53,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("wellbeing_reporter_messages"))
-                    .name("wellbeing_reporter_messages_case_id_wellbeing_cases_fkey")
+                    .name("wellbeing_reporter_messages_caseId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_wellbeing_reporter_messages_case_id_created_at").table(Alias::new("wellbeing_reporter_messages")).to_owned())
+            .drop_index(Index::drop().name("wellbeing_reporter_messages_caseId_createdAt_idx").table(Alias::new("wellbeing_reporter_messages")).to_owned())
             .await?;
 
         manager

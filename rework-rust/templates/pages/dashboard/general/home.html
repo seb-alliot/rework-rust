@@ -1,0 +1,47 @@
+{# `home`: a `HomePage` of `pages/dashboard/general/home/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ home.text.nav_home }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/todo.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/figures.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/activity.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/general/home.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+<div class="home">
+  <header class="home__greeting">
+    <img class="home__picture" src="{{ home.picture.src }}" alt="">
+    <h1>{{ home.greeting }}</h1>
+    <p>{{ home.summary }}</p>
+    <a class="home__credit" href="{{ home.picture.href }}" target="_blank" rel="noopener noreferrer">{{ home.picture.credit }}</a>
+  </header>
+  <div class="home__todo">
+    {% <section_card title={home.text.home_todo_title} icon="list-checks"> %}
+      {{ <todo_list todo={home.todo} text={home.text} /> }}
+    {% </section_card> %}
+    {% if home.todo and home.todo.setup %}{{ <setup_card setup={home.todo.setup} text={home.text} /> }}{% endif %}
+  </div>
+  {% if home.figures %}
+  <div class="home__wide">{% <section_card> %}{{ <figures_row figures={home.figures} /> }}{% </section_card> %}</div>
+  {% endif %}
+  <div class="home__health">
+    {% set open_health %}{% if home.health %}<a class="home__more" href="{{ home.health.href }}">{{ home.text.home_pulse_open }}</a>{% endif %}{% endset %}
+    {% <section_card title={home.text.home_mod_pulse_title} icon="activity" actions={open_health}> %}
+      {{ <health_card health={home.health} text={home.text} /> }}
+    {% </section_card> %}
+  </div>
+  <div class="home__activity">
+    {% set details %}{% if home.activity %}<a class="home__more" href="{{ home.activity.details }}">{{ home.text.home_details }}</a>{% endif %}{% endset %}
+    {% <section_card title={home.text.home_mod_analytics_title} icon="trending-up" actions={details}> %}
+      {% if home.activity %}{{ <activity_card activity={home.activity} text={home.text} /> }}
+      {% else %}<p class="todo__note">{{ home.text.home_no_data }}</p>{% endif %}
+    {% </section_card> %}
+  </div>
+</div>
+{% endblock content %}

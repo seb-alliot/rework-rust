@@ -3,10 +3,9 @@ use runique::prelude::*;
 model! {
     SpamDetectionConfig,
     table: "spam_detection_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
-
         enabled: bool [default: false],
 
         // Mode observation : les scores sont calculés et journalisés, aucune action
@@ -28,8 +27,8 @@ model! {
         alert_channel_id: text [nullable],
 
         // ── Exemptions ─────────────────────────────────────────────────────────────
-        bypass_role_ids: json [default: "[]"],
-        bypass_channel_ids: json [default: "[]"],
+        bypass_role_ids: array(text) [nullable, default: []],
+        bypass_channel_ids: array(text) [nullable, default: []],
 
         // ── Activation par signal ──────────────────────────────────────────────────
         // Message conséquent posté sans aucun événement de frappe préalable.
@@ -57,10 +56,10 @@ model! {
         // Similarité (0-1) au-delà de laquelle deux messages sont « quasi identiques ».
         duplicate_similarity: float [default: 0.85],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "spam_detection_configs_guildId_fkey",
     },
 }

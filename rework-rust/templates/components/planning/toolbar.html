@@ -1,0 +1,73 @@
+{# The period, the views, the search and what opens over the page. `toolbar`: a
+   `Toolbar` of `pages/dashboard/staff/planning/mod.rs`. #}
+{% component plan_toolbar(toolbar, here: string, text) %}
+<div class="plan-bar" role="toolbar" aria-label="{{ text.planning_ribbon_aria }}">
+  <div class="plan-bar__group">
+    <a class="btn btn-ghost btn-sm btn-icon" href="{{ toolbar.previous }}" aria-label="{{ text.cal_prev }}" data-key="ArrowLeft">{{ <icon name="chevron-left" size={16} /> }}</a>
+    <a class="btn btn-ghost btn-sm btn-icon" href="{{ toolbar.next }}" aria-label="{{ text.cal_next }}" data-key="ArrowRight">{{ <icon name="chevron-right" size={16} /> }}</a>
+    <h2 class="plan-bar__period">{{ toolbar.period }}</h2>
+    <form class="plan-bar__jump" method="get" data-submits-on-change>
+      {% for field in toolbar.day_fields %}<input type="hidden" name="{{ field[0] }}" value="{{ field[1] }}">{% endfor %}
+      <input class="input" type="date" name="date" value="{{ toolbar.day }}" aria-label="{{ text.pln_m_pick_day }}">
+    </form>
+    {% if toolbar.today %}{{ <button label={text.cal_today} href={toolbar.today} size="sm" /> }}{% endif %}
+  </div>
+  {{ <page_tabs label={text.planning_view_aria} tabs={toolbar.views} /> }}
+  <div class="plan-bar__group plan-bar__tools">
+    <button class="btn btn-ghost btn-sm" type="button" popovertarget="plan-display">{{ <icon name="eye" size={15} /> }}{{ text.planning_display }}</button>
+    {{ <button label={text.planning_share} href={toolbar.share} variant="ghost" size="sm" icon="share-2" /> }}
+    <form class="plan-bar__search" method="get" role="search">
+      {% for field in toolbar.search_fields %}<input type="hidden" name="{{ field[0] }}" value="{{ field[1] }}">{% endfor %}
+      <input class="input" type="search" name="q" value="{{ toolbar.search }}" placeholder="{{ text.planning_search_ph }}" aria-label="{{ text.planning_search_ph }}">
+    </form>
+    {{ <menu id="plan-settings" label={text.planning_more_actions} items={toolbar.settings} icon="sliders-horizontal" /> }}
+    <a class="btn btn-primary btn-sm" href="{{ toolbar.new }}" data-key="n">{{ <icon name="plus" size={15} /> }}{{ text.planning_new_short }}</a>
+  </div>
+</div>
+{% endcomponent plan_toolbar %}
+
+{# The layers and the people to show: `planning.js` sends what is ticked once the
+   panel closes. #}
+{% component plan_display(display, text) %}
+<form class="menu plan-display" id="plan-display" popover method="get" data-plan-display aria-label="{{ text.planning_display }}">
+  {% for field in display.fields %}<input type="hidden" name="{{ field[0] }}" value="{{ field[1] }}">{% endfor %}
+  <input type="hidden" name="hide"><input type="hidden" name="who">
+  {{ <plan_layer layer={display.requests} /> }}
+  <details open><summary>{{ text.planning_my_calendars }}</summary>{% for layer in display.staff %}{{ <plan_layer layer={layer} /> }}{% endfor %}</details>
+  <details open><summary>{{ text.planning_server_section }}</summary>{% for layer in display.server %}{{ <plan_layer layer={layer} /> }}{% endfor %}</details>
+  <details open>
+    <summary>{{ text.planning_people }}</summary>
+    <p class="plan-display__links">{% if display.only_me %}<a href="{{ display.only_me }}">{{ text.planning_only_me }}</a>{% endif %}<a href="{{ display.everyone }}">{{ text.planning_select_all }}</a></p>
+    {% for grade in display.grades %}
+    <fieldset>
+      <label class="plan-pick plan-pick--grade"><input type="checkbox" data-picks-all><span>{{ grade.name }}</span><small>{{ grade.people | length }}</small></label>
+      {% for person in grade.people %}
+      <label class="plan-pick {{ person.color }}"><input type="checkbox" value="{{ person.id }}" data-person{% if person.is_shown %} checked{% endif %}>{{ <user name={person.name} avatar_url={person.avatar or ""} size="sm" /> }}</label>
+      {% endfor %}
+    </fieldset>
+    {% endfor %}
+  </details>
+  <button class="btn btn-primary btn-sm btn-full" type="submit">{{ text.common_confirm }}</button>
+</form>
+{% endcomponent plan_display %}
+
+{% component plan_layer(layer) %}
+<label class="plan-pick layer--{{ layer.key }}"{% if layer.hint %} title="{{ layer.hint }}"{% endif %}><input type="checkbox" value="{{ layer.key }}" data-layer{% if layer.is_shown %} checked{% endif %}><span>{{ layer.label }}</span><small>{{ layer.count }}</small></label>
+{% endcomponent plan_layer %}
+
+{# A meeting of today left without an answer: `planning.js` shows it unless the
+   member asked to be told later. #}
+{% component plan_invite(invite, api: string, text) %}
+<section class="plan-invite" data-plan-invite="{{ invite.id }}" data-starts="{{ invite.starts_at }}" data-reminders="{{ api }}/reminders" data-reminder="{{ invite.reminder }}" hidden>
+  <a class="plan-invite__what" href="{{ invite.href }}"><b>{{ invite.title }}</b><span>{{ invite.when }}</span></a>
+  <button class="btn btn-primary btn-sm" type="button" data-writes="{{ invite.answer.writes }}" data-body='{"status": "PRESENT"}' data-tells-why>{{ <icon name="check" size={14} /> }}{{ text.planning_rsvp_present }}</button>
+  <button class="btn btn-secondary btn-sm" type="button" data-writes="{{ invite.answer.writes }}" data-body='{"status": "ABSENT"}' data-tells-why>{{ text.planning_rsvp_absent }}</button>
+  <button class="btn btn-ghost btn-sm btn-icon" type="button" popovertarget="plan-later" aria-label="{{ text.pln_c_remind_later }}" title="{{ text.pln_c_remind_later }}">{{ <icon name="bell" size={15} /> }}</button>
+  <nav class="menu" id="plan-later" popover aria-label="{{ text.pln_c_remind_choose }}">
+    <button class="menu__item" type="button" data-later="15">{{ text.pln_c_remind_15m }}</button>
+    <button class="menu__item" type="button" data-later="60">{{ text.pln_c_remind_1h }}</button>
+    <button class="menu__item" type="button" data-later="180">{{ text.pln_c_remind_3h }}</button>
+    <button class="menu__item" type="button" data-later="before">{{ text.pln_c_remind_before }}</button>
+  </nav>
+</section>
+{% endcomponent plan_invite %}

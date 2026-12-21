@@ -13,6 +13,7 @@ use runique::prelude::*;
 model! {
     AnalyticsDailySnapshot,
     table: "analytics_daily_snapshots",
+    columns: camelCase,
     pk: id => Pk,
     {
         // YYYY-MM-DD, dans le fuseau Europe/Paris. Le process tourne en UTC : sans
@@ -27,12 +28,16 @@ model! {
 
         // Compteurs du jour pour ce découpage : serveurs, arrivées, départs, MRR,
         // encaissé, essais, conversions.
-        metrics: json [required],
+        metrics: json_binary [required],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     meta: {
-        unique_together: [(date_key, dimension, bucket)],
-        indexes: [(dimension, date_key)],
+        unique_together: [
+            (date_key, dimension, bucket) as "analytics_daily_snapshots_dateKey_dimension_bucket_key",
+        ],
+        indexes: [
+            (dimension, date_key) as "analytics_daily_snapshots_dimension_dateKey_idx",
+        ],
     },
 }

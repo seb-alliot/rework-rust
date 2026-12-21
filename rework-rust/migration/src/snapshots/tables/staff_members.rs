@@ -13,24 +13,24 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("staff_members"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("grade")).string().not_null().default("Staff"))
-                    .col(ColumnDef::new(Alias::new("joined_staff_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("current_role_started_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("user_tag")).string().null())
+                    .col(ColumnDef::new(Alias::new("joinedStaffAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("currentRoleStartedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("userTag")).string().null())
                     .col(ColumnDef::new(Alias::new("username")).string().null())
-                    .col(ColumnDef::new(Alias::new("display_name")).string().null())
-                    .col(ColumnDef::new(Alias::new("avatar_url")).string().null())
-                    .col(ColumnDef::new(Alias::new("is_tutor")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("general_clearance_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("pole_clearances")).json().not_null().default("{}"))
-                    .col(ColumnDef::new(Alias::new("ical_token_version")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("suspended_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("suspended_reason")).string().null())
-                    .col(ColumnDef::new(Alias::new("suspended_by_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("displayName")).string().null())
+                    .col(ColumnDef::new(Alias::new("avatarUrl")).string().null())
+                    .col(ColumnDef::new(Alias::new("isTutor")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("generalClearanceId")).string().null())
+                    .col(ColumnDef::new(Alias::new("poleClearances")).json().not_null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("icalTokenVersion")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("suspendedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("suspendedReason")).string().null())
+                    .col(ColumnDef::new(Alias::new("suspendedById")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -38,11 +38,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("staff_members_guild_id_guilds_fkey")
-                    .from(Alias::new("staff_members"), Alias::new("guild_id"))
+                    .name("staff_members_guildId_fkey")
+                    .from(Alias::new("staff_members"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -50,11 +50,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("staff_members_general_clearance_id_staff_clearance_levels_fkey")
-                    .from(Alias::new("staff_members"), Alias::new("general_clearance_id"))
+                    .name("staff_members_generalClearanceId_fkey")
+                    .from(Alias::new("staff_members"), Alias::new("generalClearanceId"))
                     .to(Alias::new("staff_clearance_levels"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::SetNull)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -62,10 +62,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("staff_members_guild_id_user_id_uniq")
+                    .name("staff_members_guildId_userId_key")
                     .table(Alias::new("staff_members"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("userId"))
                     .unique()
                     .to_owned(),
             )
@@ -74,9 +74,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_members_guild_id_grade")
+                    .name("staff_members_guildId_grade_idx")
                     .table(Alias::new("staff_members"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("grade"))
                     .to_owned(),
             )
@@ -85,10 +85,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_members_guild_id_joined_staff_at")
+                    .name("staff_members_guildId_joinedStaffAt_idx")
                     .table(Alias::new("staff_members"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("joined_staff_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("joinedStaffAt"))
                     .to_owned(),
             )
             .await?;
@@ -96,9 +96,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_members_general_clearance_id")
+                    .name("idx_staff_members_generalClearanceId")
                     .table(Alias::new("staff_members"))
-                    .col(Alias::new("general_clearance_id"))
+                    .col(Alias::new("generalClearanceId"))
                     .to_owned(),
             )
             .await?;
@@ -111,7 +111,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("staff_members"))
-                    .name("staff_members_guild_id_guilds_fkey")
+                    .name("staff_members_guildId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -120,25 +120,25 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("staff_members"))
-                    .name("staff_members_general_clearance_id_staff_clearance_levels_fkey")
+                    .name("staff_members_generalClearanceId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("staff_members_guild_id_user_id_uniq").table(Alias::new("staff_members")).to_owned())
+            .drop_index(Index::drop().name("staff_members_guildId_userId_key").table(Alias::new("staff_members")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_members_guild_id_grade").table(Alias::new("staff_members")).to_owned())
+            .drop_index(Index::drop().name("staff_members_guildId_grade_idx").table(Alias::new("staff_members")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_members_guild_id_joined_staff_at").table(Alias::new("staff_members")).to_owned())
+            .drop_index(Index::drop().name("staff_members_guildId_joinedStaffAt_idx").table(Alias::new("staff_members")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_members_general_clearance_id").table(Alias::new("staff_members")).to_owned())
+            .drop_index(Index::drop().name("idx_staff_members_generalClearanceId").table(Alias::new("staff_members")).to_owned())
             .await?;
 
         manager

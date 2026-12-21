@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     StaffBlacklist,
     table: "staff_blacklist",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -10,23 +11,23 @@ model! {
         issued_by_user_id: text [required],
 
         reason: text [required],
-        start_date: timestamp_tz [auto_now],
+        start_date: timestamp [auto_now],
         // null = indéterminé/permanent
-        end_date: timestamp_tz [nullable],
+        end_date: timestamp [nullable],
         is_active: bool [default: true],
 
         notes: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: StaffMember via staff_user_id [cascade],
+        belongs_to: StaffMember via staff_user_id [cascade, cascade] as "staff_blacklist_staffUserId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, staff_user_id, is_active),
-            (guild_id, is_active, end_date),
+            (guild_id, staff_user_id, is_active) as "staff_blacklist_guildId_staffUserId_isActive_idx",
+            (guild_id, is_active, end_date) as "staff_blacklist_guildId_isActive_endDate_idx",
         ],
     },
 }

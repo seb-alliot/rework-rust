@@ -3,9 +3,10 @@ use runique::prelude::*;
 model! {
     StaffServerLink,
     table: "staff_server_links",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        StaffServerSyncMode: [
+        StaffServerSyncMode as "StaffServerSyncMode": [
             MainToStaff = "MAIN_TO_STAFF",
             StaffToMain = "STAFF_TO_MAIN",
             Bidirectional = "BIDIRECTIONAL",
@@ -56,21 +57,23 @@ model! {
 
         created_by_user_id: text [required],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via main_guild_id [cascade],
-        belongs_to: Guild via staff_guild_id [cascade],
-        belongs_to: StaffHierarchy via hierarchy_id [set_null],
+        belongs_to: Guild via main_guild_id [cascade, cascade] as "staff_server_links_mainGuildId_fkey",
+        belongs_to: Guild via staff_guild_id [cascade, cascade] as "staff_server_links_staffGuildId_fkey",
+        belongs_to: StaffHierarchy via hierarchy_id [set_null, cascade] as "staff_server_links_hierarchyId_fkey",
         has_many: StaffServerRoleMapping via link_id as role_mappings,
     },
     meta: {
-        unique_together: [(main_guild_id, staff_guild_id, hierarchy_id) as "staff_server_links_key"],
+        unique_together: [
+            (main_guild_id, staff_guild_id, hierarchy_id) as "staff_server_links_mainGuildId_staffGuildId_hierarchyId_key",
+        ],
         indexes: [
-            (main_guild_id),
-            (staff_guild_id),
-            (enabled),
+            (main_guild_id) as "staff_server_links_mainGuildId_idx",
+            (staff_guild_id) as "staff_server_links_staffGuildId_idx",
+            (enabled) as "staff_server_links_enabled_idx",
         ],
     },
 }

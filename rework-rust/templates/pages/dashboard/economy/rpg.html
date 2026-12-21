@@ -1,0 +1,107 @@
+{# `rpg`: an `RpgPage` of `pages/dashboard/economy/rpg/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ rpg.text.rpg_page_title }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/metric_card.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/economy/currency.css" %}'>
+    <link rel="stylesheet" href='{% static "components/economy/difficulties.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/economy/rpg.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/economy/rpg/tower.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = rpg.text %}
+{% set content = rpg.content %}
+{% set address = rpg.address %}
+{% set api = rpg.api %}
+{% set may_manage = rpg.may_manage %}
+{% <page_header title={text.rpg_page_title} description={text.rpg_page_desc}> %}{% if not rpg.is_off %}<span class="sr-only" id="public-address">{{ rpg.public_page }}</span><a class="btn btn-secondary" href="{{ rpg.public_page }}" target="_blank" rel="noopener noreferrer" title="{{ text.eco_public_page_hint }}">{{ <icon name="external-link" size={15} /> }}{{ text.eco_public_page }}</a><button class="btn btn-ghost" type="button" data-copies="public-address" data-copied="{{ text.lot_public_copied }}" title="{{ text.eco_public_page_copy }}">{{ text.lot_public_copy }}</button>{% endif %}{% </page_header> %}
+{% if rpg.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={rpg.modules} /> }}
+{% else %}
+{{ <page_tabs label={text.rpg_page_title} tabs={rpg.tabs} /> }}
+{% if content and content.is_paused %}{% <callout title={text.eco_paused_title} text={text.eco_paused_desc} level="warning"> %}{% if may_manage %}<button class="btn btn-primary btn-sm" type="button" data-writes="PATCH {{ api }}/config" data-body='{"enabled": true}' data-tells-why>{{ <icon name="play" size={15} /> }}{{ text.eco_paused_action }}</button>{% endif %}{% </callout> %}{% endif %}
+{% if not content or not content.shown.content %}{% <section_card flush={true}> %}{% <empty_state title={text.sea_load_error} icon="swords"> %}{{ <button label={text.sea_retry} href={address} size="sm" icon="refresh-cw" /> }}{% </empty_state> %}{% </section_card> %}
+{% else %}
+{% set kind = content.shown.kind %}
+{% set tab = content.shown.content %}
+{% if content.currency.has_icon %}{{ <currency_image source={content.currency_icon} /> }}{% endif %}
+{% if kind == "tower" %}{{ <rpg_tower tower={tab} may_manage={may_manage} lang={lang} /> }}
+{% elif tab.form %}
+{% if kind == "recipes" %}{{ <rpg_recipe_form form={tab.form} address={address} text={text} /> }}
+{% elif kind == "bestiary" %}{{ <rpg_monster_form form={tab.form} text={text} /> }}
+{% elif kind == "dungeons" %}{{ <rpg_dungeon_form form={tab.form} address={address} text={text} /> }}
+{% elif kind == "fishing" and tab.form.kind == "fish" %}{{ <rpg_fish_form form={tab.form} address={address} text={text} /> }}
+{% elif kind == "fishing" %}{{ <rpg_fish_reward_form form={tab.form} address={address} text={text} /> }}
+{% elif kind == "raid" %}{{ <rpg_raid_boss_form form={tab.form} address={address} text={text} /> }}
+{% elif kind == "quests" %}{{ <rpg_quest_form form={tab.form} address={address} text={text} /> }}
+{% elif kind == "titles" %}{{ <rpg_title_form form={tab.form} address={address} text={text} /> }}
+{% elif kind == "adventures" %}{{ <rpg_adventure_form form={tab.form} address={address} text={text} /> }}
+{% else %}{{ <rpg_guild_form form={tab.form} address={address} text={text} /> }}{% endif %}
+{% if tab.form.emojis is defined %}{{ <emojis emojis={tab.form.emojis} lang={lang} /> }}{% endif %}
+{% elif kind == "recipes" %}{{ <rpg_recipes recipes={tab} address={address} text={text} /> }}
+{% elif kind == "bestiary" %}{{ <rpg_bestiary bestiary={tab} currency={content.currency} api={api} may_manage={may_manage} text={text} /> }}
+{% elif kind == "dungeons" %}{{ <rpg_dungeons dungeons={tab} address={address} may_manage={may_manage} text={text} /> }}
+{% elif kind == "fishing" %}{{ <rpg_fishing fishing={tab} address={address} may_manage={may_manage} text={text} /> }}
+{% elif kind == "raid" %}{{ <rpg_raid raid={tab} address={address} api={api} may_manage={may_manage} text={text} /> }}
+{% elif kind == "quests" %}{{ <rpg_quests quests={tab} currency={content.currency} address={address} may_manage={may_manage} text={text} /> }}
+{% elif kind == "titles" %}{{ <rpg_titles titles={tab} address={address} may_manage={may_manage} text={text} /> }}
+{% elif kind == "adventures" %}{{ <rpg_adventures adventures={tab} address={address} may_manage={may_manage} text={text} /> }}
+{% else %}{{ <rpg_guilds guilds={tab} address={address} may_manage={may_manage} text={text} /> }}{% endif %}
+{% endif %}
+{% endif %}
+{% endblock content %}
+
+{% block scripts %}
+    {% if not rpg.is_off %}
+    <script {% csp %} type="module" src='{% static "components/actions/copy.js" %}'></script>
+    {% if rpg.content and rpg.content.shown.content %}
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/economy/rpg.js" %}'></script>
+    {% if rpg.content.shown.kind == "tower" %}
+    <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
+    {% if rpg.content.shown.content.emojis %}
+    <script {% csp %} type="module" src='{% static "components/forms/emojis.js" %}'></script>
+    {% endif %}
+    <script {% csp %} type="module" src='{% static "components/forms/live_errors.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/economy/rpg/tower/tower.js" %}'></script>
+    {% if rpg.content.shown.content.shown.kind == "map" %}
+    <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/economy/rpg/tower/map_editor.js" %}'></script>
+    {% endif %}
+    {% elif rpg.content.shown.content.form %}
+    <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/emojis.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/live_errors.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+    {% elif rpg.content.shown.kind == "bestiary" %}
+    <script {% csp %} type="module" src='{% static "components/economy/difficulties.js" %}'></script>
+    {% elif rpg.content.shown.kind == "raid" %}
+    <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/live_errors.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+    {% elif rpg.content.shown.kind == "titles" %}
+    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+    {% elif rpg.content.shown.kind == "guilds" %}
+    <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
+    {% endif %}
+    {% endif %}
+    {% endif %}
+{% endblock scripts %}

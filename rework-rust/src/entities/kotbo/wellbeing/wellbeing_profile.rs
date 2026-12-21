@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     WellbeingProfile,
     table: "wellbeing_profiles",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -12,18 +13,20 @@ model! {
         // Nom de la personne, chiffré et lié au serveur (wellbeingCrypto).
         subject_name: text [required],
         // Départ du serveur : les notes ne vivent plus que 3 mois.
-        subject_left_at: timestamp_tz [nullable],
+        subject_left_at: timestamp [nullable],
         // Étiquettes de la cellule posées sur la fiche.
-        tag_ids: json [default: "[]"],
+        tag_ids: array(text) [nullable, default: []],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "wellbeing_profiles_guildId_fkey",
         has_many: WellbeingProfileNote via profile_id as notes,
     },
     meta: {
-        unique_together: [(guild_id, subject_user_id)],
+        unique_together: [
+            (guild_id, subject_user_id) as "wellbeing_profiles_guildId_subjectUserId_key",
+        ],
     },
 }

@@ -3,10 +3,9 @@ use runique::prelude::*;
 model! {
     AuditLoggerConfig,
     table: "audit_logger_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
-
         enabled: bool [default: false],
 
         // Durée de conservation des événements, en jours. 0 = conservation illimitée.
@@ -19,13 +18,13 @@ model! {
         capture_channels: bool [default: true],
 
         // Bruit à exclure : salons de logs, bots de service, comptes techniques
-        ignored_channel_ids: json [default: "[]"],
-        ignored_user_ids: json [default: "[]"],
+        ignored_channel_ids: array(text) [nullable, default: []],
+        ignored_user_ids: array(text) [nullable, default: []],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "audit_logger_configs_guildId_fkey",
     },
 }

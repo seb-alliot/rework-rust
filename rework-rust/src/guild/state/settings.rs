@@ -3,7 +3,10 @@ use runique::{prelude::*, utils::aliases::ADb};
 use serde_json::{Map, Value, json};
 
 use crate::{
-    common::{db::read_column, format::strings_in},
+    common::{
+        db::{now, read_column},
+        format::strings_in,
+    },
     entities::{auto_mod_config, dashboard_settings, guild, level_config, staff_server_link},
     guild::modules::states::States,
 };
@@ -13,7 +16,7 @@ pub fn channels_of(guild: &guild::Model) -> Value {
     let mut channels = json!({
         "configChannelId": or_empty(&guild.config_channel_id),
         "logChannelId": or_empty(&guild.log_channel_id),
-        "logIgnoredChannelIds": guild.log_ignored_channel_ids,
+        "logIgnoredChannelIds": guild.log_ignored_channel_ids.as_deref().unwrap_or_default(),
         "regulationChannelId": or_empty(&guild.regulation_channel_id),
         "regulationMessageId": guild.regulation_message_id,
         "regulationRoleId": guild.regulation_role_id,
@@ -73,7 +76,7 @@ pub fn switches(guild: &guild::Model, running: &States) -> Value {
         "githubReleasesEnabled": guild.github_releases_enabled,
         "digestEnabled": guild.digest_enabled,
         "autoThreadEnabled": guild.auto_thread_enabled,
-        "autoThreadChannels": guild.auto_thread_channels,
+        "autoThreadChannels": guild.auto_thread_channels.as_deref().unwrap_or_default(),
         "autoThreadBotsEnabled": guild.auto_thread_bots_enabled,
         "funEnabled": guild.fun_enabled,
         "funPunitiveMode": guild.fun_punitive_mode,
@@ -131,10 +134,10 @@ pub async fn runtime(db: &ADb, guild_id: &str) -> Result<dashboard_settings::Mod
         return Ok(settings);
     }
     dashboard_settings::Entity::insert_many([dashboard_settings::ActiveModel {
-        id: Set(Uuid::now_v7().to_string()),
         guild_id: Set(guild_id.to_string()),
         severity_by_module: Set(Some(default_severities())),
         command_restrictions: Set(Some(json!([]))),
+        updated_at: Set(now()),
         ..Default::default()
     }])
     .on_conflict_do_nothing_on([dashboard_settings::Column::GuildId])
@@ -149,7 +152,8 @@ pub async fn runtime(db: &ADb, guild_id: &str) -> Result<dashboard_settings::Mod
 pub fn preferences(guild: &guild::Model, runtime: &dashboard_settings::Model) -> Value {
     json!({
         "commandRestrictions": command_restrictions(runtime.command_restrictions.as_ref()),
-        "sidebarFavorites": strings_in(&runtime.sidebar_favorites)
+        "sidebarFavorites": runtime.sidebar_favorites.iter()
+            .flatten()
             .filter(|path| path.starts_with('/'))
             .collect::<Vec<_>>(),
         "messageTemplate": runtime.message_template,

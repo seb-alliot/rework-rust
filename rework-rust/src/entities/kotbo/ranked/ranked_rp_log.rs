@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     RankedRpLog,
     table: "ranked_rp_logs",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -17,15 +18,15 @@ model! {
         source: text [required],
         detail: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "ranked_rp_logs_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, user_id, created_at),
-            (guild_id, created_at),
+            (guild_id, user_id, created_at) as "ranked_rp_logs_guildId_userId_createdAt_idx",
+            (guild_id, created_at) as "ranked_rp_logs_guildId_createdAt_idx",
         ],
     },
 }

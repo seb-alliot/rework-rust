@@ -1,0 +1,87 @@
+// runique: column lengths recorded
+use sea_orm_migration::prelude::*;
+
+#[derive(DeriveMigrationName)]
+pub struct Migration;
+
+#[async_trait::async_trait]
+impl MigrationTrait for Migration {
+async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .create_table(
+                Table::create()
+                    .table(Alias::new("rpg_black_market_sessions"))
+                    .if_not_exists()
+                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("opensAt")).date_time().not_null())
+                    .col(ColumnDef::new(Alias::new("closesAt")).date_time().not_null())
+                    .col(ColumnDef::new(Alias::new("announcedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .to_owned()
+            )
+            .await?;
+
+        manager
+            .create_foreign_key(
+                ForeignKey::create()
+                    .name("rpg_black_market_sessions_guildId_fkey")
+                    .from(Alias::new("rpg_black_market_sessions"), Alias::new("guildId"))
+                    .to(Alias::new("guilds"), Alias::new("id"))
+                    .on_delete(ForeignKeyAction::Cascade)
+                    .on_update(ForeignKeyAction::Cascade)
+                    .to_owned(),
+            )
+            .await?;
+
+        manager
+            .create_index(
+                Index::create()
+                    .name("rpg_black_market_sessions_guildId_opensAt_idx")
+                    .table(Alias::new("rpg_black_market_sessions"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("opensAt"))
+                    .to_owned(),
+            )
+            .await?;
+
+        manager
+            .create_index(
+                Index::create()
+                    .name("rpg_black_market_sessions_guildId_closesAt_idx")
+                    .table(Alias::new("rpg_black_market_sessions"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("closesAt"))
+                    .to_owned(),
+            )
+            .await?;
+
+        Ok(())
+}
+
+async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .drop_foreign_key(
+                ForeignKey::drop()
+                    .table(Alias::new("rpg_black_market_sessions"))
+                    .name("rpg_black_market_sessions_guildId_fkey")
+                    .to_owned(),
+            )
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("rpg_black_market_sessions_guildId_opensAt_idx").table(Alias::new("rpg_black_market_sessions")).to_owned())
+            .await?;
+
+        manager
+            .drop_index(Index::drop().name("rpg_black_market_sessions_guildId_closesAt_idx").table(Alias::new("rpg_black_market_sessions")).to_owned())
+            .await?;
+
+        manager
+            .drop_table(Table::drop()
+                .table(Alias::new("rpg_black_market_sessions"))
+                .to_owned())
+            .await?;
+        Ok(())
+}
+}

@@ -16,19 +16,19 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("code")).string().null().unique_key())
                     .col(ColumnDef::new(Alias::new("plan")).string().not_null())
                     .col(ColumnDef::new(Alias::new("months")).integer().not_null())
-                    .col(ColumnDef::new(Alias::new("purchased_by_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("purchased_from_guild_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("target_guild_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("purchasedById")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("purchasedFromGuildId")).string().null())
+                    .col(ColumnDef::new(Alias::new("targetGuildId")).string().null())
                     .col(ColumnDef::new(Alias::new("source")).string().not_null().default("PURCHASE_CODE"))
-                    .col(ColumnDef::new(Alias::new("stripe_session_id")).string().null().unique_key())
-                    .col(ColumnDef::new(Alias::new("amount_cents")).integer().null())
-                    .col(ColumnDef::new(Alias::new("paid_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("redeemed_by_guild_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("redeemed_by_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("redeemed_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("expires_at")).timestamp_with_time_zone().null())
+                    .col(ColumnDef::new(Alias::new("stripeSessionId")).string().null().unique_key())
+                    .col(ColumnDef::new(Alias::new("amountCents")).integer().null())
+                    .col(ColumnDef::new(Alias::new("paidAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("redeemedByGuildId")).string().null())
+                    .col(ColumnDef::new(Alias::new("redeemedById")).string().null())
+                    .col(ColumnDef::new(Alias::new("redeemedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("expiresAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("note")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -36,10 +36,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_billing_gifts_purchased_by_id_created_at")
+                    .name("billing_gifts_purchasedById_createdAt_idx")
                     .table(Alias::new("billing_gifts"))
-                    .col(Alias::new("purchased_by_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("purchasedById"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -47,9 +47,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_billing_gifts_target_guild_id")
+                    .name("billing_gifts_targetGuildId_idx")
                     .table(Alias::new("billing_gifts"))
-                    .col(Alias::new("target_guild_id"))
+                    .col(Alias::new("targetGuildId"))
                     .to_owned(),
             )
             .await?;
@@ -57,9 +57,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_billing_gifts_redeemed_by_guild_id")
+                    .name("billing_gifts_redeemedByGuildId_idx")
                     .table(Alias::new("billing_gifts"))
-                    .col(Alias::new("redeemed_by_guild_id"))
+                    .col(Alias::new("redeemedByGuildId"))
                     .to_owned(),
             )
             .await?;
@@ -69,15 +69,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_billing_gifts_purchased_by_id_created_at").table(Alias::new("billing_gifts")).to_owned())
+            .drop_index(Index::drop().name("billing_gifts_purchasedById_createdAt_idx").table(Alias::new("billing_gifts")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_billing_gifts_target_guild_id").table(Alias::new("billing_gifts")).to_owned())
+            .drop_index(Index::drop().name("billing_gifts_targetGuildId_idx").table(Alias::new("billing_gifts")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_billing_gifts_redeemed_by_guild_id").table(Alias::new("billing_gifts")).to_owned())
+            .drop_index(Index::drop().name("billing_gifts_redeemedByGuildId_idx").table(Alias::new("billing_gifts")).to_owned())
             .await?;
 
         manager

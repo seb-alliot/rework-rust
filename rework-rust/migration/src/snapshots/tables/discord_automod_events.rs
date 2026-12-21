@@ -13,17 +13,17 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("discord_automod_events"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("rule_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("rule_name")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("trigger_type")).integer().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("ruleId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("ruleName")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("triggerType")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("action")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("channelId")).string().null())
                     .col(ColumnDef::new(Alias::new("keyword")).string().null())
                     .col(ColumnDef::new(Alias::new("content")).string().null())
                     .col(ColumnDef::new(Alias::new("managed")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -31,10 +31,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_discord_automod_events_guild_id_created_at")
+                    .name("discord_automod_events_guildId_createdAt_idx")
                     .table(Alias::new("discord_automod_events"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -42,11 +42,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_discord_automod_events_guild_id_user_id_created_at")
+                    .name("discord_automod_events_guildId_userId_createdAt_idx")
                     .table(Alias::new("discord_automod_events"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("userId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -54,11 +54,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_discord_automod_events_guild_id_rule_id_created_at")
+                    .name("discord_automod_events_guildId_ruleId_createdAt_idx")
                     .table(Alias::new("discord_automod_events"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("rule_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("ruleId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -68,15 +68,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_discord_automod_events_guild_id_created_at").table(Alias::new("discord_automod_events")).to_owned())
+            .drop_index(Index::drop().name("discord_automod_events_guildId_createdAt_idx").table(Alias::new("discord_automod_events")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_discord_automod_events_guild_id_user_id_created_at").table(Alias::new("discord_automod_events")).to_owned())
+            .drop_index(Index::drop().name("discord_automod_events_guildId_userId_createdAt_idx").table(Alias::new("discord_automod_events")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_discord_automod_events_guild_id_rule_id_created_at").table(Alias::new("discord_automod_events")).to_owned())
+            .drop_index(Index::drop().name("discord_automod_events_guildId_ruleId_createdAt_idx").table(Alias::new("discord_automod_events")).to_owned())
             .await?;
 
         manager

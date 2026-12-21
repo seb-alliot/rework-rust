@@ -13,15 +13,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("dc_detection_samples"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("alt_user_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("altUserId")).string().null())
                     .col(ColumnDef::new(Alias::new("score")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("features")).json().not_null())
                     .col(ColumnDef::new(Alias::new("label")).string().null())
-                    .col(ColumnDef::new(Alias::new("decided_by_user_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("decided_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("decidedByUserId")).string().null())
+                    .col(ColumnDef::new(Alias::new("decidedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -29,11 +29,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("dc_detection_samples_guild_id_guilds_fkey")
-                    .from(Alias::new("dc_detection_samples"), Alias::new("guild_id"))
+                    .name("dc_detection_samples_guildId_fkey")
+                    .from(Alias::new("dc_detection_samples"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -41,10 +41,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_dc_detection_samples_guild_id_user_id")
+                    .name("dc_detection_samples_guildId_userId_idx")
                     .table(Alias::new("dc_detection_samples"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("userId"))
                     .to_owned(),
             )
             .await?;
@@ -52,9 +52,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_dc_detection_samples_guild_id_label")
+                    .name("dc_detection_samples_guildId_label_idx")
                     .table(Alias::new("dc_detection_samples"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("label"))
                     .to_owned(),
             )
@@ -63,10 +63,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_dc_detection_samples_guild_id_created_at")
+                    .name("dc_detection_samples_guildId_createdAt_idx")
                     .table(Alias::new("dc_detection_samples"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -79,21 +79,21 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("dc_detection_samples"))
-                    .name("dc_detection_samples_guild_id_guilds_fkey")
+                    .name("dc_detection_samples_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_dc_detection_samples_guild_id_user_id").table(Alias::new("dc_detection_samples")).to_owned())
+            .drop_index(Index::drop().name("dc_detection_samples_guildId_userId_idx").table(Alias::new("dc_detection_samples")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_dc_detection_samples_guild_id_label").table(Alias::new("dc_detection_samples")).to_owned())
+            .drop_index(Index::drop().name("dc_detection_samples_guildId_label_idx").table(Alias::new("dc_detection_samples")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_dc_detection_samples_guild_id_created_at").table(Alias::new("dc_detection_samples")).to_owned())
+            .drop_index(Index::drop().name("dc_detection_samples_guildId_createdAt_idx").table(Alias::new("dc_detection_samples")).to_owned())
             .await?;
 
         manager

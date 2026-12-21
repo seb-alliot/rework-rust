@@ -12,19 +12,18 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                 Table::create()
                     .table(Alias::new("fun_game_states"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null().unique_key())
-                    .col(ColumnDef::new(Alias::new("counting_current")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("counting_last_user_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("counting_record")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("counting_updated_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("counting_status_message_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("one_word_story_last_user_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("guess_number_target")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("word_chain_last_word")).string().null())
-                    .col(ColumnDef::new(Alias::new("word_chain_last_user_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("emoji_riddle_emojis")).string().null())
-                    .col(ColumnDef::new(Alias::new("emoji_riddle_answer")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null().primary_key())
+                    .col(ColumnDef::new(Alias::new("countingCurrent")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("countingLastUserId")).string().null())
+                    .col(ColumnDef::new(Alias::new("countingRecord")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("countingUpdatedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("countingStatusMessageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("oneWordStoryLastUserId")).string().null())
+                    .col(ColumnDef::new(Alias::new("guessNumberTarget")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("wordChainLastWord")).string().null())
+                    .col(ColumnDef::new(Alias::new("wordChainLastUserId")).string().null())
+                    .col(ColumnDef::new(Alias::new("emojiRiddleEmojis")).string().null())
+                    .col(ColumnDef::new(Alias::new("emojiRiddleAnswer")).string().null())
                     .to_owned()
             )
             .await?;
@@ -32,11 +31,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("fun_game_states_guild_id_guilds_fkey")
-                    .from(Alias::new("fun_game_states"), Alias::new("guild_id"))
+                    .name("fun_game_states_guildId_fkey")
+                    .from(Alias::new("fun_game_states"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -49,7 +48,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("fun_game_states"))
-                    .name("fun_game_states_guild_id_guilds_fkey")
+                    .name("fun_game_states_guildId_fkey")
                     .to_owned(),
             )
             .await?;

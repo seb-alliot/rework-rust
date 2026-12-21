@@ -13,27 +13,27 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("custom_forms"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("name")).string().not_null())
                     .col(ColumnDef::new(Alias::new("description")).string().null())
-                    .col(ColumnDef::new(Alias::new("is_active")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("is_recruitment")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("requires_discord_auth")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("max_submissions_per_user")).integer().null())
-                    .col(ColumnDef::new(Alias::new("closes_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("max_submissions")).integer().null())
+                    .col(ColumnDef::new(Alias::new("isActive")).boolean().not_null().default(true))
+                    .col(ColumnDef::new(Alias::new("isRecruitment")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("requiresDiscordAuth")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("maxSubmissionsPerUser")).integer().null())
+                    .col(ColumnDef::new(Alias::new("closesAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("maxSubmissions")).integer().null())
                     .col(ColumnDef::new(Alias::new("structure")).json().not_null())
                     .col(ColumnDef::new(Alias::new("theme")).json().null())
-                    .col(ColumnDef::new(Alias::new("custom_css")).string().null())
-                    .col(ColumnDef::new(Alias::new("hierarchy_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("recruitment_flow")).json().null())
-                    .col(ColumnDef::new(Alias::new("max_pending_candidatures")).integer().null())
-                    .col(ColumnDef::new(Alias::new("max_accepted_candidatures")).integer().null())
-                    .col(ColumnDef::new(Alias::new("accepted_cap_mode")).string().not_null().default("RESET"))
-                    .col(ColumnDef::new(Alias::new("accepted_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("auto_closed_reason")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("customCss")).string().null())
+                    .col(ColumnDef::new(Alias::new("hierarchyId")).string().null())
+                    .col(ColumnDef::new(Alias::new("recruitmentFlow")).json().null())
+                    .col(ColumnDef::new(Alias::new("maxPendingCandidatures")).integer().null())
+                    .col(ColumnDef::new(Alias::new("maxAcceptedCandidatures")).integer().null())
+                    .col(ColumnDef::new(Alias::new("acceptedCapMode")).string().not_null().default("RESET"))
+                    .col(ColumnDef::new(Alias::new("acceptedCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("autoClosedReason")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -41,11 +41,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("custom_forms_guild_id_guilds_fkey")
-                    .from(Alias::new("custom_forms"), Alias::new("guild_id"))
+                    .name("custom_forms_guildId_fkey")
+                    .from(Alias::new("custom_forms"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -53,11 +53,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("custom_forms_hierarchy_id_staff_hierarchies_fkey")
-                    .from(Alias::new("custom_forms"), Alias::new("hierarchy_id"))
+                    .name("custom_forms_hierarchyId_fkey")
+                    .from(Alias::new("custom_forms"), Alias::new("hierarchyId"))
                     .to(Alias::new("staff_hierarchies"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::SetNull)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -65,9 +65,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_custom_forms_guild_id")
+                    .name("custom_forms_guildId_idx")
                     .table(Alias::new("custom_forms"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .to_owned(),
             )
             .await?;
@@ -75,9 +75,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_custom_forms_hierarchy_id")
+                    .name("custom_forms_hierarchyId_idx")
                     .table(Alias::new("custom_forms"))
-                    .col(Alias::new("hierarchy_id"))
+                    .col(Alias::new("hierarchyId"))
                     .to_owned(),
             )
             .await?;
@@ -90,7 +90,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("custom_forms"))
-                    .name("custom_forms_guild_id_guilds_fkey")
+                    .name("custom_forms_guildId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -99,17 +99,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("custom_forms"))
-                    .name("custom_forms_hierarchy_id_staff_hierarchies_fkey")
+                    .name("custom_forms_hierarchyId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_custom_forms_guild_id").table(Alias::new("custom_forms")).to_owned())
+            .drop_index(Index::drop().name("custom_forms_guildId_idx").table(Alias::new("custom_forms")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_custom_forms_hierarchy_id").table(Alias::new("custom_forms")).to_owned())
+            .drop_index(Index::drop().name("custom_forms_hierarchyId_idx").table(Alias::new("custom_forms")).to_owned())
             .await?;
 
         manager

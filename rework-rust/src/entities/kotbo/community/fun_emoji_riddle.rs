@@ -4,19 +4,22 @@ use runique::prelude::*;
 model! {
     FunEmojiRiddle,
     table: "fun_emoji_riddles",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
         emojis: text [required],
         // Réponses acceptées, comparées sans accents, casse ni ponctuation.
-        answers: json [default: "[]"],
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        answers: array(text) [nullable],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "fun_emoji_riddles_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id)],
+        indexes: [
+            (guild_id) as "fun_emoji_riddles_guildId_idx",
+        ],
     },
 }

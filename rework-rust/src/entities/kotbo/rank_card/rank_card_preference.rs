@@ -6,18 +6,19 @@ use runique::prelude::*;
 model! {
     RankCardPreference,
     table: "rank_card_preferences",
+    columns: camelCase,
     pk: user_id => Pk,
     {
         background_id: text [default: "default"],
         font_id: text [default: "default"],
-        emojis: json [default: "[]"],
+        emojis: json_binary [default: "[]"],
         frame_id: text [default: "classic"],
         pattern_id: text [default: "none"],
         bar_style_id: text [default: "solid"],
         title_id: text [nullable],
-        badges: json [default: "[]"],
+        badges: json_binary [default: "[]"],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
 }

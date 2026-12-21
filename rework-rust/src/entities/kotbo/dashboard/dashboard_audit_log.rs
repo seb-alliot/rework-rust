@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     DashboardAuditLog,
     table: "dashboard_audit_logs",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -13,9 +14,9 @@ model! {
         module: text [required],
         event_type: text [required],
         details: text [required],
-        date_iso: timestamp_tz [auto_now],
+        date_iso: timestamp [auto_now],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
 
         // L'etat du dashboard lit les journaux en deux passes ("Discord" d'un cote,
         // le reste de l'autre), toujours triees par date. Sans `eventType` dans
@@ -26,12 +27,12 @@ model! {
         // les déclarer ici.
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "dashboard_audit_logs_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, date_iso),
-            (guild_id, event_type, date_iso),
+            (guild_id, date_iso) as "dashboard_audit_logs_guildId_dateIso_idx",
+            (guild_id, event_type, date_iso) as "dashboard_audit_logs_guildId_eventType_dateIso_idx",
         ],
     },
 }

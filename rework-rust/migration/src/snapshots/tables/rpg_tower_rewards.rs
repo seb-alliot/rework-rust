@@ -13,7 +13,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("rpg_tower_rewards"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("kind")).string().not_null())
                     .col(ColumnDef::new(Alias::new("name")).string().not_null())
                     .col(ColumnDef::new(Alias::new("description")).string().not_null().default(""))
@@ -21,22 +21,22 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("price")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("floor")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("repeatable")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("title_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("role_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("titleId")).string().null())
+                    .col(ColumnDef::new(Alias::new("roleId")).string().null())
                     .col(ColumnDef::new(Alias::new("coins")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("xp")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("clan_points")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("item_name")).string().null())
+                    .col(ColumnDef::new(Alias::new("clanPoints")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("itemName")).string().null())
                     .col(ColumnDef::new(Alias::new("shards")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("stat")).string().null())
-                    .col(ColumnDef::new(Alias::new("stat_amount")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("max_energy")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("reclass_vouchers")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("max_purchases")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("limit_period")).string().not_null().default("NEVER"))
+                    .col(ColumnDef::new(Alias::new("statAmount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("maxEnergy")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("reclassVouchers")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("maxPurchases")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("limitPeriod")).string().not_null().default("NEVER"))
                     .col(ColumnDef::new(Alias::new("enabled")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -44,11 +44,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("rpg_tower_rewards_guild_id_guilds_fkey")
-                    .from(Alias::new("rpg_tower_rewards"), Alias::new("guild_id"))
+                    .name("rpg_tower_rewards_guildId_fkey")
+                    .from(Alias::new("rpg_tower_rewards"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -56,9 +56,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rpg_tower_rewards_guild_id_kind")
+                    .name("rpg_tower_rewards_guildId_kind_idx")
                     .table(Alias::new("rpg_tower_rewards"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("kind"))
                     .to_owned(),
             )
@@ -72,13 +72,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("rpg_tower_rewards"))
-                    .name("rpg_tower_rewards_guild_id_guilds_fkey")
+                    .name("rpg_tower_rewards_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_rpg_tower_rewards_guild_id_kind").table(Alias::new("rpg_tower_rewards")).to_owned())
+            .drop_index(Index::drop().name("rpg_tower_rewards_guildId_kind_idx").table(Alias::new("rpg_tower_rewards")).to_owned())
             .await?;
 
         manager

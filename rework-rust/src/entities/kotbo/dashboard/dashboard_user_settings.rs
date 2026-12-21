@@ -3,16 +3,17 @@ use runique::prelude::*;
 model! {
     DashboardUserSettings,
     table: "dashboard_user_settings",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, user_id),
     {
         guild_id: text [required],
         user_id: text [required],
 
         // Array of LayoutItem: [{ id, colSpan, rowSpan, visible }]
-        bento_layout: json [nullable],
+        bento_layout: json_binary [nullable],
         theme_id: text [default: "dark"],
         // Custom theme colors/settings
-        custom_theme: json [nullable],
+        custom_theme: json_binary [nullable],
         accent_color: text [default: "violet"],
         sidebar_behavior: text [default: "auto"],
         compact_mode: bool [default: false],
@@ -25,15 +26,12 @@ model! {
         // Ce que le lecteur a ecarte du bloc « A traiter » de l'accueil : sujets
         // masques pour de bon ou jusqu'a du nouveau, etapes de configuration
         // ignorees. Forme decrite par `HomeTodoPrefs` dans @kotbo/contracts.
-        home_todo_prefs: json [nullable],
+        home_todo_prefs: json_binary [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-    },
-    meta: {
-        unique_together: [(guild_id, user_id)],
+        belongs_to: Guild via guild_id [cascade, cascade] as "dashboard_user_settings_guildId_fkey",
     },
 }

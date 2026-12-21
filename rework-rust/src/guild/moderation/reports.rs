@@ -3,10 +3,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 use serde_json::{Value, json};
 
 use super::MAX;
-use crate::{
-    common::format::{iso_date, strings_in},
-    entities::sanction_report,
-};
+use crate::{common::format::iso_date, entities::sanction_report};
 
 /// The latest reports written by the staff.
 pub async fn latest(db: &ADb, guild_id: &str) -> Result<Vec<Value>, DbErr> {
@@ -28,7 +25,7 @@ pub async fn latest(db: &ADb, guild_id: &str) -> Result<Vec<Value>, DbErr> {
                 "sanctionDurationLabel": entry.sanction_duration_label,
                 "brokenRules": entry.broken_rules,
                 "detailedReason": entry.detailed_reason,
-                "evidenceLinks": web_links(&entry.evidence_links),
+                "evidenceLinks": web_links(entry.evidence_links.as_deref().unwrap_or_default()),
                 "additionalNotes": entry.additional_notes,
                 "createdByUserId": entry.created_by_user_id,
                 "createdByTag": entry.created_by_tag,
@@ -39,11 +36,15 @@ pub async fn latest(db: &ADb, guild_id: &str) -> Result<Vec<Value>, DbErr> {
 }
 
 /// The links of a report a browser may open: the page shows them as they are.
-fn web_links(links: &Value) -> Vec<&str> {
+fn web_links(links: &[String]) -> Vec<&str> {
     let is_web = |link: &&str| {
         link.split_once("://").is_some_and(|(scheme, _)| {
             scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")
         })
     };
-    strings_in(links).map(str::trim).filter(is_web).collect()
+    links
+        .iter()
+        .map(|link| link.trim())
+        .filter(is_web)
+        .collect()
 }

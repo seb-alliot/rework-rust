@@ -1,0 +1,114 @@
+{# An item of the planning, opened with the page: a `Details` of
+   `pages/dashboard/staff/planning/details.rs`. `here`: the page without it. #}
+{% component plan_details(open, here: string, zone: string, api: string, text) %}
+{% set footer %}
+{% if open.removal %}
+{% if open.removal.question %}<button class="btn btn-danger btn-sm" type="button" data-writes="{{ open.removal.writes }}" data-confirms="{{ open.removal.question }}" data-goes-to="{{ here }}" data-tells-why>{{ <icon name="trash-2" size={14} /> }}{{ open.removal.label }}</button>
+{% else %}{{ <button label={open.removal.label} variant="danger" size="sm" icon="trash-2" opens="plan-delete" /> }}{% endif %}
+{% endif %}
+{% if open.edit %}{{ <button label={text.planning_detail_edit} size="sm" icon="edit-3" href={open.edit} /> }}{% endif %}
+<button class="btn btn-ghost btn-sm" type="button" data-closes>{{ text.planning_detail_close }}</button>
+{% endset %}
+{% <modal id="plan-open" title={open.title} close_label={text.planning_close_aria} footer={footer} closes_to={here}> %}
+<div class="stack plan-details">
+  <p class="plan-details__when layer--{{ open.layer }}">{{ <icon name={open.icon} size={14} /> }}<b>{{ open.kind }}</b> {{ open.when }}</p>
+  {% if open.badges or open.person %}
+  <div class="plan-details__facts">
+    {% if open.person %}{{ <user name={open.person.name} avatar_url={open.person.avatar or ""} size="sm" /> }}{% endif %}
+    {% for badge in open.badges %}{{ <badge label={badge.label} tone={badge.tone} /> }}{% endfor %}
+  </div>
+  {% endif %}
+  {% for line in open.lines %}<p class="plan-details__line">{{ <icon name={line.icon} size={14} /> }}{{ line.text }}</p>{% endfor %}
+  {% if open.note %}<p class="plan-details__note">{{ open.note }}</p>{% endif %}
+  {% if open.names %}<ul class="plan-details__names">{% for name in open.names %}<li>{{ name }}</li>{% endfor %}</ul>{% endif %}
+  {% if open.description %}<div class="plan-details__text">{{ <emoji_text segments={open.description} /> }}</div>{% endif %}
+  {% if open.guests %}<div class="plan-details__facts">{% for guest in open.guests %}{{ <user name={guest.name} avatar_url={guest.avatar or ""} size="sm" /> }}{% endfor %}</div>{% endif %}
+  {% if open.steps %}
+  <div class="plan-details__facts">
+    {% for step in open.steps %}<button class="btn btn-{{ step.variant }} btn-sm" type="button" data-writes="{{ step.writes }}" data-body="{{ step.body }}" data-tells-why>{{ <icon name={step.icon} size={14} /> }}{{ step.label }}</button>{% endfor %}
+  </div>
+  {% endif %}
+  {% if open.places %}
+  <form class="plan-details__form" data-writes="{{ open.places }}" data-instants="dueDate" data-zone="{{ zone }}" data-tells-why>
+    <input class="input" type="datetime-local" name="dueDate" required aria-label="{{ text.planning_reminder_datetime }}">
+    <button class="btn btn-primary btn-sm" type="submit">{{ <icon name="calendar-plus" size={14} /> }}{{ text.pln_m_place }}</button>
+  </form>
+  {% endif %}
+  {% if open.answer %}
+  <section class="plan-details__part">
+    <h3>{{ open.answer_text }}</h3>
+    {{ <plan_answer answer={open.answer} text={text} /> }}
+    <form class="plan-details__form" data-writes="{{ open.answer.writes }}" data-body='{"status": "EXCUSED"}' data-tells-why>
+      <input class="input" name="note" required maxlength="500" placeholder="{{ text.planning_rsvp_reason_ph }}" aria-label="{{ text.planning_rsvp_reason_ph }}">
+      <button class="btn btn-secondary btn-sm" type="submit">{{ text.planning_rsvp_excused }}</button>
+    </form>
+  </section>
+  {% endif %}
+  {% if open.presences %}{{ <plan_presences presences={open.presences} text={text} /> }}{% endif %}
+  {% if open.reminders %}{{ <plan_reminders reminders={open.reminders} zone={zone} text={text} /> }}{% endif %}
+  {% if open.links %}
+  <div class="plan-details__facts">
+    {% for link in open.links %}<a class="btn btn-{% if link.is_outside %}ghost{% else %}secondary{% endif %} btn-sm" href="{{ link.href }}"{% if link.is_outside %} target="_blank" rel="noopener"{% endif %}>{{ <icon name={link.icon} size={14} /> }}{{ link.label }}</a>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% </modal> %}
+{% if open.removal and not open.removal.question %}{{ <plan_delete_meeting writes={open.removal.writes} here={here} text={text} /> }}{% endif %}
+{% endcomponent plan_details %}
+
+{% component plan_presences(presences, text) %}
+<section class="plan-details__part">
+  <h3>{{ text.meetings_presence_list_title }}</h3>
+  <dl class="plan-counts">
+    <div><dt>{{ text.meetings_stat_present }}</dt><dd>{{ presences.present }}</dd></div>
+    <div><dt>{{ text.meetings_stat_excused }}</dt><dd>{{ presences.excused }}</dd></div>
+    <div><dt>{{ text.meetings_stat_absent }}</dt><dd>{{ presences.absent }}</dd></div>
+  </dl>
+  <ul class="plan-details__list">
+    {% for person in presences.people %}<li>{{ <user name={person.face.name} avatar_url={person.face.avatar or ""} detail={person.note} size="sm" /> }}{{ <badge label={person.status.label} tone={person.status.tone} /> }}</li>{% endfor %}
+  </ul>
+</section>
+{% endcomponent plan_presences %}
+
+{% component plan_reminders(reminders, zone: string, text) %}
+<section class="plan-details__part">
+  <h3>{{ <icon name="bell" size={14} /> }}{{ reminders.title }}</h3>
+  {% if reminders.lines %}
+  <ul class="plan-details__list">
+    {% for line in reminders.lines %}
+    <li><span><b>{{ line.message }}</b><small>{{ line.when }}</small></span><button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ line.writes }}" data-tells-why aria-label="{{ text.planning_reminder_delete_tooltip }}">{{ <icon name="trash-2" size={14} /> }}</button></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="plan-side__empty">{{ text.planning_no_reminder }}</p>{% endif %}
+  <details>
+    <summary>{{ text.planning_schedule_reminder }}</summary>
+    <form class="stack" data-writes="{{ reminders.writes }}" data-body="{{ reminders.body }}" data-instants="targetTime" data-nulls="channelId" data-zone="{{ zone }}" data-tells-why>
+      <div class="field-pair">
+        {% <field id="reminder-time" label={text.planning_reminder_datetime} required={true}> %}<input class="input" id="reminder-time" type="datetime-local" name="targetTime" required>{% </field> %}
+        {% <field id="reminder-channel" label={text.planning_reminder_channel}> %}<select class="input" id="reminder-channel" name="channelId"><option value="">{{ text.planning_reminder_channel_dm }}</option>{% if reminders.channel %}<option value="{{ reminders.channel }}">{{ text.planning_reminder_channel_current }}</option>{% endif %}</select>{% </field> %}
+      </div>
+      <div class="plan-details__form">
+        <input class="input" name="message" required maxlength="500" placeholder="{{ text.planning_reminder_note_ph }}" aria-label="{{ text.planning_reminder_note_ph }}">
+        <button class="btn btn-secondary btn-sm" type="submit">{{ <icon name="plus" size={14} /> }}{{ text.planning_reminder_add }}</button>
+      </div>
+    </form>
+  </details>
+</section>
+{% endcomponent plan_reminders %}
+
+{# What goes with a meeting is said in the address: `planning.js` writes it from
+   the boxes. #}
+{% component plan_delete_meeting(writes: string, here: string, text) %}
+{% set footer %}
+<button class="btn btn-ghost btn-sm" type="button" data-closes>{{ text.common_cancel }}</button>
+<button class="btn btn-danger btn-sm" type="button" data-plan-deletes="{{ writes }}" data-writes="{{ writes }}?deleteEvent=true&deleteMessage=false&deleteNotifications=true" data-goes-to="{{ here }}" data-tells-why>{{ text.planning_detail_delete }}</button>
+{% endset %}
+{% <modal id="plan-delete" title={text.meetings_delete_modal_title} description={text.meetings_delete_modal_subtitle} close_label={text.planning_close_aria} footer={footer}> %}
+<div class="stack">
+  <p>{{ text.meetings_delete_question }}</p>
+  <label class="plan-choice"><input type="checkbox" data-with="deleteEvent" checked><span><b>{{ text.meetings_delete_event_label }}</b><small>{{ text.meetings_delete_event_desc }}</small></span></label>
+  <label class="plan-choice"><input type="checkbox" data-with="deleteMessage"><span><b>{{ text.meetings_delete_message_label }}</b><small>{{ text.meetings_delete_message_desc }}</small></span></label>
+  <label class="plan-choice"><input type="checkbox" data-with="deleteNotifications" checked><span><b>{{ text.meetings_delete_notif_label }}</b><small>{{ text.meetings_delete_notif_desc }}</small></span></label>
+</div>
+{% </modal> %}
+{% endcomponent plan_delete_meeting %}

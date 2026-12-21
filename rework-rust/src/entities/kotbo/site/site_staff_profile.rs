@@ -4,16 +4,14 @@ use runique::prelude::*;
 model! {
     SiteStaffProfile,
     table: "site_staff_profiles",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, user_id),
     {
         guild_id: text [required],
         user_id: text [required],
         bio: text [nullable],
         hidden: bool [default: false],
 
-        updated_at: timestamp_tz [auto_now_update],
-    },
-    meta: {
-        unique_together: [(guild_id, user_id)],
+        updated_at: timestamp [auto_now_update],
     },
 }

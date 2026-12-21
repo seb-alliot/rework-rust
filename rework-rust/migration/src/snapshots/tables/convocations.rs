@@ -13,22 +13,22 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("convocations"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("staff_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("staffId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("reason")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("deadline")).timestamp_with_time_zone().not_null())
-                    .col(ColumnDef::new(Alias::new("expiry_action")).string().not_null().default("ALERT"))
-                    .col(ColumnDef::new(Alias::new("waiting_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("message_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("thread_id")).string().null().unique_key())
+                    .col(ColumnDef::new(Alias::new("deadline")).date_time().not_null())
+                    .col(ColumnDef::new(Alias::new("expiryAction")).string().not_null().default("ALERT"))
+                    .col(ColumnDef::new(Alias::new("waitingChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("channelId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("messageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("threadId")).string().null().unique_key())
                     .col(ColumnDef::new(Alias::new("status")).string().not_null().default("PENDING"))
-                    .col(ColumnDef::new(Alias::new("acknowledged_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("answered_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("closed_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("acknowledgedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("answeredAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("closedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -36,11 +36,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("convocations_guild_id_guilds_fkey")
-                    .from(Alias::new("convocations"), Alias::new("guild_id"))
+                    .name("convocations_guildId_fkey")
+                    .from(Alias::new("convocations"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -48,7 +48,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_convocations_status_deadline")
+                    .name("convocations_status_deadline_idx")
                     .table(Alias::new("convocations"))
                     .col(Alias::new("status"))
                     .col(Alias::new("deadline"))
@@ -59,10 +59,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_convocations_guild_id_user_id")
+                    .name("convocations_guildId_userId_idx")
                     .table(Alias::new("convocations"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("userId"))
                     .to_owned(),
             )
             .await?;
@@ -70,9 +70,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_convocations_message_id")
+                    .name("convocations_messageId_idx")
                     .table(Alias::new("convocations"))
-                    .col(Alias::new("message_id"))
+                    .col(Alias::new("messageId"))
                     .to_owned(),
             )
             .await?;
@@ -85,21 +85,21 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("convocations"))
-                    .name("convocations_guild_id_guilds_fkey")
+                    .name("convocations_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_convocations_status_deadline").table(Alias::new("convocations")).to_owned())
+            .drop_index(Index::drop().name("convocations_status_deadline_idx").table(Alias::new("convocations")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_convocations_guild_id_user_id").table(Alias::new("convocations")).to_owned())
+            .drop_index(Index::drop().name("convocations_guildId_userId_idx").table(Alias::new("convocations")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_convocations_message_id").table(Alias::new("convocations")).to_owned())
+            .drop_index(Index::drop().name("convocations_messageId_idx").table(Alias::new("convocations")).to_owned())
             .await?;
 
         manager

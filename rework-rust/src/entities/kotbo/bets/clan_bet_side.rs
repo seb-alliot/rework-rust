@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     ClanBetSide,
     table: "clan_bet_sides",
+    columns: camelCase,
     pk: id => Pk,
     {
         bet_id: Pk [required],
@@ -19,10 +20,12 @@ model! {
         capacity: int [nullable],
     },
     relations: {
-        belongs_to: ClanBet via bet_id [cascade],
+        belongs_to: ClanBet via bet_id [cascade, cascade] as "clan_bet_sides_betId_fkey",
         has_many: ClanBetParticipant via side_id as participants,
     },
     meta: {
-        unique_together: [(bet_id, position)],
+        unique_together: [
+            (bet_id, position) as "clan_bet_sides_betId_position_key",
+        ],
     },
 }

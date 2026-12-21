@@ -9,7 +9,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_type(
                 sea_query::extension::postgres::Type::create()
-                    .as_enum(Alias::new("sitepagekind"))
+                    .as_enum(Alias::new("SitePageKind"))
                     .values([Alias::new("PAGE"), Alias::new("WIKI"), Alias::new("BLOG")])
                     .to_owned(),
             )
@@ -21,7 +21,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_type(
                 sea_query::extension::postgres::Type::drop()
-                    .name(Alias::new("sitepagekind"))
+                    .name(Alias::new("SitePageKind"))
                     .to_owned(),
             )
             .await?;

@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     GuildNetwork,
     table: "guild_networks",
+    columns: camelCase,
     pk: id => Pk,
     {
         name: text [required],
@@ -13,13 +14,15 @@ model! {
         stripe_subscription_id: text [nullable],
         notes: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
         has_many: GuildNetworkMember via network_id as members,
     },
     meta: {
-        indexes: [(owner_user_id)],
+        indexes: [
+            (owner_user_id) as "guild_networks_ownerUserId_idx",
+        ],
     },
 }

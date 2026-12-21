@@ -8,6 +8,7 @@ use runique::prelude::*;
 model! {
     TicketMacro,
     table: "ticket_macros",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -22,12 +23,12 @@ model! {
         position: int [default: 0],
 
         // Types de ticket auxquels la macro s'applique. Vide = tous.
-        ticket_type_ids: json [default: "[]"],
+        ticket_type_ids: array(text) [nullable, default: []],
         // Roles staff autorises a l'utiliser. Vide = tout le staff du ticket.
-        allowed_role_ids: json [default: "[]"],
+        allowed_role_ids: array(text) [nullable, default: []],
 
         // Mots-cles qui font proposer la macro au staff a l'ouverture du ticket.
-        keywords: json [default: "[]"],
+        keywords: array(text) [nullable, default: []],
         // Postee automatiquement a l'ouverture, sans intervention du staff.
         auto_send_on_open: bool [default: false],
 
@@ -42,18 +43,18 @@ model! {
         close_ticket: bool [default: false],
 
         usage_count: int [default: 0],
-        last_used_at: timestamp_tz [nullable],
+        last_used_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "ticket_macros_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, enabled),
-            (guild_id, position),
+            (guild_id, enabled) as "ticket_macros_guildId_enabled_idx",
+            (guild_id, position) as "ticket_macros_guildId_position_idx",
         ],
     },
 }

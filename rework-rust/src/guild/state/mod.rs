@@ -16,7 +16,8 @@ use super::{
     features::{self, rights},
     journal,
     moderation::{regulation, reports, sanctions, tables},
-    modules::{plan, states},
+    modules::plan,
+    network::data_server,
     not_found, staff,
 };
 use crate::{
@@ -64,15 +65,8 @@ async fn build(db: &ADb, member: &InGuild, overview: bool) -> Result<Option<Valu
         return Ok(None);
     };
 
-    let mut stored = features::stored(db, id).await?;
-    let lines: Vec<(&str, bool)> = stored
-        .iter()
-        .map(|feature| (feature.key.as_str(), feature.enabled))
-        .collect();
-    let declared = states::declared(db, &guild, &lines).await?;
+    let (stored, running) = features::of_server(db, &guild).await?;
     let plan = plan::plan_of(&guild);
-    let running = states::running(&declared, plan);
-    features::complete(db, id, &mut stored, &declared).await?;
 
     // Without Discord, the page still opens with what the database holds.
     let (server, me) = tokio::join!(server::server(id), server::member(id, user_id));
@@ -96,15 +90,16 @@ async fn build(db: &ADb, member: &InGuild, overview: bool) -> Result<Option<Valu
 
     let full = !overview;
     let days = trends::last_days();
+    let data_id = data_server(db, id).await;
     let (runtime, audit, sanctions, reports, rules, stats, tables, staff_roles, own) = tokio::try_join!(
         settings::runtime(db, id),
         journal::latest(db, id, overview),
-        when(full, sanctions::latest(db, id)),
-        when(full, reports::latest(db, id)),
-        when(full, regulation::articles(db, id)),
+        when(full, sanctions::latest(db, &data_id)),
+        when(full, reports::latest(db, &data_id)),
+        when(full, regulation::articles(db, &data_id)),
         trends::stats(db, id, &days),
-        when(full, tables::all(db, id)),
-        when(full, staff::roles(db, &guild)),
+        when(full, tables::all(db, &data_id)),
+        when(full, staff::roles(db, &guild, &data_id)),
         settings::own_settings(db, id),
     )?;
 

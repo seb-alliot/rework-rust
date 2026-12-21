@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("linked_accounts"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user1_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user2_id")).string().not_null())
-                    .col(ColumnDef::new_with_type(Alias::new("kind"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("LinkedAccountType").into_iden(), variants: vec![Alias::new("MANUAL").into_iden(), Alias::new("AUTOMATIC").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("MANUAL"))
-                    .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("LinkedAccountStatus").into_iden(), variants: vec![Alias::new("PENDING").into_iden(), Alias::new("VALIDATED").into_iden(), Alias::new("REJECTED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("VALIDATED"))
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("user1Id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("user2Id")).string().not_null())
+                    .col(ColumnDef::new_with_type(Alias::new("type"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"LinkedAccountType\"").into_iden(), variants: vec![Alias::new("MANUAL").into_iden(), Alias::new("AUTOMATIC").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("MANUAL"))
+                    .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"LinkedAccountStatus\"").into_iden(), variants: vec![Alias::new("PENDING").into_iden(), Alias::new("VALIDATED").into_iden(), Alias::new("REJECTED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("VALIDATED"))
                     .col(ColumnDef::new(Alias::new("reason")).string().null())
                     .col(ColumnDef::new(Alias::new("metadata")).json().null())
-                    .col(ColumnDef::new(Alias::new("linked_by_user_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("linkedByUserId")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,11 +30,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("linked_accounts_guild_id_guilds_fkey")
-                    .from(Alias::new("linked_accounts"), Alias::new("guild_id"))
+                    .name("linked_accounts_guildId_fkey")
+                    .from(Alias::new("linked_accounts"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -42,11 +42,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("linked_accounts_guild_id_user1_id_user2_id_uniq")
+                    .name("linked_accounts_guildId_user1Id_user2Id_key")
                     .table(Alias::new("linked_accounts"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user1_id"))
-                    .col(Alias::new("user2_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("user1Id"))
+                    .col(Alias::new("user2Id"))
                     .unique()
                     .to_owned(),
             )
@@ -55,10 +55,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_linked_accounts_guild_id_user1_id")
+                    .name("linked_accounts_guildId_user1Id_idx")
                     .table(Alias::new("linked_accounts"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user1_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("user1Id"))
                     .to_owned(),
             )
             .await?;
@@ -66,10 +66,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_linked_accounts_guild_id_user2_id")
+                    .name("linked_accounts_guildId_user2Id_idx")
                     .table(Alias::new("linked_accounts"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user2_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("user2Id"))
                     .to_owned(),
             )
             .await?;
@@ -82,21 +82,21 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("linked_accounts"))
-                    .name("linked_accounts_guild_id_guilds_fkey")
+                    .name("linked_accounts_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("linked_accounts_guild_id_user1_id_user2_id_uniq").table(Alias::new("linked_accounts")).to_owned())
+            .drop_index(Index::drop().name("linked_accounts_guildId_user1Id_user2Id_key").table(Alias::new("linked_accounts")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_linked_accounts_guild_id_user1_id").table(Alias::new("linked_accounts")).to_owned())
+            .drop_index(Index::drop().name("linked_accounts_guildId_user1Id_idx").table(Alias::new("linked_accounts")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_linked_accounts_guild_id_user2_id").table(Alias::new("linked_accounts")).to_owned())
+            .drop_index(Index::drop().name("linked_accounts_guildId_user2Id_idx").table(Alias::new("linked_accounts")).to_owned())
             .await?;
 
         manager

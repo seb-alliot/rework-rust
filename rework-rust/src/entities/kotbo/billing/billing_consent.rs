@@ -22,6 +22,7 @@ use runique::prelude::*;
 model! {
     BillingConsent,
     table: "billing_consents",
+    columns: camelCase,
     // Session de paiement qui porte le consentement (`cs_...`). L'identité vient
     // de Stripe : rejouer le webhook ne crée pas un second enregistrement.
     pk: checkout_session_id => Pk,
@@ -39,20 +40,20 @@ model! {
         document_version: text [required],
         // Horodatage de l'acceptation des CGV, tel que Stripe la rapporte. Null si
         // la case n'a pas été recueillie (session antérieure à la mise en place).
-        terms_accepted_at: timestamp_tz [nullable],
+        terms_accepted_at: timestamp [nullable],
         // Renonciation à la rétractation. Portée par la même case : le texte affiché
         // couvre les deux, on les enregistre séparément pour pouvoir répondre
         // précisément à une réclamation.
-        withdrawal_waived_at: timestamp_tz [nullable],
+        withdrawal_waived_at: timestamp [nullable],
         // Offre et périodicité concernées, recopiées pour l'auditabilité.
         plan: text [nullable],
         interval: text [nullable],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     meta: {
         indexes: [
-            (guild_id, created_at),
-            (discord_user_id),
+            (guild_id, created_at) as "billing_consents_guildId_createdAt_idx",
+            (discord_user_id) as "billing_consents_discordUserId_idx",
         ],
     },
 }

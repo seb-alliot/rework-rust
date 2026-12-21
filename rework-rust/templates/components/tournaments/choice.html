@@ -1,0 +1,5 @@
+{# One of several, with what it means. With `unsent`, only the fields that depend
+   on it are sent. #}
+{% component tournament_choice(name: string, value: string, label: string, hint: string = "", checked: bool = false, disabled: bool = false, unsent: bool = false) %}
+<label class="tournament-choice"><input type="radio" name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %}{% if disabled %} disabled{% endif %}{% if unsent %} data-unsent{% endif %}><span><b>{{ label }}</b>{% if hint %}<small>{{ hint }}</small>{% endif %}</span></label>
+{% endcomponent tournament_choice %}

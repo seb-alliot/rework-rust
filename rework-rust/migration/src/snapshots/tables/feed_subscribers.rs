@@ -13,10 +13,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("feed_subscribers"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("feed_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("feedId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -24,11 +24,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("feed_subscribers_feed_id_feeds_fkey")
-                    .from(Alias::new("feed_subscribers"), Alias::new("feed_id"))
+                    .name("feed_subscribers_feedId_fkey")
+                    .from(Alias::new("feed_subscribers"), Alias::new("feedId"))
                     .to(Alias::new("feeds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -36,10 +36,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("feed_subscribers_feed_id_user_id_uniq")
+                    .name("feed_subscribers_feedId_userId_key")
                     .table(Alias::new("feed_subscribers"))
-                    .col(Alias::new("feed_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("feedId"))
+                    .col(Alias::new("userId"))
                     .unique()
                     .to_owned(),
             )
@@ -53,13 +53,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("feed_subscribers"))
-                    .name("feed_subscribers_feed_id_feeds_fkey")
+                    .name("feed_subscribers_feedId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("feed_subscribers_feed_id_user_id_uniq").table(Alias::new("feed_subscribers")).to_owned())
+            .drop_index(Index::drop().name("feed_subscribers_feedId_userId_key").table(Alias::new("feed_subscribers")).to_owned())
             .await?;
 
         manager

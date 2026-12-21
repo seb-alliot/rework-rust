@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("event_tournament_matches"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("event_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("eventId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("stage")).string().not_null().default("W"))
                     .col(ColumnDef::new(Alias::new("round")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("position")).integer().not_null())
-                    .col(ColumnDef::new(Alias::new("player1_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("player2_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("player1Id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("player2Id")).string().not_null())
                     .col(ColumnDef::new(Alias::new("score1")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("score2")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("sets")).json().null())
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,11 +30,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("event_tournament_matches_event_id_events_fkey")
-                    .from(Alias::new("event_tournament_matches"), Alias::new("event_id"))
+                    .name("event_tournament_matches_eventId_fkey")
+                    .from(Alias::new("event_tournament_matches"), Alias::new("eventId"))
                     .to(Alias::new("events"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -42,9 +42,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("event_tournament_matches_event_id_stage_round_position_uniq")
+                    .name("event_tournament_matches_eventId_stage_round_position_key")
                     .table(Alias::new("event_tournament_matches"))
-                    .col(Alias::new("event_id"))
+                    .col(Alias::new("eventId"))
                     .col(Alias::new("stage"))
                     .col(Alias::new("round"))
                     .col(Alias::new("position"))
@@ -61,13 +61,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("event_tournament_matches"))
-                    .name("event_tournament_matches_event_id_events_fkey")
+                    .name("event_tournament_matches_eventId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("event_tournament_matches_event_id_stage_round_position_uniq").table(Alias::new("event_tournament_matches")).to_owned())
+            .drop_index(Index::drop().name("event_tournament_matches_eventId_stage_round_position_key").table(Alias::new("event_tournament_matches")).to_owned())
             .await?;
 
         manager

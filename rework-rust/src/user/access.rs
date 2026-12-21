@@ -2,11 +2,13 @@
 use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
 
 use crate::{
+    common::db::now,
     discord::server,
     entities::{
         global_admin, guild, staff_hierarchy, staff_member, staff_member_hierarchy_grade,
         staff_role,
     },
+    guild::network::data_servers,
     settings::SETTINGS,
 };
 
@@ -77,10 +79,11 @@ pub async fn rules(db: &ADb, ids: &[&str]) -> Result<HashMap<String, Rules>, DbE
 /// Records the servers `ids` the database doesn't know yet, as the bot does when
 /// it joins one: most tables refer to them.
 pub async fn record(db: &ADb, ids: &[&str]) -> Result<(), DbErr> {
-    let now = Utc::now();
+    let now = now();
     guild::Entity::insert_many(ids.iter().map(|id| guild::ActiveModel {
         id: Set((*id).to_string()),
         activated_at: Set(Some(now)),
+        updated_at: Set(now),
         ..Default::default()
     }))
     // Two requests may record the same server.
@@ -145,6 +148,8 @@ pub async fn opened_to(
 /// also holds members of hierarchies that aren't staff: they get no access,
 /// unless they have a grade in a staff one too.
 pub async fn staffed(db: &ADb, user_id: &str, ids: &[&str]) -> Result<HashSet<String>, DbErr> {
+    // A network's servers share the staff of the main one.
+    let data_ids = data_servers(db, ids).await;
     let profiles: Vec<(String, String, String)> = staff_member::Entity::find()
         .select_only()
         .columns([
@@ -153,7 +158,7 @@ pub async fn staffed(db: &ADb, user_id: &str, ids: &[&str]) -> Result<HashSet<St
             staff_member::Column::Grade,
         ])
         .filter(staff_member::Column::UserId.eq(user_id))
-        .filter(staff_member::Column::GuildId.is_in(ids.iter().copied()))
+        .filter(staff_member::Column::GuildId.is_in(data_ids.values().map(String::as_str)))
         .into_tuple()
         .all(db)
         .await?;
@@ -201,11 +206,16 @@ pub async fn staffed(db: &ADb, user_id: &str, ids: &[&str]) -> Result<HashSet<St
         .into_iter()
         .collect();
 
-    Ok(profiles
+    let staffed: HashSet<String> = profiles
         .into_iter()
         .filter_map(|(id, guild_id, grade)| {
             let place = (guild_id, grade);
             (!outside_grades.contains(&place) || with_staff_grade.contains(&id)).then_some(place.0)
         })
+        .collect();
+    Ok(data_ids
+        .into_iter()
+        .filter(|(_, data_id)| staffed.contains(data_id))
+        .map(|(id, _)| id)
         .collect())
 }

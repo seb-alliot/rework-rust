@@ -5,7 +5,8 @@ use runique::prelude::*;
 model! {
     MemberInteractionDailyStat,
     table: "member_interaction_daily_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, date_key, user_id, target_user_id),
     {
         guild_id: text [required],
         // YYYY-MM-DD
@@ -18,13 +19,10 @@ model! {
         replies: int [default: 0],
         mentions: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-    },
-    meta: {
-        unique_together: [(guild_id, date_key, user_id, target_user_id) as "member_interaction_daily_stats_key"],
+        belongs_to: Guild via guild_id [cascade, cascade] as "member_interaction_daily_stats_guildId_fkey",
     },
 }

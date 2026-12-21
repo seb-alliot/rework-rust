@@ -13,14 +13,13 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("rpg_fish_catches"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("fish_name")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("fish_emoji")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("fishName")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("fishEmoji")).string().not_null())
                     .col(ColumnDef::new(Alias::new("rarity")).string().not_null())
                     .col(ColumnDef::new(Alias::new("value")).integer().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("profile_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -28,11 +27,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("rpg_fish_catches_guild_id_guilds_fkey")
-                    .from(Alias::new("rpg_fish_catches"), Alias::new("guild_id"))
+                    .name("rpg_fish_catches_guildId_fkey")
+                    .from(Alias::new("rpg_fish_catches"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -40,11 +39,13 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("rpg_fish_catches_profile_id_rpg_profiles_fkey")
-                    .from(Alias::new("rpg_fish_catches"), Alias::new("profile_id"))
-                    .to(Alias::new("rpg_profiles"), Alias::new("id"))
+                    .name("rpg_fish_catches_guildId_userId_fkey")
+                    .from(Alias::new("rpg_fish_catches"), Alias::new("guildId"))
+                    .from_col(Alias::new("userId"))
+                    .to(Alias::new("rpg_profiles"), Alias::new("guildId"))
+                    .to_col(Alias::new("userId"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -52,10 +53,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rpg_fish_catches_guild_id_user_id")
+                    .name("rpg_fish_catches_guildId_userId_idx")
                     .table(Alias::new("rpg_fish_catches"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("userId"))
                     .to_owned(),
             )
             .await?;
@@ -63,20 +64,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rpg_fish_catches_guild_id_created_at")
+                    .name("rpg_fish_catches_guildId_createdAt_idx")
                     .table(Alias::new("rpg_fish_catches"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
-                    .to_owned(),
-            )
-            .await?;
-
-        manager
-            .create_index(
-                Index::create()
-                    .name("idx_rpg_fish_catches_profile_id")
-                    .table(Alias::new("rpg_fish_catches"))
-                    .col(Alias::new("profile_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -89,7 +80,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("rpg_fish_catches"))
-                    .name("rpg_fish_catches_guild_id_guilds_fkey")
+                    .name("rpg_fish_catches_guildId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -98,21 +89,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("rpg_fish_catches"))
-                    .name("rpg_fish_catches_profile_id_rpg_profiles_fkey")
+                    .name("rpg_fish_catches_guildId_userId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_rpg_fish_catches_guild_id_user_id").table(Alias::new("rpg_fish_catches")).to_owned())
+            .drop_index(Index::drop().name("rpg_fish_catches_guildId_userId_idx").table(Alias::new("rpg_fish_catches")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_rpg_fish_catches_guild_id_created_at").table(Alias::new("rpg_fish_catches")).to_owned())
-            .await?;
-
-        manager
-            .drop_index(Index::drop().name("idx_rpg_fish_catches_profile_id").table(Alias::new("rpg_fish_catches")).to_owned())
+            .drop_index(Index::drop().name("rpg_fish_catches_guildId_createdAt_idx").table(Alias::new("rpg_fish_catches")).to_owned())
             .await?;
 
         manager

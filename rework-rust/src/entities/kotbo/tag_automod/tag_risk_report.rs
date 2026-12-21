@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     TagRiskReport,
     table: "tag_risk_reports",
+    columns: camelCase,
     pk: id => Pk,
     {
         tag_guild_id: text [required],
@@ -11,11 +12,15 @@ model! {
         // WAVE
         kind: text [required],
         count: int [default: 1],
-        created_at: timestamp_tz [auto_now],
-        last_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
+        last_at: timestamp [auto_now],
     },
     meta: {
-        unique_together: [(tag_guild_id, reporter_guild_id, kind)],
-        indexes: [(tag_guild_id)],
+        unique_together: [
+            (tag_guild_id, reporter_guild_id, kind) as "tag_risk_reports_tagGuildId_reporterGuildId_kind_key",
+        ],
+        indexes: [
+            (tag_guild_id) as "tag_risk_reports_tagGuildId_idx",
+        ],
     },
 }

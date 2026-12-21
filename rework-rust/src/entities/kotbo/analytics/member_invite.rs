@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     MemberInvite,
     table: "member_invites",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -14,19 +15,19 @@ model! {
         inviter_id: text [nullable],
         inviter_tag: text [nullable],
 
-        joined_at: timestamp_tz [auto_now],
+        joined_at: timestamp [auto_now],
         // Quand l'utilisateur est parti
-        left_at: timestamp_tz [nullable],
+        left_at: timestamp [nullable],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "member_invites_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, inviter_id),
-            (guild_id, joined_at),
-            (guild_id, invite_code),
-            (guild_id, user_id, joined_at),
+            (guild_id, inviter_id) as "member_invites_guildId_inviterId_idx",
+            (guild_id, joined_at) as "member_invites_guildId_joinedAt_idx",
+            (guild_id, invite_code) as "member_invites_guildId_inviteCode_idx",
+            (guild_id, user_id, joined_at) as "member_invites_guildId_userId_joinedAt_idx",
         ],
     },
 }

@@ -13,21 +13,21 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("tag_automod_events"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_tag")).string().null())
-                    .col(ColumnDef::new(Alias::new("tag_guild_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userTag")).string().null())
+                    .col(ColumnDef::new(Alias::new("tagGuildId")).string().null())
                     .col(ColumnDef::new(Alias::new("tag")).string().null())
                     .col(ColumnDef::new(Alias::new("trigger")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("rule_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("wave_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("ruleId")).string().null())
+                    .col(ColumnDef::new(Alias::new("waveId")).string().null())
                     .col(ColumnDef::new(Alias::new("action")).string().not_null())
                     .col(ColumnDef::new(Alias::new("status")).string().not_null())
                     .col(ColumnDef::new(Alias::new("detail")).string().null())
-                    .col(ColumnDef::new(Alias::new("due_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("escalate_action")).string().null())
-                    .col(ColumnDef::new(Alias::new("escalate_duration_min")).integer().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("dueAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("escalateAction")).string().null())
+                    .col(ColumnDef::new(Alias::new("escalateDurationMin")).integer().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -35,10 +35,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_tag_automod_events_guild_id_created_at")
+                    .name("tag_automod_events_guildId_createdAt_idx")
                     .table(Alias::new("tag_automod_events"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -46,10 +46,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_tag_automod_events_guild_id_tag_guild_id")
+                    .name("tag_automod_events_guildId_tagGuildId_idx")
                     .table(Alias::new("tag_automod_events"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("tag_guild_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("tagGuildId"))
                     .to_owned(),
             )
             .await?;
@@ -57,10 +57,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_tag_automod_events_status_due_at")
+                    .name("tag_automod_events_status_dueAt_idx")
                     .table(Alias::new("tag_automod_events"))
                     .col(Alias::new("status"))
-                    .col(Alias::new("due_at"))
+                    .col(Alias::new("dueAt"))
                     .to_owned(),
             )
             .await?;
@@ -70,15 +70,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_tag_automod_events_guild_id_created_at").table(Alias::new("tag_automod_events")).to_owned())
+            .drop_index(Index::drop().name("tag_automod_events_guildId_createdAt_idx").table(Alias::new("tag_automod_events")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_tag_automod_events_guild_id_tag_guild_id").table(Alias::new("tag_automod_events")).to_owned())
+            .drop_index(Index::drop().name("tag_automod_events_guildId_tagGuildId_idx").table(Alias::new("tag_automod_events")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_tag_automod_events_status_due_at").table(Alias::new("tag_automod_events")).to_owned())
+            .drop_index(Index::drop().name("tag_automod_events_status_dueAt_idx").table(Alias::new("tag_automod_events")).to_owned())
             .await?;
 
         manager

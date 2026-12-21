@@ -13,19 +13,19 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("reputation_votes"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("giver_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("receiver_id")).string().not_null())
-                    .col(ColumnDef::new_with_type(Alias::new("kind"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("ReputationVoteKind").into_iden(), variants: vec![Alias::new("VOTE").into_iden(), Alias::new("ADJUSTMENT").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("VOTE"))
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("giverId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("receiverId")).string().not_null())
+                    .col(ColumnDef::new_with_type(Alias::new("kind"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"ReputationVoteKind\"").into_iden(), variants: vec![Alias::new("VOTE").into_iden(), Alias::new("ADJUSTMENT").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("VOTE"))
                     .col(ColumnDef::new(Alias::new("value")).integer().not_null().default(1))
                     .col(ColumnDef::new(Alias::new("reason")).string().null())
-                    .col(ColumnDef::new(Alias::new("xp_granted")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("coins_granted")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("message_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("reaction_emoji")).string().null())
+                    .col(ColumnDef::new(Alias::new("xpGranted")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("coinsGranted")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("channelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("messageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("reactionEmoji")).string().null())
                     .col(ColumnDef::new(Alias::new("day")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -33,11 +33,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("reputation_votes_guild_id_guilds_fkey")
-                    .from(Alias::new("reputation_votes"), Alias::new("guild_id"))
+                    .name("reputation_votes_guildId_fkey")
+                    .from(Alias::new("reputation_votes"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -45,12 +45,12 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_reputation_votes_guild_id_giver_id_receiver_id_created_at")
+                    .name("reputation_votes_guildId_giverId_receiverId_createdAt_idx")
                     .table(Alias::new("reputation_votes"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("giver_id"))
-                    .col(Alias::new("receiver_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("giverId"))
+                    .col(Alias::new("receiverId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -58,10 +58,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_reputation_votes_guild_id_receiver_id")
+                    .name("reputation_votes_guildId_receiverId_idx")
                     .table(Alias::new("reputation_votes"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("receiver_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("receiverId"))
                     .to_owned(),
             )
             .await?;
@@ -69,10 +69,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_reputation_votes_guild_id_giver_id_day")
+                    .name("reputation_votes_guildId_giverId_day_idx")
                     .table(Alias::new("reputation_votes"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("giver_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("giverId"))
                     .col(Alias::new("day"))
                     .to_owned(),
             )
@@ -81,9 +81,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_reputation_votes_receiver_id")
+                    .name("reputation_votes_receiverId_idx")
                     .table(Alias::new("reputation_votes"))
-                    .col(Alias::new("receiver_id"))
+                    .col(Alias::new("receiverId"))
                     .to_owned(),
             )
             .await?;
@@ -91,10 +91,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_reputation_votes_guild_id_created_at")
+                    .name("reputation_votes_guildId_createdAt_idx")
                     .table(Alias::new("reputation_votes"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -107,29 +107,29 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("reputation_votes"))
-                    .name("reputation_votes_guild_id_guilds_fkey")
+                    .name("reputation_votes_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_reputation_votes_guild_id_giver_id_receiver_id_created_at").table(Alias::new("reputation_votes")).to_owned())
+            .drop_index(Index::drop().name("reputation_votes_guildId_giverId_receiverId_createdAt_idx").table(Alias::new("reputation_votes")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_reputation_votes_guild_id_receiver_id").table(Alias::new("reputation_votes")).to_owned())
+            .drop_index(Index::drop().name("reputation_votes_guildId_receiverId_idx").table(Alias::new("reputation_votes")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_reputation_votes_guild_id_giver_id_day").table(Alias::new("reputation_votes")).to_owned())
+            .drop_index(Index::drop().name("reputation_votes_guildId_giverId_day_idx").table(Alias::new("reputation_votes")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_reputation_votes_receiver_id").table(Alias::new("reputation_votes")).to_owned())
+            .drop_index(Index::drop().name("reputation_votes_receiverId_idx").table(Alias::new("reputation_votes")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_reputation_votes_guild_id_created_at").table(Alias::new("reputation_votes")).to_owned())
+            .drop_index(Index::drop().name("reputation_votes_guildId_createdAt_idx").table(Alias::new("reputation_votes")).to_owned())
             .await?;
 
         manager

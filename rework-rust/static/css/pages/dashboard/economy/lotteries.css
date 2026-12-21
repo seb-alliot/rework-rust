@@ -1,0 +1,89 @@
+/* The lotteries, their form and their sales: `pages/dashboard/economy/lotteries.html`. */
+.lottery-page { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1.5rem; }
+@media (min-width: 72rem) {
+  .lottery-page { grid-template-columns: minmax(0, 1fr) 18rem; }
+  .lottery-page aside { position: sticky; top: 1rem; }
+}
+.lottery-page h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.875rem; font-weight: 600; }
+.lottery-page section > h3 + *, .lottery-quiet + .lottery-lines, .lottery-quiet + .chart { margin-top: 0.5rem; }
+.lottery-page .callout__text { white-space: pre-line; }
+.lottery-quiet { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; }
+.lottery-state { display: grid; gap: 0.5rem; margin: 0; font-size: 0.8125rem; }
+.lottery-state div { display: flex; justify-content: space-between; gap: 0.75rem; }
+.lottery-state dt { color: var(--on-surface-variant); }
+.lottery-state dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lottery-state a { color: var(--on-warning-container-color); }
+.lottery-public { display: flex; position: relative; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; padding-top: 1rem; border-top: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: 0.8125rem; }
+.lottery-public > .icon { flex: none; }
+
+.lottery-card { min-width: 0; border: 1px solid var(--outline-variant); border-radius: 1.25rem; background: var(--surface-container-lowest); scroll-margin-top: 5rem; }
+.lottery { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding: 1.25rem; }
+.lottery__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.lottery__head > div:first-child { flex: 1 1 18rem; min-width: 0; }
+.lottery h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.375rem; font-size: 1.0625rem; font-weight: 600; overflow-wrap: anywhere; }
+.lottery__facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; color: var(--on-surface-variant); font-size: 0.75rem; list-style: none; }
+.lottery__facts li { display: flex; align-items: center; gap: 0.25rem; min-width: 0; overflow-wrap: anywhere; }
+.lottery__facts .icon { flex: none; }
+.lottery__description { margin: 0.5rem 0 0; color: var(--on-surface-variant); font-size: 0.875rem; overflow-wrap: anywhere; white-space: pre-line; }
+.lottery__actions { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.lottery-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 1rem; }
+.lottery-figures :is(.stat__value, .stat__label) { white-space: normal; }
+.lottery__filled progress { display: block; width: 100%; height: 0.5rem; margin-bottom: 0.25rem; overflow: hidden; border: 0; border-radius: 999px; background: var(--surface-container-high); appearance: none; }
+.lottery__filled ::-webkit-progress-bar { background: var(--surface-container-high); }
+.lottery__filled ::-webkit-progress-value { border-radius: 999px; background: var(--primary-color); }
+.lottery__filled ::-moz-progress-bar { border-radius: 999px; background: var(--primary-color); }
+.lottery__filled [value="100"]::-webkit-progress-value { background: var(--warning-color); }
+.lottery__filled [value="100"]::-moz-progress-bar { background: var(--warning-color); }
+.lottery__stakes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.25rem; }
+.lottery__stakes > section { min-width: 0; }
+
+.lottery-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.lottery-chips li { display: inline-flex; align-items: center; gap: 0.375rem; min-width: 0; padding: 0.25rem 0.625rem; border: 1px solid var(--outline-variant); border-radius: 999px; background: var(--surface-container); font-size: 0.75rem; overflow-wrap: anywhere; }
+.lottery-chips--offers li { border-color: color-mix(in srgb, var(--primary-color) 25%, transparent); background: color-mix(in srgb, var(--primary-color) 10%, transparent); color: var(--primary-color); }
+.lottery-chips .icon { flex: none; }
+
+.lottery-lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.lottery-lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.375rem 0.625rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--surface-container-high) 30%, transparent); font-size: 0.75rem; }
+.lottery-lines li > .user, .lottery-lines li > a, .lottery-lines__wide { flex: 1 1 8rem; min-width: 0; }
+.lottery-lines a { color: inherit; text-decoration: none; }
+.lottery-lines a:hover { text-decoration: underline; }
+.lottery-lines small { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.lottery-lines__wide { overflow-wrap: anywhere; }
+.lottery-lines__rank { flex: none; min-width: 1.25rem; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; text-align: center; }
+
+.lottery-history { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.lottery-history summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; padding: 0.75rem 1.25rem; border-radius: 1.25rem; font-size: 0.8125rem; list-style: none; cursor: pointer; }
+.lottery-history summary::-webkit-details-marker { display: none; }
+.lottery-history summary:hover { background: var(--surface-hover); }
+.lottery-history summary b { flex: 1 1 10rem; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.lottery-history summary :is(small, span) { display: inline-flex; align-items: center; gap: 0.25rem; }
+.lottery-history summary small { color: var(--on-surface-variant); font-size: 0.75rem; }
+/* The line above already says them. */
+.lottery-history .lottery h2 { display: none; }
+.lottery-history [open] > summary { border-bottom: 1px solid var(--outline-variant); border-radius: 1.25rem 1.25rem 0 0; }
+.lottery-history [open] > summary > .icon { transform: rotate(180deg); }
+
+.lottery-balance p:first-child { margin: 0 0 0.25rem; font-size: 0.875rem; }
+.lottery-lookup { display: flex; gap: 0.5rem; }
+.lottery-lookup .input { flex: 1; min-width: 0; }
+
+.lottery-end, .lottery-end > span { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.lottery-end .input { flex: 0 1 16rem; min-width: 0; }
+.lottery-refusal { display: flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--on-warning-container-color); font-size: 0.75rem; }
+.lottery-refusal .icon { flex: none; }
+.lottery-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; counter-reset: rank; }
+.lottery-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; margin: 0; padding: 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; counter-increment: rank; }
+.lottery-row header { display: flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; }
+.lottery-row header b { display: flex; flex: 1; align-items: center; gap: 0.5rem; min-width: 0; font-weight: 600; }
+.lottery-row header .input { width: auto; max-width: 100%; padding-block: 0.25rem; font-weight: 600; }
+.lottery-row__rank::before { content: "#" counter(rank); }
+.lottery-row__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.75rem; }
+.lottery-row__fields > * { min-width: 0; }
+.lottery-look { font-size: 0.75rem; }
+.lottery-look summary { width: fit-content; color: var(--on-surface-variant); cursor: pointer; }
+.lottery-look[open] summary { margin-bottom: 0.625rem; }
+.lottery-adds { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+/* Requests only come from tickets paid outside Discord. */
+.lottery-form:not(:has([data-offers] :is([type="hidden"][value="CUSTOM"], option[value="CUSTOM"]:checked))) .lottery-requests:not(.lottery-requests--kept) { display: none; }
+[data-lottery-preview] .discord-button-message-preview__row { padding: 0; margin-top: 0.75rem; }
+[data-lottery-preview] dl > [hidden], [data-lottery-preview] [hidden] { display: none; }

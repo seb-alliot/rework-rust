@@ -1,0 +1,60 @@
+{# How a lottery sells, and what a member bought. `sales`: a `SalesPage` of
+   `pages/dashboard/economy/lotteries/sales.rs`; `address`: the page's. #}
+{% component lottery_sales(sales, address: string, text) %}
+{% set close %}{{ <button label={text.common_close} href={sales.close} variant="ghost" size="sm" icon="x" icon_only={true} /> }}{% endset %}
+{% set figures = sales.figures %}
+{% <section_card title={text.lot_stats_title} description={sales.title} icon="bar-chart-3" actions={close}> %}
+{% if not figures %}{{ <callout text={text.lot_stats_error} level="danger" /> }}
+{% elif not figures.over_time %}<p class="lottery-quiet">{{ text.lot_stats_empty }}</p>
+{% else %}
+<div class="stack">
+  <div class="lottery-figures">
+    {{ <stat label={text.lot_stat_tickets} value={figures.tickets} icon="ticket" tone="primary" /> }}
+    {{ <stat label={text.lot_stats_purchases} value={figures.purchases} icon="shopping-cart" /> }}
+    {{ <stat label={text.lot_stat_participants} value={figures.participants} icon="users" tone="success" /> }}
+    {{ <stat label={figures.coins_label} value={figures.coins} icon="coins" tone="warning" /> }}
+  </div>
+  {{ <lottery_curve curve={figures.over_time} icon="bar-chart-3" /> }}
+  {% if figures.by_hour %}{{ <lottery_curve curve={figures.by_hour} icon="clock" /> }}{% endif %}
+  <div class="lottery__stakes">
+    <section><h3>{{ <icon name="ticket" size={15} /> }}{{ text.lot_stats_offers_heading }}</h3>{{ <bar_list items={figures.offers} /> }}</section>
+    <section><h3>{{ <icon name="crown" size={15} /> }}{{ text.lot_stats_buyers_heading }}</h3>{{ <lottery_members members={figures.buyers} is_ranked={true} /> }}</section>
+  </div>
+  {% if figures.items %}
+  <section><h3>{{ <icon name="package" size={15} /> }}{{ text.lot_stats_items_heading }}</h3><ul class="lottery-chips">{% for item in figures.items %}<li>{{ item }}</li>{% endfor %}</ul></section>
+  {% endif %}
+</div>
+{% endif %}
+{% </section_card> %}
+{% set lookup = sales.lookup %}
+{% <section_card title={text.lot_member_heading} icon="search"> %}
+<div class="stack" id="member">
+  <form class="lottery-lookup" action="{{ address }}#member" role="search">
+    <input type="hidden" name="stats" value="{{ sales.id }}">
+    <input class="input" name="member" required aria-label="{{ text.lot_member_label }}" placeholder="{{ text.lot_member_placeholder }}" value="{{ lookup.asked }}">
+    {{ <button label={text.common_search} kind="submit" icon="search" /> }}
+  </form>
+  {% if lookup.message %}<p class="lottery-quiet" role="status">{{ lookup.message }}</p>{% endif %}
+  {% if lookup.found %}{{ <lottery_members members={lookup.found} /> }}{% endif %}
+  {% if lookup.sheet %}
+  <section>
+    <h3>{{ lookup.sheet.title }}</h3>
+    <ul class="lottery-lines">
+      {% for purchase in lookup.sheet.purchases %}
+      <li><small>{{ purchase.date }}</small><span class="lottery-lines__wide">{{ purchase.offer }}</span>{{ <badge label={purchase.status} tone={purchase.tone} /> }}{% if purchase.is_refunded %}{{ <badge label={text.lot_member_refunded} /> }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% </section_card> %}
+{% endcomponent lottery_sales %}
+
+{# `curve`: a `Curve` of the same file. #}
+{% component lottery_curve(curve, icon: string) %}
+<section>
+  <h3>{{ <icon name={icon} size={15} /> }}{{ curve.title }}</h3>
+  {% if curve.highest %}<p class="lottery-quiet">{{ curve.highest }}</p>{% endif %}
+  {{ <series_chart chart={curve.chart} /> }}
+</section>
+{% endcomponent lottery_curve %}

@@ -9,9 +9,12 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Alias, OnConflict};
 
 use super::entry::{Entry, Key};
-use crate::entities::{
-    dashboard_telemetry_daily_stat::{self as stat, Column},
-    dashboard_telemetry_visitor as visitor,
+use crate::{
+    common::db::now,
+    entities::{
+        dashboard_telemetry_daily_stat::{self as stat, Column},
+        dashboard_telemetry_visitor as visitor,
+    },
 };
 
 const FLUSH_PERIOD: Duration = Duration::from_secs(60);
@@ -138,7 +141,6 @@ pub async fn flush() {
 fn counter_row(((date, key), (count, sum)): ((String, Key), (i64, i64))) -> stat::ActiveModel {
     let clamp_to_i32 = |value: i64| i32::try_from(value).unwrap_or(i32::MAX);
     stat::ActiveModel {
-        id: Set(Uuid::now_v7().to_string()),
         date_key: Set(date),
         guild_id: Set(key.guild_id),
         page: Set(key.page),
@@ -148,6 +150,7 @@ fn counter_row(((date, key), (count, sum)): ((String, Key), (i64, i64))) -> stat
         dimension: Set(key.dimension),
         count: Set(clamp_to_i32(count)),
         value_sum: Set(clamp_to_i32(sum)),
+        updated_at: Set(now()),
         ..Default::default()
     }
 }

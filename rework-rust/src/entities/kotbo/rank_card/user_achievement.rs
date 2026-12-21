@@ -10,16 +10,18 @@ use runique::prelude::*;
 model! {
     UserAchievement,
     table: "user_achievements",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (user_id, achievement_id),
     {
         user_id: text [required],
         achievement_id: text [required],
-        unlocked_at: timestamp_tz [auto_now],
+        unlocked_at: timestamp [auto_now],
         granted_by: text [nullable],
         note: text [nullable],
     },
     meta: {
-        unique_together: [(user_id, achievement_id)],
-        indexes: [(achievement_id)],
+        indexes: [
+            (achievement_id) as "user_achievements_achievementId_idx",
+        ],
     },
 }

@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     AnalyticsReportSchedule,
     table: "analytics_report_schedules",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -16,24 +17,24 @@ model! {
         // heure locale du serveur
         hour: int [default: 9],
         channel_id: text [nullable],
-        user_ids: json [default: "[]"],
-        sections: json [default: "[]"],
+        user_ids: array(text) [nullable, default: []],
+        sections: array(text) [nullable, default: []],
         enabled: bool [default: true],
 
-        next_run_at: timestamp_tz [required],
-        last_sent_at: timestamp_tz [nullable],
+        next_run_at: timestamp [required],
+        last_sent_at: timestamp [nullable],
         created_by_id: text [required],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "analytics_report_schedules_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id),
-            (enabled, next_run_at),
+            (guild_id) as "analytics_report_schedules_guildId_idx",
+            (enabled, next_run_at) as "analytics_report_schedules_enabled_nextRunAt_idx",
         ],
     },
 }

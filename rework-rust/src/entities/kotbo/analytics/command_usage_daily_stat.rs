@@ -6,7 +6,8 @@ use runique::prelude::*;
 model! {
     CommandUsageDailyStat,
     table: "command_usage_daily_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, date_key, command_name, user_id),
     {
         guild_id: text [required],
         // YYYY-MM-DD
@@ -19,13 +20,10 @@ model! {
         errors: int [default: 0],
         total_ms: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-    },
-    meta: {
-        unique_together: [(guild_id, date_key, command_name, user_id) as "command_usage_daily_stats_key"],
+        belongs_to: Guild via guild_id [cascade, cascade] as "command_usage_daily_stats_guildId_fkey",
     },
 }

@@ -1,0 +1,164 @@
+{# What is written over the planning, opened with the page: the structs of
+   `pages/dashboard/staff/planning/forms.rs`. Dates are read in the zone of
+   `data-zone`; `planning.js` checks them, repeats the meetings and says who is
+   already busy. #}
+{% component plan_new(new, api: string, text) %}
+{% set footer %}
+<button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+{% if not new.refusal %}<button class="btn btn-primary" type="submit" form="plan-new-form">{{ text.common_save }}</button>{% endif %}
+{% endset %}
+{% <modal id="plan-new" title={text.planning_new_event} close_label={text.planning_close_aria} size="lg" footer={footer} closes_to={new.after}> %}
+<div class="stack">
+{{ <page_tabs label={text.planning_type_aria} tabs={new.kinds} /> }}
+{% if new.refusal %}{{ <callout text={new.refusal} level="warning" /> }}
+{% elif new.kind == "meeting" %}
+<form class="stack" id="plan-new-form" data-plan-form="{{ api }}/absences/calendar-data" data-writes="{{ new.writes }}" data-instants="scheduledAt endedAt" data-nulls="timezone" data-zone="{{ new.zone }}" data-goes-to="{{ new.after }}" data-stopped="{{ text.planning_err_repeat_partial }}" data-tells-why>
+  {{ <plan_title label={text.meetings_field_title_label} text={text} /> }}
+  {{ <plan_dates start_name="scheduledAt" end_name="endedAt" start={new.start} end={new.end} past={text.planning_err_meeting_in_past} text={text} /> }}
+  {{ <plan_zone value="" zone={new.zone} text={text} /> }}
+  {{ <plan_repeats new={new} text={text} /> }}
+  {{ <plan_busy text={text} /> }}
+  {{ <plan_description label={text.meetings_field_agenda_label} text={text} /> }}
+</form>
+{% elif new.kind == "call" %}
+<form class="stack" id="plan-new-form" data-plan-form="{{ api }}/absences/calendar-data" data-writes="{{ new.writes }}" data-body="{{ new.body }}" data-instants="scheduledAt" data-lists="inviteeUserIds" data-nulls="channelType discordChannelId" data-zone="{{ new.zone }}" data-goes-to="{{ new.after }}" data-stopped="{{ text.planning_err_repeat_partial }}" data-tells-why>
+  {{ <plan_title label={text.event_poster_field_title} text={text} /> }}
+  {{ <plan_dates start_name="scheduledAt" end_name="" start={new.start} end="" past="" text={text} /> }}
+  <p class="plan-form__zone">{{ new.zone_hint }}</p>
+  {{ <plan_repeats new={new} text={text} /> }}
+  {{ <plan_busy text={text} /> }}
+  {{ <plan_description label={text.planning_description_ph} text={text} /> }}
+  <div class="field-pair">
+    {% <field id="call-mode" label={text.planning_discord_config}> %}<select class="input" id="call-mode" name="channelMode"><option value="CREATE_NEW">{{ text.planning_channel_temp }}</option><option value="EXISTING">{{ text.planning_channel_existing }}</option></select>{% </field> %}
+    <fieldset class="settings-form" data-when="channelMode" data-is="CREATE_NEW">{% <field id="call-type" label={text.planning_type_call}> %}<select class="input" id="call-type" name="channelType"><option value="VOICE">{{ text.planning_channel_voice }}</option><option value="STAGE">{{ text.planning_channel_stage }}</option></select>{% </field> %}</fieldset>
+    <fieldset class="settings-form" data-when="channelMode" data-is="EXISTING" hidden disabled>{% <field id="call-channel" label={text.planning_channel_existing}> %}{{ <searchable_select id="call-channel" name="discordChannelId" options={new.channels} placeholder={text.planning_select_ph} /> }}{% </field> %}</fieldset>
+  </div>
+  <fieldset class="settings-form" data-when="channelMode" data-is="CREATE_NEW"><label class="plan-choice"><input type="checkbox" name="isTempChannel" checked><span><b>{{ text.planning_auto_delete_empty }}</b></span></label></fieldset>
+  {% if new.staff %}
+  <fieldset class="plan-chips"><legend>{{ text.planning_guests_staff }}</legend>{% for person in new.staff %}<label class="plan-chip"><input type="checkbox" name="inviteeUserIds" value="{{ person.id }}">{{ person.name }}</label>{% endfor %}</fieldset>
+  {% endif %}
+  {{ <plan_members name="inviteeUserIds" label={text.planning_guests_members} members={[]} text={text} /> }}
+</form>
+{% elif new.kind == "absence" %}
+<form class="stack" id="plan-new-form" data-plan-form data-writes="{{ new.writes }}" data-body="{{ new.body }}" data-instants="startDate endDate" data-zone="{{ new.zone }}" data-goes-to="{{ new.after }}" data-tells-why>
+  {{ <plan_dates start_name="startDate" end_name="endDate" start={new.start} end={new.end} past="" text={text} durations={false} /> }}
+  <p class="plan-form__zone">{{ new.zone_hint }}</p>
+  {% <field id="absence-reason" label={text.planning_quick_reason_ph} required={true}> %}<textarea class="input" id="absence-reason" name="reason" rows="3" required maxlength="1000"></textarea>{% </field> %}
+  <div class="field-pair">
+    {{ <options id="absence-type" name="type" label={text.planning_type_absence} options={new.reasons} /> }}
+    {% <field id="absence-superior" label={text.planning_superior_ph} required={true}> %}<select class="input" id="absence-superior" name="superiorUserId" required><option value="">{{ text.planning_superior_ph }}</option>{% for superior in new.superiors %}<option value="{{ superior.id }}"{% if superior.id == new.superior %} selected{% endif %}>{{ superior.name }}</option>{% endfor %}</select>{% </field> %}
+  </div>
+</form>
+{% elif new.kind == "task" %}
+<form class="stack" id="plan-new-form" data-plan-form data-writes="{{ new.writes }}" data-instants="dueDate" data-zone="{{ new.zone }}" data-goes-to="{{ new.after }}" data-tells-why>
+  {{ <plan_title label={text.event_poster_field_title} text={text} /> }}
+  {{ <plan_dates start_name="dueDate" end_name="" start={new.start} end="" past="" text={text} /> }}
+  <p class="plan-form__zone">{{ new.zone_hint }}</p>
+  {{ <plan_description label={text.planning_description_ph} text={text} /> }}
+  <div class="field-pair">
+    {{ <options id="task-priority" name="priority" label={text.dl_card_field_priority} options={new.priorities} /> }}
+    {% <field id="task-assignee" label={text.planning_assign_ph} required={true}> %}<select class="input" id="task-assignee" name="assigneeId" required><option value="">{{ text.planning_select_ph }}</option>{% for person in new.staff %}<option value="{{ person.id }}"{% if person.id == new.assignee %} selected{% endif %}>{{ person.name }}</option>{% endfor %}</select>{% </field> %}
+  </div>
+</form>
+{% elif new.kind == "server_event" %}
+<form class="stack" id="plan-new-form" data-plan-form data-writes="{{ new.writes }}" data-body="{{ new.body }}" data-instants="startTime endTime" data-omits="description location" data-zone="{{ new.zone }}" data-goes-to="{{ new.after }}" data-tells-why>
+  {{ <plan_title label={text.event_poster_field_title} text={text} /> }}
+  {{ <plan_dates start_name="startTime" end_name="endTime" start={new.start} end={new.end} past={text.planning_err_event_in_past} text={text} /> }}
+  <p class="plan-form__zone">{{ new.zone_hint }}</p>
+  {% <field id="event-place" label={text.planning_location_ph} hint={text.planning_server_event_hint}> %}<input class="input" id="event-place" name="location" maxlength="100" aria-describedby="event-place-help">{% </field> %}
+  {{ <plan_description label={text.planning_description_ph} text={text} /> }}
+</form>
+{% else %}
+<form class="stack" id="plan-new-form" data-plan-form data-writes="{{ new.writes }}" data-instants="targetTime" data-zone="{{ new.zone }}" data-goes-to="{{ new.after }}" data-tells-why>
+  {% <field id="reminder-message" label={text.planning_type_reminder} hint={text.planning_reminder_private} required={true}> %}<textarea class="input" id="reminder-message" name="message" rows="3" required maxlength="1000" data-kept="title" aria-describedby="reminder-message-help"></textarea>{% </field> %}
+  {{ <plan_dates start_name="targetTime" end_name="" start={new.start} end="" past={text.planning_err_reminder_in_past} text={text} /> }}
+  <p class="plan-form__zone">{{ new.zone_hint }}</p>
+</form>
+{% endif %}
+</div>
+{% </modal> %}
+{% endcomponent plan_new %}
+
+{% component plan_title(label: string, text, value: string = "") %}
+{% <field id="plan-title" label={label} required={true}> %}<input class="input" id="plan-title" name="title" required maxlength="100" value="{{ value }}" placeholder="{{ text.planning_title_ph }}" data-kept="title">{% </field> %}
+{% endcomponent plan_title %}
+
+{% component plan_description(label: string, text, value: string = "") %}
+{% <field id="plan-description" label={label}> %}<textarea class="input" id="plan-description" name="description" rows="5" data-kept="description">{{ value }}</textarea>{% </field> %}
+{% endcomponent plan_description %}
+
+{# `past`: what to say of a start already gone by, empty when it may be.
+   Without `end_name`, it has no end. `durations`: buttons that set it. #}
+{% component plan_dates(start_name: string, end_name: string, start: string, end: string, past: string, text, durations: bool = true) %}
+<div class="field-pair" data-plan-dates data-past="{{ past }}" data-order="{{ text.meetings_err_end_before_start }}">
+  {% <field id="plan-start" label={text.meetings_field_start_label} required={true}> %}<input class="input" id="plan-start" type="datetime-local" name="{{ start_name }}" value="{{ start }}" required data-starts>{% </field> %}
+  {% if end_name %}{% <field id="plan-end" label={text.meetings_field_end_label} required={true}> %}<input class="input" id="plan-end" type="datetime-local" name="{{ end_name }}" value="{{ end }}" required data-ends>{% </field> %}{% endif %}
+</div>
+{% if end_name and durations %}
+<div class="plan-durations" role="group" aria-label="{{ text.planning_duration }}">
+  <button class="plan-chip" type="button" data-minutes="30">{{ text.planning_duration_30 }}</button>
+  <button class="plan-chip" type="button" data-minutes="60">{{ text.planning_duration_60 }}</button>
+  <button class="plan-chip" type="button" data-minutes="120">{{ text.planning_duration_120 }}</button>
+</div>
+{% endif %}
+{% endcomponent plan_dates %}
+
+{# The zone a meeting is written in; empty for the server's. `planning.js` lists
+   the ones the browser knows. #}
+{% component plan_zone(value: string, zone: string, text) %}
+{% <field id="plan-zone" label={text.timezone_hint_select}> %}<select class="input" id="plan-zone" name="timezone" data-plan-zones="{{ value }}"><option value="">{{ text.timezone_hint_server | replace(from="{zone}", to=zone) }}</option>{% if value %}<option value="{{ value }}" selected>{{ value }}</option>{% endif %}</select>{% </field> %}
+{% endcomponent plan_zone %}
+
+{% component plan_repeats(new, text) %}
+<div class="field-pair">
+  <div class="field"><label class="field__label" for="plan-repeat">{{ text.planning_repeat_aria }}</label><select class="input" id="plan-repeat" name="repeat" data-unsent>{% for option in new.repeats %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></div>
+  <fieldset class="settings-form" data-when="repeat" data-is="*" hidden disabled><div class="field"><label class="field__label" for="plan-times">{{ text.planning_repeat_times }}</label><input class="input" id="plan-times" type="number" name="times" min="2" max="{{ new.most_repeats }}" value="4" required data-unsent></div></fieldset>
+</div>
+{% endcomponent plan_repeats %}
+
+{% component plan_busy(text) %}
+<div class="plan-busy" role="status" data-plan-busy data-absents="{{ text.planning_avail_absents }}" data-conflicts="{{ text.planning_avail_conflicts }}" hidden></div>
+{% endcomponent plan_busy %}
+
+{# Members of the server, looked for one by one: `planning.js` adds a box by
+   member picked. #}
+{% component plan_members(name: string, label: string, members, text) %}
+<div class="field">
+  <label class="field__label" for="plan-members">{{ label }}</label>
+  <div class="plan-chips" data-plan-members="{{ name }}">{% for member in members %}<label class="plan-chip"><input type="checkbox" name="{{ name }}" value="{{ member.id }}" checked>{{ member.name }}</label>{% endfor %}</div>
+  {{ <member_search id="plan-members" name="found" text={text} placeholder={text.planning_search_member_ph} /> }}
+</div>
+{% endcomponent plan_members %}
+
+{% component plan_edited(edited, text) %}
+{% set footer %}
+<button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+<button class="btn btn-primary" type="submit" form="plan-edit-form">{{ text.common_save }}</button>
+{% endset %}
+{% <modal id="plan-edit" title={text.planning_edit_meeting_title} description={text.meetings_modal_subtitle} close_label={text.planning_close_aria} size="lg" footer={footer} closes_to={edited.after}> %}
+<form class="stack" id="plan-edit-form" data-plan-form data-writes="{{ edited.writes }}" data-instants="scheduledAt endedAt" data-nulls="timezone" data-zone="{{ edited.zone }}" data-goes-to="{{ edited.after }}" data-tells-why>
+  {{ <plan_title label={text.meetings_field_title_label} text={text} value={edited.title} /> }}
+  {{ <plan_dates start_name="scheduledAt" end_name="endedAt" start={edited.start} end={edited.end} past="" text={text} /> }}
+  {{ <plan_zone value={edited.timezone} zone={edited.zone} text={text} /> }}
+  {{ <plan_description label={text.meetings_field_agenda_label} text={text} value={edited.description} /> }}
+</form>
+{% </modal> %}
+{% endcomponent plan_edited %}
+
+{# Who may plan calls. #}
+{% component plan_calls(calls, here: string, text) %}
+{% set footer %}
+<button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+<button class="btn btn-primary" type="submit" form="plan-calls-form">{{ text.common_save }}</button>
+{% endset %}
+{% <modal id="plan-calls" title={text.planning_call_perms_tooltip} close_label={text.planning_close_aria} footer={footer} closes_to={here}> %}
+<form class="stack" id="plan-calls-form" data-writes="{{ calls.writes }}" data-lists="allowedRoleIds allowedUserIds" data-goes-to="{{ here }}" data-tells-why>
+  <select class="input" name="mode" aria-label="{{ text.planning_call_perms_tooltip }}"><option value="EVERYONE">{{ text.planning_perm_everyone }}</option><option value="RESTRICTED"{% if calls.is_restricted %} selected{% endif %}>{{ text.planning_perm_restricted }}</option></select>
+  <fieldset class="settings-form" data-when="mode" data-is="EVERYONE"{% if calls.is_restricted %} hidden disabled{% endif %}><p class="plan-form__zone">{{ text.planning_perm_everyone_hint }}</p></fieldset>
+  <fieldset class="settings-form stack" data-when="mode" data-is="RESTRICTED"{% if not calls.is_restricted %} hidden disabled{% endif %}>
+    <fieldset class="plan-chips"><legend>{{ text.planning_perm_roles }}</legend>{% for role in calls.roles %}<label class="plan-chip"><input type="checkbox" name="allowedRoleIds" value="{{ role.id }}"{% if role.picked %} checked{% endif %}>{{ role.name }}</label>{% endfor %}{% if not calls.roles %}<p class="plan-side__empty">{{ text.planning_perm_no_roles }}</p>{% endif %}</fieldset>
+    {{ <plan_members name="allowedUserIds" label={text.planning_perm_members} members={calls.members} text={text} /> }}
+  </fieldset>
+</form>
+{% </modal> %}
+{% endcomponent plan_calls %}

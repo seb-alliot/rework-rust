@@ -1,0 +1,39 @@
+{# The tower, a section at a time. `tower`: a `TowerTab` of
+   `pages/dashboard/economy/rpg/tower/mod.rs`. #}
+{% component rpg_tower(tower, may_manage: bool, lang: string) %}
+{% set text = tower.text %}
+{% set header = tower.header %}
+{% set shown = tower.shown.content %}
+{% set kind = tower.shown.kind %}
+<div class="stack" data-tower-place="{{ tower.place }}">
+  <header class="tower-header">
+    <div>
+      <h2>{% if header.emoji %}{{ <emoji_text segments={header.emoji} /> }}{% else %}{{ <icon name={header.icon} size={22} /> }}{% endif %}{{ header.name }}{% if header.switch.is_on %}{{ <badge label={header.state} tone="success" /> }}{% else %}{{ <badge label={header.state} /> }}{% endif %}</h2>
+      <p>{{ header.description }}</p>
+    </div>
+    {% if header.towers %}{{ <page_tabs label={text.eco_tower_mode_label} tabs={header.towers} /> }}{% endif %}
+    {{ <rpg_tower_switch change={header.switch} label={header.switch_label} may_change={may_manage} /> }}
+  </header>
+  <div class="tower-layout">
+    <div class="tower-sections">{% for group in tower.navigation %}<nav aria-label="{{ group.label }}"><b>{{ group.label }}</b>{% for link in group.links %}<a href="{{ link.href }}"{% if link.is_open %} aria-current="page"{% endif %}>{{ <icon name={link.icon} size={18} /> }}<span>{{ link.label }}</span>{% if link.count %}<small>{{ link.count }}</small>{% endif %}</a>{% endfor %}</nav>{% endfor %}</div>
+    <div class="stack">
+      {% if kind == "overview" %}{{ <rpg_tower_overview overview={shown} text={text} /> }}
+      {% elif kind == "board" %}{{ <rpg_tower_board board={shown} text={text} /> }}
+      {% elif kind == "rules" %}{{ <rpg_tower_rules rules={shown} emojis={tower.emojis} may_manage={may_manage} text={text} /> }}
+      {% elif kind == "upgrades" %}{{ <rpg_tower_upgrades upgrades={shown} emojis={tower.emojis} may_manage={may_manage} text={text} /> }}
+      {% elif kind == "rewards" %}{{ <rpg_tower_rewards rewards={shown} emojis={tower.emojis} may_manage={may_manage} text={text} /> }}
+      {% elif kind == "merchant" %}{{ <rpg_tower_merchant form={shown} may_manage={may_manage} text={text} /> }}
+      {% elif kind == "map" %}{{ <rpg_tower_map editor={shown} may_manage={may_manage} text={text} /> }}
+      {% elif kind == "simulator" %}{{ <rpg_tower_simulator simulator={shown} text={text} /> }}
+      {% else %}
+      {% if shown.is_missing_clans %}{{ <callout text={text.eco_clan_tower_clans_off} level="warning" /> }}{% endif %}
+      {% if kind == "clan_overview" %}{{ <rpg_clan_tower_overview overview={shown} /> }}
+      {% elif kind == "clan_board" %}{{ <rpg_clan_tower_board board={shown} text={text} /> }}
+      {% elif kind == "clan_rules" %}{{ <rpg_clan_tower_rules rules={shown} may_manage={may_manage} text={text} /> }}
+      {% else %}{{ <rpg_clan_tower_rewards rewards={shown} may_manage={may_manage} text={text} /> }}{% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% if tower.emojis %}{{ <emojis emojis={tower.emojis} lang={lang} /> }}{% endif %}
+{% endcomponent rpg_tower %}

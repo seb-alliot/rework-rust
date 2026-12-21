@@ -7,15 +7,18 @@ use runique::prelude::*;
 model! {
     AuthorizedInstance,
     table: "authorized_instances",
+    columns: camelCase,
     pk: bot_client_id => Pk,
     {
         label: text [nullable],
         authorized_by: text [required],
-        created_at: timestamp_tz [auto_now],
-        revoked_at: timestamp_tz [nullable],
+        created_at: timestamp [auto_now],
+        revoked_at: timestamp [nullable],
         revoked_by: text [nullable],
     },
     meta: {
-        indexes: [(revoked_at)],
+        indexes: [
+            (revoked_at) as "authorized_instances_revokedAt_idx",
+        ],
     },
 }

@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     SiteVote,
     table: "site_votes",
+    columns: camelCase,
     pk: id => Pk,
     {
         vote_site_id: Pk [required],
@@ -15,16 +16,18 @@ model! {
         coins: int [default: 0],
         xp: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: SiteVoteSite via vote_site_id [cascade],
+        belongs_to: SiteVoteSite via vote_site_id [cascade, cascade] as "site_votes_voteSiteId_fkey",
     },
     meta: {
-        unique_together: [(vote_site_id, user_id, window)],
+        unique_together: [
+            (vote_site_id, user_id, window) as "site_votes_window_key",
+        ],
         indexes: [
-            (guild_id, created_at),
-            (guild_id, user_id, created_at),
+            (guild_id, created_at) as "site_votes_guildId_createdAt_idx",
+            (guild_id, user_id, created_at) as "site_votes_guildId_userId_createdAt_idx",
         ],
     },
 }

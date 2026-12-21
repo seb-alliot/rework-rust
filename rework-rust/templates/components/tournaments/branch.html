@@ -1,0 +1,4 @@
+{# The `+` on the right of a brick, when something can follow it. #}
+{% component tournament_branch(brick) %}
+{% if brick.branch %}<div class="tournament-brick__branch" data-style="--left: {{ brick.left }}px; --top: {{ brick.top }}px">{{ <menu id={brick.branch.id} label={brick.branch.label} items={brick.branch.choices} icon="plus" /> }}</div>{% endif %}
+{% endcomponent tournament_branch %}

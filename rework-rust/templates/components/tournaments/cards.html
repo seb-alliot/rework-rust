@@ -1,0 +1,26 @@
+{# The tournaments of the server. `list`: a `List` of
+   `community/tournaments/list.rs`. #}
+{% component tournament_cards(list) %}
+{% for group in list.groups %}
+<section class="tournament-group" aria-labelledby="group-{{ group.id }}">
+  <h3 id="group-{{ group.id }}">{{ group.title }}</h3>
+  <ul>
+    {% for card in group.cards %}
+    <li>
+      <a class="tournament-card" href="{{ card.href }}">
+        <span class="tournament-card__head"><b>{{ card.title }}</b>{{ <badge label={card.status} tone={card.tone} /> }}</span>
+        <span class="tournament-card__phases">{% for phase in card.phases %}<span>{{ phase }}</span>{% endfor %}</span>
+        <span class="tournament-card__facts">
+          <span>{{ <icon name="users" size={14} /> }}{{ card.entrants }}</span>
+          {% if card.date %}<span>{{ <icon name="calendar" size={14} /> }}{{ card.date }}</span>{% endif %}
+          {% if card.interested %}<span>{{ <icon name="bell" size={14} /> }}{{ card.interested }}</span>{% endif %}
+        </span>
+        {% if card.progress %}<span class="tournament-card__progress"><small>{{ card.progress.label }}</small>{{ <tournament_progress_bar value={card.progress.played} total={card.progress.total} /> }}</span>{% endif %}
+        {% if card.champion %}<span class="tournament-card__champion">{{ <icon name="crown" size={14} /> }}<span>{{ card.champion }}</span></span>{% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endcomponent tournament_cards %}

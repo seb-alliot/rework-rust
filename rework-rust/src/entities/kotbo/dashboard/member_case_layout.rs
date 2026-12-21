@@ -5,22 +5,25 @@ use runique::prelude::*;
 model! {
     MemberCaseLayout,
     table: "member_case_layouts",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
         name: text [required],
         position: int [default: 0],
-        role_ids: json [default: "[]"],
-        tab_order: json [default: "[]"],
-        hidden_tabs: json [default: "[]"],
+        role_ids: array(text) [nullable, default: []],
+        tab_order: array(text) [nullable, default: []],
+        hidden_tabs: array(text) [nullable, default: []],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "member_case_layouts_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id, position)],
+        indexes: [
+            (guild_id, position) as "member_case_layouts_guildId_position_idx",
+        ],
     },
 }

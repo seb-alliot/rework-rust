@@ -8,10 +8,11 @@ use runique::prelude::*;
 model! {
     AcquisitionAlertState,
     table: "acquisition_alert_states",
+    columns: camelCase,
     // Identifiant de l'alerte : `churn-rate`, `past-due:<guildId>`…
     pk: key => Pk,
     {
-        last_fired_at: timestamp_tz [required],
+        last_fired_at: timestamp [required],
         // Valeur au moment du déclenchement, pour n'alerter à nouveau que si la
         // situation s'est réellement aggravée.
         last_value: float [nullable],

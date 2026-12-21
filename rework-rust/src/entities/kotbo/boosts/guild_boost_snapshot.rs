@@ -3,7 +3,8 @@ use runique::prelude::*;
 model! {
     GuildBoostSnapshot,
     table: "guild_boost_snapshots",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, date_key),
     {
         guild_id: text [required],
         // AAAA-MM-JJ (UTC)
@@ -11,8 +12,5 @@ model! {
         boost_count: int [required],
         booster_count: int [required],
         tier: int [required],
-    },
-    meta: {
-        unique_together: [(guild_id, date_key)],
     },
 }

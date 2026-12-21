@@ -1,0 +1,92 @@
+{# A lottery with its buttons. `card`: a `Card` of
+   `pages/dashboard/economy/lotteries/cards.rs`; `lotteries`: the whole page. #}
+{% component lottery_card(card, lotteries, text) %}
+{% set url = lotteries.api ~ "/" ~ card.id %}
+<div class="lottery">
+  <header class="lottery__head">
+    <div>
+      <h2>{{ card.title }}{{ <badge label={card.status} tone={card.tone} /> }}{% if card.waiting %}{{ <badge label={card.waiting} tone="warning" /> }}{% endif %}</h2>
+      <ul class="lottery__facts">{% for fact in card.facts %}<li>{{ <icon name={fact.icon} size={13} /> }}{{ fact.text }}</li>{% endfor %}</ul>
+      {% if card.description %}<p class="lottery__description">{{ card.description }}</p>{% endif %}
+    </div>
+    <div class="lottery__actions">
+      {% if card.message_url %}<a class="btn btn-ghost btn-sm" href="{{ card.message_url }}" target="_blank" rel="noopener">{{ <icon name="external-link" size={15} /> }}{{ text.lot_btn_view_discord }}</a>{% endif %}
+      {% if lotteries.may_manage %}
+      {% if not card.is_draft %}{{ <button label={text.lot_btn_stats} href={lotteries.address ~ "?stats=" ~ card.id} variant="ghost" size="sm" icon="bar-chart-3" /> }}{% endif %}
+      {{ <button label={text.lot_btn_duplicate} href={lotteries.address ~ "?copy=" ~ card.id} variant="ghost" size="sm" icon="copy" /> }}
+      {% if card.is_draft %}
+      <button class="btn btn-primary btn-sm" type="button" data-writes="POST {{ url }}/publish" data-confirms="{{ card.questions.publish }}" data-tells-why{% if card.blocker %} disabled title="{{ card.blocker }}"{% endif %}>{{ <icon name="send" size={15} /> }}{{ text.lot_btn_publish }}</button>
+      {{ <button label={text.lot_btn_edit} href={lotteries.address ~ "?edit=" ~ card.id} variant="ghost" size="sm" icon="edit-3" icon_only={true} /> }}
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ url }}" data-confirms="{{ card.questions.delete }}" data-tells-why aria-label="{{ text.lot_btn_delete }}" title="{{ text.lot_btn_delete }}">{{ <icon name="trash-2" size={15} /> }}</button>
+      {% elif card.is_open %}
+      {{ <button label={text.lot_btn_edit} href={lotteries.address ~ "?edit=" ~ card.id} size="sm" icon="edit-3" /> }}
+      <button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ url }}/draw" data-confirms="{{ card.questions.draw }}" data-tells-why>{{ <icon name="gift" size={15} /> }}{{ text.lot_btn_draw }}</button>
+      <button class="btn btn-danger btn-sm" type="button" data-writes="POST {{ url }}/cancel" data-confirms="{{ card.questions.cancel }}" data-tells-why>{{ <icon name="x" size={15} /> }}{{ text.lot_btn_cancel }}</button>
+      {% elif card.may_retry %}
+      <button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ url }}/retry-prizes" data-tells-why>{{ <icon name="refresh-cw" size={15} /> }}{{ text.lot_btn_retry_prizes }}</button>
+      {% endif %}
+      {% endif %}
+    </div>
+  </header>
+  {% for advice in card.advice %}{{ <callout text={advice.text} title={advice.title} level={advice.level} /> }}{% endfor %}
+  {% if card.sales %}
+  <div class="lottery-figures">
+    {{ <stat label={text.lot_stat_tickets} value={card.sales.tickets} icon="ticket" tone="primary" /> }}
+    {{ <stat label={text.lot_stat_participants} value={card.sales.participants} icon="users" tone="success" /> }}
+    {{ <stat label={text.lot_stat_prizes} value={card.sales.prizes} icon="award" tone="warning" /> }}
+  </div>
+  {% if card.sales.filled %}
+  {% set filled = card.sales.filled %}
+  <div class="lottery__filled"><progress max="100" value="{{ filled.percent }}" aria-label="{{ text.lot_stat_tickets }}"></progress><p class="lottery-quiet">{{ filled.text }}</p></div>
+  {% endif %}
+  {% endif %}
+  {% if card.requests %}
+  <section>
+    <h3>{{ <icon name="ticket" size={15} /> }}{{ card.waiting }}</h3>
+    <p class="lottery-quiet">{{ text.lot_requests_desc }}</p>
+    <ul class="lottery-lines">
+      {% for request in card.requests %}
+      <li>
+        {{ <user name={request.name} avatar_url={request.avatar_url or ""} size="sm" /> }}<span>{{ request.offer }}</span><small>{{ request.date }}</small>
+        {% if lotteries.may_manage %}
+        <button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ url }}/requests/{{ request.id }}/accept" data-tells-why>{{ <icon name="check" size={15} /> }}{{ text.lot_btn_accept }}</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-writes="POST {{ url }}/requests/{{ request.id }}/reject" data-tells-why>{{ <icon name="x" size={15} /> }}{{ text.lot_btn_reject }}</button>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  <div class="lottery__stakes">
+    <section>
+      <h3>{{ <icon name="award" size={15} /> }}{{ text.lot_prizes_heading }}</h3>
+      {% if card.prizes %}<ol class="lottery-chips">{% for prize in card.prizes %}<li><b>#{{ loop.index }}</b>{{ prize.label }}{% if prize.is_given_by_staff %}{{ <icon name="user" size={12} /> }}{% endif %}</li>{% endfor %}</ol>
+      {% else %}<p class="lottery-quiet">{{ text.lot_prizes_none }}</p>{% endif %}
+    </section>
+    <section>
+      <h3>{{ <icon name="ticket" size={15} /> }}{{ text.lot_offers_heading }}</h3>
+      {% if card.offers %}<ul class="lottery-chips lottery-chips--offers">{% for offer in card.offers %}<li>{{ offer }}</li>{% endfor %}</ul>
+      {% else %}<p class="lottery-quiet">{{ text.lot_offers_none }}</p>{% endif %}
+    </section>
+  </div>
+  {% if card.is_drawn %}
+  <section>
+    <h3>{{ <icon name="crown" size={15} /> }}{{ text.lot_winners_heading }}</h3>
+    {% if card.winners %}
+    <ol class="lottery-lines">
+      {% for winner in card.winners %}
+      <li>
+        <b class="lottery-lines__rank">{{ winner.rank }}</b>{{ <user name={winner.name} avatar_url={winner.avatar_url or ""} size="sm" /> }}<span>{{ winner.prize }}</span>
+        {% if winner.is_given %}{{ <badge label={winner.state} tone="success" icon="check" /> }}{% elif winner.is_given_by_staff %}{{ <badge label={winner.state} tone="warning" /> }}{% else %}{{ <badge label={winner.state} tone="warning" icon="alert-triangle" /> }}{% endif %}
+        {% if lotteries.may_manage and not winner.is_given %}
+        {% if winner.is_given_by_staff %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ url }}/winners/{{ winner.id }}/delivered" data-tells-why>{{ <icon name="check" size={15} /> }}{{ text.lot_btn_mark_delivered }}</button>{% endif %}
+        <button class="btn btn-ghost btn-sm" type="button" data-writes="POST {{ url }}/winners/{{ winner.id }}/reroll" data-confirms="{{ winner.reroll_question }}" data-tells-why>{{ <icon name="rotate-ccw" size={15} /> }}{{ text.lot_btn_reroll }}</button>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="lottery-quiet">{{ text.lot_no_winner }}</p>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endcomponent lottery_card %}

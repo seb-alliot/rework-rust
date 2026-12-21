@@ -1,12 +1,19 @@
 //! The sections of a server's dashboard.
 pub mod rights;
+pub mod sections;
 
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{TransactionTrait, TryInsertResult};
 use sea_query::OnConflict;
 
-use super::modules::{self, MODULES, states::States};
-use crate::entities::{dashboard_feature_config as feature, dashboard_role_access as level_rule};
+use super::modules::{
+    self, MODULES, plan,
+    states::{self, States},
+};
+use crate::{
+    common::db::now,
+    entities::{dashboard_feature_config as feature, dashboard_role_access as level_rule, guild},
+};
 
 /// Sections that aren't modules.
 const OTHERS: [(&str, &str); 2] = [
@@ -62,7 +69,7 @@ pub async fn change<C: ConnectionTrait>(
         enabled: Set(changes.enabled.unwrap_or(true)),
         channel_id: Set(changes.channel_id.flatten()),
         secondary_channel_id: Set(changes.secondary_channel_id.flatten()),
-        updated_at: Set(Utc::now()),
+        updated_at: Set(now()),
         ..Default::default()
     })
     .on_conflict(
@@ -75,8 +82,22 @@ pub async fn change<C: ConnectionTrait>(
     Ok(())
 }
 
+/// The server's sections, and the modules that run on it. The lines the server
+/// misses are added.
+pub async fn of_server(db: &ADb, guild: &guild::Model) -> Result<(Vec<Feature>, States), DbErr> {
+    let mut features = stored(db, &guild.id).await?;
+    let lines: Vec<(&str, bool)> = features
+        .iter()
+        .map(|feature| (feature.key.as_str(), feature.enabled))
+        .collect();
+    let declared = states::declared(db, guild, &lines).await?;
+    let running = states::running(&declared, plan::plan_of(guild));
+    complete(db, &guild.id, &mut features, &declared).await?;
+    Ok((features, running))
+}
+
 /// The sections the server has a line for.
-pub async fn stored(db: &ADb, guild_id: &str) -> Result<Vec<Feature>, DbErr> {
+async fn stored(db: &ADb, guild_id: &str) -> Result<Vec<Feature>, DbErr> {
     let rows: Vec<(String, String, bool)> = feature::Entity::find()
         .select_only()
         .columns([
@@ -97,7 +118,7 @@ pub async fn stored(db: &ADb, guild_id: &str) -> Result<Vec<Feature>, DbErr> {
 /// Adds the lines the server misses to `features`, each with the rights of the
 /// staff levels. A line decides whether its module runs: it takes the state
 /// the server had `declared` for it.
-pub async fn complete(
+async fn complete(
     db: &ADb,
     guild_id: &str,
     features: &mut Vec<Feature>,
@@ -114,6 +135,7 @@ pub async fn complete(
             feature_key: Set(key.to_string()),
             feature_name: Set(name.to_string()),
             enabled: Set(declared.get(key).copied().unwrap_or(true)),
+            updated_at: Set(now()),
             ..Default::default()
         })
         .collect();
@@ -138,6 +160,7 @@ pub async fn complete(
                 can_moderate: Set(level >= 1),
                 can_configure: Set(level >= 2),
                 can_delete: Set(level >= 2),
+                updated_at: Set(now()),
                 ..Default::default()
             })
         });

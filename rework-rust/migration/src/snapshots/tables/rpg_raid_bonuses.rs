@@ -13,11 +13,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("rpg_raid_bonuses"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("raid_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("extra_assaults")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("raidId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("extraAssaults")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -25,11 +25,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("rpg_raid_bonuses_raid_id_rpg_raids_fkey")
-                    .from(Alias::new("rpg_raid_bonuses"), Alias::new("raid_id"))
+                    .name("rpg_raid_bonuses_raidId_fkey")
+                    .from(Alias::new("rpg_raid_bonuses"), Alias::new("raidId"))
                     .to(Alias::new("rpg_raids"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -37,10 +37,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("rpg_raid_bonuses_raid_id_user_id_uniq")
+                    .name("rpg_raid_bonuses_raidId_userId_key")
                     .table(Alias::new("rpg_raid_bonuses"))
-                    .col(Alias::new("raid_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("raidId"))
+                    .col(Alias::new("userId"))
                     .unique()
                     .to_owned(),
             )
@@ -54,13 +54,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("rpg_raid_bonuses"))
-                    .name("rpg_raid_bonuses_raid_id_rpg_raids_fkey")
+                    .name("rpg_raid_bonuses_raidId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("rpg_raid_bonuses_raid_id_user_id_uniq").table(Alias::new("rpg_raid_bonuses")).to_owned())
+            .drop_index(Index::drop().name("rpg_raid_bonuses_raidId_userId_key").table(Alias::new("rpg_raid_bonuses")).to_owned())
             .await?;
 
         manager

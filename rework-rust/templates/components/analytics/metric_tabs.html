@@ -1,5 +1,5 @@
 {# Figures that pick the curve below them. `metrics`: a list of `MetricTab` of
-   `pages/dashboard/measures.rs`; `compared_to`: what their change is against. #}
+   `pages/dashboard/shared/measures.rs`; `compared_to`: what their change is against. #}
 {% component metric_tabs(label: string, metrics, compared_to: string = "") %}
 <nav class="metric-tabs" aria-label="{{ label }}">
   {% for metric in metrics %}

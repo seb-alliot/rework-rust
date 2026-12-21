@@ -1,0 +1,55 @@
+// runique: from none
+use sea_orm_migration::prelude::*;
+
+#[derive(DeriveMigrationName)]
+pub struct Migration;
+
+#[async_trait::async_trait]
+impl MigrationTrait for Migration {
+async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .create_table(
+                Table::create()
+                    .table(Alias::new("fun_counting_players"))
+                    .if_not_exists()
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("correct")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("failed")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("score")).integer().not_null().default(0))
+                    .primary_key(Index::create().col(Alias::new("guildId")).col(Alias::new("userId")))
+                    .foreign_key(
+                        ForeignKey::create()
+                            .name("fun_counting_players_guildId_fkey")
+                            .from(Alias::new("fun_counting_players"), Alias::new("guildId"))
+                            .to(Alias::new("guilds"), Alias::new("id"))
+                            .on_delete(ForeignKeyAction::Cascade)
+                            .on_update(ForeignKeyAction::Cascade)
+                    )
+                    .to_owned()
+            )
+            .await?;
+
+        manager
+            .create_index(
+                Index::create()
+                    .name("fun_counting_players_guildId_score_idx")
+                    .table(Alias::new("fun_counting_players"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("score"))
+                    .to_owned(),
+            )
+            .await?;
+
+        Ok(())
+}
+
+async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .drop_table(Table::drop()
+                .table(Alias::new("fun_counting_players"))
+                .to_owned())
+            .await?;
+        Ok(())
+}
+}

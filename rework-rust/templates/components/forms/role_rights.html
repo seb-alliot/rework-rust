@@ -1,0 +1,26 @@
+{# What each role may do in a section, saved apart from the page's settings.
+   `rights`: a `RoleRights` of `pages/dashboard/shared/role_rights.rs`. Needs
+   `forms/repeated_rows.js`. #}
+{% component role_rights(rights) %}
+{% set text = rights.text %}
+<details class="role-rights">
+  <summary><span><b>{{ text.rp_title }}</b><small>{{ text.rp_desc }}</small></span>{% if rights.count %}{{ <badge label={rights.count} tone="primary" /> }}{% endif %}{{ <icon name="chevron-down" /> }}</summary>
+  <form class="stack" data-writes="{{ rights.writes }}" data-body='{"roleAccessConfigs": []}' data-tells-why data-guards>
+    <div class="role-rights__rows" data-rows>
+      <p class="role-rights__none">{{ text.rp_empty_state }}</p>
+      {% for row in rights.rows %}{{ <role_rights_row roles={rights.roles} role={row.role} rights={row.rights} text={text} /> }}{% endfor %}
+      <template>{{ <role_rights_row roles={rights.roles} role="" rights={rights.new} text={text} /> }}</template>
+      <div><button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={15} /> }}{{ text.rp_add_role }}</button></div>
+    </div>
+    <div class="form-buttons">{{ <button label={text.rp_save_permissions} kind="submit" variant="primary" size="sm" icon="check" /> }}</div>
+  </form>
+</details>
+{% endcomponent role_rights %}
+
+{% component role_rights_row(roles, role: string, rights, text) %}
+<fieldset class="role-rights__row" data-row data-item="roleAccessConfigs">
+  {{ <native_choice name="roleId" label={text.rp_select_role_placeholder} options={roles} value={role} required={true} /> }}
+  {% for right in rights %}<label><input type="checkbox" name="{{ right.name }}"{% if right.is_on %} checked{% endif %}>{{ right.label }}</label>{% endfor %}
+  <button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes aria-label="{{ text.rp_delete_rule_title }}" title="{{ text.rp_delete_rule_title }}">{{ <icon name="x" size={15} /> }}</button>
+</fieldset>
+{% endcomponent role_rights_row %}

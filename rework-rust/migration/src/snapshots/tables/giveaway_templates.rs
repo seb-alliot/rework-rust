@@ -13,24 +13,24 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("giveaway_templates"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("name")).string().not_null())
                     .col(ColumnDef::new(Alias::new("prize")).string().not_null())
                     .col(ColumnDef::new(Alias::new("description")).string().null())
-                    .col(ColumnDef::new(Alias::new("winner_count")).integer().not_null().default(1))
-                    .col(ColumnDef::new(Alias::new("duration_minutes")).integer().not_null().default(1440))
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("rpg_xp")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("rpg_coins")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("rpg_item_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("need_validation")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("ignore_bonuses")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("winnerCount")).integer().not_null().default(1))
+                    .col(ColumnDef::new(Alias::new("durationMinutes")).integer().not_null().default(1440))
+                    .col(ColumnDef::new(Alias::new("channelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("rpgXp")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("rpgCoins")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("rpgItemId")).string().null())
+                    .col(ColumnDef::new(Alias::new("needValidation")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("ignoreBonuses")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("conditions")).json().null())
-                    .col(ColumnDef::new(Alias::new("create_discord_event")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("style_overrides")).json().null())
-                    .col(ColumnDef::new(Alias::new("preset_id")).string().null().unique_key())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createDiscordEvent")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("styleOverrides")).json().null())
+                    .col(ColumnDef::new(Alias::new("presetId")).string().null().unique_key())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -38,11 +38,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("giveaway_templates_guild_id_guilds_fkey")
-                    .from(Alias::new("giveaway_templates"), Alias::new("guild_id"))
+                    .name("giveaway_templates_guildId_fkey")
+                    .from(Alias::new("giveaway_templates"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -50,11 +50,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("giveaway_templates_preset_id_giveaway_config_presets_fkey")
-                    .from(Alias::new("giveaway_templates"), Alias::new("preset_id"))
+                    .name("giveaway_templates_presetId_fkey")
+                    .from(Alias::new("giveaway_templates"), Alias::new("presetId"))
                     .to(Alias::new("giveaway_config_presets"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::SetNull)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -62,9 +62,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("giveaway_templates_guild_id_name_uniq")
+                    .name("giveaway_templates_guildId_name_key")
                     .table(Alias::new("giveaway_templates"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("name"))
                     .unique()
                     .to_owned(),
@@ -79,7 +79,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("giveaway_templates"))
-                    .name("giveaway_templates_guild_id_guilds_fkey")
+                    .name("giveaway_templates_guildId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -88,13 +88,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("giveaway_templates"))
-                    .name("giveaway_templates_preset_id_giveaway_config_presets_fkey")
+                    .name("giveaway_templates_presetId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("giveaway_templates_guild_id_name_uniq").table(Alias::new("giveaway_templates")).to_owned())
+            .drop_index(Index::drop().name("giveaway_templates_guildId_name_key").table(Alias::new("giveaway_templates")).to_owned())
             .await?;
 
         manager

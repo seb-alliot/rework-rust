@@ -13,24 +13,24 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("message_logs"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_name")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("message_id")).string().not_null().unique_key())
-                    .col(ColumnDef::new(Alias::new("author_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("author_name")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("author_avatar")).string().null())
-                    .col(ColumnDef::new(Alias::new("is_bot")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("channelId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("channelName")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("messageId")).string().not_null().unique_key())
+                    .col(ColumnDef::new(Alias::new("authorId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("authorName")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("authorAvatar")).string().null())
+                    .col(ColumnDef::new(Alias::new("isBot")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("content")).string().not_null().default(""))
                     .col(ColumnDef::new(Alias::new("attachments")).json().null())
-                    .col(ColumnDef::new(Alias::new("embed_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("has_attachment")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("mentioned_user_ids")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("replied_to_author_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null())
-                    .col(ColumnDef::new(Alias::new("edited_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("deleted_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("logged_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("embedCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("hasAttachment")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("mentionedUserIds")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("repliedToAuthorId")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null())
+                    .col(ColumnDef::new(Alias::new("editedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("deletedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("loggedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -38,11 +38,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("message_logs_guild_id_guilds_fkey")
-                    .from(Alias::new("message_logs"), Alias::new("guild_id"))
+                    .name("message_logs_guildId_fkey")
+                    .from(Alias::new("message_logs"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -50,10 +50,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_message_logs_guild_id_created_at")
+                    .name("message_logs_guildId_createdAt_idx")
                     .table(Alias::new("message_logs"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -61,10 +61,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_message_logs_guild_id_channel_id")
+                    .name("message_logs_guildId_channelId_idx")
                     .table(Alias::new("message_logs"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("channel_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("channelId"))
                     .to_owned(),
             )
             .await?;
@@ -72,11 +72,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_message_logs_guild_id_author_id_created_at")
+                    .name("message_logs_guildId_authorId_createdAt_idx")
                     .table(Alias::new("message_logs"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("author_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("authorId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -84,10 +84,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_message_logs_guild_id_deleted_at")
+                    .name("message_logs_guildId_deletedAt_idx")
                     .table(Alias::new("message_logs"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("deleted_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("deletedAt"))
                     .to_owned(),
             )
             .await?;
@@ -95,10 +95,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_message_logs_guild_id_replied_to_author_id")
+                    .name("message_logs_guildId_repliedToAuthorId_idx")
                     .table(Alias::new("message_logs"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("replied_to_author_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("repliedToAuthorId"))
                     .to_owned(),
             )
             .await?;
@@ -111,29 +111,29 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("message_logs"))
-                    .name("message_logs_guild_id_guilds_fkey")
+                    .name("message_logs_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_message_logs_guild_id_created_at").table(Alias::new("message_logs")).to_owned())
+            .drop_index(Index::drop().name("message_logs_guildId_createdAt_idx").table(Alias::new("message_logs")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_message_logs_guild_id_channel_id").table(Alias::new("message_logs")).to_owned())
+            .drop_index(Index::drop().name("message_logs_guildId_channelId_idx").table(Alias::new("message_logs")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_message_logs_guild_id_author_id_created_at").table(Alias::new("message_logs")).to_owned())
+            .drop_index(Index::drop().name("message_logs_guildId_authorId_createdAt_idx").table(Alias::new("message_logs")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_message_logs_guild_id_deleted_at").table(Alias::new("message_logs")).to_owned())
+            .drop_index(Index::drop().name("message_logs_guildId_deletedAt_idx").table(Alias::new("message_logs")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_message_logs_guild_id_replied_to_author_id").table(Alias::new("message_logs")).to_owned())
+            .drop_index(Index::drop().name("message_logs_guildId_repliedToAuthorId_idx").table(Alias::new("message_logs")).to_owned())
             .await?;
 
         manager

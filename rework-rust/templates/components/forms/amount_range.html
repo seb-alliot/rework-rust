@@ -1,0 +1,10 @@
+{# The two ends of a range, drawn as a slider over the number fields `least_name`
+   and `most_name` of the same form, which alone are sent.
+   `amount_range.js` shows it. #}
+{% component amount_range(least_name: string, most_name: string, least: integer, most: integer, label: string, least_label: string, most_label: string) %}
+<div class="amount-range" role="group" aria-label="{{ label }}" data-amount-range data-least="{{ least }}" data-most="{{ most }}" hidden>
+  <button class="amount-range__band" type="button" aria-label="{{ label }}"></button>
+  <input type="range" aria-label="{{ least_label }}" data-bound="{{ least_name }}">
+  <input type="range" aria-label="{{ most_label }}" data-bound="{{ most_name }}">
+</div>
+{% endcomponent amount_range %}

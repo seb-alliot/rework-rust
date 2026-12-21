@@ -3,14 +3,15 @@ use runique::prelude::*;
 model! {
     StaffMember,
     table: "staff_members",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
         user_id: text [required],
 
         grade: text [default: "Staff"],
-        joined_staff_at: timestamp_tz [auto_now],
-        current_role_started_at: timestamp_tz [auto_now],
+        joined_staff_at: timestamp [auto_now],
+        current_role_started_at: timestamp [auto_now],
 
         user_tag: text [nullable],
         username: text [nullable],
@@ -22,23 +23,23 @@ model! {
         // Habilitations, purement informatives : un niveau général et un par pôle,
         // pris dans le catalogue du serveur. `poleClearances` : { hierarchyId: levelId }.
         general_clearance_id: Pk [nullable],
-        pole_clearances: json [default: "{}"],
+        pole_clearances: json_binary [default: "{}"],
 
         // Version du lien d'abonnement iCal : l'incrémenter révoque les liens déjà distribués.
         ical_token_version: int [default: 0],
 
         // Suspension : le membre reste dans l'annuaire avec son grade et son historique,
         // mais perd ses rôles Discord staff jusqu'à sa réintégration.
-        suspended_at: timestamp_tz [nullable],
+        suspended_at: timestamp [nullable],
         suspended_reason: text [nullable],
         suspended_by_id: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: StaffClearanceLevel via general_clearance_id [set_null],
+        belongs_to: Guild via guild_id [cascade, cascade] as "staff_members_guildId_fkey",
+        belongs_to: StaffClearanceLevel via general_clearance_id [set_null, cascade] as "staff_members_generalClearanceId_fkey",
         has_many: StaffTask via assignee_id as assigned_tasks,
         has_many: StaffTask via creator_id as created_tasks,
         has_many: StaffCall via creator_id as created_calls,
@@ -62,10 +63,12 @@ model! {
         has_many: StaffVoiceSession via staff_user_id as voice_sessions,
     },
     meta: {
-        unique_together: [(guild_id, user_id)],
+        unique_together: [
+            (guild_id, user_id) as "staff_members_guildId_userId_key",
+        ],
         indexes: [
-            (guild_id, grade),
-            (guild_id, joined_staff_at),
+            (guild_id, grade) as "staff_members_guildId_grade_idx",
+            (guild_id, joined_staff_at) as "staff_members_guildId_joinedStaffAt_idx",
         ],
     },
 }

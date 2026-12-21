@@ -7,7 +7,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 pub use self::gate::{InGuild, Own};
 use crate::{
     common::response::Failure, discord::server, entities::staff_member,
-    user::access as member_access,
+    guild::network::data_server, user::access as member_access,
 };
 
 /// What a member may do on a server's dashboard.
@@ -78,10 +78,11 @@ pub async fn of_member(db: &ADb, guild_id: &str, user_id: &str) -> Result<Option
     {
         return Ok(Some(Access::Moderator));
     }
+    let data_id = data_server(db, guild_id).await;
     let is_tutor = staff_member::Entity::find()
         .select_only()
         .column(staff_member::Column::IsTutor)
-        .filter(staff_member::Column::GuildId.eq(guild_id))
+        .filter(staff_member::Column::GuildId.eq(data_id))
         .filter(staff_member::Column::UserId.eq(user_id))
         .into_tuple::<bool>()
         .one(db);

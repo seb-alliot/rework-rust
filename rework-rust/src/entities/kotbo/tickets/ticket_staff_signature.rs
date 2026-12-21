@@ -5,7 +5,8 @@ use runique::prelude::*;
 model! {
     TicketStaffSignature,
     table: "ticket_staff_signatures",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, user_id),
     {
         guild_id: text [required],
         user_id: text [required],
@@ -15,12 +16,9 @@ model! {
         // qu'au nom du bot. Retombe sur le bot quand le webhook est impossible.
         send_as_me: bool [default: true],
 
-        updated_at: timestamp_tz [auto_now_update],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-    },
-    meta: {
-        unique_together: [(guild_id, user_id)],
+        belongs_to: Guild via guild_id [cascade, cascade] as "ticket_staff_signatures_guildId_fkey",
     },
 }

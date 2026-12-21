@@ -13,9 +13,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("birthday_wishes"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("message_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("wisher_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("messageId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("wisherId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -23,11 +23,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("birthday_wishes_message_id_birthday_announcements_fkey")
-                    .from(Alias::new("birthday_wishes"), Alias::new("message_id"))
-                    .to(Alias::new("birthday_announcements"), Alias::new("message_id"))
+                    .name("birthday_wishes_messageId_fkey")
+                    .from(Alias::new("birthday_wishes"), Alias::new("messageId"))
+                    .to(Alias::new("birthday_announcements"), Alias::new("messageId"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -35,10 +35,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("birthday_wishes_message_id_wisher_id_uniq")
+                    .name("birthday_wishes_messageId_wisherId_key")
                     .table(Alias::new("birthday_wishes"))
-                    .col(Alias::new("message_id"))
-                    .col(Alias::new("wisher_id"))
+                    .col(Alias::new("messageId"))
+                    .col(Alias::new("wisherId"))
                     .unique()
                     .to_owned(),
             )
@@ -52,13 +52,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("birthday_wishes"))
-                    .name("birthday_wishes_message_id_birthday_announcements_fkey")
+                    .name("birthday_wishes_messageId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("birthday_wishes_message_id_wisher_id_uniq").table(Alias::new("birthday_wishes")).to_owned())
+            .drop_index(Index::drop().name("birthday_wishes_messageId_wisherId_key").table(Alias::new("birthday_wishes")).to_owned())
             .await?;
 
         manager

@@ -1,0 +1,21 @@
+{# The rewards of the form, a list of `components/forms/repeated_rows.js`.
+   `list`: `rewards`, by rank, or `tiers`, by XP; `rows`: the `Rows` of
+   `pages/dashboard/leveling/seasons/form.rs`; `from`: the label of the rank or of
+   the XP. #}
+{% component season_prize_rows(list: string, rows, roles, from: string, add: string, text) %}
+<div class="season-rows" data-rows data-most="{{ rows.most_rows }}">
+  {% for row in rows.rows %}{{ <season_prize_fields list={list} rows={rows} row={row} roles={roles} from={from} text={text} /> }}{% endfor %}
+  <template>{{ <season_prize_fields list={list} rows={rows} roles={roles} from={from} text={text} /> }}</template>
+  <div><button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={15} /> }}{{ add }}</button></div>
+</div>
+{% endcomponent season_prize_rows %}
+
+{% component season_prize_fields(list: string, rows, roles, from: string, text, row = {}) %}
+<fieldset class="season-row" data-row data-item="{{ list }}">
+  <label class="field"><span class="field__label">{{ from }}</span><input class="input" type="number" name="{% if list == "tiers" %}minXp{% else %}rank{% endif %}" data-number required step="1" min="1" max="{{ rows.highest }}" value="{{ row.from or "" }}"{% if list == "rewards" %} data-counts{% else %} placeholder="1000"{% endif %}></label>
+  <label class="field season-row__role"><span class="field__label">{{ text.sea_reward_role_label }}</span>{{ <native_choice name="roleId" label={text.sea_role_none} options={roles} value={row.role_id or ""} /> }}</label>
+  <label class="field season-row__coins"><span class="field__label">{{ text.sea_reward_coins_label }}</span><input class="input" type="number" name="coins" data-number required step="1" min="0" max="{{ rows.most_coins }}" value="{{ row.coins or 0 }}"></label>
+  <button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes aria-label="{{ text.sea_btn_delete }}" title="{{ text.sea_btn_delete }}">{{ <icon name="trash-2" size={15} /> }}</button>
+  <label class="season-row__back" title="{{ text.sea_rotate_hint }}"><input type="checkbox" name="rotate"{% if row.is_taken_back %} checked{% endif %}>{{ text.sea_rotate_label }}</label>
+</fieldset>
+{% endcomponent season_prize_fields %}

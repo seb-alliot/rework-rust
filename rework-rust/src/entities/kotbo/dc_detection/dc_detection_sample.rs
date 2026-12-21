@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     DcDetectionSample,
     table: "dc_detection_samples",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -16,23 +17,23 @@ model! {
         // Score final calculé au moment de la détection (0-100)
         score: int [required],
         // Vecteur de features { signalType: score, ... } + métadonnées
-        features: json [required],
+        features: json_binary [required],
 
         // null = en attente de décision staff, sinon TRUE_POSITIVE | FALSE_POSITIVE
         label: text [nullable],
         decided_by_user_id: text [nullable],
-        decided_at: timestamp_tz [nullable],
+        decided_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "dc_detection_samples_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, user_id),
-            (guild_id, label),
-            (guild_id, created_at),
+            (guild_id, user_id) as "dc_detection_samples_guildId_userId_idx",
+            (guild_id, label) as "dc_detection_samples_guildId_label_idx",
+            (guild_id, created_at) as "dc_detection_samples_guildId_createdAt_idx",
         ],
     },
 }

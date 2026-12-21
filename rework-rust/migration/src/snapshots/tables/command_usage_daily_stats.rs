@@ -12,16 +12,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                 Table::create()
                     .table(Alias::new("command_usage_daily_stats"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("date_key")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("command_name")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("dateKey")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("commandName")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("uses")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("errors")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("total_ms")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("totalMs")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .primary_key(Index::create().col(Alias::new("guildId")).col(Alias::new("dateKey")).col(Alias::new("commandName")).col(Alias::new("userId")))
                     .to_owned()
             )
             .await?;
@@ -29,25 +29,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("command_usage_daily_stats_guild_id_guilds_fkey")
-                    .from(Alias::new("command_usage_daily_stats"), Alias::new("guild_id"))
+                    .name("command_usage_daily_stats_guildId_fkey")
+                    .from(Alias::new("command_usage_daily_stats"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
-                    .to_owned(),
-            )
-            .await?;
-
-        manager
-            .create_index(
-                Index::create()
-                    .name("command_usage_daily_stats_key")
-                    .table(Alias::new("command_usage_daily_stats"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("date_key"))
-                    .col(Alias::new("command_name"))
-                    .col(Alias::new("user_id"))
-                    .unique()
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -60,13 +46,9 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("command_usage_daily_stats"))
-                    .name("command_usage_daily_stats_guild_id_guilds_fkey")
+                    .name("command_usage_daily_stats_guildId_fkey")
                     .to_owned(),
             )
-            .await?;
-
-        manager
-            .drop_index(Index::drop().name("command_usage_daily_stats_key").table(Alias::new("command_usage_daily_stats")).to_owned())
             .await?;
 
         manager

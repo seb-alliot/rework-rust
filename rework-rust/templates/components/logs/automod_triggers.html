@@ -1,0 +1,19 @@
+{# `content`: the `AutomodTriggers` of `moderation/discord_logs/automod_triggers.rs`. #}
+{% component automod_triggers(content, text) %}
+<div class="log-intro"><p>{{ text.dam_desc }}</p>{{ <filters label={text.dam_period} filters={content.periods} /> }}</div>
+{% if not content.rules %}{% <section_card flush={true}> %}{{ <empty_state title={text.dam_empty_title} description={text.dam_empty_desc} icon="check-circle" /> }}{% </section_card> %}
+{% else %}
+<div class="log-halves">
+  {% <section_card title={content.rules_title}> %}{{ <bar_list items={content.rules} /> }}{% </section_card> %}
+  {% <section_card title={text.dam_top_users}> %}{{ <bar_list items={content.members} /> }}{% </section_card> %}
+</div>
+{% <section_card title={text.dam_events} flush={true}> %}
+<div class="table-scroll" tabindex="0" role="region" aria-label="{{ text.dam_events }}">
+  <table class="table">
+    <thead><tr><th scope="col">{{ text.dam_col_date }}</th><th scope="col">{{ text.dam_col_member }}</th><th scope="col">{{ text.dam_col_rule }}</th><th scope="col">{{ text.dam_col_action }}</th><th scope="col">{{ text.dam_col_match }}</th></tr></thead>
+    <tbody>{% for event in content.events %}<tr><td class="table__quiet">{{ event.date }}</td><td>{{ event.member }}</td><td>{{ event.rule }}</td><td>{{ event.action }}</td><td class="log-found" title="{{ event.message }}">{{ event.found }}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% </section_card> %}
+{% endif %}
+{% endcomponent automod_triggers %}

@@ -7,6 +7,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 use crate::{
     common::{
         background::run_in_background,
+        db::now,
         format::{iso_date, strings_in},
     },
     entities::{acquisition_event, guild_lifecycle},
@@ -70,7 +71,7 @@ pub fn reached(db: &ADb, guild_id: &str, steps: Vec<Step>) {
 }
 
 async fn record(db: &ADb, guild_id: &str, step: Step) -> Result<(), DbErr> {
-    let now = Utc::now();
+    let now = now();
     let (name, metadata) = match &step {
         Step::DashboardOpened => ("dashboard_first_open", None),
         Step::SetupStarted { step } => (
@@ -114,6 +115,7 @@ async fn record(db: &ADb, guild_id: &str, step: Step) -> Result<(), DbErr> {
     }
     guild_lifecycle::Entity::insert_many([guild_lifecycle::ActiveModel {
         guild_id: Set(guild_id.to_string()),
+        updated_at: Set(now),
         ..Default::default()
     }])
     .on_conflict_do_nothing()
@@ -162,7 +164,7 @@ async fn record(db: &ADb, guild_id: &str, step: Step) -> Result<(), DbErr> {
             if server_kind.is_some() {
                 row.server_kind = Set(server_kind);
             }
-            row.tracks = Set(tracks.into());
+            row.tracks = Set(Some(tracks));
         }
         Step::SetupBack { .. } => return Ok(()),
     }

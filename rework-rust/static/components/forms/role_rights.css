@@ -1,0 +1,14 @@
+/* What each role may do in a section: `forms/role_rights.html`. */
+.role-rights > summary { display: flex; align-items: center; gap: 0.75rem; padding: 1rem; cursor: pointer; }
+.role-rights > summary > span:first-child { flex: 1; min-width: 0; }
+.role-rights summary b, .role-rights summary small { display: block; }
+.role-rights summary b { font-size: 0.875rem; font-weight: 600; }
+.role-rights summary small, .role-rights__none { color: var(--on-surface-variant); font-size: 0.75rem; }
+.role-rights form { padding: 0 1rem 1rem; }
+.role-rights__rows { display: grid; gap: 0.75rem; }
+.role-rights__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; min-width: 0; margin: 0; padding: 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.role-rights__row .input { flex: 1 1 12rem; width: auto; max-width: 18rem; }
+.role-rights__row label { display: flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; cursor: pointer; }
+.role-rights__row input { accent-color: var(--primary-color); }
+.role-rights__row button { margin-left: auto; }
+.role-rights__rows:has([data-row]) .role-rights__none { display: none; }

@@ -5,9 +5,10 @@ use runique::prelude::*;
 model! {
     SiteRewardLog,
     table: "site_reward_logs",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        SiteRewardKind: [
+        SiteRewardKind as "SiteRewardKind": [
             Daily = "DAILY",
             Participation = "PARTICIPATION",
             Read = "READ",
@@ -22,10 +23,14 @@ model! {
         coins: int [default: 0],
         xp: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     meta: {
-        unique_together: [(guild_id, user_id, ref_key)],
-        indexes: [(guild_id, user_id, created_at)],
+        unique_together: [
+            (guild_id, user_id, ref_key) as "site_reward_logs_key",
+        ],
+        indexes: [
+            (guild_id, user_id, created_at) as "site_reward_logs_guildId_userId_createdAt_idx",
+        ],
     },
 }

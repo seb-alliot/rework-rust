@@ -1,5 +1,5 @@
 {# The dashboard's pages: the menu, the top bar, and the content between.
-   `shell`: a `Shell` of `pages/dashboard/shell.rs`. #}
+   `shell`: a `Shell` of `pages/dashboard/layout/page_frame.rs`. #}
 <!doctype html>
 <html lang="{{ lang }}">
   <head>
@@ -10,8 +10,8 @@
     {% include "includes/import_map.html" %}
     {# Before the styles: the page is never painted in the wrong theme. #}
     <script {% csp %} src='{% static "js/shared/theme.js" %}'></script>
-    <link rel="stylesheet" href='{% static "css/base.css" %}'>
-    <link rel="stylesheet" href='{% static "css/dashboard.css" %}'>
+    <link rel="stylesheet" href='{% static "css/shared/base.css" %}'>
+    <link rel="stylesheet" href='{% static "css/layouts/dashboard.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
@@ -35,7 +35,7 @@
     <script {% csp %} type="module" src='{% static "components/dashboard/sidebar.js" %}'></script>
     <script {% csp %} type="module" src='{% static "components/dashboard/topbar.js" %}'></script>
     <script {% csp %} type="module" src='{% static "js/shared/computed_styles.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/shared/actions.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/shared/declared_actions.js" %}'></script>
     {% block scripts %}{% endblock scripts %}
   </body>
 </html>

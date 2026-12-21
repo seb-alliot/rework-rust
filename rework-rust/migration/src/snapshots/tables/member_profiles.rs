@@ -13,55 +13,55 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("member_profiles"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_tag")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userTag")).string().null())
                     .col(ColumnDef::new(Alias::new("username")).string().null())
-                    .col(ColumnDef::new(Alias::new("global_name")).string().null())
-                    .col(ColumnDef::new(Alias::new("display_name")).string().null())
-                    .col(ColumnDef::new(Alias::new("avatar_url")).string().null())
-                    .col(ColumnDef::new(Alias::new("banner_url")).string().null())
-                    .col(ColumnDef::new(Alias::new("accent_color")).integer().null())
+                    .col(ColumnDef::new(Alias::new("globalName")).string().null())
+                    .col(ColumnDef::new(Alias::new("displayName")).string().null())
+                    .col(ColumnDef::new(Alias::new("avatarUrl")).string().null())
+                    .col(ColumnDef::new(Alias::new("bannerUrl")).string().null())
+                    .col(ColumnDef::new(Alias::new("accentColor")).integer().null())
                     .col(ColumnDef::new(Alias::new("locale")).string().null())
-                    .col(ColumnDef::new(Alias::new("is_bot")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("isBot")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("bio")).string().null())
-                    .col(ColumnDef::new(Alias::new("is_profile_private")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("account_created_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("guild_joined_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("guild_left_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("first_seen_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("last_seen_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("onboarding_completed_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("last_message_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("last_message_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("message_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("voice_session_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("voice_time_seconds")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("voice_last_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("voice_last_joined_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("voice_last_left_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("last_reaction_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("last_dashboard_login_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("interaction_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("ghost_status")).string().null())
-                    .col(ColumnDef::new(Alias::new("ghost_computed_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("roles_snapshot")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("primary_guild_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("primary_guild_tag")).string().null())
-                    .col(ColumnDef::new(Alias::new("primary_guild_badge")).string().null())
-                    .col(ColumnDef::new(Alias::new("primary_guild_updated_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("boosting_since")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("is_suspected_dc")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("dc_score")).integer().null())
-                    .col(ColumnDef::new(Alias::new("last_dc_alert_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("moderator_note")).string().null())
-                    .col(ColumnDef::new(Alias::new("presence_tracking_opt_out")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("presence_opt_out_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("bump_reminder_ping_opt_out")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("temp_voice_write_no_ask")).json().null())
-                    .col(ColumnDef::new(Alias::new("temp_voice_saved_settings")).json().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("isProfilePrivate")).boolean().not_null().default(true))
+                    .col(ColumnDef::new(Alias::new("accountCreatedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("guildJoinedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("guildLeftAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("firstSeenAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("lastSeenAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("onboardingCompletedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("lastMessageAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("lastMessageChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("messageCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("voiceSessionCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("voiceTimeSeconds")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("voiceLastChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("voiceLastJoinedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("voiceLastLeftAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("lastReactionAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("lastDashboardLoginAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("interactionCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("ghostStatus")).string().null())
+                    .col(ColumnDef::new(Alias::new("ghostComputedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("rolesSnapshot")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("primaryGuildId")).string().null())
+                    .col(ColumnDef::new(Alias::new("primaryGuildTag")).string().null())
+                    .col(ColumnDef::new(Alias::new("primaryGuildBadge")).string().null())
+                    .col(ColumnDef::new(Alias::new("primaryGuildUpdatedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("boostingSince")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("isSuspectedDC")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("dcScore")).integer().null())
+                    .col(ColumnDef::new(Alias::new("lastDcAlertAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("moderatorNote")).string().null())
+                    .col(ColumnDef::new(Alias::new("presenceTrackingOptOut")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("presenceOptOutAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("bumpReminderPingOptOut")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("tempVoiceWriteNoAsk")).json().null())
+                    .col(ColumnDef::new(Alias::new("tempVoiceSavedSettings")).json().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -69,11 +69,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("member_profiles_guild_id_guilds_fkey")
-                    .from(Alias::new("member_profiles"), Alias::new("guild_id"))
+                    .name("member_profiles_guildId_fkey")
+                    .from(Alias::new("member_profiles"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -81,10 +81,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("member_profiles_guild_id_user_id_uniq")
+                    .name("member_profiles_guildId_userId_key")
                     .table(Alias::new("member_profiles"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("userId"))
                     .unique()
                     .to_owned(),
             )
@@ -93,10 +93,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_member_profiles_guild_id_last_seen_at")
+                    .name("member_profiles_guildId_lastSeenAt_idx")
                     .table(Alias::new("member_profiles"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("last_seen_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("lastSeenAt"))
                     .to_owned(),
             )
             .await?;
@@ -104,10 +104,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_member_profiles_guild_id_guild_joined_at")
+                    .name("member_profiles_guildId_guildJoinedAt_idx")
                     .table(Alias::new("member_profiles"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("guild_joined_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("guildJoinedAt"))
                     .to_owned(),
             )
             .await?;
@@ -115,10 +115,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_member_profiles_guild_id_last_message_at")
+                    .name("member_profiles_guildId_lastMessageAt_idx")
                     .table(Alias::new("member_profiles"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("last_message_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("lastMessageAt"))
                     .to_owned(),
             )
             .await?;
@@ -126,10 +126,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_member_profiles_guild_id_message_count")
+                    .name("member_profiles_guildId_messageCount_idx")
                     .table(Alias::new("member_profiles"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("message_count"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("messageCount"))
                     .to_owned(),
             )
             .await?;
@@ -137,9 +137,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_member_profiles_guild_id_username")
+                    .name("member_profiles_guildId_username_idx")
                     .table(Alias::new("member_profiles"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("username"))
                     .to_owned(),
             )
@@ -148,10 +148,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_member_profiles_guild_id_ghost_status")
+                    .name("member_profiles_guildId_ghostStatus_idx")
                     .table(Alias::new("member_profiles"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("ghost_status"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("ghostStatus"))
                     .to_owned(),
             )
             .await?;
@@ -159,10 +159,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_member_profiles_guild_id_primary_guild_id")
+                    .name("member_profiles_guildId_primaryGuildId_idx")
                     .table(Alias::new("member_profiles"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("primary_guild_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("primaryGuildId"))
                     .to_owned(),
             )
             .await?;
@@ -170,10 +170,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_member_profiles_guild_id_boosting_since")
+                    .name("member_profiles_guildId_boostingSince_idx")
                     .table(Alias::new("member_profiles"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("boosting_since"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("boostingSince"))
                     .to_owned(),
             )
             .await?;
@@ -181,9 +181,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_member_profiles_user_id")
+                    .name("member_profiles_userId_idx")
                     .table(Alias::new("member_profiles"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("userId"))
                     .to_owned(),
             )
             .await?;
@@ -196,49 +196,49 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("member_profiles"))
-                    .name("member_profiles_guild_id_guilds_fkey")
+                    .name("member_profiles_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("member_profiles_guild_id_user_id_uniq").table(Alias::new("member_profiles")).to_owned())
+            .drop_index(Index::drop().name("member_profiles_guildId_userId_key").table(Alias::new("member_profiles")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_member_profiles_guild_id_last_seen_at").table(Alias::new("member_profiles")).to_owned())
+            .drop_index(Index::drop().name("member_profiles_guildId_lastSeenAt_idx").table(Alias::new("member_profiles")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_member_profiles_guild_id_guild_joined_at").table(Alias::new("member_profiles")).to_owned())
+            .drop_index(Index::drop().name("member_profiles_guildId_guildJoinedAt_idx").table(Alias::new("member_profiles")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_member_profiles_guild_id_last_message_at").table(Alias::new("member_profiles")).to_owned())
+            .drop_index(Index::drop().name("member_profiles_guildId_lastMessageAt_idx").table(Alias::new("member_profiles")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_member_profiles_guild_id_message_count").table(Alias::new("member_profiles")).to_owned())
+            .drop_index(Index::drop().name("member_profiles_guildId_messageCount_idx").table(Alias::new("member_profiles")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_member_profiles_guild_id_username").table(Alias::new("member_profiles")).to_owned())
+            .drop_index(Index::drop().name("member_profiles_guildId_username_idx").table(Alias::new("member_profiles")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_member_profiles_guild_id_ghost_status").table(Alias::new("member_profiles")).to_owned())
+            .drop_index(Index::drop().name("member_profiles_guildId_ghostStatus_idx").table(Alias::new("member_profiles")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_member_profiles_guild_id_primary_guild_id").table(Alias::new("member_profiles")).to_owned())
+            .drop_index(Index::drop().name("member_profiles_guildId_primaryGuildId_idx").table(Alias::new("member_profiles")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_member_profiles_guild_id_boosting_since").table(Alias::new("member_profiles")).to_owned())
+            .drop_index(Index::drop().name("member_profiles_guildId_boostingSince_idx").table(Alias::new("member_profiles")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_member_profiles_user_id").table(Alias::new("member_profiles")).to_owned())
+            .drop_index(Index::drop().name("member_profiles_userId_idx").table(Alias::new("member_profiles")).to_owned())
             .await?;
 
         manager

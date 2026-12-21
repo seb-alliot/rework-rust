@@ -5,11 +5,12 @@ use runique::prelude::*;
 model! {
     WrappedGuildSetting,
     table: "wrapped_guild_settings",
+    columns: camelCase,
     pk: guild_id => Pk,
     {
         public_enabled: bool [default: false],
         // null = suit WRAPPED_PUBLIC_FROM ; true = ouvert avant la date ; false = fermé même après.
         lock_override: bool [nullable],
-        updated_at: timestamp_tz [auto_now_update],
+        updated_at: timestamp [auto_now_update],
     },
 }

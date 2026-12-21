@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     RpgTowerReward,
     table: "rpg_tower_rewards",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -48,13 +49,15 @@ model! {
 
         enabled: bool [default: true],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_tower_rewards_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id, kind)],
+        indexes: [
+            (guild_id, kind) as "rpg_tower_rewards_guildId_kind_idx",
+        ],
     },
 }

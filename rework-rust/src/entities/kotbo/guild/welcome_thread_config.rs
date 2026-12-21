@@ -4,9 +4,9 @@ use runique::prelude::*;
 model! {
     WelcomeThreadConfig,
     table: "welcome_thread_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
         enabled: bool [default: false],
         // Salon bienvenue où les threads sont créés
         channel_id: text [nullable],
@@ -40,9 +40,9 @@ model! {
         embed_thumbnail_url: text [nullable],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        has_many: WelcomeThreadStep via config_id as steps,
-        has_many: WelcomeMenuPage via config_id as pages,
-        has_many: WelcomeThreadCreated via config_id as threads,
+        belongs_to: Guild via guild_id [cascade, cascade] as "welcome_thread_configs_guildId_fkey",
+        has_many: WelcomeThreadStep via guild_id as steps,
+        has_many: WelcomeMenuPage via guild_id as pages,
+        has_many: WelcomeThreadCreated via guild_id as threads,
     },
 }

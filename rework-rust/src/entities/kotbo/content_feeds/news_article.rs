@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     NewsArticle,
     table: "news_articles",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -20,16 +21,16 @@ model! {
         subcategory: text [default: ""],
         published: bool [default: true],
 
-        published_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        published_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "news_articles_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, published_at),
-            (is_global, published_at),
+            (guild_id, published_at) as "news_articles_guildId_publishedAt_idx",
+            (is_global, published_at) as "news_articles_isGlobal_publishedAt_idx",
         ],
     },
 }

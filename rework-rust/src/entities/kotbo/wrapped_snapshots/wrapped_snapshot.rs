@@ -7,7 +7,8 @@ use runique::prelude::*;
 model! {
     WrappedSnapshot,
     table: "wrapped_snapshots",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, user_id, year, kind),
     {
         guild_id: text [required],
         user_id: text [required],
@@ -17,23 +18,22 @@ model! {
         schema_version: int [required],
         // full | small
         route: text [default: "full"],
-        data: json [required],
+        data: json_binary [required],
         size_bytes: int [default: 0],
         duration_ms: int [nullable],
-        computed_at: timestamp_tz [required],
-        frozen_at: timestamp_tz [nullable],
+        computed_at: timestamp [required],
+        frozen_at: timestamp [nullable],
 
         // Partage d'un Wrapped membre : jeton non devinable, révocable. `revokedAt` non nul = lien mort.
         share_token: text [nullable, unique],
-        shared_at: timestamp_tz [nullable],
-        revoked_at: timestamp_tz [nullable],
+        shared_at: timestamp [nullable],
+        revoked_at: timestamp [nullable],
     },
     meta: {
-        unique_together: [(guild_id, user_id, year, kind)],
         indexes: [
-            (year, kind, frozen_at),
-            (year, kind, computed_at),
-            (user_id, year),
+            (year, kind, frozen_at) as "wrapped_snapshots_year_kind_frozenAt_idx",
+            (year, kind, computed_at) as "wrapped_snapshots_year_kind_computedAt_idx",
+            (user_id, year) as "wrapped_snapshots_userId_year_idx",
         ],
     },
 }

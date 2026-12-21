@@ -9,7 +9,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_type(
                 sea_query::extension::postgres::Type::create()
-                    .as_enum(Alias::new("adminpermissionrequeststatus"))
+                    .as_enum(Alias::new("AdminPermissionRequestStatus"))
                     .values([Alias::new("PENDING"), Alias::new("APPROVED"), Alias::new("REJECTED"), Alias::new("EXPIRED")])
                     .to_owned(),
             )
@@ -21,7 +21,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_type(
                 sea_query::extension::postgres::Type::drop()
-                    .name(Alias::new("adminpermissionrequeststatus"))
+                    .name(Alias::new("AdminPermissionRequestStatus"))
                     .to_owned(),
             )
             .await?;

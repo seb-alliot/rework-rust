@@ -13,15 +13,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("rpg_clan_tower_events"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("starts_at")).timestamp_with_time_zone().not_null())
-                    .col(ColumnDef::new(Alias::new("ends_at")).timestamp_with_time_zone().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("startsAt")).date_time().not_null())
+                    .col(ColumnDef::new(Alias::new("endsAt")).date_time().not_null())
                     .col(ColumnDef::new(Alias::new("seed")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("status")).string().not_null().default("OPEN"))
-                    .col(ColumnDef::new(Alias::new("announced_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("closed_at")).timestamp_with_time_zone().null())
+                    .col(ColumnDef::new(Alias::new("announcedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("closedAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("results")).json().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -29,11 +29,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("rpg_clan_tower_events_guild_id_guilds_fkey")
-                    .from(Alias::new("rpg_clan_tower_events"), Alias::new("guild_id"))
+                    .name("rpg_clan_tower_events_guildId_fkey")
+                    .from(Alias::new("rpg_clan_tower_events"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -41,10 +41,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("rpg_clan_tower_events_guild_id_starts_at_uniq")
+                    .name("rpg_clan_tower_events_guildId_startsAt_key")
                     .table(Alias::new("rpg_clan_tower_events"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("starts_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("startsAt"))
                     .unique()
                     .to_owned(),
             )
@@ -53,9 +53,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rpg_clan_tower_events_guild_id_status")
+                    .name("rpg_clan_tower_events_guildId_status_idx")
                     .table(Alias::new("rpg_clan_tower_events"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("status"))
                     .to_owned(),
             )
@@ -69,17 +69,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("rpg_clan_tower_events"))
-                    .name("rpg_clan_tower_events_guild_id_guilds_fkey")
+                    .name("rpg_clan_tower_events_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("rpg_clan_tower_events_guild_id_starts_at_uniq").table(Alias::new("rpg_clan_tower_events")).to_owned())
+            .drop_index(Index::drop().name("rpg_clan_tower_events_guildId_startsAt_key").table(Alias::new("rpg_clan_tower_events")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_rpg_clan_tower_events_guild_id_status").table(Alias::new("rpg_clan_tower_events")).to_owned())
+            .drop_index(Index::drop().name("rpg_clan_tower_events_guildId_status_idx").table(Alias::new("rpg_clan_tower_events")).to_owned())
             .await?;
 
         manager

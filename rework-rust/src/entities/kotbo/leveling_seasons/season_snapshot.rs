@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     SeasonSnapshot,
     table: "season_snapshots",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -18,17 +19,19 @@ model! {
         messages_count: int [default: 0],
         voice_minutes: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: LevelingSeason via season_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "season_snapshots_guildId_fkey",
+        belongs_to: LevelingSeason via season_id [cascade, cascade] as "season_snapshots_seasonId_fkey",
     },
     meta: {
-        unique_together: [(season_id, user_id)],
+        unique_together: [
+            (season_id, user_id) as "season_snapshots_seasonId_userId_key",
+        ],
         indexes: [
-            (guild_id, season_id),
-            (season_id, xp),
+            (guild_id, season_id) as "season_snapshots_guildId_seasonId_idx",
+            (season_id, xp) as "season_snapshots_seasonId_xp_idx",
         ],
     },
 }

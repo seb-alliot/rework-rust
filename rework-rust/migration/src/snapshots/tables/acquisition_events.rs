@@ -14,14 +14,14 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
                     .col(ColumnDef::new(Alias::new("step")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("actor_hash")).string().null())
-                    .col(ColumnDef::new(Alias::new("visitor_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().null())
+                    .col(ColumnDef::new(Alias::new("actorHash")).string().null())
+                    .col(ColumnDef::new(Alias::new("visitorId")).string().null())
                     .col(ColumnDef::new(Alias::new("source")).string().null())
                     .col(ColumnDef::new(Alias::new("campaign")).string().null())
                     .col(ColumnDef::new(Alias::new("content")).string().null())
                     .col(ColumnDef::new(Alias::new("metadata")).json().null())
-                    .col(ColumnDef::new(Alias::new("occurred_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("occurredAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -29,10 +29,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_acquisition_events_step_occurred_at")
+                    .name("acquisition_events_step_occurredAt_idx")
                     .table(Alias::new("acquisition_events"))
                     .col(Alias::new("step"))
-                    .col(Alias::new("occurred_at"))
+                    .col(Alias::new("occurredAt"))
                     .to_owned(),
             )
             .await?;
@@ -40,10 +40,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_acquisition_events_guild_id_occurred_at")
+                    .name("acquisition_events_guildId_occurredAt_idx")
                     .table(Alias::new("acquisition_events"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("occurred_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("occurredAt"))
                     .to_owned(),
             )
             .await?;
@@ -51,9 +51,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_acquisition_events_visitor_id")
+                    .name("acquisition_events_visitorId_idx")
                     .table(Alias::new("acquisition_events"))
-                    .col(Alias::new("visitor_id"))
+                    .col(Alias::new("visitorId"))
                     .to_owned(),
             )
             .await?;
@@ -61,9 +61,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_acquisition_events_occurred_at")
+                    .name("acquisition_events_occurredAt_idx")
                     .table(Alias::new("acquisition_events"))
-                    .col(Alias::new("occurred_at"))
+                    .col(Alias::new("occurredAt"))
                     .to_owned(),
             )
             .await?;
@@ -73,19 +73,19 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_acquisition_events_step_occurred_at").table(Alias::new("acquisition_events")).to_owned())
+            .drop_index(Index::drop().name("acquisition_events_step_occurredAt_idx").table(Alias::new("acquisition_events")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_acquisition_events_guild_id_occurred_at").table(Alias::new("acquisition_events")).to_owned())
+            .drop_index(Index::drop().name("acquisition_events_guildId_occurredAt_idx").table(Alias::new("acquisition_events")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_acquisition_events_visitor_id").table(Alias::new("acquisition_events")).to_owned())
+            .drop_index(Index::drop().name("acquisition_events_visitorId_idx").table(Alias::new("acquisition_events")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_acquisition_events_occurred_at").table(Alias::new("acquisition_events")).to_owned())
+            .drop_index(Index::drop().name("acquisition_events_occurredAt_idx").table(Alias::new("acquisition_events")).to_owned())
             .await?;
 
         manager

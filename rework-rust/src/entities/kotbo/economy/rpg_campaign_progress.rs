@@ -12,6 +12,7 @@ use runique::prelude::*;
 model! {
     RpgCampaignProgress,
     table: "rpg_campaign_progress",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -25,17 +26,21 @@ model! {
         counter: int [default: 0],
 
         // Chapitres deja boucles, pour l'affichage et pour ne pas les rejouer.
-        completed_chapters: json [default: "[]"],
+        completed_chapters: array(text) [nullable, default: []],
 
-        started_at: timestamp_tz [auto_now],
-        completed_at: timestamp_tz [nullable],
-        updated_at: timestamp_tz [auto_now_update],
+        started_at: timestamp [auto_now],
+        completed_at: timestamp [nullable],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_campaign_progress_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, user_id)],
-        indexes: [(guild_id)],
+        unique_together: [
+            (guild_id, user_id) as "rpg_campaign_progress_guildId_userId_key",
+        ],
+        indexes: [
+            (guild_id) as "rpg_campaign_progress_guildId_idx",
+        ],
     },
 }

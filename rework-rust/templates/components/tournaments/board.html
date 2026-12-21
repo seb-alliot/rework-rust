@@ -1,0 +1,19 @@
+{# A phase, drawn from its format. `board`: a `BoardPicture` of
+   `community/tournaments/phase_board.rs`. #}
+{% component tournament_board(board, text) %}
+<div class="tournament-board{% if board.is_groups %} tournament-board--groups{% endif %}" data-board>
+  {% if board.is_ignored %}{{ <callout text={text.trn_layout_ignored} level="warning" /> }}{% endif %}
+  {% for stage in board.stages %}
+  <section class="tournament-stage" aria-label="{{ stage.title }}">
+    {% if stage.shows_title %}<h4>{{ stage.title }}</h4>{% endif %}
+    {% if stage.tree %}{{ <tournament_tree tree={stage.tree} text={text} /> }}
+    {% else %}
+    <div class="tournament-stage__parts">
+      {% if stage.table %}{{ <tournament_table table={stage.table} text={text} /> }}{% endif %}
+      {{ <tournament_rounds rounds={stage.rounds} text={text} /> }}
+    </div>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endcomponent tournament_board %}

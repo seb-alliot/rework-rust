@@ -13,26 +13,26 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("staff_server_links"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("main_guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("staff_guild_id")).string().not_null())
-                    .col(ColumnDef::new_with_type(Alias::new("sync_mode"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("StaffServerSyncMode").into_iden(), variants: vec![Alias::new("MAIN_TO_STAFF").into_iden(), Alias::new("STAFF_TO_MAIN").into_iden(), Alias::new("BIDIRECTIONAL").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("MAIN_TO_STAFF"))
-                    .col(ColumnDef::new(Alias::new("hierarchy_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("simple_staff_role_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("main_log_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("staff_log_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("modlog_mirror_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("sanction_report_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("internal_report_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("recruitment_alert_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("recruitment_on_staff_server")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("staff_recruitment_category_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("onboarding_invite_enabled")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("onboarding_invite_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("offboarding_alert_channel_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("mainGuildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("staffGuildId")).string().not_null())
+                    .col(ColumnDef::new_with_type(Alias::new("syncMode"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"StaffServerSyncMode\"").into_iden(), variants: vec![Alias::new("MAIN_TO_STAFF").into_iden(), Alias::new("STAFF_TO_MAIN").into_iden(), Alias::new("BIDIRECTIONAL").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("MAIN_TO_STAFF"))
+                    .col(ColumnDef::new(Alias::new("hierarchyId")).string().null())
+                    .col(ColumnDef::new(Alias::new("simpleStaffRoleId")).string().null())
+                    .col(ColumnDef::new(Alias::new("mainLogChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("staffLogChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("modlogMirrorChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("sanctionReportChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("internalReportChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("recruitmentAlertChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("recruitmentOnStaffServer")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("staffRecruitmentCategoryId")).string().null())
+                    .col(ColumnDef::new(Alias::new("onboardingInviteEnabled")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("onboardingInviteChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("offboardingAlertChannelId")).string().null())
                     .col(ColumnDef::new(Alias::new("enabled")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("created_by_user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdByUserId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -40,11 +40,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("staff_server_links_main_guild_id_guilds_fkey")
-                    .from(Alias::new("staff_server_links"), Alias::new("main_guild_id"))
+                    .name("staff_server_links_mainGuildId_fkey")
+                    .from(Alias::new("staff_server_links"), Alias::new("mainGuildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -52,11 +52,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("staff_server_links_staff_guild_id_guilds_fkey")
-                    .from(Alias::new("staff_server_links"), Alias::new("staff_guild_id"))
+                    .name("staff_server_links_staffGuildId_fkey")
+                    .from(Alias::new("staff_server_links"), Alias::new("staffGuildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -64,11 +64,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("staff_server_links_hierarchy_id_staff_hierarchies_fkey")
-                    .from(Alias::new("staff_server_links"), Alias::new("hierarchy_id"))
+                    .name("staff_server_links_hierarchyId_fkey")
+                    .from(Alias::new("staff_server_links"), Alias::new("hierarchyId"))
                     .to(Alias::new("staff_hierarchies"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::SetNull)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -76,11 +76,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("staff_server_links_key")
+                    .name("staff_server_links_mainGuildId_staffGuildId_hierarchyId_key")
                     .table(Alias::new("staff_server_links"))
-                    .col(Alias::new("main_guild_id"))
-                    .col(Alias::new("staff_guild_id"))
-                    .col(Alias::new("hierarchy_id"))
+                    .col(Alias::new("mainGuildId"))
+                    .col(Alias::new("staffGuildId"))
+                    .col(Alias::new("hierarchyId"))
                     .unique()
                     .to_owned(),
             )
@@ -89,9 +89,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_server_links_main_guild_id")
+                    .name("staff_server_links_mainGuildId_idx")
                     .table(Alias::new("staff_server_links"))
-                    .col(Alias::new("main_guild_id"))
+                    .col(Alias::new("mainGuildId"))
                     .to_owned(),
             )
             .await?;
@@ -99,9 +99,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_server_links_staff_guild_id")
+                    .name("staff_server_links_staffGuildId_idx")
                     .table(Alias::new("staff_server_links"))
-                    .col(Alias::new("staff_guild_id"))
+                    .col(Alias::new("staffGuildId"))
                     .to_owned(),
             )
             .await?;
@@ -109,7 +109,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_server_links_enabled")
+                    .name("staff_server_links_enabled_idx")
                     .table(Alias::new("staff_server_links"))
                     .col(Alias::new("enabled"))
                     .to_owned(),
@@ -119,9 +119,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_server_links_hierarchy_id")
+                    .name("idx_staff_server_links_hierarchyId")
                     .table(Alias::new("staff_server_links"))
-                    .col(Alias::new("hierarchy_id"))
+                    .col(Alias::new("hierarchyId"))
                     .to_owned(),
             )
             .await?;
@@ -134,7 +134,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("staff_server_links"))
-                    .name("staff_server_links_main_guild_id_guilds_fkey")
+                    .name("staff_server_links_mainGuildId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -143,7 +143,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("staff_server_links"))
-                    .name("staff_server_links_staff_guild_id_guilds_fkey")
+                    .name("staff_server_links_staffGuildId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -152,29 +152,29 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("staff_server_links"))
-                    .name("staff_server_links_hierarchy_id_staff_hierarchies_fkey")
+                    .name("staff_server_links_hierarchyId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("staff_server_links_key").table(Alias::new("staff_server_links")).to_owned())
+            .drop_index(Index::drop().name("staff_server_links_mainGuildId_staffGuildId_hierarchyId_key").table(Alias::new("staff_server_links")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_server_links_main_guild_id").table(Alias::new("staff_server_links")).to_owned())
+            .drop_index(Index::drop().name("staff_server_links_mainGuildId_idx").table(Alias::new("staff_server_links")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_server_links_staff_guild_id").table(Alias::new("staff_server_links")).to_owned())
+            .drop_index(Index::drop().name("staff_server_links_staffGuildId_idx").table(Alias::new("staff_server_links")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_server_links_enabled").table(Alias::new("staff_server_links")).to_owned())
+            .drop_index(Index::drop().name("staff_server_links_enabled_idx").table(Alias::new("staff_server_links")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_server_links_hierarchy_id").table(Alias::new("staff_server_links")).to_owned())
+            .drop_index(Index::drop().name("idx_staff_server_links_hierarchyId").table(Alias::new("staff_server_links")).to_owned())
             .await?;
 
         manager

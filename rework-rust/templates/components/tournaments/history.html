@@ -1,0 +1,16 @@
+{# What was entered, the last one first. `history`: a `HistoryRows` of
+   `community/tournaments/results.rs`, or none when the bot doesn't answer. #}
+{% component tournament_history(history, text) %}
+{% if not history %}<p class="tournament-quiet">{{ text.trn_history_failed }}</p>
+{% elif not history.rows %}{{ <empty_state title={text.trn_history_empty} description={text.trn_history_empty_desc} icon="history" /> }}
+{% else %}
+<ol class="tournament-rows">
+  {% for entry in history.rows %}
+  <li{% if entry.is_undone %} class="is-undone"{% endif %}>
+    <span class="tournament-rows__text"><span><b>{{ entry.number }}</b> {{ entry.result }}</span><small>{{ entry.detail }}</small></span>
+    {% if entry.undo %}{{ <tournament_write write={entry.undo} icon="rotate-ccw" /> }}{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+{% endcomponent tournament_history %}

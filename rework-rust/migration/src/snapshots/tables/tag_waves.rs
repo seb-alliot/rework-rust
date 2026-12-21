@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("tag_waves"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("tag_guild_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("tagGuildId")).string().null())
                     .col(ColumnDef::new(Alias::new("tag")).string().null())
-                    .col(ColumnDef::new(Alias::new("user_ids")).json().not_null().default("[]"))
+                    .col(ColumnDef::new(Alias::new("userIds")).array(ColumnType::Text).null().default("{}"))
                     .col(ColumnDef::new(Alias::new("kind")).string().not_null().default("ARRIVALS"))
                     .col(ColumnDef::new(Alias::new("status")).string().not_null().default("OPEN"))
-                    .col(ColumnDef::new(Alias::new("alert_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("alert_message_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("alertChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("alertMessageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,10 +30,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_tag_waves_guild_id_created_at")
+                    .name("tag_waves_guildId_createdAt_idx")
                     .table(Alias::new("tag_waves"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -41,9 +41,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_tag_waves_tag_guild_id")
+                    .name("tag_waves_tagGuildId_idx")
                     .table(Alias::new("tag_waves"))
-                    .col(Alias::new("tag_guild_id"))
+                    .col(Alias::new("tagGuildId"))
                     .to_owned(),
             )
             .await?;
@@ -53,11 +53,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_tag_waves_guild_id_created_at").table(Alias::new("tag_waves")).to_owned())
+            .drop_index(Index::drop().name("tag_waves_guildId_createdAt_idx").table(Alias::new("tag_waves")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_tag_waves_tag_guild_id").table(Alias::new("tag_waves")).to_owned())
+            .drop_index(Index::drop().name("tag_waves_tagGuildId_idx").table(Alias::new("tag_waves")).to_owned())
             .await?;
 
         manager

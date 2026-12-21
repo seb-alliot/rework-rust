@@ -9,6 +9,7 @@ use runique::prelude::*;
 model! {
     GiveawayConfigPreset,
     table: "giveaway_config_presets",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -20,19 +21,21 @@ model! {
         // ne se trie sur son contenu, et suivre chaque ajout de réglage dans deux
         // tables les aurait fait diverger. La relecture repasse par la validation de
         // l'API, une sauvegarde ancienne ne peut donc pas écrire n'importe quoi.
-        settings: json [required],
+        settings: json_binary [required],
 
         // Modele jumeau, pose a l'enregistrement pour lancer un concours a l'image
         // de cette sauvegarde.
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "giveaway_config_presets_guildId_fkey",
         has_one: GiveawayTemplate via preset_id as template,
     },
     meta: {
-        unique_together: [(guild_id, name)],
+        unique_together: [
+            (guild_id, name) as "giveaway_config_presets_guildId_name_key",
+        ],
     },
 }

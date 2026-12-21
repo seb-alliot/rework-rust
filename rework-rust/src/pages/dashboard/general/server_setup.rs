@@ -1,0 +1,195 @@
+//! `/dashboard/{guild_id}/setup`: what is left to set, and where to start.
+use runique::{axum::response::Redirect, prelude::*};
+
+use crate::pages::dashboard::{
+    layout::page_frame,
+    shared::{
+        member_visit::Visit,
+        page_links::{link_to, svelte_page},
+        setup_steps::step_texts,
+        translated_texts::{Texts, text, text_with, texts},
+    },
+};
+use crate::{
+    common::response::Failure,
+    guild::setup::{Progress, Step},
+};
+
+const TEMPLATE: &str = "pages/dashboard/general/server_setup.html";
+const PATH: &str = "/setup";
+const NEXT_STEPS: usize = 3;
+
+/// The groups in the advised order: their key, text and icon.
+const GROUPS: [(&str, &str, &str); 3] = [
+    ("essentiel", "setup_group_essential", "star"),
+    ("moderation", "setup_group_moderation", "shield"),
+    ("engagement", "setup_group_engagement", "users"),
+];
+
+/// The pages that set a whole module at once: the address, the page of the menu
+/// whose rights they follow, their icon and text.
+const PRESETS: [(&str, &str, &str, &str); 5] = [
+    (
+        "/security/quick-setup",
+        "/security",
+        "shield",
+        "qsh_security",
+    ),
+    ("/economy-setup", "/economy", "coins", "qsh_economy"),
+    ("/leveling", "/leveling", "trophy", "qsh_levels"),
+    ("/prestige", "/prestige", "crown", "qsh_prestige"),
+    (
+        "/channel-health",
+        "/channel-health",
+        "activity",
+        "qsh_channel_health",
+    ),
+];
+
+const TEXTS: &[&str] = &[
+    "qsh_desc",
+    "qsh_title",
+    "setup_all_done",
+    "setup_do_now",
+    "setup_page_desc",
+    "setup_page_title",
+    "setup_progress",
+    "st_description",
+    "st_title",
+];
+
+/// What `pages/dashboard/general/server_setup.html` shows.
+#[derive(Serialize)]
+struct SetupPage {
+    done: usize,
+    total: usize,
+    progress: String,
+    next: Vec<StepLine>,
+    groups: Vec<Group>,
+    presets: Vec<Preset>,
+    /// The channels and roles laid out at once, in the Svelte dashboard.
+    structure: String,
+    text: Texts,
+}
+
+#[derive(Serialize)]
+struct Group {
+    title: String,
+    description: String,
+    icon: &'static str,
+    count: String,
+    is_done: bool,
+    steps: Vec<StepLine>,
+}
+
+#[derive(Clone, Serialize)]
+struct StepLine {
+    title: String,
+    why: Option<String>,
+    /// What is missing, or the value of a step already done.
+    detail: Option<String>,
+    is_done: bool,
+    href: String,
+}
+
+#[derive(Serialize)]
+struct Preset {
+    title: String,
+    description: String,
+    icon: &'static str,
+    href: String,
+}
+
+pub async fn setup(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+) -> Result<Response, Failure> {
+    let id = visit.guild_id();
+    if !visit.member.access.can_manage_settings() {
+        return Ok(Redirect::to(&link_to(id, "/")).into_response());
+    }
+    let progress = async { Progress::read(&engine.db, id).await.map_err(Failure::from) };
+    let (shell, progress) =
+        tokio::try_join!(page_frame::load(&engine, &visit.member, PATH), progress)?;
+    let (Some((shell, _)), Some(progress)) = (shell, progress) else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+
+    let steps = progress.steps();
+    let (total, done) = (steps.len(), steps.iter().filter(|step| step.done).count());
+    let lines: Vec<(&str, StepLine)> = steps
+        .into_iter()
+        .map(|step| (step.group, StepLine::of(step, id)))
+        .collect();
+    let page = SetupPage {
+        done,
+        total,
+        progress: text_with(
+            "setup_progress_count",
+            &[("done", &done.to_string()), ("total", &total.to_string())],
+        ),
+        next: lines
+            .iter()
+            .filter(|(_, line)| !line.is_done)
+            .take(NEXT_STEPS)
+            .map(|(_, line)| line.clone())
+            .collect(),
+        groups: GROUPS
+            .into_iter()
+            .map(|(key, name, icon)| {
+                let steps = lines.iter().filter(|(group, _)| *group == key);
+                Group::of(name, icon, steps.map(|(_, line)| line.clone()).collect())
+            })
+            .collect(),
+        presets: PRESETS
+            .into_iter()
+            .filter(|(_, page, ..)| shell.menu.has_open(page))
+            .map(|(path, _, icon, name)| Preset {
+                title: text(name),
+                description: text(&format!("{name}_desc")),
+                icon,
+                href: link_to(id, path),
+            })
+            .collect(),
+        structure: svelte_page(id, "/setup#structure"),
+        text: texts(TEXTS),
+    };
+    Ok(visit.show(TEMPLATE, &shell, "setup", &page).await)
+}
+
+impl Group {
+    fn of(name: &str, icon: &'static str, steps: Vec<StepLine>) -> Self {
+        let done = steps.iter().filter(|step| step.is_done).count();
+        Self {
+            title: text(name),
+            description: text(&format!("{name}_desc")),
+            icon,
+            count: format!("{done}/{}", steps.len()),
+            is_done: done == steps.len(),
+            steps,
+        }
+    }
+}
+
+impl StepLine {
+    fn of(step: Step, guild_id: &str) -> Self {
+        let (title, why) = step_texts(
+            step.key,
+            step.label.into_owned(),
+            Some(step.why.into_owned()),
+        );
+        Self {
+            title,
+            why,
+            detail: step.detail.map(|detail| {
+                if step.done {
+                    detail.into_owned()
+                } else {
+                    text_with("setup_missing", &[("detail", &detail)])
+                }
+            }),
+            is_done: step.done,
+            href: link_to(guild_id, step.href),
+        }
+    }
+}

@@ -1,0 +1,96 @@
+{# `schedules`: a `SchedulesPage` of `pages/dashboard/configuration/scheduled_tasks.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ schedules.text.schedules_title }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/optional_color.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/configuration/scheduled_tasks.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = schedules.text %}
+{% <page_header title={text.schedules_title} description={text.schedules_description}> %}{% if schedules.may_manage and schedules.tasks and not schedules.form %}{{ <button label={text.schedules_btn_new} href={schedules.address ~ "?new=1"} variant="primary" icon="plus" /> }}{% endif %}{% </page_header> %}
+<div class="stack">
+{% if not schedules.may_manage %}{% <section_card flush={true}> %}{{ <empty_state title={text.common_reason_no_permission} icon="lock" /> }}{% </section_card> %}
+{% elif schedules.tasks is not defined or schedules.tasks is none %}{% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="calendar" /> }}{% </section_card> %}
+{% else %}
+
+{% if schedules.form %}
+{% set form = schedules.form %}
+{% <section_card title={form.title} icon="calendar"> %}
+<form class="stack" data-writes="{{ form.writes }}" data-nulls="targetId" data-goes-to="{{ schedules.address }}" data-tells-why data-guards>
+  <div class="field-pair">
+    {% <field id="name" label={text.schedules_form_task_name} required={true}> %}<input class="input" id="name" name="name" required value="{{ form.name }}" placeholder="{{ text.schedules_form_task_name_placeholder }}">{% </field> %}
+    {% <field id="type" label={text.schedules_form_action_type}> %}<select class="input" id="type" name="type">{% for kind in form.kinds %}<option value="{{ kind.value }}"{% if kind.picked %} selected{% endif %}>{{ kind.label }}</option>{% endfor %}</select>{% </field> %}
+  </div>
+  <fieldset class="settings-form" data-when="type" data-is="{{ form.kinds_with_channel }}" data-needs-one="targetId" data-needs-one-text="{{ text.schedules_err_target_required }}"{% if not form.needs_channel %} hidden disabled{% endif %}>
+    {% <field id="target" label={text.schedules_form_target_channel} required={true}> %}{{ <searchable_select id="target" name="targetId" options={form.channels} value={form.channel_id} placeholder={text.schedules_form_target_channel_placeholder} show_id={false} /> }}{% </field> %}
+  </fieldset>
+  <fieldset class="settings-form stack" data-when="type" data-is="SEND_MESSAGE" data-needs-one="message messageEmbed.title messageEmbed.description messageEmbed.imageUrl" data-needs-one-text="{{ text.schx_need_content }}"{% if not form.is_message %} hidden disabled{% endif %}>
+    {% <field id="message" label={text.schx_message}> %}<textarea class="input" id="message" name="message" rows="4" maxlength="{{ form.longest_message }}" placeholder="{{ text.schx_message_ph }}">{{ form.message }}</textarea>{% </field> %}
+    <details class="schedule-embed"{% if form.has_embed %} open{% endif %}>
+      <summary>{{ text.schx_embed_optional }}</summary>
+      <div class="stack">
+        {% <field id="embed-title" label={text.schx_embed_title}> %}<input class="input" id="embed-title" name="messageEmbed.title" maxlength="{{ form.longest_title }}" value="{{ form.embed_title }}">{% </field> %}
+        {% <field id="embed-description" label={text.schx_embed_description}> %}<textarea class="input" id="embed-description" name="messageEmbed.description" rows="3" maxlength="{{ form.longest_description }}">{{ form.embed_description }}</textarea>{% </field> %}
+        <div class="field-pair">
+          {{ <optional_color color={form.embed_color} reset={text.pph_color_reset} /> }}
+          {% <field id="embed-image" label={text.schx_embed_image}> %}<input class="input" id="embed-image" type="url" name="messageEmbed.imageUrl" pattern="https://.+" value="{{ form.embed_image }}" placeholder="https://…">{% </field> %}
+        </div>
+        <p class="field__hint">{{ text.schx_embed_hint }}</p>
+      </div>
+    </details>
+    {% <settings_row label={text.schx_allow_mentions} description={text.schx_allow_mentions_hint}> %}{{ <toggle name="allowMentions" label={text.schx_allow_mentions} checked={form.calls_members} /> }}{% </settings_row> %}
+    {% <settings_row label={text.schx_run_once} description={text.schx_run_once_hint}> %}{{ <toggle name="runOnce" label={text.schx_run_once} checked={form.runs_once} /> }}{% </settings_row> %}
+  </fieldset>
+  {% <usual_or_own id="frequency" name="cron" label={text.schedules_form_frequency} options={form.frequencies} is_own={form.is_own_cron}> %}
+  {% <field id="cron" label={text.schedules_form_cron_expr} hint={text.schedules_form_cron_help}> %}<input class="input schedule-cron" id="cron" name="cron" value="{{ form.cron }}" placeholder="{{ text.schedules_form_cron_placeholder }}" aria-describedby="cron-help">{% </field> %}
+  {% </usual_or_own> %}
+  <div class="form-buttons">{{ <button label={text.schedules_btn_cancel} href={schedules.address} variant="ghost" /> }}{{ <button label={form.save} kind="submit" variant="primary" /> }}</div>
+</form>
+{% </section_card> %}
+{% endif %}
+
+{% if schedules.tasks %}
+<ul class="schedules">
+  {% for task in schedules.tasks %}
+  <li class="schedule">
+    <header>
+      <div><h2>{{ task.name }}</h2>{{ <badge label={task.kind} tone="primary" /> }}</div>
+      <button class="toggle" type="button" role="switch" aria-checked="{{ task.is_on }}" aria-label="{{ task.name }}" data-writes="PATCH {{ schedules.api }}/{{ task.id }}" data-body='{"enabled": {{ not task.is_on }}}' data-tells-why></button>
+    </header>
+    <ul class="schedule__facts">
+      <li>{{ <icon name="clock" size={14} /> }}<span>{{ task.frequency }}</span></li>
+      {% if task.channel %}<li>{{ <icon name="hash" size={14} /> }}<span>{{ task.channel }}</span></li>{% endif %}
+      <li>{{ <icon name="history" size={14} /> }}<span>{{ task.last_run }}</span></li>
+    </ul>
+    <footer>
+      <button class="btn btn-ghost btn-sm" type="button" data-writes="POST {{ schedules.api }}/{{ task.id }}/run" data-tells-why{% if not task.is_on %} disabled{% endif %}>{{ <icon name="play" size={14} /> }}{{ text.schedules_btn_run }}</button>
+      {{ <button label={text.schedules_btn_edit} href={schedules.address ~ "?edit=" ~ task.id} variant="ghost" size="sm" icon="edit-3" /> }}
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ schedules.api }}/{{ task.id }}" data-confirms="{{ task.delete_question }}" data-goes-to="{{ schedules.address }}" data-tells-why aria-label="{{ text.schedules_btn_delete }}" title="{{ text.schedules_btn_delete }}">{{ <icon name="trash-2" size={14} /> }}</button>
+    </footer>
+  </li>
+  {% endfor %}
+</ul>
+{% elif not schedules.form %}
+{% <section_card flush={true}> %}{% <empty_state title={text.schedules_empty_title} description={text.schedules_empty_desc} icon="calendar"> %}{{ <button label={text.schedules_btn_create} href={schedules.address ~ "?new=1"} variant="primary" icon="plus" size="sm" /> }}{% </empty_state> %}{% </section_card> %}
+{% endif %}
+{% endif %}
+</div>
+{% endblock content %}
+
+{% block scripts %}
+    {% if schedules.form %}
+    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/optional_color.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

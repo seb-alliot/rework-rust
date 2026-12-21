@@ -4,16 +4,19 @@ use runique::prelude::*;
 model! {
     SiteSlugRedirect,
     table: "site_slug_redirects",
+    columns: camelCase,
     pk: slug => Pk,
     {
         site_id: Pk [required],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: CommunitySite via site_id [cascade],
+        belongs_to: CommunitySite via site_id [cascade, cascade] as "site_slug_redirects_siteId_fkey",
     },
     meta: {
-        indexes: [(site_id)],
+        indexes: [
+            (site_id) as "site_slug_redirects_siteId_idx",
+        ],
     },
 }

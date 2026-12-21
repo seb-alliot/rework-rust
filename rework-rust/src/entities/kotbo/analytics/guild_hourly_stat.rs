@@ -3,7 +3,8 @@ use runique::prelude::*;
 model! {
     GuildHourlyStat,
     table: "guild_hourly_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, date_key, hour),
     {
         guild_id: text [required],
         // YYYY-MM-DD
@@ -22,13 +23,10 @@ model! {
         voice_members: int [default: 0],
         active_members: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-    },
-    meta: {
-        unique_together: [(guild_id, date_key, hour)],
+        belongs_to: Guild via guild_id [cascade, cascade] as "guild_hourly_stats_guildId_fkey",
     },
 }

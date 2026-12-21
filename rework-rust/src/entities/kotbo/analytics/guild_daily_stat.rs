@@ -3,7 +3,8 @@ use runique::prelude::*;
 model! {
     GuildDailyStat,
     table: "guild_daily_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, date_key),
     {
         guild_id: text [required],
         // YYYY-MM-DD
@@ -44,13 +45,10 @@ model! {
         // Membres portant le tag de ce serveur en fin de journée (null = non mesuré)
         tag_holders: int [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-    },
-    meta: {
-        unique_together: [(guild_id, date_key)],
+        belongs_to: Guild via guild_id [cascade, cascade] as "guild_daily_stats_guildId_fkey",
     },
 }

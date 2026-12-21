@@ -3,9 +3,10 @@ use runique::prelude::*;
 model! {
     EventQuizQuestion,
     table: "event_quiz_questions",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        EventQuizQuestionEventStatus: [
+        EventStatus as "EventStatus": [
             Draft = "DRAFT",
             Published = "PUBLISHED",
             Ongoing = "ONGOING",
@@ -18,17 +19,17 @@ model! {
         text: text [required],
         image_url: text [nullable],
         // Array of strings or objects { text, emoji }
-        options: json [required],
+        options: json_binary [required],
         correct_option_index: int [required],
 
         sort_order: int [default: 0],
-        status: choice [enum(EventQuizQuestionEventStatus), default: "DRAFT"],
+        status: choice [enum(EventStatus), default: "DRAFT"],
 
-        start_time: timestamp_tz [nullable],
-        end_time: timestamp_tz [nullable],
+        start_time: timestamp [nullable],
+        end_time: timestamp [nullable],
     },
     relations: {
-        belongs_to: Event via event_id [cascade],
+        belongs_to: Event via event_id [cascade, cascade] as "event_quiz_questions_eventId_fkey",
         has_many: EventQuizResponse via question_id as responses,
     },
 }

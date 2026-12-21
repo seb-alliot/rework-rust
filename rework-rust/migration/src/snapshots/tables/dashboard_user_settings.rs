@@ -12,19 +12,19 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                 Table::create()
                     .table(Alias::new("dashboard_user_settings"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("bento_layout")).json().null())
-                    .col(ColumnDef::new(Alias::new("theme_id")).string().not_null().default("dark"))
-                    .col(ColumnDef::new(Alias::new("custom_theme")).json().null())
-                    .col(ColumnDef::new(Alias::new("accent_color")).string().not_null().default("violet"))
-                    .col(ColumnDef::new(Alias::new("sidebar_behavior")).string().not_null().default("auto"))
-                    .col(ColumnDef::new(Alias::new("compact_mode")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("bentoLayout")).json().null())
+                    .col(ColumnDef::new(Alias::new("themeId")).string().not_null().default("dark"))
+                    .col(ColumnDef::new(Alias::new("customTheme")).json().null())
+                    .col(ColumnDef::new(Alias::new("accentColor")).string().not_null().default("violet"))
+                    .col(ColumnDef::new(Alias::new("sidebarBehavior")).string().not_null().default("auto"))
+                    .col(ColumnDef::new(Alias::new("compactMode")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("timezone")).string().null())
-                    .col(ColumnDef::new(Alias::new("home_todo_prefs")).json().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("homeTodoPrefs")).json().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .primary_key(Index::create().col(Alias::new("guildId")).col(Alias::new("userId")))
                     .to_owned()
             )
             .await?;
@@ -32,23 +32,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("dashboard_user_settings_guild_id_guilds_fkey")
-                    .from(Alias::new("dashboard_user_settings"), Alias::new("guild_id"))
+                    .name("dashboard_user_settings_guildId_fkey")
+                    .from(Alias::new("dashboard_user_settings"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
-                    .to_owned(),
-            )
-            .await?;
-
-        manager
-            .create_index(
-                Index::create()
-                    .name("dashboard_user_settings_guild_id_user_id_uniq")
-                    .table(Alias::new("dashboard_user_settings"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user_id"))
-                    .unique()
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -61,13 +49,9 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("dashboard_user_settings"))
-                    .name("dashboard_user_settings_guild_id_guilds_fkey")
+                    .name("dashboard_user_settings_guildId_fkey")
                     .to_owned(),
             )
-            .await?;
-
-        manager
-            .drop_index(Index::drop().name("dashboard_user_settings_guild_id_user_id_uniq").table(Alias::new("dashboard_user_settings")).to_owned())
             .await?;
 
         manager

@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     HuggingFaceFollow,
     table: "huggingface_follows",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -19,16 +20,20 @@ model! {
 
         // Dernier commit vu (dépôt) ou date de création du dernier dépôt vu (auteur).
         last_commit_id: text [nullable],
-        last_created_at: timestamp_tz [nullable],
+        last_created_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "huggingface_follows_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, kind, target)],
-        indexes: [(kind, target)],
+        unique_together: [
+            (guild_id, kind, target) as "huggingface_follows_guildId_kind_target_key",
+        ],
+        indexes: [
+            (kind, target) as "huggingface_follows_kind_target_idx",
+        ],
     },
 }

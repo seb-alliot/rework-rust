@@ -13,13 +13,13 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("tournament_match_slots"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("tournament_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("tournamentId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("phase")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("stage")).string().not_null())
                     .col(ColumnDef::new(Alias::new("round")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("position")).integer().not_null())
-                    .col(ColumnDef::new(Alias::new("starts_at")).timestamp_with_time_zone().null())
+                    .col(ColumnDef::new(Alias::new("startsAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("place")).string().not_null().default(""))
                     .to_owned()
             )
@@ -28,11 +28,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("tournament_match_slots_tournament_id_tournaments_fkey")
-                    .from(Alias::new("tournament_match_slots"), Alias::new("tournament_id"))
+                    .name("tournament_match_slots_tournamentId_fkey")
+                    .from(Alias::new("tournament_match_slots"), Alias::new("tournamentId"))
                     .to(Alias::new("tournaments"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -40,9 +40,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("tournament_match_slots_key")
+                    .name("tournament_match_slots_tournamentId_phase_stage_round_posit_key")
                     .table(Alias::new("tournament_match_slots"))
-                    .col(Alias::new("tournament_id"))
+                    .col(Alias::new("tournamentId"))
                     .col(Alias::new("phase"))
                     .col(Alias::new("stage"))
                     .col(Alias::new("round"))
@@ -60,13 +60,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("tournament_match_slots"))
-                    .name("tournament_match_slots_tournament_id_tournaments_fkey")
+                    .name("tournament_match_slots_tournamentId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("tournament_match_slots_key").table(Alias::new("tournament_match_slots")).to_owned())
+            .drop_index(Index::drop().name("tournament_match_slots_tournamentId_phase_stage_round_posit_key").table(Alias::new("tournament_match_slots")).to_owned())
             .await?;
 
         manager

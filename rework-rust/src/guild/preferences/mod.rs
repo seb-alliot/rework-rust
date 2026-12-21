@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use super::{access::Own, timezone};
 use crate::{
     common::{
-        db::set_if_present,
+        db::{now, set_if_present},
         request::{JsonBody, keep_sent_null},
         response::{Failure, json_error},
     },
@@ -66,9 +66,9 @@ pub async fn write(
             .await?
             .map_or_else(Default::default, looks_of);
         Entity::insert_many([ActiveModel {
-            id: Set(Uuid::now_v7().to_string()),
             guild_id: Set(guild_id.clone()),
             user_id: Set(user_id.clone()),
+            updated_at: Set(now()),
             ..looks
         }])
         .on_conflict_do_nothing_on([Column::GuildId, Column::UserId])
@@ -80,7 +80,7 @@ pub async fn write(
         .set(ActiveModel {
             bento_layout: set_if_present(changes.bento_layout.map(Some)),
             home_todo_prefs: set_if_present(home_todo.map(Some)),
-            updated_at: Set(Utc::now()),
+            updated_at: Set(now()),
             ..Default::default()
         })
         .filter(Column::GuildId.eq(guild_id.as_str()))

@@ -1,0 +1,47 @@
+{# The titles the players wear. `titles`: a `TitlesTab` of
+   `pages/dashboard/economy/rpg/titles.rs`. #}
+{% component rpg_titles(titles, address: string, may_manage: bool, text) %}
+{% set actions %}{% if may_manage %}{{ <button label={text.eco_title_create} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}{% endif %}{% endset %}
+{% <section_card title={text.eco_titles_title} description={text.eco_titles_desc} icon="award" actions={actions}> %}
+{% if not titles.titles %}{{ <empty_state title={text.eco_titles_empty} icon="award" /> }}{% endif %}
+<ul class="rpg-cards">
+  {% for title in titles.titles %}
+  <li>
+    <h3 data-style="color: {{ title.color }};">{{ title.name }}</h3>
+    {% if title.description %}<p>{{ title.description }}</p>{% endif %}
+    <p class="rpg-badges">{% for bonus in title.bonuses %}{{ <badge label={bonus} tone="primary" /> }}{% endfor %}{% if not title.bonuses %}{{ <badge label={text.eco_title_no_bonus} /> }}{% endif %}</p>
+    <section class="rpg-owners">
+      <h4>{{ title.owned_by }}</h4>
+      {% if title.owners %}<ul>{% for owner in title.owners %}<li>{{ owner.name }}{% if may_manage %}<button type="button" data-writes="{{ owner.revokes }}" data-confirms="{{ owner.question }}" data-tells-why aria-label="{{ owner.question }}" title="{{ text.eco_title_revoke }}">{{ <icon name="x" size={11} /> }}</button>{% endif %}</li>{% endfor %}</ul>{% endif %}
+      {% if title.players %}<form class="rpg-grant" data-writes="{{ title.grants }}" data-needs-one="userId" data-needs-one-text="{{ text.eco_title_grant_placeholder }}" data-tells-why>{{ <searchable_select id={"grant-" ~ title.id} name="userId" options={title.players} placeholder={text.eco_title_grant_placeholder} /> }}{{ <button label={text.eco_title_grant} kind="submit" size="sm" /> }}</form>{% endif %}
+    </section>
+    {% if may_manage %}
+    <footer>
+      {{ <button label={text.eco_bestiary_btn_customize} href={title.edit} variant="ghost" size="sm" icon="edit-3" /> }}
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ title.delete }}" data-confirms="{{ title.question }}" data-tells-why aria-label="{{ text.eco_btn_delete }}" title="{{ text.eco_btn_delete }}">{{ <icon name="trash-2" size={15} /> }}</button>
+    </footer>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% </section_card> %}
+{% endcomponent rpg_titles %}
+
+{% component rpg_title_form(form, address: string, text) %}
+<form class="stack" data-writes="{{ form.writes }}" data-body="{{ form.kept }}" data-goes-to="{{ address }}" data-tells-why data-guards data-live-errors data-title-form>
+  {% <section_card title={form.title} icon="award"> %}
+  <div class="stack">
+    <div class="rpg-titled">
+      <div class="field"><label class="field__label" for="title-name">{{ text.eco_title_name }}</label><input class="input" id="title-name" name="name" required pattern=".*\S.*" data-refused="{{ text.eco_toast_missing_fields }}" maxlength="24" value="{{ form.name }}" aria-describedby="title-name-help"><p class="field__hint" id="title-name-help" data-name-count="{{ form.name_hint }}">{{ form.name_hint | replace(from="{count}", to="0") }}</p></div>
+      {% <field id="title-color" label={text.eco_title_color}> %}<input class="color-input" id="title-color" type="color" name="color" value="{{ form.color }}">{% </field> %}
+    </div>
+    {% <field id="title-text" label={text.eco_bestiary_desc_field}> %}<textarea class="input" id="title-text" name="description" rows="2" maxlength="200">{{ form.description }}</textarea>{% </field> %}
+    <p class="rpg-title-preview" data-title-preview data-unnamed="{{ text.eco_title_name }}" data-style="color: {{ form.color }};">{{ form.name or text.eco_title_name }}</p>
+  </div>
+  {% </section_card> %}
+  {% <section_card title={text.eco_title_bonuses} description={text.eco_title_bonuses_hint} icon="zap"> %}
+  <div class="rpg-figures">{% for bonus in form.bonuses %}{{ <rpg_number id={"title-" ~ bonus.name} name={bonus.name} label={bonus.label} value={bonus.value} max={bonus.max} /> }}{% endfor %}</div>
+  {% </section_card> %}
+  {{ <rpg_form_end address={address} text={text} /> }}
+</form>
+{% endcomponent rpg_title_form %}

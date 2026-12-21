@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     AnalyticsAlertEvent,
     table: "analytics_alert_events",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -13,15 +14,15 @@ model! {
         baseline: float [nullable],
         delivered: bool [default: true],
 
-        triggered_at: timestamp_tz [auto_now],
+        triggered_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: AnalyticsAlertRule via rule_id [cascade],
+        belongs_to: AnalyticsAlertRule via rule_id [cascade, cascade] as "analytics_alert_events_ruleId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, triggered_at),
-            (rule_id, triggered_at),
+            (guild_id, triggered_at) as "analytics_alert_events_guildId_triggeredAt_idx",
+            (rule_id, triggered_at) as "analytics_alert_events_ruleId_triggeredAt_idx",
         ],
     },
 }

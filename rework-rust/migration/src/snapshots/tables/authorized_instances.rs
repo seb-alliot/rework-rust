@@ -12,12 +12,12 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                 Table::create()
                     .table(Alias::new("authorized_instances"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("bot_client_id")).string().not_null().primary_key())
+                    .col(ColumnDef::new(Alias::new("botClientId")).string().not_null().primary_key())
                     .col(ColumnDef::new(Alias::new("label")).string().null())
-                    .col(ColumnDef::new(Alias::new("authorized_by")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("revoked_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("revoked_by")).string().null())
+                    .col(ColumnDef::new(Alias::new("authorizedBy")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("revokedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("revokedBy")).string().null())
                     .to_owned()
             )
             .await?;
@@ -25,9 +25,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_authorized_instances_revoked_at")
+                    .name("authorized_instances_revokedAt_idx")
                     .table(Alias::new("authorized_instances"))
-                    .col(Alias::new("revoked_at"))
+                    .col(Alias::new("revokedAt"))
                     .to_owned(),
             )
             .await?;
@@ -37,7 +37,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_authorized_instances_revoked_at").table(Alias::new("authorized_instances")).to_owned())
+            .drop_index(Index::drop().name("authorized_instances_revokedAt_idx").table(Alias::new("authorized_instances")).to_owned())
             .await?;
 
         manager

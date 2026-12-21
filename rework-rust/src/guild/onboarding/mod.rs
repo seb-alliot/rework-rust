@@ -11,7 +11,8 @@ use self::acquisition::Step;
 use super::{access::InGuild, modules::plan, not_found, save};
 use crate::{
     common::{
-        db::read_column,
+        bot_cache::forget_server,
+        db::{now, read_column},
         request::JsonBody,
         response::{Failure, json_error},
     },
@@ -70,6 +71,7 @@ pub async fn write(
         ..Default::default()
     };
     save(&engine.db, &member.guild_id, changes).await?;
+    forget_server(&engine, &member.guild_id).await;
     if !steps.is_empty() {
         acquisition::reached(&engine.db, &member.guild_id, steps);
     }
@@ -111,7 +113,14 @@ pub async fn complete(
         };
         save(&engine.db, guild_id, changes).await?;
     }
-    if SETTINGS.onboarding && close(&engine.db, guild_id).await? {
+    let closed = if SETTINGS.onboarding {
+        close(&engine.db, guild_id).await
+    } else {
+        Ok(false)
+    };
+    // Before looking at the failure: `deferred` may be saved already.
+    forget_server(&engine, guild_id).await;
+    if closed? {
         let completed = Step::completed(reason, &state.into());
         acquisition::reached(&engine.db, guild_id, vec![completed]);
     }
@@ -120,7 +129,7 @@ pub async fn complete(
 
 /// Marks the setup as done; `false` when it already was.
 async fn close(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
-    let now = Utc::now();
+    let now = now();
     let closed = guild::Entity::update_many()
         .set(guild::ActiveModel {
             onboarding_completed_at: Set(Some(now)),

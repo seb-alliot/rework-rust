@@ -3,10 +3,9 @@ use runique::prelude::*;
 model! {
     BirthdayConfig,
     table: "birthday_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
-
         // Salon où le bot souhaite les anniversaires. Sans salon, pas d'annonce.
         channel_id: text [nullable],
         // Rôle porté pendant 24 heures le jour de l'anniversaire. Sans rôle, aucun.
@@ -15,7 +14,7 @@ model! {
         // Vide : le message par défaut, dans la langue du serveur.
         message: text [nullable],
         // Variantes tirées au sort avec `message`.
-        extra_messages: json [default: "[]"],
+        extra_messages: array(text) [nullable, default: []],
         // Message quand plusieurs membres sont fêtés le même jour, avec {users}.
         group_message: text [nullable],
         // Heure locale du serveur (0 à 23) à laquelle part l'annonce.
@@ -50,10 +49,10 @@ model! {
         // Bouton « Offrir un cadeau » sous l'annonce : un membre donne de ses pièces.
         member_gifts: bool [default: false],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "birthday_configs_guildId_fkey",
     },
 }

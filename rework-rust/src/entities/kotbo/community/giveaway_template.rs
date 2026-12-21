@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     GiveawayTemplate,
     table: "giveaway_templates",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -27,13 +28,13 @@ model! {
         ignore_bonuses: bool [default: false],
 
         // Voir `Giveaway.conditions`. `null` = reprendre le filtre du serveur.
-        conditions: json [nullable],
+        conditions: json_binary [nullable],
 
         // Crée un événement planifié Discord à chaque lancement.
         create_discord_event: bool [default: false],
 
         // Mêmes clefs que `Giveaway.styleOverrides` : apparence propre au modèle.
-        style_overrides: json [nullable],
+        style_overrides: json_binary [nullable],
 
         // Sauvegarde de configuration dont ce modele est le jumeau, nul pour un
         // modele ordinaire. Les deux se reconnaissaient a leur nom : renommer l'un
@@ -42,14 +43,16 @@ model! {
         // lancable, il cesse seulement d'etre un jumeau.
         preset_id: Pk [nullable, unique],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: GiveawayConfigPreset via preset_id [set_null],
+        belongs_to: Guild via guild_id [cascade, cascade] as "giveaway_templates_guildId_fkey",
+        belongs_to: GiveawayConfigPreset via preset_id [set_null, cascade] as "giveaway_templates_presetId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, name)],
+        unique_together: [
+            (guild_id, name) as "giveaway_templates_guildId_name_key",
+        ],
     },
 }

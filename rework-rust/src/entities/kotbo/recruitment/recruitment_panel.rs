@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     RecruitmentPanel,
     table: "recruitment_panels",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -13,15 +14,17 @@ model! {
         message_id: text [nullable],
         title: text [required],
         // Formulaires (CustomForm isRecruitment) affiches, dans l'ordre.
-        form_ids: json [default: "[]"],
+        form_ids: array(text) [nullable, default: []],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "recruitment_panels_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id)],
+        indexes: [
+            (guild_id) as "recruitment_panels_guildId_idx",
+        ],
     },
 }

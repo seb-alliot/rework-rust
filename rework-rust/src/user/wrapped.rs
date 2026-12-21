@@ -16,6 +16,7 @@ use crate::{
     },
     discord::server,
     entities::{guild, wrapped_announcement, wrapped_guild_setting, wrapped_snapshot},
+    guild::network::data_server,
     settings::text,
 };
 
@@ -61,11 +62,13 @@ pub async fn guild_status(
         return Ok(unknown());
     }
 
+    let data_id = data_server(db, guild_id).await;
+    let data_id = data_id.as_str();
     let snapshot = |kind: &'static str, user_id: &str| {
         wrapped_snapshot::Entity::find()
             .select_only()
             .column(wrapped_snapshot::Column::Route)
-            .filter(wrapped_snapshot::Column::GuildId.eq(guild_id))
+            .filter(wrapped_snapshot::Column::GuildId.eq(data_id))
             .filter(wrapped_snapshot::Column::UserId.eq(user_id))
             .filter(wrapped_snapshot::Column::Year.eq(YEAR))
             .filter(wrapped_snapshot::Column::Kind.eq(kind))
@@ -78,7 +81,7 @@ pub async fn guild_status(
             .column(guild::Column::AnalyticsEnabled)
             .into_tuple::<bool>()
             .one(db),
-        wrapped_guild_setting::Entity::find_by_id(guild_id)
+        wrapped_guild_setting::Entity::find_by_id(data_id)
             .select_only()
             .column(wrapped_guild_setting::Column::LockOverride)
             .into_tuple::<Option<bool>>()
@@ -92,7 +95,7 @@ pub async fn guild_status(
                 wrapped_announcement::Column::Enabled,
                 wrapped_announcement::Column::ChannelId,
             ])
-            .filter(wrapped_announcement::Column::GuildId.eq(guild_id))
+            .filter(wrapped_announcement::Column::GuildId.eq(data_id))
             .into_tuple::<(bool, Option<String>)>()
             .one(db),
     )?;
@@ -108,7 +111,7 @@ pub async fn guild_status(
     Ok(Json(json!({
         "available": route != "none" && open,
         "open": open,
-        "publicFrom": iso_date(&PUBLIC_FROM),
+        "publicFrom": iso_date(&PUBLIC_FROM.naive_utc()),
         "route": route,
         "hasMemberSnapshot": member_route.is_some(),
         "announce": { "enabled": announces, "channelId": channel_id },

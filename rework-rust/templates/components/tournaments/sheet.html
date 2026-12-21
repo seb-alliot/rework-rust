@@ -1,0 +1,45 @@
+{# A tournament with what can be done with it. `sheet`: a `Sheet` of
+   `community/tournaments/sheet.rs`. #}
+{% component tournament_sheet(sheet, address: string, text) %}
+<div class="stack"{% if not sheet.follows %} data-reloads-in="60"{% endif %}>
+  <p>{{ <button label={text.trn_back} href={address} variant="ghost" size="sm" icon="arrow-left" /> }}</p>
+  {% <section_card> %}
+  <div class="tournament-head">
+    <div>
+      <h2>{{ sheet.title }}{{ <badge label={sheet.status} tone={sheet.tone} /> }}</h2>
+      {% if sheet.description %}<p class="tournament-head__description">{{ sheet.description }}</p>{% endif %}
+      {% for line in sheet.lines %}<p class="tournament-quiet">{{ line }}</p>{% endfor %}
+      {% if sheet.interested %}<p class="tournament-head__interested">{{ <icon name="bell" size={14} /> }}{{ sheet.interested }}</p>{% endif %}
+    </div>
+    <div class="tournament-head__actions">
+      {% if sheet.public_page %}<a class="btn btn-ghost btn-sm" href="{{ sheet.public_page }}" target="_blank" rel="noopener">{{ <icon name="globe" size={15} /> }}{{ text.trn_btn_public }}</a>{% endif %}
+      {% if sheet.publish %}{{ <tournament_write write={sheet.publish} icon="send" variant="primary" /> }}
+      {% elif sheet.start %}<button class="btn btn-primary btn-sm" type="button" data-opens="start-form" aria-haspopup="dialog"{% if sheet.start.blocked %} disabled title="{{ sheet.start.blocked }}"{% endif %}>{{ <icon name="play" size={15} /> }}{{ text.trn_btn_start }}</button>{% endif %}
+      {% if sheet.menu %}{{ <menu id="tournament-menu" label={sheet.menu_label} items={sheet.menu} /> }}{% endif %}
+    </div>
+  </div>
+  {% if sheet.start and sheet.start.blocked %}<p class="tournament-quiet tournament-head__blocked">{{ sheet.start.blocked }}</p>{% endif %}
+  {% if sheet.champion %}{{ <tournament_champion name={sheet.champion.name} avatar_url={sheet.champion.avatar_url} /> }}{% endif %}
+  {% </section_card> %}
+
+  {{ <page_tabs label={text.trn_tabs_label} tabs={sheet.tabs} /> }}
+
+  {% set shown = sheet.shown %}
+  <div{% if sheet.follows %} data-follows="{{ sheet.follows }}"{% endif %}>
+  {% <section_card> %}
+  <div class="stack">
+    {% if shown.kind == "board" %}{{ <tournament_board_tab tab={shown.content} text={text} /> }}
+    {% elif shown.kind == "play" %}{{ <tournament_to_play play={shown.content} text={text} /> }}
+    {% elif shown.kind == "entrants" %}{{ <tournament_entrants tab={shown.content} text={text} /> }}
+    {% elif shown.kind == "history" %}{{ <tournament_history history={shown.content} text={text} /> }}
+    {% elif shown.content.is_complete %}{{ <tournament_final_standings headers={shown.content.headers} rows={shown.content.rows} withdrawn_label={text.trn_withdrawn} /> }}
+    {% else %}{{ <tournament_final_standings headers={shown.content.headers} rows={shown.content.rows} withdrawn_label={text.trn_withdrawn} in_progress_label={text.trn_standings_running} /> }}{% endif %}
+  </div>
+  {% </section_card> %}
+  </div>
+</div>
+{% if shown.kind == "entrants" and shown.content.is_editable %}{{ <tournament_entrant_dialogs tab={shown.content} text={text} /> }}{% endif %}
+{% if sheet.start %}{{ <tournament_start_form start={sheet.start} text={text} /> }}{% endif %}
+{% if sheet.match_form %}{{ <tournament_match_form form={sheet.match_form} text={text} /> }}{% endif %}
+{% if sheet.hand_layout %}{{ <tournament_hand_layout layout={sheet.hand_layout} text={text} /> }}{% endif %}
+{% endcomponent tournament_sheet %}

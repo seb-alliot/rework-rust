@@ -3,7 +3,10 @@
 use runique::prelude::*;
 use sea_orm::TransactionTrait;
 
-use crate::entities::{banned_word, developer_excuse};
+use crate::{
+    common::db::now,
+    entities::{banned_word, developer_excuse},
+};
 
 #[derive(Deserialize)]
 struct Excuse {
@@ -34,7 +37,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), Box<dyn std::error::Erro
         .into_iter()
         .collect();
     // A bulk insert skips `before_save`, which makes the keys: they are set
-    // here. The database fills the dates.
+    // here. The database fills the creation dates.
     let excuses: Vec<developer_excuse::ActiveModel> = excuses
         .into_iter()
         .filter(|excuse| known.insert(excuse.text.clone()))
@@ -69,6 +72,7 @@ pub async fn run(db: &DatabaseConnection) -> Result<(), Box<dyn std::error::Erro
             word: Set(word.word),
             category: Set(word.category),
             enabled: Set(true),
+            updated_at: Set(now()),
             ..Default::default()
         })
         .collect();

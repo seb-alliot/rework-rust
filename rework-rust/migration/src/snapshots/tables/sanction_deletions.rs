@@ -13,15 +13,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("sanction_deletions"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("sanction_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("sanctionId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("snapshot")).json().not_null())
-                    .col(ColumnDef::new(Alias::new("report_ids")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("evidence_file_ids")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("deleted_by_user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("deleted_by_tag")).string().null())
-                    .col(ColumnDef::new(Alias::new("deleted_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("restored_at")).timestamp_with_time_zone().null())
+                    .col(ColumnDef::new(Alias::new("reportIds")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("evidenceFileIds")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("deletedByUserId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("deletedByTag")).string().null())
+                    .col(ColumnDef::new(Alias::new("deletedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("restoredAt")).date_time().null())
                     .to_owned()
             )
             .await?;
@@ -29,11 +29,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("sanction_deletions_guild_id_guilds_fkey")
-                    .from(Alias::new("sanction_deletions"), Alias::new("guild_id"))
+                    .name("sanction_deletions_guildId_fkey")
+                    .from(Alias::new("sanction_deletions"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -41,10 +41,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_sanction_deletions_guild_id_deleted_at")
+                    .name("sanction_deletions_guildId_deletedAt_idx")
                     .table(Alias::new("sanction_deletions"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("deleted_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("deletedAt"))
                     .to_owned(),
             )
             .await?;
@@ -52,9 +52,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_sanction_deletions_deleted_at")
+                    .name("sanction_deletions_deletedAt_idx")
                     .table(Alias::new("sanction_deletions"))
-                    .col(Alias::new("deleted_at"))
+                    .col(Alias::new("deletedAt"))
                     .to_owned(),
             )
             .await?;
@@ -67,17 +67,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("sanction_deletions"))
-                    .name("sanction_deletions_guild_id_guilds_fkey")
+                    .name("sanction_deletions_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_sanction_deletions_guild_id_deleted_at").table(Alias::new("sanction_deletions")).to_owned())
+            .drop_index(Index::drop().name("sanction_deletions_guildId_deletedAt_idx").table(Alias::new("sanction_deletions")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_sanction_deletions_deleted_at").table(Alias::new("sanction_deletions")).to_owned())
+            .drop_index(Index::drop().name("sanction_deletions_deletedAt_idx").table(Alias::new("sanction_deletions")).to_owned())
             .await?;
 
         manager

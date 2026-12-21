@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     Notification,
     table: "notifications",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -17,7 +18,7 @@ model! {
         title: text [required],
         message: text [required],
         // Gravité : INFO, SUCCESS, WARNING, ERROR, CRITICAL
-        notification_type: text [default: "INFO"],
+        notification_type: text [default: "INFO", column: "type"],
         // Lien vers la page concernée (ex: /absences)
         link: text [nullable],
         // Qui a déclenché la notification (Discord ID), si quelqu'un
@@ -26,23 +27,23 @@ model! {
         group_key: text [nullable],
         count: int [default: 1],
         // Contexte pour les actions rapides (ex: { absenceId })
-        data: json [nullable],
+        data: json_binary [nullable],
         is_read: bool [default: false],
-        archived_at: timestamp_tz [nullable],
+        archived_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
 
         // Boîte multi-serveurs : toutes les notifications d'une personne, récentes d'abord.
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "notifications_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, user_id, is_read),
-            (user_id, archived_at, updated_at),
-            (guild_id, user_id, group_key),
+            (guild_id, user_id, is_read) as "notifications_guildId_userId_isRead_idx",
+            (user_id, archived_at, updated_at) as "notifications_userId_archivedAt_updatedAt_idx",
+            (guild_id, user_id, group_key) as "notifications_guildId_userId_groupKey_idx",
         ],
     },
 }

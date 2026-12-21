@@ -8,6 +8,7 @@ use runique::prelude::*;
 model! {
     RpgQuestProgress,
     table: "rpg_quest_progress",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -34,24 +35,26 @@ model! {
         // zéro à chaque versement, et son compteur seul ne dirait plus rien de ce qu'elle a rendu.
         completions: int [default: 0],
 
-        completed_at: timestamp_tz [nullable],
-        claimed_at: timestamp_tz [nullable],
+        completed_at: timestamp [nullable],
+        claimed_at: timestamp [nullable],
 
-        updated_at: timestamp_tz [auto_now_update],
+        updated_at: timestamp [auto_now_update],
 
         // Le verrou de 24 h cherche le dernier versement d'un joueur sur une quête, toutes
         // fenêtres confondues : sans cet index, il balaierait la table à chaque action de jeu.
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: RpgQuest via quest_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_quest_progress_guildId_fkey",
+        belongs_to: RpgQuest via quest_id [cascade, cascade] as "rpg_quest_progress_questId_fkey",
     },
     meta: {
-        unique_together: [(quest_id, user_id, window_key, team_key)],
+        unique_together: [
+            (quest_id, user_id, window_key, team_key) as "rpg_quest_progress_questId_userId_windowKey_teamKey_key",
+        ],
         indexes: [
-            (guild_id, user_id, window_key),
-            (quest_id, window_key, team_key),
-            (quest_id, user_id, claimed_at),
+            (guild_id, user_id, window_key) as "rpg_quest_progress_guildId_userId_windowKey_idx",
+            (quest_id, window_key, team_key) as "rpg_quest_progress_questId_windowKey_teamKey_idx",
+            (quest_id, user_id, claimed_at) as "rpg_quest_progress_questId_userId_claimedAt_idx",
         ],
     },
 }

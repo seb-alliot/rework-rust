@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     SimulationSession,
     table: "simulation_sessions",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -22,7 +23,7 @@ model! {
         // pour supprimer les messages du bac à sable à la clôture.
         webhook_id: text [nullable],
         // Messages injectés, à nettoyer en fin de session
-        posted_message_ids: json [default: "[]"],
+        posted_message_ids: array(text) [nullable, default: []],
 
         // ── Résultats, calculés à la clôture ───────────────────────────────────────
         score: int [default: 0],
@@ -33,21 +34,21 @@ model! {
         missed_count: int [default: 0],
         average_response_ms: int [default: 0],
         // Conseils d'amélioration issus des étapes ratées
-        advice: json [default: "[]"],
+        advice: array(text) [nullable, default: []],
 
-        started_at: timestamp_tz [auto_now],
-        completed_at: timestamp_tz [nullable],
+        started_at: timestamp [auto_now],
+        completed_at: timestamp [nullable],
     },
     relations: {
-        belongs_to: SimulationScenario via scenario_id [cascade],
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: SimulationScenario via scenario_id [cascade, cascade] as "simulation_sessions_scenarioId_fkey",
+        belongs_to: Guild via guild_id [cascade, cascade] as "simulation_sessions_guildId_fkey",
         has_many: SimulationAnswer via session_id as answers,
     },
     meta: {
         indexes: [
-            (guild_id, started_at),
-            (guild_id, trainee_id, started_at),
-            (guild_id, status),
+            (guild_id, started_at) as "simulation_sessions_guildId_startedAt_idx",
+            (guild_id, trainee_id, started_at) as "simulation_sessions_guildId_traineeId_startedAt_idx",
+            (guild_id, status) as "simulation_sessions_guildId_status_idx",
         ],
     },
 }

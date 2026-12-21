@@ -1,11 +1,11 @@
-{# A server's page as its visitors see it, for `js/pages/public_preview.js` to
-   dress. `look`: a `Look` of `pages/dashboard/public_pages.rs`. #}
+{# A server's page as its visitors see it, for `js/pages/dashboard/configuration/public_pages_preview.js` to
+   dress. `look`: a `Look` of `pages/dashboard/configuration/public_pages.rs`. #}
 {% component public_preview(look, server, text) %}
 <div class="pub-root" data-public-preview data-server="{{ server.name }}" data-icon="{{ server.icon_url or "" }}">
   <div class="pub-page">
-    <img class="pub-banner" data-part="banner" alt="" crossorigin="anonymous" hidden>
+    <img class="pub-banner" data-part="banner" alt="" hidden>
     <header class="pub-card pub-header">
-      <img class="pub-logo" data-part="logo" alt="" crossorigin="anonymous" hidden>
+      <img class="pub-logo" data-part="logo" alt="" hidden>
       <span class="pub-logo" data-part="initials"></span>
       <div><h3 data-part="title"></h3><p>{{ <icon name="trophy" size={14} /> }}{{ text.pph_preview_subtitle }}</p></div>
       <span class="pub-live">{{ text.leveling_public_live_badge }}</span>

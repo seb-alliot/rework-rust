@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     SuspendedInviter,
     table: "suspended_inviters",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -12,13 +13,15 @@ model! {
         user_tag: text [nullable],
         // Raison de la suspension
         reason: text [nullable],
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "suspended_inviters_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, user_id)],
+        unique_together: [
+            (guild_id, user_id) as "suspended_inviters_guildId_userId_key",
+        ],
     },
 }

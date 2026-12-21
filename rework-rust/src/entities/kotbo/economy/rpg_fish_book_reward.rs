@@ -7,6 +7,7 @@ use runique::prelude::*;
 model! {
     RpgFishBookReward,
     table: "rpg_fishbook_rewards",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -21,14 +22,16 @@ model! {
         role_id: text [nullable],
         title_id: Pk [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: RpgTitle via title_id [set_null],
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_fishbook_rewards_guildId_fkey",
+        belongs_to: RpgTitle via title_id [set_null, cascade] as "rpg_fishbook_rewards_titleId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, tier)],
+        unique_together: [
+            (guild_id, tier) as "rpg_fishbook_rewards_guildId_tier_key",
+        ],
     },
 }

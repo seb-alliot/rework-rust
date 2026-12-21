@@ -4,9 +4,10 @@ use runique::prelude::*;
 model! {
     SiteReport,
     table: "site_reports",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        SiteReportStatus: [
+        SiteReportStatus as "SiteReportStatus": [
             Open = "OPEN",
             Resolved = "RESOLVED",
             Dismissed = "DISMISSED",
@@ -25,17 +26,17 @@ model! {
 
         status: choice [enum(SiteReportStatus), default: "OPEN"],
         resolved_by_id: text [nullable],
-        resolved_at: timestamp_tz [nullable],
+        resolved_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: CommunitySite via site_id [cascade],
+        belongs_to: CommunitySite via site_id [cascade, cascade] as "site_reports_siteId_fkey",
     },
     meta: {
         indexes: [
-            (status, created_at),
-            (site_id, created_at),
+            (status, created_at) as "site_reports_status_createdAt_idx",
+            (site_id, created_at) as "site_reports_siteId_createdAt_idx",
         ],
     },
 }

@@ -9,17 +9,16 @@ use runique::prelude::*;
 model! {
     SuggestionConfig,
     table: "suggestion_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
-
         // Une décision du staff doit porter un commentaire public.
         require_comment: bool [default: true],
         // Les votes restent ouverts sur une suggestion approuvée, jusqu'à sa mise
         // en place ou son refus.
         vote_while_approved: bool [default: false],
         // Rôles autorisés à proposer. Vide = tout le monde.
-        allowed_role_ids: json [default: "[]"],
+        allowed_role_ids: array(text) [nullable, default: []],
         // Garde-fous de qui propose. `0` = aucune exigence ; un gestionnaire du
         // serveur passe toujours.
         cooldown_minutes: int [default: 0],
@@ -40,14 +39,14 @@ model! {
         reward_xp: int [default: 0],
         reward_coins: int [default: 0],
         // Catégories proposées à qui suggère. Vide = pas de catégorie.
-        categories: json [default: "[]"],
+        categories: array(text) [nullable, default: []],
         // Le staff voit qui a voté pour et contre sur le dashboard.
         show_voters: bool [default: false],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "suggestion_configs_guildId_fkey",
     },
 }

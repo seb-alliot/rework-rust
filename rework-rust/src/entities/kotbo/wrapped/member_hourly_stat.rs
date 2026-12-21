@@ -4,7 +4,8 @@ use runique::prelude::*;
 model! {
     MemberHourlyStat,
     table: "member_hourly_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, user_id, date_key, hour),
     {
         guild_id: text [required],
         user_id: text [required],
@@ -14,13 +15,12 @@ model! {
         messages_count: int [default: 0],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "member_hourly_stats_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, user_id, date_key, hour)],
         indexes: [
-            (user_id),
-            (date_key),
+            (user_id) as "member_hourly_stats_userId_idx",
+            (date_key) as "member_hourly_stats_dateKey_idx",
         ],
     },
 }

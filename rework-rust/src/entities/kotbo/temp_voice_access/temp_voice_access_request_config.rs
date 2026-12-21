@@ -3,11 +3,10 @@ use runique::prelude::*;
 model! {
     TempVoiceAccessRequestConfig,
     table: "temp_voice_access_request_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    // Une seule configuration par serveur.
+    pk: guild_id => Pk,
     {
-        // Une seule configuration par serveur.
-        guild_id: text [required, unique],
-
         // Un salon verrouillé ou réservé affiche un bouton « Demander l'accès ».
         // Désactivé, le bouton n'apparaît jamais (comportement historique).
         enabled: bool [default: false],
@@ -35,10 +34,10 @@ model! {
         // sur le même salon.
         deny_cooldown_minutes: int [default: 10],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "temp_voice_access_request_configs_guildId_fkey",
     },
 }

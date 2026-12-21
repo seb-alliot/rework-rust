@@ -1,0 +1,25 @@
+/* The health of the channels: `pages/dashboard/configuration/channel_health.html`. */
+.health-intro { display: grid; gap: 0.25rem; }
+.health-intro h2 { font-size: 1.125rem; font-weight: 600; }
+.health-intro p { color: var(--on-surface-variant); font-size: 0.875rem; }
+.health-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.health-preset { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; padding: 1.25rem; border: 1px solid var(--outline-variant); border-radius: 1.25rem; background: var(--surface-container-lowest); font-size: 0.8125rem; }
+.health-preset--current { border-color: var(--primary-color); }
+.health-preset header { display: flex; align-items: center; gap: 0.625rem; width: 100%; }
+.health-preset h3 { flex: 1; min-width: 0; margin: 0; font-size: 1rem; font-weight: 600; }
+.health-preset p, .health-preset small, .health-preset dt { color: var(--on-surface-variant); }
+.health-preset dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; margin: 0; }
+.health-preset dl div { padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--surface-container-high) 35%, transparent); }
+.health-preset dt { font-size: 0.75rem; }
+.health-preset dd { margin: 0; font-weight: 600; }
+.health-preset > .btn { margin-top: auto; }
+.health-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 1rem; }
+.health-channel { color: inherit; font-weight: 600; text-decoration: none; }
+.health-channel:hover { color: var(--primary-color); }
+.health-alerts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.health-alerts li { display: grid; align-content: start; gap: 0.5rem; min-width: 0; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; font-size: 0.8125rem; }
+.health-alerts header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.health-alerts header b { color: var(--on-warning-container-color); font-weight: 600; }
+.health-alerts p { color: var(--on-surface-variant); overflow-wrap: anywhere; }
+.health-alerts__facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.75rem; }
+.health-alerts footer { display: flex; flex-wrap: wrap; gap: 0.5rem; }

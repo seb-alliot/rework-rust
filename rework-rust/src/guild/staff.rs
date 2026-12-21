@@ -4,12 +4,13 @@ use runique::{prelude::*, utils::aliases::ADb};
 use crate::entities::{guild, staff_role};
 
 /// The Discord roles that open the dashboard: those of the staff and the
-/// moderators'. A rule on another role would have no effect.
-pub async fn roles(db: &ADb, guild: &guild::Model) -> Result<Vec<String>, DbErr> {
+/// moderators'. A rule on another role would have no effect. `data_id` is the
+/// server whose data `guild` uses.
+pub async fn roles(db: &ADb, guild: &guild::Model, data_id: &str) -> Result<Vec<String>, DbErr> {
     let mut roles: Vec<String> = staff_role::Entity::find()
         .select_only()
         .column(staff_role::Column::DiscordRoleId)
-        .filter(staff_role::Column::GuildId.eq(guild.id.as_str()))
+        .filter(staff_role::Column::GuildId.eq(data_id))
         .filter(staff_role::Column::Enabled.eq(true))
         .filter(staff_role::Column::DiscordRoleId.is_not_null())
         .into_tuple()

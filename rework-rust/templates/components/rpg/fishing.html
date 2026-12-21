@@ -1,0 +1,78 @@
+{# What bites, by rarity, and what a filled book gives. `fishing`: a `FishingTab` of
+   `pages/dashboard/economy/rpg/fishing.rs`. #}
+{% component rpg_fishing(fishing, address: string, may_manage: bool, text) %}
+<div class="stack">
+{% set actions %}{% if may_manage %}{{ <button label={text.eco_fish_new_btn} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}{% endif %}{% endset %}
+{% <section_card title={text.eco_fish_title} description={text.eco_fish_desc} icon="fish" actions={actions}> %}
+<div class="stack">
+  {% for group in fishing.groups %}
+  <section class="rpg-group">
+    <h3 class="rpg-rarity" data-rarity="{{ group.id }}">{{ group.name }}<small>{{ group.chance }}</small></h3>
+    {% if not group.fish %}<p class="field__hint">{{ text.eco_fish_rarity_empty }}</p>{% endif %}
+    <ul class="rpg-cards">
+      {% for fish in group.fish %}
+      <li{% if not fish.is_on %} class="rpg-card--off"{% endif %}>
+        <header>{{ <emoji_text segments={fish.emoji} class_name="rpg-card__emoji" /> }}<div><h3>{{ fish.name }}</h3><small>{{ fish.origin }}</small></div>{% if may_manage %}{{ <rpg_switch writes={fish.switches} name="enabled" is_on={fish.is_on} label={text.eco_fish_toggle_aria} /> }}{% endif %}</header>
+        <ul class="rpg-facts">{% for fact in fish.facts %}<li>{{ fact }}</li>{% endfor %}</ul>
+        {% if may_manage %}
+        <footer>
+          {{ <button label={fish.edit_label} href={fish.edit} variant="ghost" size="sm" icon="edit-3" /> }}
+          {% if fish.delete %}<button class="btn btn-ghost btn-sm" type="button" data-writes="{{ fish.delete.writes }}" data-confirms="{{ fish.delete.question }}" data-tells-why>{{ <icon name={fish.delete.icon} size={15} /> }}{{ fish.delete.label }}</button>{% endif %}
+        </footer>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% </section_card> %}
+{% <section_card title={text.eco_fish_rewards_title} description={text.eco_fish_rewards_desc} icon="trophy"> %}
+<ul class="rpg-cards">
+  {% for reward in fishing.rewards %}
+  <li>
+    <header><div><h3 class="rpg-rarity" data-rarity="{{ reward.id }}">{{ reward.name }}</h3></div>{% if reward.is_custom %}{{ <badge label={text.eco_fish_reward_custom} tone="primary" /> }}{% else %}{{ <badge label={text.eco_fish_reward_default} /> }}{% endif %}</header>
+    {{ <rpg_facts facts={reward.facts} none={text.eco_fish_reward_none} /> }}
+    {% if may_manage %}
+    <footer>
+      {{ <button label={text.eco_btn_edit} href={reward.edit} variant="ghost" size="sm" icon="edit-3" /> }}
+      {% if reward.is_custom %}<button class="btn btn-ghost btn-sm" type="button" data-writes="{{ reward.resets }}" data-confirms="{{ text.eco_fish_reward_reset_confirm }} {{ text.eco_fish_reward_reset_confirm_desc }}" data-tells-why>{{ <icon name="rotate-ccw" size={15} /> }}{{ text.eco_fish_reward_reset_btn }}</button>{% endif %}
+    </footer>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% </section_card> %}
+</div>
+{% endcomponent rpg_fishing %}
+
+{% component rpg_fish_form(form, address: string, text) %}
+<form class="stack" data-writes="{{ form.writes }}" data-body="{{ form.kept }}" data-goes-to="{{ address }}" data-tells-why data-guards data-live-errors>
+  {% <section_card title={form.title} icon="fish"> %}
+  <div class="stack">
+    <div class="rpg-named">
+      <div class="field"><span class="field__label">{{ text.eco_item_emoji }}</span>{{ <emoji_field name="emoji" emojis={form.emojis} value={form.emoji} /> }}</div>
+      {% <field id="fish-name" label={text.eco_fish_field_name} required={true} hint={form.name_hint}> %}<input class="input" id="fish-name" name="name" required pattern=".*\S.*" data-refused="{{ text.common_reason_fill_field }}" maxlength="40" value="{{ form.name }}"{% if form.name_hint %} aria-describedby="fish-name-help"{% endif %}{% if form.is_name_locked %} disabled{% endif %}>{% </field> %}
+    </div>
+    <div class="rpg-figures">
+      {{ <options id="fish-rarity" name="rarity" label={text.eco_fish_field_rarity} options={form.rarities} /> }}
+      {{ <rpg_figures figures={form.figures} prefix="fish" /> }}
+    </div>
+    {% <settings_row label={text.eco_fish_enabled_title} description={text.eco_fish_enabled_desc}> %}{{ <toggle name="enabled" label={text.eco_fish_enabled_title} checked={form.is_on} /> }}{% </settings_row> %}
+  </div>
+  {% </section_card> %}
+  {{ <rpg_form_end address={address} text={text} /> }}
+</form>
+{% endcomponent rpg_fish_form %}
+
+{% component rpg_fish_reward_form(form, address: string, text) %}
+<form class="stack" data-writes="{{ form.writes }}" data-nulls="itemName titleId roleId" data-goes-to="{{ address }}" data-tells-why data-guards data-live-errors>
+  {% <section_card title={form.title} description={text.eco_fish_reward_modal_hint} icon="trophy"> %}
+  <div class="field-pair">
+    {{ <rpg_figures figures={form.points} prefix="reward" /> }}
+    {{ <rpg_prizes prizes={form.prizes} offered={form.offered} prefix="reward" text={text} /> }}
+  </div>
+  {% </section_card> %}
+  {{ <rpg_form_end address={address} text={text} /> }}
+</form>
+{% endcomponent rpg_fish_reward_form %}

@@ -6,19 +6,21 @@ use runique::prelude::*;
 model! {
     WrappedSlideReaction,
     table: "wrapped_slide_reactions",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, slide_id, emoji, user_id),
     {
         guild_id: text [required],
         slide_id: text [required],
         emoji: text [required],
         user_id: text [required],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "wrapped_slide_reactions_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, slide_id, emoji, user_id)],
-        indexes: [(user_id)],
+        indexes: [
+            (user_id) as "wrapped_slide_reactions_userId_idx",
+        ],
     },
 }

@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     TournamentMatchSlot,
     table: "tournament_match_slots",
+    columns: camelCase,
     pk: id => Pk,
     {
         tournament_id: Pk [required],
@@ -13,13 +14,15 @@ model! {
         stage: text [required],
         round: int [required],
         position: int [required],
-        starts_at: timestamp_tz [nullable],
+        starts_at: timestamp [nullable],
         place: text [default: ""],
     },
     relations: {
-        belongs_to: Tournament via tournament_id [cascade],
+        belongs_to: Tournament via tournament_id [cascade, cascade] as "tournament_match_slots_tournamentId_fkey",
     },
     meta: {
-        unique_together: [(tournament_id, phase, stage, round, position) as "tournament_match_slots_key"],
+        unique_together: [
+            (tournament_id, phase, stage, round, position) as "tournament_match_slots_tournamentId_phase_stage_round_posit_key",
+        ],
     },
 }

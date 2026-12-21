@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     TempVoiceChannel,
     table: "temp_voice_channels",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -22,7 +23,7 @@ model! {
         // salon, et n'annonce jamais le refus — la requete attend. Sans cette
         // colonne, un redemarrage remettait le compteur a zero et le bouton
         // annoncait « 2/2 » alors que Discord, lui, comptait toujours.
-        rename_history: json [nullable],
+        rename_history: json_binary [nullable],
 
         // Demandes d'acces en attente et silences apres refus, pour ce salon.
         //
@@ -30,7 +31,7 @@ model! {
         //            "silences": [{ userId, libereA }] }`.
         // Sans elle, un redemarrage effacait le silence de dix minutes : quelqu'un
         // qui venait d'etre refuse pouvait redemander aussitot.
-        access_requests: json [nullable],
+        access_requests: json_binary [nullable],
 
         // Le generateur qui a cree ce salon : `Guild.tempVoiceChannelId` pour le
         // principal, le `channelId` de l'entree correspondante de
@@ -54,20 +55,22 @@ model! {
         // mode). Une surcharge « peut ecrire » a la forme exacte d'une presence : sans
         // cette colonne, le demarrage la prenait pour une presence et l'effacait.
         // `null` = aucune exception.
-        write_exceptions: json [nullable],
+        write_exceptions: json_binary [nullable],
 
         // Visibilité du salon : 'tous' | 'acces' | 'prive'. `null` = défaut du serveur.
         visibility: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
 
         // Le dashboard et le balayage de demarrage lisent les salons d'un serveur a
         // la fois ; sans index, chacune de ces lectures parcourt toute la table.
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "temp_voice_channels_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id)],
+        indexes: [
+            (guild_id) as "temp_voice_channels_guildId_idx",
+        ],
     },
 }

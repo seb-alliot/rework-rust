@@ -4,23 +4,23 @@ use runique::prelude::*;
 model! {
     CallPermissionConfig,
     table: "call_permission_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     enums: {
-        CallPermissionMode: [
+        CallPermissionMode as "CallPermissionMode": [
             Everyone = "EVERYONE",
             Restricted = "RESTRICTED",
         ],
     },
     {
-        guild_id: text [required, unique],
         mode: choice [enum(CallPermissionMode), default: "EVERYONE"],
-        allowed_role_ids: json [default: "[]"],
-        allowed_user_ids: json [default: "[]"],
+        allowed_role_ids: array(text) [nullable, default: []],
+        allowed_user_ids: array(text) [nullable, default: []],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "call_permission_configs_guildId_fkey",
     },
 }

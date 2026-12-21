@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     ServerBackup,
     table: "server_backups",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -13,7 +14,7 @@ model! {
 
         // Données du backup (JSON)
         // Contient: roles, channels, permissions, emojis, stickers, members, etc.
-        data: json [required],
+        data: json_binary [required],
 
         // Options de backup
         include_messages: bool [default: false],
@@ -46,18 +47,18 @@ model! {
         // Si c'est un preset importable
         is_preset: bool [default: false],
         // Tags pour les presets (ex: "gaming", "community")
-        preset_tags: json [default: "[]"],
+        preset_tags: array(text) [nullable, default: []],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "server_backups_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, created_at),
-            (guild_id, is_preset),
+            (guild_id, created_at) as "server_backups_guildId_createdAt_idx",
+            (guild_id, is_preset) as "server_backups_guildId_isPreset_idx",
         ],
     },
 }

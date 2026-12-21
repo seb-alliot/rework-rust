@@ -3,9 +3,19 @@ use runique::prelude::*;
 model! {
     BanAppealConfig,
     table: "ban_appeal_configs",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        BanAppealConfigVerificationLevel: [
+        SanctionType as "SanctionType": [
+            Warn = "WARN",
+            Kick = "KICK",
+            Timeout = "TIMEOUT",
+            TempBan = "TEMP_BAN",
+            Ban = "BAN",
+            Softban = "SOFTBAN",
+            Jail = "JAIL",
+        ],
+        VerificationLevel as "VerificationLevel": [
             Link = "LINK",
             Low = "LOW",
             Medium = "MEDIUM",
@@ -34,7 +44,7 @@ model! {
         // Types de sanction contestables, activés un par un. `[BAN]` reproduit le
         // comportement historique du module (seul un banni pouvait faire appel).
         // Liste de SanctionType : WARN, KICK, TIMEOUT, TEMP_BAN, BAN, SOFTBAN, JAIL.
-        appealable_types: json [default: "[\"BAN\"]"],
+        appealable_types: array(SanctionType) [nullable, default: ["BAN"]],
 
         // Nombre maximum de sanctions regroupées dans un même appel.
         max_sanctions_per_appeal: int [default: 3],
@@ -44,15 +54,15 @@ model! {
         appeal_window_days: int [nullable],
 
         // Cooldown spécifique par type (`{ "WARN": 7 }`), sinon `cooldownDays`.
-        cooldown_by_type: json [nullable],
+        cooldown_by_type: json_binary [nullable],
 
         // Formulaire spécifique par type (`{ "WARN": "<formId>" }`), sinon `formId` :
         // contester un warn ne pose pas les mêmes questions qu'un ban définitif.
-        form_id_by_type: json [nullable],
+        form_id_by_type: json_binary [nullable],
 
         // Envoie un DM au membre à chaque sanction contestable, avec le bouton
         // « Contester ». Sans cela un membre averti ignore que la page existe.
-        notify_on_sanction_dm: bool [default: false],
+        notify_on_sanction_dm: bool [default: false, column: "notifyOnSanctionDM"],
 
         // Le modérateur qui a prononcé la sanction ne peut pas trancher son propre
         // appel (conflit d'intérêt).
@@ -64,12 +74,12 @@ model! {
         appeal_verification: bool [default: false],
         appeal_save_ip: bool [default: true],
         appeal_save_device: bool [default: true],
-        appeal_verification_level: choice [enum(BanAppealConfigVerificationLevel), default: "HIGH"],
+        appeal_verification_level: choice [enum(VerificationLevel), default: "HIGH"],
 
         // Envoie automatiquement un DM avec le lien public de l'appel lorsqu'un
         // membre est banni définitivement (pas pour les bannissements temporaires).
         // Configurable depuis le module Appels ET le module Sanctions (même valeur).
-        notify_on_ban_dm: bool [default: false],
+        notify_on_ban_dm: bool [default: false, column: "notifyOnBanDM"],
 
         // Textes personnalisables
         // affiché en haut de la page publique d'appel
@@ -79,11 +89,11 @@ model! {
         // DM envoyé quand l'appel est refusé
         deny_message: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: CustomForm via form_id [set_null],
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: CustomForm via form_id [set_null, cascade] as "ban_appeal_configs_formId_fkey",
+        belongs_to: Guild via guild_id [cascade, cascade] as "ban_appeal_configs_guildId_fkey",
     },
 }

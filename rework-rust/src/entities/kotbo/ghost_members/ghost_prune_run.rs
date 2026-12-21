@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     GhostPruneRun,
     table: "ghost_prune_runs",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -16,29 +17,31 @@ model! {
         status: text [default: "RUNNING"],
 
         // Statut d'activité visé par le run (INACTIVE, SPECTATOR…)
-        target_statuses: json [default: "[]"],
+        target_statuses: array(text) [nullable, default: []],
 
         total_targeted: int [default: 0],
         success_count: int [default: 0],
         failure_count: int [default: 0],
 
         // Liste complète des membres effectivement expulsés
-        kicked_user_ids: json [default: "[]"],
+        kicked_user_ids: array(text) [nullable, default: []],
         // [{ userId, username, error }] pour les échecs (permissions, membre parti…)
-        failures: json [nullable],
+        failures: json_binary [nullable],
 
         reason: text [nullable],
         // Snapshot de GhostAnalyzerConfig au moment du run, pour comprendre plus tard
         // sur quels seuils la décision a été prise.
-        criteria: json [nullable],
+        criteria: json_binary [nullable],
 
-        started_at: timestamp_tz [auto_now],
-        completed_at: timestamp_tz [nullable],
+        started_at: timestamp [auto_now],
+        completed_at: timestamp [nullable],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "ghost_prune_runs_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id, started_at)],
+        indexes: [
+            (guild_id, started_at) as "ghost_prune_runs_guildId_startedAt_idx",
+        ],
     },
 }

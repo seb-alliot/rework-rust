@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     DashboardFeatureUserAccess,
     table: "dashboard_feature_user_accesses",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -17,13 +18,17 @@ model! {
         source: text [default: "TUTORING"],
         source_id: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "dashboard_feature_user_accesses_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, user_id, feature_key) as "dashboard_feature_user_accesses_key"],
-        indexes: [(guild_id, source_id)],
+        unique_together: [
+            (guild_id, user_id, feature_key) as "dashboard_feature_user_accesses_guildId_userId_featureKey_key",
+        ],
+        indexes: [
+            (guild_id, source_id) as "dashboard_feature_user_accesses_guildId_sourceId_idx",
+        ],
     },
 }

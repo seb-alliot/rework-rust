@@ -13,6 +13,7 @@ mod pages;
 mod settings;
 mod startup;
 mod telemetry;
+mod updates;
 mod url;
 mod user;
 

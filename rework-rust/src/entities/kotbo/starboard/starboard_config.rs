@@ -3,11 +3,10 @@ use runique::prelude::*;
 model! {
     StarboardConfig,
     table: "starboard_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    // Une seule configuration par serveur.
+    pk: guild_id => Pk,
     {
-        // Une seule configuration par serveur.
-        guild_id: text [required, unique],
-
         enabled: bool [default: false],
 
         // Salon où les highlights sont publiés. Sans lui, le module reste inerte.
@@ -15,9 +14,9 @@ model! {
 
         // ── Barème de vote ─────────────────────────────────────────────────────────
         // Emojis comptés en positif. Unicode brut ("👍") ou id d'emoji custom.
-        upvote_emojis: json [default: "[\"👍\"]"],
+        upvote_emojis: array(text) [nullable, default: ["👍"]],
         // Emojis retranchés du score. Vide = pas de vote négatif.
-        downvote_emojis: json [default: "[\"👎\"]"],
+        downvote_emojis: array(text) [nullable, default: ["👎"]],
         // Score (positifs - négatifs) à atteindre pour être mis en avant.
         threshold: int [default: 5],
         // Compter aussi les réactions posées sur l'embed republié.
@@ -28,13 +27,13 @@ model! {
         auto_react_embed: bool [default: true],
         // Amorce les nouveaux messages de ces salons avec les emojis de vote.
         // C'est ce qui transforme un salon en boîte à suggestions.
-        auto_react_channels: json [default: "[]"],
+        auto_react_channels: array(text) [nullable, default: []],
 
         // ── Portée ─────────────────────────────────────────────────────────────────
         // Salons surveillés. Vide = tout le serveur (hors salons ignorés).
-        watched_channels: json [default: "[]"],
+        watched_channels: array(text) [nullable, default: []],
         // Salons exclus, toujours prioritaires sur `watchedChannels`.
-        ignored_channels: json [default: "[]"],
+        ignored_channels: array(text) [nullable, default: []],
         // Prendre en compte les messages postés par des bots.
         allow_bots: bool [default: false],
         // Ne pas compter la réaction de l'auteur sur son propre message (ni sur son
@@ -53,9 +52,9 @@ model! {
         max_message_age_days: int [default: 0],
         // Seuils propres à certains salons : { "<id du salon>": score }. Un fil prend
         // celui de son salon parent.
-        channel_thresholds: json [default: "{}"],
+        channel_thresholds: json_binary [default: "{}"],
         // Membres dont les messages ne passent jamais à la une.
-        blocked_user_ids: json [default: "[]"],
+        blocked_user_ids: array(text) [nullable, default: []],
 
         // ── Récompenses ────────────────────────────────────────────────────────────
         // Gains de l'auteur au premier passage à la une d'un message. 0 = rien.
@@ -63,15 +62,15 @@ model! {
         reward_coins: int [default: 0],
         // Paliers : [{ "threshold": n, "roleId": "..." }], rôle donné à n messages
         // passés à la une (hors messages retirés par le staff).
-        tiers: json [default: "[]"],
+        tiers: json_binary [default: "[]"],
         // Prévenir l'auteur en message privé au premier passage à la une.
         notify_author: bool [default: false],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        has_many: StarboardEntry via config_id as entries,
+        belongs_to: Guild via guild_id [cascade, cascade] as "starboard_configs_guildId_fkey",
+        has_many: StarboardEntry via guild_id as entries,
     },
 }

@@ -8,8 +8,9 @@ use runique::prelude::*;
 // Suit `Guild.analyticsEnabled` du serveur propriétaire.
 model! {
     ChannelLinkGroupDailyStat,
-    table: "channel_link_group_stats",
-    pk: id => Pk,
+    table: "channel_link_group_daily_stats",
+    columns: camelCase,
+    pk: (group_id, date_key, guild_id, channel_id),
     {
         group_id: Pk [required],
         // YYYY-MM-DD
@@ -21,13 +22,10 @@ model! {
         received: int [default: 0],
         failed: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: ChannelLinkGroup via group_id [cascade],
-    },
-    meta: {
-        unique_together: [(group_id, date_key, guild_id, channel_id) as "channel_link_group_stats_key"],
+        belongs_to: ChannelLinkGroup via group_id [cascade, cascade] as "channel_link_group_daily_stats_groupId_fkey",
     },
 }

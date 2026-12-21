@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     RpgItem,
     table: "rpg_items",
+    columns: camelCase,
     pk: id => Pk,
     {
         // null = global (item par défaut du bot)
@@ -12,7 +13,7 @@ model! {
         emoji: text [default: "📦"],
         // Famille de l'objet. Liste de reference : RPG_ITEM_TYPES dans @kotbo/contracts.
         // WEAPON | ARMOR | ACCESSORY | POTION | MATERIAL | SCROLL | QUEST
-        kind: text [required],
+        kind: text [required, column: "type"],
 
         // Statistiques d'équipement/utilisation
         atk_bonus: int [default: 0],
@@ -54,14 +55,18 @@ model! {
         salvageable: bool [default: true],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_items_guildId_fkey",
         has_many: RpgBlackMarketOffer via item_id as black_market_offers,
         has_many: RpgRecipe via result_item_id as recipes,
         has_many: RpgInventoryItem via item_id as inventory_entries,
         has_many: RpgItemInstance via item_id as instances,
     },
     meta: {
-        unique_together: [(guild_id, name)],
-        indexes: [(guild_id, kind)],
+        unique_together: [
+            (guild_id, name) as "rpg_items_guildId_name_key",
+        ],
+        indexes: [
+            (guild_id, kind) as "rpg_items_guildId_type_idx",
+        ],
     },
 }

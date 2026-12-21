@@ -1,0 +1,83 @@
+{# What the players reach to be rewarded. `quests`: a `QuestsTab` of
+   `pages/dashboard/economy/rpg/quests.rs`. #}
+{% component rpg_quests(quests, currency, address: string, may_manage: bool, text) %}
+{% set actions %}{% if may_manage %}{{ <button label={text.eco_quest_create} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}{% endif %}{% endset %}
+{% <section_card title={text.eco_quests_title} description={text.eco_quests_desc} icon="list-checks" actions={actions}> %}
+<div class="stack">
+  {% if quests.are_clans_off %}{{ <callout text={text.eco_quests_clans_off} /> }}{% endif %}
+  {% if not quests.quests %}{{ <empty_state title={text.eco_quests_empty} icon="list-checks" /> }}{% endif %}
+  <ul class="rpg-cards">
+    {% for quest in quests.quests %}
+    <li{% if not quest.is_on %} class="rpg-card--off"{% endif %}>
+      <header>{{ <emoji_text segments={quest.emoji} class_name="rpg-card__emoji" /> }}<div><h3>{{ quest.name }}</h3><p class="rpg-badges">{% for badge in quest.badges %}{{ <badge label={badge.label} tone={badge.tone} /> }}{% endfor %}</p></div></header>
+      <p>{{ quest.description }}</p>
+      <p class="rpg-goal">{{ <icon name="flag" size={13} /> }}{{ quest.goal }}</p>
+      <ul class="rpg-facts">
+        {% if quest.xp %}<li>{{ quest.xp }}</li>{% endif %}
+        {% if quest.coins %}<li>{{ <currency currency={currency} /> }}{{ quest.coins }}</li>{% endif %}
+        {% if quest.points %}<li>{% if quest.points.is_dormant %}<s>{{ quest.points.label }}</s>{% else %}{{ quest.points.label }}{% endif %}</li>{% endif %}
+      </ul>
+      {% if quest.ends %}<small>{{ quest.ends }}</small>{% endif %}
+      {% if may_manage %}
+      <footer>
+        {{ <button label={text.eco_bestiary_btn_customize} href={quest.edit} variant="ghost" size="sm" icon="edit-3" /> }}
+        <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ quest.delete }}" data-confirms="{{ quest.question }}" data-tells-why aria-label="{{ text.eco_btn_delete }}" title="{{ text.eco_btn_delete }}">{{ <icon name="trash-2" size={15} /> }}</button>
+      </footer>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% </section_card> %}
+{% endcomponent rpg_quests %}
+
+{% component rpg_quest_form(form, address: string, text) %}
+<form class="stack" data-writes="{{ form.writes }}" data-body="{{ form.kept }}" data-goes-to="{{ address }}" data-tells-why data-guards data-live-errors>
+  {% <section_card title={form.title} icon="list-checks"> %}
+  <div class="stack">
+    <div class="rpg-named">
+      <div class="field"><span class="field__label">{{ text.eco_bestiary_emoji }}</span>{{ <emoji_field name="emoji" emojis={form.emojis} value={form.emoji} /> }}</div>
+      {% <field id="quest-name" label={text.eco_bestiary_name} required={true}> %}<input class="input" id="quest-name" name="name" required pattern=".*\S.*" data-refused="{{ text.eco_toast_missing_fields }}" maxlength="60" value="{{ form.name }}">{% </field> %}
+    </div>
+    {% <field id="quest-text" label={text.eco_bestiary_desc_field} required={true}> %}<textarea class="input" id="quest-text" name="description" rows="2" required data-refused="{{ text.eco_toast_missing_fields }}" maxlength="300">{{ form.description }}</textarea>{% </field> %}
+    <div class="rpg-scopes">{% for scope in form.scopes %}<label><input type="radio" name="scope" value="{{ scope.id }}"{% if scope.is_picked %} checked{% endif %}><b>{{ scope.label }}</b><span>{{ scope.description }}</span></label>{% endfor %}</div>
+    <fieldset class="settings-form" data-when="scope" data-is="TEAM"{% if not form.is_team %} hidden disabled{% endif %}>
+      {% <field id="quest-mode" label={text.eco_raid_team_mode_title}> %}<select class="input" id="quest-mode" name="teamMode">{% for mode in form.modes %}<option value="{{ mode.option.value }}"{% if mode.option.picked %} selected{% endif %}{% if mode.is_off %} disabled{% endif %}>{{ mode.option.label }}</option>{% endfor %}</select>{% </field> %}
+      {% if not form.are_clans_on and not form.are_guilds_on %}<p class="field__error">{{ text.eco_quest_team_unavailable }}</p>{% endif %}
+    </fieldset>
+  </div>
+  {% </section_card> %}
+  {% <section_card title={text.eco_quest_objective} icon="flag"> %}
+  <div class="stack">
+    <div class="rpg-figures">
+      {% <field id="quest-objective" label={text.eco_quest_objective}> %}<select class="input" id="quest-objective" name="objective">{% for group in form.objectives %}<optgroup label="{{ group.label }}">{% for objective in group.objectives %}<option value="{{ objective.value }}"{% if objective.picked %} selected{% endif %}>{{ objective.label }}</option>{% endfor %}</optgroup>{% endfor %}</select>{% </field> %}
+      {{ <rpg_number id="quest-target" name="target" label={text.eco_quest_target} value={form.target} min={1} /> }}
+      {{ <rpg_number id="quest-window" name="windowHours" label={text.eco_quest_window} value={form.hours} min={1} max={720} /> }}
+    </div>
+    <p class="field__hint">{{ text.eco_quest_window_hint }}</p>
+    <div class="rpg-figures">
+      {{ <rpg_number id="quest-xp" name="rewardXp" label={text.eco_xp} value={form.xp} /> }}
+      {{ <rpg_number id="quest-coins" name="rewardCoins" label={form.coins_label} value={form.coins} /> }}
+      <fieldset class="settings-form" data-when="scope" data-is="MEMBER"{% if form.is_team %} hidden disabled{% endif %}>{{ <rpg_points id="quest-points" name="rewardClanPoints" label={text.eco_raid_reward_points} value={form.points} is_on={form.are_clans_on} /> }}</fieldset>
+      <fieldset class="settings-form" data-when="scope" data-is="TEAM"{% if not form.is_team %} hidden disabled{% endif %}>
+        <fieldset class="settings-form" data-when="teamMode" data-is="CLAN"{% if form.is_by_guilds %} hidden disabled{% endif %}>{{ <rpg_points id="quest-clan-points" name="rewardClanPoints" label={text.eco_raid_reward_points} value={form.points} is_on={form.are_clans_on} /> }}</fieldset>
+        <fieldset class="settings-form" data-when="teamMode" data-is="RPG_GUILD"{% if not form.is_by_guilds %} hidden disabled{% endif %}>{{ <rpg_points id="quest-guild-xp" name="rewardClanPoints" label={text.eco_raid_reward_guild_xp} value={form.points} is_on={form.are_guilds_on} /> }}</fieldset>
+      </fieldset>
+    </div>
+    <fieldset class="settings-form field__hint" data-when="scope" data-is="MEMBER"{% if form.is_team %} hidden disabled{% endif %}><p>{{ text.eco_quest_rewards_member_hint }} {{ text.eco_quest_rewards_bridge_hint }}</p></fieldset>
+    <fieldset class="settings-form field__hint" data-when="scope" data-is="TEAM"{% if not form.is_team %} hidden disabled{% endif %}><p>{{ text.eco_quest_rewards_team_hint }}</p><fieldset class="settings-form" data-when="teamMode" data-is="CLAN"{% if form.is_by_guilds %} hidden disabled{% endif %}><p>{{ text.eco_quest_rewards_bridge_hint }}</p></fieldset></fieldset>
+  </div>
+  {% </section_card> %}
+  {% <section_card> %}
+  <div class="stack">
+    <fieldset class="settings-form" data-when="scope" data-is="MEMBER"{% if form.is_team %} hidden disabled{% endif %}>
+      {% <settings_row label={text.eco_quest_repeatable_title}> %}{{ <toggle name="repeatable" label={text.eco_quest_repeatable_title} checked={form.is_repeatable} /> }}{% </settings_row> %}
+      <fieldset class="settings-form field__hint" data-when="repeatable" data-is="*"{% if not form.is_repeatable %} hidden disabled{% endif %}><p>{{ text.eco_quest_repeatable_on_desc }}</p></fieldset>
+      <fieldset class="settings-form field__hint" data-when="repeatable" data-is=""{% if form.is_repeatable %} hidden disabled{% endif %}><p>{{ text.eco_quest_repeatable_off_desc }}</p></fieldset>
+    </fieldset>
+    {% <settings_row label={text.eco_bestiary_enabled_title} description={text.eco_quest_enabled_desc}> %}{{ <toggle name="enabled" label={text.eco_bestiary_enabled_title} checked={form.is_on} /> }}{% </settings_row> %}
+  </div>
+  {% </section_card> %}
+  {{ <rpg_form_end address={address} text={text} /> }}
+</form>
+{% endcomponent rpg_quest_form %}

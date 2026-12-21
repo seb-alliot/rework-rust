@@ -13,13 +13,13 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("file_filter_rules"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("target_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("target_type")).string().not_null().default("CHANNEL"))
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("targetId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("targetType")).string().not_null().default("CHANNEL"))
                     .col(ColumnDef::new(Alias::new("mode")).string().not_null().default("BLACKLIST"))
-                    .col(ColumnDef::new(Alias::new("groups")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("extensions")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("groups")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("extensions")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -27,11 +27,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("file_filter_rules_guild_id_guilds_fkey")
-                    .from(Alias::new("file_filter_rules"), Alias::new("guild_id"))
+                    .name("file_filter_rules_guildId_fkey")
+                    .from(Alias::new("file_filter_rules"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -39,10 +39,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("file_filter_rules_guild_id_target_id_uniq")
+                    .name("file_filter_rules_guildId_targetId_key")
                     .table(Alias::new("file_filter_rules"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("target_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("targetId"))
                     .unique()
                     .to_owned(),
             )
@@ -56,13 +56,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("file_filter_rules"))
-                    .name("file_filter_rules_guild_id_guilds_fkey")
+                    .name("file_filter_rules_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("file_filter_rules_guild_id_target_id_uniq").table(Alias::new("file_filter_rules")).to_owned())
+            .drop_index(Index::drop().name("file_filter_rules_guildId_targetId_key").table(Alias::new("file_filter_rules")).to_owned())
             .await?;
 
         manager

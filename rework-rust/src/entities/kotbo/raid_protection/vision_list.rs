@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     VisionList,
     table: "vision_lists",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -17,14 +18,16 @@ model! {
         sanction: text [nullable],
         duration_min: int [nullable],
         created_by: text [nullable],
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "vision_lists_guildId_fkey",
         has_many: ScamImageHash via list_id as images,
     },
     meta: {
-        unique_together: [(guild_id, name)],
+        unique_together: [
+            (guild_id, name) as "vision_lists_guildId_name_key",
+        ],
     },
 }

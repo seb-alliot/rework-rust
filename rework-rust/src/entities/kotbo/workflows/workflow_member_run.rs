@@ -7,7 +7,8 @@ use runique::prelude::*;
 model! {
     WorkflowMemberRun,
     table: "workflow_member_runs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (workflow_id, user_id, period),
     {
         workflow_id: Pk [required],
         user_id: text [required],
@@ -16,12 +17,9 @@ model! {
         // Jour (AAAA-MM-JJ) ou heure (AAAA-MM-JJTHH) dans le fuseau du serveur
         period_key: text [required],
         count: int [default: 0],
-        updated_at: timestamp_tz [auto_now_update],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Workflow via workflow_id [cascade],
-    },
-    meta: {
-        unique_together: [(workflow_id, user_id, period)],
+        belongs_to: Workflow via workflow_id [cascade, cascade] as "workflow_member_runs_workflowId_fkey",
     },
 }

@@ -13,20 +13,20 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("site_forum_categories"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("site_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("siteId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("name")).string().not_null())
                     .col(ColumnDef::new(Alias::new("slug")).string().not_null())
                     .col(ColumnDef::new(Alias::new("description")).string().not_null().default(""))
-                    .col(ColumnDef::new_with_type(Alias::new("mode"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("SiteForumMode").into_iden(), variants: vec![Alias::new("SITE").into_iden(), Alias::new("MIRROR").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("SITE"))
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("webhook_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("webhook_token")).string().null())
-                    .col(ColumnDef::new(Alias::new("write_role_ids")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("staff_topics_only")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("sort_order")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new_with_type(Alias::new("mode"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"SiteForumMode\"").into_iden(), variants: vec![Alias::new("SITE").into_iden(), Alias::new("MIRROR").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("SITE"))
+                    .col(ColumnDef::new(Alias::new("channelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("webhookId")).string().null())
+                    .col(ColumnDef::new(Alias::new("webhookToken")).string().null())
+                    .col(ColumnDef::new(Alias::new("writeRoleIds")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("staffTopicsOnly")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("sortOrder")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -34,11 +34,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("site_forum_categories_site_id_community_sites_fkey")
-                    .from(Alias::new("site_forum_categories"), Alias::new("site_id"))
+                    .name("site_forum_categories_siteId_fkey")
+                    .from(Alias::new("site_forum_categories"), Alias::new("siteId"))
                     .to(Alias::new("community_sites"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -46,9 +46,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("site_forum_categories_site_id_slug_uniq")
+                    .name("site_forum_categories_slug_key")
                     .table(Alias::new("site_forum_categories"))
-                    .col(Alias::new("site_id"))
+                    .col(Alias::new("siteId"))
                     .col(Alias::new("slug"))
                     .unique()
                     .to_owned(),
@@ -58,9 +58,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_site_forum_categories_guild_id")
+                    .name("site_forum_categories_guildId_idx")
                     .table(Alias::new("site_forum_categories"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .to_owned(),
             )
             .await?;
@@ -68,9 +68,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_site_forum_categories_channel_id")
+                    .name("site_forum_categories_channelId_idx")
                     .table(Alias::new("site_forum_categories"))
-                    .col(Alias::new("channel_id"))
+                    .col(Alias::new("channelId"))
                     .to_owned(),
             )
             .await?;
@@ -83,21 +83,21 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("site_forum_categories"))
-                    .name("site_forum_categories_site_id_community_sites_fkey")
+                    .name("site_forum_categories_siteId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("site_forum_categories_site_id_slug_uniq").table(Alias::new("site_forum_categories")).to_owned())
+            .drop_index(Index::drop().name("site_forum_categories_slug_key").table(Alias::new("site_forum_categories")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_site_forum_categories_guild_id").table(Alias::new("site_forum_categories")).to_owned())
+            .drop_index(Index::drop().name("site_forum_categories_guildId_idx").table(Alias::new("site_forum_categories")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_site_forum_categories_channel_id").table(Alias::new("site_forum_categories")).to_owned())
+            .drop_index(Index::drop().name("site_forum_categories_channelId_idx").table(Alias::new("site_forum_categories")).to_owned())
             .await?;
 
         manager

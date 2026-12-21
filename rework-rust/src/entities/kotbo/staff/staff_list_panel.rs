@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     StaffListPanel,
     table: "staff_list_panels",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -16,13 +17,15 @@ model! {
         hierarchy_id: text [nullable],
         render_hash: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "staff_list_panels_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id)],
+        indexes: [
+            (guild_id) as "staff_list_panels_guildId_idx",
+        ],
     },
 }

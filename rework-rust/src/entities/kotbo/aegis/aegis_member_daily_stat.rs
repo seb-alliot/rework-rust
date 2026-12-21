@@ -4,7 +4,8 @@ use runique::prelude::*;
 model! {
     AegisMemberDailyStat,
     table: "aegis_member_daily_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, date_key, user_id),
     {
         guild_id: text [required],
         // YYYY-MM-DD (UTC)
@@ -23,14 +24,15 @@ model! {
         surprise: int [default: 0],
         neutral: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "aegis_member_daily_stats_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, date_key, user_id)],
-        indexes: [(guild_id, user_id, date_key)],
+        indexes: [
+            (guild_id, user_id, date_key) as "aegis_member_daily_stats_guildId_userId_dateKey_idx",
+        ],
     },
 }

@@ -162,8 +162,7 @@ pub async fn current_session(
             "avatar": session.avatar,
         },
         "expiresAt": DateTime::from_timestamp_millis(session.expires_at)
-            .as_ref()
-            .map(iso_date),
+            .map(|date| iso_date(&date.naive_utc())),
     }))
     .into_response())
 }

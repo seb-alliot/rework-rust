@@ -13,24 +13,24 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("clan_bets"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("message_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("thread_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("author_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("channelId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("messageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("threadId")).string().null())
+                    .col(ColumnDef::new(Alias::new("authorId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("shape")).string().not_null().default("DUEL"))
                     .col(ColumnDef::new(Alias::new("access")).string().not_null().default("TARGETED"))
-                    .col(ColumnDef::new(Alias::new("stake_mode")).string().not_null().default("PER_MEMBER"))
+                    .col(ColumnDef::new(Alias::new("stakeMode")).string().not_null().default("PER_MEMBER"))
                     .col(ColumnDef::new(Alias::new("subject")).string().not_null())
                     .col(ColumnDef::new(Alias::new("stake")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("season")).integer().not_null().default(1))
                     .col(ColumnDef::new(Alias::new("status")).string().not_null().default("PENDING"))
-                    .col(ColumnDef::new(Alias::new("expires_at")).timestamp_with_time_zone().not_null())
-                    .col(ColumnDef::new(Alias::new("winning_side_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("resolved_by_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("resolved_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("expiresAt")).date_time().not_null())
+                    .col(ColumnDef::new(Alias::new("winningSideId")).string().null())
+                    .col(ColumnDef::new(Alias::new("resolvedById")).string().null())
+                    .col(ColumnDef::new(Alias::new("resolvedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -38,11 +38,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("clan_bets_guild_id_guilds_fkey")
-                    .from(Alias::new("clan_bets"), Alias::new("guild_id"))
+                    .name("clan_bets_guildId_fkey")
+                    .from(Alias::new("clan_bets"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -50,11 +50,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_clan_bets_guild_id_status_expires_at")
+                    .name("clan_bets_guildId_status_expiresAt_idx")
                     .table(Alias::new("clan_bets"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("status"))
-                    .col(Alias::new("expires_at"))
+                    .col(Alias::new("expiresAt"))
                     .to_owned(),
             )
             .await?;
@@ -62,9 +62,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_clan_bets_guild_id_season_status")
+                    .name("clan_bets_guildId_season_status_idx")
                     .table(Alias::new("clan_bets"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("season"))
                     .col(Alias::new("status"))
                     .to_owned(),
@@ -79,17 +79,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("clan_bets"))
-                    .name("clan_bets_guild_id_guilds_fkey")
+                    .name("clan_bets_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_clan_bets_guild_id_status_expires_at").table(Alias::new("clan_bets")).to_owned())
+            .drop_index(Index::drop().name("clan_bets_guildId_status_expiresAt_idx").table(Alias::new("clan_bets")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_clan_bets_guild_id_season_status").table(Alias::new("clan_bets")).to_owned())
+            .drop_index(Index::drop().name("clan_bets_guildId_season_status_idx").table(Alias::new("clan_bets")).to_owned())
             .await?;
 
         manager

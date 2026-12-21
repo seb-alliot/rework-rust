@@ -5,7 +5,8 @@ use runique::prelude::*;
 model! {
     NotificationPreference,
     table: "notification_preferences",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (user_id, category),
     {
         user_id: text [required],
         category: text [required],
@@ -14,9 +15,6 @@ model! {
         // MP remplacés par un résumé quotidien
         digest: bool [default: false],
 
-        updated_at: timestamp_tz [auto_now_update],
-    },
-    meta: {
-        unique_together: [(user_id, category)],
+        updated_at: timestamp [auto_now_update],
     },
 }

@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use crate::{
     auth::signed_in::SignedIn,
     common::{
+        db::now,
         format::{is_discord_id, iso_date},
         request::{JsonBody, non_empty, valid_discord_id},
         response::{Failure, json_error},
@@ -96,7 +97,7 @@ pub async fn update(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let asked = |key: &str| body.get(key).and_then(Value::as_bool);
-    let now = Utc::now();
+    let now = now();
     let mut changes = ActiveModel {
         updated_at: Set(now),
         ..Default::default()
@@ -143,7 +144,7 @@ pub async fn read_all(
     let mut unread = Entity::update_many()
         .set(ActiveModel {
             is_read: Set(true),
-            updated_at: Set(Utc::now()),
+            updated_at: Set(now()),
             ..Default::default()
         })
         .filter(Column::UserId.eq(session.user_id))

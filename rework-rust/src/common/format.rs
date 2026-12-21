@@ -1,11 +1,12 @@
 //! Writing and reading values as the dashboard does.
-use chrono::SecondsFormat;
-use runique::prelude::{DateTime, Utc, serde_json::Value};
+use chrono::{NaiveDateTime, SecondsFormat};
+use runique::prelude::serde_json::Value;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
-/// `2026-12-20T18:30:00.000Z`, as a browser writes dates.
-pub fn iso_date(date: &DateTime<Utc>) -> String {
-    date.to_rfc3339_opts(SecondsFormat::Millis, true)
+/// A date of the database, in UTC, as a browser writes dates:
+/// `2026-12-20T18:30:00.000Z`.
+pub fn iso_date(date: &NaiveDateTime) -> String {
+    date.and_utc().to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 
 /// Sorts names as a reader expects: symbols, then digits, then letters without

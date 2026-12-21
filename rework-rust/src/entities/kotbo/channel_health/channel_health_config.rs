@@ -3,10 +3,9 @@ use runique::prelude::*;
 model! {
     ChannelHealthConfig,
     table: "channel_health_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
-
         enabled: bool [default: false],
         alert_channel_id: text [nullable],
 
@@ -29,7 +28,7 @@ model! {
         dead_msg_per_week: int [default: 2],
 
         // Salons exclus de l'analyse
-        excluded_channel_ids: json [default: "[]"],
+        excluded_channel_ids: array(text) [nullable, default: []],
 
         // Catégorie d'archivage
         archive_category_id: text [nullable],
@@ -42,10 +41,10 @@ model! {
         // 0=Dim, 1=Lun, ...
         weekly_digest_day: int [default: 1],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "channel_health_configs_guildId_fkey",
     },
 }

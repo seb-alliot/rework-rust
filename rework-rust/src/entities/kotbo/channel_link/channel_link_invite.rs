@@ -3,22 +3,23 @@ use runique::prelude::*;
 model! {
     ChannelLinkInvite,
     table: "channel_link_invites",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        ChannelLinkInviteChannelLinkDirection: [
+        ChannelLinkDirection as "ChannelLinkDirection": [
             Bidirectional = "BIDIRECTIONAL",
             Unidirectional = "UNIDIRECTIONAL",
         ],
-        ChannelLinkInviteChannelLinkMemberMode: [
+        ChannelLinkMemberMode as "ChannelLinkMemberMode": [
             Both = "BOTH",
             SendOnly = "SEND_ONLY",
             ReceiveOnly = "RECEIVE_ONLY",
         ],
-        ChannelLinkInviteChannelLinkRelayMode: [
+        ChannelLinkRelayMode as "ChannelLinkRelayMode": [
             Webhook = "WEBHOOK",
             Embed = "EMBED",
         ],
-        ChannelLinkInviteStatus: [
+        ChannelLinkInviteStatus as "ChannelLinkInviteStatus": [
             Pending = "PENDING",
             Accepted = "ACCEPTED",
             Expired = "EXPIRED",
@@ -34,9 +35,9 @@ model! {
         // invitation de l'ancien systeme de paires, conservee le temps de la recette.
         group_id: Pk [nullable],
 
-        direction: choice [enum(ChannelLinkInviteChannelLinkDirection), default: "BIDIRECTIONAL"],
-        member_mode: choice [enum(ChannelLinkInviteChannelLinkMemberMode), default: "BOTH"],
-        relay_mode: choice [enum(ChannelLinkInviteChannelLinkRelayMode), default: "WEBHOOK"],
+        direction: choice [enum(ChannelLinkDirection), default: "BIDIRECTIONAL"],
+        member_mode: choice [enum(ChannelLinkMemberMode), default: "BOTH"],
+        relay_mode: choice [enum(ChannelLinkRelayMode), default: "WEBHOOK"],
 
         // Content filters preset
         relay_text: bool [default: true],
@@ -50,24 +51,24 @@ model! {
         relay_pins: bool [default: true],
 
         status: choice [enum(ChannelLinkInviteStatus), default: "PENDING"],
-        expires_at: timestamp_tz [required],
+        expires_at: timestamp [required],
         max_uses: int [default: 1],
         uses: int [default: 0],
 
         created_by_user_id: text [required],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: ChannelLinkGroup via group_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "channel_link_invites_guildId_fkey",
+        belongs_to: ChannelLinkGroup via group_id [cascade, cascade] as "channel_link_invites_groupId_fkey",
     },
     meta: {
         indexes: [
-            (code, status),
-            (guild_id),
-            (expires_at),
+            (code, status) as "channel_link_invites_code_status_idx",
+            (guild_id) as "channel_link_invites_guildId_idx",
+            (expires_at) as "channel_link_invites_expiresAt_idx",
         ],
     },
 }

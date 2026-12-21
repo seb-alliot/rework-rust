@@ -13,31 +13,31 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("pulse_snapshots"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("date_key")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("dateKey")).string().not_null())
                     .col(ColumnDef::new(Alias::new("score")).integer().not_null().default(50))
-                    .col(ColumnDef::new(Alias::new("activity_score")).integer().not_null().default(50))
-                    .col(ColumnDef::new(Alias::new("moderation_score")).integer().not_null().default(50))
-                    .col(ColumnDef::new(Alias::new("growth_score")).integer().not_null().default(50))
-                    .col(ColumnDef::new(Alias::new("engagement_score")).integer().not_null().default(50))
-                    .col(ColumnDef::new(Alias::new("health_score")).integer().not_null().default(50))
-                    .col(ColumnDef::new(Alias::new("total_messages")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("total_voice_minutes")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("active_members")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("total_members")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("members_joined")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("members_left")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("sanctions_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("tickets_resolved")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("tickets_open")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("channels_healthy")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("channels_unhealthy")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("activityScore")).integer().not_null().default(50))
+                    .col(ColumnDef::new(Alias::new("moderationScore")).integer().not_null().default(50))
+                    .col(ColumnDef::new(Alias::new("growthScore")).integer().not_null().default(50))
+                    .col(ColumnDef::new(Alias::new("engagementScore")).integer().not_null().default(50))
+                    .col(ColumnDef::new(Alias::new("healthScore")).integer().not_null().default(50))
+                    .col(ColumnDef::new(Alias::new("totalMessages")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("totalVoiceMinutes")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("activeMembers")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("totalMembers")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("membersJoined")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("membersLeft")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("sanctionsCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("ticketsResolved")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("ticketsOpen")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("channelsHealthy")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("channelsUnhealthy")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("trend")).string().not_null().default("STABLE"))
-                    .col(ColumnDef::new(Alias::new("trend_delta")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("trendDelta")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("alerts")).json().null())
-                    .col(ColumnDef::new(Alias::new("model_version")).integer().not_null().default(1))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("modelVersion")).integer().not_null().default(1))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -45,11 +45,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("pulse_snapshots_guild_id_guilds_fkey")
-                    .from(Alias::new("pulse_snapshots"), Alias::new("guild_id"))
+                    .name("pulse_snapshots_guildId_fkey")
+                    .from(Alias::new("pulse_snapshots"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -57,10 +57,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("pulse_snapshots_guild_id_date_key_uniq")
+                    .name("pulse_snapshots_guildId_dateKey_key")
                     .table(Alias::new("pulse_snapshots"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("date_key"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("dateKey"))
                     .unique()
                     .to_owned(),
             )
@@ -69,10 +69,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_pulse_snapshots_date_key_total_members")
+                    .name("pulse_snapshots_dateKey_totalMembers_idx")
                     .table(Alias::new("pulse_snapshots"))
-                    .col(Alias::new("date_key"))
-                    .col(Alias::new("total_members"))
+                    .col(Alias::new("dateKey"))
+                    .col(Alias::new("totalMembers"))
                     .to_owned(),
             )
             .await?;
@@ -85,17 +85,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("pulse_snapshots"))
-                    .name("pulse_snapshots_guild_id_guilds_fkey")
+                    .name("pulse_snapshots_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("pulse_snapshots_guild_id_date_key_uniq").table(Alias::new("pulse_snapshots")).to_owned())
+            .drop_index(Index::drop().name("pulse_snapshots_guildId_dateKey_key").table(Alias::new("pulse_snapshots")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_pulse_snapshots_date_key_total_members").table(Alias::new("pulse_snapshots")).to_owned())
+            .drop_index(Index::drop().name("pulse_snapshots_dateKey_totalMembers_idx").table(Alias::new("pulse_snapshots")).to_owned())
             .await?;
 
         manager

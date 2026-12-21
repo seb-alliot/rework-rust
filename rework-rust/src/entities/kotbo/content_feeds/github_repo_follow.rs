@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     GithubRepoFollow,
     table: "github_repo_follows",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -33,14 +34,18 @@ model! {
         last_pull_number: int [nullable],
         last_issue_number: int [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "github_repo_follows_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, repo)],
-        indexes: [(repo)],
+        unique_together: [
+            (guild_id, repo) as "github_repo_follows_guildId_repo_key",
+        ],
+        indexes: [
+            (repo) as "github_repo_follows_repo_idx",
+        ],
     },
 }

@@ -1,0 +1,23 @@
+{# `play`: a `PlayTab` of `community/tournaments/results.rs`. #}
+{% component tournament_to_play(play, text) %}
+{% if play.matches %}
+<ul class="tournament-matches">
+  {% for played in play.matches %}
+  <li>
+    <div class="tournament-matches__head">
+      <p><b>{{ played.number }}</b> · {{ played.place }}{% if played.schedule %}<span>{{ <icon name="clock" size={12} /> }}{{ played.schedule }}</span>{% endif %}</p>
+      {% if played.href %}{{ <button label={played.schedule_label} href={played.href} variant="ghost" size="sm" icon="clock" icon_only={true} /> }}{% endif %}
+    </div>
+    {% if played.duel %}{{ <tournament_duel_sides sides={played.duel} withdrawn_label={text.trn_withdrawn} /> }}
+    {% else %}<div class="tournament-side"><span>{{ played.players }}</span>{% if played.href %}{{ <button label={text.trn_play_rank} href={played.href} size="sm" icon="medal" /> }}{% endif %}</div>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}{{ <empty_state title={text.trn_play_empty} description={text.trn_play_empty_desc} icon="list-checks" /> }}{% endif %}
+{% if play.recent %}
+<section class="tournament-part" aria-labelledby="recent-entries">
+  <h3 id="recent-entries">{{ text.trn_play_recent }}</h3>
+  {{ <tournament_history history={play.recent.history} text={text} /> }}
+</section>
+{% endif %}
+{% endcomponent tournament_to_play %}

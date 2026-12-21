@@ -12,13 +12,13 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                 Table::create()
                     .table(Alias::new("featured_guilds"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null().primary_key())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null().primary_key())
                     .col(ColumnDef::new(Alias::new("name")).string().not_null())
                     .col(ColumnDef::new(Alias::new("description")).string().not_null().default(""))
-                    .col(ColumnDef::new(Alias::new("icon_url")).string().null())
-                    .col(ColumnDef::new(Alias::new("member_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("last_seen_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("iconUrl")).string().null())
+                    .col(ColumnDef::new(Alias::new("memberCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("lastSeenAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -26,9 +26,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_featured_guilds_member_count")
+                    .name("featured_guilds_memberCount_idx")
                     .table(Alias::new("featured_guilds"))
-                    .col(Alias::new("member_count"))
+                    .col(Alias::new("memberCount"))
                     .to_owned(),
             )
             .await?;
@@ -36,9 +36,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_featured_guilds_last_seen_at")
+                    .name("featured_guilds_lastSeenAt_idx")
                     .table(Alias::new("featured_guilds"))
-                    .col(Alias::new("last_seen_at"))
+                    .col(Alias::new("lastSeenAt"))
                     .to_owned(),
             )
             .await?;
@@ -48,11 +48,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_featured_guilds_member_count").table(Alias::new("featured_guilds")).to_owned())
+            .drop_index(Index::drop().name("featured_guilds_memberCount_idx").table(Alias::new("featured_guilds")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_featured_guilds_last_seen_at").table(Alias::new("featured_guilds")).to_owned())
+            .drop_index(Index::drop().name("featured_guilds_lastSeenAt_idx").table(Alias::new("featured_guilds")).to_owned())
             .await?;
 
         manager

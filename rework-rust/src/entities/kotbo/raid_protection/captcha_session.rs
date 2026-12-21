@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     CaptchaSession,
     table: "captcha_sessions",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -22,16 +23,16 @@ model! {
         // et le cron d'expiration doit l'ignorer, sinon la file expulse les légitimes.
         awaiting_turn: bool [default: false],
 
-        created_at: timestamp_tz [auto_now],
-        expires_at: timestamp_tz [required],
+        created_at: timestamp [auto_now],
+        expires_at: timestamp [required],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "captcha_sessions_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, user_id, status),
-            (status, expires_at),
+            (guild_id, user_id, status) as "captcha_sessions_guildId_userId_status_idx",
+            (status, expires_at) as "captcha_sessions_status_expiresAt_idx",
         ],
     },
 }

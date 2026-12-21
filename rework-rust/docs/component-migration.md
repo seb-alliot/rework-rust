@@ -18,22 +18,32 @@ These are the current Tera component templates, grouped by domain:
 - **Announcements:** `announcements/preview`
 - **Birthdays:** `birthdays/{extra_message,live_preview,preview,section_header,status_panel}`
 - **Data:** `data/{badge,booster_badge,emoji_text,icon,identity_card,list_row,metric_card,offer_card,server_header,server_tag,skeleton,stat,user}`
-- **Dashboard:** `dashboard/{activity_card,figures_row,health_card,log_field,member_card,menu_page,module_off,notification,page_header,reason,score,server_icon,setup_card,sidebar,todo_list,todo_task,topbar,trader,update}` (page-specific components; sidebar/topbar behavior is supplied by their small JS modules)
+- **Dashboard:** `dashboard/{activity_card,figures_row,health_card,journal_table,log_field,member_card,menu_page,module_off,module_switch,notification,page_header,reason,score,server_icon,setup_card,sidebar,todo_list,todo_task,topbar,trader,update}` (page-specific components; sidebar/topbar behavior is supplied by their small JS modules)
 - **Discord:** `discord/{button_message_preview,embed_preview,message_preview,scope}`
+- **Economy:** `economy/{black_market,currency,difficulties,items,players,reset,settings,shop,shop_forms}`
+- **Game:** `rpg/{adventures,bestiary,dungeons,fields,fishing,guilds,monster_form,quests,raid,recipes,switch,titles}`, `rpg/tower/{clan,map_editor,overview,rewards,rules,shared,simulator,tower}`
 - **Feedback:** `feedback/{callout,empty_state,inline_feedback,instance_blocked_banner,privacy_notice,reputation_announcement_preview,simple_mode_notice,discord_events_notice}`
-- **Forms:** `forms/{choice,field,file_groups,filter_select,macro_field,multi_select,native_choice,optional_color,save_bar,searchable_select,select_field,settings_row,text_field,toggle,usual_or_own}`
+- **Forms:** `forms/{amount_range,choice,duration_presets,field,file_groups,filter_select,image_file,macro_field,member_search,multi_select,native_choice,number_field,optional_color,options,role_rights,save_bar,searchable_select,select_field,settings_row,text_field,toggle,usual_or_own}`
 - **Giveaways:** `giveaways/preview` (static layout; trusted server-rendered content)
 - **Layout/navigation:** `layout/{list_group,modal,section_card,settings_group}`; `navigation/{breadcrumbs,page_tabs}`
 - **Login/staff:** `login/dashboard_sketch`; `staff/warn_meter`
+- **Management centre:** `management/{access,channels,holder,member_file,move,overview,rights_form,search}`
 - **Onboarding:** `onboarding/{discord_preview,kotbo_mark,quick_setup_hub}`
-- **Public pages:** `public/preview` (dressed by `js/pages/public_preview.js`)
+- **Planning:** `planning/{block,details,forms,share,side,toolbar,views}`
+- **Public pages:** `public/preview` (dressed by `js/pages/dashboard/configuration/public_pages_preview.js`)
+- **Logs:** `logs/automod_triggers`, `publication`, `structural_changes`
+- **Lotteries:** `lotteries/card`, `form`, `form_rows`, `members`, `overview`, `sales`
 - **Quests:** `quests/reward`
 - **Sanctions:** `sanctions/selected_rule_chips`
-- **Seasons:** `seasons/announcement_preview`
+- **Seasons:** `seasons/announcement_preview`, `head`, `prize_rows`, `prizes`, `standings`
 - **Site:** `site/{funnel_card,icon,template_thumb}` (`template_thumb` takes server-resolved theme tokens and section silhouettes)
 - **Staff:** `staff/{grade_chip,hierarchy_icon,staff_avatar}`
+- **Integrations:** `integrations/linked_server`; **campaigns:** `campaigns/step`
 - **Community previews:** `starboard/message_preview`, `suggestions/message_preview`, `tickets/recording_notice_preview`
-- **Tournaments:** `tournaments/{champion,draw,entrant_label,final_standings,match_card,mini_graph,progress_bar,standings}` (`match_card` is read-only; client-side match editing/highlighting remains Svelte)
+- **Tournaments:** `tournaments/{champion,draw,entrant_label,final_standings,match_card,mini_graph,progress_bar,standings}`;
+  the board: `{board,board_card,board_tab,cards,entrant,lobby_card,rounds,table,tree}` (`board.js` lights up an
+  entrant and turns the rounds on a phone); the sheet: `{duel_sides,entrant_dialogs,entrants,hand_layout,history,match_form,sheet,start_form,to_play,write}`;
+  the studio: `{branch,choice,details,format,format_picker,phase_editor,schema,setting,studio}`
 - **Triggers/workflows:** `triggers/{invite_notice,reputation_notice}`; `workflows/step_message_preview`
 - **Wrapped:** `wrapped/{emoji,fill,foot,global_slide,hero,lead,logo,rank,ring,stack,sticker}` (sticker outline is precomputed)
 
@@ -43,21 +53,41 @@ precomputed SVG/graph coordinates by design.
 
 ## Pages of the dashboard
 
-Written in Tera under `/dashboard/{guild_id}`: the home, `activity`, `birthdays`,
-`evaluations`, `events`, `marketplace`, `members`, `network`, `notifications`,
-`public-pages`, `pulse`, `quests`, `schedules`, `security/filters/servers`,
-`setup`, `social-networks`, `ticket-reviews` and `updates`. `IN_TERA`
-(`src/pages/dashboard/mod.rs`) lists them; every other link opens the Svelte page.
+Written in Tera under `/dashboard/{guild_id}`, 35 with the home. `IN_TERA`
+(`src/pages/dashboard/shared/page_links.rs`) lists their addresses; every other
+link opens the Svelte page.
 
-A page is made of `src/pages/dashboard/<page>.rs` (the data, already written in the
-member's language), `templates/pages/dashboard/<page>.html`, its styles in
-`static/css/pages/` and, if it needs one, a script in `static/js/pages/`.
+The files are grouped as in the menu, with the same folder and the same name in
+Rust, in the templates, in the styles and in the scripts:
+
+- `general/`: `home`, `kotbo_updates`, `notifications`, `server_pulse`,
+  `server_setup`, `ticket_reviews`
+- `moderation/`: `activity_log`, `discord_logs`, `member_list`, `message_search`, `server_events`
+- `security/`: `server_filters`
+- `economy/`: `lotteries`, `marketplace`, `quests`, `rpg` (recipes,
+  bestiary, dungeons, fishing, raid, quests, titles, journeys, guilds, and
+  the tower with its map editor and its simulator), `server_economy`
+- `leveling/`: `seasons`
+- `community/`: `birthdays`, `game_channels`, `tournaments` (with its studio)
+- `communication/`: `message_campaigns`, `social_networks`
+- `staff/`: `planning` (week, team, list, month), `staff_evaluations`
+- `configuration/`: `channel_health`, `command_access`, `management_center`, `modules`, `public_pages`,
+  `scheduled_tasks`, `server_backups`
+- `integrations/`: `linked_channels`, `outgoing_webhooks`, `server_network`,
+  `staff_servers`
+
+A page is made of `src/pages/dashboard/<group>/<page>.rs` (the data, already
+written in the member's language), `templates/pages/dashboard/<group>/<page>.html`,
+`static/css/pages/dashboard/<group>/<page>.css` and, if it needs one, a script in
+`static/js/pages/dashboard/<group>/`. What several pages use is in
+`src/pages/dashboard/shared/`; the bar at the top and the menu are in `layout/`.
 `birthdays` is the example of a page of settings: one form for each tab,
 `data-guards`, and a `save_bar`.
 
 ## Scripts
 
-- `static/js/shared/`: on every page. `actions.js` sends what the HTML declares
+- `static/js/shared/`: on every page, but `reload_later.js` (`data-reloads-in`, for
+  a page that follows a task). `declared_actions.js` sends what the HTML declares
   (`data-writes`, `data-confirms`, …); its header lists the attributes.
 - `static/js/pages/`: one page only.
 - `static/components/**/*.js`: next to the styles of their component.
@@ -67,20 +97,68 @@ member's language), `templates/pages/dashboard/<page>.html`, its styles in
   `{% csp %}` on every script.
 - `static/components/forms/dependent_fields.js`: a part of a form shown, and sent,
   only for some values of another field (`data-when`, `data-is`).
+- `static/components/forms/check_all.js` (`data-checks-all`), `forms/file_text.js` (a
+  file read into a field) and `actions/copy.js` (`data-copies`).
 - A name with a dot (`conditions.roleIds`) is sent nested; `data-item` makes an
   object of a list. `quests` is the example.
 - A field's `id` never repeats the `name` of another field of its form:
   `form.elements[name]` would then return both.
-- A list of channels or roles goes through `pickers::keeping`: without it, saving
+- A date alone is `data-instant` (what fills it) with `data-sent-at` (the time of the
+  day it is sent as). `seasons` is the example.
+- `data-if-changed` leaves out a field that still holds what the page was opened
+  with; `data-moves` swaps a row of `repeated_rows.js` with its neighbour, and
+  `<select data-swaps>` changes its kind in place.
+- `<form data-live-errors>` with `forms/live_errors.js`: errors shown under the
+  fields as they are written; a page's own rules go through `setCustomValidity`.
+- `forms/emojis`: `emoji_field` and `emoji_adder` in the forms, one
+  `emojis` by page outside them, fed by `shared/emojis.rs`. The
+  catalogue `static/data/emojis/` is written by `scripts/emoji_catalog.ts`.
+- An image from any site (Discord's own may keep it) is written without `crossorigin`, which would ask that
+  site for a permission it rarely gives: `allow_outside_images` lets it in.
+  `lotteries` is the example of both.
+- Roles the bot will give go through `shared/assignable_roles.rs`: it says which ones
+  Discord would refuse, and why.
+- `forms/role_rights`, fed by `shared/role_rights.rs`: what each role may do in the
+  section of a page (`RolePermissionSettings` in Svelte). `discord_logs` is the example.
+- `forms/member_search` with `forms/member_search.js`: a member found by name, sent by id
+  (`MemberSearchSelect` in Svelte). `tournaments` is the example.
+- `<fieldset data-also-writes="PUT …">`: a part of a form with its own address, for one
+  button over several addresses of the bot; `data-reasons` gives the texts of the codes
+  a refusal answers; `data-says-if="result=disabled"` compares. `server_economy` is the
+  example of the three.
+- `forms/amount_range` (a slider over two number fields), `forms/duration_presets` (« = 6 h »
+  and the usual durations), `forms/image_file` (an image sent as `data:image/…`) and
+  `ordered_fields.js` (`data-at-least`: a number refused under another one).
+- `data-least` and `data-most`: how many rows a list of `repeated_rows.js` keeps;
+  `data-percent`: 30 sent as 0.3.
+- `data-stays-shown`: a part that depends on another field is greyed instead of hidden.
+- `economy/difficulties`: a level tried by the server first, then applied, for the prices and for
+  the bestiary.
+- An image kept as `data:` is written once in a page (`economy/currency`), then drawn
+  with `<use>`.
+- `data-unsent` keeps a field out of what a form sends. `data-closes-to` on a modal
+  opens it with the page, and gives the address shown once it is closed.
+- An entry of `actions/menu` may be a button: `writes`, `body`, `confirms`, `goes_to`,
+  `opens` (a dialog) or `step` (read by the page's script).
+- A part of a page drawn again by the server goes through `Visit::show_part`; its
+  script calls `kotbo/styles` on what it receives, since `data-style` is not
+  applied by itself. The studio of the tournaments is the example: Rust alone
+  computes the schema and the preview.
+- A list of channels repeated in many rows is written once, in a `<template>`:
+  `event_routing.js` copies it before `search_select.js` reads it.
+- A list of channels or roles goes through `form_choices::keeping`: without it, saving
   a form erases a choice that Discord no longer lists.
+- `data-zone` on a form: its `data-instants` dates are read in that time zone, or in the
+  one of its `timezone` field, through `kotbo/zoned-time` (`static/js/shared/zoned_time.js`).
+- `kotbo:write`, dispatched by a form before it is sent, lets a page's script send several
+  writes (`detail.bodies`); `data-stopped` says how many went through when one is refused.
+  `planning` is the example of the three.
 
 ## Rules for templates
 
 - No `style="…"`: the CSP refuses it. Write computed values in
   `data-style="…"`; `static/js/shared/computed_styles.js`, loaded by both layouts,
   applies them and ignores any property outside its list.
-- Images from another site need `crossorigin="anonymous"`. The Svelte pages
-  don't set it: `src/frontend/outside_images.rs` lets theirs through.
 - `{{ body }}` is undefined in a component called without a body: write
   `{% if body %}{{ body }}{% endif %}`.
 - A list argument is written `items={[…]}`. Put a map argument, or a list nested
@@ -94,8 +172,8 @@ member's language), `templates/pages/dashboard/<page>.html`, its styles in
 Keep the component in the browser when it owns behavior or state that Tera
 cannot provide:
 
-- Interactive editors, pickers, and builders: Markdown/emoji/image/color
-  editors, member lookup, range sliders, tournament preset selection, and
+- Interactive editors, pickers, and builders: Markdown/image/color
+  editors, and
   workflow/form/rule editors.
 - Browser-managed state and context: Svelte stores/context, host shells,
   route/lazy-page state, and components that coordinate multiple children.
@@ -108,7 +186,7 @@ cannot provide:
   Svelte/TS/JS.
 
 Examples to keep interactive include `CommandPalette`, `DiscordMarkdownEditor`,
-`EmojiPicker`, `ImagePicker`, `AmountRangeSlider`, `MemberSearchSelect`,
+`EmojiPicker`, `ImagePicker`,
 `AdminShell`, `ToastContainer`, `NotificationBell`, `WrappedExperience`,
 `SiteEditor`, and the onboarding step editors. `AdminShellHost`-style context
 providers also remain client-side.

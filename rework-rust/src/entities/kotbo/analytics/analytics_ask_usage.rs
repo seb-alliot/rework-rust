@@ -5,14 +5,12 @@ use runique::prelude::*;
 model! {
     AnalyticsAskUsage,
     table: "analytics_ask_usages",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, month_key),
     {
         guild_id: text [required],
         // YYYY-MM
         month_key: text [required],
         count: int [default: 0],
-    },
-    meta: {
-        unique_together: [(guild_id, month_key)],
     },
 }

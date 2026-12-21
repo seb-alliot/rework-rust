@@ -13,6 +13,7 @@ use runique::prelude::*;
 model! {
     BillingInvoice,
     table: "billing_invoices",
+    columns: camelCase,
     // `in_...` de Stripe. L'identité vient de Stripe : rejouer un webhook ou
     // relancer la reprise ne crée pas de doublon.
     pk: id => Pk,
@@ -34,10 +35,10 @@ model! {
         amount_paid_cents: int [default: 0],
         amount_refunded_cents: int [default: 0],
 
-        period_start: timestamp_tz [nullable],
-        period_end: timestamp_tz [nullable],
-        issued_at: timestamp_tz [required],
-        paid_at: timestamp_tz [nullable],
+        period_start: timestamp [nullable],
+        period_end: timestamp [nullable],
+        issued_at: timestamp [required],
+        paid_at: timestamp [nullable],
 
         // `webhook` ou `backfill`. Distingue ce qui a été observé en direct de ce
         // qui a été rattrapé après coup, quand les deux chemins se recouvrent.
@@ -45,10 +46,10 @@ model! {
     },
     meta: {
         indexes: [
-            (guild_id, issued_at),
-            (issued_at),
-            (status),
-            (subscription_id),
+            (guild_id, issued_at) as "billing_invoices_guildId_issuedAt_idx",
+            (issued_at) as "billing_invoices_issuedAt_idx",
+            (status) as "billing_invoices_status_idx",
+            (subscription_id) as "billing_invoices_subscriptionId_idx",
         ],
     },
 }

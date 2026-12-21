@@ -10,6 +10,7 @@ use runique::prelude::*;
 model! {
     AcquisitionEvent,
     table: "acquisition_events",
+    columns: camelCase,
     pk: id => Pk,
     {
         // Étape franchie. Valeurs closes, cf. `ACQUISITION_STEPS` (@kotbo/contracts).
@@ -48,16 +49,16 @@ model! {
         // montant, motif de départ, canal du référent. Jamais de contenu Discord.
         // En JSON parce que ce contexte diffère d'une étape à l'autre et qu'une
         // colonne par cas rendrait la table illisible.
-        metadata: json [nullable],
+        metadata: json_binary [nullable],
 
-        occurred_at: timestamp_tz [auto_now],
+        occurred_at: timestamp [auto_now],
     },
     meta: {
         indexes: [
-            (step, occurred_at),
-            (guild_id, occurred_at),
-            (visitor_id),
-            (occurred_at),
+            (step, occurred_at) as "acquisition_events_step_occurredAt_idx",
+            (guild_id, occurred_at) as "acquisition_events_guildId_occurredAt_idx",
+            (visitor_id) as "acquisition_events_visitorId_idx",
+            (occurred_at) as "acquisition_events_occurredAt_idx",
         ],
     },
 }

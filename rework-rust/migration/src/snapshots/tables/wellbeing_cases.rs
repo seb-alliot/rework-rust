@@ -13,40 +13,40 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("wellbeing_cases"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("subject_user_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("subject_name")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("subjectUserId")).string().null())
+                    .col(ColumnDef::new(Alias::new("subjectName")).string().not_null())
                     .col(ColumnDef::new(Alias::new("title")).string().not_null())
                     .col(ColumnDef::new(Alias::new("category")).string().not_null().default("SOUTIEN"))
                     .col(ColumnDef::new(Alias::new("severity")).string().not_null().default("NORMAL"))
                     .col(ColumnDef::new(Alias::new("status")).string().not_null().default("OPEN"))
                     .col(ColumnDef::new(Alias::new("summary")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_by_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_by_name")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdById")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdByName")).string().not_null())
                     .col(ColumnDef::new(Alias::new("source")).string().not_null().default("DASHBOARD"))
-                    .col(ColumnDef::new(Alias::new("ticket_id")).string().null().unique_key())
-                    .col(ColumnDef::new(Alias::new("assignee_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("review_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("review_reminded_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("stale_reminded_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("last_activity_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("deleted_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("deleted_by_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("deleted_by_name")).string().null())
-                    .col(ColumnDef::new(Alias::new("purge_requested_by_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("purge_requested_by_name")).string().null())
-                    .col(ColumnDef::new(Alias::new("purge_requested_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("purge_warned_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("tracking_code_hash")).string().null().unique_key())
-                    .col(ColumnDef::new(Alias::new("closed_reason")).string().null())
-                    .col(ColumnDef::new(Alias::new("follow_up_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("follow_up_sent_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("network_referent_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("network_referent_guild_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("ticketId")).string().null().unique_key())
+                    .col(ColumnDef::new(Alias::new("assigneeId")).string().null())
+                    .col(ColumnDef::new(Alias::new("reviewAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("reviewRemindedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("staleRemindedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("lastActivityAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("deletedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("deletedById")).string().null())
+                    .col(ColumnDef::new(Alias::new("deletedByName")).string().null())
+                    .col(ColumnDef::new(Alias::new("purgeRequestedById")).string().null())
+                    .col(ColumnDef::new(Alias::new("purgeRequestedByName")).string().null())
+                    .col(ColumnDef::new(Alias::new("purgeRequestedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("purgeWarnedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("trackingCodeHash")).string().null().unique_key())
+                    .col(ColumnDef::new(Alias::new("closedReason")).string().null())
+                    .col(ColumnDef::new(Alias::new("followUpAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("followUpSentAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("networkReferentId")).string().null())
+                    .col(ColumnDef::new(Alias::new("networkReferentGuildId")).string().null())
                     .col(ColumnDef::new(Alias::new("stage")).string().null())
-                    .col(ColumnDef::new(Alias::new("tag_ids")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("tagIds")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -54,11 +54,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("wellbeing_cases_guild_id_guilds_fkey")
-                    .from(Alias::new("wellbeing_cases"), Alias::new("guild_id"))
+                    .name("wellbeing_cases_guildId_fkey")
+                    .from(Alias::new("wellbeing_cases"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -66,9 +66,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_wellbeing_cases_guild_id_status")
+                    .name("wellbeing_cases_guildId_status_idx")
                     .table(Alias::new("wellbeing_cases"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("status"))
                     .to_owned(),
             )
@@ -77,10 +77,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_wellbeing_cases_status_review_at")
+                    .name("wellbeing_cases_status_reviewAt_idx")
                     .table(Alias::new("wellbeing_cases"))
                     .col(Alias::new("status"))
-                    .col(Alias::new("review_at"))
+                    .col(Alias::new("reviewAt"))
                     .to_owned(),
             )
             .await?;
@@ -88,10 +88,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_wellbeing_cases_guild_id_deleted_at")
+                    .name("wellbeing_cases_guildId_deletedAt_idx")
                     .table(Alias::new("wellbeing_cases"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("deleted_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("deletedAt"))
                     .to_owned(),
             )
             .await?;
@@ -99,10 +99,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_wellbeing_cases_status_follow_up_at")
+                    .name("wellbeing_cases_status_followUpAt_idx")
                     .table(Alias::new("wellbeing_cases"))
                     .col(Alias::new("status"))
-                    .col(Alias::new("follow_up_at"))
+                    .col(Alias::new("followUpAt"))
                     .to_owned(),
             )
             .await?;
@@ -110,9 +110,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_wellbeing_cases_network_referent_id")
+                    .name("wellbeing_cases_networkReferentId_idx")
                     .table(Alias::new("wellbeing_cases"))
-                    .col(Alias::new("network_referent_id"))
+                    .col(Alias::new("networkReferentId"))
                     .to_owned(),
             )
             .await?;
@@ -125,29 +125,29 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("wellbeing_cases"))
-                    .name("wellbeing_cases_guild_id_guilds_fkey")
+                    .name("wellbeing_cases_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_wellbeing_cases_guild_id_status").table(Alias::new("wellbeing_cases")).to_owned())
+            .drop_index(Index::drop().name("wellbeing_cases_guildId_status_idx").table(Alias::new("wellbeing_cases")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_wellbeing_cases_status_review_at").table(Alias::new("wellbeing_cases")).to_owned())
+            .drop_index(Index::drop().name("wellbeing_cases_status_reviewAt_idx").table(Alias::new("wellbeing_cases")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_wellbeing_cases_guild_id_deleted_at").table(Alias::new("wellbeing_cases")).to_owned())
+            .drop_index(Index::drop().name("wellbeing_cases_guildId_deletedAt_idx").table(Alias::new("wellbeing_cases")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_wellbeing_cases_status_follow_up_at").table(Alias::new("wellbeing_cases")).to_owned())
+            .drop_index(Index::drop().name("wellbeing_cases_status_followUpAt_idx").table(Alias::new("wellbeing_cases")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_wellbeing_cases_network_referent_id").table(Alias::new("wellbeing_cases")).to_owned())
+            .drop_index(Index::drop().name("wellbeing_cases_networkReferentId_idx").table(Alias::new("wellbeing_cases")).to_owned())
             .await?;
 
         manager

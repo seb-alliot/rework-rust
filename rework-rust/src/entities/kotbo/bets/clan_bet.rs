@@ -15,6 +15,7 @@ use runique::prelude::*;
 model! {
     ClanBet,
     table: "clan_bets",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -66,28 +67,28 @@ model! {
 
         // Clôture des inscriptions. Au-delà, le pari démarre s'il a de quoi opposer
         // au moins deux camps, et rembourse tout le monde sinon.
-        expires_at: timestamp_tz [required],
+        expires_at: timestamp [required],
 
         // Camp désigné vainqueur. Ses membres se partagent le pot au prorata de ce
         // qu'ils ont réellement engagé.
         winning_side_id: text [nullable],
         resolved_by_id: text [nullable],
-        resolved_at: timestamp_tz [nullable],
+        resolved_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
 
         // Balayage des inscriptions échues.
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "clan_bets_guildId_fkey",
         has_many: ClanBetSide via bet_id as sides,
         has_many: ClanBetParticipant via bet_id as participants,
     },
     meta: {
         indexes: [
-            (guild_id, status, expires_at),
-            (guild_id, season, status),
+            (guild_id, status, expires_at) as "clan_bets_guildId_status_expiresAt_idx",
+            (guild_id, season, status) as "clan_bets_guildId_season_status_idx",
         ],
     },
 }

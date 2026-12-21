@@ -4,20 +4,27 @@ pub mod channels;
 mod features;
 mod journal;
 pub mod language;
+pub mod message_logs;
 mod moderation;
 pub mod modules;
+pub mod network;
 pub mod onboarding;
 pub mod preferences;
+pub mod quests;
 pub mod settings;
 pub mod setup;
 mod staff;
 pub mod state;
 pub mod timezone;
+pub mod update_channel;
 
 use runique::prelude::*;
 use runique::translation::t;
 
-use crate::{common::response::json_error, entities::guild};
+use crate::{
+    common::{db::now, response::json_error},
+    entities::guild,
+};
 
 fn not_found() -> Response {
     json_error(StatusCode::NOT_FOUND, &t("api.guild_not_found"))
@@ -32,7 +39,7 @@ async fn save<C: ConnectionTrait>(
 ) -> Result<bool, DbErr> {
     let saved = guild::Entity::update_many()
         .set(guild::ActiveModel {
-            updated_at: Set(Utc::now()),
+            updated_at: Set(now()),
             ..changes
         })
         .filter(guild::Column::Id.eq(guild_id))

@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     ModulePerformanceStat,
     table: "module_performance_stats",
+    columns: camelCase,
     pk: id => Pk,
     {
         // null = global
@@ -22,24 +23,26 @@ model! {
         // percentage
         error_rate: float [default: 0],
         // { "timeout": 5, "permission": 2, etc. }
-        error_types: json [nullable],
+        error_types: json_binary [nullable],
 
         // Succès
         success_count: int [default: 0],
         // percentage
         success_rate: float [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "module_performance_stats_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, module_name, date_key)],
+        unique_together: [
+            (guild_id, module_name, date_key) as "module_performance_stats_guildId_moduleName_dateKey_key",
+        ],
         indexes: [
-            (guild_id, date_key),
-            (module_name, date_key),
+            (guild_id, date_key) as "module_performance_stats_guildId_dateKey_idx",
+            (module_name, date_key) as "module_performance_stats_moduleName_dateKey_idx",
         ],
     },
 }

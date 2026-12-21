@@ -13,17 +13,17 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("staff_reminders"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("channelId")).string().null())
                     .col(ColumnDef::new(Alias::new("message")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("target_time")).timestamp_with_time_zone().not_null())
+                    .col(ColumnDef::new(Alias::new("targetTime")).date_time().not_null())
                     .col(ColumnDef::new(Alias::new("fired")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("task_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("call_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("meeting_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("taskId")).string().null())
+                    .col(ColumnDef::new(Alias::new("callId")).string().null())
+                    .col(ColumnDef::new(Alias::new("meetingId")).string().null())
                     .to_owned()
             )
             .await?;
@@ -31,11 +31,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("staff_reminders_task_id_staff_tasks_fkey")
-                    .from(Alias::new("staff_reminders"), Alias::new("task_id"))
+                    .name("staff_reminders_taskId_fkey")
+                    .from(Alias::new("staff_reminders"), Alias::new("taskId"))
                     .to(Alias::new("staff_tasks"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -43,11 +43,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("staff_reminders_call_id_staff_calls_fkey")
-                    .from(Alias::new("staff_reminders"), Alias::new("call_id"))
+                    .name("staff_reminders_callId_fkey")
+                    .from(Alias::new("staff_reminders"), Alias::new("callId"))
                     .to(Alias::new("staff_calls"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -55,11 +55,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("staff_reminders_meeting_id_staff_meetings_fkey")
-                    .from(Alias::new("staff_reminders"), Alias::new("meeting_id"))
+                    .name("staff_reminders_meetingId_fkey")
+                    .from(Alias::new("staff_reminders"), Alias::new("meetingId"))
                     .to(Alias::new("staff_meetings"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -67,11 +67,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("staff_reminders_guild_id_guilds_fkey")
-                    .from(Alias::new("staff_reminders"), Alias::new("guild_id"))
+                    .name("staff_reminders_guildId_fkey")
+                    .from(Alias::new("staff_reminders"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -79,11 +79,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_reminders_guild_id_fired_target_time")
+                    .name("staff_reminders_guildId_fired_targetTime_idx")
                     .table(Alias::new("staff_reminders"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("fired"))
-                    .col(Alias::new("target_time"))
+                    .col(Alias::new("targetTime"))
                     .to_owned(),
             )
             .await?;
@@ -91,9 +91,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_reminders_task_id")
+                    .name("idx_staff_reminders_taskId")
                     .table(Alias::new("staff_reminders"))
-                    .col(Alias::new("task_id"))
+                    .col(Alias::new("taskId"))
                     .to_owned(),
             )
             .await?;
@@ -101,9 +101,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_reminders_call_id")
+                    .name("idx_staff_reminders_callId")
                     .table(Alias::new("staff_reminders"))
-                    .col(Alias::new("call_id"))
+                    .col(Alias::new("callId"))
                     .to_owned(),
             )
             .await?;
@@ -111,9 +111,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_staff_reminders_meeting_id")
+                    .name("idx_staff_reminders_meetingId")
                     .table(Alias::new("staff_reminders"))
-                    .col(Alias::new("meeting_id"))
+                    .col(Alias::new("meetingId"))
                     .to_owned(),
             )
             .await?;
@@ -126,7 +126,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("staff_reminders"))
-                    .name("staff_reminders_task_id_staff_tasks_fkey")
+                    .name("staff_reminders_taskId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -135,7 +135,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("staff_reminders"))
-                    .name("staff_reminders_call_id_staff_calls_fkey")
+                    .name("staff_reminders_callId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -144,7 +144,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("staff_reminders"))
-                    .name("staff_reminders_meeting_id_staff_meetings_fkey")
+                    .name("staff_reminders_meetingId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -153,25 +153,25 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("staff_reminders"))
-                    .name("staff_reminders_guild_id_guilds_fkey")
+                    .name("staff_reminders_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_reminders_guild_id_fired_target_time").table(Alias::new("staff_reminders")).to_owned())
+            .drop_index(Index::drop().name("staff_reminders_guildId_fired_targetTime_idx").table(Alias::new("staff_reminders")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_reminders_task_id").table(Alias::new("staff_reminders")).to_owned())
+            .drop_index(Index::drop().name("idx_staff_reminders_taskId").table(Alias::new("staff_reminders")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_reminders_call_id").table(Alias::new("staff_reminders")).to_owned())
+            .drop_index(Index::drop().name("idx_staff_reminders_callId").table(Alias::new("staff_reminders")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_staff_reminders_meeting_id").table(Alias::new("staff_reminders")).to_owned())
+            .drop_index(Index::drop().name("idx_staff_reminders_meetingId").table(Alias::new("staff_reminders")).to_owned())
             .await?;
 
         manager

@@ -13,20 +13,20 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("ghost_prune_runs"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("executed_by_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("executed_by_name")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("executedById")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("executedByName")).string().not_null())
                     .col(ColumnDef::new(Alias::new("status")).string().not_null().default("RUNNING"))
-                    .col(ColumnDef::new(Alias::new("target_statuses")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("total_targeted")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("success_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("failure_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("kicked_user_ids")).json().not_null().default("[]"))
+                    .col(ColumnDef::new(Alias::new("targetStatuses")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("totalTargeted")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("successCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("failureCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("kickedUserIds")).array(ColumnType::Text).null().default("{}"))
                     .col(ColumnDef::new(Alias::new("failures")).json().null())
                     .col(ColumnDef::new(Alias::new("reason")).string().null())
                     .col(ColumnDef::new(Alias::new("criteria")).json().null())
-                    .col(ColumnDef::new(Alias::new("started_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("completed_at")).timestamp_with_time_zone().null())
+                    .col(ColumnDef::new(Alias::new("startedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("completedAt")).date_time().null())
                     .to_owned()
             )
             .await?;
@@ -34,11 +34,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("ghost_prune_runs_guild_id_guilds_fkey")
-                    .from(Alias::new("ghost_prune_runs"), Alias::new("guild_id"))
+                    .name("ghost_prune_runs_guildId_fkey")
+                    .from(Alias::new("ghost_prune_runs"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -46,10 +46,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_ghost_prune_runs_guild_id_started_at")
+                    .name("ghost_prune_runs_guildId_startedAt_idx")
                     .table(Alias::new("ghost_prune_runs"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("started_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("startedAt"))
                     .to_owned(),
             )
             .await?;
@@ -62,13 +62,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("ghost_prune_runs"))
-                    .name("ghost_prune_runs_guild_id_guilds_fkey")
+                    .name("ghost_prune_runs_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_ghost_prune_runs_guild_id_started_at").table(Alias::new("ghost_prune_runs")).to_owned())
+            .drop_index(Index::drop().name("ghost_prune_runs_guildId_startedAt_idx").table(Alias::new("ghost_prune_runs")).to_owned())
             .await?;
 
         manager

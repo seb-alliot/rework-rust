@@ -68,8 +68,8 @@ pub async fn forward_to_bot_at(mut request: http::Request<Body>, target: &str) -
     forward_to_bot(request).await
 }
 
-/// The largest JSON read from the bot.
-const LARGEST_JSON: usize = 4 * 1024 * 1024;
+/// The largest JSON read from the bot: a list of backups comes with their content.
+const LARGEST_JSON: usize = 32 * 1024 * 1024;
 
 /// What the bot answers at `path` for the visitor who sent `request`, whose
 /// address and session it sees. The error is the status it refused with, 502

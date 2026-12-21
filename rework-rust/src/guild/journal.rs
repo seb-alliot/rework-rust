@@ -64,13 +64,15 @@ pub fn section_of(entry: &Value) -> &'static str {
     }
 }
 
-/// Records what the member did from the dashboard.
+/// Records what the member did from the dashboard, in the channel `channel_id` if
+/// it is about one.
 pub async fn add(
     db: &ADb,
     member: &InGuild,
     module: &str,
     action: &str,
     details: &str,
+    channel_id: Option<&str>,
 ) -> Result<(), DbErr> {
     let server = server::server(&member.guild_id).await.ok();
     let name = server.as_deref().and_then(Option::as_ref).map_or_else(
@@ -86,6 +88,7 @@ pub async fn add(
         module: Set(module.to_string()),
         event_type: Set("Manuel".to_string()),
         details: Set(details.to_string()),
+        channel_id: Set(channel_id.map(str::to_string)),
         ..Default::default()
     }
     .insert(db)

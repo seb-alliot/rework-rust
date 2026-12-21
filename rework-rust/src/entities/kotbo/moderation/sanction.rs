@@ -3,9 +3,10 @@ use runique::prelude::*;
 model! {
     Sanction,
     table: "sanctions",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        SanctionType: [
+        SanctionType as "SanctionType": [
             Warn = "WARN",
             Kick = "KICK",
             Timeout = "TIMEOUT",
@@ -14,7 +15,7 @@ model! {
             Softban = "SOFTBAN",
             Jail = "JAIL",
         ],
-        SanctionStatus: [
+        SanctionStatus as "SanctionStatus": [
             Active = "ACTIVE",
             Resolved = "RESOLVED",
             Failed = "FAILED",
@@ -22,7 +23,7 @@ model! {
     },
     {
         guild_id: text [required],
-        kind: choice [enum(SanctionType), required],
+        kind: choice [enum(SanctionType), required, column: "type"],
         status: choice [enum(SanctionStatus), default: "ACTIVE"],
 
         target_user_id: text [required],
@@ -32,17 +33,17 @@ model! {
 
         reason: text [required],
         duration_seconds: int [nullable],
-        expires_at: timestamp_tz [nullable],
-        next_action_at: timestamp_tz [nullable],
+        expires_at: timestamp [nullable],
+        next_action_at: timestamp [nullable],
 
         // Poids du warn (1 = léger, 2 = normal, 3 = grave). Utilisé par le score
         // pondéré quand warnWeightingEnabled est actif sur la guilde.
         weight: int [default: 1],
 
-        resolved_at: timestamp_tz [nullable],
+        resolved_at: timestamp [nullable],
         resolution_note: text [nullable],
-        last_report_reminder_at: timestamp_tz [nullable],
-        manager_report_escalated_at: timestamp_tz [nullable],
+        last_report_reminder_at: timestamp [nullable],
+        manager_report_escalated_at: timestamp [nullable],
 
         // ──────────────────────────────────────────────────────────────────────────
         // Contestation et archivage (module Appels)
@@ -50,41 +51,41 @@ model! {
 
         // false = verrouillée : le membre ne peut plus la contester, définitivement.
         appealable: bool [default: true],
-        appeal_locked_at: timestamp_tz [nullable],
+        appeal_locked_at: timestamp [nullable],
         appeal_locked_by_user_id: text [nullable],
         appeal_lock_reason: text [nullable],
 
         // Archivée = désactivée mais conservée. Elle disparaît du casier actif et
         // (selon `Guild.countArchivedInWarnScore`) cesse de peser dans le score de
         // warns et l'escalade, sans jamais être effacée.
-        archived_at: timestamp_tz [nullable],
+        archived_at: timestamp [nullable],
         archived_by_user_id: text [nullable],
         archive_reason: text [nullable],
 
         sanction_table_id: Pk [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
 
         // Casier actif (non archivé) et liste des sanctions contestables
         // Recherches par membre à travers plusieurs serveurs (casier + casier cross-serveur)
     },
     relations: {
-        belongs_to: SanctionTable via sanction_table_id [set_null],
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: SanctionTable via sanction_table_id [set_null, cascade] as "sanctions_sanctionTableId_fkey",
+        belongs_to: Guild via guild_id [cascade, cascade] as "sanctions_guildId_fkey",
         has_many: BanAppealSanction via sanction_id as appeal_entries,
         has_many: SanctionEvidenceFile via sanction_id as evidence_files,
         has_many: SanctionReport via sanction_id as reports,
     },
     meta: {
         indexes: [
-            (guild_id, created_at),
-            (guild_id, status, kind),
-            (guild_id, archived_at),
-            (guild_id, target_user_id, archived_at),
-            (status, next_action_at),
-            (sanction_table_id),
-            (target_user_id, created_at),
+            (guild_id, created_at) as "sanctions_guildId_createdAt_idx",
+            (guild_id, status, kind) as "sanctions_guildId_status_type_idx",
+            (guild_id, archived_at) as "sanctions_guildId_archivedAt_idx",
+            (guild_id, target_user_id, archived_at) as "sanctions_guildId_targetUserId_archivedAt_idx",
+            (status, next_action_at) as "sanctions_status_nextActionAt_idx",
+            (sanction_table_id) as "sanctions_sanctionTableId_idx",
+            (target_user_id, created_at) as "sanctions_targetUserId_createdAt_idx",
         ],
     },
 }

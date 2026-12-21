@@ -13,14 +13,14 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("doing_list_columns"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("list_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("listId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("name")).string().not_null())
                     .col(ColumnDef::new(Alias::new("position")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("wip_limit")).integer().null())
-                    .col(ColumnDef::new(Alias::new("is_done")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("wipLimit")).integer().null())
+                    .col(ColumnDef::new(Alias::new("isDone")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -28,11 +28,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("doing_list_columns_list_id_doing_lists_fkey")
-                    .from(Alias::new("doing_list_columns"), Alias::new("list_id"))
+                    .name("doing_list_columns_listId_fkey")
+                    .from(Alias::new("doing_list_columns"), Alias::new("listId"))
                     .to(Alias::new("doing_lists"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -40,9 +40,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_doing_list_columns_list_id_position")
+                    .name("doing_list_columns_listId_position_idx")
                     .table(Alias::new("doing_list_columns"))
-                    .col(Alias::new("list_id"))
+                    .col(Alias::new("listId"))
                     .col(Alias::new("position"))
                     .to_owned(),
             )
@@ -56,13 +56,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("doing_list_columns"))
-                    .name("doing_list_columns_list_id_doing_lists_fkey")
+                    .name("doing_list_columns_listId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_doing_list_columns_list_id_position").table(Alias::new("doing_list_columns")).to_owned())
+            .drop_index(Index::drop().name("doing_list_columns_listId_position_idx").table(Alias::new("doing_list_columns")).to_owned())
             .await?;
 
         manager

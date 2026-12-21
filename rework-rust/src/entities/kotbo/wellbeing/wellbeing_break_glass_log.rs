@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     WellbeingBreakGlassLog,
     table: "wellbeing_break_glass_logs",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -17,17 +18,19 @@ model! {
         status: text [default: "APPROVED"],
         approved_by_id: text [nullable],
         approved_by_name: text [nullable],
-        decided_at: timestamp_tz [nullable],
+        decided_at: timestamp [nullable],
         ended_by_id: text [nullable],
         ended_by_name: text [nullable],
-        ended_at: timestamp_tz [nullable],
-        expires_at: timestamp_tz [required],
-        created_at: timestamp_tz [auto_now],
+        ended_at: timestamp [nullable],
+        expires_at: timestamp [required],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "wellbeing_break_glass_logs_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id, actor_id, expires_at)],
+        indexes: [
+            (guild_id, actor_id, expires_at) as "wellbeing_break_glass_logs_guildId_actorId_expiresAt_idx",
+        ],
     },
 }

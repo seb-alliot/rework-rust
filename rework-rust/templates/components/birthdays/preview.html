@@ -5,7 +5,7 @@
   {{ <discord_embed_preview body_text={text} content={mentions} color={embed_color} image_url={image_url} /> }}{% else %}
   {% <discord_scope class_name="birthday-preview__scope"> %}
     <p class="birthday-preview__message">{{ text }}</p>
-    {% if image_url %}<img class="discord-embed-preview__image" src="{{ image_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}
+    {% if image_url %}<img class="discord-embed-preview__image" src="{{ image_url }}" alt="" loading="lazy">{% endif %}
   {% </discord_scope> %}
   {% endif %}
   {% if wish_label %}<div class="discord-button-message-preview__row"><span class="discord-button-message-preview__button discord-button-message-preview__button--primary">{{ wish_label }}</span></div>{% endif %}

@@ -9,7 +9,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_type(
                 sea_query::extension::postgres::Type::create()
-                    .as_enum(Alias::new("presencestatus"))
+                    .as_enum(Alias::new("PresenceStatus"))
                     .values([Alias::new("PRESENT"), Alias::new("EXCUSED"), Alias::new("ABSENT")])
                     .to_owned(),
             )
@@ -21,7 +21,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_type(
                 sea_query::extension::postgres::Type::drop()
-                    .name(Alias::new("presencestatus"))
+                    .name(Alias::new("PresenceStatus"))
                     .to_owned(),
             )
             .await?;

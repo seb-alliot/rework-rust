@@ -8,6 +8,7 @@ use runique::prelude::*;
 model! {
     SiteTemplate,
     table: "site_templates",
+    columns: camelCase,
     pk: id => Pk,
     {
         name: text [required],
@@ -21,23 +22,23 @@ model! {
         source_site_id: text [nullable],
 
         theme: text [required],
-        theme_settings: json [default: "{}"],
+        theme_settings: json_binary [default: "{}"],
         // [{ label, pageKey? , section? }]
-        navigation: json [default: "[]"],
+        navigation: json_binary [default: "[]"],
         // [{ key, title, slug, content, isHome, inNav }]
-        pages: json [default: "[]"],
+        pages: json_binary [default: "[]"],
 
         uses: int [default: 0],
-        reporter_ids: json [default: "[]"],
+        reporter_ids: array(text) [nullable, default: []],
         hidden: bool [default: false],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     meta: {
         indexes: [
-            (hidden, uses),
-            (author_guild_id),
+            (hidden, uses) as "site_templates_hidden_uses_idx",
+            (author_guild_id) as "site_templates_authorGuildId_idx",
         ],
     },
 }

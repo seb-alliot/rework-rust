@@ -1,0 +1,71 @@
+/* The logs of the server: `pages/dashboard/moderation/discord_logs.html`. */
+.log-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.log-intro h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+.log-intro p { margin: 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.log-halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; gap: 1rem; }
+.log-halves > * { min-width: 0; }
+.log-halves > [hidden], .routing > [hidden] { display: none; }
+.log-found { max-width: 20rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-filters label { display: flex; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
+
+/* What changed in the server. */
+.change-settings > summary { width: max-content; list-style: none; }
+.change-settings > form { margin-top: 0.75rem; }
+.changes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.changes > li { overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 1.25rem; background: var(--surface-container-lowest); font-size: 0.8125rem; }
+.changes summary { display: flex; align-items: center; gap: 0.75rem; padding: 1rem; cursor: pointer; list-style: none; }
+.changes summary::-webkit-details-marker { display: none; }
+.changes__icon { display: grid; flex: none; place-items: center; width: 2rem; height: 2rem; border-radius: 0.5rem; background: color-mix(in srgb, currentColor 10%, transparent); }
+.changes__title { flex: 1; min-width: 0; color: var(--on-surface-variant); font-size: 0.875rem; overflow-wrap: anywhere; }
+.changes__title b { color: var(--on-surface); font-weight: 600; }
+.changes__title small { display: block; margin-top: 0.125rem; font-size: 0.75rem; }
+.changes__open, .changes__close { flex: none; color: var(--primary-color); font-weight: 600; }
+.changes details[open] .changes__open, .changes details:not([open]) .changes__close { display: none; }
+.changes details > div { padding: 1rem; border-top: 1px solid var(--outline-variant); }
+.changes p { margin: 0; }
+.changes h3 { margin: 0 0 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.changes__items { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.changes__values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.5rem; }
+.changes__values p { padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--error-color) 10%, transparent); overflow-wrap: anywhere; }
+.changes__values p + p { background: color-mix(in srgb, var(--success-color) 10%, transparent); }
+.changes__values small { display: block; color: var(--on-surface-variant); }
+.changes .comparison-count { margin-bottom: 0.375rem; font-size: 0.75rem; }
+.comparison-count ins, .comparison-count del { text-decoration: none; }
+.comparison-count ins { color: var(--success-color); }
+.comparison-count del { margin-left: 0.5rem; color: var(--error-color); }
+.comparison { width: 100%; border: 1px solid var(--outline-variant); border-collapse: collapse; font-family: ui-monospace, monospace; font-size: 0.75rem; table-layout: fixed; }
+.comparison th { padding: 0.5rem 0.75rem; background: var(--surface-container); color: var(--on-surface-variant); font-weight: 500; text-align: left; }
+.comparison td { padding: 0.25rem 0.75rem; overflow-wrap: anywhere; vertical-align: top; white-space: pre-wrap; }
+.comparison td + td, .comparison th + th { border-left: 1px solid var(--outline-variant); }
+.comparison i { margin-right: 0.5rem; color: var(--on-surface-variant); font-style: normal; opacity: 0.6; user-select: none; }
+.comparison__removed { background: color-mix(in srgb, var(--error-color) 10%, transparent); }
+.comparison__added { background: color-mix(in srgb, var(--success-color) 10%, transparent); }
+.change-pages { display: flex; align-items: center; gap: 0.5rem; }
+.change-pages span { margin-right: auto; color: var(--on-surface-variant); font-size: 0.75rem; }
+
+/* What the bot writes, and where. */
+.routing-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.routing-filters > p { flex: 1 1 14rem; margin: 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.routing-filters b { color: var(--on-surface); font-weight: 600; }
+.routing-filters > .input { flex: 0 1 18rem; width: auto; }
+.routing-filters button { background: none; font-family: inherit; cursor: pointer; }
+.routing-count { margin: 0; padding: 0.625rem 1rem; border-bottom: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: 0.75rem; }
+/* The lists of channels open over the next events. */
+[data-events] .section-card--flush { overflow: visible; }
+.routing { margin: 0; padding: 0; list-style: none; }
+.routing > li { padding: 0.875rem 1rem; }
+.routing > li + li { border-top: 1px solid var(--outline-variant); }
+.routing > li:has(.toggle:not(:checked)) .routing__label { color: var(--on-surface-variant); }
+.routing > li:has(.toggle:not(:checked)) .routing__channel, .routing > li:has(.toggle:checked) .routing__off { display: none; }
+.routing p { margin: 0; }
+.routing__head { display: flex; align-items: flex-start; gap: 1rem; }
+.routing__head > div { flex: 1; min-width: 0; }
+.routing__label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; font-size: 0.875rem; font-weight: 600; }
+.routing__description { color: var(--on-surface-variant); font-size: 0.8125rem; }
+.routing__channel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+.routing__channel .searchable-select { flex: 1 1 12rem; min-width: 0; }
+.routing .routing__note { display: flex; flex-basis: 100%; align-items: flex-start; gap: 0.375rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.routing .routing__note[hidden] { display: none; }
+.routing .routing__note--warning { color: var(--warning-color); }
+.routing .routing__off { margin-top: 0.5rem; }
+.routing__note .icon { flex: none; margin-top: 0.0625rem; }

@@ -1,0 +1,97 @@
+{# `lotteries`: a `LotteriesPage` of `pages/dashboard/economy/lotteries/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ lotteries.text.lot_page_title }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/stat.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/button_message_preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/embed_preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/optional_color.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/economy/lotteries.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = lotteries.text %}
+{% set page = lotteries.content %}
+{% set new = lotteries.address ~ "?new=1" %}
+{% set is_form = page and page.shown.kind == "form" %}
+{% <page_header title={text.lot_page_title} description={text.lot_page_desc}> %}{% if page and lotteries.may_manage and not lotteries.is_off and not is_form %}{{ <button label={text.lot_btn_new} href={new} variant="primary" icon="plus" /> }}{% endif %}{% </page_header> %}
+{% if lotteries.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={lotteries.modules} /> }}
+{% elif not page %}{% <section_card flush={true}> %}{% <empty_state title={text.lot_load_error} icon="ticket"> %}{{ <button label={text.lot_retry} href={lotteries.address} size="sm" icon="refresh-cw" /> }}{% </empty_state> %}{% </section_card> %}
+{% else %}
+{% set shown = page.shown %}
+<div class="lottery-page">
+<div class="stack">
+{{ <page_tabs label={text.lot_tabs_label} tabs={page.tabs} /> }}
+
+{% if is_form %}{{ <lottery_form form={shown.content} text={text} /> }}
+{{ <emojis emojis={shown.content.emojis} lang={lang} /> }}
+{% elif shown.kind == "sales" %}{{ <lottery_sales sales={shown.content} address={lotteries.address} text={text} /> }}
+
+{% elif shown.kind == "current" %}
+{% if lotteries.may_manage %}{{ <discord_events_notice title={text.discord_events_blocked_title} description={text.discord_events_blocked_desc} can_create_events={page.can_create_events} /> }}{% endif %}
+{% if shown.content %}
+<div class="stack" data-reloads-in="60">{% for card in shown.content %}<section class="lottery-card" id="lottery-{{ card.id }}">{{ <lottery_card card={card} lotteries={lotteries} text={text} /> }}</section>{% endfor %}</div>
+{% else %}
+{% <section_card flush={true}> %}{% <empty_state title={text.lot_empty_title} description={text.lot_empty_desc} icon="ticket"> %}{% if lotteries.may_manage %}{{ <button label={text.lot_btn_new} href={new} variant="primary" icon="plus" size="sm" /> }}{% endif %}{% </empty_state> %}{% </section_card> %}
+{% endif %}
+
+{% elif shown.kind == "history" %}
+{% if shown.content %}
+<div class="lottery-history">
+  {% for past in shown.content %}
+  <details class="lottery-card" id="lottery-{{ past.card.id }}"{% if past.is_opened %} open{% endif %}>
+    <summary><b>{{ past.card.title }}</b>{{ <badge label={past.card.status} tone={past.card.tone} /> }}<small>{{ past.date }}</small><small>{{ <icon name="ticket" size={12} /> }}{{ past.tickets }}</small>{% if past.first %}<span>{{ <icon name="crown" size={12} /> }}{{ past.first }}</span>{% endif %}{{ <icon name="chevron-down" size={14} /> }}</summary>
+    {{ <lottery_card card={past.card} lotteries={lotteries} text={text} /> }}
+  </details>
+  {% endfor %}
+</div>
+{% else %}{% <section_card flush={true}> %}{{ <empty_state title={text.lot_history_empty_title} description={text.lot_history_empty_desc} icon="clock" /> }}{% </section_card> %}{% endif %}
+
+{% elif not shown.content %}{{ <callout text={text.lot_overview_error} level="danger" /> }}
+{% elif shown.content.is_empty %}{% <section_card flush={true}> %}{{ <empty_state title={text.lot_overview_empty_title} description={text.lot_overview_empty_desc} icon="clock" /> }}{% </section_card> %}
+{% else %}{{ <lottery_overview overview={shown.content} text={text} /> }}
+{% endif %}
+
+{% if not is_form %}<p class="lottery-public">{{ <icon name="globe" size={14} /> }}<span>{{ text.lot_public_line }}</span><span class="sr-only" id="public-address">{{ lotteries.public_address }}</span><a class="btn btn-ghost btn-sm" href="{{ lotteries.public_address }}" target="_blank" rel="noopener">{{ text.lot_public_view }}{{ <icon name="external-link" size={14} /> }}</a><button class="btn btn-ghost btn-sm" type="button" data-copies="public-address" data-copied="{{ text.lot_public_copied }}">{{ text.lot_public_copy }}</button></p>{% endif %}
+</div>
+<aside aria-label="{{ text.lot_status_panel_title }}">
+{% <section_card title={text.lot_status_panel_title} icon="list"> %}<dl class="lottery-state">{% for fact in page.facts %}<div><dt>{{ fact.label }}</dt><dd>{% if fact.waits %}<a href="{{ fact.waits.href }}" aria-label="{{ fact.waits.label }}">{{ fact.value }}</a>{% else %}{{ fact.value }}{% endif %}</dd></div>{% endfor %}</dl>{% </section_card> %}
+</aside>
+</div>
+{% endif %}
+{% endblock content %}
+
+{% block scripts %}
+    {% if lotteries.content and not lotteries.is_off %}
+    {% set shown = lotteries.content.shown %}
+    {% if shown.kind == "form" %}
+    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/optional_color.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/economy/lottery_form.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/live_errors.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/emojis.js" %}'></script>
+    {% else %}
+    <script {% csp %} type="module" src='{% static "components/actions/copy.js" %}'></script>
+    {% if shown.kind == "current" and shown.content %}<script {% csp %} type="module" src='{% static "js/shared/reload_later.js" %}'></script>{% endif %}
+    {% endif %}
+    {% endif %}
+{% endblock scripts %}

@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("shop_promo_codes"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("code")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("percent_off")).integer().null())
-                    .col(ColumnDef::new(Alias::new("amount_off")).integer().null())
-                    .col(ColumnDef::new(Alias::new("max_uses")).integer().null())
+                    .col(ColumnDef::new(Alias::new("percentOff")).integer().null())
+                    .col(ColumnDef::new(Alias::new("amountOff")).integer().null())
+                    .col(ColumnDef::new(Alias::new("maxUses")).integer().null())
                     .col(ColumnDef::new(Alias::new("uses")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("offer_ids")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("expires_at")).timestamp_with_time_zone().null())
+                    .col(ColumnDef::new(Alias::new("offerIds")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("expiresAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("enabled")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,9 +30,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("shop_promo_codes_guild_id_code_uniq")
+                    .name("shop_promo_codes_code_key")
                     .table(Alias::new("shop_promo_codes"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("code"))
                     .unique()
                     .to_owned(),
@@ -44,7 +44,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("shop_promo_codes_guild_id_code_uniq").table(Alias::new("shop_promo_codes")).to_owned())
+            .drop_index(Index::drop().name("shop_promo_codes_code_key").table(Alias::new("shop_promo_codes")).to_owned())
             .await?;
 
         manager

@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     ClanContributionEvent,
     table: "clan_contribution_events",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -26,19 +27,19 @@ model! {
         // part la compterait deux fois.
         credit: int [nullable],
         season: int [default: 1],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
 
         // Historique d'une personne dans la recherche publique : sans cet index, il
         // faut remonter le flux global jusqu'à trouver ses gains.
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: Clan via clan_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "clan_contribution_events_guildId_fkey",
+        belongs_to: Clan via clan_id [cascade, cascade] as "clan_contribution_events_clanId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, created_at),
-            (guild_id, user_id, created_at),
+            (guild_id, created_at) as "clan_contribution_events_guildId_createdAt_idx",
+            (guild_id, user_id, created_at) as "clan_contribution_events_guildId_userId_createdAt_idx",
         ],
     },
 }

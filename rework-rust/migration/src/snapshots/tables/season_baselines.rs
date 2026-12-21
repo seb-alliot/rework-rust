@@ -12,10 +12,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                 Table::create()
                     .table(Alias::new("season_baselines"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("season_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("seasonId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("xp")).integer().not_null())
+                    .primary_key(Index::create().col(Alias::new("seasonId")).col(Alias::new("userId")))
                     .to_owned()
             )
             .await?;
@@ -23,23 +23,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("season_baselines_season_id_leveling_seasons_fkey")
-                    .from(Alias::new("season_baselines"), Alias::new("season_id"))
+                    .name("season_baselines_seasonId_fkey")
+                    .from(Alias::new("season_baselines"), Alias::new("seasonId"))
                     .to(Alias::new("leveling_seasons"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
-                    .to_owned(),
-            )
-            .await?;
-
-        manager
-            .create_index(
-                Index::create()
-                    .name("season_baselines_season_id_user_id_uniq")
-                    .table(Alias::new("season_baselines"))
-                    .col(Alias::new("season_id"))
-                    .col(Alias::new("user_id"))
-                    .unique()
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -52,13 +40,9 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("season_baselines"))
-                    .name("season_baselines_season_id_leveling_seasons_fkey")
+                    .name("season_baselines_seasonId_fkey")
                     .to_owned(),
             )
-            .await?;
-
-        manager
-            .drop_index(Index::drop().name("season_baselines_season_id_user_id_uniq").table(Alias::new("season_baselines")).to_owned())
             .await?;
 
         manager

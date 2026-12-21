@@ -46,15 +46,30 @@ pub fn set_cookies(response: &mut Response, cookies: &[String]) {
     }
 }
 
-/// What kept a route from answering: what it knows is missing, not wrong.
+/// What kept a route from answering.
 pub enum Failure {
     Db(DbErr),
     Discord(DiscordError),
+    /// The request isn't allowed or isn't right: the status, and the JSON that
+    /// says why.
+    Refused(StatusCode, serde_json::Value),
+}
+
+impl Failure {
+    pub fn refused(status: StatusCode, why: &str) -> Self {
+        Self::Refused(status, serde_json::json!({ "error": why }))
+    }
 }
 
 impl From<DbErr> for Failure {
     fn from(error: DbErr) -> Self {
         Self::Db(error)
+    }
+}
+
+impl From<serde_json::Error> for Failure {
+    fn from(error: serde_json::Error) -> Self {
+        Self::Db(DbErr::Json(error.to_string()))
     }
 }
 
@@ -78,6 +93,7 @@ impl IntoResponse for Failure {
                     &t("api.discord_unavailable"),
                 )
             }
+            Self::Refused(status, why) => (status, Json(why)).into_response(),
         }
     }
 }

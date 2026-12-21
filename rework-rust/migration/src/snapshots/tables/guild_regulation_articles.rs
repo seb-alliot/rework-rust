@@ -13,14 +13,14 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("guild_regulation_articles"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("title")).string().not_null())
                     .col(ColumnDef::new(Alias::new("description")).string().not_null())
                     .col(ColumnDef::new(Alias::new("emoji")).string().null())
-                    .col(ColumnDef::new(Alias::new("sort_order")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("sortOrder")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("enabled")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -28,11 +28,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("guild_regulation_articles_guild_id_guilds_fkey")
-                    .from(Alias::new("guild_regulation_articles"), Alias::new("guild_id"))
+                    .name("guild_regulation_articles_guildId_fkey")
+                    .from(Alias::new("guild_regulation_articles"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -40,11 +40,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_guild_regulation_articles_guild_id_enabled_sort_order")
+                    .name("guild_regulation_articles_guildId_enabled_sortOrder_idx")
                     .table(Alias::new("guild_regulation_articles"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("enabled"))
-                    .col(Alias::new("sort_order"))
+                    .col(Alias::new("sortOrder"))
                     .to_owned(),
             )
             .await?;
@@ -57,13 +57,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("guild_regulation_articles"))
-                    .name("guild_regulation_articles_guild_id_guilds_fkey")
+                    .name("guild_regulation_articles_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_guild_regulation_articles_guild_id_enabled_sort_order").table(Alias::new("guild_regulation_articles")).to_owned())
+            .drop_index(Index::drop().name("guild_regulation_articles_guildId_enabled_sortOrder_idx").table(Alias::new("guild_regulation_articles")).to_owned())
             .await?;
 
         manager

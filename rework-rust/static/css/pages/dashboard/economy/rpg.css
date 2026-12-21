@@ -1,0 +1,147 @@
+/* The game, a tab at a time: `pages/dashboard/economy/rpg.html`. */
+.rpg-actions { display: flex; flex: none; flex-wrap: wrap; gap: 0.25rem; }
+.rpg-badges { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.rpg-import { position: relative; cursor: pointer; }
+.rpg-import:focus-within { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.rpg-search { display: flex; gap: 0.5rem; max-width: 26rem; }
+
+/* The recipes. */
+.rpg-lines { margin: 0; padding: 0; list-style: none; }
+.rpg-lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem 0; }
+.rpg-lines li + li { border-top: 1px solid var(--outline-variant); }
+.rpg-lines li > div { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.rpg-lines h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.875rem; font-weight: 600; }
+.rpg-lines p { margin: 0.25rem 0 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.rpg-lines small { color: var(--on-surface-variant); font-size: 0.75rem; }
+
+/* The creatures, the quests, the titles and the journeys. */
+.rpg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.rpg-cards--wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
+.rpg-cards > li { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; overflow-wrap: anywhere; }
+.rpg-card--off > :not(footer) { opacity: 0.55; }
+.rpg-cards header { display: flex; align-items: flex-start; gap: 0.625rem; }
+.rpg-cards header > div { flex: 1; min-width: 0; }
+.rpg-card__emoji { flex: none; font-size: 1.25rem; }
+.rpg-cards h3 { margin: 0; font-size: 0.875rem; font-weight: 600; }
+.rpg-cards header .rpg-badges { margin-top: 0.375rem; }
+.rpg-cards h4 { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.rpg-cards p { margin: 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.rpg-cards small { color: var(--on-surface-variant); font-size: 0.75rem; }
+.rpg-cards .rpg-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.375rem; color: var(--on-surface); }
+.rpg-cards .rpg-stats--three { grid-template-columns: repeat(3, 1fr); }
+.rpg-stats span { display: flex; align-items: center; justify-content: center; gap: 0.25rem; padding: 0.375rem 0.25rem; border-radius: 0.5rem; background: var(--surface-container-low); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rpg-stats .icon { flex: none; color: var(--on-surface-variant); }
+.rpg-cards .rpg-goal { display: flex; align-items: baseline; gap: 0.375rem; color: var(--on-surface); }
+.rpg-goal .icon { flex: none; align-self: center; }
+.rpg-facts { display: flex; flex-wrap: wrap; gap: 0.375rem 0.875rem; margin: 0; padding: 0; font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; list-style: none; }
+.rpg-facts:empty { display: none; }
+.rpg-facts li { display: inline-flex; align-items: center; gap: 0.25rem; }
+.rpg-facts s { opacity: 0.6; }
+.rpg-loot { display: grid; gap: 0.25rem; }
+.rpg-loot p { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.75rem; }
+.rpg-loot b { flex: none; color: var(--on-surface); font-variant-numeric: tabular-nums; }
+.rpg-cards footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin-top: auto; padding-top: 0.625rem; border-top: 1px solid var(--outline-variant); }
+.rpg-choices { display: grid; gap: 0.375rem; margin: 0; padding: 0; font-size: 0.75rem; list-style: none; }
+.rpg-choices li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.625rem; padding: 0.375rem 0.625rem; border-radius: 0.5rem; background: var(--surface-container-low); }
+.rpg-choices b { font-weight: 600; }
+.rpg-choices span { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+.rpg-owners { display: grid; gap: 0.5rem; }
+.rpg-owners ul { display: flex; flex-wrap: wrap; gap: 0.375rem; max-height: 8rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.rpg-owners li { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1875rem 0.5rem; border-radius: 999px; background: var(--surface-container-high); font-size: 0.75rem; }
+.rpg-owners li button { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--on-surface-variant); cursor: pointer; }
+.rpg-owners li button:hover { color: var(--error-color); }
+.rpg-grant { display: flex; align-items: center; gap: 0.5rem; }
+.rpg-grant > :first-child { flex: 1; min-width: 0; }
+
+.rpg-floors { display: grid; gap: 0.25rem; margin: 0; padding: 0; font-size: 0.8125rem; counter-reset: floor; list-style: none; }
+.rpg-floors li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; counter-increment: floor; }
+.rpg-floors li::before { min-width: 1.25rem; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; content: counter(floor) "."; }
+.rpg-floors b { font-weight: 600; }
+.rpg-winner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.5rem; font-size: 0.8125rem; font-weight: 600; }
+.rpg-winner span { display: inline-flex; align-items: center; gap: 0.375rem; }
+.rpg-warning, .rpg-cards p.rpg-warning, .rpg-scopes .rpg-warning { color: var(--warning-color); }
+p.rpg-warning { display: flex; align-items: flex-start; gap: 0.375rem; }
+.rpg-warning .icon { flex: none; margin-top: 0.125rem; }
+
+/* The fish. */
+.rpg-group { display: grid; gap: 0.75rem; }
+.rpg-rarity { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.875rem; font-weight: 600; }
+.rpg-rarity::before { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--primary-color); content: ""; }
+.rpg-rarity[data-rarity="COMMON"]::before { background: #94a3b8; }
+.rpg-rarity[data-rarity="UNCOMMON"]::before { background: #34d399; }
+.rpg-rarity[data-rarity="RARE"]::before { background: #38bdf8; }
+.rpg-rarity[data-rarity="EPIC"]::before { background: #c084fc; }
+.rpg-rarity[data-rarity="LEGENDARY"]::before { background: #fbbf24; }
+.rpg-rarity small { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; }
+
+/* The raid. */
+.rpg-ranks { margin: 0; padding: 0; font-size: 0.8125rem; counter-reset: rank; list-style: none; }
+.rpg-ranks li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.5rem 0; overflow-wrap: anywhere; }
+.rpg-ranks li + li { border-top: 1px solid var(--outline-variant); }
+ol.rpg-ranks li { counter-increment: rank; }
+ol.rpg-ranks li::before { color: var(--on-surface-variant); font-variant-numeric: tabular-nums; content: counter(rank) "."; }
+.rpg-ranks b { display: inline-flex; align-items: center; gap: 0.375rem; font-weight: 600; }
+.rpg-ranks li > span { margin-left: auto; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+.rpg-recap { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.5rem; }
+.rpg-recap h3, .rpg-heading h2, .rpg-heading h3 { margin: 0; font-size: 0.875rem; font-weight: 600; }
+.rpg-heading p { margin: 0.25rem 0 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.rpg-dims[disabled] { opacity: 0.6; }
+.rpg-dims[disabled] .rpg-dims { opacity: 1; }
+.rpg-preview { margin: 0; padding: 0.75rem; border-radius: 0.5rem; background: var(--surface-container-low); font-size: 0.8125rem; }
+
+/* How hard the creatures are. */
+.rpg-scales { padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.rpg-scales summary { cursor: pointer; }
+.rpg-scales summary b { font-size: 0.875rem; font-weight: 600; }
+.rpg-scales summary span { display: block; margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.rpg-scales .difficulties { margin-top: 1rem; }
+
+/* The guilds. */
+.rpg-guilds { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.rpg-guilds > li { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem 1rem; padding: 0.875rem 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; overflow-wrap: anywhere; }
+.rpg-guilds details { flex: 1 1 20rem; min-width: 0; }
+.rpg-guilds summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; list-style: none; cursor: pointer; }
+.rpg-guilds summary::-webkit-details-marker { display: none; }
+.rpg-guilds summary > div { flex: 1 1 12rem; min-width: 0; }
+.rpg-guilds h3 { margin: 0; font-size: 0.875rem; font-weight: 600; }
+.rpg-guilds p { margin: 0.25rem 0 0; color: var(--on-surface-variant); font-size: 0.75rem; }
+.rpg-guilds summary p { display: flex; flex-wrap: wrap; gap: 0.25rem 0.875rem; }
+.rpg-guilds summary p span { display: inline-flex; align-items: center; gap: 0.25rem; }
+.rpg-guilds__more { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; }
+.rpg-guilds__more .icon { transition: transform 0.15s ease; }
+.rpg-guilds [open] .rpg-guilds__more .icon { transform: rotate(180deg); }
+.rpg-guilds details:not([open]) .rpg-guilds__more span + span, .rpg-guilds [open] .rpg-guilds__more span:first-child { display: none; }
+.rpg-guild { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin-top: 0.875rem; padding-top: 0.875rem; border-top: 1px solid var(--outline-variant); }
+.rpg-guild h4 { margin: 0; font-size: 0.75rem; font-weight: 600; }
+.rpg-guild ul { max-height: 20rem; margin: 0.375rem 0 0; padding: 0; overflow-y: auto; font-size: 0.8125rem; list-style: none; }
+.rpg-guild li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.5rem; min-height: 2rem; }
+.rpg-guild li > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.rpg-guild li p { flex-basis: 100%; margin: 0 0 0.375rem; }
+.rpg-guild small { color: var(--on-surface-variant); font-size: 0.75rem; }
+.rpg-guild a { color: inherit; }
+
+/* The forms. */
+.rpg-named { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; }
+.rpg-titled { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; }
+.rpg-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 1rem; }
+.rpg-figures > * { min-width: 0; }
+.rpg-title-preview { margin: 0; padding: 0.75rem; border-radius: 0.5rem; background: var(--surface-container-low); font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.rpg-scopes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.75rem; }
+.rpg-scopes label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25rem 0.5rem; align-items: center; padding: 0.875rem 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; font-size: 0.8125rem; cursor: pointer; }
+.rpg-scopes label:has(:checked) { border-color: color-mix(in srgb, var(--primary-color) 50%, transparent); background: color-mix(in srgb, var(--primary-color) 8%, transparent); }
+.rpg-scopes input { margin: 0; accent-color: var(--primary-color); }
+.rpg-scopes b { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; font-weight: 600; }
+.rpg-scopes label:has(:disabled:not(:checked)) { opacity: 0.6; cursor: not-allowed; }
+.rpg-scopes span { grid-column: 1 / -1; color: var(--on-surface-variant); font-size: 0.75rem; }
+.rpg-row { display: grid; gap: 0.75rem; min-width: 0; margin: 0; padding: 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.rpg-row > * { min-width: 0; }
+.rpg-row--material { grid-template-columns: minmax(0, 1fr) 5.5rem auto; align-items: center; padding: 0; border: 0; }
+.rpg-row--floor { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 0; border: 0; }
+.rpg-row--loot { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; }
+.rpg-row--choice header { display: flex; gap: 0.5rem; }
+.rpg-row .field__error { grid-column: 1 / -1; }
+.rpg-row ~ .rpg-no-row { display: none; }
+@media (max-width: 40rem) {
+  .rpg-row--loot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .rpg-row--loot > .field:first-of-type { grid-column: 1 / -1; }
+}

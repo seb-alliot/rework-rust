@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     WelcomeThreadStep,
     table: "welcome_thread_steps",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -16,13 +17,13 @@ model! {
         avatar_url: text [nullable],
         // Intervalle avant l'envoi (pendant lequel le typing est visible)
         delay_ms: int [default: 3000],
-
-        config_id: Pk [required],
     },
     relations: {
-        belongs_to: WelcomeThreadConfig via config_id [cascade],
+        belongs_to: WelcomeThreadConfig via guild_id [cascade, cascade] as "welcome_thread_steps_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id, order)],
+        indexes: [
+            (guild_id, order) as "welcome_thread_steps_guildId_order_idx",
+        ],
     },
 }

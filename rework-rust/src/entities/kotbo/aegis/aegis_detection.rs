@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     AegisDetection,
     table: "aegis_detections",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -38,25 +39,25 @@ model! {
         // Escalade : mode lent posé par le module, à lever à `restoreAt` en
         // remettant `previousSlowmode` (survit à un redémarrage du bot).
         previous_slowmode: int [nullable],
-        restore_at: timestamp_tz [nullable],
-        restored_at: timestamp_tz [nullable],
+        restore_at: timestamp [nullable],
+        restored_at: timestamp [nullable],
         alert_channel_id: text [nullable],
         alert_message_id: text [nullable],
         reviewed_by_id: text [nullable],
-        reviewed_at: timestamp_tz [nullable],
+        reviewed_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "aegis_detections_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, created_at),
-            (guild_id, status, created_at),
-            (guild_id, target_user_id, created_at),
-            (guild_id, author_id, created_at),
-            (restore_at),
+            (guild_id, created_at) as "aegis_detections_guildId_createdAt_idx",
+            (guild_id, status, created_at) as "aegis_detections_guildId_status_createdAt_idx",
+            (guild_id, target_user_id, created_at) as "aegis_detections_guildId_targetUserId_createdAt_idx",
+            (guild_id, author_id, created_at) as "aegis_detections_guildId_authorId_createdAt_idx",
+            (restore_at) as "aegis_detections_restoreAt_idx",
         ],
     },
 }

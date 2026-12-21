@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     StaffReminder,
     table: "staff_reminders",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -13,10 +14,10 @@ model! {
         // Message de rappel
         message: text [required],
         // Heure à laquelle envoyer le rappel
-        target_time: timestamp_tz [required],
+        target_time: timestamp [required],
         fired: bool [default: false],
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
 
         // Relations optionnelles avec les éléments du planning
         task_id: Pk [nullable],
@@ -24,12 +25,14 @@ model! {
         meeting_id: Pk [nullable],
     },
     relations: {
-        belongs_to: StaffTask via task_id [cascade],
-        belongs_to: StaffCall via call_id [cascade],
-        belongs_to: StaffMeeting via meeting_id [cascade],
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: StaffTask via task_id [cascade, cascade] as "staff_reminders_taskId_fkey",
+        belongs_to: StaffCall via call_id [cascade, cascade] as "staff_reminders_callId_fkey",
+        belongs_to: StaffMeeting via meeting_id [cascade, cascade] as "staff_reminders_meetingId_fkey",
+        belongs_to: Guild via guild_id [cascade, cascade] as "staff_reminders_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id, fired, target_time)],
+        indexes: [
+            (guild_id, fired, target_time) as "staff_reminders_guildId_fired_targetTime_idx",
+        ],
     },
 }

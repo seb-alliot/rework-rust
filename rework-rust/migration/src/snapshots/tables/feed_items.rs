@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("feed_items"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("feed_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("feedId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("title")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("title_translated")).string().null())
-                    .col(ColumnDef::new(Alias::new("interest_score")).double().null())
-                    .col(ColumnDef::new_with_type(Alias::new("interest_decision"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("InterestDecision").into_iden(), variants: vec![Alias::new("ALLOWED").into_iden(), Alias::new("FILTERED_OUT").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("ALLOWED"))
-                    .col(ColumnDef::new(Alias::new("interest_reason")).string().null())
-                    .col(ColumnDef::new(Alias::new("topics")).json().not_null().default("[]"))
-                    .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("ItemStatus").into_iden(), variants: vec![Alias::new("PENDING").into_iden(), Alias::new("APPROVED").into_iden(), Alias::new("REJECTED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("PENDING"))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("titleTranslated")).string().null())
+                    .col(ColumnDef::new(Alias::new("interestScore")).double().null())
+                    .col(ColumnDef::new_with_type(Alias::new("interestDecision"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"InterestDecision\"").into_iden(), variants: vec![Alias::new("ALLOWED").into_iden(), Alias::new("FILTERED_OUT").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("ALLOWED"))
+                    .col(ColumnDef::new(Alias::new("interestReason")).string().null())
+                    .col(ColumnDef::new(Alias::new("topics")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"ItemStatus\"").into_iden(), variants: vec![Alias::new("PENDING").into_iden(), Alias::new("APPROVED").into_iden(), Alias::new("REJECTED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("PENDING"))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,11 +30,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("feed_items_feed_id_feeds_fkey")
-                    .from(Alias::new("feed_items"), Alias::new("feed_id"))
+                    .name("feed_items_feedId_fkey")
+                    .from(Alias::new("feed_items"), Alias::new("feedId"))
                     .to(Alias::new("feeds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -42,9 +42,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_feed_items_feed_id")
+                    .name("idx_feed_items_feedId")
                     .table(Alias::new("feed_items"))
-                    .col(Alias::new("feed_id"))
+                    .col(Alias::new("feedId"))
                     .to_owned(),
             )
             .await?;
@@ -57,13 +57,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("feed_items"))
-                    .name("feed_items_feed_id_feeds_fkey")
+                    .name("feed_items_feedId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_feed_items_feed_id").table(Alias::new("feed_items")).to_owned())
+            .drop_index(Index::drop().name("idx_feed_items_feedId").table(Alias::new("feed_items")).to_owned())
             .await?;
 
         manager

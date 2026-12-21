@@ -13,26 +13,26 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("ticket_macros"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("name")).string().not_null())
                     .col(ColumnDef::new(Alias::new("category")).string().null())
                     .col(ColumnDef::new(Alias::new("emoji")).string().null())
                     .col(ColumnDef::new(Alias::new("content")).string().not_null())
                     .col(ColumnDef::new(Alias::new("enabled")).boolean().not_null().default(true))
                     .col(ColumnDef::new(Alias::new("position")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("ticket_type_ids")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("allowed_role_ids")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("keywords")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("auto_send_on_open")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("set_ticket_type_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("add_role_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("remove_role_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("request_satisfaction")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("close_ticket")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("usage_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("last_used_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("ticketTypeIds")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("allowedRoleIds")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("keywords")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("autoSendOnOpen")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("setTicketTypeId")).string().null())
+                    .col(ColumnDef::new(Alias::new("addRoleId")).string().null())
+                    .col(ColumnDef::new(Alias::new("removeRoleId")).string().null())
+                    .col(ColumnDef::new(Alias::new("requestSatisfaction")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("closeTicket")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("usageCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("lastUsedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -40,11 +40,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("ticket_macros_guild_id_guilds_fkey")
-                    .from(Alias::new("ticket_macros"), Alias::new("guild_id"))
+                    .name("ticket_macros_guildId_fkey")
+                    .from(Alias::new("ticket_macros"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -52,9 +52,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_ticket_macros_guild_id_enabled")
+                    .name("ticket_macros_guildId_enabled_idx")
                     .table(Alias::new("ticket_macros"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("enabled"))
                     .to_owned(),
             )
@@ -63,9 +63,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_ticket_macros_guild_id_position")
+                    .name("ticket_macros_guildId_position_idx")
                     .table(Alias::new("ticket_macros"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("position"))
                     .to_owned(),
             )
@@ -79,17 +79,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("ticket_macros"))
-                    .name("ticket_macros_guild_id_guilds_fkey")
+                    .name("ticket_macros_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_ticket_macros_guild_id_enabled").table(Alias::new("ticket_macros")).to_owned())
+            .drop_index(Index::drop().name("ticket_macros_guildId_enabled_idx").table(Alias::new("ticket_macros")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_ticket_macros_guild_id_position").table(Alias::new("ticket_macros")).to_owned())
+            .drop_index(Index::drop().name("ticket_macros_guildId_position_idx").table(Alias::new("ticket_macros")).to_owned())
             .await?;
 
         manager

@@ -13,15 +13,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("wellbeing_case_tasks"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("case_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("caseId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("label")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("assignee_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("due_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("done_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("done_by_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_by_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_by_name")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("assigneeId")).string().null())
+                    .col(ColumnDef::new(Alias::new("dueAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("doneAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("doneById")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdById")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdByName")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -29,11 +29,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("wellbeing_case_tasks_case_id_wellbeing_cases_fkey")
-                    .from(Alias::new("wellbeing_case_tasks"), Alias::new("case_id"))
+                    .name("wellbeing_case_tasks_caseId_fkey")
+                    .from(Alias::new("wellbeing_case_tasks"), Alias::new("caseId"))
                     .to(Alias::new("wellbeing_cases"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -41,10 +41,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_wellbeing_case_tasks_case_id_created_at")
+                    .name("wellbeing_case_tasks_caseId_createdAt_idx")
                     .table(Alias::new("wellbeing_case_tasks"))
-                    .col(Alias::new("case_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("caseId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -57,13 +57,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("wellbeing_case_tasks"))
-                    .name("wellbeing_case_tasks_case_id_wellbeing_cases_fkey")
+                    .name("wellbeing_case_tasks_caseId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_wellbeing_case_tasks_case_id_created_at").table(Alias::new("wellbeing_case_tasks")).to_owned())
+            .drop_index(Index::drop().name("wellbeing_case_tasks_caseId_createdAt_idx").table(Alias::new("wellbeing_case_tasks")).to_owned())
             .await?;
 
         manager

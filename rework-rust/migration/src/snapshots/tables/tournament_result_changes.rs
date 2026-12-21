@@ -13,21 +13,21 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("tournament_result_changes"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("tournament_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("tournamentId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("phase")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("stage")).string().not_null())
                     .col(ColumnDef::new(Alias::new("round")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("position")).integer().not_null())
-                    .col(ColumnDef::new(Alias::new("match_number")).integer().not_null())
-                    .col(ColumnDef::new(Alias::new("entrant_ids")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("scores")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("previous_entrant_ids")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("previous_scores")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("changed_by")).string().null())
-                    .col(ColumnDef::new(Alias::new("undone_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("undone_by")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("matchNumber")).integer().not_null())
+                    .col(ColumnDef::new(Alias::new("entrantIds")).array(ColumnType::Text).null())
+                    .col(ColumnDef::new(Alias::new("scores")).array(ColumnType::Integer).null())
+                    .col(ColumnDef::new(Alias::new("previousEntrantIds")).array(ColumnType::Text).null())
+                    .col(ColumnDef::new(Alias::new("previousScores")).array(ColumnType::Integer).null())
+                    .col(ColumnDef::new(Alias::new("changedBy")).string().null())
+                    .col(ColumnDef::new(Alias::new("undoneAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("undoneBy")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -35,11 +35,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("tournament_result_changes_tournament_id_tournaments_fkey")
-                    .from(Alias::new("tournament_result_changes"), Alias::new("tournament_id"))
+                    .name("tournament_result_changes_tournamentId_fkey")
+                    .from(Alias::new("tournament_result_changes"), Alias::new("tournamentId"))
                     .to(Alias::new("tournaments"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -47,10 +47,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_tournament_result_changes_tournament_id_created_at")
+                    .name("tournament_result_changes_tournamentId_createdAt_idx")
                     .table(Alias::new("tournament_result_changes"))
-                    .col(Alias::new("tournament_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("tournamentId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -63,13 +63,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("tournament_result_changes"))
-                    .name("tournament_result_changes_tournament_id_tournaments_fkey")
+                    .name("tournament_result_changes_tournamentId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_tournament_result_changes_tournament_id_created_at").table(Alias::new("tournament_result_changes")).to_owned())
+            .drop_index(Index::drop().name("tournament_result_changes_tournamentId_createdAt_idx").table(Alias::new("tournament_result_changes")).to_owned())
             .await?;
 
         manager

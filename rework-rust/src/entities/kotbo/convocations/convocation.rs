@@ -6,13 +6,14 @@ use runique::prelude::*;
 model! {
     Convocation,
     table: "convocations",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
         user_id: text [required],
         staff_id: text [required],
         reason: text [required],
-        deadline: timestamp_tz [required],
+        deadline: timestamp [required],
         // ALERT (prevenir le staff) | WARN | TIMEOUT (24 h) | NONE
         expiry_action: text [default: "ALERT"],
         // Salon vocal ou le membre attend qu'on le prenne, une fois un creneau accepte.
@@ -24,21 +25,21 @@ model! {
 
         // PENDING (aucun signe du membre) | ANSWERED (accuse, message ou creneau) | EXPIRED | CLOSED
         status: text [default: "PENDING"],
-        acknowledged_at: timestamp_tz [nullable],
-        answered_at: timestamp_tz [nullable],
-        closed_at: timestamp_tz [nullable],
+        acknowledged_at: timestamp [nullable],
+        answered_at: timestamp [nullable],
+        closed_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "convocations_guildId_fkey",
     },
     meta: {
         indexes: [
-            (status, deadline),
-            (guild_id, user_id),
-            (message_id),
+            (status, deadline) as "convocations_status_deadline_idx",
+            (guild_id, user_id) as "convocations_guildId_userId_idx",
+            (message_id) as "convocations_messageId_idx",
         ],
     },
 }

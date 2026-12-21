@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     AnalyticsAlertRule,
     table: "analytics_alert_rules",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -21,26 +22,26 @@ model! {
         channel_id: text [nullable],
 
         notify_channel_id: text [nullable],
-        notify_user_ids: json [default: "[]"],
+        notify_user_ids: array(text) [nullable, default: []],
         enabled: bool [default: true],
         cooldown_hours: int [default: 24],
 
         // dernière période évaluée, pour ne pas réévaluer
         last_period_key: text [nullable],
-        last_triggered_at: timestamp_tz [nullable],
+        last_triggered_at: timestamp [nullable],
         created_by_id: text [required],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "analytics_alert_rules_guildId_fkey",
         has_many: AnalyticsAlertEvent via rule_id as events,
     },
     meta: {
         indexes: [
-            (guild_id),
-            (enabled),
+            (guild_id) as "analytics_alert_rules_guildId_idx",
+            (enabled) as "analytics_alert_rules_enabled_idx",
         ],
     },
 }

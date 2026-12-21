@@ -13,32 +13,32 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("sanctions"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new_with_type(Alias::new("kind"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("SanctionType").into_iden(), variants: vec![Alias::new("WARN").into_iden(), Alias::new("KICK").into_iden(), Alias::new("TIMEOUT").into_iden(), Alias::new("TEMP_BAN").into_iden(), Alias::new("BAN").into_iden(), Alias::new("SOFTBAN").into_iden(), Alias::new("JAIL").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null())
-                    .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("SanctionStatus").into_iden(), variants: vec![Alias::new("ACTIVE").into_iden(), Alias::new("RESOLVED").into_iden(), Alias::new("FAILED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("ACTIVE"))
-                    .col(ColumnDef::new(Alias::new("target_user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("target_tag")).string().null())
-                    .col(ColumnDef::new(Alias::new("moderator_user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("moderator_tag")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new_with_type(Alias::new("type"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"SanctionType\"").into_iden(), variants: vec![Alias::new("WARN").into_iden(), Alias::new("KICK").into_iden(), Alias::new("TIMEOUT").into_iden(), Alias::new("TEMP_BAN").into_iden(), Alias::new("BAN").into_iden(), Alias::new("SOFTBAN").into_iden(), Alias::new("JAIL").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null())
+                    .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"SanctionStatus\"").into_iden(), variants: vec![Alias::new("ACTIVE").into_iden(), Alias::new("RESOLVED").into_iden(), Alias::new("FAILED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("ACTIVE"))
+                    .col(ColumnDef::new(Alias::new("targetUserId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("targetTag")).string().null())
+                    .col(ColumnDef::new(Alias::new("moderatorUserId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("moderatorTag")).string().null())
                     .col(ColumnDef::new(Alias::new("reason")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("duration_seconds")).integer().null())
-                    .col(ColumnDef::new(Alias::new("expires_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("next_action_at")).timestamp_with_time_zone().null())
+                    .col(ColumnDef::new(Alias::new("durationSeconds")).integer().null())
+                    .col(ColumnDef::new(Alias::new("expiresAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("nextActionAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("weight")).integer().not_null().default(1))
-                    .col(ColumnDef::new(Alias::new("resolved_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("resolution_note")).string().null())
-                    .col(ColumnDef::new(Alias::new("last_report_reminder_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("manager_report_escalated_at")).timestamp_with_time_zone().null())
+                    .col(ColumnDef::new(Alias::new("resolvedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("resolutionNote")).string().null())
+                    .col(ColumnDef::new(Alias::new("lastReportReminderAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("managerReportEscalatedAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("appealable")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("appeal_locked_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("appeal_locked_by_user_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("appeal_lock_reason")).string().null())
-                    .col(ColumnDef::new(Alias::new("archived_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("archived_by_user_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("archive_reason")).string().null())
-                    .col(ColumnDef::new(Alias::new("sanction_table_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("appealLockedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("appealLockedByUserId")).string().null())
+                    .col(ColumnDef::new(Alias::new("appealLockReason")).string().null())
+                    .col(ColumnDef::new(Alias::new("archivedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("archivedByUserId")).string().null())
+                    .col(ColumnDef::new(Alias::new("archiveReason")).string().null())
+                    .col(ColumnDef::new(Alias::new("sanctionTableId")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -46,11 +46,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("sanctions_sanction_table_id_sanction_tables_fkey")
-                    .from(Alias::new("sanctions"), Alias::new("sanction_table_id"))
+                    .name("sanctions_sanctionTableId_fkey")
+                    .from(Alias::new("sanctions"), Alias::new("sanctionTableId"))
                     .to(Alias::new("sanction_tables"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::SetNull)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -58,11 +58,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("sanctions_guild_id_guilds_fkey")
-                    .from(Alias::new("sanctions"), Alias::new("guild_id"))
+                    .name("sanctions_guildId_fkey")
+                    .from(Alias::new("sanctions"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -70,10 +70,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_sanctions_guild_id_created_at")
+                    .name("sanctions_guildId_createdAt_idx")
                     .table(Alias::new("sanctions"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -81,11 +81,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_sanctions_guild_id_status_kind")
+                    .name("sanctions_guildId_status_type_idx")
                     .table(Alias::new("sanctions"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("status"))
-                    .col(Alias::new("kind"))
+                    .col(Alias::new("type"))
                     .to_owned(),
             )
             .await?;
@@ -93,10 +93,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_sanctions_guild_id_archived_at")
+                    .name("sanctions_guildId_archivedAt_idx")
                     .table(Alias::new("sanctions"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("archived_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("archivedAt"))
                     .to_owned(),
             )
             .await?;
@@ -104,11 +104,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_sanctions_guild_id_target_user_id_archived_at")
+                    .name("sanctions_guildId_targetUserId_archivedAt_idx")
                     .table(Alias::new("sanctions"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("target_user_id"))
-                    .col(Alias::new("archived_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("targetUserId"))
+                    .col(Alias::new("archivedAt"))
                     .to_owned(),
             )
             .await?;
@@ -116,10 +116,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_sanctions_status_next_action_at")
+                    .name("sanctions_status_nextActionAt_idx")
                     .table(Alias::new("sanctions"))
                     .col(Alias::new("status"))
-                    .col(Alias::new("next_action_at"))
+                    .col(Alias::new("nextActionAt"))
                     .to_owned(),
             )
             .await?;
@@ -127,9 +127,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_sanctions_sanction_table_id")
+                    .name("sanctions_sanctionTableId_idx")
                     .table(Alias::new("sanctions"))
-                    .col(Alias::new("sanction_table_id"))
+                    .col(Alias::new("sanctionTableId"))
                     .to_owned(),
             )
             .await?;
@@ -137,10 +137,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_sanctions_target_user_id_created_at")
+                    .name("sanctions_targetUserId_createdAt_idx")
                     .table(Alias::new("sanctions"))
-                    .col(Alias::new("target_user_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("targetUserId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -153,7 +153,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("sanctions"))
-                    .name("sanctions_sanction_table_id_sanction_tables_fkey")
+                    .name("sanctions_sanctionTableId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -162,37 +162,37 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("sanctions"))
-                    .name("sanctions_guild_id_guilds_fkey")
+                    .name("sanctions_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_sanctions_guild_id_created_at").table(Alias::new("sanctions")).to_owned())
+            .drop_index(Index::drop().name("sanctions_guildId_createdAt_idx").table(Alias::new("sanctions")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_sanctions_guild_id_status_kind").table(Alias::new("sanctions")).to_owned())
+            .drop_index(Index::drop().name("sanctions_guildId_status_type_idx").table(Alias::new("sanctions")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_sanctions_guild_id_archived_at").table(Alias::new("sanctions")).to_owned())
+            .drop_index(Index::drop().name("sanctions_guildId_archivedAt_idx").table(Alias::new("sanctions")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_sanctions_guild_id_target_user_id_archived_at").table(Alias::new("sanctions")).to_owned())
+            .drop_index(Index::drop().name("sanctions_guildId_targetUserId_archivedAt_idx").table(Alias::new("sanctions")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_sanctions_status_next_action_at").table(Alias::new("sanctions")).to_owned())
+            .drop_index(Index::drop().name("sanctions_status_nextActionAt_idx").table(Alias::new("sanctions")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_sanctions_sanction_table_id").table(Alias::new("sanctions")).to_owned())
+            .drop_index(Index::drop().name("sanctions_sanctionTableId_idx").table(Alias::new("sanctions")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_sanctions_target_user_id_created_at").table(Alias::new("sanctions")).to_owned())
+            .drop_index(Index::drop().name("sanctions_targetUserId_createdAt_idx").table(Alias::new("sanctions")).to_owned())
             .await?;
 
         manager

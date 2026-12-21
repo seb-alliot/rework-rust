@@ -1,0 +1,50 @@
+/* The board of a phase, with its lobbies, its tables and its brackets. */
+.tournament-board, .tournament-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.tournament-stage { align-content: start; gap: 0.75rem; }
+.tournament-stage h4 { margin: 0; font-size: 0.875rem; font-weight: 600; }
+.tournament-board h5 { margin: 0 0 0.375rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.025em; text-transform: uppercase; }
+.tournament-stage__parts { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1.5rem; }
+@media (min-width: 64rem) { .tournament-board--groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tournament-board--groups > .callout { grid-column: 1 / -1; } }
+@media (min-width: 80rem) { .tournament-board:not(.tournament-board--groups) .tournament-stage__parts:has(> table) { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr); } }
+
+.tournament-rounds { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.tournament-rounds section > div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.tournament-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.tournament-table th { padding: 0.375rem 0.5rem 0.375rem 0; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; text-align: left; }
+.tournament-table td { padding: 0.375rem 0.5rem 0.375rem 0; border-top: 1px solid var(--outline-variant); }
+.tournament-table :is(th, td):first-child { width: 2rem; padding-left: 0.25rem; color: var(--on-surface-variant); }
+.tournament-table td:nth-child(2) { max-width: 0; }
+.tournament-table td:nth-child(2) > .tournament-entrant { max-width: 100%; }
+.tournament-table :is(th, td):nth-child(n+3) { text-align: right; }
+.tournament-table b { font-weight: 600; }
+.tournament-table tr.is-lit { background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
+.tournament-table__cut td { border-bottom: 2px solid color-mix(in srgb, var(--primary-color) 40%, transparent); }
+
+.tournament-lobby-card { display: block; width: 14rem; max-width: 100%; flex: none; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container-lowest); color: inherit; font-size: 0.875rem; text-decoration: none; }
+a.tournament-lobby-card--ready { border-color: color-mix(in srgb, var(--primary-color) 50%, transparent); }
+a.tournament-lobby-card:hover { border-color: var(--primary-color); }
+.tournament-lobby-card header { display: flex; justify-content: space-between; padding: 0.375rem 0.5rem; border-bottom: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tournament-lobby-card__slot { display: flex; height: 1.75rem; align-items: center; gap: 0.5rem; padding: 0 0.5rem; }
+.tournament-lobby-card__slot.is-lit { background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
+.tournament-lobby-card__place { width: 1.25rem; flex: none; color: var(--on-surface-variant); font-size: 0.6875rem; text-align: right; font-variant-numeric: tabular-nums; }
+.tournament-lobby-card__place--first { color: var(--primary-color); font-weight: 700; }
+
+/* On a phone, one round at a time and its matches one under the other. */
+.tournament-tree__nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; font-size: 0.875rem; font-weight: 600; }
+.tournament-tree svg, .tournament-tree__round:not(.is-shown) { display: none; }
+.tournament-tree__nav ~ .tournament-tree__canvas h5 { display: none; }
+.tournament-tree__round { display: grid; gap: 0.5rem; }
+.tournament-tree__round .tournament-match-card { width: 100%; }
+.tournament-tree__spot:has(.tournament-match-card--bye) { display: none; }
+.tournament-tree__byes { color: var(--on-surface-variant); font-size: 0.875rem; }
+@media (min-width: 40rem) {
+  .tournament-tree { overflow-x: auto; padding: 2px 2px 0.5rem; }
+  .tournament-tree__nav, .tournament-tree__byes { display: none; }
+  .tournament-tree__canvas { --titles: 1.625rem; position: relative; width: var(--width); height: calc(var(--height) + var(--titles)); }
+  .tournament-tree svg { position: absolute; top: var(--titles); left: 0; display: block; color: var(--outline-variant); pointer-events: none; }
+  .tournament-tree path { fill: none; stroke: currentColor; stroke-width: 1.5; }
+  .tournament-tree .tournament-tree__round { position: absolute; top: 0; left: var(--left); display: block; width: 13rem; }
+  .tournament-tree .tournament-tree__canvas h5 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tournament-tree .tournament-tree__spot { position: absolute; top: calc(var(--titles) + var(--top)); display: block; width: 100%; }
+}

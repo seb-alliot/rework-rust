@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     SpamDetectionSample,
     table: "spam_detection_samples",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -19,25 +20,25 @@ model! {
         shadow: bool [default: false],
 
         // Vecteur de features { signalType: score } + métadonnées de contexte.
-        features: json [required],
+        features: json_binary [required],
         // Extrait du message, tronqué. Sert au staff pour trancher un faux positif.
         content_preview: text [nullable],
 
         // null = en attente de décision staff, sinon TRUE_POSITIVE | FALSE_POSITIVE
         label: text [nullable],
         decided_by_user_id: text [nullable],
-        decided_at: timestamp_tz [nullable],
+        decided_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "spam_detection_samples_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, created_at),
-            (guild_id, label),
-            (guild_id, user_id, created_at),
+            (guild_id, created_at) as "spam_detection_samples_guildId_createdAt_idx",
+            (guild_id, label) as "spam_detection_samples_guildId_label_idx",
+            (guild_id, user_id, created_at) as "spam_detection_samples_guildId_userId_createdAt_idx",
         ],
     },
 }

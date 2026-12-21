@@ -3,15 +3,16 @@ use runique::prelude::*;
 model! {
     CustomBotConfig,
     table: "custom_bot_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     enums: {
-        BotStatusType: [
+        BotStatusType as "BotStatusType": [
             Online = "ONLINE",
             Idle = "IDLE",
             Dnd = "DND",
             Invisible = "INVISIBLE",
         ],
-        BotActivityType: [
+        BotActivityType as "BotActivityType": [
             None = "NONE",
             Playing = "PLAYING",
             Streaming = "STREAMING",
@@ -21,8 +22,6 @@ model! {
         ],
     },
     {
-        guild_id: text [required, unique],
-
         enabled: bool [default: false],
 
         // Discord Bot Application credentials
@@ -51,19 +50,19 @@ model! {
         // Dashboard sur le domaine du serveur : nom d'hôte seul (ex. "panel.monserveur.fr").
         // Servi par Traefik une fois les DNS vérifiés, connexion via botClientId/botClientSecret.
         custom_dashboard_url: text [nullable, unique],
-        custom_domain_verified_at: timestamp_tz [nullable],
+        custom_domain_verified_at: timestamp [nullable],
         // Dashboard fermé ailleurs que sur ce domaine (admins Kotbo exceptés).
         custom_domain_only: bool [default: false],
 
         // Runtime state (géré par le système)
         is_running: bool [default: false],
-        last_started_at: timestamp_tz [nullable],
+        last_started_at: timestamp [nullable],
         last_error: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "custom_bot_configs_guildId_fkey",
     },
 }

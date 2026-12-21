@@ -1,0 +1,63 @@
+{# What is beside the planning: a `Side` of
+   `pages/dashboard/staff/planning/side.rs`. #}
+{% component plan_side(side, api: string, text) %}
+<aside class="plan-side" aria-label="{{ text.planning_side_aria }}">
+  {{ <page_tabs label={text.planning_side_aria} tabs={side.tabs} /> }}
+  {% if side.day %}{{ <plan_my_day day={side.day} adds={side.adds or ""} api={api} text={text} /> }}
+  {% else %}
+  <section>
+    <h3>{{ text.pln_c_todo_title }}</h3>
+    {% if side.adds %}{{ <plan_add_task adds={side.adds} api={api} text={text} /> }}{% endif %}
+    {% if side.todos %}
+    <ul class="plan-list">{% for todo in side.todos %}<li><a class="plan-todo layer--task" href="{{ todo.href }}"><b>{{ todo.title }}</b><small>{{ todo.priority }}</small></a></li>{% endfor %}</ul>
+    {% else %}<p class="plan-side__empty">{{ text.pln_c_todo_empty }}</p>{% endif %}
+  </section>
+  <section>
+    <h3>{{ text.pln_c_requests_title }}</h3>
+    {% for request in side.requests %}{{ <plan_request request={request} /> }}{% endfor %}
+    {% if not side.requests %}<p class="plan-side__empty">{{ text.pln_c_requests_empty }}</p>{% endif %}
+  </section>
+  {% endif %}
+</aside>
+{% endcomponent plan_side %}
+
+{# `adds`: what the task already has, in JSON. #}
+{% component plan_add_task(adds: string, api: string, text) %}
+<form class="plan-add" data-writes="POST {{ api }}/tasks" data-body="{{ adds }}" data-tells-why>
+  <input class="input" name="title" required maxlength="200" placeholder="{{ text.planning_quick_task_ph }}" aria-label="{{ text.pln_c_todo_add_label }}">
+  <button class="btn btn-secondary btn-sm btn-icon" type="submit" aria-label="{{ text.planning_add_task }}">{{ <icon name="plus" size={15} /> }}</button>
+</form>
+{% endcomponent plan_add_task %}
+
+{% component plan_my_day(day, adds: string, api: string, text) %}
+<header class="plan-side__day"><p>{{ day.title }}</p><button class="btn btn-ghost btn-sm" type="button" data-copies="plan-day-recap" data-copied="{{ text.planning_recap_copied }}">{{ text.planning_recap_copy }}</button><span id="plan-day-recap" hidden>{{ day.recap }}</span></header>
+{% if day.next %}<a class="plan-next layer--{{ day.next.layer }}" href="{{ day.next.href }}"><small>{{ text.planning_next_title }} · {{ day.next.when }}</small><b>{{ day.next.title }}</b><span>{{ day.next.detail }}</span></a>{% endif %}
+<section>
+  <h3>{{ text.planning_tab_agenda }}</h3>
+  {% if day.agenda %}
+  <ul class="plan-list">
+    {% for item in day.agenda %}<li><a class="plan-appointment layer--{{ item.layer }}{% if item.is_over %} is-over{% endif %}" href="{{ item.href }}"><time>{{ item.start }}{% if item.end %}<br>{{ item.end }}{% endif %}</time><span><b>{{ item.title }}</b><small>{{ item.kind }}</small></span></a></li>{% endfor %}
+  </ul>
+  {% else %}<p class="plan-side__empty">{{ text.planning_today_empty }}</p>{% endif %}
+</section>
+{% if day.absents %}
+<section>
+  <h3>{{ day.absents_title }}</h3>
+  <ul class="plan-list">{% for absent in day.absents %}<li><a class="plan-todo" href="{{ absent.href }}">{{ <user name={absent.face.name} avatar_url={absent.face.avatar or ""} detail={absent.kind} size="sm" /> }}</a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+<section>
+  <h3>{{ text.planning_my_tasks }}</h3>
+  {% if adds %}{{ <plan_add_task adds={adds} api={api} text={text} /> }}{% endif %}
+  {% if day.tasks %}<ul class="plan-list">{% for task in day.tasks %}{{ <plan_task task={task} text={text} /> }}{% endfor %}</ul>
+  {% else %}<p class="plan-side__empty">{{ text.planning_no_task }}</p>{% endif %}
+  {% if day.done %}<details><summary>{{ day.done_title }}</summary><ul class="plan-list">{% for task in day.done %}{{ <plan_task task={task} text={text} /> }}{% endfor %}</ul></details>{% endif %}
+</section>
+{% endcomponent plan_my_day %}
+
+{% component plan_task(task, text) %}
+<li class="plan-task{% if task.is_done %} is-done{% endif %}">
+  <button class="plan-task__tick" type="button" role="checkbox" aria-checked="{{ task.is_done }}" aria-label="{{ task.label }}" title="{{ task.label }}" data-writes="{{ task.writes }}" data-body="{{ task.body }}" data-tells-why>{% if task.is_done %}{{ <icon name="check" size={12} /> }}{% endif %}</button>
+  <a href="{{ task.href }}"><b>{{ task.title }}</b>{% if task.is_important or task.due %}<small>{% if task.is_important %}<em>{{ text.planning_task_important }}</em> {% endif %}{% if task.due %}<span{% if task.is_late %} class="is-late"{% endif %}>{{ task.due }}</span>{% endif %}</small>{% endif %}</a>
+</li>
+{% endcomponent plan_task %}

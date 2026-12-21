@@ -8,19 +8,20 @@ use runique::prelude::*;
 model! {
     RpgMonsterFirstKill,
     table: "rpg_monster_first_kills",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
         monster_name: text [required],
         user_id: text [required],
-        created_at: timestamp_tz [auto_now],
-
-        profile_id: Pk [required],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: RpgProfile via profile_id [cascade],
+        belongs_to: RpgProfile via (guild_id, user_id) to (guild_id, user_id) [cascade, cascade] as "rpg_monster_first_kills_guildId_userId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, monster_name)],
+        unique_together: [
+            (guild_id, monster_name) as "rpg_monster_first_kills_guildId_monsterName_key",
+        ],
     },
 }

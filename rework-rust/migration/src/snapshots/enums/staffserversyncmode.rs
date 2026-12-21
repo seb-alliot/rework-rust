@@ -9,7 +9,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_type(
                 sea_query::extension::postgres::Type::create()
-                    .as_enum(Alias::new("staffserversyncmode"))
+                    .as_enum(Alias::new("StaffServerSyncMode"))
                     .values([Alias::new("MAIN_TO_STAFF"), Alias::new("STAFF_TO_MAIN"), Alias::new("BIDIRECTIONAL")])
                     .to_owned(),
             )
@@ -21,7 +21,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_type(
                 sea_query::extension::postgres::Type::drop()
-                    .name(Alias::new("staffserversyncmode"))
+                    .name(Alias::new("StaffServerSyncMode"))
                     .to_owned(),
             )
             .await?;

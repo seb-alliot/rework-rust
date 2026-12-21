@@ -8,6 +8,7 @@ use runique::prelude::*;
 model! {
     LocalInstanceIdentity,
     table: "local_instance_identity",
+    columns: camelCase,
     // Toujours "singleton" (defaut Prisma) : l'application le fournit a la creation.
     pk: id => Pk,
     {
@@ -17,6 +18,6 @@ model! {
         // pour qu'un redemarrage pendant une panne du master ne coupe pas une
         // instance autorisee.
         lease: text [nullable],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
 }

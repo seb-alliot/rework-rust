@@ -8,9 +8,10 @@ use runique::prelude::*;
 model! {
     RpgQuest,
     table: "rpg_quests",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        RpgQuestObjective: [
+        RpgQuestObjective as "RpgQuestObjective": [
             MonsterKills = "MONSTER_KILLS",
             BossKills = "BOSS_KILLS",
             RaidAssaults = "RAID_ASSAULTS",
@@ -46,7 +47,7 @@ model! {
             SuggestionsSent = "SUGGESTIONS_SENT",
             QuestsCompleted = "QUESTS_COMPLETED",
         ],
-        RpgQuestScope: [
+        RpgQuestScope as "RpgQuestScope": [
             Member = "MEMBER",
             Team = "TEAM",
         ],
@@ -80,25 +81,29 @@ model! {
 
         // Filtres appliqués à chaque action avant de la compter : salons, catégories, rôles,
         // contenu du message, jours et heures. `null` = toute action compte.
-        conditions: json [nullable],
+        conditions: json_binary [nullable],
         // Récompenses en plus des colonnes `reward*` : XP de niveau, rôle, objet, entrée de concours, message.
-        rewards: json [nullable],
+        rewards: json_binary [nullable],
         // Quête à terminer avant que celle-ci ne se mette à compter.
         prerequisite_quest_id: text [nullable],
         // Bornes de disponibilité : hors de cet intervalle, la quête ne compte rien.
-        active_from: timestamp_tz [nullable],
-        active_until: timestamp_tz [nullable],
+        active_from: timestamp [nullable],
+        active_until: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_quests_guildId_fkey",
         has_many: RpgQuestProgress via quest_id as progress,
         has_many: RpgQuestTeamProgress via quest_id as teams,
     },
     meta: {
-        unique_together: [(guild_id, name)],
-        indexes: [(guild_id, enabled)],
+        unique_together: [
+            (guild_id, name) as "rpg_quests_guildId_name_key",
+        ],
+        indexes: [
+            (guild_id, enabled) as "rpg_quests_guildId_enabled_idx",
+        ],
     },
 }

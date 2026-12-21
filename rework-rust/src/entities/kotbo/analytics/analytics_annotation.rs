@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     AnalyticsAnnotation,
     table: "analytics_annotations",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -13,12 +14,14 @@ model! {
         label: text [required],
         author_id: text [required],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "analytics_annotations_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id, date_key)],
+        indexes: [
+            (guild_id, date_key) as "analytics_annotations_guildId_dateKey_idx",
+        ],
     },
 }

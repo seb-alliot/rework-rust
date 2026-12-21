@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     NotificationDm,
     table: "notification_dms",
+    columns: camelCase,
     pk: id => Pk,
     {
         user_id: text [required],
@@ -18,15 +19,15 @@ model! {
         link: text [nullable],
         digest: bool [default: false],
 
-        send_after: timestamp_tz [required],
+        send_after: timestamp [required],
         // Pris par un passage d'envoi : évite le doublon entre shards
-        claimed_at: timestamp_tz [nullable],
-        created_at: timestamp_tz [auto_now],
+        claimed_at: timestamp [nullable],
+        created_at: timestamp [auto_now],
     },
     meta: {
         indexes: [
-            (send_after, claimed_at),
-            (user_id),
+            (send_after, claimed_at) as "notification_dms_sendAfter_claimedAt_idx",
+            (user_id) as "notification_dms_userId_idx",
         ],
     },
 }

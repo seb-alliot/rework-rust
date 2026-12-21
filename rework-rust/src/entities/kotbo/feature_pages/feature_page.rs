@@ -8,6 +8,7 @@ use runique::prelude::*;
 model! {
     FeaturePage,
     table: "feature_pages",
+    columns: camelCase,
     pk: id => Pk,
     {
         // Cle stable : celle du module (`MODULE_REGISTRY`) quand la page en decrit
@@ -16,18 +17,20 @@ model! {
         slug_fr: text [required, unique],
         slug_en: text [required, unique],
         // Noms des modules du catalogue de kotbo.fr (FR et EN) qui menent a la page.
-        modules: json [default: "[]"],
+        modules: array(text) [nullable, default: []],
         // `{ fr: FeaturePageText, en: FeaturePageText }`, forme validee par
         // `featurePageService.ts`. Un brouillon peut etre incomplet, une page
         // publiee non.
-        content: json [required],
+        content: json_binary [required],
         published: bool [default: false],
         position: int [default: 0],
         updated_by: text [nullable],
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     meta: {
-        indexes: [(published, position)],
+        indexes: [
+            (published, position) as "feature_pages_published_position_idx",
+        ],
     },
 }

@@ -13,15 +13,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("ranked_season_entries"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("season_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("seasonId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("rp")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("rank")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("tier_key")).string().not_null().default("BRONZE_1"))
-                    .col(ColumnDef::new(Alias::new("peak_rp")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("best_streak")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("tierKey")).string().not_null().default("BRONZE_1"))
+                    .col(ColumnDef::new(Alias::new("peakRp")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("bestStreak")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -29,11 +29,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("ranked_season_entries_guild_id_guilds_fkey")
-                    .from(Alias::new("ranked_season_entries"), Alias::new("guild_id"))
+                    .name("ranked_season_entries_guildId_fkey")
+                    .from(Alias::new("ranked_season_entries"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -41,11 +41,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("ranked_season_entries_season_id_leveling_seasons_fkey")
-                    .from(Alias::new("ranked_season_entries"), Alias::new("season_id"))
+                    .name("ranked_season_entries_seasonId_fkey")
+                    .from(Alias::new("ranked_season_entries"), Alias::new("seasonId"))
                     .to(Alias::new("leveling_seasons"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -53,10 +53,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("ranked_season_entries_season_id_user_id_uniq")
+                    .name("ranked_season_entries_seasonId_userId_key")
                     .table(Alias::new("ranked_season_entries"))
-                    .col(Alias::new("season_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("seasonId"))
+                    .col(Alias::new("userId"))
                     .unique()
                     .to_owned(),
             )
@@ -65,10 +65,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_ranked_season_entries_guild_id_season_id")
+                    .name("ranked_season_entries_guildId_seasonId_idx")
                     .table(Alias::new("ranked_season_entries"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("season_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("seasonId"))
                     .to_owned(),
             )
             .await?;
@@ -76,9 +76,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_ranked_season_entries_season_id_rp")
+                    .name("ranked_season_entries_seasonId_rp_idx")
                     .table(Alias::new("ranked_season_entries"))
-                    .col(Alias::new("season_id"))
+                    .col(Alias::new("seasonId"))
                     .col(Alias::new("rp"))
                     .to_owned(),
             )
@@ -92,7 +92,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("ranked_season_entries"))
-                    .name("ranked_season_entries_guild_id_guilds_fkey")
+                    .name("ranked_season_entries_guildId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -101,21 +101,21 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("ranked_season_entries"))
-                    .name("ranked_season_entries_season_id_leveling_seasons_fkey")
+                    .name("ranked_season_entries_seasonId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("ranked_season_entries_season_id_user_id_uniq").table(Alias::new("ranked_season_entries")).to_owned())
+            .drop_index(Index::drop().name("ranked_season_entries_seasonId_userId_key").table(Alias::new("ranked_season_entries")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_ranked_season_entries_guild_id_season_id").table(Alias::new("ranked_season_entries")).to_owned())
+            .drop_index(Index::drop().name("ranked_season_entries_guildId_seasonId_idx").table(Alias::new("ranked_season_entries")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_ranked_season_entries_season_id_rp").table(Alias::new("ranked_season_entries")).to_owned())
+            .drop_index(Index::drop().name("ranked_season_entries_seasonId_rp_idx").table(Alias::new("ranked_season_entries")).to_owned())
             .await?;
 
         manager

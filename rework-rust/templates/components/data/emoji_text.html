@@ -1,4 +1,4 @@
-{# `segments` is built from customEmojiSegments: `{type, value, url, name}`. #}
+{# `segments`: `Piece`s of `pages/dashboard/shared/discord_text.rs`. #}
 {% component emoji_text(segments, size: string = "1.15em", class_name: string = "") %}
-<span class="{{ class_name }}">{% for segment in segments %}{% if segment.type == "emoji" %}<img src="{{ segment.url }}" alt=":{{ segment.name }}:" title=":{{ segment.name }}:" loading="lazy" data-style="width: {{ size }}; height: {{ size }};" class="emoji-text__image" crossorigin="anonymous">{% else %}{{ segment.value }}{% endif %}{% endfor %}</span>
+<span class="{{ class_name }}">{% for segment in segments %}{% if segment.type == "emoji" %}<img src="{{ segment.url }}" alt=":{{ segment.name }}:" title=":{{ segment.name }}:" loading="lazy" data-style="width: {{ size }}; height: {{ size }};" class="emoji-text__image" crossorigin="anonymous">{% elif segment.type == "mention" %}<b class="emoji-text__mention">{{ segment.value }}</b>{% else %}{{ segment.value }}{% endif %}{% endfor %}</span>
 {% endcomponent emoji_text %}

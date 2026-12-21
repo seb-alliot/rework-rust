@@ -6,7 +6,8 @@ use runique::prelude::*;
 model! {
     ReactionRoleDailyStat,
     table: "reaction_role_daily_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, date_key, menu_id, role_id),
     {
         guild_id: text [required],
         // YYYY-MM-DD
@@ -17,13 +18,10 @@ model! {
         added: int [default: 0],
         removed: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-    },
-    meta: {
-        unique_together: [(guild_id, date_key, menu_id, role_id) as "reaction_role_daily_stats_key"],
+        belongs_to: Guild via guild_id [cascade, cascade] as "reaction_role_daily_stats_guildId_fkey",
     },
 }

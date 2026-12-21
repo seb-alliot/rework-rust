@@ -1,0 +1,39 @@
+{# The black market: `market`, a `BlackMarket` of
+   `pages/dashboard/economy/server_economy/black_market.rs`. #}
+{% component black_market(market, config, api: string, may_manage: bool, text) %}
+{% set is_on = config.black_market_enabled %}
+<form class="stack" data-writes="PATCH {{ api }}/config" data-tells-why data-guards data-live-errors>
+  <fieldset class="settings-form stack"{% if not may_manage %} disabled{% endif %}>
+    {% <section_card title={text.eco_bm_title} description={text.eco_bm_desc} icon="moon"> %}
+    <div class="settings-list">
+      {% <settings_row label={text.eco_bm_toggle_title} description={text.eco_bm_toggle_desc}> %}{{ <toggle name="blackMarketEnabled" label={text.eco_bm_toggle_title} checked={is_on} disabled={not config.shop_enabled} /> }}{% </settings_row> %}
+      {% if not config.shop_enabled %}<p class="economy-warning">{{ <icon name="alert-triangle" size={13} /> }}{{ text.eco_bm_requires_shop }}</p>{% endif %}
+    </div>
+    {% </section_card> %}
+    <fieldset class="settings-form stack economy-market" data-when="blackMarketEnabled" data-is="*" data-stays-shown{% if not is_on %} disabled{% endif %}>
+      {% <section_card title={text.eco_bm_rhythm_title} icon="clock"> %}
+      <div class="field-pair">
+        {{ <economy_number name="blackMarketIntervalDays" label={text.eco_bm_interval} hint={text.eco_bm_interval_hint} value={config.black_market_interval_days} min={1} max={365} /> }}
+        {{ <economy_number name="blackMarketDurationMin" label={text.eco_bm_duration} hint={text.eco_bm_duration_hint} value={config.black_market_duration_min} min={15} max={1440} /> }}
+      </div>
+      {% </section_card> %}
+      {% <section_card title={text.eco_bm_offers_title} icon="tag"> %}
+      <div class="field-pair">
+        {{ <economy_number name="blackMarketOfferCount" label={text.eco_bm_offer_count} value={config.black_market_offer_count} min={1} max={25} /> }}
+        {{ <economy_number name="blackMarketMaxQuantity" label={text.eco_bm_max_quantity} value={config.black_market_max_quantity} min={1} max={99} /> }}
+        {{ <economy_number name="blackMarketDiscountMin" label={text.eco_bm_discount_min} value={config.black_market_discount_min} min={1} max={90} /> }}
+        {{ <economy_number name="blackMarketDiscountMax" label={text.eco_bm_discount_max} value={config.black_market_discount_max} min={1} max={90} at_least="blackMarketDiscountMin" too_low={text.eco_toast_bm_discount_invalid} /> }}
+      </div>
+      {% </section_card> %}
+      {% <section_card title={text.eco_bm_announce_title} icon="megaphone"> %}
+      <div class="field-pair">
+        {{ <options id="market-announce" name="blackMarketAnnounce" label={text.eco_bm_announce_mode} options={market.announces} /> }}
+        <fieldset class="settings-form" data-when="blackMarketAnnounce" data-is="CHANNEL CHANNEL_ROLE" data-needs-one="blackMarketChannelId" data-needs-one-text="{{ text.eco_toast_bm_channel_required }}"{% if config.black_market_announce == "NONE" %} hidden disabled{% endif %}>{% <field id="market-channel" label={text.eco_bm_announce_channel_label}> %}{{ <searchable_select id="market-channel" name="blackMarketChannelId" options={market.channels} value={config.black_market_channel_id or ""} placeholder={text.eco_bm_select_channel} show_id={false} /> }}{% </field> %}</fieldset>
+        <fieldset class="settings-form" data-when="blackMarketAnnounce" data-is="CHANNEL_ROLE" data-needs-one="blackMarketRoleId" data-needs-one-text="{{ text.eco_toast_bm_role_required }}"{% if config.black_market_announce != "CHANNEL_ROLE" %} hidden disabled{% endif %}>{% <field id="market-role" label={text.eco_bm_announce_role_label}> %}{{ <searchable_select id="market-role" name="blackMarketRoleId" options={market.roles} value={config.black_market_role_id or ""} placeholder={text.eco_bm_select_role} show_id={false} /> }}{% </field> %}</fieldset>
+      </div>
+      {% </section_card> %}
+    </fieldset>
+  </fieldset>
+  {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+</form>
+{% endcomponent black_market %}

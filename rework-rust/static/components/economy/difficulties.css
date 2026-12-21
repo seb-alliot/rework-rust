@@ -1,0 +1,17 @@
+.difficulties { display: grid; gap: 0.75rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.difficulties header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.difficulties header > div { flex: 1 1 14rem; min-width: 0; }
+.difficulties h3, .difficulties p { margin: 0; }
+.difficulties p { color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.5; }
+.difficulties__levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.75rem; }
+.difficulties__levels button { padding: 0.875rem 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: none; color: var(--on-surface-variant); font: inherit; font-size: 0.75rem; text-align: left; cursor: pointer; }
+.difficulties__levels button:hover:enabled { background: var(--surface-hover); }
+.difficulties__levels button:disabled { cursor: not-allowed; }
+.difficulties__levels button:disabled:not([aria-pressed="true"]) { opacity: 0.5; }
+.difficulties__levels [aria-pressed="true"] { border-color: color-mix(in srgb, var(--primary-color) 50%, transparent); background: color-mix(in srgb, var(--primary-color) 8%, transparent); }
+.difficulties__levels span { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; }
+.difficulties__levels b { color: var(--on-surface); font-size: 0.8125rem; font-weight: 600; }
+.difficulties__levels small { margin-left: auto; color: var(--primary-color); font-size: 0.6875rem; font-weight: 600; }
+.difficulties__levels [aria-pressed="true"] .icon { color: var(--primary-color); }
+.difficulties__levels .difficulties__changes { flex-wrap: wrap; gap: 0.25rem 0.75rem; margin: 0.5rem 0 0; }
+.difficulties__changes i { color: var(--on-surface); font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }

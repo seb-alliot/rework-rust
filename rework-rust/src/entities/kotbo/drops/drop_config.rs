@@ -9,18 +9,19 @@ use runique::prelude::*;
 model! {
     DropConfig,
     table: "drop_configs",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
         // XP | RPG_XP | CLAN_POINTS | COINS | RPG_ITEM
-        kind: text [required],
+        kind: text [required, column: "type"],
 
         enabled: bool [default: false],
         // Objets pouvant tomber et leur part du tirage : `[{ itemId, weight }]`, le poids
         // en pourcentage. Vide, aucun drop n'est publié : mieux vaut pas de drop qu'un
         // message annonçant ce que rien ne peut verser. Rien n'est tiré dans tout le
         // catalogue, le serveur liste ce qu'il accepte et à quelle fréquence.
-        items: json [default: "[]"],
+        items: json_binary [default: "[]"],
         // Salon de publication. Vide = salon par défaut des réglages globaux.
         channel_id: text [nullable],
 
@@ -55,19 +56,23 @@ model! {
 
         // Prochaine apparition planifiée. Retirée du futur à chaque publication,
         // puis retirée au sort pour la suivante.
-        next_drop_at: timestamp_tz [nullable],
+        next_drop_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
 
         // Balayage du cycle : les types actifs dont l'heure est passée.
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "drop_configs_guildId_fkey",
         has_many: Drop via config_id as drops,
     },
     meta: {
-        unique_together: [(guild_id, kind)],
-        indexes: [(enabled, next_drop_at)],
+        unique_together: [
+            (guild_id, kind) as "drop_configs_guildId_type_key",
+        ],
+        indexes: [
+            (enabled, next_drop_at) as "drop_configs_enabled_nextDropAt_idx",
+        ],
     },
 }

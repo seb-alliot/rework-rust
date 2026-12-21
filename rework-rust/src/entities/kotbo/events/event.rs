@@ -3,9 +3,10 @@ use runique::prelude::*;
 model! {
     Event,
     table: "events",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        EventType: [
+        EventType as "EventType": [
             Quiz = "QUIZ",
             Ctf = "CTF",
             Custom = "CUSTOM",
@@ -13,7 +14,7 @@ model! {
             Advent = "ADVENT",
             EggHunt = "EGG_HUNT",
         ],
-        EventStatus: [
+        EventStatus as "EventStatus": [
             Draft = "DRAFT",
             Published = "PUBLISHED",
             Ongoing = "ONGOING",
@@ -25,7 +26,7 @@ model! {
         guild_id: text [required],
         title: text [required],
         description: text [nullable],
-        kind: choice [enum(EventType), required],
+        kind: choice [enum(EventType), required, column: "type"],
         status: choice [enum(EventStatus), default: "DRAFT"],
         channel_id: text [nullable],
         message_id: text [nullable],
@@ -47,17 +48,17 @@ model! {
         // "PENDING", "TRIGGERED", "FAILED"
         trigger_status: text [default: "PENDING"],
         // Événement personnalisé : rappel envoyé aux inscrits. Remis à null quand la date change.
-        reminder_sent_at: timestamp_tz [nullable],
+        reminder_sent_at: timestamp [nullable],
 
         // { themeColor, etc. }
-        config: json [nullable],
+        config: json_binary [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: CustomForm via form_id [set_null],
+        belongs_to: Guild via guild_id [cascade, cascade] as "events_guildId_fkey",
+        belongs_to: CustomForm via form_id [set_null, cascade] as "events_formId_fkey",
         has_many: CustomEventRegistration via event_id as registrations,
         has_many: EventTournamentMatch via event_id as tournament_matches,
         has_many: EventQuizQuestion via event_id as questions,
@@ -67,6 +68,8 @@ model! {
         has_many: EventEgg via event_id as eggs,
     },
     meta: {
-        indexes: [(guild_id, created_at)],
+        indexes: [
+            (guild_id, created_at) as "events_guildId_createdAt_idx",
+        ],
     },
 }

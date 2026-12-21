@@ -1,5 +1,5 @@
 // The inbox: opening a notification reads it, and more of them load under the
-// others. Its other buttons are declared for `js/shared/actions.js`.
+// others. Its other buttons are declared for `js/shared/declared_actions.js`.
 import { send } from 'kotbo/send';
 
 /** Adds the next page's rows under these ones. */

@@ -13,18 +13,18 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("site_vote_sites"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("site_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("siteId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("provider")).string().not_null())
                     .col(ColumnDef::new(Alias::new("label")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("vote_url")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("verification_key")).string().null())
-                    .col(ColumnDef::new(Alias::new("webhook_secret")).string().null())
-                    .col(ColumnDef::new(Alias::new("cooldown_hours")).integer().not_null().default(24))
-                    .col(ColumnDef::new(Alias::new("sort_order")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("voteUrl")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("verificationKey")).string().null())
+                    .col(ColumnDef::new(Alias::new("webhookSecret")).string().null())
+                    .col(ColumnDef::new(Alias::new("cooldownHours")).integer().not_null().default(24))
+                    .col(ColumnDef::new(Alias::new("sortOrder")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("enabled")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -32,11 +32,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("site_vote_sites_site_id_community_sites_fkey")
-                    .from(Alias::new("site_vote_sites"), Alias::new("site_id"))
+                    .name("site_vote_sites_siteId_fkey")
+                    .from(Alias::new("site_vote_sites"), Alias::new("siteId"))
                     .to(Alias::new("community_sites"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -44,9 +44,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_site_vote_sites_guild_id")
+                    .name("site_vote_sites_guildId_idx")
                     .table(Alias::new("site_vote_sites"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .to_owned(),
             )
             .await?;
@@ -54,9 +54,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_site_vote_sites_site_id")
+                    .name("idx_site_vote_sites_siteId")
                     .table(Alias::new("site_vote_sites"))
-                    .col(Alias::new("site_id"))
+                    .col(Alias::new("siteId"))
                     .to_owned(),
             )
             .await?;
@@ -69,17 +69,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("site_vote_sites"))
-                    .name("site_vote_sites_site_id_community_sites_fkey")
+                    .name("site_vote_sites_siteId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_site_vote_sites_guild_id").table(Alias::new("site_vote_sites")).to_owned())
+            .drop_index(Index::drop().name("site_vote_sites_guildId_idx").table(Alias::new("site_vote_sites")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_site_vote_sites_site_id").table(Alias::new("site_vote_sites")).to_owned())
+            .drop_index(Index::drop().name("idx_site_vote_sites_siteId").table(Alias::new("site_vote_sites")).to_owned())
             .await?;
 
         manager

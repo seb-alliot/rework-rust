@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     SiteAsset,
     table: "site_assets",
+    columns: camelCase,
     pk: id => Pk,
     {
         site_id: Pk [required],
@@ -18,13 +19,17 @@ model! {
         sha256: text [required],
         uploaded_by_id: text [required],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: CommunitySite via site_id [cascade],
+        belongs_to: CommunitySite via site_id [cascade, cascade] as "site_assets_siteId_fkey",
     },
     meta: {
-        unique_together: [(site_id, sha256)],
-        indexes: [(site_id, created_at)],
+        unique_together: [
+            (site_id, sha256) as "site_assets_siteId_sha256_key",
+        ],
+        indexes: [
+            (site_id, created_at) as "site_assets_siteId_createdAt_idx",
+        ],
     },
 }

@@ -1,0 +1,16 @@
+{# How the seeds are given out. `start`: a `StartForm` of
+   `community/tournaments/sheet.rs`. #}
+{% component tournament_start_form(start, text) %}
+{% <modal id="start-form" title={text.trn_start_title} close_label={text.common_close} size="sm"> %}
+<form class="stack" data-writes="{{ start.writes }}" data-tells-why>
+  <fieldset class="tournament-choices">
+    <legend>{{ text.trn_start_desc }}</legend>
+    {{ <tournament_choice name="seeding" value="order" label={text.trn_start_order} hint={text.trn_start_order_hint} checked={true} /> }}
+    {{ <tournament_choice name="seeding" value="random" label={text.trn_start_random} hint={text.trn_start_random_hint} /> }}
+    {% if start.has_no_draw %}{{ <tournament_choice name="seeding" value="live" label={text.trn_start_live} hint={text.trn_start_live_layout} disabled={true} /> }}
+    {% else %}{{ <tournament_choice name="seeding" value="live" label={text.trn_start_live} hint={text.trn_start_live_hint} /> }}{% endif %}
+  </fieldset>
+  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.trn_btn_close }}</button>{{ <button label={text.trn_btn_start} kind="submit" variant="primary" icon="play" /> }}</div>
+</form>
+{% </modal> %}
+{% endcomponent tournament_start_form %}

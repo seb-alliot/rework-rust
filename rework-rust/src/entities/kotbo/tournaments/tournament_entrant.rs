@@ -8,6 +8,7 @@ use runique::prelude::*;
 model! {
     TournamentEntrant,
     table: "tournament_entrants",
+    columns: camelCase,
     pk: id => Pk,
     {
         tournament_id: Pk [required],
@@ -20,19 +21,23 @@ model! {
         // d'inscription départageant deux valeurs égales.
         seed: int [default: 0],
         // Forfait déclaré par le staff : ses matchs pas encore joués reviennent à ses adversaires.
-        withdrawn_at: timestamp_tz [nullable],
+        withdrawn_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
 
         // Un membre une seule fois par tournoi ; les noms libres (userId null) ne se gênent pas.
     },
     relations: {
-        belongs_to: Tournament via tournament_id [cascade],
+        belongs_to: Tournament via tournament_id [cascade, cascade] as "tournament_entrants_tournamentId_fkey",
         has_one: TournamentTeam via entrant_id as team,
     },
     meta: {
-        unique_together: [(tournament_id, user_id)],
-        indexes: [(tournament_id, seed)],
+        unique_together: [
+            (tournament_id, user_id) as "tournament_entrants_tournamentId_userId_key",
+        ],
+        indexes: [
+            (tournament_id, seed) as "tournament_entrants_tournamentId_seed_idx",
+        ],
     },
 }

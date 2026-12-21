@@ -5,7 +5,8 @@ use runique::prelude::*;
 model! {
     SiteDailyStat,
     table: "site_daily_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (site_id, date_key, dimension, key),
     {
         site_id: text [required],
         guild_id: text [required],
@@ -14,11 +15,12 @@ model! {
         key: text [default: ""],
         views: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     meta: {
-        unique_together: [(site_id, date_key, dimension, key)],
-        indexes: [(guild_id, date_key)],
+        indexes: [
+            (guild_id, date_key) as "site_daily_stats_guildId_dateKey_idx",
+        ],
     },
 }

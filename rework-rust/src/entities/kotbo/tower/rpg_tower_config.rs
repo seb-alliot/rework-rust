@@ -7,9 +7,9 @@ use runique::prelude::*;
 model! {
     RpgTowerConfig,
     table: "rpg_tower_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
         enabled: bool [default: false],
         name: text [default: "La Tour"],
         emoji: text [default: ""],
@@ -46,23 +46,23 @@ model! {
 
         // Améliorations permanentes vendues contre des éclats (voir `TowerUpgradeDef`). `null` :
         // les améliorations par défaut.
-        upgrades: json [nullable],
+        upgrades: json_binary [nullable],
         // Prix et soins du marchand (voir `TowerMerchantSettings`). `null` : réglages par défaut.
-        merchant: json [nullable],
+        merchant: json_binary [nullable],
 
         // Étages dessinés depuis le dashboard, dans l'ordre de la montée (voir `rpgTowerMap.ts`).
         // Tant que la carte n'est pas activée, la Tour tire ses portes au hasard.
         layout_enabled: bool [default: false],
-        layouts: json [default: "[]"],
+        layouts: json_binary [default: "[]"],
         // Après le dernier étage dessiné : GENERATE (étages générés) ou LOOP (retour au premier).
         floors_after: text [default: "GENERATE"],
         // Brouillard de guerre sur les étages générés.
         generated_fog: bool [default: true],
         // Ancienne carte unique, d'avant les étages : relue comme premier étage si `layouts` est vide.
-        layout: json [nullable],
+        layout: json_binary [nullable],
         // Dernier enregistrement des étages : le bot ne relit `layouts`, qui pèse des mégaoctets
         // sur une grande tour, que quand cette date a bougé.
-        floors_updated_at: timestamp_tz [auto_now],
+        floors_updated_at: timestamp [auto_now],
 
         // Prix en éclats d'une compétence du RPG, achetée pour une seule ascension.
         skill_price: int [default: 10],
@@ -78,12 +78,12 @@ model! {
 
         // Début de la saison en cours : le classement se lit sur `RpgTowerProfile.bestFloor`,
         // remis à zéro à chaque nouvelle saison.
-        season_started_at: timestamp_tz [auto_now],
+        season_started_at: timestamp [auto_now],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_tower_configs_guildId_fkey",
     },
 }

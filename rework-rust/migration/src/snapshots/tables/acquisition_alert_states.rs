@@ -13,8 +13,8 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("acquisition_alert_states"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("key")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("last_fired_at")).timestamp_with_time_zone().not_null())
-                    .col(ColumnDef::new(Alias::new("last_value")).double().null())
+                    .col(ColumnDef::new(Alias::new("lastFiredAt")).date_time().not_null())
+                    .col(ColumnDef::new(Alias::new("lastValue")).double().null())
                     .to_owned()
             )
             .await?;

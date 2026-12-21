@@ -7,6 +7,7 @@ use runique::prelude::*;
 model! {
     EventTournamentMatch,
     table: "event_tournament_matches",
+    columns: camelCase,
     pk: id => Pk,
     {
         event_id: Pk [required],
@@ -23,14 +24,16 @@ model! {
         score1: int [default: 0],
         score2: int [default: 0],
         // détail des manches [[11, 7], [9, 11]] quand le tournoi le demande
-        sets: json [nullable],
+        sets: json_binary [nullable],
 
-        updated_at: timestamp_tz [auto_now_update],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Event via event_id [cascade],
+        belongs_to: Event via event_id [cascade, cascade] as "event_tournament_matches_eventId_fkey",
     },
     meta: {
-        unique_together: [(event_id, stage, round, position)],
+        unique_together: [
+            (event_id, stage, round, position) as "event_tournament_matches_eventId_stage_round_position_key",
+        ],
     },
 }

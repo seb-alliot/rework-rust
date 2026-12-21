@@ -7,6 +7,7 @@ use runique::prelude::*;
 model! {
     RpgArenaMatch,
     table: "rpg_arena_matches",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -23,15 +24,15 @@ model! {
         // Recompense versee au vainqueur, en pieces.
         coins_awarded: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_arena_matches_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, created_at),
-            (guild_id, opponent_id, created_at),
+            (guild_id, created_at) as "rpg_arena_matches_guildId_createdAt_idx",
+            (guild_id, opponent_id, created_at) as "rpg_arena_matches_guildId_opponentId_createdAt_idx",
         ],
     },
 }

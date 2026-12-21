@@ -5,7 +5,8 @@ use runique::prelude::*;
 model! {
     MemberGainDailyStat,
     table: "member_gain_daily_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, user_id, date_key),
     {
         guild_id: text [required],
         user_id: text [required],
@@ -17,13 +18,12 @@ model! {
         reactions_received: int [default: 0],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "member_gain_daily_stats_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, user_id, date_key)],
         indexes: [
-            (user_id, date_key),
-            (date_key),
+            (user_id, date_key) as "member_gain_daily_stats_userId_dateKey_idx",
+            (date_key) as "member_gain_daily_stats_dateKey_idx",
         ],
     },
 }

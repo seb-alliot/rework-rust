@@ -13,21 +13,21 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("drops"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("config_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("kind")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("item_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("configId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("type")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("itemId")).string().null())
                     .col(ColumnDef::new(Alias::new("mode")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("message_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("channelId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("messageId")).string().null())
                     .col(ColumnDef::new(Alias::new("amount")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("jackpot")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("max_claims")).integer().not_null().default(1))
-                    .col(ColumnDef::new(Alias::new("claim_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("expires_at")).timestamp_with_time_zone().not_null())
-                    .col(ColumnDef::new(Alias::new("closed_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("delete_after_minutes")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("maxClaims")).integer().not_null().default(1))
+                    .col(ColumnDef::new(Alias::new("claimCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("expiresAt")).date_time().not_null())
+                    .col(ColumnDef::new(Alias::new("closedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("deleteAfterMinutes")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -35,11 +35,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("drops_guild_id_guilds_fkey")
-                    .from(Alias::new("drops"), Alias::new("guild_id"))
+                    .name("drops_guildId_fkey")
+                    .from(Alias::new("drops"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -47,11 +47,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("drops_config_id_drop_configs_fkey")
-                    .from(Alias::new("drops"), Alias::new("config_id"))
+                    .name("drops_configId_fkey")
+                    .from(Alias::new("drops"), Alias::new("configId"))
                     .to(Alias::new("drop_configs"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -59,10 +59,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_drops_closed_at_expires_at")
+                    .name("drops_closedAt_expiresAt_idx")
                     .table(Alias::new("drops"))
-                    .col(Alias::new("closed_at"))
-                    .col(Alias::new("expires_at"))
+                    .col(Alias::new("closedAt"))
+                    .col(Alias::new("expiresAt"))
                     .to_owned(),
             )
             .await?;
@@ -70,10 +70,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_drops_guild_id_created_at")
+                    .name("drops_guildId_createdAt_idx")
                     .table(Alias::new("drops"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -81,9 +81,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_drops_config_id")
+                    .name("idx_drops_configId")
                     .table(Alias::new("drops"))
-                    .col(Alias::new("config_id"))
+                    .col(Alias::new("configId"))
                     .to_owned(),
             )
             .await?;
@@ -96,7 +96,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("drops"))
-                    .name("drops_guild_id_guilds_fkey")
+                    .name("drops_guildId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -105,21 +105,21 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("drops"))
-                    .name("drops_config_id_drop_configs_fkey")
+                    .name("drops_configId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_drops_closed_at_expires_at").table(Alias::new("drops")).to_owned())
+            .drop_index(Index::drop().name("drops_closedAt_expiresAt_idx").table(Alias::new("drops")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_drops_guild_id_created_at").table(Alias::new("drops")).to_owned())
+            .drop_index(Index::drop().name("drops_guildId_createdAt_idx").table(Alias::new("drops")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_drops_config_id").table(Alias::new("drops")).to_owned())
+            .drop_index(Index::drop().name("idx_drops_configId").table(Alias::new("drops")).to_owned())
             .await?;
 
         manager

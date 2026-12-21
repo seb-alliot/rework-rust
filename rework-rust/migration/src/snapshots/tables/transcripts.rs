@@ -13,18 +13,18 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("transcripts"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_name")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("channelId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("channelName")).string().not_null())
                     .col(ColumnDef::new(Alias::new("html")).string().null())
                     .col(ColumnDef::new(Alias::new("data")).json().null())
                     .col(ColumnDef::new(Alias::new("format")).string().not_null().default("html"))
-                    .col(ColumnDef::new(Alias::new("message_count")).integer().null())
-                    .col(ColumnDef::new(Alias::new("start_message_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("end_message_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("start_time")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("end_time")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("messageCount")).integer().null())
+                    .col(ColumnDef::new(Alias::new("startMessageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("endMessageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("startTime")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("endTime")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -32,10 +32,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_transcripts_guild_id_created_at")
+                    .name("transcripts_guildId_createdAt_idx")
                     .table(Alias::new("transcripts"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -45,7 +45,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_transcripts_guild_id_created_at").table(Alias::new("transcripts")).to_owned())
+            .drop_index(Index::drop().name("transcripts_guildId_createdAt_idx").table(Alias::new("transcripts")).to_owned())
             .await?;
 
         manager

@@ -7,6 +7,7 @@ use runique::prelude::*;
 model! {
     BroadcastMedia,
     table: "broadcast_media",
+    columns: camelCase,
     pk: id => Pk,
     {
         // Jeton secret present dans l'URL publique : le media reste non listable
@@ -19,9 +20,11 @@ model! {
         uploaded_by: text [required],
         usage_count: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     meta: {
-        indexes: [(uploaded_by)],
+        indexes: [
+            (uploaded_by) as "broadcast_media_uploadedBy_idx",
+        ],
     },
 }

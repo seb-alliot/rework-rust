@@ -12,10 +12,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                 Table::create()
                     .table(Alias::new("birthday_announcements"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("message_id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_ids")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("messageId")).string().not_null().primary_key())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userIds")).array(ColumnType::Text).null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -23,11 +23,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("birthday_announcements_guild_id_guilds_fkey")
-                    .from(Alias::new("birthday_announcements"), Alias::new("guild_id"))
+                    .name("birthday_announcements_guildId_fkey")
+                    .from(Alias::new("birthday_announcements"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -35,9 +35,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_birthday_announcements_created_at")
+                    .name("birthday_announcements_createdAt_idx")
                     .table(Alias::new("birthday_announcements"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -45,9 +45,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_birthday_announcements_guild_id")
+                    .name("idx_birthday_announcements_guildId")
                     .table(Alias::new("birthday_announcements"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .to_owned(),
             )
             .await?;
@@ -60,17 +60,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("birthday_announcements"))
-                    .name("birthday_announcements_guild_id_guilds_fkey")
+                    .name("birthday_announcements_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_birthday_announcements_created_at").table(Alias::new("birthday_announcements")).to_owned())
+            .drop_index(Index::drop().name("birthday_announcements_createdAt_idx").table(Alias::new("birthday_announcements")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_birthday_announcements_guild_id").table(Alias::new("birthday_announcements")).to_owned())
+            .drop_index(Index::drop().name("idx_birthday_announcements_guildId").table(Alias::new("birthday_announcements")).to_owned())
             .await?;
 
         manager

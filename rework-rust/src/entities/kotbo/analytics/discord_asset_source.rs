@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     DiscordAssetSource,
     table: "discord_asset_sources",
+    columns: camelCase,
     // id Discord de l'emoji ou du sticker
     pk: id => Pk,
     {
@@ -22,12 +23,14 @@ model! {
         // pending | resolved | unknown
         status: text [default: "pending"],
         attempts: int [default: 0],
-        checked_at: timestamp_tz [nullable],
+        checked_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     meta: {
-        indexes: [(status, checked_at)],
+        indexes: [
+            (status, checked_at) as "discord_asset_sources_status_checkedAt_idx",
+        ],
     },
 }

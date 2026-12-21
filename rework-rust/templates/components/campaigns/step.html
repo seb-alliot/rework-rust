@@ -1,0 +1,15 @@
+{# A message of a campaign, a row of `components/forms/repeated_rows.js`. `step`:
+   a `StepFields` of `pages/dashboard/communication/message_campaigns.rs`. Its fields have no id: the
+   labels hold them. #}
+{% component campaign_step(step, form, text) %}
+<div class="campaign-step" data-row data-item="steps">
+  <div class="campaign-step__settings">
+    <label class="field"><span class="field__label">{{ text.camp_offset }}</span><input class="input" type="number" name="offsetMinutes" step="1" required value="{{ step.offset }}"></label>
+    <label class="field"><span class="field__label">{{ text.camp_delivery }}</span><select class="input" name="delivery">{% for delivery in step.deliveries %}<option value="{{ delivery.value }}"{% if delivery.picked %} selected{% endif %}>{{ delivery.label }}</option>{% endfor %}</select></label>
+    <label class="field campaign-step__channel"><span class="field__label">{{ text.camp_channel }}</span><select class="input" name="channelId"><option value="">{{ text.camp_choose }}</option>{% for channel in form.channels %}<option value="{{ channel.id }}"{% if channel.id == step.channel_id %} selected{% endif %}>{{ channel.name }}</option>{% endfor %}</select></label>
+    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes aria-label="{{ text.camp_remove_step }}" title="{{ text.camp_remove_step }}">{{ <icon name="trash" size={15} /> }}</button>
+  </div>
+  <textarea class="input" name="content" rows="3" maxlength="{{ form.longest_message }}" required placeholder="{{ text.camp_content_ph }}" aria-label="{{ text.camp_steps }}">{{ step.content }}</textarea>
+  {% if step.embed %}<input type="hidden" name="embed.title" value="{{ step.embed.title }}"><input type="hidden" name="embed.description" value="{{ step.embed.description }}"><input type="hidden" name="embed.color" value="{{ step.embed.color }}"><input type="hidden" name="embed.imageUrl" value="{{ step.embed.imageUrl }}">{% endif %}
+</div>
+{% endcomponent campaign_step %}

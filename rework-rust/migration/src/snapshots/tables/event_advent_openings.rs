@@ -13,12 +13,12 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("event_advent_openings"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("event_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("eventId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("day")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("amount")).integer().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -26,11 +26,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("event_advent_openings_event_id_events_fkey")
-                    .from(Alias::new("event_advent_openings"), Alias::new("event_id"))
+                    .name("event_advent_openings_eventId_fkey")
+                    .from(Alias::new("event_advent_openings"), Alias::new("eventId"))
                     .to(Alias::new("events"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -38,10 +38,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("event_advent_openings_event_id_user_id_day_uniq")
+                    .name("event_advent_openings_eventId_userId_day_key")
                     .table(Alias::new("event_advent_openings"))
-                    .col(Alias::new("event_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("eventId"))
+                    .col(Alias::new("userId"))
                     .col(Alias::new("day"))
                     .unique()
                     .to_owned(),
@@ -56,13 +56,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("event_advent_openings"))
-                    .name("event_advent_openings_event_id_events_fkey")
+                    .name("event_advent_openings_eventId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("event_advent_openings_event_id_user_id_day_uniq").table(Alias::new("event_advent_openings")).to_owned())
+            .drop_index(Index::drop().name("event_advent_openings_eventId_userId_day_key").table(Alias::new("event_advent_openings")).to_owned())
             .await?;
 
         manager

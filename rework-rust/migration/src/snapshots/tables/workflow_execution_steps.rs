@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("workflow_execution_steps"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("execution_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("executionId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("order")).integer().not_null())
-                    .col(ColumnDef::new(Alias::new("node_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("node_type")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("nodeId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("nodeType")).string().not_null())
                     .col(ColumnDef::new(Alias::new("status")).string().not_null().default("OK"))
                     .col(ColumnDef::new(Alias::new("inputs")).json().null())
                     .col(ColumnDef::new(Alias::new("outputs")).json().null())
                     .col(ColumnDef::new(Alias::new("error")).string().null())
-                    .col(ColumnDef::new(Alias::new("duration_ms")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("started_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("durationMs")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("startedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,11 +30,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("workflow_execution_steps_execution_id_workflow_executions_fkey")
-                    .from(Alias::new("workflow_execution_steps"), Alias::new("execution_id"))
+                    .name("workflow_execution_steps_executionId_fkey")
+                    .from(Alias::new("workflow_execution_steps"), Alias::new("executionId"))
                     .to(Alias::new("workflow_executions"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -42,9 +42,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_workflow_execution_steps_execution_id_order")
+                    .name("workflow_execution_steps_executionId_order_idx")
                     .table(Alias::new("workflow_execution_steps"))
-                    .col(Alias::new("execution_id"))
+                    .col(Alias::new("executionId"))
                     .col(Alias::new("order"))
                     .to_owned(),
             )
@@ -58,13 +58,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("workflow_execution_steps"))
-                    .name("workflow_execution_steps_execution_id_workflow_executions_fkey")
+                    .name("workflow_execution_steps_executionId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_workflow_execution_steps_execution_id_order").table(Alias::new("workflow_execution_steps")).to_owned())
+            .drop_index(Index::drop().name("workflow_execution_steps_executionId_order_idx").table(Alias::new("workflow_execution_steps")).to_owned())
             .await?;
 
         manager

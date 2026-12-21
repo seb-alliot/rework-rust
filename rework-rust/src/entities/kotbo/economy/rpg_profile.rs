@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     RpgProfile,
     table: "rpg_profiles",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -10,10 +11,10 @@ model! {
 
         // Économie de base
         balance: int [default: 0],
-        last_daily: timestamp_tz [nullable],
+        last_daily: timestamp [nullable],
         // Jours de /daily réclamés d'affilée : chaque jour de série majore la récompense.
         daily_streak: int [default: 0],
-        last_work: timestamp_tz [nullable],
+        last_work: timestamp [nullable],
 
         // Statistiques RPG.
         // IMPORTANT : `attack`/`defense`/`speed`/`maxHealth` sont les stats de BASE du personnage
@@ -61,14 +62,14 @@ model! {
         total_monsters_killed: int [default: 0],
         total_bosses_killed: int [default: 0],
         total_fish_caught: int [default: 0],
-        last_fish: timestamp_tz [nullable],
-        last_battle: timestamp_tz [nullable],
-        last_boss_battle: timestamp_tz [nullable],
+        last_fish: timestamp [nullable],
+        last_battle: timestamp [nullable],
+        last_boss_battle: timestamp [nullable],
 
         // Objets mis en favori, remontés en tête du sac et du menu des potions. Portés par le
         // profil et non par la ligne d'inventaire : celle-ci disparaît avec le dernier
         // exemplaire, et la potion rachetée perdrait son étoile.
-        favorite_item_ids: json [default: "[]"],
+        favorite_item_ids: array(text) [nullable, default: []],
         // Créature traquée, choisie dans le bestiaire. Pas de clé étrangère : un monstre global
         // personnalisé change de ligne, et la cible est relue par `findGuildMonsterById`.
         tracked_monster_id: text [nullable],
@@ -82,49 +83,46 @@ model! {
         is_traveling: bool [default: false],
         travel_destination: text [nullable],
         travel_duration_min: int [default: 0],
-        travel_started_at: timestamp_tz [nullable],
-        last_event_at: timestamp_tz [nullable],
+        travel_started_at: timestamp [nullable],
+        last_event_at: timestamp [nullable],
         // Fin du dernier voyage résolu, sert de base au cooldown d'aventure
-        last_travel_ended_at: timestamp_tz [nullable],
+        last_travel_ended_at: timestamp [nullable],
 
         // Régénération d'énergie : horodatage dédié, distinct de `updatedAt`, pour que
         // les actions qui ne touchent pas l'énergie (pay, gambling, etc.) ne remettent
         // pas à zéro la fenêtre de calcul de la régénération.
         // Rempli par l'application à la création (Prisma : now()).
-        last_energy_tick: timestamp_tz [nullable],
+        last_energy_tick: timestamp [nullable],
 
         // Anti-abus jeux d'argent (dice/roulette/rps) : fenêtre glissante de 24h
         daily_bet_count: int [default: 0],
-        daily_bet_window_start: timestamp_tz [nullable],
+        daily_bet_window_start: timestamp [nullable],
 
         // Anti-abus transferts (/rpg-pay)
-        last_transfer_at: timestamp_tz [nullable],
+        last_transfer_at: timestamp [nullable],
 
         // Relations
         rpg_guild_id: Pk [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: RpgTitle via active_title_id [set_null],
-        belongs_to: RpgGuild via rpg_guild_id [set_null],
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: RpgTitle via active_title_id [set_null, cascade] as "rpg_profiles_activeTitleId_fkey",
+        belongs_to: RpgGuild via rpg_guild_id [set_null, cascade] as "rpg_profiles_rpgGuildId_fkey",
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_profiles_guildId_fkey",
         has_many: RpgSkillUnlock via rpg_profile_id as skill_unlocks,
         has_many: RpgInventoryItem via rpg_profile_id as inventory,
         has_many: RpgItemInstance via rpg_profile_id as item_instances,
         has_many: RpgProfileTitle via profile_id as titles,
-        has_many: RpgMonsterFirstKill via profile_id as first_kills,
-        has_many: RpgBattle via profile_id as battles,
-        has_many: RpgFishCatch via profile_id as fish_catches,
-        has_many: RpgFishBookClaim via profile_id as fish_book_claims,
-        has_many: RpgDungeonRun via profile_id as dungeon_runs,
     },
     meta: {
-        unique_together: [(guild_id, user_id)],
+        unique_together: [
+            (guild_id, user_id) as "rpg_profiles_guildId_userId_key",
+        ],
         indexes: [
-            (guild_id, balance),
-            (guild_id, level, xp),
+            (guild_id, balance) as "rpg_profiles_guildId_balance_idx",
+            (guild_id, level, xp) as "rpg_profiles_guildId_level_xp_idx",
         ],
     },
 }

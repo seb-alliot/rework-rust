@@ -13,13 +13,13 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("custom_form_submissions"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("form_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("formId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().null())
                     .col(ColumnDef::new(Alias::new("username")).string().null())
-                    .col(ColumnDef::new(Alias::new("user_tag")).string().null())
+                    .col(ColumnDef::new(Alias::new("userTag")).string().null())
                     .col(ColumnDef::new(Alias::new("data")).json().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -27,11 +27,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("custom_form_submissions_form_id_custom_forms_fkey")
-                    .from(Alias::new("custom_form_submissions"), Alias::new("form_id"))
+                    .name("custom_form_submissions_formId_fkey")
+                    .from(Alias::new("custom_form_submissions"), Alias::new("formId"))
                     .to(Alias::new("custom_forms"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -39,11 +39,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("custom_form_submissions_guild_id_guilds_fkey")
-                    .from(Alias::new("custom_form_submissions"), Alias::new("guild_id"))
+                    .name("custom_form_submissions_guildId_fkey")
+                    .from(Alias::new("custom_form_submissions"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -51,9 +51,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_custom_form_submissions_form_id")
+                    .name("custom_form_submissions_formId_idx")
                     .table(Alias::new("custom_form_submissions"))
-                    .col(Alias::new("form_id"))
+                    .col(Alias::new("formId"))
                     .to_owned(),
             )
             .await?;
@@ -61,10 +61,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_custom_form_submissions_form_id_created_at")
+                    .name("custom_form_submissions_formId_createdAt_idx")
                     .table(Alias::new("custom_form_submissions"))
-                    .col(Alias::new("form_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("formId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -72,10 +72,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_custom_form_submissions_guild_id_user_id")
+                    .name("custom_form_submissions_guildId_userId_idx")
                     .table(Alias::new("custom_form_submissions"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("userId"))
                     .to_owned(),
             )
             .await?;
@@ -88,7 +88,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("custom_form_submissions"))
-                    .name("custom_form_submissions_form_id_custom_forms_fkey")
+                    .name("custom_form_submissions_formId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -97,21 +97,21 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("custom_form_submissions"))
-                    .name("custom_form_submissions_guild_id_guilds_fkey")
+                    .name("custom_form_submissions_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_custom_form_submissions_form_id").table(Alias::new("custom_form_submissions")).to_owned())
+            .drop_index(Index::drop().name("custom_form_submissions_formId_idx").table(Alias::new("custom_form_submissions")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_custom_form_submissions_form_id_created_at").table(Alias::new("custom_form_submissions")).to_owned())
+            .drop_index(Index::drop().name("custom_form_submissions_formId_createdAt_idx").table(Alias::new("custom_form_submissions")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_custom_form_submissions_guild_id_user_id").table(Alias::new("custom_form_submissions")).to_owned())
+            .drop_index(Index::drop().name("custom_form_submissions_guildId_userId_idx").table(Alias::new("custom_form_submissions")).to_owned())
             .await?;
 
         manager

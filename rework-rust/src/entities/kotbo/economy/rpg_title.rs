@@ -8,6 +8,7 @@ use runique::prelude::*;
 model! {
     RpgTitle,
     table: "rpg_titles",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -23,11 +24,11 @@ model! {
         // Chance de coup critique ajoutée, en points de pourcentage.
         crit_bonus: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_titles_guildId_fkey",
         has_many: RpgProfile via active_title_id as wearers,
         has_many: RpgMonster via first_kill_title_id as first_kill_monsters,
         has_many: RpgMonster via win_title_id as win_monsters,
@@ -37,6 +38,8 @@ model! {
         has_many: RpgDungeon via first_clear_title_id as dungeon_first_clears,
     },
     meta: {
-        unique_together: [(guild_id, name)],
+        unique_together: [
+            (guild_id, name) as "rpg_titles_guildId_name_key",
+        ],
     },
 }

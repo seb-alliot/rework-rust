@@ -4,18 +4,20 @@ use runique::prelude::*;
 model! {
     MemberRoleSnapshot,
     table: "member_role_snapshots",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, user_id),
     {
         guild_id: text [required],
         user_id: text [required],
-        role_ids: json [default: "[]"],
-        left_at: timestamp_tz [auto_now],
+        role_ids: array(text) [nullable],
+        left_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "member_role_snapshots_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, user_id)],
-        indexes: [(left_at)],
+        indexes: [
+            (left_at) as "member_role_snapshots_leftAt_idx",
+        ],
     },
 }

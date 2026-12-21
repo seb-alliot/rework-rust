@@ -9,7 +9,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_type(
                 sea_query::extension::postgres::Type::create()
-                    .as_enum(Alias::new("listingstatus"))
+                    .as_enum(Alias::new("ListingStatus"))
                     .values([Alias::new("ACTIVE"), Alias::new("SOLD"), Alias::new("CANCELLED"), Alias::new("EXPIRED")])
                     .to_owned(),
             )
@@ -21,7 +21,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_type(
                 sea_query::extension::postgres::Type::drop()
-                    .name(Alias::new("listingstatus"))
+                    .name(Alias::new("ListingStatus"))
                     .to_owned(),
             )
             .await?;

@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     SiteVoteSite,
     table: "site_vote_sites",
+    columns: camelCase,
     pk: id => Pk,
     {
         site_id: Pk [required],
@@ -19,14 +20,16 @@ model! {
         sort_order: int [default: 0],
         enabled: bool [default: true],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: CommunitySite via site_id [cascade],
+        belongs_to: CommunitySite via site_id [cascade, cascade] as "site_vote_sites_siteId_fkey",
         has_many: SiteVote via vote_site_id as votes,
     },
     meta: {
-        indexes: [(guild_id)],
+        indexes: [
+            (guild_id) as "site_vote_sites_guildId_idx",
+        ],
     },
 }

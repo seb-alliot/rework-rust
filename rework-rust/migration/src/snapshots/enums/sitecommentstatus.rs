@@ -9,7 +9,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_type(
                 sea_query::extension::postgres::Type::create()
-                    .as_enum(Alias::new("sitecommentstatus"))
+                    .as_enum(Alias::new("SiteCommentStatus"))
                     .values([Alias::new("VISIBLE"), Alias::new("PENDING"), Alias::new("HIDDEN")])
                     .to_owned(),
             )
@@ -21,7 +21,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_type(
                 sea_query::extension::postgres::Type::drop()
-                    .name(Alias::new("sitecommentstatus"))
+                    .name(Alias::new("SiteCommentStatus"))
                     .to_owned(),
             )
             .await?;

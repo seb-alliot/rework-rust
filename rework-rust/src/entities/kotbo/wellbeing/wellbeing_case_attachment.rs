@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     WellbeingCaseAttachment,
     table: "wellbeing_case_attachments",
+    columns: camelCase,
     pk: id => Pk,
     {
         case_id: Pk [required],
@@ -12,12 +13,14 @@ model! {
         url: text [required],
         added_by_id: text [required],
         added_by_name: text [required],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: WellbeingCase via case_id [cascade],
+        belongs_to: WellbeingCase via case_id [cascade, cascade] as "wellbeing_case_attachments_caseId_fkey",
     },
     meta: {
-        indexes: [(case_id, created_at)],
+        indexes: [
+            (case_id, created_at) as "wellbeing_case_attachments_caseId_createdAt_idx",
+        ],
     },
 }

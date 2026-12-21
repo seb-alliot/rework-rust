@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     RpgClanTowerRoom,
     table: "rpg_clan_tower_rooms",
+    columns: camelCase,
     pk: id => Pk,
     {
         event_id: Pk [required],
@@ -14,13 +15,17 @@ model! {
         layout_key: text [required],
         room_id: text [required],
         user_id: text [required],
-        conquered_at: timestamp_tz [auto_now],
+        conquered_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: RpgClanTowerEvent via event_id [cascade],
+        belongs_to: RpgClanTowerEvent via event_id [cascade, cascade] as "rpg_clan_tower_rooms_eventId_fkey",
     },
     meta: {
-        unique_together: [(event_id, clan_id, floor, layout_key, room_id) as "rpg_clan_tower_rooms_key"],
-        indexes: [(event_id, clan_id, floor)],
+        unique_together: [
+            (event_id, clan_id, floor, layout_key, room_id) as "rpg_clan_tower_rooms_eventId_clanId_floor_layoutKey_roomId_key",
+        ],
+        indexes: [
+            (event_id, clan_id, floor) as "rpg_clan_tower_rooms_eventId_clanId_floor_idx",
+        ],
     },
 }

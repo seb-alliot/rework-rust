@@ -1,0 +1,43 @@
+.emoji-field { display: inline-flex; }
+.emoji-field--adds { display: flex; gap: 0.5rem; }
+.emoji-field--adds .input { flex: 1; min-width: 0; }
+.emoji-field__button { display: grid; flex: none; width: 2.375rem; height: 2.375rem; padding: 0; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container); color: inherit; font-size: 1.25rem; line-height: 1; place-items: center; cursor: pointer; }
+.emoji-field__button:hover { border-color: var(--on-surface-variant); }
+.emoji-field__button span { display: grid; place-items: center; }
+.emoji-field__button img { width: 1.5rem; height: 1.5rem; object-fit: contain; }
+/* Nothing picked yet. */
+.emoji-field__button i { filter: grayscale(1); font-style: normal; opacity: 0.4; }
+
+.emojis { position: fixed; inset: auto; width: 22rem; max-width: calc(100vw - 1rem); margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-lowest); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.16), 0 4px 10px -4px rgba(0, 0, 0, 0.08); color: var(--on-surface); font-size: 0.8125rem; }
+.emojis p, .emojis h4 { margin: 0; }
+.emojis__view { display: grid; grid-template-columns: minmax(0, 1fr); }
+.emojis header { display: grid; gap: 0.5rem; padding: 0.75rem; border-bottom: 1px solid var(--outline-variant); }
+.emojis nav { display: flex; gap: 0.125rem; overflow-x: auto; scrollbar-width: none; }
+.emojis nav button { display: grid; flex: none; width: 1.75rem; height: 1.75rem; padding: 0; border: 0; border-radius: 0.375rem; background: none; color: var(--on-surface-variant); font-size: 1rem; line-height: 1; place-items: center; cursor: pointer; }
+.emojis nav button:hover { background: var(--surface-container-high); }
+.emojis nav [aria-current] { background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); }
+
+.emojis__list { position: relative; height: 18rem; padding: 0 0.5rem 0.5rem; overflow-y: auto; overscroll-behavior: contain; }
+.emojis__list h4 { display: flex; position: sticky; top: 0; z-index: 1; justify-content: space-between; padding: 0.5rem 0.25rem 0.375rem; background: var(--surface-container-lowest); color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; }
+.emojis__list small { font-weight: 400; }
+.emojis__list p { padding: 0.5rem 0.25rem; color: var(--on-surface-variant); }
+.emojis__list p:empty { display: none; }
+.emojis__grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.125rem; }
+[data-part="found"] { padding-top: 0.5rem; }
+.emojis__grid button { display: grid; padding: 0; aspect-ratio: 1; border: 0; border-radius: 0.375rem; background: none; color: inherit; font-size: 1.5rem; line-height: 1; place-items: center; cursor: pointer; }
+.emojis__grid button:hover, .emojis__grid button:focus-visible { background: var(--surface-container-high); }
+.emojis__grid button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+.emojis__grid img { width: 1.75rem; height: 1.75rem; object-fit: contain; }
+
+.emojis footer { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.5rem 0.75rem; border-top: 1px solid var(--outline-variant); }
+.emojis__large { font-size: 1.75rem; line-height: 1; }
+.emojis__large:empty { display: none; }
+.emojis__large img { display: block; width: 2rem; height: 2rem; object-fit: contain; }
+.emojis footer [data-part="name"] { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.emojis__upload { gap: 0.75rem; padding: 0 0.75rem 0.75rem; }
+.emojis__upload header { display: flex; align-items: center; margin: 0 -0.75rem; padding: 0.5rem 0.75rem; }
+.emojis__drop { display: grid; position: relative; gap: 0.5rem; padding: 1.5rem 1rem; border: 1px dashed var(--outline-variant); border-radius: 0.75rem; text-align: center; place-items: center; cursor: pointer; }
+.emojis__drop:is(:hover, :focus-within, [data-over]) { border-color: var(--primary-color); }
+.emojis__drop small, .emojis__drop > .icon { color: var(--on-surface-variant); }
+.emojis__drop img { object-fit: contain; }

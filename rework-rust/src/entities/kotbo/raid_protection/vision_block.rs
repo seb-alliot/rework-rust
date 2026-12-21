@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     VisionBlock,
     table: "vision_blocks",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -17,15 +18,15 @@ model! {
         similarity: float [nullable],
         sanction: text [required],
         reason: text [required],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "vision_blocks_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, created_at),
-            (guild_id, author_id),
+            (guild_id, created_at) as "vision_blocks_guildId_createdAt_idx",
+            (guild_id, author_id) as "vision_blocks_guildId_authorId_idx",
         ],
     },
 }

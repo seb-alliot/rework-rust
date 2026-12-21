@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     StaffHierarchy,
     table: "staff_hierarchies",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -32,12 +33,12 @@ model! {
         is_staff: bool [default: true],
         enabled: bool [default: true],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: StaffHierarchy via parent_hierarchy_id [set_null],
+        belongs_to: Guild via guild_id [cascade, cascade] as "staff_hierarchies_guildId_fkey",
+        belongs_to: StaffHierarchy via parent_hierarchy_id [set_null, cascade] as "staff_hierarchies_parentHierarchyId_fkey",
         has_many: CustomForm via hierarchy_id as custom_forms,
         has_many: TestingPeriod via hierarchy_id as testing_periods,
         has_many: StaffServerLink via hierarchy_id as staff_server_links,
@@ -47,10 +48,12 @@ model! {
         has_many: TutoringItem via hierarchy_id as tutoring_items,
     },
     meta: {
-        unique_together: [(guild_id, name)],
+        unique_together: [
+            (guild_id, name) as "staff_hierarchies_guildId_name_key",
+        ],
         indexes: [
-            (guild_id, sort_order),
-            (guild_id, parent_hierarchy_id),
+            (guild_id, sort_order) as "staff_hierarchies_guildId_sortOrder_idx",
+            (guild_id, parent_hierarchy_id) as "staff_hierarchies_guildId_parentHierarchyId_idx",
         ],
     },
 }

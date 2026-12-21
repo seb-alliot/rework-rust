@@ -1,0 +1,10 @@
+{# The currency of a server: its image, else its emoji. `currency`: a `Currency` of
+   `pages/dashboard/economy/currency.rs`. The image may be heavy: a
+   page writes it once, with `currency_image`, and every price shows it. #}
+{% component currency(currency) %}
+{% if currency.has_icon %}<svg class="currency" aria-hidden="true"><use href="#currency-image"></use></svg>{% else %}{{ <emoji_text segments={currency.emoji} class_name="currency-emoji" /> }}{% endif %}
+{% endcomponent currency %}
+
+{% component currency_image(source: string) %}
+<svg class="sr-only" aria-hidden="true"><symbol id="currency-image" viewBox="0 0 1 1"><image href="{{ source }}" width="1" height="1"></image></symbol></svg>
+{% endcomponent currency_image %}

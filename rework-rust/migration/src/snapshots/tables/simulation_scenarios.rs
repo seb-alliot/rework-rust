@@ -13,15 +13,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("simulation_scenarios"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("title")).string().not_null())
                     .col(ColumnDef::new(Alias::new("description")).string().not_null().default(""))
                     .col(ColumnDef::new(Alias::new("difficulty")).string().not_null().default("MEDIUM"))
                     .col(ColumnDef::new(Alias::new("enabled")).boolean().not_null().default(true))
                     .col(ColumnDef::new(Alias::new("steps")).json().not_null())
-                    .col(ColumnDef::new(Alias::new("created_by_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdById")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -29,11 +29,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("simulation_scenarios_guild_id_guilds_fkey")
-                    .from(Alias::new("simulation_scenarios"), Alias::new("guild_id"))
+                    .name("simulation_scenarios_guildId_fkey")
+                    .from(Alias::new("simulation_scenarios"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -41,9 +41,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_simulation_scenarios_guild_id_enabled")
+                    .name("simulation_scenarios_guildId_enabled_idx")
                     .table(Alias::new("simulation_scenarios"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("enabled"))
                     .to_owned(),
             )
@@ -57,13 +57,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("simulation_scenarios"))
-                    .name("simulation_scenarios_guild_id_guilds_fkey")
+                    .name("simulation_scenarios_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_simulation_scenarios_guild_id_enabled").table(Alias::new("simulation_scenarios")).to_owned())
+            .drop_index(Index::drop().name("simulation_scenarios_guildId_enabled_idx").table(Alias::new("simulation_scenarios")).to_owned())
             .await?;
 
         manager

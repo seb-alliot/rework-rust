@@ -9,6 +9,7 @@ use runique::prelude::*;
 model! {
     RpgFish,
     table: "rpg_fish",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -20,13 +21,15 @@ model! {
         xp: int [default: 5],
         enabled: bool [default: true],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_fish_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, name)],
+        unique_together: [
+            (guild_id, name) as "rpg_fish_guildId_name_key",
+        ],
     },
 }

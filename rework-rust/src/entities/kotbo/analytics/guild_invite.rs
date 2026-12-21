@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     GuildInvite,
     table: "guild_invites",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -15,19 +16,21 @@ model! {
 
         uses: int [default: 0],
         max_uses: int [nullable],
-        expires_at: timestamp_tz [nullable],
+        expires_at: timestamp [nullable],
 
         is_temporary: bool [default: false],
         is_deleted: bool [default: false],
         is_suspended: bool [default: false],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "guild_invites_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id, inviter_id)],
+        indexes: [
+            (guild_id, inviter_id) as "guild_invites_guildId_inviterId_idx",
+        ],
     },
 }

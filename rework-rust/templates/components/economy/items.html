@@ -1,0 +1,112 @@
+{# The items of the game: `items`, an `ItemsTab` of
+   `pages/dashboard/economy/server_economy/items.rs`. #}
+{% component economy_items(items, currency, address: string, may_manage: bool, text) %}
+{% set actions %}{% if may_manage %}{{ <button label={text.eco_create_item_btn} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}{% endif %}{% endset %}
+{% <section_card title={text.eco_shop_title} icon="package" actions={actions}> %}
+<div class="stack">
+  {{ <difficulties difficulty={items.difficulty} title={text.eco_shop_difficulty_title} description={text.eco_shop_difficulty_desc} hint={text.eco_shop_difficulty_scope_hint} active={text.eco_bestiary_difficulty_active} may_manage={may_manage} /> }}
+  {% if not items.list %}{% <empty_state title={text.sea_load_error} icon="package"> %}{{ <button label={text.sea_retry} href={address} size="sm" icon="refresh-cw" /> }}{% </empty_state> %}
+  {% else %}
+  {{ <filters label={text.eco_tab_items} filters={items.list.filters} /> }}
+  {% if not items.list.items %}{{ <empty_state title={text.eco_no_items} icon="package" /> }}{% endif %}
+  <ul class="economy-items">
+    {% for item in items.list.items %}
+    <li>
+      <header>{{ <emoji_text segments={item.emoji} class_name="economy-items__emoji" /> }}<div><h3>{{ item.name }}</h3><small>{{ item.kind }}</small></div></header>
+      {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+      {% if item.marks %}<p class="economy-badges">{% for mark in item.marks %}{{ <badge label={mark.label} tone={mark.tone} icon={mark.icon} /> }}{% endfor %}</p>{% endif %}
+      {% if item.is_locked %}<p class="economy-warning">{{ text.eco_item_module_locked_warning }}</p>{% endif %}
+      <footer>
+        <span class="economy-price">{{ <currency currency={currency} /> }}{{ item.price }} {{ currency.name }}</span>
+        {% if item.own %}<span class="economy-actions">{{ <button label={text.eco_btn_edit} href={item.own.edit} variant="ghost" size="sm" icon="edit-3" icon_only={true} /> }}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ item.own.delete }}" data-confirms="{{ text.eco_delete_item_confirm }}" data-tells-why aria-label="{{ text.eco_confirm_delete_btn }}" title="{{ text.eco_confirm_delete_btn }}">{{ <icon name="trash-2" size={15} /> }}</button></span>
+        {% else %}<small>{{ text.eco_global_readonly }}</small>{% endif %}
+      </footer>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% </section_card> %}
+{% endcomponent economy_items %}
+
+{# One item. `form`: an `ItemForm` of the same file. Each kind has its own fields. #}
+{% component item_form(form, address: string, text) %}
+<form class="stack" data-writes="{{ form.writes }}" data-body="{{ form.kept }}" data-goes-to="{{ address }}" data-tells-why data-guards data-live-errors>
+  {% <section_card title={form.title} icon="package"> %}
+  <div class="stack">
+    <div class="economy-named">
+      <div class="field"><span class="field__label">{{ text.eco_item_emoji }}</span>{{ <emoji_field name="emoji" emojis={form.emojis} value={form.emoji} /> }}</div>
+      {% <field id="item-name" label={text.eco_item_name} required={true}> %}<input class="input" id="item-name" name="name" required pattern=".*\S.*" value="{{ form.name }}">{% </field> %}
+    </div>
+    {% <field id="item-text" label={text.eco_item_desc}> %}<textarea class="input" id="item-text" name="description" rows="3">{{ form.description }}</textarea>{% </field> %}
+    <div class="field-pair">
+      {{ <options id="item-kind" name="type" label={text.eco_item_type} options={form.kinds} /> }}
+      {{ <item_figure name="price" label={form.price_label} value={form.price} /> }}
+      {{ <options id="item-rarity" name="rarity" label={text.eco_item_rarity} options={form.rarities} /> }}
+      {{ <item_figure name="levelRequired" label={text.eco_item_level_required} value={form.level} /> }}
+    </div>
+    {% <settings_row label={text.eco_item_purchasable} description={text.eco_item_purchasable_hint}> %}{{ <toggle name="purchasable" label={text.eco_item_purchasable} checked={form.is_sold} /> }}{% </settings_row> %}
+  </div>
+  {% </section_card> %}
+  {% <section_card title={text.eco_stats_effects} icon="zap"> %}
+  <div class="stack">
+    {% <item_part kinds="WEAPON" kind={form.kind}> %}{{ <item_figure name="atkBonus" label={text.eco_atk_bonus} value={form.attack} /> }}{% </item_part> %}
+    {% <item_part kinds="ARMOR" kind={form.kind}> %}{{ <item_figure name="defBonus" label={text.eco_def_bonus} value={form.defense} /> }}{% </item_part> %}
+    {% <item_part kinds="ACCESSORY" kind={form.kind}> %}
+    <div class="field-pair">
+      {{ <item_figure name="atkBonus" label={text.eco_atk_bonus} value={form.attack} of="worn-" may_lower={true} /> }}
+      {{ <item_figure name="defBonus" label={text.eco_def_bonus} value={form.defense} of="worn-" may_lower={true} /> }}
+      {{ <item_figure name="spdBonus" label={text.eco_spd_bonus} value={form.speed} of="worn-" may_lower={true} /> }}
+    </div>
+    {% </item_part> %}
+    {% <item_part kinds="WEAPON ARMOR ACCESSORY" kind={form.kind}> %}{{ <item_figure name="hpBonus" label={text.eco_hp_bonus} value={form.health} may_lower={true} /> }}{% </item_part> %}
+    {% <item_part kinds="SCROLL" kind={form.kind}> %}
+    <div class="stack">
+      <div class="field-pair">
+        {% <field id="item-enchantment" label={text.eco_item_enchant} required={true}> %}<select class="input" id="item-enchantment" name="enchantId" required data-refused="{{ text.eco_item_enchant_required }}"><option value="">{{ text.eco_item_enchant_none }}</option>{% for enchantment in form.enchantments %}<option value="{{ enchantment.id }}"{% if enchantment.picked %} selected{% endif %}>{{ enchantment.label }}</option>{% endfor %}</select>{% </field> %}
+        {% <field id="item-tier" label={text.eco_item_enchant_tier} hint={form.tier_hint}> %}<input class="input" id="item-tier" type="number" name="enchantTier" data-number required min="1" max="{{ form.highest_tier }}" value="{{ form.tier }}" aria-describedby="item-tier-help">{% </field> %}
+      </div>
+      {% for enchantment in form.enchantments %}<fieldset class="settings-form field__hint" data-when="enchantId" data-is="{{ enchantment.id }}"{% if not enchantment.picked %} hidden disabled{% endif %}><p>{{ enchantment.description }}</p><p>{{ enchantment.slots }}</p></fieldset>{% endfor %}
+    </div>
+    {% </item_part> %}
+    {% <item_part kinds="POTION" kind={form.kind}> %}
+    <div class="stack">
+      <div class="field-pair">
+        {{ <item_figure name="hpRestore" label={text.eco_hp_heal} value={form.heals} may_lower={true} /> }}
+        {{ <item_figure name="energyRestore" label={text.eco_energy_heal} value={form.energy} may_lower={true} /> }}
+      </div>
+      {% if form.rewards %}
+      {% set rewards = form.rewards %}
+      <p class="field__hint">{{ text.eco_item_module_rewards_desc }}</p>
+      <div class="field-pair">
+        {% if rewards.level_xp is not none %}{{ <item_figure name="levelXpReward" label={text.eco_item_level_xp_reward} value={rewards.level_xp} /> }}{% endif %}
+        {% if rewards.clan_points is not none %}{% set hint = "" %}{% if rewards.is_bridge_off %}{% set hint = text.eco_item_clan_points_bridge_off %}{% endif %}{{ <item_figure name="clanPointsReward" label={text.eco_item_clan_points_reward} value={rewards.clan_points} hint={hint} /> }}{% endif %}
+        {% if rewards.raid_assaults is not none %}{{ <item_figure name="raidAssaultBonus" label={text.eco_item_raid_assaults} value={rewards.raid_assaults} hint={rewards.raid_hint} /> }}{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% </item_part> %}
+    {% <item_part kinds="MATERIAL QUEST" kind={form.kind}> %}<p class="field__hint">{{ text.eco_no_attrs_needed }}</p>{% </item_part> %}
+  </div>
+  {% </section_card> %}
+  {% <section_card> %}
+  <div class="settings-list">
+    <div{% if form.is_new %} data-follows-rewards{% endif %}>{% <settings_row label={text.eco_item_black_market_title} description={text.eco_item_black_market_desc}> %}{{ <toggle name="blackMarketEligible" label={text.eco_item_black_market_title} checked={form.is_in_black_market} /> }}{% </settings_row> %}</div>
+    {% <settings_row label={text.eco_item_salvageable_title} description={text.eco_item_salvageable_desc}> %}{{ <toggle name="salvageable" label={text.eco_item_salvageable_title} checked={form.is_salvageable} /> }}{% </settings_row> %}
+  </div>
+  {% </section_card> %}
+  <div class="form-buttons">{{ <button label={text.eco_btn_cancel} href={address} variant="ghost" /> }}{{ <button label={text.eco_btn_save} kind="submit" variant="primary" icon="check" /> }}</div>
+</form>
+{% endcomponent item_form %}
+
+{# The fields of some kinds of items only. #}
+{% component item_part(kinds: string, kind: string) %}
+<fieldset class="settings-form" data-when="type" data-is="{{ kinds }}"{% if kind not in kinds %} hidden disabled{% endif %}>{{ body }}</fieldset>
+{% endcomponent item_part %}
+
+{# `of`: what sets its id apart, for a name written twice. `may_lower`: it may be
+   under zero. #}
+{% component item_figure(name: string, label: string, value: integer, hint: string = "", of: string = "", may_lower: bool = false) %}
+{% set id = "item-" ~ of ~ name %}
+{% <field id={id} label={label} hint={hint}> %}<input class="input" id="{{ id }}" type="number" name="{{ name }}" data-number required{% if not may_lower %} min="0"{% endif %} value="{{ value }}"{% if hint %} aria-describedby="{{ id }}-help"{% endif %}>{% </field> %}
+{% endcomponent item_figure %}

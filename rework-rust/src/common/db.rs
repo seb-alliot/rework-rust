@@ -23,3 +23,11 @@ pub async fn read_column<E: EntityTrait, T: TryGetableMany>(
 pub fn set_if_present<T: Into<sea_orm::Value>>(value: Option<T>) -> ActiveValue<T> {
     value.map_or(NotSet, Set)
 }
+
+/// The current time as the database keeps it: in UTC, without a time zone.
+///
+/// Bulk inserts skip `before_save`, and `updatedAt` has no default in the
+/// database: they set it with this.
+pub fn now() -> NaiveDateTime {
+    Utc::now().naive_utc()
+}

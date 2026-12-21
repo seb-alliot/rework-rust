@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     StickyMessage,
     table: "sticky_messages",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -48,16 +49,20 @@ model! {
         // ── État d'exécution ───────────────────────────────────────────────────────
         // Dernier message envoyé par le bot, à supprimer avant le prochain renvoi.
         last_message_id: text [nullable],
-        last_posted_at: timestamp_tz [nullable],
+        last_posted_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "sticky_messages_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, channel_id)],
-        indexes: [(guild_id)],
+        unique_together: [
+            (guild_id, channel_id) as "sticky_messages_guildId_channelId_key",
+        ],
+        indexes: [
+            (guild_id) as "sticky_messages_guildId_idx",
+        ],
     },
 }

@@ -13,29 +13,29 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("broadcast_logs"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("sent_by")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("sentBy")).string().not_null())
                     .col(ColumnDef::new(Alias::new("title")).string().not_null())
                     .col(ColumnDef::new(Alias::new("message")).string().not_null())
                     .col(ColumnDef::new(Alias::new("color")).string().not_null().default("#5865F2"))
-                    .col(ColumnDef::new(Alias::new("thumbnail_url")).string().null())
-                    .col(ColumnDef::new(Alias::new("image_url")).string().null())
-                    .col(ColumnDef::new(Alias::new("footer_text")).string().null())
+                    .col(ColumnDef::new(Alias::new("thumbnailUrl")).string().null())
+                    .col(ColumnDef::new(Alias::new("imageUrl")).string().null())
+                    .col(ColumnDef::new(Alias::new("footerText")).string().null())
                     .col(ColumnDef::new(Alias::new("target")).string().not_null().default("ALL"))
-                    .col(ColumnDef::new(Alias::new("target_guilds")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("channel_pref")).string().not_null().default("NEWS"))
-                    .col(ColumnDef::new(Alias::new("poll_options")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("poll_closes_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("feedback_label")).string().null())
+                    .col(ColumnDef::new(Alias::new("targetGuilds")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("channelPref")).string().not_null().default("NEWS"))
+                    .col(ColumnDef::new(Alias::new("pollOptions")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("pollClosesAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("feedbackLabel")).string().null())
                     .col(ColumnDef::new(Alias::new("translations")).json().null())
-                    .col(ColumnDef::new(Alias::new("success_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("fail_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("total_targeted")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("successCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("failCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("totalTargeted")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("status")).string().not_null().default("SENT"))
-                    .col(ColumnDef::new(Alias::new("scheduled_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("started_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("finished_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("cancelled_by")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("scheduledAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("startedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("finishedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("cancelledBy")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -43,7 +43,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_broadcast_logs_status")
+                    .name("broadcast_logs_status_idx")
                     .table(Alias::new("broadcast_logs"))
                     .col(Alias::new("status"))
                     .to_owned(),
@@ -53,9 +53,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_broadcast_logs_scheduled_at")
+                    .name("broadcast_logs_scheduledAt_idx")
                     .table(Alias::new("broadcast_logs"))
-                    .col(Alias::new("scheduled_at"))
+                    .col(Alias::new("scheduledAt"))
                     .to_owned(),
             )
             .await?;
@@ -63,9 +63,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_broadcast_logs_created_at")
+                    .name("broadcast_logs_createdAt_idx")
                     .table(Alias::new("broadcast_logs"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -75,15 +75,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_broadcast_logs_status").table(Alias::new("broadcast_logs")).to_owned())
+            .drop_index(Index::drop().name("broadcast_logs_status_idx").table(Alias::new("broadcast_logs")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_broadcast_logs_scheduled_at").table(Alias::new("broadcast_logs")).to_owned())
+            .drop_index(Index::drop().name("broadcast_logs_scheduledAt_idx").table(Alias::new("broadcast_logs")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_broadcast_logs_created_at").table(Alias::new("broadcast_logs")).to_owned())
+            .drop_index(Index::drop().name("broadcast_logs_createdAt_idx").table(Alias::new("broadcast_logs")).to_owned())
             .await?;
 
         manager

@@ -1,0 +1,27 @@
+{# The rules `access_rights.js` edits and saves. `form`: a `RightsForm`; `rights`:
+   its columns. A row without a rule (`data-has-rule`) sends none, which isn't
+   the same as a rule that grants nothing. #}
+{% component management_rights_form(page, rights, form) %}
+{% set text = page.text %}
+{% if form.hint %}<p>{{ form.hint }}</p>{% endif %}
+<form data-rights="{{ form.address }}" data-list="{{ form.list }}" data-holder="{{ form.holder }}" data-rules="{{ form.rules }}">
+  <div class="management-scroll">
+  <table class="management-table">
+    <thead><tr><th scope="col">{{ form.column }}</th>{% for right in rights %}<th scope="col" title="{{ right.description }}">{{ right.label }}</th>{% endfor %}<th scope="col"><span class="sr-only">{{ text.ma_remove_rule }}</span></th></tr></thead>
+    {% for group in form.groups %}
+    <tbody>
+      {% if group.title %}<tr><th colspan="{{ rights | length + 2 }}" scope="rowgroup"><span class="management-category">{{ <icon name={group.icon} size={12} /> }}{{ group.title }}</span></th></tr>{% endif %}
+      {% for row in group.items %}
+      <tr data-feature="{{ row.feature }}" data-who="{{ row.holder.id }}"{% if row.has_rule %} data-has-rule{% endif %}>
+        <th scope="row">{% if row.label == row.holder.name %}{{ <management_holder holder={row.holder} name={row.label} key_badge={text.ma_key_badge} /> }}{% else %}{{ row.label }}{% endif %} <small><span data-granted>{{ row.granted }}</span>/{{ rights | length }}</small></th>
+        {% for value in row.values %}<td><input type="checkbox" data-right="{{ rights[loop.index0].name }}" aria-label="{{ row.label }} - {{ rights[loop.index0].label }}"{% if value %} checked{% endif %}></td>{% endfor %}
+        <td><button class="management-remove" type="button" data-removes-rule aria-label="{{ text.ma_remove_rule }} - {{ row.label }}">{{ text.ma_remove_rule }}</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+  </div>
+  {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
+</form>
+{% endcomponent management_rights_form %}

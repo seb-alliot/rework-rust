@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     DiscordAutoModEvent,
     table: "discord_automod_events",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -23,13 +24,13 @@ model! {
         // true = règle créée par Kotbo
         managed: bool [default: false],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     meta: {
         indexes: [
-            (guild_id, created_at),
-            (guild_id, user_id, created_at),
-            (guild_id, rule_id, created_at),
+            (guild_id, created_at) as "discord_automod_events_guildId_createdAt_idx",
+            (guild_id, user_id, created_at) as "discord_automod_events_guildId_userId_createdAt_idx",
+            (guild_id, rule_id, created_at) as "discord_automod_events_guildId_ruleId_createdAt_idx",
         ],
     },
 }

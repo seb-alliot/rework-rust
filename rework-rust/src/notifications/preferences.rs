@@ -8,6 +8,7 @@ use super::{CATEGORIES, is_category};
 use crate::{
     auth::signed_in::SignedIn,
     common::{
+        db::now,
         request::JsonBody,
         response::{Failure, json_error},
     },
@@ -60,13 +61,12 @@ pub async fn write(
     preference.digest &= preference.dm;
 
     Entity::insert(ActiveModel {
-        id: Set(Uuid::now_v7().to_string()),
         user_id: Set(session.user_id),
         category: Set(preference.category.clone()),
         dashboard: Set(preference.dashboard),
         dm: Set(preference.dm),
         digest: Set(preference.digest),
-        updated_at: Set(Utc::now()),
+        updated_at: Set(now()),
     })
     .on_conflict(
         OnConflict::columns([Column::UserId, Column::Category])

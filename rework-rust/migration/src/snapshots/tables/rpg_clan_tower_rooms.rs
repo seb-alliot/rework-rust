@@ -13,13 +13,13 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("rpg_clan_tower_rooms"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("event_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("clan_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("eventId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("clanId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("floor")).integer().not_null())
-                    .col(ColumnDef::new(Alias::new("layout_key")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("room_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("conquered_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("layoutKey")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("roomId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("conqueredAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -27,11 +27,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("rpg_clan_tower_rooms_event_id_rpg_clan_tower_events_fkey")
-                    .from(Alias::new("rpg_clan_tower_rooms"), Alias::new("event_id"))
+                    .name("rpg_clan_tower_rooms_eventId_fkey")
+                    .from(Alias::new("rpg_clan_tower_rooms"), Alias::new("eventId"))
                     .to(Alias::new("rpg_clan_tower_events"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -39,13 +39,13 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("rpg_clan_tower_rooms_key")
+                    .name("rpg_clan_tower_rooms_eventId_clanId_floor_layoutKey_roomId_key")
                     .table(Alias::new("rpg_clan_tower_rooms"))
-                    .col(Alias::new("event_id"))
-                    .col(Alias::new("clan_id"))
+                    .col(Alias::new("eventId"))
+                    .col(Alias::new("clanId"))
                     .col(Alias::new("floor"))
-                    .col(Alias::new("layout_key"))
-                    .col(Alias::new("room_id"))
+                    .col(Alias::new("layoutKey"))
+                    .col(Alias::new("roomId"))
                     .unique()
                     .to_owned(),
             )
@@ -54,10 +54,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rpg_clan_tower_rooms_event_id_clan_id_floor")
+                    .name("rpg_clan_tower_rooms_eventId_clanId_floor_idx")
                     .table(Alias::new("rpg_clan_tower_rooms"))
-                    .col(Alias::new("event_id"))
-                    .col(Alias::new("clan_id"))
+                    .col(Alias::new("eventId"))
+                    .col(Alias::new("clanId"))
                     .col(Alias::new("floor"))
                     .to_owned(),
             )
@@ -71,17 +71,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("rpg_clan_tower_rooms"))
-                    .name("rpg_clan_tower_rooms_event_id_rpg_clan_tower_events_fkey")
+                    .name("rpg_clan_tower_rooms_eventId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("rpg_clan_tower_rooms_key").table(Alias::new("rpg_clan_tower_rooms")).to_owned())
+            .drop_index(Index::drop().name("rpg_clan_tower_rooms_eventId_clanId_floor_layoutKey_roomId_key").table(Alias::new("rpg_clan_tower_rooms")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_rpg_clan_tower_rooms_event_id_clan_id_floor").table(Alias::new("rpg_clan_tower_rooms")).to_owned())
+            .drop_index(Index::drop().name("rpg_clan_tower_rooms_eventId_clanId_floor_idx").table(Alias::new("rpg_clan_tower_rooms")).to_owned())
             .await?;
 
         manager

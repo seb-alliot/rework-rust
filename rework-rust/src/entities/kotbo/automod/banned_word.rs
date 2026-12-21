@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     BannedWord,
     table: "banned_words",
+    columns: camelCase,
     pk: id => Pk,
     {
         // null = global (visible par tous les serveurs, read-only dashboard)
@@ -12,16 +13,16 @@ model! {
         category: text [default: "custom"],
         enabled: bool [default: true],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "banned_words_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, word),
-            (guild_id, enabled),
+            (guild_id, word) as "banned_words_guildId_word_idx",
+            (guild_id, enabled) as "banned_words_guildId_enabled_idx",
         ],
     },
 }

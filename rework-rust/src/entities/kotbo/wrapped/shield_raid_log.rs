@@ -4,11 +4,12 @@ use runique::prelude::*;
 model! {
     ShieldRaidLog,
     table: "shield_raid_logs",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
-        started_at: timestamp_tz [auto_now],
-        ended_at: timestamp_tz [nullable],
+        started_at: timestamp [auto_now],
+        ended_at: timestamp [nullable],
         // AUTO | MANUAL | SHIELD
         reason: text [required],
         // LOCK | CAPTCHA | KICK
@@ -19,9 +20,11 @@ model! {
         refused_count: int [default: 0],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "shield_raid_logs_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id, started_at)],
+        indexes: [
+            (guild_id, started_at) as "shield_raid_logs_guildId_startedAt_idx",
+        ],
     },
 }

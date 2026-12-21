@@ -5,7 +5,8 @@ use runique::prelude::*;
 model! {
     FunCountingPlayer,
     table: "fun_counting_players",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, user_id),
     {
         guild_id: text [required],
         user_id: text [required],
@@ -14,10 +15,11 @@ model! {
         score: int [default: 0],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "fun_counting_players_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, user_id)],
-        indexes: [(guild_id, score)],
+        indexes: [
+            (guild_id, score) as "fun_counting_players_guildId_score_idx",
+        ],
     },
 }

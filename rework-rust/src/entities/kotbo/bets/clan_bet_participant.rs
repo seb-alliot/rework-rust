@@ -9,6 +9,7 @@ use runique::prelude::*;
 model! {
     ClanBetParticipant,
     table: "clan_bet_participants",
+    columns: camelCase,
     pk: id => Pk,
     {
         bet_id: Pk [required],
@@ -54,19 +55,21 @@ model! {
         payout: int [default: 0],
         debt_repaid: int [default: 0],
 
-        joined_at: timestamp_tz [auto_now],
+        joined_at: timestamp [auto_now],
 
         // Le reliquat d'un partage inéquitable revient au premier inscrit du camp.
     },
     relations: {
-        belongs_to: ClanBet via bet_id [cascade],
-        belongs_to: ClanBetSide via side_id [cascade],
+        belongs_to: ClanBet via bet_id [cascade, cascade] as "clan_bet_participants_betId_fkey",
+        belongs_to: ClanBetSide via side_id [cascade, cascade] as "clan_bet_participants_sideId_fkey",
     },
     meta: {
-        unique_together: [(bet_id, user_key)],
+        unique_together: [
+            (bet_id, user_key) as "clan_bet_participants_betId_userKey_key",
+        ],
         indexes: [
-            (bet_id, side_id, joined_at),
-            (user_id, status),
+            (bet_id, side_id, joined_at) as "clan_bet_participants_betId_sideId_joinedAt_idx",
+            (user_id, status) as "clan_bet_participants_userId_status_idx",
         ],
     },
 }

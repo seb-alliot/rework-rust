@@ -13,13 +13,13 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("notification_targets"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("feature_id")).string().not_null())
-                    .col(ColumnDef::new_with_type(Alias::new("target_type"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("NotificationTargetType").into_iden(), variants: vec![Alias::new("DISCORD_CHANNEL").into_iden(), Alias::new("DISCORD_ROLE").into_iden(), Alias::new("DM_STAFF_ROLE").into_iden(), Alias::new("EMAIL").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null())
-                    .col(ColumnDef::new(Alias::new("target_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("featureConfigId")).string().not_null())
+                    .col(ColumnDef::new_with_type(Alias::new("targetType"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"NotificationTargetType\"").into_iden(), variants: vec![Alias::new("DISCORD_CHANNEL").into_iden(), Alias::new("DISCORD_ROLE").into_iden(), Alias::new("DM_STAFF_ROLE").into_iden(), Alias::new("EMAIL").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null())
+                    .col(ColumnDef::new(Alias::new("targetId")).string().null())
                     .col(ColumnDef::new(Alias::new("enabled")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -27,11 +27,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("notification_targets_feature_id_dashboard_features_fkey")
-                    .from(Alias::new("notification_targets"), Alias::new("feature_id"))
-                    .to(Alias::new("dashboard_features"), Alias::new("id"))
+                    .name("notification_targets_featureConfigId_fkey")
+                    .from(Alias::new("notification_targets"), Alias::new("featureConfigId"))
+                    .to(Alias::new("dashboard_feature_configs"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -39,10 +39,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_notification_targets_guild_id_feature_id")
+                    .name("notification_targets_guildId_featureConfigId_idx")
                     .table(Alias::new("notification_targets"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("feature_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("featureConfigId"))
                     .to_owned(),
             )
             .await?;
@@ -50,9 +50,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_notification_targets_feature_id")
+                    .name("idx_notification_targets_featureConfigId")
                     .table(Alias::new("notification_targets"))
-                    .col(Alias::new("feature_id"))
+                    .col(Alias::new("featureConfigId"))
                     .to_owned(),
             )
             .await?;
@@ -65,17 +65,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("notification_targets"))
-                    .name("notification_targets_feature_id_dashboard_features_fkey")
+                    .name("notification_targets_featureConfigId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_notification_targets_guild_id_feature_id").table(Alias::new("notification_targets")).to_owned())
+            .drop_index(Index::drop().name("notification_targets_guildId_featureConfigId_idx").table(Alias::new("notification_targets")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_notification_targets_feature_id").table(Alias::new("notification_targets")).to_owned())
+            .drop_index(Index::drop().name("idx_notification_targets_featureConfigId").table(Alias::new("notification_targets")).to_owned())
             .await?;
 
         manager

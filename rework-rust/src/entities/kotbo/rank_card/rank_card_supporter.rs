@@ -9,10 +9,11 @@ use runique::prelude::*;
 model! {
     RankCardSupporter,
     table: "rank_card_supporters",
+    columns: camelCase,
     pk: user_id => Pk,
     {
-        streak_started_at: timestamp_tz [required],
-        covered_until: timestamp_tz [required],
-        updated_at: timestamp_tz [auto_now_update],
+        streak_started_at: timestamp [required],
+        covered_until: timestamp [required],
+        updated_at: timestamp [auto_now_update],
     },
 }

@@ -7,16 +7,14 @@ use runique::prelude::*;
 model! {
     SeasonBaseline,
     table: "season_baselines",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (season_id, user_id),
     {
         season_id: Pk [required],
         user_id: text [required],
         xp: int [required],
     },
     relations: {
-        belongs_to: LevelingSeason via season_id [cascade],
-    },
-    meta: {
-        unique_together: [(season_id, user_id)],
+        belongs_to: LevelingSeason via season_id [cascade, cascade] as "season_baselines_seasonId_fkey",
     },
 }

@@ -1,0 +1,91 @@
+/* Colours and fonts of the dashboard (`app.css`), for the pages written with
+   Tera. What a component needs is in its own sheet, in `static/components/`. */
+@font-face { font-family: "SN Pro"; font-weight: 400; font-display: swap; src: url("../../fonts/sn-pro-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "SN Pro"; font-weight: 600; font-display: swap; src: url("../../fonts/sn-pro-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "SN Pro"; font-weight: 700; font-display: swap; src: url("../../fonts/sn-pro-latin-700-normal.woff2") format("woff2"); }
+
+:root {
+  --font-headline: "SN Pro", "Outfit", "Inter", system-ui, -apple-system, sans-serif;
+  --font-body: "SN Pro", "Inter", system-ui, -apple-system, sans-serif;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --series-6: #008300;
+  --series-7: #4a3aa7;
+  --series-8: #e34948;
+  color-scheme: light;
+  --surface: #fcfbf8;
+  --on-surface: #491d11;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f8f7f3;
+  --surface-container: #efede7;
+  --surface-container-high: #e5e3dd;
+  --surface-container-highest: #dcd9d0;
+  --on-surface-variant: #6b4336;
+  --outline-variant: rgba(73, 29, 17, 0.1);
+  --surface-hover: rgba(73, 29, 17, 0.04);
+  --primary-color: #1f8f4e;
+  --on-primary-color: #ffffff;
+  --primary-container-color: #dcfce7;
+  --on-primary-container-color: #14532d;
+  --warning-color: #9a5b00;
+  --success-color: #166534;
+  --on-warning-container-color: #78350f;
+  --on-success-container-color: #14532d;
+  --field-border-color: rgba(73, 29, 17, 0.22);
+  --error-color: #b91c1c;
+  --on-error-container-color: #991b1b;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+  --series-7: #9085e9;
+  --series-8: #e66767;
+  --surface: #0f0f0f;
+  --on-surface: #e4e4e4;
+  --surface-container-lowest: #1c1c1c;
+  --surface-container-low: #151515;
+  --surface-container: #1e1e1e;
+  --surface-container-high: #262626;
+  --surface-container-highest: #333333;
+  --on-surface-variant: #a8a8a8;
+  --outline-variant: rgba(255, 255, 255, 0.08);
+  --surface-hover: rgba(255, 255, 255, 0.05);
+  --primary-color: #34c773;
+  --on-primary-color: #071b0f;
+  --primary-container-color: #0d331d;
+  --on-primary-container-color: #86efac;
+  --warning-color: #f2b14a;
+  --success-color: #4ade80;
+  --on-warning-container-color: #f2b14a;
+  --on-success-container-color: #4ade80;
+  --field-border-color: rgba(255, 255, 255, 0.18);
+  --error-color: #ff6b63;
+  --on-error-container-color: #fecaca;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  line-height: 1.5;
+}
+
+h1, h2, p { margin: 0; }
+img { display: block; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+
+.page { min-height: 100vh; padding: 2.5rem 1rem; }
+.page-content { max-width: 56rem; margin: 0 auto; display: grid; gap: 1.5rem; }

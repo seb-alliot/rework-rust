@@ -3,9 +3,10 @@ use runique::prelude::*;
 model! {
     ReputationVote,
     table: "reputation_votes",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        ReputationVoteKind: [
+        ReputationVoteKind as "ReputationVoteKind": [
             Vote = "VOTE",
             Adjustment = "ADJUSTMENT",
         ],
@@ -38,21 +39,21 @@ model! {
         // jour et l'attente avant de remercier le même membre (`sameMemberCooldownDays`).
         // `null` pour un ajustement, que ces règles ne concernent pas.
         day: text [nullable],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
 
         // Dernier vote d'un donneur vers un membre, pour l'attente avant de le remercier à nouveau.
         // Historique du dashboard : du plus récent au plus ancien.
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "reputation_votes_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, giver_id, receiver_id, created_at),
-            (guild_id, receiver_id),
-            (guild_id, giver_id, day),
-            (receiver_id),
-            (guild_id, created_at),
+            (guild_id, giver_id, receiver_id, created_at) as "reputation_votes_guildId_giverId_receiverId_createdAt_idx",
+            (guild_id, receiver_id) as "reputation_votes_guildId_receiverId_idx",
+            (guild_id, giver_id, day) as "reputation_votes_guildId_giverId_day_idx",
+            (receiver_id) as "reputation_votes_receiverId_idx",
+            (guild_id, created_at) as "reputation_votes_guildId_createdAt_idx",
         ],
     },
 }

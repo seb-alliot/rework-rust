@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     RecruitmentForm,
     table: "recruitment_forms",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -13,7 +14,7 @@ model! {
         is_active: bool [default: true],
 
         // Form structure (JSON with questions, types, options, validation)
-        structure: json [required],
+        structure: json_binary [required],
 
         // API key for this form (for webhook authentication)
         api_key_id: text [nullable],
@@ -21,14 +22,16 @@ model! {
         // Statistics
         submissions_count: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "recruitment_forms_guildId_fkey",
         has_many: RecruitmentCandidature via form_id as candidatures,
     },
     meta: {
-        indexes: [(guild_id, is_active)],
+        indexes: [
+            (guild_id, is_active) as "recruitment_forms_guildId_isActive_idx",
+        ],
     },
 }

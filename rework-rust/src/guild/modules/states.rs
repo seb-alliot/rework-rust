@@ -5,6 +5,7 @@ use super::{MODULES, Module, requirements};
 use crate::{
     common::db::read_column,
     entities::{ban_appeal_config, guild, level_config, ranked_config},
+    guild::network::data_server,
 };
 
 /// Which modules run, by their key.
@@ -19,6 +20,7 @@ pub async fn declared(
     stored: &[(&str, bool)],
 ) -> Result<States, DbErr> {
     let id = guild.id.as_str();
+    let data_id = data_server(db, id).await;
     let (leveling, prestige, appeals) = tokio::try_join!(
         read_column::<level_config::Entity, bool>(
             db,
@@ -28,7 +30,7 @@ pub async fn declared(
         read_column::<ranked_config::Entity, bool>(
             db,
             ranked_config::Column::Enabled,
-            (ranked_config::Column::GuildId, id),
+            (ranked_config::Column::GuildId, &data_id),
         ),
         read_column::<ban_appeal_config::Entity, bool>(
             db,

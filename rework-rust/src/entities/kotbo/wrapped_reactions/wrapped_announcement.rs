@@ -6,25 +6,27 @@ use runique::prelude::*;
 model! {
     WrappedAnnouncement,
     table: "wrapped_announcements",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
         enabled: bool [default: true],
         channel_id: text [nullable],
         status: text [default: "NONE"],
         attempts: int [default: 0],
         // Date de la dernière prise en charge : sert de comparer-échanger entre deux processus.
-        claimed_at: timestamp_tz [nullable],
-        sent_at: timestamp_tz [nullable],
+        claimed_at: timestamp [nullable],
+        sent_at: timestamp [nullable],
         sent_channel_id: text [nullable],
         message_id: text [nullable],
         last_error: text [nullable],
-        updated_at: timestamp_tz [auto_now_update],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "wrapped_announcements_guildId_fkey",
     },
     meta: {
-        indexes: [(status)],
+        indexes: [
+            (status) as "wrapped_announcements_status_idx",
+        ],
     },
 }

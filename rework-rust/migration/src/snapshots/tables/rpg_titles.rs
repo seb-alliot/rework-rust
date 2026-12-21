@@ -13,17 +13,17 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("rpg_titles"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("name")).string().not_null())
                     .col(ColumnDef::new(Alias::new("description")).string().not_null().default(""))
                     .col(ColumnDef::new(Alias::new("color")).string().not_null().default("#fbbf24"))
-                    .col(ColumnDef::new(Alias::new("attack_bonus")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("defense_bonus")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("speed_bonus")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("health_bonus")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("crit_bonus")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("attackBonus")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("defenseBonus")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("speedBonus")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("healthBonus")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("critBonus")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -31,11 +31,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("rpg_titles_guild_id_guilds_fkey")
-                    .from(Alias::new("rpg_titles"), Alias::new("guild_id"))
+                    .name("rpg_titles_guildId_fkey")
+                    .from(Alias::new("rpg_titles"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -43,9 +43,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("rpg_titles_guild_id_name_uniq")
+                    .name("rpg_titles_guildId_name_key")
                     .table(Alias::new("rpg_titles"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("name"))
                     .unique()
                     .to_owned(),
@@ -60,13 +60,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("rpg_titles"))
-                    .name("rpg_titles_guild_id_guilds_fkey")
+                    .name("rpg_titles_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("rpg_titles_guild_id_name_uniq").table(Alias::new("rpg_titles")).to_owned())
+            .drop_index(Index::drop().name("rpg_titles_guildId_name_key").table(Alias::new("rpg_titles")).to_owned())
             .await?;
 
         manager

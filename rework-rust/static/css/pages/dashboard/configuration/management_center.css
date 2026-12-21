@@ -1,0 +1,101 @@
+/* The settings the whole server shares: `pages/dashboard/configuration/management_center.html`. */
+.management-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+.management-figures a { border-radius: 0.75rem; color: inherit; text-decoration: none; }
+.management-figures a:hover .stat { background: var(--surface-container-high); }
+.management-dot { display: inline-block; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--outline-variant); }
+.management-dot--on { background: var(--success-color); }
+.management-legend { display: flex; align-items: center; gap: 0.375rem; margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; }
+.management-legend .management-dot:not(:first-child) { margin-left: 0.625rem; }
+.management-category { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.management-features { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.management-features li { display: flex; align-items: center; gap: 0.625rem; min-width: 0; padding: 0.625rem 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; font-size: 0.8125rem; font-weight: 500; }
+.management-features li > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.management-pick { display: flex; gap: 0.5rem; }
+.management-pick .input { width: 16rem; min-width: 0; flex: 1; }
+.management-select { width: 18rem; max-width: 100%; }
+.section-card form > .settings-row + .settings-row, .section-card__body > .settings-row + .settings-row, .section-card__body > form + form { border-top: 1px solid var(--outline-variant); }
+.management-note { margin: 0; padding: 0.75rem 1rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+
+/* Sections and roles, one of them opened at a time. */
+.management-list { margin: 0; padding: 0; overflow: clip; border: 1px solid var(--outline-variant); border-radius: 0.75rem; list-style: none; }
+.management-list > li + li { border-top: 1px solid var(--outline-variant); }
+.management-list > li { scroll-margin-top: 5rem; }
+.management-list > li > a { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; color: inherit; font-size: 0.875rem; font-weight: 500; text-decoration: none; }
+.management-list > li > a:hover, .management-list > li > a[aria-expanded="true"] { background: var(--surface-container); }
+.management-list > li > a > span:not(.management-dot) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.management-list small, .management-table small { flex: none; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; }
+.management-list small b { color: var(--primary-color); font-weight: 600; }
+.management-list > li > a > .icon { flex: none; }
+.management-opened { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 0.75rem 1rem 1rem; }
+.management-opened > p { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.5; }
+
+.management-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.management-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.management-tools p { flex: 1; margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; }
+.management-rights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0.75rem 1.5rem; margin: 0; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.management-rights > div { display: flex; gap: 0.625rem; }
+.management-rights .icon { flex: none; margin-top: 0.125rem; color: var(--on-surface-variant); }
+.management-rights dt { font-size: 0.8125rem; font-weight: 500; }
+.management-rights dd { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.5; }
+
+.management-holder { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; overflow-wrap: anywhere; }
+.management-holder .icon { flex: none; color: var(--on-surface-variant); }
+.management-scroll { position: relative; overflow-x: auto; }
+.management-table { width: 100%; min-width: 26rem; border-collapse: collapse; font-size: 0.8125rem; }
+.management-table th, .management-table td { padding: 0.5rem; text-align: center; }
+.management-table th:first-child { padding-left: 0; font-weight: 500; text-align: left; }
+.management-table thead th { color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 500; }
+.management-table tr + tr { border-top: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent); }
+.management-table [scope="rowgroup"] { padding-top: 1rem; }
+.management-table .management-category { margin: 0; }
+.management-table input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--success-color); cursor: pointer; }
+.management-table td:last-child { width: 4.5rem; padding-right: 0; text-align: right; }
+.management-remove { padding: 0.25rem; border: 0; background: none; color: var(--on-surface-variant); font: inherit; font-size: 0.6875rem; cursor: pointer; }
+.management-remove:hover { color: var(--error-color); }
+.management-table tr:not([data-has-rule]) .management-remove { visibility: hidden; }
+.management-copy { display: grid; justify-items: start; gap: 0.625rem; padding-top: 0.75rem; border-top: 1px solid var(--outline-variant); }
+.management-copy h3, .settings-form h3 { margin: 0; font-size: 0.8125rem; font-weight: 600; }
+.management-copy fieldset { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0; padding: 0; border: 0; font-size: 0.8125rem; }
+.management-copy legend { margin-bottom: 0.375rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.management-copy label { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.management-copy input { accent-color: var(--primary-color); }
+
+.management-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.875rem; }
+.management-preview .tabs { margin: 0; list-style: none; }
+.management-preview .tabs__tab { cursor: default; }
+.management-preview .tabs__tab[hidden] { display: none; }
+.management-preview__member { display: grid; grid-template-columns: 2.5rem 8rem; gap: 0.375rem 0.75rem; align-content: center; }
+.management-preview__member span { height: 0.75rem; border-radius: 0.25rem; background: var(--surface-container-high); }
+.management-preview__member span:first-child { grid-row: span 2; height: 2.5rem; border-radius: 50%; }
+.management-preview__member span:last-child { width: 5rem; }
+.management-preview__blocks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+.management-preview__blocks span { height: 3.5rem; border-radius: 0.5rem; background: var(--surface-container); }
+.management-preview__role label { display: flex; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.management-preview__role .input { width: 12rem; }
+
+.management-rules { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1rem; }
+@media (min-width: 64rem) { .management-rules:has(> :nth-child(2)) { grid-template-columns: 19rem minmax(0, 1fr); } }
+.management-rules ol { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.management-rules ol li { display: flex; align-items: center; min-width: 0; padding: 0.25rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.management-rules ol li[aria-current] { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 8%, transparent); }
+.management-rules ol a { display: flex; flex: 1; align-items: center; gap: 0.625rem; min-width: 0; padding: 0.375rem 0.5rem; color: inherit; text-decoration: none; }
+.management-rules ol a > span { display: grid; min-width: 0; }
+.management-rules ol strong { overflow: hidden; font-size: 0.875rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.management-rules small { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.management-rules ol b { display: grid; flex: none; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--surface-container-high); font-size: 0.6875rem; }
+.management-rules li[aria-current] b { background: var(--primary-color); color: var(--on-primary-color); }
+.management-moves { display: flex; flex: none; }
+.management-rules ol .management-moves { flex-direction: column; }
+.management-quiet { margin: 0; padding: 1.25rem 0.75rem; border: 1px dashed var(--outline-variant); border-radius: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; text-align: center; }
+.management-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.management-tabs { margin: 0; padding: 0; border: 1px solid var(--outline-variant); border-radius: 0.5rem; list-style: none; }
+.management-tabs li { display: flex; align-items: center; gap: 0.75rem; padding: 0.375rem 0.75rem; font-size: 0.875rem; }
+.management-tabs li + li { border-top: 1px solid var(--outline-variant); }
+.management-tabs li > .icon { flex: none; color: var(--on-surface-variant); }
+.management-tabs li > span:not(.management-moves) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.management-tabs .is-hidden > .icon, .management-tabs .is-hidden > span:first-of-type { opacity: 0.5; }
+
+@media (max-width: 640px) {
+  .management-pick .input, .management-select { width: 100%; }
+}

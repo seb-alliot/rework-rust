@@ -3,14 +3,15 @@ use runique::prelude::*;
 model! {
     AdminPermissionRequest,
     table: "admin_permission_requests",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        AdminPermissionRequestType: [
+        AdminPermissionRequestType as "AdminPermissionRequestType": [
             RoleCreate = "ROLE_CREATE",
             RolePermissionEdit = "ROLE_PERMISSION_EDIT",
             MemberRoleGrant = "MEMBER_ROLE_GRANT",
         ],
-        AdminPermissionRequestStatus: [
+        AdminPermissionRequestStatus as "AdminPermissionRequestStatus": [
             Pending = "PENDING",
             Approved = "APPROVED",
             Rejected = "REJECTED",
@@ -20,7 +21,7 @@ model! {
     {
         guild_id: text [required],
 
-        kind: choice [enum(AdminPermissionRequestType), required],
+        kind: choice [enum(AdminPermissionRequestType), required, column: "type"],
         status: choice [enum(AdminPermissionRequestStatus), default: "PENDING"],
 
         // Cible de la demande (selon type)
@@ -31,7 +32,7 @@ model! {
         // Bitfield demandé, sérialisé en string (bigint), et payload complet pour
         // une création de rôle (appliqué seulement si la demande est approuvée)
         requested_permission_bits: text [required],
-        pending_role_create_payload: json [nullable],
+        pending_role_create_payload: json_binary [nullable],
 
         requested_by_user_id: text [required],
         requested_by_tag: text [nullable],
@@ -47,15 +48,17 @@ model! {
         decided_by_user_id: text [nullable],
         decided_by_tag: text [nullable],
         decision_reason: text [nullable],
-        decided_at: timestamp_tz [nullable],
+        decided_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "admin_permission_requests_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id, status)],
+        indexes: [
+            (guild_id, status) as "admin_permission_requests_guildId_status_idx",
+        ],
     },
 }

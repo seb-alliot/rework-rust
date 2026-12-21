@@ -9,7 +9,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_type(
                 sea_query::extension::postgres::Type::create()
-                    .as_enum(Alias::new("callpermissionmode"))
+                    .as_enum(Alias::new("CallPermissionMode"))
                     .values([Alias::new("EVERYONE"), Alias::new("RESTRICTED")])
                     .to_owned(),
             )
@@ -21,7 +21,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_type(
                 sea_query::extension::postgres::Type::drop()
-                    .name(Alias::new("callpermissionmode"))
+                    .name(Alias::new("CallPermissionMode"))
                     .to_owned(),
             )
             .await?;

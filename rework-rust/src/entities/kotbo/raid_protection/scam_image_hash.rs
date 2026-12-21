@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     ScamImageHash,
     table: "scam_image_hashes",
+    columns: camelCase,
     pk: id => Pk,
     {
         // null = hash global (partagé entre tous les serveurs)
@@ -42,20 +43,22 @@ model! {
         // BLOCKED = interdite ; ALLOWED = écartée par le staff, ne plus signaler.
         status: text [default: "BLOCKED"],
         hits: int [default: 0],
-        last_seen_at: timestamp_tz [nullable],
+        last_seen_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: VisionList via list_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "scam_image_hashes_guildId_fkey",
+        belongs_to: VisionList via list_id [cascade, cascade] as "scam_image_hashes_listId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, hash)],
+        unique_together: [
+            (guild_id, hash) as "scam_image_hashes_guildId_hash_key",
+        ],
         indexes: [
-            (hash),
-            (guild_id, phash),
-            (list_id),
+            (hash) as "scam_image_hashes_hash_idx",
+            (guild_id, phash) as "scam_image_hashes_guildId_phash_idx",
+            (list_id) as "scam_image_hashes_listId_idx",
         ],
     },
 }

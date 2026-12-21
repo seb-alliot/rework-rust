@@ -3,9 +3,9 @@ use runique::prelude::*;
 model! {
     RankedConfig,
     table: "ranked_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
         enabled: bool [default: false],
 
         // RP accordés par point d'XP. 0 = aucun gain d'activité.
@@ -38,7 +38,7 @@ model! {
 
         // --- Paliers & rôles ---
         // Échelle personnalisée. null = échelle par défaut de @kotbo/shared.
-        ladder: json [nullable],
+        ladder: json_binary [nullable],
 
         // Réglages du générateur d'échelle (`generateRankedLadder`). L'échelle
         // ci-dessus reste la source de vérité : ces colonnes ne servent qu'à rouvrir
@@ -70,10 +70,10 @@ model! {
         // Participation au classement global inter-serveurs.
         global_leaderboard: bool [default: true],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "ranked_configs_guildId_fkey",
     },
 }

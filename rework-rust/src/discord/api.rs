@@ -65,6 +65,16 @@ pub async fn change(
     accepted(send(request, &bot_authorization(), CHANGING).await?)
 }
 
+/// Removes something from Discord as the bot, with the `reason` for the server's
+/// journal.
+pub async fn remove(path: &str, reason: &str) -> Result<(), DiscordError> {
+    let request = HTTP
+        .delete(format!("{API}{path}"))
+        .header("x-audit-log-reason", urlencoding::encode(reason).as_ref());
+    accepted(send(request, &bot_authorization(), CHANGING).await?)?;
+    Ok(())
+}
+
 pub fn bot_authorization() -> String {
     format!("Bot {}", SETTINGS.discord_token)
 }

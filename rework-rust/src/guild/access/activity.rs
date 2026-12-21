@@ -3,9 +3,13 @@ use runique::{axum::http, prelude::*, utils::aliases::ADb};
 
 use super::InGuild;
 use crate::{
-    common::{background::run_in_background, db::read_column},
+    common::{
+        background::run_in_background,
+        db::{now, read_column},
+    },
     discord::server,
     entities::{admin_audit_log, guild, member_profile},
+    guild::network::data_server,
 };
 
 /// Opening a dashboard is a sign of life from a member who never writes. Kept
@@ -20,12 +24,13 @@ pub fn visited(db: ADb, member: &InGuild) {
         )
         .await?;
         if allowed == Some(true) {
+            let data_id = data_server(&db, &guild_id).await;
             member_profile::Entity::update_many()
                 .set(member_profile::ActiveModel {
-                    last_dashboard_login_at: Set(Some(Utc::now())),
+                    last_dashboard_login_at: Set(Some(now())),
                     ..Default::default()
                 })
-                .filter(member_profile::Column::GuildId.eq(guild_id))
+                .filter(member_profile::Column::GuildId.eq(data_id))
                 .filter(member_profile::Column::UserId.eq(user_id))
                 .exec(&db)
                 .await?;

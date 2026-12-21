@@ -9,7 +9,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_type(
                 sea_query::extension::postgres::Type::create()
-                    .as_enum(Alias::new("verificationfallbackkind"))
+                    .as_enum(Alias::new("VerificationFallbackKind"))
                     .values([Alias::new("THREAD"), Alias::new("TICKET")])
                     .to_owned(),
             )
@@ -21,7 +21,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_type(
                 sea_query::extension::postgres::Type::drop()
-                    .name(Alias::new("verificationfallbackkind"))
+                    .name(Alias::new("VerificationFallbackKind"))
                     .to_owned(),
             )
             .await?;

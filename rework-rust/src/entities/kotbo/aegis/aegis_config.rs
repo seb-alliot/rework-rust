@@ -3,20 +3,19 @@ use runique::prelude::*;
 model! {
     AegisConfig,
     table: "aegis_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
-
         enabled: bool [default: false],
 
         // Partage des messages avec AegisAI pour entraîner son modèle (`save` de
         // /analyze). null = question jamais posée, ce qui vaut non.
         training_consent: bool [nullable],
         training_consent_by_id: text [nullable],
-        training_consent_at: timestamp_tz [nullable],
+        training_consent_at: timestamp [nullable],
         // Dernier renvoi de tout l'historique du serveur pour l'entraînement
         // (lancé depuis la console admin) : état, curseurs de reprise, compteurs.
-        training_sync: json [nullable],
+        training_sync: json_binary [nullable],
 
         // Seuils en points de toxicité (0-100). Au-dessus de `autoThreshold`, le
         // bot agit seul ; entre les deux, le staff tranche.
@@ -32,8 +31,8 @@ model! {
         review_channel_id: text [nullable],
 
         // S'ajoutent aux exemptions d'AutoMod.
-        exempt_channel_ids: json [default: "[]"],
-        exempt_role_ids: json [default: "[]"],
+        exempt_channel_ids: array(text) [nullable, default: []],
+        exempt_role_ids: array(text) [nullable, default: []],
 
         // Portée. Un salon de ticket reste noté si `analyzeTickets`, même hors portée.
         // messages des salons, interrupteur général
@@ -76,10 +75,10 @@ model! {
         distress_channel_id: text [nullable],
         distress_cooldown_hours: int [default: 24],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "aegis_configs_guildId_fkey",
     },
 }

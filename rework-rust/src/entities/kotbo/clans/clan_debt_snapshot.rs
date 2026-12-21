@@ -28,6 +28,7 @@ use runique::prelude::*;
 model! {
     ClanDebtSnapshot,
     table: "clan_debt_snapshots",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -37,13 +38,17 @@ model! {
         amount: int [required],
         source: text [default: "BET"],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "clan_debt_snapshots_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, season, user_id)],
-        indexes: [(guild_id, season)],
+        unique_together: [
+            (guild_id, season, user_id) as "clan_debt_snapshots_guildId_season_userId_key",
+        ],
+        indexes: [
+            (guild_id, season) as "clan_debt_snapshots_guildId_season_idx",
+        ],
     },
 }

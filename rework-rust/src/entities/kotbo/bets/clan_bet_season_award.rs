@@ -13,6 +13,7 @@ use runique::prelude::*;
 model! {
     ClanBetSeasonAward,
     table: "clan_bet_season_awards",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -24,12 +25,14 @@ model! {
         laureates: int [default: 0],
         awarded_points: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "clan_bet_season_awards_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, season)],
+        unique_together: [
+            (guild_id, season) as "clan_bet_season_awards_guildId_season_key",
+        ],
     },
 }

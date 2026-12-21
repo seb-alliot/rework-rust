@@ -3,16 +3,17 @@ use runique::prelude::*;
 model! {
     RecruitmentCandidature,
     table: "recruitment_candidatures",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        CandidatureStatus: [
+        CandidatureStatus as "CandidatureStatus": [
             Pending = "PENDING",
             Oral = "ORAL",
             Approved = "APPROVED",
             Rejected = "REJECTED",
             AutoRejected = "AUTO_REJECTED",
         ],
-        OralResult: [
+        OralResult as "OralResult": [
             Pending = "PENDING",
             Passed = "PASSED",
             Failed = "FAILED",
@@ -31,7 +32,7 @@ model! {
         step_index: int [default: 0],
 
         // The raw submission from Google Forms / Webhook
-        data: json [required],
+        data: json_binary [required],
 
         // Internal notes from staff
         notes: text [nullable],
@@ -53,7 +54,7 @@ model! {
         staff_member_id: text [nullable],
 
         // Reapply cooldown
-        reapply_after: timestamp_tz [nullable],
+        reapply_after: timestamp [nullable],
 
         // Who processed this candidature
         processed_by_user_id: text [nullable],
@@ -62,19 +63,19 @@ model! {
         form_id: Pk [nullable],
         custom_form_id: Pk [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: RecruitmentForm via form_id [set_null],
-        belongs_to: CustomForm via custom_form_id [set_null],
+        belongs_to: Guild via guild_id [cascade, cascade] as "recruitment_candidatures_guildId_fkey",
+        belongs_to: RecruitmentForm via form_id [set_null, cascade] as "recruitment_candidatures_formId_fkey",
+        belongs_to: CustomForm via custom_form_id [set_null, cascade] as "recruitment_candidatures_customFormId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, status),
-            (guild_id, discord_id),
-            (form_id, created_at),
+            (guild_id, status) as "recruitment_candidatures_guildId_status_idx",
+            (guild_id, discord_id) as "recruitment_candidatures_guildId_discordId_idx",
+            (form_id, created_at) as "recruitment_candidatures_formId_createdAt_idx",
         ],
     },
 }

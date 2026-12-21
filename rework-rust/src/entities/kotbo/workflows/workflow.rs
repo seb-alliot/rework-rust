@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     Workflow,
     table: "workflows",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -18,7 +19,7 @@ model! {
         trigger_type: text [required],
 
         // { nodes: [...], edges: [...] } - voir @kotbo/shared
-        graph: json [required],
+        graph: json_binary [required],
 
         created_by_id: text [nullable],
 
@@ -26,14 +27,14 @@ model! {
         run_count: int [default: 0],
         success_count: int [default: 0],
         failure_count: int [default: 0],
-        last_run_at: timestamp_tz [nullable],
+        last_run_at: timestamp [nullable],
         last_error: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "workflows_guildId_fkey",
         has_many: WorkflowExecution via workflow_id as executions,
         has_many: WorkflowMemberRun via workflow_id as member_runs,
         has_many: WorkflowCooldown via workflow_id as cooldowns,
@@ -42,8 +43,8 @@ model! {
     },
     meta: {
         indexes: [
-            (guild_id, enabled),
-            (guild_id, trigger_event, enabled),
+            (guild_id, enabled) as "workflows_guildId_enabled_idx",
+            (guild_id, trigger_event, enabled) as "workflows_guildId_triggerEvent_enabled_idx",
         ],
     },
 }

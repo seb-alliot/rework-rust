@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("channel_link_group_members"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("group_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().not_null())
-                    .col(ColumnDef::new_with_type(Alias::new("mode"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("ChannelLinkGroupMemberChannelLinkMemberMode").into_iden(), variants: vec![Alias::new("BOTH").into_iden(), Alias::new("SEND_ONLY").into_iden(), Alias::new("RECEIVE_ONLY").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("BOTH"))
-                    .col(ColumnDef::new_with_type(Alias::new("relay_mode"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("ChannelLinkGroupMemberChannelLinkRelayMode").into_iden(), variants: vec![Alias::new("WEBHOOK").into_iden(), Alias::new("EMBED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("WEBHOOK"))
-                    .col(ColumnDef::new(Alias::new("webhook_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("groupId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("channelId")).string().not_null())
+                    .col(ColumnDef::new_with_type(Alias::new("mode"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"ChannelLinkMemberMode\"").into_iden(), variants: vec![Alias::new("BOTH").into_iden(), Alias::new("SEND_ONLY").into_iden(), Alias::new("RECEIVE_ONLY").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("BOTH"))
+                    .col(ColumnDef::new_with_type(Alias::new("relayMode"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"ChannelLinkRelayMode\"").into_iden(), variants: vec![Alias::new("WEBHOOK").into_iden(), Alias::new("EMBED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("WEBHOOK"))
+                    .col(ColumnDef::new(Alias::new("webhookId")).string().null())
                     .col(ColumnDef::new(Alias::new("enabled")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("added_by_user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("addedByUserId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,11 +30,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("channel_link_group_members_group_id_channel_link_groups_fkey")
-                    .from(Alias::new("channel_link_group_members"), Alias::new("group_id"))
+                    .name("channel_link_group_members_groupId_fkey")
+                    .from(Alias::new("channel_link_group_members"), Alias::new("groupId"))
                     .to(Alias::new("channel_link_groups"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -42,11 +42,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("channel_link_group_members_guild_id_guilds_fkey")
-                    .from(Alias::new("channel_link_group_members"), Alias::new("guild_id"))
+                    .name("channel_link_group_members_guildId_fkey")
+                    .from(Alias::new("channel_link_group_members"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -54,11 +54,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("channel_link_group_members_group_id_guild_id_channel_id_uniq")
+                    .name("channel_link_group_members_groupId_guildId_channelId_key")
                     .table(Alias::new("channel_link_group_members"))
-                    .col(Alias::new("group_id"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("channel_id"))
+                    .col(Alias::new("groupId"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("channelId"))
                     .unique()
                     .to_owned(),
             )
@@ -67,10 +67,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_channel_link_group_members_guild_id_channel_id")
+                    .name("channel_link_group_members_guildId_channelId_idx")
                     .table(Alias::new("channel_link_group_members"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("channel_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("channelId"))
                     .to_owned(),
             )
             .await?;
@@ -78,9 +78,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_channel_link_group_members_group_id")
+                    .name("channel_link_group_members_groupId_idx")
                     .table(Alias::new("channel_link_group_members"))
-                    .col(Alias::new("group_id"))
+                    .col(Alias::new("groupId"))
                     .to_owned(),
             )
             .await?;
@@ -93,7 +93,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("channel_link_group_members"))
-                    .name("channel_link_group_members_group_id_channel_link_groups_fkey")
+                    .name("channel_link_group_members_groupId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -102,21 +102,21 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("channel_link_group_members"))
-                    .name("channel_link_group_members_guild_id_guilds_fkey")
+                    .name("channel_link_group_members_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("channel_link_group_members_group_id_guild_id_channel_id_uniq").table(Alias::new("channel_link_group_members")).to_owned())
+            .drop_index(Index::drop().name("channel_link_group_members_groupId_guildId_channelId_key").table(Alias::new("channel_link_group_members")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_channel_link_group_members_guild_id_channel_id").table(Alias::new("channel_link_group_members")).to_owned())
+            .drop_index(Index::drop().name("channel_link_group_members_guildId_channelId_idx").table(Alias::new("channel_link_group_members")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_channel_link_group_members_group_id").table(Alias::new("channel_link_group_members")).to_owned())
+            .drop_index(Index::drop().name("channel_link_group_members_groupId_idx").table(Alias::new("channel_link_group_members")).to_owned())
             .await?;
 
         manager

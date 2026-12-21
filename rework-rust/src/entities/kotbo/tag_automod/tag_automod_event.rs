@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     TagAutomodEvent,
     table: "tag_automod_events",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -19,16 +20,16 @@ model! {
         status: text [required],
         detail: text [nullable],
         // Escalade programmée (statut PENDING).
-        due_at: timestamp_tz [nullable],
+        due_at: timestamp [nullable],
         escalate_action: text [nullable],
         escalate_duration_min: int [nullable],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     meta: {
         indexes: [
-            (guild_id, created_at),
-            (guild_id, tag_guild_id),
-            (status, due_at),
+            (guild_id, created_at) as "tag_automod_events_guildId_createdAt_idx",
+            (guild_id, tag_guild_id) as "tag_automod_events_guildId_tagGuildId_idx",
+            (status, due_at) as "tag_automod_events_status_dueAt_idx",
         ],
     },
 }

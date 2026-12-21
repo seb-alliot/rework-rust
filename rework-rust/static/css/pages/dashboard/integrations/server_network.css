@@ -1,0 +1,11 @@
+/* The servers that share their data: `pages/dashboard/integrations/server_network.html`. */
+.network { max-width: 42rem; margin: 0 auto; }
+.network__form { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.network__form .input { flex: 1 1 14rem; width: auto; min-width: 0; }
+.network__servers { margin: 0 0 1rem; padding: 0; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 0.5rem; list-style: none; font-size: 0.875rem; }
+.network__servers li { display: flex; align-items: center; gap: 0.625rem; min-height: 3rem; padding: 0.375rem 0.875rem; }
+.network__servers li + li { border-top: 1px solid var(--outline-variant); }
+.network__servers b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.network__servers .badge { flex: none; }
+.network__servers .btn { flex: none; margin-left: auto; color: var(--error-color); }
+.network__note { color: var(--on-surface-variant); font-size: 0.8125rem; }

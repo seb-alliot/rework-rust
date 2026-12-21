@@ -13,17 +13,17 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("event_ctf_challenges"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("event_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("eventId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("title")).string().not_null())
                     .col(ColumnDef::new(Alias::new("description")).string().not_null())
                     .col(ColumnDef::new(Alias::new("flag")).string().not_null())
                     .col(ColumnDef::new(Alias::new("points")).integer().not_null().default(100))
-                    .col(ColumnDef::new(Alias::new("role_id_reward")).string().null())
-                    .col(ColumnDef::new(Alias::new("xp_reward")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("image_url")).string().null())
-                    .col(ColumnDef::new(Alias::new("sort_order")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("roleIdReward")).string().null())
+                    .col(ColumnDef::new(Alias::new("xpReward")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("imageUrl")).string().null())
+                    .col(ColumnDef::new(Alias::new("sortOrder")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -31,11 +31,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("event_ctf_challenges_event_id_events_fkey")
-                    .from(Alias::new("event_ctf_challenges"), Alias::new("event_id"))
+                    .name("event_ctf_challenges_eventId_fkey")
+                    .from(Alias::new("event_ctf_challenges"), Alias::new("eventId"))
                     .to(Alias::new("events"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -43,9 +43,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_event_ctf_challenges_event_id")
+                    .name("idx_event_ctf_challenges_eventId")
                     .table(Alias::new("event_ctf_challenges"))
-                    .col(Alias::new("event_id"))
+                    .col(Alias::new("eventId"))
                     .to_owned(),
             )
             .await?;
@@ -58,13 +58,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("event_ctf_challenges"))
-                    .name("event_ctf_challenges_event_id_events_fkey")
+                    .name("event_ctf_challenges_eventId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_event_ctf_challenges_event_id").table(Alias::new("event_ctf_challenges")).to_owned())
+            .drop_index(Index::drop().name("idx_event_ctf_challenges_eventId").table(Alias::new("event_ctf_challenges")).to_owned())
             .await?;
 
         manager

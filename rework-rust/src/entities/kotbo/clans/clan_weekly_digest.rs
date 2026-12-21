@@ -8,20 +8,25 @@ use runique::prelude::*;
 model! {
     ClanWeeklyDigest,
     table: "clan_weekly_digests",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
         clan_id: Pk [required],
         // Semaine visée, au format `AAAA-Www` sur le fuseau du serveur.
         week_key: text [required],
-        posted_at: timestamp_tz [auto_now],
+        posted_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: Clan via clan_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "clan_weekly_digests_guildId_fkey",
+        belongs_to: Clan via clan_id [cascade, cascade] as "clan_weekly_digests_clanId_fkey",
     },
     meta: {
-        unique_together: [(clan_id, week_key)],
-        indexes: [(guild_id, week_key)],
+        unique_together: [
+            (clan_id, week_key) as "clan_weekly_digests_clanId_weekKey_key",
+        ],
+        indexes: [
+            (guild_id, week_key) as "clan_weekly_digests_guildId_weekKey_idx",
+        ],
     },
 }

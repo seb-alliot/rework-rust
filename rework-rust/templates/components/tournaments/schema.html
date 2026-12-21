@@ -1,0 +1,27 @@
+{# The format as bricks: a click opens one, its `+` branches a new one. `schema`:
+   a `SchemaPicture` of `community/tournaments/studio/schema.rs`. #}
+{% component tournament_schema(schema) %}
+<div class="tournament-schema" data-keeps-scroll="schema">
+  <div data-style="width: {{ schema.width }}px; height: {{ schema.height }}px">
+    <svg width="{{ schema.width }}" height="{{ schema.height }}" aria-hidden="true">{% for link in schema.links %}<path d="{{ link.path }}"{% if link.is_empty %} stroke-dasharray="4 4"{% endif %}></path>{% endfor %}</svg>
+    {% for link in schema.links %}<span class="tournament-schema__places" aria-hidden="true" data-style="--left: {{ link.x }}px; --top: {{ link.y }}px">{{ link.places }}</span>{% endfor %}
+    <div class="tournament-brick tournament-brick--entrants" data-style="--left: {{ schema.entrants.left }}px; --top: {{ schema.entrants.top }}px">
+      <b>{{ <icon name="users" size={15} /> }}{{ schema.entrants.name }}</b>
+      <span>{{ schema.entrants.plays }}</span>
+      {% if schema.entrants.stops %}<span class="is-short">{{ schema.entrants.stops }}</span>{% endif %}
+    </div>
+    {{ <tournament_branch brick={schema.entrants} /> }}
+    {% for brick in schema.phases %}
+    <button class="tournament-brick{% if brick.is_faulty %} tournament-brick--faulty{% endif %}" type="button" id="brick-{{ brick.number }}" data-does="show.{{ loop.index0 }}" aria-pressed="{{ brick.is_shown }}" data-style="--left: {{ brick.left }}px; --top: {{ brick.top }}px">
+      <b><i>{{ brick.number }}</i><span>{{ brick.name }}</span></b>
+      <span>{{ brick.summary }}</span>
+      <span class="tournament-brick__plays{% if brick.is_short %} is-short{% endif %}">{{ brick.plays }}</span>
+      <span class="sr-only">{{ brick.from }}</span>
+      {% if brick.stops %}<span>{{ brick.stops }}</span>{% endif %}
+    </button>
+    {% if brick.remove %}<button class="tournament-brick__remove" type="button" data-does="remove.{{ loop.index0 }}" aria-label="{{ brick.remove }}" data-style="--left: {{ brick.left }}px; --top: {{ brick.top }}px">{{ <icon name="trash" size={13} /> }}</button>{% endif %}
+    {{ <tournament_branch brick={brick} /> }}
+    {% endfor %}
+  </div>
+</div>
+{% endcomponent tournament_schema %}

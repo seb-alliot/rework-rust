@@ -26,3 +26,6 @@ AGENTS.md
 # Clé privée d'émission des baux du registre d'instances : ne jamais committer
 .registry-private-key
 TODO.md
+
+# Aide-mémoire local
+/commande.txt

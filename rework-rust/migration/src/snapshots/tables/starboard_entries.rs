@@ -13,27 +13,26 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("starboard_entries"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("message_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("author_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("star_message_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("star_channel_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("channelId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("messageId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("authorId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("starMessageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("starChannelId")).string().null())
                     .col(ColumnDef::new(Alias::new("upvotes")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("downvotes")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("score")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("peak_score")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("peakScore")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("excerpt")).string().null())
-                    .col(ColumnDef::new(Alias::new("image_url")).string().null())
-                    .col(ColumnDef::new(Alias::new("posted_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("blocked_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("blocked_by_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("rewarded_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("xp_granted")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("coins_granted")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("config_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("imageUrl")).string().null())
+                    .col(ColumnDef::new(Alias::new("postedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("blockedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("blockedById")).string().null())
+                    .col(ColumnDef::new(Alias::new("rewardedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("xpGranted")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("coinsGranted")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -41,11 +40,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("starboard_entries_config_id_starboard_configs_fkey")
-                    .from(Alias::new("starboard_entries"), Alias::new("config_id"))
-                    .to(Alias::new("starboard_configs"), Alias::new("id"))
+                    .name("starboard_entries_guildId_fkey")
+                    .from(Alias::new("starboard_entries"), Alias::new("guildId"))
+                    .to(Alias::new("starboard_configs"), Alias::new("guildId"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -53,10 +52,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("starboard_entries_guild_id_message_id_uniq")
+                    .name("starboard_entries_guildId_messageId_key")
                     .table(Alias::new("starboard_entries"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("message_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("messageId"))
                     .unique()
                     .to_owned(),
             )
@@ -65,9 +64,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_starboard_entries_guild_id_score")
+                    .name("starboard_entries_guildId_score_idx")
                     .table(Alias::new("starboard_entries"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("score"))
                     .to_owned(),
             )
@@ -76,10 +75,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_starboard_entries_guild_id_created_at")
+                    .name("starboard_entries_guildId_createdAt_idx")
                     .table(Alias::new("starboard_entries"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -87,10 +86,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_starboard_entries_guild_id_peak_score")
+                    .name("starboard_entries_guildId_peakScore_idx")
                     .table(Alias::new("starboard_entries"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("peak_score"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("peakScore"))
                     .to_owned(),
             )
             .await?;
@@ -98,9 +97,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_starboard_entries_star_message_id")
+                    .name("starboard_entries_starMessageId_idx")
                     .table(Alias::new("starboard_entries"))
-                    .col(Alias::new("star_message_id"))
+                    .col(Alias::new("starMessageId"))
                     .to_owned(),
             )
             .await?;
@@ -108,9 +107,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_starboard_entries_author_id")
+                    .name("starboard_entries_authorId_idx")
                     .table(Alias::new("starboard_entries"))
-                    .col(Alias::new("author_id"))
+                    .col(Alias::new("authorId"))
                     .to_owned(),
             )
             .await?;
@@ -118,20 +117,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_starboard_entries_guild_id_author_id")
+                    .name("starboard_entries_guildId_authorId_idx")
                     .table(Alias::new("starboard_entries"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("author_id"))
-                    .to_owned(),
-            )
-            .await?;
-
-        manager
-            .create_index(
-                Index::create()
-                    .name("idx_starboard_entries_config_id")
-                    .table(Alias::new("starboard_entries"))
-                    .col(Alias::new("config_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("authorId"))
                     .to_owned(),
             )
             .await?;
@@ -144,41 +133,37 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("starboard_entries"))
-                    .name("starboard_entries_config_id_starboard_configs_fkey")
+                    .name("starboard_entries_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("starboard_entries_guild_id_message_id_uniq").table(Alias::new("starboard_entries")).to_owned())
+            .drop_index(Index::drop().name("starboard_entries_guildId_messageId_key").table(Alias::new("starboard_entries")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_starboard_entries_guild_id_score").table(Alias::new("starboard_entries")).to_owned())
+            .drop_index(Index::drop().name("starboard_entries_guildId_score_idx").table(Alias::new("starboard_entries")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_starboard_entries_guild_id_created_at").table(Alias::new("starboard_entries")).to_owned())
+            .drop_index(Index::drop().name("starboard_entries_guildId_createdAt_idx").table(Alias::new("starboard_entries")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_starboard_entries_guild_id_peak_score").table(Alias::new("starboard_entries")).to_owned())
+            .drop_index(Index::drop().name("starboard_entries_guildId_peakScore_idx").table(Alias::new("starboard_entries")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_starboard_entries_star_message_id").table(Alias::new("starboard_entries")).to_owned())
+            .drop_index(Index::drop().name("starboard_entries_starMessageId_idx").table(Alias::new("starboard_entries")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_starboard_entries_author_id").table(Alias::new("starboard_entries")).to_owned())
+            .drop_index(Index::drop().name("starboard_entries_authorId_idx").table(Alias::new("starboard_entries")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_starboard_entries_guild_id_author_id").table(Alias::new("starboard_entries")).to_owned())
-            .await?;
-
-        manager
-            .drop_index(Index::drop().name("idx_starboard_entries_config_id").table(Alias::new("starboard_entries")).to_owned())
+            .drop_index(Index::drop().name("starboard_entries_guildId_authorId_idx").table(Alias::new("starboard_entries")).to_owned())
             .await?;
 
         manager

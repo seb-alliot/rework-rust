@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     AuditEvent,
     table: "audit_events",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -26,31 +27,31 @@ model! {
         channel_name: text [nullable],
 
         // États structurés complets, tels que capturés
-        before: json [nullable],
-        after: json [nullable],
+        before: json_binary [nullable],
+        after: json_binary [nullable],
 
         // Différences pré-calculées à la capture :
         // [{ field, label, kind: 'added'|'removed'|'modified', before, after, added?, removed? }]
         // Stockées pour que le dashboard n'ait rien à recalculer au chargement.
-        changes: json [required],
+        changes: json_binary [required],
 
         // Noms des champs modifiés, dupliqués hors du JSON pour filtrer en SQL
-        changed_fields: json [default: "[]"],
+        changed_fields: array(text) [nullable, default: []],
 
         reason: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "audit_events_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, created_at),
-            (guild_id, event_type, created_at),
-            (guild_id, executor_id, created_at),
-            (guild_id, target_id),
-            (guild_id, channel_id, created_at),
+            (guild_id, created_at) as "audit_events_guildId_createdAt_idx",
+            (guild_id, event_type, created_at) as "audit_events_guildId_eventType_createdAt_idx",
+            (guild_id, executor_id, created_at) as "audit_events_guildId_executorId_createdAt_idx",
+            (guild_id, target_id) as "audit_events_guildId_targetId_idx",
+            (guild_id, channel_id, created_at) as "audit_events_guildId_channelId_createdAt_idx",
         ],
     },
 }

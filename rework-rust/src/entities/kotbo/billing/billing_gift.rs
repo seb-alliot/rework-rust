@@ -20,6 +20,7 @@ use runique::prelude::*;
 model! {
     BillingGift,
     table: "billing_gifts",
+    columns: camelCase,
     pk: id => Pk,
     {
         // Code à transmettre au bénéficiaire, pour les cadeaux sans destinataire.
@@ -45,23 +46,23 @@ model! {
         amount_cents: int [nullable],
         // Renseigné quand Stripe a confirmé l'encaissement. Un cadeau non payé
         // n'ouvre rien : c'est cette date qui autorise l'activation.
-        paid_at: timestamp_tz [nullable],
+        paid_at: timestamp [nullable],
         // Serveur qui a effectivement reçu l'offre, et quand. Tant que c'est null,
         // le cadeau est en attente : code non transmis, ou paiement non confirmé.
         redeemed_by_guild_id: text [nullable],
         redeemed_by_id: text [nullable],
-        redeemed_at: timestamp_tz [nullable],
+        redeemed_at: timestamp [nullable],
         // Fin de la période offerte, recopiée pour l'affichage et le support.
-        expires_at: timestamp_tz [nullable],
+        expires_at: timestamp [nullable],
         // Note libre : nom du bénéficiaire, contexte commercial, motif du geste.
         note: text [nullable],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     meta: {
         indexes: [
-            (purchased_by_id, created_at),
-            (target_guild_id),
-            (redeemed_by_guild_id),
+            (purchased_by_id, created_at) as "billing_gifts_purchasedById_createdAt_idx",
+            (target_guild_id) as "billing_gifts_targetGuildId_idx",
+            (redeemed_by_guild_id) as "billing_gifts_redeemedByGuildId_idx",
         ],
     },
 }

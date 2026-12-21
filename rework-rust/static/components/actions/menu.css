@@ -14,3 +14,5 @@
 .menu__item:hover, .menu__item:focus-visible { background: var(--surface-container-high); outline: none; }
 .menu__item .icon { margin-top: 0.1875rem; color: var(--on-surface-variant); }
 .menu__description { display: block; color: var(--on-surface-variant); font-size: 0.75rem; }
+button.menu__item { width: 100%; border: 0; background: transparent; font-family: inherit; text-align: left; cursor: pointer; }
+button.menu__item:disabled { opacity: 0.45; cursor: not-allowed; }

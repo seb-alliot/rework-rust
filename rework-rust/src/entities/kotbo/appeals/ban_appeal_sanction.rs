@@ -8,9 +8,10 @@ use runique::prelude::*;
 model! {
     BanAppealSanction,
     table: "ban_appeal_sanctions",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        BanAppealSanctionSanctionType: [
+        SanctionType as "SanctionType": [
             Warn = "WARN",
             Kick = "KICK",
             Timeout = "TIMEOUT",
@@ -19,7 +20,7 @@ model! {
             Softban = "SOFTBAN",
             Jail = "JAIL",
         ],
-        AppealItemOutcome: [
+        AppealItemOutcome as "AppealItemOutcome": [
             Pending = "PENDING",
             Upheld = "UPHELD",
             Archived = "ARCHIVED",
@@ -36,9 +37,9 @@ model! {
         sanction_id: Pk [nullable],
 
         // Photo de la sanction au moment de la contestation
-        sanction_type: choice [enum(BanAppealSanctionSanctionType), required],
+        sanction_type: choice [enum(SanctionType), required],
         sanction_reason: text [required],
-        sanction_created_at: timestamp_tz [required],
+        sanction_created_at: timestamp [required],
         moderator_user_id: text [nullable],
         moderator_tag: text [nullable],
 
@@ -47,23 +48,23 @@ model! {
 
         outcome: choice [enum(AppealItemOutcome), default: "PENDING"],
         outcome_note: text [nullable],
-        decided_at: timestamp_tz [nullable],
+        decided_at: timestamp [nullable],
         decided_by_user_id: text [nullable],
         decided_by_tag: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: BanAppeal via appeal_id [cascade],
-        belongs_to: Sanction via sanction_id [set_null],
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: BanAppeal via appeal_id [cascade, cascade] as "ban_appeal_sanctions_appealId_fkey",
+        belongs_to: Sanction via sanction_id [set_null, cascade] as "ban_appeal_sanctions_sanctionId_fkey",
+        belongs_to: Guild via guild_id [cascade, cascade] as "ban_appeal_sanctions_guildId_fkey",
     },
     meta: {
         indexes: [
-            (appeal_id),
-            (guild_id, outcome),
-            (sanction_id),
+            (appeal_id) as "ban_appeal_sanctions_appealId_idx",
+            (guild_id, outcome) as "ban_appeal_sanctions_guildId_outcome_idx",
+            (sanction_id) as "ban_appeal_sanctions_sanctionId_idx",
         ],
     },
 }

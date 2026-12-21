@@ -1,33 +1,30 @@
-// Places an opened menu by its button, above it when there is no room below,
-// and moves between its links with the arrows.
-const GAP = 8;
+// Places an opened menu by its button and moves between its items with the
+// arrows. The menus drawn after the page loaded work too.
+import { placeByButton } from 'kotbo/place';
 
-function place(menu, button) {
-  const from = button.getBoundingClientRect();
-  const { offsetWidth: width, offsetHeight: height } = menu;
-  const below = from.bottom + GAP;
-  const above = from.top - GAP - height;
-  const top = below + height > innerHeight && above > 0 ? above : below;
-  const left = from.right - width >= GAP && from.left > innerWidth / 2 ? from.right - width : from.left;
-  menu.style.top = `${top}px`;
-  menu.style.left = `${Math.max(GAP, Math.min(left, innerWidth - width - GAP))}px`;
-}
+const itemsOf = (menu) => [...menu.querySelectorAll('.menu__item')];
 
-for (const menu of document.querySelectorAll('.menu[popover]')) {
-  const button = document.querySelector(`[popovertarget="${CSS.escape(menu.id)}"]`);
-  const links = [...menu.querySelectorAll('.menu__item')];
+// `toggle` doesn't bubble.
+document.addEventListener('toggle', ({ target: menu, newState }) => {
+  if (newState !== 'open' || !menu.matches('.menu[popover]')) return;
+  placeByButton(menu, document.querySelector(`[popovertarget="${CSS.escape(menu.id)}"]`));
+  itemsOf(menu)[0]?.focus();
+}, { capture: true });
 
-  menu.addEventListener('toggle', (event) => {
-    if (event.newState !== 'open') return;
-    place(menu, button);
-    links[0]?.focus();
-  });
-  menu.addEventListener('keydown', (event) => {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    links[(links.indexOf(document.activeElement) + step + links.length) % links.length]?.focus();
-  });
-  // It stays where it opened: a scrolled page would leave it behind.
-  addEventListener('scroll', () => menu.matches(':popover-open') && menu.hidePopover(), { passive: true });
-}
+document.addEventListener('keydown', (event) => {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  const menu = step && event.target.closest('.menu[popover]');
+  if (!menu) return;
+  event.preventDefault();
+  const items = itemsOf(menu);
+  items[(items.indexOf(document.activeElement) + step + items.length) % items.length]?.focus();
+});
+
+document.addEventListener('click', ({ target }) => {
+  target.closest('button.menu__item')?.closest('.menu[popover]')?.hidePopover();
+});
+
+// It stays where it opened: a scrolled page would leave it behind.
+addEventListener('scroll', () => {
+  for (const menu of document.querySelectorAll('.menu:popover-open')) menu.hidePopover();
+}, { passive: true });

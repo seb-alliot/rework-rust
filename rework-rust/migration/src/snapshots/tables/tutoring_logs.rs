@@ -13,11 +13,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("tutoring_logs"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("period_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("testingPeriodId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("content")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("date")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("date")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -25,11 +25,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("tutoring_logs_period_id_testing_periods_fkey")
-                    .from(Alias::new("tutoring_logs"), Alias::new("period_id"))
+                    .name("tutoring_logs_testingPeriodId_fkey")
+                    .from(Alias::new("tutoring_logs"), Alias::new("testingPeriodId"))
                     .to(Alias::new("testing_periods"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -37,9 +37,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_tutoring_logs_period_id_date")
+                    .name("tutoring_logs_testingPeriodId_date_idx")
                     .table(Alias::new("tutoring_logs"))
-                    .col(Alias::new("period_id"))
+                    .col(Alias::new("testingPeriodId"))
                     .col(Alias::new("date"))
                     .to_owned(),
             )
@@ -53,13 +53,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("tutoring_logs"))
-                    .name("tutoring_logs_period_id_testing_periods_fkey")
+                    .name("tutoring_logs_testingPeriodId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_tutoring_logs_period_id_date").table(Alias::new("tutoring_logs")).to_owned())
+            .drop_index(Index::drop().name("tutoring_logs_testingPeriodId_date_idx").table(Alias::new("tutoring_logs")).to_owned())
             .await?;
 
         manager

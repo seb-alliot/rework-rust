@@ -12,15 +12,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                 Table::create()
                     .table(Alias::new("channel_daily_stats"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("date_key")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("messages_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("unique_authors")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("voice_minutes")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("channelId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("dateKey")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("messagesCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("uniqueAuthors")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("voiceMinutes")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .primary_key(Index::create().col(Alias::new("guildId")).col(Alias::new("channelId")).col(Alias::new("dateKey")))
                     .to_owned()
             )
             .await?;
@@ -28,11 +28,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("channel_daily_stats_guild_id_guilds_fkey")
-                    .from(Alias::new("channel_daily_stats"), Alias::new("guild_id"))
+                    .name("channel_daily_stats_guildId_fkey")
+                    .from(Alias::new("channel_daily_stats"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -40,23 +40,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("channel_daily_stats_guild_id_channel_id_date_key_uniq")
+                    .name("channel_daily_stats_guildId_dateKey_idx")
                     .table(Alias::new("channel_daily_stats"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("channel_id"))
-                    .col(Alias::new("date_key"))
-                    .unique()
-                    .to_owned(),
-            )
-            .await?;
-
-        manager
-            .create_index(
-                Index::create()
-                    .name("idx_channel_daily_stats_guild_id_date_key")
-                    .table(Alias::new("channel_daily_stats"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("date_key"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("dateKey"))
                     .to_owned(),
             )
             .await?;
@@ -69,17 +56,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("channel_daily_stats"))
-                    .name("channel_daily_stats_guild_id_guilds_fkey")
+                    .name("channel_daily_stats_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("channel_daily_stats_guild_id_channel_id_date_key_uniq").table(Alias::new("channel_daily_stats")).to_owned())
-            .await?;
-
-        manager
-            .drop_index(Index::drop().name("idx_channel_daily_stats_guild_id_date_key").table(Alias::new("channel_daily_stats")).to_owned())
+            .drop_index(Index::drop().name("channel_daily_stats_guildId_dateKey_idx").table(Alias::new("channel_daily_stats")).to_owned())
             .await?;
 
         manager

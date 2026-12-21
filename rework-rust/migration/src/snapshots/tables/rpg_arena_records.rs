@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("rpg_arena_records"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("rating")).integer().not_null().default(1000))
-                    .col(ColumnDef::new(Alias::new("best_rating")).integer().not_null().default(1000))
+                    .col(ColumnDef::new(Alias::new("bestRating")).integer().not_null().default(1000))
                     .col(ColumnDef::new(Alias::new("wins")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("losses")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("streak")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("last_match_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("lastMatchAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,11 +30,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("rpg_arena_records_guild_id_guilds_fkey")
-                    .from(Alias::new("rpg_arena_records"), Alias::new("guild_id"))
+                    .name("rpg_arena_records_guildId_fkey")
+                    .from(Alias::new("rpg_arena_records"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -42,10 +42,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("rpg_arena_records_guild_id_user_id_uniq")
+                    .name("rpg_arena_records_guildId_userId_key")
                     .table(Alias::new("rpg_arena_records"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("userId"))
                     .unique()
                     .to_owned(),
             )
@@ -54,9 +54,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rpg_arena_records_guild_id_rating")
+                    .name("rpg_arena_records_guildId_rating_idx")
                     .table(Alias::new("rpg_arena_records"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("rating"))
                     .to_owned(),
             )
@@ -70,17 +70,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("rpg_arena_records"))
-                    .name("rpg_arena_records_guild_id_guilds_fkey")
+                    .name("rpg_arena_records_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("rpg_arena_records_guild_id_user_id_uniq").table(Alias::new("rpg_arena_records")).to_owned())
+            .drop_index(Index::drop().name("rpg_arena_records_guildId_userId_key").table(Alias::new("rpg_arena_records")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_rpg_arena_records_guild_id_rating").table(Alias::new("rpg_arena_records")).to_owned())
+            .drop_index(Index::drop().name("rpg_arena_records_guildId_rating_idx").table(Alias::new("rpg_arena_records")).to_owned())
             .await?;
 
         manager

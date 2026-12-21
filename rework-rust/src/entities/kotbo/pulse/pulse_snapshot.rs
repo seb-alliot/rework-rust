@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     PulseSnapshot,
     table: "pulse_snapshots",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -40,24 +41,28 @@ model! {
         // Alertes générées. `code` + `params` permettent de traduire côté client ;
         // `message` est le rendu français figé, conservé comme repli.
         // [{ type, code, severity, params?, message }]
-        alerts: json [nullable],
+        alerts: json_binary [nullable],
 
         // Version du modèle de calcul. Un snapshot plus ancien que le modèle en
         // vigueur est recalculé par le cron : l'historique reste comparable.
         model_version: int [default: 1],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
 
         // `@@unique([guildId, dateKey])` crée déjà l'index B-tree correspondant :
         // un `@@index` sur les mêmes colonnes ne servait qu'à ralentir les écritures.
         // Comparaison aux serveurs de même taille sur un même jour.
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "pulse_snapshots_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, date_key)],
-        indexes: [(date_key, total_members)],
+        unique_together: [
+            (guild_id, date_key) as "pulse_snapshots_guildId_dateKey_key",
+        ],
+        indexes: [
+            (date_key, total_members) as "pulse_snapshots_dateKey_totalMembers_idx",
+        ],
     },
 }

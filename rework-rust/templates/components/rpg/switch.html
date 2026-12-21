@@ -1,0 +1,4 @@
+{# A setting changed as soon as it is pressed. `name`: the field it sends. #}
+{% component rpg_switch(writes: string, name: string, is_on: bool, label: string, may_change: bool = true) %}
+<button class="toggle" type="button" role="switch" aria-checked="{{ is_on }}" aria-label="{{ label }}" data-writes="{{ writes }}" data-body='{"{{ name }}": {{ not is_on }}}' data-tells-why{% if not may_change %} disabled{% endif %}></button>
+{% endcomponent rpg_switch %}

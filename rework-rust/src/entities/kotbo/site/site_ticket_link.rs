@@ -5,16 +5,19 @@ use runique::prelude::*;
 model! {
     SiteTicketLink,
     table: "site_ticket_links",
+    columns: camelCase,
     pk: id => Pk,
     {
         ticket_id: text [required, unique],
         guild_id: text [required],
         user_id: text [required],
 
-        last_notified_at: timestamp_tz [nullable],
-        created_at: timestamp_tz [auto_now],
+        last_notified_at: timestamp [nullable],
+        created_at: timestamp [auto_now],
     },
     meta: {
-        indexes: [(guild_id)],
+        indexes: [
+            (guild_id) as "site_ticket_links_guildId_idx",
+        ],
     },
 }

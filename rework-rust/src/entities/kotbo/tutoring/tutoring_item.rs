@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     TutoringItem,
     table: "tutoring_items",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -17,22 +18,22 @@ model! {
         // null = item commun à tous les grades de la hiérarchie ciblée
         grade: text [nullable],
         // Rôles Discord attribués à la validation
-        grant_role_ids: json [default: "[]"],
+        grant_role_ids: array(text) [nullable, default: []],
         // Section dashboard débloquée à la validation
         grant_dashboard_section: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: StaffHierarchy via hierarchy_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "tutoring_items_guildId_fkey",
+        belongs_to: StaffHierarchy via hierarchy_id [cascade, cascade] as "tutoring_items_hierarchyId_fkey",
         has_many: TutoringChecklistProgress via item_id as progress,
     },
     meta: {
         indexes: [
-            (guild_id, sort_order),
-            (guild_id, hierarchy_id, grade),
+            (guild_id, sort_order) as "tutoring_items_guildId_sortOrder_idx",
+            (guild_id, hierarchy_id, grade) as "tutoring_items_guildId_hierarchyId_grade_idx",
         ],
     },
 }

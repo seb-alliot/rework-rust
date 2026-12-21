@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     WhiteLabelInstance,
     table: "whitelabel_instances",
+    columns: camelCase,
     pk: id => Pk,
     {
         // identifiant URL-friendly (ex: "ma-commu")
@@ -53,17 +54,17 @@ model! {
 
         // Relations
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
         has_many: Guild via instance_id as guilds,
     },
     meta: {
         indexes: [
-            (slug),
-            (owner_id),
-            (enabled),
+            (slug) as "whitelabel_instances_slug_idx",
+            (owner_id) as "whitelabel_instances_ownerId_idx",
+            (enabled) as "whitelabel_instances_enabled_idx",
         ],
     },
 }

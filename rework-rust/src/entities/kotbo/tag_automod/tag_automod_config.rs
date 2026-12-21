@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     TagAutomodConfig,
     table: "tag_automod_configs",
+    columns: camelCase,
     pk: guild_id => Pk,
     {
         enabled: bool [default: false],
@@ -10,8 +11,8 @@ model! {
         test_mode: bool [default: false],
         on_join: bool [default: true],
         on_tag_change: bool [default: true],
-        exempt_role_ids: json [default: "[]"],
-        exempt_user_ids: json [default: "[]"],
+        exempt_role_ids: array(text) [nullable, default: []],
+        exempt_user_ids: array(text) [nullable, default: []],
         // Salon des alertes staff (repli : salon de logs du serveur).
         alert_channel_id: text [nullable],
 
@@ -25,11 +26,11 @@ model! {
         shared_list_action: text [default: "ALERT"],
         shared_list_duration_min: int [nullable],
         // Listes de tags prédéfinies par Kotbo (@kotbo/shared) : catégories activées, vide = éteint.
-        preset_categories: json [default: "[]"],
+        preset_categories: array(text) [nullable, default: []],
         preset_action: text [default: "ALERT"],
         preset_duration_min: int [nullable],
         // Tags retirés des listes par le serveur (faux positifs).
-        preset_excluded: json [default: "[]"],
+        preset_excluded: array(text) [nullable, default: []],
 
         // Vague d'arrivées portant le même tag. ADAPTIVE | FIXED ; SOFT | NORMAL | STRICT.
         wave_enabled: bool [default: false],
@@ -61,6 +62,6 @@ model! {
         impersonation_action: text [default: "ALERT"],
         impersonation_duration_min: int [nullable],
 
-        updated_at: timestamp_tz [auto_now_update],
+        updated_at: timestamp [auto_now_update],
     },
 }

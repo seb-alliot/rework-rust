@@ -14,13 +14,13 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
                     .col(ColumnDef::new(Alias::new("token")).string().not_null().unique_key())
-                    .col(ColumnDef::new(Alias::new("file_name")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("mime_type")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("fileName")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("mimeType")).string().not_null())
                     .col(ColumnDef::new(Alias::new("size")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("data")).blob().not_null())
-                    .col(ColumnDef::new(Alias::new("uploaded_by")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("usage_count")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("uploadedBy")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("usageCount")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -28,9 +28,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_broadcast_media_uploaded_by")
+                    .name("broadcast_media_uploadedBy_idx")
                     .table(Alias::new("broadcast_media"))
-                    .col(Alias::new("uploaded_by"))
+                    .col(Alias::new("uploadedBy"))
                     .to_owned(),
             )
             .await?;
@@ -40,7 +40,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_broadcast_media_uploaded_by").table(Alias::new("broadcast_media")).to_owned())
+            .drop_index(Index::drop().name("broadcast_media_uploadedBy_idx").table(Alias::new("broadcast_media")).to_owned())
             .await?;
 
         manager

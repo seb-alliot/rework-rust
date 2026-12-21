@@ -1,0 +1,130 @@
+{# `upgrades`: an `Upgrades` of `pages/dashboard/economy/rpg/tower/upgrades.rs`. #}
+{% component rpg_tower_upgrades(upgrades, emojis, may_manage: bool, text) %}
+{{ <rpg_tower_parts parts={upgrades.parts} /> }}
+<div class="tower-split">
+  {% set actions %}{% if may_manage %}{% if upgrades.is_full %}<span title="{{ upgrades.most }}">{{ <button label={text.eco_tower_upgrade_add} variant="primary" size="sm" icon="plus" disabled={true} /> }}</span>{% else %}{{ <button label={text.eco_tower_upgrade_add} href={upgrades.adds} variant="primary" size="sm" icon="plus" /> }}{% endif %}{% endif %}{% endset %}
+  {% <section_card title={text.eco_tower_upgrades_title} description={text.eco_tower_upgrades_desc} actions={actions}> %}
+  {% if not upgrades.cards %}<p class="field__hint">{{ text.eco_tower_upgrades_empty }}</p>{% endif %}
+  <ul class="tower-rows">
+    {% for card in upgrades.cards %}
+    <li>
+      {% set row %}<span class="tower-rows__icon">{% if card.emoji %}{{ <emoji_text segments={card.emoji} /> }}{% else %}{{ <icon name={card.icon} /> }}{% endif %}</span><span><b>{{ card.name }}</b><small>{{ card.summary }}</small></span><strong>{{ card.costs }}{{ <rpg_tower_shard emoji={upgrades.currency_emoji} /> }}</strong>{% endset %}
+      {% if may_manage %}<a href="{{ card.edit }}"{% if card.is_open %} aria-current="true"{% endif %}>{{ row }}</a>{% else %}<div>{{ row }}</div>{% endif %}
+      {{ <rpg_tower_switch change={card.switch} label={text.eco_tower_upgrade_enabled_aria} may_change={may_manage} /> }}
+    </li>
+    {% endfor %}
+  </ul>
+  {% </section_card> %}
+  {% if upgrades.form %}{{ <rpg_tower_upgrade_form form={upgrades.form} emojis={emojis} text={text} /> }}{% elif may_manage %}<p class="tower-nothing">{{ text.eco_tower_rewards_pick }}</p>{% endif %}
+</div>
+{% endcomponent rpg_tower_upgrades %}
+
+{# The money of the tower. `emoji`: `Piece`s, empty for its usual icon. #}
+{% component rpg_tower_shard(emoji) %}
+{% if emoji %}{{ <emoji_text segments={emoji} /> }}{% else %}{{ <icon name="diamond" size={12} /> }}{% endif %}
+{% endcomponent rpg_tower_shard %}
+
+{# An upgrade sent as it is: `fields`, `Kept`s of
+   `pages/dashboard/economy/rpg/tower/upgrades.rs`. #}
+{% component rpg_tower_kept(fields) %}
+<fieldset data-item="upgrades" hidden>{% for field in fields %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}" data-json>{% endfor %}</fieldset>
+{% endcomponent rpg_tower_kept %}
+
+{% component rpg_tower_upgrade_form(form, emojis, text) %}
+{% set actions %}{{ <button label={text.eco_btn_cancel} href={form.closes_to} variant="ghost" size="sm" icon="x" icon_only={true} /> }}{% endset %}
+<form class="tower-panel" data-writes="{{ form.writes }}" data-body="{{ form.kept }}" data-goes-to="{{ form.closes_to }}" data-tells-why data-guards data-live-errors data-tower-upgrade>
+  {% for fields in form.before %}{{ <rpg_tower_kept fields={fields} /> }}{% endfor %}
+  {% <section_card title={form.title} icon={form.icon} actions={actions}> %}
+  <fieldset class="settings-form stack" data-item="upgrades" data-edited>
+    <input type="hidden" name="id" value="{{ form.id }}">
+    <input type="hidden" name="enabled" value="{{ form.is_on }}" data-json>
+    <div class="field-pair">
+      {% <field id="upgrade-effect" label={text.eco_tower_upgrade_effect}> %}<select class="input" id="upgrade-effect" name="effect">{% for effect in form.effects %}<option value="{{ effect.id }}" data-unit="{{ effect.unit }}" data-most="{{ effect.most }}" data-usual-name="{{ effect.usual_name }}"{% if effect.is_picked %} selected{% endif %}>{{ effect.name }}</option>{% endfor %}</select>{% </field> %}
+      {% <field id="upgrade-amount" label={form.unit}> %}<input class="input" id="upgrade-amount" type="number" name="perLevel" data-number required min="1" max="{{ form.most_per_level }}" value="{{ form.per_level }}">{% </field> %}
+      {{ <rpg_figures figures={form.figures} prefix="upgrade" /> }}
+    </div>
+    <p class="rpg-preview" data-costs="{{ form.costs }}" aria-live="polite"></p>
+    <details class="tower-more"{% if form.is_presented %} open{% endif %}><summary><b>{{ text.eco_tower_upgrade_presentation }}</b></summary>
+      <div class="stack">
+        <div class="rpg-named">
+          <div class="field"><span class="field__label">{{ text.eco_item_emoji }}</span>{{ <emoji_field name="emoji" emojis={emojis} value={form.emoji} /> }}</div>
+          {% <field id="upgrade-name" label={text.eco_tower_field_reward_name}> %}<input class="input" id="upgrade-name" name="name" maxlength="50" value="{{ form.name }}">{% </field> %}
+        </div>
+        {% <field id="upgrade-text" label={text.eco_tower_field_description}> %}<input class="input" id="upgrade-text" name="description" maxlength="300" value="{{ form.description }}">{% </field> %}
+      </div>
+    </details>
+    <div class="form-buttons">{% if form.delete %}<button class="btn btn-danger btn-sm" type="button" data-writes="{{ form.writes }}" data-body="{{ form.delete.body }}" data-confirms="{{ form.delete.question }}" data-goes-to="{{ form.closes_to }}" data-tells-why>{{ <icon name="trash-2" size={15} /> }}{{ text.eco_tower_reward_delete_btn }}</button>{% endif %}{{ <button label={text.eco_btn_save} kind="submit" variant="primary" size="sm" icon="check" /> }}</div>
+  </fieldset>
+  {% </section_card> %}
+  {% for fields in form.after %}{{ <rpg_tower_kept fields={fields} /> }}{% endfor %}
+</form>
+{% endcomponent rpg_tower_upgrade_form %}
+
+{# What the shop sells, or what a floor gives. `rewards`: a `Rewards` of
+   `pages/dashboard/economy/rpg/tower/rewards.rs`. #}
+{% component rpg_tower_rewards(rewards, emojis, may_manage: bool, text) %}
+{{ <rpg_tower_parts parts={rewards.parts} /> }}
+<div class="tower-split">
+  {% set actions %}{% if may_manage %}{% if rewards.is_full %}<span title="{{ rewards.most }}">{{ <button label={rewards.adds_label} variant="primary" size="sm" icon="plus" disabled={true} /> }}</span>{% else %}{{ <button label={rewards.adds_label} href={rewards.adds} variant="primary" size="sm" icon="plus" /> }}{% endif %}{% endif %}{% endset %}
+  {% <section_card title={rewards.title} description={rewards.description} actions={actions}> %}
+  {% if not rewards.rows %}<p class="field__hint">{{ rewards.empty }}</p>{% endif %}
+  <ul class="tower-rows">
+    {% for reward in rewards.rows %}
+    <li{% if not reward.is_on %} class="tower-rows__off"{% endif %}>
+      {% set row %}<span class="tower-rows__icon">{% if reward.emoji %}{{ <emoji_text segments={reward.emoji} /> }}{% else %}{{ <icon name={reward.icon} /> }}{% endif %}</span><span><b>{{ reward.name }}</b>{% for fact in reward.facts %}<small>{% if fact.icon %}{{ <icon name={fact.icon} size={11} /> }}{% endif %}{{ fact.label }}</small>{% endfor %}</span><strong>{{ reward.worth }}{% if reward.is_price %}{{ <rpg_tower_shard emoji={rewards.currency_emoji} /> }}{% endif %}</strong>{% endset %}
+      {% if reward.edit %}<a href="{{ reward.edit }}"{% if reward.is_open %} aria-current="true"{% endif %}>{{ row }}</a>{% else %}<div>{{ row }}</div>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% </section_card> %}
+  {% if rewards.form %}{{ <rpg_tower_reward_form form={rewards.form} emojis={emojis} text={text} /> }}{% elif may_manage %}<p class="tower-nothing">{{ text.eco_tower_rewards_pick }}</p>{% endif %}
+</div>
+{% if rewards.note %}<p class="field__hint">{{ rewards.note }}</p>{% endif %}
+{% endcomponent rpg_tower_rewards %}
+
+{% component rpg_tower_reward_form(form, emojis, text) %}
+{% set actions %}{{ <button label={text.eco_btn_cancel} href={form.closes_to} variant="ghost" size="sm" icon="x" icon_only={true} /> }}{% endset %}
+<form class="tower-panel" data-writes="{{ form.writes }}" data-body="{{ form.kept }}" data-nulls="stat titleId roleId itemName" data-goes-to="{{ form.closes_to }}" data-tells-why data-guards data-live-errors data-tower-reward>
+  {% <section_card title={form.title} icon={form.icon} actions={actions}> %}
+  <div class="stack">
+    <div class="rpg-named">
+      <div class="field"><span class="field__label" title="{{ text.eco_tower_emoji_default_hint }}">{{ text.eco_item_emoji }}</span>{{ <emoji_field name="emoji" emojis={emojis} value={form.emoji} /> }}</div>
+      {% <field id="reward-name" label={text.eco_tower_field_reward_name} required={true}> %}<input class="input" id="reward-name" name="name" required pattern=".*\S.*" data-refused="{{ text.common_reason_fill_field }}" maxlength="50" value="{{ form.name }}">{% </field> %}
+    </div>
+    {% <field id="reward-text" label={text.eco_tower_field_description}> %}<textarea class="input" id="reward-text" name="description" rows="2" maxlength="300">{{ form.description }}</textarea>{% </field> %}
+    <div class="field-pair">{{ <rpg_figures figures={form.figures} prefix="reward" /> }}</div>
+    {% if form.limit %}
+    {% <settings_row label={text.eco_tower_field_repeatable} description={text.eco_tower_field_repeatable_hint}> %}{{ <toggle name="repeatable" label={text.eco_tower_field_repeatable} checked={form.limit.is_repeatable} /> }}{% </settings_row> %}
+    <fieldset class="settings-form" data-when="repeatable" data-is="*"{% if not form.limit.is_repeatable %} hidden disabled{% endif %}><div class="field-pair">{{ <rpg_figures figures={form.limit.most} prefix="reward" /> }}{{ <options id="reward-period" name="limitPeriod" label={text.eco_tower_field_limit_period} hint={text.eco_tower_field_limit_period_hint} options={form.limit.periods} /> }}</div></fieldset>
+    {% endif %}
+    <div class="field-pair">
+      {{ <rpg_prizes prizes={form.prizes} offered={form.offered} prefix="reward" text={text} /> }}
+      {{ <rpg_figures figures={form.points} prefix="reward" /> }}
+      {{ <options id="reward-stat" name="stat" label={text.eco_tower_field_stat} hint={text.eco_tower_field_stat_hint} options={form.stats} /> }}
+      <fieldset class="settings-form" data-when="stat" data-is="*"{% if not form.has_stat %} hidden disabled{% endif %}>{{ <rpg_figures figures={form.amount} prefix="reward" /> }}</fieldset>
+      {{ <rpg_figures figures={form.others} prefix="reward" /> }}
+    </div>
+    {% <settings_row label={text.eco_tower_reward_enabled}> %}{{ <toggle name="enabled" label={text.eco_tower_reward_enabled} checked={form.is_on} /> }}{% </settings_row> %}
+    <div class="form-buttons">{% if form.delete %}<button class="btn btn-danger btn-sm" type="button" data-writes="{{ form.delete.writes }}" data-confirms="{{ form.delete.question }}" data-goes-to="{{ form.closes_to }}" data-tells-why>{{ <icon name="trash-2" size={15} /> }}{{ text.eco_tower_reward_delete_btn }}</button>{% endif %}{{ <button label={text.eco_btn_save} kind="submit" variant="primary" size="sm" icon="check" /> }}</div>
+  </div>
+  {% </section_card> %}
+</form>
+{% endcomponent rpg_tower_reward_form %}
+
+{# `form`: a `MerchantForm` of `pages/dashboard/economy/rpg/tower/merchant.rs`. #}
+{% component rpg_tower_merchant(form, may_manage: bool, text) %}
+{{ <rpg_tower_parts parts={form.parts} /> }}
+<form class="stack" data-writes="{{ form.writes }}" data-body="{{ form.kept }}" data-lists="merchant.offers" data-tells-why data-guards data-live-errors data-tower-merchant>
+  <fieldset class="settings-form"{% if not may_manage %} disabled{% endif %}>
+    {% <section_card title={text.eco_tower_merchant_title} description={text.eco_tower_merchant_desc} icon="coins"> %}
+    <div class="stack">
+      <div class="rpg-heading"><h3>{{ text.eco_tower_merchant_offers }}</h3><p>{{ text.eco_tower_merchant_offers_hint }}</p></div>
+      <div class="tower-goods">{% for good in form.goods %}<div class="rpg-row"><label class="tower-good"><input type="checkbox" name="merchant.offers" value="{{ good.id }}"{% if good.is_sold %} checked{% endif %}><b>{{ <icon name={good.icon} size={14} /> }}{{ good.name }}</b><span>{{ good.hint }}</span></label>{{ <rpg_figures figures={good.figures} prefix="tower" /> }}</div>{% endfor %}</div>
+      <div class="field-pair">{{ <rpg_figures figures={form.potion_heals} prefix="tower" /> }}</div>
+      <div class="tower-tiles" aria-live="polite">{% for shown in form.preview %}<div class="rpg-preview tower-prices"><b>{{ shown.label }}</b><span title="{{ text.eco_tower_merchant_potion }}">{{ <icon name="flask-conical" size={12} /> }}<b data-price="potion" data-floor="{{ shown.floor }}"></b></span><span title="{{ text.eco_tower_merchant_heal }}">{{ <icon name="heart" size={12} /> }}<b data-price="heal" data-floor="{{ shown.floor }}"></b></span><span title="{{ text.eco_tower_merchant_gear }}">{{ <icon name="swords" size={12} /> }}<b data-price="gear" data-floor="{{ shown.floor }}"></b></span></div>{% endfor %}</div>
+    </div>
+    {% </section_card> %}
+  </fieldset>
+  {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+</form>
+{% endcomponent rpg_tower_merchant %}

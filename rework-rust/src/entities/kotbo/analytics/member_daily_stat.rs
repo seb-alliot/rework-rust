@@ -3,7 +3,8 @@ use runique::prelude::*;
 model! {
     MemberDailyStat,
     table: "member_daily_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, user_id, date_key),
     {
         guild_id: text [required],
         user_id: text [required],
@@ -16,17 +17,16 @@ model! {
         threads_created: int [default: 0],
         replies_count: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "member_daily_stats_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, user_id, date_key)],
         indexes: [
-            (guild_id, date_key),
-            (user_id, date_key),
+            (guild_id, date_key) as "member_daily_stats_guildId_dateKey_idx",
+            (user_id, date_key) as "member_daily_stats_userId_dateKey_idx",
         ],
     },
 }

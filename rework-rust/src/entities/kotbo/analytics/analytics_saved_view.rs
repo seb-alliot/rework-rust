@@ -5,20 +5,23 @@ use runique::prelude::*;
 model! {
     AnalyticsSavedView,
     table: "analytics_saved_views",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
         user_id: text [required],
         name: text [required],
-        payload: json [required],
+        payload: json_binary [required],
         shared: bool [default: false],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "analytics_saved_views_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id, user_id)],
+        indexes: [
+            (guild_id, user_id) as "analytics_saved_views_guildId_userId_idx",
+        ],
     },
 }

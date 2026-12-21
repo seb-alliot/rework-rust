@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("admin_audit_logs"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("actor_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("actor_name")).string().null())
+                    .col(ColumnDef::new(Alias::new("actorId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("actorName")).string().null())
                     .col(ColumnDef::new(Alias::new("action")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("target_type")).string().null())
-                    .col(ColumnDef::new(Alias::new("target_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("targetType")).string().null())
+                    .col(ColumnDef::new(Alias::new("targetId")).string().null())
                     .col(ColumnDef::new(Alias::new("summary")).string().not_null())
                     .col(ColumnDef::new(Alias::new("metadata")).json().null())
                     .col(ColumnDef::new(Alias::new("ip")).string().null())
                     .col(ColumnDef::new(Alias::new("outcome")).string().not_null().default("OK"))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,9 +30,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_admin_audit_logs_actor_id")
+                    .name("admin_audit_logs_actorId_idx")
                     .table(Alias::new("admin_audit_logs"))
-                    .col(Alias::new("actor_id"))
+                    .col(Alias::new("actorId"))
                     .to_owned(),
             )
             .await?;
@@ -40,7 +40,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_admin_audit_logs_action")
+                    .name("admin_audit_logs_action_idx")
                     .table(Alias::new("admin_audit_logs"))
                     .col(Alias::new("action"))
                     .to_owned(),
@@ -50,9 +50,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_admin_audit_logs_created_at")
+                    .name("admin_audit_logs_createdAt_idx")
                     .table(Alias::new("admin_audit_logs"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -60,10 +60,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_admin_audit_logs_target_type_target_id")
+                    .name("admin_audit_logs_targetType_targetId_idx")
                     .table(Alias::new("admin_audit_logs"))
-                    .col(Alias::new("target_type"))
-                    .col(Alias::new("target_id"))
+                    .col(Alias::new("targetType"))
+                    .col(Alias::new("targetId"))
                     .to_owned(),
             )
             .await?;
@@ -73,19 +73,19 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_admin_audit_logs_actor_id").table(Alias::new("admin_audit_logs")).to_owned())
+            .drop_index(Index::drop().name("admin_audit_logs_actorId_idx").table(Alias::new("admin_audit_logs")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_admin_audit_logs_action").table(Alias::new("admin_audit_logs")).to_owned())
+            .drop_index(Index::drop().name("admin_audit_logs_action_idx").table(Alias::new("admin_audit_logs")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_admin_audit_logs_created_at").table(Alias::new("admin_audit_logs")).to_owned())
+            .drop_index(Index::drop().name("admin_audit_logs_createdAt_idx").table(Alias::new("admin_audit_logs")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_admin_audit_logs_target_type_target_id").table(Alias::new("admin_audit_logs")).to_owned())
+            .drop_index(Index::drop().name("admin_audit_logs_targetType_targetId_idx").table(Alias::new("admin_audit_logs")).to_owned())
             .await?;
 
         manager

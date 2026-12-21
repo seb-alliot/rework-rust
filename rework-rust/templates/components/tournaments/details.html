@@ -1,0 +1,42 @@
+{# What the tournament is, beside its format. `details`: a `Details` of
+   `community/tournaments/studio/details.rs`. #}
+{% component tournament_details(details, is_started: bool, text) %}
+{% <section_card title={text.trn_studio_details} icon="file-text"> %}
+<form class="stack" id="tournament-studio" data-writes="{{ details.writes }}" data-goes-to="{{ details.after }}"{% if not is_started %} data-body='{"teamSize": 1, "voteMinutes": 0}'{% endif %}{% if details.nulls %} data-nulls="{{ details.nulls }}"{% endif %} data-instants="scheduledAt" data-tells-why data-guards data-live-errors data-lobby-refused="{{ details.lobby_too_big }}">
+  {% <field id="studio-title" label={text.trn_field_title} required={true}> %}<input class="input" id="studio-title" name="title" type="text" maxlength="{{ details.limits.title }}" value="{{ details.title }}" placeholder="{{ text.trn_title_ph }}" pattern=".*\S.*" data-refused="{{ text.trn_error_title_required }}" required>{% </field> %}
+  {% <field id="studio-description" label={text.trn_field_description} hint={text.trn_description_hint}> %}<textarea class="input" id="studio-description" name="description" rows="4" maxlength="{{ details.limits.description }}" aria-describedby="studio-description-help">{{ details.description }}</textarea>{% </field> %}
+  {% <field id="studio-channel" label={text.trn_field_channel} hint={details.channel_hint}> %}{{ <searchable_select id="studio-channel" name="channelId" options={details.channels} value={details.channel_id} placeholder={text.trn_channel_pick} described_by="studio-channel-help" disabled={details.is_published} show_id={false} no_results={text.member_search_no_results} clear_label={text.member_search_clear} /> }}{% </field> %}
+  {% <field id="studio-places" label={text.trn_field_max_entrants} hint={text.trn_max_entrants_hint}> %}<input class="input" id="studio-places" name="maxEntrants" type="number" min="0" max="{{ details.limits.places }}" value="{{ details.places }}" data-number aria-describedby="studio-places-help" required{% if is_started %} disabled{% endif %}>{% </field> %}
+  <fieldset class="tournament-choices tournament-choices--boxed"{% if is_started %} disabled{% endif %}>
+    <legend>{{ text.trn_field_team }}</legend>
+    {% if details.has_teams %}
+    {{ <tournament_choice name="entry" value="alone" label={text.trn_team_solo} hint={text.trn_team_solo_hint} unsent={true} /> }}
+    {{ <tournament_choice name="entry" value="teams" label={text.trn_team_teams} hint={text.trn_team_teams_hint} checked={true} unsent={true} /> }}
+    {% else %}
+    {{ <tournament_choice name="entry" value="alone" label={text.trn_team_solo} hint={text.trn_team_solo_hint} checked={true} unsent={true} /> }}
+    {{ <tournament_choice name="entry" value="teams" label={text.trn_team_teams} hint={text.trn_team_teams_hint} unsent={true} /> }}
+    {% endif %}
+    <fieldset class="settings-form" data-when="entry" data-is="teams"{% if not details.has_teams %} disabled hidden{% endif %}>
+      {% <field id="studio-team" label={text.trn_field_team_size}> %}<input class="input" id="studio-team" name="teamSize" type="number" min="2" max="{{ details.limits.team }}" value="{{ details.team_size }}" data-number required>{% </field> %}
+    </fieldset>
+  </fieldset>
+  {% <field id="studio-date" label={text.trn_field_scheduled_at} hint={text.trn_scheduled_at_hint}> %}<input class="input" id="studio-date" name="scheduledAt" type="datetime-local"{% if details.scheduled_at %} data-instant="{{ details.scheduled_at }}"{% endif %} aria-describedby="studio-date-help"{% if is_started %} disabled{% endif %}>{% </field> %}
+  {% <field id="studio-roles" label={text.trn_field_roles} hint={text.trn_roles_hint}> %}{{ <multi_select id="studio-roles" name="requiredRoleIds" options={details.roles} values={details.required_roles} placeholder={text.trn_roles_ph} described_by="studio-roles-help" disabled={is_started} no_results={text.member_search_no_results} remove_label={text.member_search_clear} /> }}{% </field> %}
+  {% <field id="studio-result-roles" label={text.trn_field_result_roles} hint={text.trn_result_roles_hint}> %}{{ <multi_select id="studio-result-roles" name="resultRoleIds" options={details.roles} values={details.result_roles} placeholder={text.trn_result_roles_ph} described_by="studio-result-roles-help" no_results={text.member_search_no_results} remove_label={text.member_search_clear} /> }}{% </field> %}
+  <fieldset class="tournament-choices tournament-choices--boxed"{% if is_started %} disabled{% endif %}>
+    <legend>{{ text.trn_field_winner }}</legend>
+    {% if details.has_votes %}
+    {{ <tournament_choice name="judge" value="staff" label={text.trn_winner_staff} hint={text.trn_winner_staff_hint} unsent={true} /> }}
+    {{ <tournament_choice name="judge" value="votes" label={text.trn_winner_votes} hint={text.trn_winner_votes_hint} checked={true} unsent={true} /> }}
+    {% else %}
+    {{ <tournament_choice name="judge" value="staff" label={text.trn_winner_staff} hint={text.trn_winner_staff_hint} checked={true} unsent={true} /> }}
+    {{ <tournament_choice name="judge" value="votes" label={text.trn_winner_votes} hint={text.trn_winner_votes_hint} unsent={true} /> }}
+    {% endif %}
+    <fieldset class="settings-form stack" data-when="judge" data-is="votes"{% if not details.has_votes %} disabled hidden{% endif %}>
+      {% <field id="studio-vote" label={text.trn_field_vote_duration}> %}<select class="input" id="studio-vote" name="voteMinutes" data-number>{% for option in details.vote_durations %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% </field> %}
+      {% <field id="studio-votes" label={text.trn_field_votes_at_once} hint={details.votes_hint}> %}<input class="input" id="studio-votes" name="votesAtOnce" type="number" min="1" max="{{ details.limits.votes }}" value="{{ details.votes_at_once }}" data-number aria-describedby="studio-votes-help" required>{% </field> %}
+    </fieldset>
+  </fieldset>
+</form>
+{% </section_card> %}
+{% endcomponent tournament_details %}

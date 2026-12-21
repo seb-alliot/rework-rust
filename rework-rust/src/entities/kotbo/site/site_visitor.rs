@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     SiteVisitor,
     table: "site_visitors",
+    columns: camelCase,
     pk: id => Pk,
     {
         site_id: text [required],
@@ -12,10 +13,14 @@ model! {
         scope: text [required],
         visitor_hash: text [required],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     meta: {
-        unique_together: [(site_id, date_key, scope, visitor_hash)],
-        indexes: [(date_key)],
+        unique_together: [
+            (site_id, date_key, scope, visitor_hash) as "site_visitors_key",
+        ],
+        indexes: [
+            (date_key) as "site_visitors_dateKey_idx",
+        ],
     },
 }

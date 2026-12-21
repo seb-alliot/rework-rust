@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     TournamentWaiter,
     table: "tournament_waiters",
+    columns: camelCase,
     pk: id => Pk,
     {
         tournament_id: Pk [required],
@@ -14,14 +15,18 @@ model! {
         // Nom affiché, recopié à l'arrivée comme pour un participant ; celui de l'équipe s'il y en a une.
         name: text [required],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Tournament via tournament_id [cascade],
+        belongs_to: Tournament via tournament_id [cascade, cascade] as "tournament_waiters_tournamentId_fkey",
         has_one: TournamentTeam via waiter_id as team,
     },
     meta: {
-        unique_together: [(tournament_id, user_id)],
-        indexes: [(tournament_id, created_at)],
+        unique_together: [
+            (tournament_id, user_id) as "tournament_waiters_tournamentId_userId_key",
+        ],
+        indexes: [
+            (tournament_id, created_at) as "tournament_waiters_tournamentId_createdAt_idx",
+        ],
     },
 }

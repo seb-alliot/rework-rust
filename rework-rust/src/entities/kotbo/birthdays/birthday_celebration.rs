@@ -6,7 +6,8 @@ use runique::prelude::*;
 model! {
     BirthdayCelebration,
     table: "birthday_celebrations",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, user_id, year),
     {
         guild_id: text [required],
         user_id: text [required],
@@ -14,16 +15,13 @@ model! {
 
         // Annonce publiée, ou réservée par le processus qui la publie. Vide : à
         // publier, ou à reprendre après un échec tant que dure la journée.
-        announced_at: timestamp_tz [nullable],
+        announced_at: timestamp [nullable],
         // Échecs de l'annonce : le staff n'est prévenu qu'au premier.
         announce_attempts: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-    },
-    meta: {
-        unique_together: [(guild_id, user_id, year)],
+        belongs_to: Guild via guild_id [cascade, cascade] as "birthday_celebrations_guildId_fkey",
     },
 }

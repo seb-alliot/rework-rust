@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     APIKey,
     table: "api_keys",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -14,17 +15,19 @@ model! {
 
         name: text [default: "Mon clé API"],
         // permissions supportées
-        permissions: json [default: "[]"],
+        permissions: array(text) [nullable, default: []],
         is_active: bool [default: true],
-        last_used_at: timestamp_tz [nullable],
+        last_used_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: StaffMember via created_by_user_id [cascade],
+        belongs_to: StaffMember via created_by_user_id [cascade, cascade] as "api_keys_createdByUserId_fkey",
     },
     meta: {
-        indexes: [(guild_id, created_by_user_id)],
+        indexes: [
+            (guild_id, created_by_user_id) as "api_keys_guildId_createdByUserId_idx",
+        ],
     },
 }

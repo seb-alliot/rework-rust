@@ -1,0 +1,44 @@
+{# `inbox`: a `NotificationsPage` of `pages/dashboard/general/notifications.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ inbox.text.nav_inbox }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/notification.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% <page_header title={inbox.text.nav_inbox} description={inbox.text.ntf_page_desc}> %}
+  {{ <button label={inbox.text.ntf_settings} href={inbox.settings} icon="settings" size="sm" /> }}
+  {% if inbox.has_unread %}<button class="btn btn-primary btn-sm" type="button" data-writes="POST /api/dashboard/notifications/read-all" data-body='{% if inbox.guild %}{"guildId": "{{ inbox.guild }}"}{% else %}{}{% endif %}'>{{ <icon name="check" size={15} /> }}{{ inbox.text.notif_mark_all_read }}</button>{% endif %}
+{% </page_header> %}
+
+<div class="inbox__filters">
+  {{ <filters label={inbox.text.nav_inbox} filters={inbox.tabs} /> }}
+  <form class="inbox__choices" data-submits-on-change>
+    {% if inbox.status %}<input type="hidden" name="status" value="{{ inbox.status }}">{% endif %}
+    <select class="input" name="guild" aria-label="{{ inbox.text.ntf_filter_server }}">
+      {% for choice in inbox.guilds %}<option value="{{ choice.value }}"{% if choice.value == inbox.guild %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
+    </select>
+    <select class="input" name="category" aria-label="{{ inbox.text.ntf_filter_category }}">
+      {% for choice in inbox.categories %}<option value="{{ choice.value }}"{% if choice.value == inbox.category %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+
+{% <section_card flush={true}> %}
+  {% if inbox.notifications %}
+  <ul class="inbox" id="inbox">{% for notification in inbox.notifications %}{{ <notification notification={notification} text={inbox.text} /> }}{% endfor %}</ul>
+  {% if inbox.next %}<p class="inbox__more"><a class="btn btn-secondary btn-sm" href="{{ inbox.next }}" data-loads-more>{{ <icon name="chevron-down" size={15} /> }}{{ inbox.text.ntf_load_more }}</a></p>{% endif %}
+  {% else %}
+  {{ <empty_state title={inbox.text.ntf_empty_title} description={inbox.text.ntf_empty_desc} /> }}
+  {% endif %}
+{% </section_card> %}
+{% endblock content %}
+
+{% block scripts %}
+    <script {% csp %} type="module" src='{% static "components/dashboard/notification.js" %}'></script>
+{% endblock scripts %}

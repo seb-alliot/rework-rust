@@ -8,6 +8,7 @@ use runique::prelude::*;
 model! {
     RpgArenaRecord,
     table: "rpg_arena_records",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -21,16 +22,20 @@ model! {
         // Serie en cours : positive pour des victoires, negative pour des defaites.
         streak: int [default: 0],
 
-        last_match_at: timestamp_tz [nullable],
+        last_match_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_arena_records_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, user_id)],
-        indexes: [(guild_id, rating)],
+        unique_together: [
+            (guild_id, user_id) as "rpg_arena_records_guildId_userId_key",
+        ],
+        indexes: [
+            (guild_id, rating) as "rpg_arena_records_guildId_rating_idx",
+        ],
     },
 }

@@ -3,9 +3,9 @@ use runique::prelude::*;
 model! {
     LevelConfig,
     table: "level_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
         enabled: bool [default: false],
         xp_min: int [default: 15],
         xp_max: int [default: 25],
@@ -15,9 +15,9 @@ model! {
         level_up_channel_id: text [nullable],
         level_up_message: text [default: "Félicitations {user} ! Tu passes au niveau **{level}** ! 🎉"],
         stack_rewards: bool [default: false],
-        ignored_channels: json [default: "[]"],
-        ignored_roles: json [default: "[]"],
-        xp_multipliers: json [nullable],
+        ignored_channels: array(text) [nullable, default: []],
+        ignored_roles: array(text) [nullable, default: []],
+        xp_multipliers: json_binary [nullable],
 
         // Bonus d'XP selon la longueur du message : plus un message est long, plus
         // le gain est multiplié, jusqu'à `lengthBonusMaxMultiplier` atteint à
@@ -46,6 +46,6 @@ model! {
         daily_xp_cap: int [default: 0],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "level_configs_guildId_fkey",
     },
 }

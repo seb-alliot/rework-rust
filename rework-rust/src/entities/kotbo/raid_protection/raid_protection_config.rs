@@ -3,10 +3,9 @@ use runique::prelude::*;
 model! {
     RaidProtectionConfig,
     table: "raid_protection_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
-
         // ── Captcha (vérification des nouveaux membres) ────────────────────────────
         captcha_enabled: bool [default: false],
         // Salon de vérification où le code doit être tapé
@@ -48,8 +47,8 @@ model! {
         shield_status_channel_id: text [nullable],
         // Ce que Shield a lui-même activé, pour ne défaire que ça au retour à 5 :
         // { verificationBefore, captchaEnabled, dmLock, raidMode, lockedBits }.
-        shield_state: json [nullable],
-        shield_changed_at: timestamp_tz [nullable],
+        shield_state: json_binary [nullable],
+        shield_changed_at: timestamp [nullable],
         shield_changed_by: text [nullable],
 
         // ── Anti-raid (détection de vague de joins) ────────────────────────────────
@@ -64,7 +63,7 @@ model! {
         // Durée du raid mode avant désactivation auto
         anti_raid_auto_disable_minutes: int [default: 30],
         raid_mode_active: bool [default: false],
-        raid_mode_activated_at: timestamp_tz [nullable],
+        raid_mode_activated_at: timestamp [nullable],
         // true = activé à la main (pas d'auto-disable)
         raid_mode_manual: bool [default: false],
 
@@ -79,12 +78,12 @@ model! {
         account_age_message: text [default: "Ton compte Discord est trop récent pour rejoindre ce serveur."],
         // Sans exemption, un compte légitime refoulé ne peut plus entrer avant
         // d'avoir atteint l'ancienneté : même un déban manuel est annulé au retour.
-        account_age_whitelist: json [default: "[]"],
+        account_age_whitelist: array(text) [nullable, default: []],
 
         // ── Join Lock (blocage des arrivées) ───────────────────────────────────────
         join_lock_enabled: bool [default: false],
         // null = permanent (renouvelé par cron)
-        join_lock_until: timestamp_tz [nullable],
+        join_lock_until: timestamp [nullable],
         // Kick les membres qui rejoignent malgré tout
         join_lock_kick: bool [default: true],
         join_lock_message: text [default: "Le serveur est temporairement fermé aux nouvelles arrivées. Merci de réessayer plus tard."],
@@ -92,7 +91,7 @@ model! {
         // ── DM Lock (blocage des MP entre membres, au-delà des 24h natives) ────────
         dm_lock_enabled: bool [default: false],
         // null = permanent (renouvelé par cron)
-        dm_lock_until: timestamp_tz [nullable],
+        dm_lock_until: timestamp [nullable],
 
         // ── Reports communautaires (vers un salon staff) ───────────────────────────
         reports_enabled: bool [default: false],
@@ -112,9 +111,9 @@ model! {
         scam_filter_action: text [default: "DELETE_AND_TIMEOUT"],
         scam_filter_timeout_min: int [default: 60],
         // Domaines supplémentaires bloqués
-        scam_filter_custom_domains: json [default: "[]"],
+        scam_filter_custom_domains: array(text) [nullable, default: []],
         // Domaines exemptés
-        scam_filter_whitelist: json [default: "[]"],
+        scam_filter_whitelist: array(text) [nullable, default: []],
         scam_filter_alert_channel_id: text [nullable],
         // Comparaison des images postées avec les hash d'images scam connues
         // (alimentées automatiquement par le honeypot)
@@ -149,13 +148,13 @@ model! {
         invite_spam_window_sec: int [default: 60],
         invite_alert_channel_id: text [nullable],
         // Rôles exemptés de toutes les règles d'invitation (le staff configuré l'est d'office)
-        invite_bypass_role_ids: json [default: "[]"],
+        invite_bypass_role_ids: array(text) [nullable, default: []],
 
         // ── Rôles rendus au retour d'un membre ─────────────────────────────────────
         role_persist_enabled: bool [default: false],
         // ALL (sauf les rôles listés) | LIST (seulement les rôles listés)
         role_persist_mode: text [default: "ALL"],
-        role_persist_role_ids: json [default: "[]"],
+        role_persist_role_ids: array(text) [nullable, default: []],
         role_persist_max_days: int [default: 90],
         // Rend aussi les rôles à permissions (staff, admin) et réinscrit le membre à l'annuaire staff
         role_persist_staff: bool [default: false],
@@ -171,7 +170,7 @@ model! {
         // Tag d'un autre serveur affiché sur le profil : quarantaine tant qu'il reste.
         other_tags_mode: text [default: "OFF"],
         // Serveurs de la liste, « id|nom » (25 au plus). Le nom ne sert qu'à l'affichage.
-        other_servers: json [default: "[]"],
+        other_servers: array(text) [nullable, default: []],
         other_sanction: text [default: "DELETE"],
         other_duration_min: int [nullable, default: 60],
 
@@ -181,8 +180,8 @@ model! {
         // OFF | BLACKLIST | WHITELIST
         file_filter_mode: text [default: "OFF"],
         // EXECUTABLES | IMAGES | VIDEOS | AUDIO | ARCHIVES | DOCUMENTS
-        file_groups: json [default: "[]"],
-        file_extensions: json [default: "[]"],
+        file_groups: array(text) [nullable, default: []],
+        file_extensions: array(text) [nullable, default: []],
         // Fichier déguisé (un .exe renommé .png) supprimé même sans liste blanche.
         file_reject_corrupted: bool [default: false],
         file_sanction: text [default: "DELETE"],
@@ -215,10 +214,10 @@ model! {
         // Correspondance incertaine : supprimer le message avant la décision du staff.
         vision_uncertain_delete: bool [default: false],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "raid_protection_configs_guildId_fkey",
     },
 }

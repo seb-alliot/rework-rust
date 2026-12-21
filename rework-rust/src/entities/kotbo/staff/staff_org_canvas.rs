@@ -5,13 +5,13 @@ use runique::prelude::*;
 model! {
     StaffOrgCanvas,
     table: "staff_org_canvases",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
-        data: json [default: "{}"],
-        updated_at: timestamp_tz [auto_now_update],
+        data: json_binary [default: "{}"],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "staff_org_canvases_guildId_fkey",
     },
 }

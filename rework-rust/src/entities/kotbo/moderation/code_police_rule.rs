@@ -3,18 +3,19 @@ use runique::prelude::*;
 model! {
     CodePoliceRule,
     table: "code_police_rules",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        CodePoliceRuleCategory: [
+        CodePoliceRuleCategory as "CodePoliceRuleCategory": [
             Signal = "SIGNAL",
             Danger = "DANGER",
             LanguageFeedback = "LANGUAGE_FEEDBACK",
         ],
-        CodePoliceMatchType: [
+        CodePoliceMatchType as "CodePoliceMatchType": [
             Exact = "EXACT",
             Regex = "REGEX",
         ],
-        CodePoliceSeverity: [
+        CodePoliceSeverity as "CodePoliceSeverity": [
             Info = "INFO",
             Warning = "WARNING",
             Danger = "DANGER",
@@ -33,17 +34,17 @@ model! {
         severity: choice [enum(CodePoliceSeverity), default: "WARNING"],
         enabled: bool [default: true],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "code_police_rules_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, category),
-            (category, enabled),
-            (language),
+            (guild_id, category) as "code_police_rules_guildId_category_idx",
+            (category, enabled) as "code_police_rules_category_enabled_idx",
+            (language) as "code_police_rules_language_idx",
         ],
     },
 }

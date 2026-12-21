@@ -8,6 +8,7 @@ use runique::prelude::*;
 model! {
     BannedInstance,
     table: "banned_instances",
+    columns: camelCase,
     pk: id => Pk,
     {
         bot_client_id: text [nullable],
@@ -16,15 +17,15 @@ model! {
         // SHUTDOWN | DISABLE_FEATURES
         mode: text [required],
         banned_by: text [required],
-        created_at: timestamp_tz [auto_now],
-        unbanned_at: timestamp_tz [nullable],
+        created_at: timestamp [auto_now],
+        unbanned_at: timestamp [nullable],
         unbanned_by: text [nullable],
     },
     meta: {
         indexes: [
-            (bot_client_id),
-            (machine_fingerprint),
-            (unbanned_at),
+            (bot_client_id) as "banned_instances_botClientId_idx",
+            (machine_fingerprint) as "banned_instances_machineFingerprint_idx",
+            (unbanned_at) as "banned_instances_unbannedAt_idx",
         ],
     },
 }

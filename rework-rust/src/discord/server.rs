@@ -152,6 +152,12 @@ impl Server {
 
     /// Whether the member sees the channel `channel_id`.
     pub fn shows(&self, channel_id: &str, member: &Member) -> bool {
+        self.allows(channel_id, member, VIEW_CHANNEL)
+    }
+
+    /// Whether the member has all the permissions `needed` in the channel
+    /// `channel_id`.
+    pub fn allows(&self, channel_id: &str, member: &Member, needed: u128) -> bool {
         let find = |id: &str| self.channels.iter().find(|channel| channel.id == id);
         let Some(mut channel) = find(channel_id) else {
             return false;
@@ -183,7 +189,7 @@ impl Server {
         apply(&|id| id == self.id);
         apply(&|id| member.has_role(id));
         apply(&|id| id == member.id());
-        granted & VIEW_CHANNEL != 0
+        granted & needed == needed
     }
 
     /// Whether everybody sees the channel.
@@ -221,10 +227,17 @@ pub async fn server(id: &str) -> Result<Arc<Option<Server>>, DiscordError> {
 /// in it.
 pub async fn member(guild_id: &str, user_id: &str) -> Result<Arc<Option<Member>>, DiscordError> {
     MEMBERS
-        .get(&format!("{guild_id}:{user_id}"), false, async {
-            found(as_bot(&format!("/guilds/{guild_id}/members/{user_id}")).await)
-        })
+        .get(
+            &format!("{guild_id}:{user_id}"),
+            false,
+            ask_member(guild_id, user_id),
+        )
         .await
+}
+
+/// The member as they are now, for what can't rely on a kept answer.
+pub async fn ask_member(guild_id: &str, user_id: &str) -> Result<Option<Member>, DiscordError> {
+    found(as_bot(&format!("/guilds/{guild_id}/members/{user_id}")).await)
 }
 
 /// The bot's own identifier.

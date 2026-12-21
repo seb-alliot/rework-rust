@@ -7,11 +7,12 @@ use serde_json::{Value, json};
 use super::{access::InGuild, not_found, save};
 use crate::{
     common::{
+        bot_cache::forget_server,
         db::read_column,
         request::JsonBody,
         response::{Failure, json_error},
     },
-    discord::server,
+    discord::server::{self, Server},
     entities::guild,
 };
 
@@ -61,15 +62,13 @@ pub async fn write(
     if !save(&engine.db, &member.guild_id, changes).await? {
         return Ok(not_found());
     }
+    forget_server(&engine, &member.guild_id).await;
     shown(&member.guild_id, chosen).await
 }
 
 async fn shown(guild_id: &str, chosen: Option<&str>) -> Result<Response, Failure> {
     let server = server::server(guild_id).await?;
-    let detected = (*server)
-        .as_ref()
-        .and_then(|server| server.preferred_locale.as_deref())
-        .map(closest);
+    let detected = declared_by(&server);
     Ok(Json(json!({
         "mode": if chosen.is_some() { "manual" } else { "auto" },
         "locale": chosen.or(detected).unwrap_or(FALLBACK),
@@ -88,17 +87,19 @@ async fn shown(guild_id: &str, chosen: Option<&str>) -> Result<Response, Failure
 pub async fn spoken(guild_id: &str, chosen: Option<&str>) -> Lang {
     let language = match chosen.and_then(known) {
         Some(chosen) => chosen,
-        None => server::server(guild_id)
-            .await
-            .ok()
-            .and_then(|server| {
-                (*server)
-                    .as_ref()
-                    .and_then(|server| server.preferred_locale.as_deref().map(closest))
-            })
-            .unwrap_or(FALLBACK),
+        None => of_discord_server(guild_id).await.unwrap_or(FALLBACK),
     };
     Lang::from(language)
+}
+
+/// The language to speak for the one the server declares; `None` when Discord
+/// doesn't say.
+pub async fn of_discord_server(guild_id: &str) -> Option<&'static str> {
+    declared_by(&*server::server(guild_id).await.ok()?)
+}
+
+fn declared_by(server: &Option<Server>) -> Option<&'static str> {
+    server.as_ref()?.preferred_locale.as_deref().map(closest)
 }
 
 fn known(language: &str) -> Option<&'static str> {

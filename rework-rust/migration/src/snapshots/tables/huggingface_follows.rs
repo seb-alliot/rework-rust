@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("huggingface_follows"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("kind")).string().not_null())
                     .col(ColumnDef::new(Alias::new("target")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("discord_channel_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("discordChannelId")).string().null())
                     .col(ColumnDef::new(Alias::new("mention")).string().null())
                     .col(ColumnDef::new(Alias::new("message")).string().null())
-                    .col(ColumnDef::new(Alias::new("last_commit_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("last_created_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("lastCommitId")).string().null())
+                    .col(ColumnDef::new(Alias::new("lastCreatedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,11 +30,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("huggingface_follows_guild_id_guilds_fkey")
-                    .from(Alias::new("huggingface_follows"), Alias::new("guild_id"))
+                    .name("huggingface_follows_guildId_fkey")
+                    .from(Alias::new("huggingface_follows"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -42,9 +42,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("huggingface_follows_guild_id_kind_target_uniq")
+                    .name("huggingface_follows_guildId_kind_target_key")
                     .table(Alias::new("huggingface_follows"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("kind"))
                     .col(Alias::new("target"))
                     .unique()
@@ -55,7 +55,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_huggingface_follows_kind_target")
+                    .name("huggingface_follows_kind_target_idx")
                     .table(Alias::new("huggingface_follows"))
                     .col(Alias::new("kind"))
                     .col(Alias::new("target"))
@@ -71,17 +71,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("huggingface_follows"))
-                    .name("huggingface_follows_guild_id_guilds_fkey")
+                    .name("huggingface_follows_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("huggingface_follows_guild_id_kind_target_uniq").table(Alias::new("huggingface_follows")).to_owned())
+            .drop_index(Index::drop().name("huggingface_follows_guildId_kind_target_key").table(Alias::new("huggingface_follows")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_huggingface_follows_kind_target").table(Alias::new("huggingface_follows")).to_owned())
+            .drop_index(Index::drop().name("huggingface_follows_kind_target_idx").table(Alias::new("huggingface_follows")).to_owned())
             .await?;
 
         manager

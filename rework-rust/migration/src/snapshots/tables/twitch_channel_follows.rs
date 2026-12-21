@@ -13,21 +13,21 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("twitch_channel_follows"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("streamer_name")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("streamer_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("discord_channel_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("streamerName")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("streamerId")).string().null())
+                    .col(ColumnDef::new(Alias::new("discordChannelId")).string().null())
                     .col(ColumnDef::new(Alias::new("mention")).string().null())
-                    .col(ColumnDef::new(Alias::new("live_message")).string().null())
-                    .col(ColumnDef::new(Alias::new("is_live")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("last_stream_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("live_message_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("live_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("live_title")).string().null())
-                    .col(ColumnDef::new(Alias::new("live_started_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("offline_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("liveMessage")).string().null())
+                    .col(ColumnDef::new(Alias::new("isLive")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("lastStreamId")).string().null())
+                    .col(ColumnDef::new(Alias::new("liveMessageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("liveChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("liveTitle")).string().null())
+                    .col(ColumnDef::new(Alias::new("liveStartedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("offlineAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -35,11 +35,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("twitch_channel_follows_guild_id_guilds_fkey")
-                    .from(Alias::new("twitch_channel_follows"), Alias::new("guild_id"))
+                    .name("twitch_channel_follows_guildId_fkey")
+                    .from(Alias::new("twitch_channel_follows"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -47,10 +47,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("twitch_channel_follows_guild_id_streamer_name_uniq")
+                    .name("twitch_channel_follows_guildId_streamerName_key")
                     .table(Alias::new("twitch_channel_follows"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("streamer_name"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("streamerName"))
                     .unique()
                     .to_owned(),
             )
@@ -64,13 +64,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("twitch_channel_follows"))
-                    .name("twitch_channel_follows_guild_id_guilds_fkey")
+                    .name("twitch_channel_follows_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("twitch_channel_follows_guild_id_streamer_name_uniq").table(Alias::new("twitch_channel_follows")).to_owned())
+            .drop_index(Index::drop().name("twitch_channel_follows_guildId_streamerName_key").table(Alias::new("twitch_channel_follows")).to_owned())
             .await?;
 
         manager

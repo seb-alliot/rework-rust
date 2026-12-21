@@ -9,7 +9,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_type(
                 sea_query::extension::postgres::Type::create()
-                    .as_enum(Alias::new("channelhealthalerttype"))
+                    .as_enum(Alias::new("ChannelHealthAlertType"))
                     .values([Alias::new("SPLIT_SUGGESTED"), Alias::new("SPLIT_AUTO"), Alias::new("ARCHIVE_SUGGESTED"), Alias::new("ARCHIVE_AUTO"), Alias::new("MERGE_SUGGESTED")])
                     .to_owned(),
             )
@@ -21,7 +21,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_type(
                 sea_query::extension::postgres::Type::drop()
-                    .name(Alias::new("channelhealthalerttype"))
+                    .name(Alias::new("ChannelHealthAlertType"))
                     .to_owned(),
             )
             .await?;

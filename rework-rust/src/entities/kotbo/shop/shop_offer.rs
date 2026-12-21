@@ -3,9 +3,10 @@ use runique::prelude::*;
 model! {
     ShopOffer,
     table: "shop_offers",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        ShopOfferKind: [
+        ShopOfferKind as "ShopOfferKind": [
             Role = "ROLE",
             Item = "ITEM",
             Xp = "XP",
@@ -35,21 +36,23 @@ model! {
         // achats par bénéficiaire, en attente compris.
         stock: int [nullable],
         per_member_limit: int [nullable],
-        required_role_ids: json [default: "[]"],
+        required_role_ids: array(text) [nullable, default: []],
         min_level: int [default: 0],
         requires_approval: bool [default: false],
         giftable: bool [default: true],
         enabled: bool [default: true],
         sort_order: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
         has_many: ShopOrder via offer_id as orders,
         has_many: ShopSubscription via offer_id as subscriptions,
     },
     meta: {
-        indexes: [(guild_id, enabled)],
+        indexes: [
+            (guild_id, enabled) as "shop_offers_guildId_enabled_idx",
+        ],
     },
 }

@@ -1,0 +1,7 @@
+{# A server of a link, with its channel if one is given. #}
+{% component linked_server(name: string, icon_url: string = "", channel: string = "") %}
+<div class="link-server">
+  {% if icon_url %}<img src="{{ icon_url }}" alt="" width="28" height="28" crossorigin="anonymous">{% else %}<span>{{ <icon name="server" size={14} /> }}</span>{% endif %}
+  <div><p>{{ name }}</p>{% if channel %}<p>{{ channel }}</p>{% endif %}</div>
+</div>
+{% endcomponent linked_server %}

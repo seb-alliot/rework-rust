@@ -6,22 +6,27 @@ use runique::prelude::*;
 model! {
     DoingListItemLink,
     table: "doing_list_item_links",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
         from_id: Pk [required],
         to_id: Pk [required],
-        kind: text [required],
+        kind: text [required, column: "type"],
 
         created_by_id: text [required],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: DoingListItem via from_id [cascade],
-        belongs_to: DoingListItem via to_id [cascade],
+        belongs_to: DoingListItem via from_id [cascade, cascade] as "doing_list_item_links_fromId_fkey",
+        belongs_to: DoingListItem via to_id [cascade, cascade] as "doing_list_item_links_toId_fkey",
     },
     meta: {
-        unique_together: [(from_id, to_id, kind)],
-        indexes: [(to_id)],
+        unique_together: [
+            (from_id, to_id, kind) as "doing_list_item_links_fromId_toId_type_key",
+        ],
+        indexes: [
+            (to_id) as "doing_list_item_links_toId_idx",
+        ],
     },
 }

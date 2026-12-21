@@ -13,15 +13,15 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("drop_claims"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("drop_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("dropId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("amount")).integer().not_null())
-                    .col(ColumnDef::new(Alias::new("paid_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("attempted_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("paidAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("attemptedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .col(ColumnDef::new(Alias::new("attempts")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("abandoned_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("abandonedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -29,11 +29,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("drop_claims_drop_id_drops_fkey")
-                    .from(Alias::new("drop_claims"), Alias::new("drop_id"))
+                    .name("drop_claims_dropId_fkey")
+                    .from(Alias::new("drop_claims"), Alias::new("dropId"))
                     .to(Alias::new("drops"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -41,10 +41,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("drop_claims_drop_id_user_id_uniq")
+                    .name("drop_claims_dropId_userId_key")
                     .table(Alias::new("drop_claims"))
-                    .col(Alias::new("drop_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("dropId"))
+                    .col(Alias::new("userId"))
                     .unique()
                     .to_owned(),
             )
@@ -53,10 +53,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_drop_claims_guild_id_created_at")
+                    .name("drop_claims_guildId_createdAt_idx")
                     .table(Alias::new("drop_claims"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -64,11 +64,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_drop_claims_guild_id_user_id_created_at")
+                    .name("drop_claims_guildId_userId_createdAt_idx")
                     .table(Alias::new("drop_claims"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("userId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -76,11 +76,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_drop_claims_paid_at_abandoned_at_attempted_at")
+                    .name("drop_claims_paidAt_abandonedAt_attemptedAt_idx")
                     .table(Alias::new("drop_claims"))
-                    .col(Alias::new("paid_at"))
-                    .col(Alias::new("abandoned_at"))
-                    .col(Alias::new("attempted_at"))
+                    .col(Alias::new("paidAt"))
+                    .col(Alias::new("abandonedAt"))
+                    .col(Alias::new("attemptedAt"))
                     .to_owned(),
             )
             .await?;
@@ -93,25 +93,25 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("drop_claims"))
-                    .name("drop_claims_drop_id_drops_fkey")
+                    .name("drop_claims_dropId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("drop_claims_drop_id_user_id_uniq").table(Alias::new("drop_claims")).to_owned())
+            .drop_index(Index::drop().name("drop_claims_dropId_userId_key").table(Alias::new("drop_claims")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_drop_claims_guild_id_created_at").table(Alias::new("drop_claims")).to_owned())
+            .drop_index(Index::drop().name("drop_claims_guildId_createdAt_idx").table(Alias::new("drop_claims")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_drop_claims_guild_id_user_id_created_at").table(Alias::new("drop_claims")).to_owned())
+            .drop_index(Index::drop().name("drop_claims_guildId_userId_createdAt_idx").table(Alias::new("drop_claims")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_drop_claims_paid_at_abandoned_at_attempted_at").table(Alias::new("drop_claims")).to_owned())
+            .drop_index(Index::drop().name("drop_claims_paidAt_abandonedAt_attemptedAt_idx").table(Alias::new("drop_claims")).to_owned())
             .await?;
 
         manager

@@ -13,29 +13,29 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("rpg_tower_runs"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("profile_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("profileId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("status")).string().not_null().default("ACTIVE"))
                     .col(ColumnDef::new(Alias::new("floor")).integer().not_null().default(1))
                     .col(ColumnDef::new(Alias::new("version")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("state")).json().not_null())
-                    .col(ColumnDef::new(Alias::new("shards_earned")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("shardsEarned")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("mode")).string().not_null().default("CLASSIC"))
-                    .col(ColumnDef::new(Alias::new("daily_key")).string().null())
-                    .col(ColumnDef::new(Alias::new("clan_event_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("clan_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("floors_cleared")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("rooms_explored")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("killed_by")).string().null())
-                    .col(ColumnDef::new(Alias::new("death_room")).string().null())
-                    .col(ColumnDef::new(Alias::new("death_floor_key")).string().null())
-                    .col(ColumnDef::new(Alias::new("floor_keys")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("ghost_gear")).json().null())
-                    .col(ColumnDef::new(Alias::new("ghost_claimed_by")).string().null())
-                    .col(ColumnDef::new(Alias::new("started_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("last_action_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("ended_at")).timestamp_with_time_zone().null())
+                    .col(ColumnDef::new(Alias::new("dailyKey")).string().null())
+                    .col(ColumnDef::new(Alias::new("clanEventId")).string().null())
+                    .col(ColumnDef::new(Alias::new("clanId")).string().null())
+                    .col(ColumnDef::new(Alias::new("floorsCleared")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("roomsExplored")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("killedBy")).string().null())
+                    .col(ColumnDef::new(Alias::new("deathRoom")).string().null())
+                    .col(ColumnDef::new(Alias::new("deathFloorKey")).string().null())
+                    .col(ColumnDef::new(Alias::new("floorKeys")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("ghostGear")).json().null())
+                    .col(ColumnDef::new(Alias::new("ghostClaimedBy")).string().null())
+                    .col(ColumnDef::new(Alias::new("startedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("lastActionAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("endedAt")).date_time().null())
                     .to_owned()
             )
             .await?;
@@ -43,11 +43,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("rpg_tower_runs_profile_id_rpg_tower_profiles_fkey")
-                    .from(Alias::new("rpg_tower_runs"), Alias::new("profile_id"))
+                    .name("rpg_tower_runs_profileId_fkey")
+                    .from(Alias::new("rpg_tower_runs"), Alias::new("profileId"))
                     .to(Alias::new("rpg_tower_profiles"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -55,9 +55,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rpg_tower_runs_profile_id_status")
+                    .name("rpg_tower_runs_profileId_status_idx")
                     .table(Alias::new("rpg_tower_runs"))
-                    .col(Alias::new("profile_id"))
+                    .col(Alias::new("profileId"))
                     .col(Alias::new("status"))
                     .to_owned(),
             )
@@ -66,10 +66,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rpg_tower_runs_guild_id_user_id_status")
+                    .name("rpg_tower_runs_guildId_userId_status_idx")
                     .table(Alias::new("rpg_tower_runs"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("userId"))
                     .col(Alias::new("status"))
                     .to_owned(),
             )
@@ -78,11 +78,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rpg_tower_runs_guild_id_mode_daily_key")
+                    .name("rpg_tower_runs_guildId_mode_dailyKey_idx")
                     .table(Alias::new("rpg_tower_runs"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("mode"))
-                    .col(Alias::new("daily_key"))
+                    .col(Alias::new("dailyKey"))
                     .to_owned(),
             )
             .await?;
@@ -90,10 +90,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rpg_tower_runs_guild_id_death_floor_key")
+                    .name("rpg_tower_runs_guildId_deathFloorKey_idx")
                     .table(Alias::new("rpg_tower_runs"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("death_floor_key"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("deathFloorKey"))
                     .to_owned(),
             )
             .await?;
@@ -101,10 +101,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rpg_tower_runs_clan_event_id_user_id")
+                    .name("rpg_tower_runs_clanEventId_userId_idx")
                     .table(Alias::new("rpg_tower_runs"))
-                    .col(Alias::new("clan_event_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("clanEventId"))
+                    .col(Alias::new("userId"))
                     .to_owned(),
             )
             .await?;
@@ -117,29 +117,29 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("rpg_tower_runs"))
-                    .name("rpg_tower_runs_profile_id_rpg_tower_profiles_fkey")
+                    .name("rpg_tower_runs_profileId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_rpg_tower_runs_profile_id_status").table(Alias::new("rpg_tower_runs")).to_owned())
+            .drop_index(Index::drop().name("rpg_tower_runs_profileId_status_idx").table(Alias::new("rpg_tower_runs")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_rpg_tower_runs_guild_id_user_id_status").table(Alias::new("rpg_tower_runs")).to_owned())
+            .drop_index(Index::drop().name("rpg_tower_runs_guildId_userId_status_idx").table(Alias::new("rpg_tower_runs")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_rpg_tower_runs_guild_id_mode_daily_key").table(Alias::new("rpg_tower_runs")).to_owned())
+            .drop_index(Index::drop().name("rpg_tower_runs_guildId_mode_dailyKey_idx").table(Alias::new("rpg_tower_runs")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_rpg_tower_runs_guild_id_death_floor_key").table(Alias::new("rpg_tower_runs")).to_owned())
+            .drop_index(Index::drop().name("rpg_tower_runs_guildId_deathFloorKey_idx").table(Alias::new("rpg_tower_runs")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_rpg_tower_runs_clan_event_id_user_id").table(Alias::new("rpg_tower_runs")).to_owned())
+            .drop_index(Index::drop().name("rpg_tower_runs_clanEventId_userId_idx").table(Alias::new("rpg_tower_runs")).to_owned())
             .await?;
 
         manager

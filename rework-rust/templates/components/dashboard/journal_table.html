@@ -1,0 +1,50 @@
+{# `table`: a `JournalTable` of `pages/dashboard/moderation/journal_table/mod.rs`. #}
+{% component journal_table(table) %}
+<div class="stack">
+  <form class="log-filters" role="search" data-submits-on-change>
+    <input type="hidden" name="sort" value="{{ table.sort }}">
+    <input type="hidden" name="order" value="{{ table.order }}">
+    <input class="input log-filters__text" type="search" name="q" value="{{ table.query }}" placeholder="{{ table.search }}" aria-label="{{ table.search_label }}">
+    {% for select in table.selects %}{{ <filter_select select={select} /> }}{% endfor %}
+    <p>{{ table.count }}</p>
+    {% if table.reset %}{{ <button label={table.reset_label} href={table.reset} icon="rotate-ccw" size="sm" variant="ghost" /> }}{% endif %}
+  </form>
+
+  {% <section_card flush={true}> %}
+  {% if not table.rows %}{{ <empty_state title={table.empty} description={table.empty_hint} icon={table.icon} /> }}
+  {% else %}
+  <div class="table-scroll" tabindex="0" role="region" aria-label="{{ table.title }}">
+    <table class="table log">
+      <thead><tr>
+        {% for column in table.columns %}
+        {% if loop.last %}<th scope="col">{{ table.details_label }}</th>{% endif %}
+        <th scope="col" aria-sort="{{ column.sorted }}"><a href="{{ column.href }}">{{ column.label }}</a></th>
+        {% endfor %}
+      </tr></thead>
+      <tbody>
+        {% for row in table.rows %}
+        <tr>
+          <td class="log__date"><b>{{ row.time }}</b><small>{{ row.date }}</small></td>
+          <td>{% if row.file %}<a href="{{ row.file }}">{{ row.user }}</a>{% else %}{{ row.user }}{% endif %}</td>
+          {% if table.has_channels %}<td>{{ row.channel }}</td>{% endif %}
+          <td class="log__module">{% if row.module_page %}<a href="{{ row.module_page }}">{{ row.module }}</a>{% else %}{{ row.module }}{% endif %}</td>
+          <td>{{ row.action }}</td>
+          <td class="log__details">
+            {% if row.details.short %}<p>{% for field in row.details.short %}{{ <log_field field={field} /> }}{% endfor %}</p>{% endif %}
+            {% for field in row.details.long %}<blockquote>{{ <log_field field={field} title={table.details_label} long={true} /> }}</blockquote>{% endfor %}
+            {% if row.details.links %}<p class="log__links">{% for link in row.details.links %}<a href="{{ link.href }}" target="_blank" rel="noopener noreferrer">{{ <icon name={link.icon} size={12} /> }}{{ link.label }}</a>{% endfor %}</p>{% endif %}
+          </td>
+          <td>{% if row.is_automatic %}{{ <badge label={row.kind} tone="primary" /> }}{% else %}{{ <badge label={row.kind} tone="warning" /> }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% </section_card> %}
+
+  <div class="kpi-tiles">
+    {% for total in table.totals %}{{ <kpi_tile label={total.label ~ " · " ~ total.note} value={total.value} /> }}{% endfor %}
+  </div>
+</div>
+{% endcomponent journal_table %}

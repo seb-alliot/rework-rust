@@ -13,18 +13,18 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("lottery_purchases"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("lottery_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("lotteryId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("tickets")).integer().not_null())
                     .col(ColumnDef::new(Alias::new("offer")).json().not_null())
-                    .col(ColumnDef::new(Alias::new("offer_kind")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("offerKind")).string().not_null())
                     .col(ColumnDef::new(Alias::new("status")).string().not_null().default("PAID"))
-                    .col(ColumnDef::new(Alias::new("decided_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("decided_by")).string().null())
-                    .col(ColumnDef::new(Alias::new("notice_message_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("refunded_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("decidedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("decidedBy")).string().null())
+                    .col(ColumnDef::new(Alias::new("noticeMessageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("refundedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -32,11 +32,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("lottery_purchases_lottery_id_lotteries_fkey")
-                    .from(Alias::new("lottery_purchases"), Alias::new("lottery_id"))
+                    .name("lottery_purchases_lotteryId_fkey")
+                    .from(Alias::new("lottery_purchases"), Alias::new("lotteryId"))
                     .to(Alias::new("lotteries"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -44,10 +44,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_lottery_purchases_lottery_id_refunded_at")
+                    .name("lottery_purchases_lotteryId_refundedAt_idx")
                     .table(Alias::new("lottery_purchases"))
-                    .col(Alias::new("lottery_id"))
-                    .col(Alias::new("refunded_at"))
+                    .col(Alias::new("lotteryId"))
+                    .col(Alias::new("refundedAt"))
                     .to_owned(),
             )
             .await?;
@@ -55,9 +55,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_lottery_purchases_lottery_id_status")
+                    .name("lottery_purchases_lotteryId_status_idx")
                     .table(Alias::new("lottery_purchases"))
-                    .col(Alias::new("lottery_id"))
+                    .col(Alias::new("lotteryId"))
                     .col(Alias::new("status"))
                     .to_owned(),
             )
@@ -66,11 +66,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_lottery_purchases_lottery_id_user_id_offer_kind")
+                    .name("lottery_purchases_lotteryId_userId_offerKind_idx")
                     .table(Alias::new("lottery_purchases"))
-                    .col(Alias::new("lottery_id"))
-                    .col(Alias::new("user_id"))
-                    .col(Alias::new("offer_kind"))
+                    .col(Alias::new("lotteryId"))
+                    .col(Alias::new("userId"))
+                    .col(Alias::new("offerKind"))
                     .to_owned(),
             )
             .await?;
@@ -83,21 +83,21 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("lottery_purchases"))
-                    .name("lottery_purchases_lottery_id_lotteries_fkey")
+                    .name("lottery_purchases_lotteryId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_lottery_purchases_lottery_id_refunded_at").table(Alias::new("lottery_purchases")).to_owned())
+            .drop_index(Index::drop().name("lottery_purchases_lotteryId_refundedAt_idx").table(Alias::new("lottery_purchases")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_lottery_purchases_lottery_id_status").table(Alias::new("lottery_purchases")).to_owned())
+            .drop_index(Index::drop().name("lottery_purchases_lotteryId_status_idx").table(Alias::new("lottery_purchases")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_lottery_purchases_lottery_id_user_id_offer_kind").table(Alias::new("lottery_purchases")).to_owned())
+            .drop_index(Index::drop().name("lottery_purchases_lotteryId_userId_offerKind_idx").table(Alias::new("lottery_purchases")).to_owned())
             .await?;
 
         manager

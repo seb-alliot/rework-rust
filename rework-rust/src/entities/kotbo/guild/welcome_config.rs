@@ -3,9 +3,9 @@ use runique::prelude::*;
 model! {
     WelcomeConfig,
     table: "welcome_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
         welcome_enabled: bool [default: false],
         welcome_channel_id: text [nullable],
         welcome_message: text [default: "Bienvenue {user} sur notre serveur ! 🎉"],
@@ -43,6 +43,6 @@ model! {
         status_scan_scope: text [default: "STATUS"],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "welcome_configs_guildId_fkey",
     },
 }

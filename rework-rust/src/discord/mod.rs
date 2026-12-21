@@ -1,6 +1,8 @@
 //! Discord, asked through its REST API.
 pub mod api;
 pub mod changes;
+pub mod emojis;
+pub mod followed_channels;
 pub mod oauth;
 pub mod permissions;
 pub mod recent;

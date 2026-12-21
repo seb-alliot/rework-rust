@@ -1,0 +1,52 @@
+{# `content`: the `AccessRights` of `configuration/management_center/access_rights.rs`. #}
+{% component management_access(page, content) %}
+{% set text = page.text %}
+{% set view = "" %}{% if content.is_by_role %}{% set view = "role" %}{% endif %}
+{% <section_card title={text.ma_title} description={text.ma_desc}> %}
+<div class="stack">
+  <div class="management-presets"><span>{{ text.ma_reset_preset_label }}</span>{% for preset in page.presets %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ page.api }}/presets" data-body="{{ {"presetKey": preset.key} | json_encode }}" data-confirms="{{ preset.question }}" data-tells-why>{{ preset.title }}</button>{% endfor %}</div>
+  {% if not content.has_holders %}{{ <callout text={text.ma_roles_empty} level="warning" /> }}
+  {% else %}
+  <dl class="management-rights">{% for right in content.rights %}<div>{{ <icon name={right.icon} size={14} /> }}<div><dt>{{ right.label }}</dt><dd>{{ right.description }}</dd></div></div>{% endfor %}</dl>
+  <div class="management-tools">{{ <filters label={text.ma_title} filters={content.views} /> }}<p>{{ content.roles_count }}</p>{{ <management_search page={page} view={view} /> }}</div>
+
+  {% for group in content.groups %}
+  <section>
+    <h3 class="management-category">{{ <icon name={group.icon} size={12} /> }}{{ group.title }}</h3>
+    <ul class="management-list">
+      {% for feature in group.items %}
+      <li{% if feature.hint %} id="opened"{% endif %}>
+        <a href="{{ feature.href }}{% if not feature.hint %}#opened{% endif %}" aria-expanded="{% if feature.hint %}true{% else %}false{% endif %}"><span class="management-dot{% if feature.is_on %} management-dot--on{% endif %}"></span><span>{{ feature.name }}</span><small>{% if feature.is_restricted %}<b>{{ text.ma_state_restricted }}</b>{% else %}{{ text.ma_state_open }}{% endif %}</small>{% if feature.hint %}{{ <icon name="chevron-up" size={14} /> }}{% else %}{{ <icon name="chevron-down" size={14} /> }}{% endif %}</a>
+        {% if feature.hint %}<div class="management-opened"><p>{{ feature.hint }}</p>{% for form in feature.forms %}{{ <management_rights_form page={page} rights={content.rights} form={form} /> }}{% endfor %}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+
+  {% if content.holders %}
+  <ul class="management-list">
+    {% for row in content.holders %}
+    <li{% if row.form %} id="opened"{% endif %}>
+      <a href="{{ row.href }}{% if not row.form %}#opened{% endif %}" aria-expanded="{% if row.form %}true{% else %}false{% endif %}">{{ <management_holder holder={row.holder} name={row.holder.name} key_badge={text.ma_key_badge} /> }}<small>{% if row.ruled %}<b>{{ row.ruled }}</b>{% else %}{{ text.ma_role_no_rule }}{% endif %}</small>{% if row.form %}{{ <icon name="chevron-up" size={14} /> }}{% else %}{{ <icon name="chevron-down" size={14} /> }}{% endif %}</a>
+      {% if row.form %}
+      <div class="management-opened">
+        <p>{{ row.hint }}</p>
+        {{ <management_rights_form page={page} rights={content.rights} form={row.form} /> }}
+        {% if row.copies %}
+        <form class="management-copy" data-copies-rights="{{ row.holder.id }}">
+          <h3>{{ text.ma_copy_title }}</h3>
+          <fieldset><legend>{{ text.ma_copy_targets }}</legend>{% for role in row.copies %}<label><input type="checkbox" value="{{ role.id }}">{{ <management_holder holder={role} name={role.name} /> }}</label>{% endfor %}</fieldset>
+          <button class="btn btn-secondary btn-sm" type="submit" data-label="{{ text.ma_copy_action }}" disabled></button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% endif %}
+</div>
+{% </section_card> %}
+{% endcomponent management_access %}

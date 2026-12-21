@@ -6,7 +6,8 @@ use runique::prelude::*;
 model! {
     ChannelResponseDailyStat,
     table: "channel_response_daily_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, date_key, channel_id),
     {
         guild_id: text [required],
         // jour du tour
@@ -22,13 +23,10 @@ model! {
         under1h: int [default: 0],
         under6h: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-    },
-    meta: {
-        unique_together: [(guild_id, date_key, channel_id)],
+        belongs_to: Guild via guild_id [cascade, cascade] as "channel_response_daily_stats_guildId_fkey",
     },
 }

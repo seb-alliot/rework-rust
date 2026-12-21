@@ -1,0 +1,160 @@
+//! The bot's own emojis, written `:ktb_check:` or `<:ktb_check:id>` in a text.
+use std::{collections::HashMap, sync::LazyLock, time::Duration};
+
+use runique::prelude::{Deserialize, serde_json, tokio, tracing};
+
+use super::{DiscordError, api::as_bot, recent::Recent};
+use crate::settings::SETTINGS;
+
+/// The bot itself only reads its emojis when it starts.
+const TTL: Duration = Duration::from_secs(3600);
+const STALE: Duration = Duration::from_secs(24 * 3600);
+/// Past it, the texts are shown with plain emojis.
+const PATIENCE: Duration = Duration::from_secs(3);
+
+/// An emoji of the bot (`EMOJI_NAME_MAP` and `UNICODE_FALLBACKS` of `emojis.ts`).
+#[derive(Deserialize)]
+struct BotEmoji {
+    key: String,
+    /// Its name on Discord.
+    name: String,
+    /// The plain emoji standing for it.
+    glyph: String,
+}
+
+static BOT_EMOJIS: LazyLock<Vec<BotEmoji>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("bot_emojis.json")).expect("bot_emojis.json is valid")
+});
+
+/// The emojis on the bot's application, by name, as a message writes them.
+static UPLOADED: LazyLock<Recent<HashMap<String, String>>> =
+    LazyLock::new(|| Recent::new(TTL, STALE));
+
+/// What each name of the bot's emojis is replaced with.
+pub struct Emojis(HashMap<&'static str, String>);
+
+impl Emojis {
+    /// As Discord shows them, a plain one for those it doesn't have.
+    pub async fn of_discord() -> Self {
+        let asked = tokio::time::timeout(PATIENCE, UPLOADED.get("", false, ask())).await;
+        let uploaded = match asked {
+            Ok(Ok(uploaded)) => Some(uploaded),
+            Ok(Err(error)) => {
+                tracing::warn!(%error, "emojis du bot illisibles");
+                None
+            }
+            Err(_) => {
+                tracing::warn!("emojis du bot trop longs à lire");
+                None
+            }
+        };
+        Self::naming(|emoji| {
+            uploaded
+                .as_ref()
+                .and_then(|uploaded| uploaded.get(&emoji.name))
+                .unwrap_or(&emoji.glyph)
+                .clone()
+        })
+    }
+
+    /// Plain emojis, which a page shows without asking Discord.
+    pub fn plain() -> Self {
+        Self::naming(|emoji| emoji.glyph.clone())
+    }
+
+    fn naming(shown: impl Fn(&BotEmoji) -> String) -> Self {
+        let names = BOT_EMOJIS.iter().flat_map(|emoji| {
+            let shown = shown(emoji);
+            [
+                (emoji.key.as_str(), shown.clone()),
+                (emoji.name.as_str(), shown),
+            ]
+        });
+        Self(names.collect())
+    }
+
+    /// `text` with the bot's emojis; the names it doesn't know stay.
+    pub fn draw(&self, text: &str) -> String {
+        self.replace(text, |_, written| written.to_string())
+    }
+
+    /// The same, a server's own emoji leaving only its name.
+    pub fn draw_plain(&self, text: &str) -> String {
+        self.replace(text, |name, _| format!(":{name}:"))
+    }
+
+    fn replace(&self, text: &str, unknown: impl Fn(&str, &str) -> String) -> String {
+        let mut drawn = String::with_capacity(text.len());
+        let mut rest = text;
+        while let Some(start) = rest.find(['<', ':']) {
+            drawn.push_str(&rest[..start]);
+            let tag = &rest[start..];
+            let length = match custom_emoji(tag).or_else(|| shortcode(tag)) {
+                Some((name, length)) => {
+                    match self.0.get(name) {
+                        Some(emoji) => drawn.push_str(emoji),
+                        None => drawn.push_str(&unknown(name, &tag[..length])),
+                    }
+                    length
+                }
+                None => {
+                    drawn.push_str(&tag[..1]);
+                    1
+                }
+            };
+            rest = &tag[length..];
+        }
+        drawn.push_str(rest);
+        drawn
+    }
+}
+
+/// The name and the length of the `<:name:id>` or `<a:name:id>` `text` starts with.
+fn custom_emoji(text: &str) -> Option<(&str, usize)> {
+    let named = text
+        .strip_prefix("<a:")
+        .or_else(|| text.strip_prefix("<:"))?;
+    let (name, rest) = named.split_once(':')?;
+    let (id, after) = rest.split_once('>')?;
+    let is_id = !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit());
+    (is_name(name) && is_id).then_some((name, text.len() - after.len()))
+}
+
+/// The name and the length of the `:name:` `text` starts with.
+fn shortcode(text: &str) -> Option<(&str, usize)> {
+    let (name, after) = text.strip_prefix(':')?.split_once(':')?;
+    is_name(name).then_some((name, text.len() - after.len()))
+}
+
+fn is_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+}
+
+async fn ask() -> Result<HashMap<String, String>, DiscordError> {
+    #[derive(Deserialize)]
+    struct Uploaded {
+        items: Vec<Emoji>,
+    }
+    #[derive(Deserialize)]
+    struct Emoji {
+        id: String,
+        name: String,
+        #[serde(default)]
+        animated: bool,
+    }
+
+    let path = format!("/applications/{}/emojis", SETTINGS.discord_client_id);
+    let uploaded = as_bot::<Uploaded>(&path).await?;
+    Ok(uploaded
+        .items
+        .into_iter()
+        .map(|Emoji { id, name, animated }| {
+            let mark = if animated { "a" } else { "" };
+            let written = format!("<{mark}:{name}:{id}>");
+            (name, written)
+        })
+        .collect())
+}

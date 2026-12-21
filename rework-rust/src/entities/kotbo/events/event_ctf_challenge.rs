@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     EventCtfChallenge,
     table: "event_ctf_challenges",
+    columns: camelCase,
     pk: id => Pk,
     {
         event_id: Pk [required],
@@ -18,11 +19,11 @@ model! {
         image_url: text [nullable],
         sort_order: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Event via event_id [cascade],
+        belongs_to: Event via event_id [cascade, cascade] as "event_ctf_challenges_eventId_fkey",
         has_many: EventCtfSolve via challenge_id as solves,
     },
 }

@@ -13,17 +13,17 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("member_reports"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("reporter_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("target_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("reporterId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("targetId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("reason")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("message_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("message_content")).string().null())
+                    .col(ColumnDef::new(Alias::new("channelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("messageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("messageContent")).string().null())
                     .col(ColumnDef::new(Alias::new("status")).string().not_null().default("PENDING"))
-                    .col(ColumnDef::new(Alias::new("handled_by_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("handled_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("handledById")).string().null())
+                    .col(ColumnDef::new(Alias::new("handledAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -31,11 +31,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("member_reports_guild_id_guilds_fkey")
-                    .from(Alias::new("member_reports"), Alias::new("guild_id"))
+                    .name("member_reports_guildId_fkey")
+                    .from(Alias::new("member_reports"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -43,11 +43,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_member_reports_guild_id_status_created_at")
+                    .name("member_reports_guildId_status_createdAt_idx")
                     .table(Alias::new("member_reports"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("status"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -55,10 +55,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_member_reports_guild_id_target_id")
+                    .name("member_reports_guildId_targetId_idx")
                     .table(Alias::new("member_reports"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("target_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("targetId"))
                     .to_owned(),
             )
             .await?;
@@ -71,17 +71,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("member_reports"))
-                    .name("member_reports_guild_id_guilds_fkey")
+                    .name("member_reports_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_member_reports_guild_id_status_created_at").table(Alias::new("member_reports")).to_owned())
+            .drop_index(Index::drop().name("member_reports_guildId_status_createdAt_idx").table(Alias::new("member_reports")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_member_reports_guild_id_target_id").table(Alias::new("member_reports")).to_owned())
+            .drop_index(Index::drop().name("member_reports_guildId_targetId_idx").table(Alias::new("member_reports")).to_owned())
             .await?;
 
         manager

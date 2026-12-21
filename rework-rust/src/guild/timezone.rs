@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use super::{access::InGuild, not_found, save};
 use crate::{
     common::{
+        bot_cache::forget_server,
         db::read_column,
         request::JsonBody,
         response::{Failure, json_error},
@@ -56,7 +57,7 @@ pub async fn read(
     let Some(saved) = saved else {
         return Ok(not_found());
     };
-    Ok(shown(if exists(&saved) { &saved } else { DEFAULT }))
+    Ok(shown(current(&saved)))
 }
 
 pub async fn write(
@@ -78,6 +79,7 @@ pub async fn write(
     if !save(&engine.db, &member.guild_id, changes).await? {
         return Ok(not_found());
     }
+    forget_server(&engine, &member.guild_id).await;
     Ok(shown(&timezone))
 }
 
@@ -89,20 +91,30 @@ pub fn known(value: &Value) -> Option<String> {
         .map(str::to_string)
 }
 
+/// The time zone `saved`, the default one when it no longer exists.
+pub fn current(saved: &str) -> &str {
+    if exists(saved) { saved } else { DEFAULT }
+}
+
+/// The time zones to pick from. A list without the `current` one would look as
+/// if none was chosen.
+pub fn offered(current: &str) -> Vec<&str> {
+    let mut available = OFFERED.clone();
+    if let Err(place) = available.binary_search(&current) {
+        available.insert(place, current);
+    }
+    available
+}
+
 fn exists(name: &str) -> bool {
     name.parse::<Tz>().is_ok()
 }
 
 fn shown(timezone: &str) -> Response {
-    let mut available = OFFERED.clone();
-    // A list without the current one would look as if none was chosen.
-    if let Err(place) = available.binary_search(&timezone) {
-        available.insert(place, timezone);
-    }
     Json(json!({
         "timezone": timezone,
         "default": DEFAULT,
-        "available": available,
+        "available": offered(timezone),
     }))
     .into_response()
 }

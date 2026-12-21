@@ -1,5 +1,5 @@
 {# A detail of a journal entry. `field`: a `Field` of
-   `pages/dashboard/activity_log/details.rs`, its text cut around the channels.
+   `pages/dashboard/moderation/journal_table/details.rs`, its text cut around the channels.
    `long`: on its own lines, under its key or `title`. #}
 {% component log_field(field, title: string = "", long: bool = false) %}
 {% if long %}<cite>{{ field.key or title }}</cite><span class="log__text">{% for piece in field.value %}{% if piece.href %}<a href="{{ piece.href }}" target="_blank" rel="noopener noreferrer">{{ piece.text }}</a>{% else %}{{ piece.text }}{% endif %}{% endfor %}</span>

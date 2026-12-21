@@ -13,36 +13,36 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("site_pages"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("site_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new_with_type(Alias::new("kind"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("SitePageKind").into_iden(), variants: vec![Alias::new("PAGE").into_iden(), Alias::new("WIKI").into_iden(), Alias::new("BLOG").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("PAGE"))
+                    .col(ColumnDef::new(Alias::new("siteId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new_with_type(Alias::new("kind"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"SitePageKind\"").into_iden(), variants: vec![Alias::new("PAGE").into_iden(), Alias::new("WIKI").into_iden(), Alias::new("BLOG").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("PAGE"))
                     .col(ColumnDef::new(Alias::new("slug")).string().not_null())
                     .col(ColumnDef::new(Alias::new("title")).string().not_null())
                     .col(ColumnDef::new(Alias::new("excerpt")).string().null())
-                    .col(ColumnDef::new(Alias::new("cover_url")).string().null())
+                    .col(ColumnDef::new(Alias::new("coverUrl")).string().null())
                     .col(ColumnDef::new(Alias::new("icon")).string().null())
-                    .col(ColumnDef::new(Alias::new("parent_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("sort_order")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("tags")).json().not_null().default("[]"))
-                    .col(ColumnDef::new_with_type(Alias::new("visibility"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("SiteVisibility").into_iden(), variants: vec![Alias::new("PUBLIC").into_iden(), Alias::new("MEMBERS").into_iden(), Alias::new("ROLES").into_iden(), Alias::new("STAFF").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("PUBLIC"))
-                    .col(ColumnDef::new(Alias::new("visible_role_ids")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("draft_content")).json().not_null().default("{\"type\":\"doc\",\"content\":[]}"))
-                    .col(ColumnDef::new(Alias::new("collab_state")).blob().null())
-                    .col(ColumnDef::new(Alias::new("has_unpublished_changes")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("published_content")).json().null())
-                    .col(ColumnDef::new(Alias::new("published_title")).string().null())
-                    .col(ColumnDef::new(Alias::new("published_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("first_published_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("scheduled_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("archived_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("comments_enabled")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("seo_title")).string().null())
-                    .col(ColumnDef::new(Alias::new("seo_description")).string().null())
-                    .col(ColumnDef::new(Alias::new("search_text")).string().not_null().default(""))
-                    .col(ColumnDef::new(Alias::new("author_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("last_edited_by_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("parentId")).string().null())
+                    .col(ColumnDef::new(Alias::new("sortOrder")).integer().not_null().default(0))
+                    .col(ColumnDef::new(Alias::new("tags")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new_with_type(Alias::new("visibility"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"SiteVisibility\"").into_iden(), variants: vec![Alias::new("PUBLIC").into_iden(), Alias::new("MEMBERS").into_iden(), Alias::new("ROLES").into_iden(), Alias::new("STAFF").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("PUBLIC"))
+                    .col(ColumnDef::new(Alias::new("visibleRoleIds")).array(ColumnType::Text).null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("draftContent")).json().not_null().default("{\"type\":\"doc\",\"content\":[]}"))
+                    .col(ColumnDef::new(Alias::new("collabState")).blob().null())
+                    .col(ColumnDef::new(Alias::new("hasUnpublishedChanges")).boolean().not_null().default(true))
+                    .col(ColumnDef::new(Alias::new("publishedContent")).json().null())
+                    .col(ColumnDef::new(Alias::new("publishedTitle")).string().null())
+                    .col(ColumnDef::new(Alias::new("publishedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("firstPublishedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("scheduledAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("archivedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("commentsEnabled")).boolean().not_null().default(true))
+                    .col(ColumnDef::new(Alias::new("seoTitle")).string().null())
+                    .col(ColumnDef::new(Alias::new("seoDescription")).string().null())
+                    .col(ColumnDef::new(Alias::new("searchText")).string().not_null().default(""))
+                    .col(ColumnDef::new(Alias::new("authorId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("lastEditedById")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -50,11 +50,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("site_pages_site_id_community_sites_fkey")
-                    .from(Alias::new("site_pages"), Alias::new("site_id"))
+                    .name("site_pages_siteId_fkey")
+                    .from(Alias::new("site_pages"), Alias::new("siteId"))
                     .to(Alias::new("community_sites"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -62,11 +62,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("site_pages_parent_id_site_pages_fkey")
-                    .from(Alias::new("site_pages"), Alias::new("parent_id"))
+                    .name("site_pages_parentId_fkey")
+                    .from(Alias::new("site_pages"), Alias::new("parentId"))
                     .to(Alias::new("site_pages"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::SetNull)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -74,9 +74,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("site_pages_site_id_kind_slug_uniq")
+                    .name("site_pages_siteId_kind_slug_key")
                     .table(Alias::new("site_pages"))
-                    .col(Alias::new("site_id"))
+                    .col(Alias::new("siteId"))
                     .col(Alias::new("kind"))
                     .col(Alias::new("slug"))
                     .unique()
@@ -87,12 +87,12 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_site_pages_site_id_kind_parent_id_sort_order")
+                    .name("site_pages_siteId_kind_parentId_sortOrder_idx")
                     .table(Alias::new("site_pages"))
-                    .col(Alias::new("site_id"))
+                    .col(Alias::new("siteId"))
                     .col(Alias::new("kind"))
-                    .col(Alias::new("parent_id"))
-                    .col(Alias::new("sort_order"))
+                    .col(Alias::new("parentId"))
+                    .col(Alias::new("sortOrder"))
                     .to_owned(),
             )
             .await?;
@@ -100,11 +100,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_site_pages_site_id_kind_published_at")
+                    .name("site_pages_siteId_kind_publishedAt_idx")
                     .table(Alias::new("site_pages"))
-                    .col(Alias::new("site_id"))
+                    .col(Alias::new("siteId"))
                     .col(Alias::new("kind"))
-                    .col(Alias::new("published_at"))
+                    .col(Alias::new("publishedAt"))
                     .to_owned(),
             )
             .await?;
@@ -112,9 +112,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_site_pages_scheduled_at")
+                    .name("site_pages_scheduledAt_idx")
                     .table(Alias::new("site_pages"))
-                    .col(Alias::new("scheduled_at"))
+                    .col(Alias::new("scheduledAt"))
                     .to_owned(),
             )
             .await?;
@@ -122,9 +122,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_site_pages_parent_id")
+                    .name("idx_site_pages_parentId")
                     .table(Alias::new("site_pages"))
-                    .col(Alias::new("parent_id"))
+                    .col(Alias::new("parentId"))
                     .to_owned(),
             )
             .await?;
@@ -137,7 +137,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("site_pages"))
-                    .name("site_pages_site_id_community_sites_fkey")
+                    .name("site_pages_siteId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -146,29 +146,29 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("site_pages"))
-                    .name("site_pages_parent_id_site_pages_fkey")
+                    .name("site_pages_parentId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("site_pages_site_id_kind_slug_uniq").table(Alias::new("site_pages")).to_owned())
+            .drop_index(Index::drop().name("site_pages_siteId_kind_slug_key").table(Alias::new("site_pages")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_site_pages_site_id_kind_parent_id_sort_order").table(Alias::new("site_pages")).to_owned())
+            .drop_index(Index::drop().name("site_pages_siteId_kind_parentId_sortOrder_idx").table(Alias::new("site_pages")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_site_pages_site_id_kind_published_at").table(Alias::new("site_pages")).to_owned())
+            .drop_index(Index::drop().name("site_pages_siteId_kind_publishedAt_idx").table(Alias::new("site_pages")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_site_pages_scheduled_at").table(Alias::new("site_pages")).to_owned())
+            .drop_index(Index::drop().name("site_pages_scheduledAt_idx").table(Alias::new("site_pages")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_site_pages_parent_id").table(Alias::new("site_pages")).to_owned())
+            .drop_index(Index::drop().name("idx_site_pages_parentId").table(Alias::new("site_pages")).to_owned())
             .await?;
 
         manager

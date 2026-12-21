@@ -3,14 +3,15 @@ use runique::prelude::*;
 model! {
     StaffTask,
     table: "staff_tasks",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        TaskStatus: [
+        TaskStatus as "TaskStatus": [
             Pending = "PENDING",
             InProgress = "IN_PROGRESS",
             Completed = "COMPLETED",
         ],
-        TaskPriority: [
+        TaskPriority as "TaskPriority": [
             Low = "LOW",
             Medium = "MEDIUM",
             High = "HIGH",
@@ -22,7 +23,7 @@ model! {
         description: text [nullable],
         status: choice [enum(TaskStatus), default: "PENDING"],
         priority: choice [enum(TaskPriority), default: "MEDIUM"],
-        due_date: timestamp_tz [nullable],
+        due_date: timestamp [nullable],
 
         // ID du StaffMember assigné
         assignee_id: Pk [required],
@@ -31,17 +32,19 @@ model! {
 
         // Carte de liste de suivi qui porte cette tâche, s'il y en a une.
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: StaffMember via assignee_id [cascade],
-        belongs_to: StaffMember via creator_id [cascade],
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: StaffMember via assignee_id [cascade, cascade] as "staff_tasks_assigneeId_fkey",
+        belongs_to: StaffMember via creator_id [cascade, cascade] as "staff_tasks_creatorId_fkey",
+        belongs_to: Guild via guild_id [cascade, cascade] as "staff_tasks_guildId_fkey",
         has_one: DoingListItem via staff_task_id as doing_list_item,
         has_many: StaffReminder via task_id as reminders,
     },
     meta: {
-        indexes: [(guild_id, assignee_id)],
+        indexes: [
+            (guild_id, assignee_id) as "staff_tasks_guildId_assigneeId_idx",
+        ],
     },
 }

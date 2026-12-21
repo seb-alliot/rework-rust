@@ -13,24 +13,24 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("events"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("title")).string().not_null())
                     .col(ColumnDef::new(Alias::new("description")).string().null())
-                    .col(ColumnDef::new_with_type(Alias::new("kind"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("EventType").into_iden(), variants: vec![Alias::new("QUIZ").into_iden(), Alias::new("CTF").into_iden(), Alias::new("CUSTOM").into_iden(), Alias::new("TOURNAMENT").into_iden(), Alias::new("ADVENT").into_iden(), Alias::new("EGG_HUNT").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null())
-                    .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("EventStatus").into_iden(), variants: vec![Alias::new("DRAFT").into_iden(), Alias::new("PUBLISHED").into_iden(), Alias::new("ONGOING").into_iden(), Alias::new("COMPLETED").into_iden(), Alias::new("CANCELLED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("DRAFT"))
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("message_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("discord_event_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("announcement_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("announcement_message_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("form_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("trigger_type")).string().null())
-                    .col(ColumnDef::new(Alias::new("trigger_value")).string().null())
-                    .col(ColumnDef::new(Alias::new("trigger_status")).string().not_null().default("PENDING"))
-                    .col(ColumnDef::new(Alias::new("reminder_sent_at")).timestamp_with_time_zone().null())
+                    .col(ColumnDef::new_with_type(Alias::new("type"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"EventType\"").into_iden(), variants: vec![Alias::new("QUIZ").into_iden(), Alias::new("CTF").into_iden(), Alias::new("CUSTOM").into_iden(), Alias::new("TOURNAMENT").into_iden(), Alias::new("ADVENT").into_iden(), Alias::new("EGG_HUNT").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null())
+                    .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"EventStatus\"").into_iden(), variants: vec![Alias::new("DRAFT").into_iden(), Alias::new("PUBLISHED").into_iden(), Alias::new("ONGOING").into_iden(), Alias::new("COMPLETED").into_iden(), Alias::new("CANCELLED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("DRAFT"))
+                    .col(ColumnDef::new(Alias::new("channelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("messageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("discordEventId")).string().null())
+                    .col(ColumnDef::new(Alias::new("announcementChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("announcementMessageId")).string().null())
+                    .col(ColumnDef::new(Alias::new("formId")).string().null())
+                    .col(ColumnDef::new(Alias::new("triggerType")).string().null())
+                    .col(ColumnDef::new(Alias::new("triggerValue")).string().null())
+                    .col(ColumnDef::new(Alias::new("triggerStatus")).string().not_null().default("PENDING"))
+                    .col(ColumnDef::new(Alias::new("reminderSentAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("config")).json().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -38,11 +38,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("events_guild_id_guilds_fkey")
-                    .from(Alias::new("events"), Alias::new("guild_id"))
+                    .name("events_guildId_fkey")
+                    .from(Alias::new("events"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -50,11 +50,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("events_form_id_custom_forms_fkey")
-                    .from(Alias::new("events"), Alias::new("form_id"))
+                    .name("events_formId_fkey")
+                    .from(Alias::new("events"), Alias::new("formId"))
                     .to(Alias::new("custom_forms"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::SetNull)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -62,10 +62,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_events_guild_id_created_at")
+                    .name("events_guildId_createdAt_idx")
                     .table(Alias::new("events"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -73,9 +73,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_events_form_id")
+                    .name("idx_events_formId")
                     .table(Alias::new("events"))
-                    .col(Alias::new("form_id"))
+                    .col(Alias::new("formId"))
                     .to_owned(),
             )
             .await?;
@@ -88,7 +88,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("events"))
-                    .name("events_guild_id_guilds_fkey")
+                    .name("events_guildId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -97,17 +97,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("events"))
-                    .name("events_form_id_custom_forms_fkey")
+                    .name("events_formId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_events_guild_id_created_at").table(Alias::new("events")).to_owned())
+            .drop_index(Index::drop().name("events_guildId_createdAt_idx").table(Alias::new("events")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_events_form_id").table(Alias::new("events")).to_owned())
+            .drop_index(Index::drop().name("idx_events_formId").table(Alias::new("events")).to_owned())
             .await?;
 
         manager

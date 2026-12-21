@@ -3,9 +3,9 @@ use runique::prelude::*;
 model! {
     EconomyConfig,
     table: "economy_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
         enabled: bool [default: false],
         rpg_enabled: bool [default: false],
         guilds_enabled: bool [default: false],
@@ -144,6 +144,6 @@ model! {
         raid_role_id: text [nullable],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "economy_configs_guildId_fkey",
     },
 }

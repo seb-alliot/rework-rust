@@ -5,7 +5,8 @@ use runique::prelude::*;
 model! {
     GuildWordStat,
     table: "guild_word_stats",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (guild_id, date_key, word),
     {
         guild_id: text [required],
         // YYYY-MM-DD
@@ -14,9 +15,6 @@ model! {
         count: int [default: 0],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-    },
-    meta: {
-        unique_together: [(guild_id, date_key, word)],
+        belongs_to: Guild via guild_id [cascade, cascade] as "guild_word_stats_guildId_fkey",
     },
 }

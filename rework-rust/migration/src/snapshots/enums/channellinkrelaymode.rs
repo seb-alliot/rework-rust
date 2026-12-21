@@ -9,7 +9,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_type(
                 sea_query::extension::postgres::Type::create()
-                    .as_enum(Alias::new("channellinkrelaymode"))
+                    .as_enum(Alias::new("ChannelLinkRelayMode"))
                     .values([Alias::new("WEBHOOK"), Alias::new("EMBED")])
                     .to_owned(),
             )
@@ -21,7 +21,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_type(
                 sea_query::extension::postgres::Type::drop()
-                    .name(Alias::new("channellinkrelaymode"))
+                    .name(Alias::new("ChannelLinkRelayMode"))
                     .to_owned(),
             )
             .await?;

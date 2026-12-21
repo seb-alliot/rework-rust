@@ -9,7 +9,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_type(
                 sea_query::extension::postgres::Type::create()
-                    .as_enum(Alias::new("codepolicematchtype"))
+                    .as_enum(Alias::new("CodePoliceMatchType"))
                     .values([Alias::new("EXACT"), Alias::new("REGEX")])
                     .to_owned(),
             )
@@ -21,7 +21,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .drop_type(
                 sea_query::extension::postgres::Type::drop()
-                    .name(Alias::new("codepolicematchtype"))
+                    .name(Alias::new("CodePoliceMatchType"))
                     .to_owned(),
             )
             .await?;

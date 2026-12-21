@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     InviteApprovalRequest,
     table: "invite_approval_requests",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -20,16 +21,18 @@ model! {
         // PENDING | APPROVED | REJECTED
         status: text [default: "PENDING"],
         handled_by_id: text [nullable],
-        handled_at: timestamp_tz [nullable],
+        handled_at: timestamp [nullable],
         // Code de l'invitation recréée après approbation
         approved_invite_code: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "invite_approval_requests_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id, status)],
+        indexes: [
+            (guild_id, status) as "invite_approval_requests_guildId_status_idx",
+        ],
     },
 }

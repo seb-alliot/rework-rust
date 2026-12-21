@@ -1,7 +1,9 @@
 {# Opened by a `button` whose `opens` is `id`. `close_label`: read out on its
-   cross. `size`: `sm`, `md` or `lg`. `footer`: what `set footer` captured. #}
-{% component modal(id: string, title: string, close_label: string, description: string = "", size: string = "md", footer = "") %}
-<dialog class="modal modal--{{ size }}" id="{{ id }}" aria-labelledby="{{ id }}-title">
+   cross. `size`: `sm`, `md` or `lg`. `footer`: what `set footer` captured.
+   `closes_to`: it opens with the page, whose address becomes this one once it is
+   closed. #}
+{% component modal(id: string, title: string, close_label: string, description: string = "", size: string = "md", footer = "", closes_to: string = "") %}
+<dialog class="modal modal--{{ size }}" id="{{ id }}" aria-labelledby="{{ id }}-title"{% if closes_to %} data-closes-to="{{ closes_to }}"{% endif %}>
   <header class="modal__header">
     <div class="modal__titles">
       <h2 class="modal__title" id="{{ id }}-title">{{ title }}</h2>

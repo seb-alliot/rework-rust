@@ -12,16 +12,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                 Table::create()
                     .table(Alias::new("billing_consents"))
                     .if_not_exists()
-                    .col(ColumnDef::new(Alias::new("checkout_session_id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("discord_user_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("checkoutSessionId")).string().not_null().primary_key())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().null())
+                    .col(ColumnDef::new(Alias::new("discordUserId")).string().null())
                     .col(ColumnDef::new(Alias::new("kind")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("document_version")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("terms_accepted_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("withdrawal_waived_at")).timestamp_with_time_zone().null())
+                    .col(ColumnDef::new(Alias::new("documentVersion")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("termsAcceptedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("withdrawalWaivedAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("plan")).string().null())
                     .col(ColumnDef::new(Alias::new("interval")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -29,10 +29,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_billing_consents_guild_id_created_at")
+                    .name("billing_consents_guildId_createdAt_idx")
                     .table(Alias::new("billing_consents"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -40,9 +40,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_billing_consents_discord_user_id")
+                    .name("billing_consents_discordUserId_idx")
                     .table(Alias::new("billing_consents"))
-                    .col(Alias::new("discord_user_id"))
+                    .col(Alias::new("discordUserId"))
                     .to_owned(),
             )
             .await?;
@@ -52,11 +52,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_billing_consents_guild_id_created_at").table(Alias::new("billing_consents")).to_owned())
+            .drop_index(Index::drop().name("billing_consents_guildId_createdAt_idx").table(Alias::new("billing_consents")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_billing_consents_discord_user_id").table(Alias::new("billing_consents")).to_owned())
+            .drop_index(Index::drop().name("billing_consents_discordUserId_idx").table(Alias::new("billing_consents")).to_owned())
             .await?;
 
         manager

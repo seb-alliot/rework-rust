@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("temp_voice_channels"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("creator_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("role_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("write_mode")).string().null())
-                    .col(ColumnDef::new(Alias::new("rename_history")).json().null())
-                    .col(ColumnDef::new(Alias::new("access_requests")).json().null())
-                    .col(ColumnDef::new(Alias::new("generator_channel_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("write_exceptions")).json().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("creatorId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("roleId")).string().null())
+                    .col(ColumnDef::new(Alias::new("writeMode")).string().null())
+                    .col(ColumnDef::new(Alias::new("renameHistory")).json().null())
+                    .col(ColumnDef::new(Alias::new("accessRequests")).json().null())
+                    .col(ColumnDef::new(Alias::new("generatorChannelId")).string().null())
+                    .col(ColumnDef::new(Alias::new("writeExceptions")).json().null())
                     .col(ColumnDef::new(Alias::new("visibility")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,11 +30,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("temp_voice_channels_guild_id_guilds_fkey")
-                    .from(Alias::new("temp_voice_channels"), Alias::new("guild_id"))
+                    .name("temp_voice_channels_guildId_fkey")
+                    .from(Alias::new("temp_voice_channels"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -42,9 +42,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_temp_voice_channels_guild_id")
+                    .name("temp_voice_channels_guildId_idx")
                     .table(Alias::new("temp_voice_channels"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .to_owned(),
             )
             .await?;
@@ -57,13 +57,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("temp_voice_channels"))
-                    .name("temp_voice_channels_guild_id_guilds_fkey")
+                    .name("temp_voice_channels_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_temp_voice_channels_guild_id").table(Alias::new("temp_voice_channels")).to_owned())
+            .drop_index(Index::drop().name("temp_voice_channels_guildId_idx").table(Alias::new("temp_voice_channels")).to_owned())
             .await?;
 
         manager

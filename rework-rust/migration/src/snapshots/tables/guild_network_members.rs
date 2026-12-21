@@ -13,11 +13,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("guild_network_members"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("network_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("networkId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("role")).string().not_null().default("MEMBER"))
-                    .col(ColumnDef::new(Alias::new("added_by_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("added_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("addedById")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("addedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -25,11 +25,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("guild_network_members_network_id_guild_networks_fkey")
-                    .from(Alias::new("guild_network_members"), Alias::new("network_id"))
+                    .name("guild_network_members_networkId_fkey")
+                    .from(Alias::new("guild_network_members"), Alias::new("networkId"))
                     .to(Alias::new("guild_networks"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -37,11 +37,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("guild_network_members_guild_id_guilds_fkey")
-                    .from(Alias::new("guild_network_members"), Alias::new("guild_id"))
+                    .name("guild_network_members_guildId_fkey")
+                    .from(Alias::new("guild_network_members"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -49,10 +49,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("guild_network_members_network_id_guild_id_uniq")
+                    .name("guild_network_members_networkId_guildId_key")
                     .table(Alias::new("guild_network_members"))
-                    .col(Alias::new("network_id"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("networkId"))
+                    .col(Alias::new("guildId"))
                     .unique()
                     .to_owned(),
             )
@@ -61,9 +61,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_guild_network_members_guild_id")
+                    .name("guild_network_members_guildId_idx")
                     .table(Alias::new("guild_network_members"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .to_owned(),
             )
             .await?;
@@ -76,7 +76,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("guild_network_members"))
-                    .name("guild_network_members_network_id_guild_networks_fkey")
+                    .name("guild_network_members_networkId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -85,17 +85,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("guild_network_members"))
-                    .name("guild_network_members_guild_id_guilds_fkey")
+                    .name("guild_network_members_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("guild_network_members_network_id_guild_id_uniq").table(Alias::new("guild_network_members")).to_owned())
+            .drop_index(Index::drop().name("guild_network_members_networkId_guildId_key").table(Alias::new("guild_network_members")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_guild_network_members_guild_id").table(Alias::new("guild_network_members")).to_owned())
+            .drop_index(Index::drop().name("guild_network_members_guildId_idx").table(Alias::new("guild_network_members")).to_owned())
             .await?;
 
         manager

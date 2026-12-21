@@ -3,9 +3,12 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{TransactionTrait, TryInsertResult};
 use serde_json::{Value, json};
 
-use crate::entities::{
-    sanction_table,
-    sanction_tier::{self, SanctionTierSanctionType as Action},
+use crate::{
+    common::db::now,
+    entities::{
+        sanction_table,
+        sanction_tier::{self, SanctionType as Action},
+    },
 };
 
 /// What a server starts with: for each offence, a sanction per repetition, its
@@ -101,6 +104,7 @@ async fn add_default_tables(db: &ADb, guild_id: &str) -> Result<(), DbErr> {
             id: Set(Uuid::now_v7().to_string()),
             guild_id: Set(guild_id.to_string()),
             name: Set((*name).to_string()),
+            updated_at: Set(now()),
             ..Default::default()
         });
     // Another request may add the same ones: only those added here get tiers.
@@ -125,6 +129,7 @@ async fn add_default_tables(db: &ADb, guild_id: &str) -> Result<(), DbErr> {
                         action: Set(action.clone()),
                         duration_seconds: Set(*seconds),
                         custom_reason: Set(Some((*reason).to_string())),
+                        updated_at: Set(now()),
                         ..Default::default()
                     },
                 )

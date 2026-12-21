@@ -3,13 +3,14 @@ use runique::prelude::*;
 model! {
     CampaignStep,
     table: "campaign_steps",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        CampaignDelivery: [
+        CampaignDelivery as "CampaignDelivery": [
             Channel = "CHANNEL",
             Dm = "DM",
         ],
-        CampaignStepStatus: [
+        CampaignStepStatus as "CampaignStepStatus": [
             Pending = "PENDING",
             Sent = "SENT",
             Failed = "FAILED",
@@ -29,10 +30,10 @@ model! {
         channel_id: text [nullable],
         content: text [required],
         // Embed facultatif : { title, description, color, imageUrl }.
-        embed: json [nullable],
+        embed: json_binary [nullable],
 
         status: choice [enum(CampaignStepStatus), default: "PENDING"],
-        sent_at: timestamp_tz [nullable],
+        sent_at: timestamp [nullable],
         // Message poste, pour aller y relire les reactions.
         message_id: text [nullable],
         // Erreur de la derniere tentative, conservee pour le diagnostic.
@@ -47,18 +48,18 @@ model! {
         failed_count: int [default: 0],
         // Reactions relevees sur le message poste, a la derniere mesure.
         reaction_count: int [default: 0],
-        metrics_at: timestamp_tz [nullable],
+        metrics_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Campaign via campaign_id [cascade],
+        belongs_to: Campaign via campaign_id [cascade, cascade] as "campaign_steps_campaignId_fkey",
     },
     meta: {
         indexes: [
-            (campaign_id, position),
-            (status),
+            (campaign_id, position) as "campaign_steps_campaignId_position_idx",
+            (status) as "campaign_steps_status_idx",
         ],
     },
 }

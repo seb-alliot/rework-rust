@@ -13,13 +13,13 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("analytics_alert_events"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("rule_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("period_key")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("ruleId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("periodKey")).string().not_null())
                     .col(ColumnDef::new(Alias::new("value")).double().not_null())
                     .col(ColumnDef::new(Alias::new("baseline")).double().null())
                     .col(ColumnDef::new(Alias::new("delivered")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("triggered_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("triggeredAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -27,11 +27,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("analytics_alert_events_rule_id_analytics_alert_rules_fkey")
-                    .from(Alias::new("analytics_alert_events"), Alias::new("rule_id"))
+                    .name("analytics_alert_events_ruleId_fkey")
+                    .from(Alias::new("analytics_alert_events"), Alias::new("ruleId"))
                     .to(Alias::new("analytics_alert_rules"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -39,10 +39,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_analytics_alert_events_guild_id_triggered_at")
+                    .name("analytics_alert_events_guildId_triggeredAt_idx")
                     .table(Alias::new("analytics_alert_events"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("triggered_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("triggeredAt"))
                     .to_owned(),
             )
             .await?;
@@ -50,10 +50,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_analytics_alert_events_rule_id_triggered_at")
+                    .name("analytics_alert_events_ruleId_triggeredAt_idx")
                     .table(Alias::new("analytics_alert_events"))
-                    .col(Alias::new("rule_id"))
-                    .col(Alias::new("triggered_at"))
+                    .col(Alias::new("ruleId"))
+                    .col(Alias::new("triggeredAt"))
                     .to_owned(),
             )
             .await?;
@@ -66,17 +66,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("analytics_alert_events"))
-                    .name("analytics_alert_events_rule_id_analytics_alert_rules_fkey")
+                    .name("analytics_alert_events_ruleId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_analytics_alert_events_guild_id_triggered_at").table(Alias::new("analytics_alert_events")).to_owned())
+            .drop_index(Index::drop().name("analytics_alert_events_guildId_triggeredAt_idx").table(Alias::new("analytics_alert_events")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_analytics_alert_events_rule_id_triggered_at").table(Alias::new("analytics_alert_events")).to_owned())
+            .drop_index(Index::drop().name("analytics_alert_events_ruleId_triggeredAt_idx").table(Alias::new("analytics_alert_events")).to_owned())
             .await?;
 
         manager

@@ -1,0 +1,8 @@
+{# The matches of a stage that isn't a bracket, round after round. #}
+{% component tournament_rounds(rounds, text) %}
+<div class="tournament-rounds">
+  {% for round in rounds %}
+  <section><h5>{{ round.title }}</h5><div>{% for card in round.cards %}{{ <tournament_board_card card={card} text={text} /> }}{% endfor %}</div></section>
+  {% endfor %}
+</div>
+{% endcomponent tournament_rounds %}

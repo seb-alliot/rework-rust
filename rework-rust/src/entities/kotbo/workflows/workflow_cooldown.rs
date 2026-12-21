@@ -7,19 +7,21 @@ use runique::prelude::*;
 model! {
     WorkflowCooldown,
     table: "workflow_cooldowns",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (workflow_id, node_id, subject_key),
     {
         workflow_id: Pk [required],
         node_id: text [required],
         // `member:<id>`, `channel:<id>`, ou vide pour tout le serveur
         subject_key: text [required],
-        until: timestamp_tz [required],
+        until: timestamp [required],
     },
     relations: {
-        belongs_to: Workflow via workflow_id [cascade],
+        belongs_to: Workflow via workflow_id [cascade, cascade] as "workflow_cooldowns_workflowId_fkey",
     },
     meta: {
-        unique_together: [(workflow_id, node_id, subject_key)],
-        indexes: [(until)],
+        indexes: [
+            (until) as "workflow_cooldowns_until_idx",
+        ],
     },
 }

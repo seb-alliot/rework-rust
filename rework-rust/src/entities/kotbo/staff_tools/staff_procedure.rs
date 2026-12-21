@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     StaffProcedure,
     table: "staff_procedures",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -10,14 +11,16 @@ model! {
         content: text [required],
         sort_order: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "staff_procedures_guildId_fkey",
         has_many: StaffProcedureRead via procedure_id as reads,
     },
     meta: {
-        indexes: [(guild_id, sort_order)],
+        indexes: [
+            (guild_id, sort_order) as "staff_procedures_guildId_sortOrder_idx",
+        ],
     },
 }

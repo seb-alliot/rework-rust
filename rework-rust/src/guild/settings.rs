@@ -14,6 +14,7 @@ use super::{
 };
 use crate::{
     common::{
+        bot_cache::forget_server,
         db::set_if_present,
         format::{discord_id_in, strings_in},
         request::JsonBody,
@@ -137,7 +138,10 @@ pub async fn write(
     }
     transaction.commit().await?;
 
-    lock::follow(&engine.db, &before).await?;
+    let followed = lock::follow(&engine.db, &before).await;
+    // The settings are saved, whether the channels followed or not.
+    forget_server(&engine, guild_id).await;
+    followed?;
     if !only_favorites {
         journal::add(
             &engine.db,
@@ -145,6 +149,7 @@ pub async fn write(
             "Dashboard",
             "Sauvegarde paramètres globaux",
             "Paramètres globaux mis à jour.",
+            None,
         )
         .await?;
     }
@@ -255,11 +260,12 @@ impl Changes {
                 .map(str::trim)
                 .filter(|path| path.starts_with('/') && known.insert(*path))
                 .take(MAX_FAVORITES)
-                .collect::<Value>()
+                .map(str::to_string)
+                .collect::<Vec<_>>()
         });
         dashboard_settings::ActiveModel {
             message_template: set_if_present(self.message_template.clone()),
-            sidebar_favorites: set_if_present(favorites),
+            sidebar_favorites: set_if_present(favorites.map(Some)),
             ..Default::default()
         }
     }
@@ -271,12 +277,12 @@ impl Changes {
             strings_in(&channels)
                 .filter_map(discord_id_in)
                 .filter(|id| known.insert(id.clone()))
-                .collect::<Value>()
+                .collect::<Vec<_>>()
         });
         guild::ActiveModel {
             status_check_channel_id: set_if_present(self.discord_channel.0),
             log_channel_id: set_if_present(self.log_channel_id.0),
-            log_ignored_channel_ids: set_if_present(ignored_channels),
+            log_ignored_channel_ids: set_if_present(ignored_channels.map(Some)),
             config_channel_id: set_if_present(self.config_channel_id.0),
             public_channel_id: set_if_present(self.public_channel_id.0),
             news_channel_id: set_if_present(self.news_channel_id.0),

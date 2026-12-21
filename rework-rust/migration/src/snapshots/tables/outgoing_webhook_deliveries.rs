@@ -13,18 +13,18 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("outgoing_webhook_deliveries"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("webhook_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("webhookId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("event")).string().not_null())
                     .col(ColumnDef::new(Alias::new("payload")).json().not_null())
                     .col(ColumnDef::new(Alias::new("status")).string().not_null().default("PENDING"))
                     .col(ColumnDef::new(Alias::new("attempts")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("next_attempt_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("response_status")).integer().null())
-                    .col(ColumnDef::new(Alias::new("response_body")).string().null())
-                    .col(ColumnDef::new(Alias::new("duration_ms")).integer().null())
-                    .col(ColumnDef::new(Alias::new("delivered_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("nextAttemptAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("responseStatus")).integer().null())
+                    .col(ColumnDef::new(Alias::new("responseBody")).string().null())
+                    .col(ColumnDef::new(Alias::new("durationMs")).integer().null())
+                    .col(ColumnDef::new(Alias::new("deliveredAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -32,11 +32,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("outgoing_webhook_deliveries_webhook_id_outgoing_webhooks_fkey")
-                    .from(Alias::new("outgoing_webhook_deliveries"), Alias::new("webhook_id"))
+                    .name("outgoing_webhook_deliveries_webhookId_fkey")
+                    .from(Alias::new("outgoing_webhook_deliveries"), Alias::new("webhookId"))
                     .to(Alias::new("outgoing_webhooks"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -44,10 +44,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_outgoing_webhook_deliveries_webhook_id_created_at")
+                    .name("outgoing_webhook_deliveries_webhookId_createdAt_idx")
                     .table(Alias::new("outgoing_webhook_deliveries"))
-                    .col(Alias::new("webhook_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("webhookId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -55,10 +55,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_outgoing_webhook_deliveries_status_next_attempt_at")
+                    .name("outgoing_webhook_deliveries_status_nextAttemptAt_idx")
                     .table(Alias::new("outgoing_webhook_deliveries"))
                     .col(Alias::new("status"))
-                    .col(Alias::new("next_attempt_at"))
+                    .col(Alias::new("nextAttemptAt"))
                     .to_owned(),
             )
             .await?;
@@ -66,10 +66,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_outgoing_webhook_deliveries_guild_id_created_at")
+                    .name("outgoing_webhook_deliveries_guildId_createdAt_idx")
                     .table(Alias::new("outgoing_webhook_deliveries"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -82,21 +82,21 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("outgoing_webhook_deliveries"))
-                    .name("outgoing_webhook_deliveries_webhook_id_outgoing_webhooks_fkey")
+                    .name("outgoing_webhook_deliveries_webhookId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_outgoing_webhook_deliveries_webhook_id_created_at").table(Alias::new("outgoing_webhook_deliveries")).to_owned())
+            .drop_index(Index::drop().name("outgoing_webhook_deliveries_webhookId_createdAt_idx").table(Alias::new("outgoing_webhook_deliveries")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_outgoing_webhook_deliveries_status_next_attempt_at").table(Alias::new("outgoing_webhook_deliveries")).to_owned())
+            .drop_index(Index::drop().name("outgoing_webhook_deliveries_status_nextAttemptAt_idx").table(Alias::new("outgoing_webhook_deliveries")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_outgoing_webhook_deliveries_guild_id_created_at").table(Alias::new("outgoing_webhook_deliveries")).to_owned())
+            .drop_index(Index::drop().name("outgoing_webhook_deliveries_guildId_createdAt_idx").table(Alias::new("outgoing_webhook_deliveries")).to_owned())
             .await?;
 
         manager

@@ -1,0 +1,67 @@
+{# `rules`: a `Rules` of `pages/dashboard/economy/rpg/tower/rules.rs`. The figures of
+   the preview are worked out by the page's script. #}
+{% component rpg_tower_rules(rules, emojis, may_manage: bool, text) %}
+<div><button class="btn btn-ghost btn-sm" type="button" aria-pressed="false" data-opens-more="{{ text.eco_tower_rules_show_all }}" data-less-text="{{ text.eco_tower_rules_simple }}">{{ text.eco_tower_rules_show_all }}</button></div>
+<div class="tower-split tower-split--preview">
+  <div class="stack">
+    <form class="stack" data-writes="{{ rules.writes }}" data-body="{{ rules.kept }}" data-nulls="announceChannelId" data-tells-why data-guards data-live-errors data-tower-rules>
+      <fieldset class="settings-form stack"{% if not may_manage %} disabled{% endif %}>
+        {% <section_card title={text.eco_tower_identity_title} icon="pen"> %}
+        <div class="stack">
+          <div class="rpg-named">
+            {% if emojis %}<div class="field"><span class="field__label" title="{{ text.eco_tower_emoji_default_hint }}">{{ text.eco_item_emoji }}</span>{{ <emoji_field name="emoji" emojis={emojis} value={rules.emoji} /> }}</div>{% endif %}
+            {% <field id="tower-name" label={text.eco_tower_field_name}> %}<input class="input" id="tower-name" name="name" maxlength="50" value="{{ rules.name }}">{% </field> %}
+          </div>
+          {% <field id="tower-description" label={text.eco_tower_field_description}> %}<textarea class="input" id="tower-description" name="description" rows="2" maxlength="300" placeholder="{{ text.eco_tower_field_description_placeholder }}">{{ rules.description }}</textarea>{% </field> %}
+          {% <settings_row label={text.eco_tower_daily_title} description={text.eco_tower_daily_desc}> %}{{ <toggle name="dailyEnabled" label={text.eco_tower_daily_title} checked={rules.is_daily} /> }}{% </settings_row> %}
+          <details class="tower-more"><summary><b>{{ text.eco_tower_guide_title }}</b></summary><ul>{% for line in rules.guide %}<li>{{ line }}</li>{% endfor %}</ul></details>
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.eco_tower_entry_title} description={text.eco_tower_entry_hint} icon="log-in"> %}
+        <div class="stack">
+          {{ <rpg_tower_ways name="entryMode" ways={rules.entries} /> }}
+          <div class="field-pair">
+            <fieldset class="settings-form" data-when="entryMode" data-is="COMPRESSED"{% if not rules.is_compressed %} hidden disabled{% endif %}>{{ <rpg_figures figures={rules.inherited} prefix="tower" /> }}</fieldset>
+            {{ <rpg_figures figures={rules.of_titles} prefix="tower" /> }}
+          </div>
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.eco_tower_difficulty_title} icon="flame"> %}<div class="stack"><div class="field-pair">{{ <rpg_figures figures={rules.difficulty} prefix="tower" /> }}</div>{{ <rpg_tower_more more={rules.more_difficulty} /> }}</div>{% </section_card> %}
+        {% <section_card title={text.eco_tower_climb_title} icon="route"> %}
+        <div class="stack">
+          {{ <rpg_tower_ways name="floorsAfter" ways={rules.afters} /> }}
+          {% <settings_row label={text.eco_tower_generated_fog} description={text.eco_tower_generated_fog_hint}> %}{{ <toggle name="generatedFog" label={text.eco_tower_generated_fog} checked={rules.is_fogged} /> }}{% </settings_row> %}
+          {% <field id="tower-channel" label={text.eco_tower_announce_channel} hint={text.eco_tower_announce_hint}> %}{{ <searchable_select id="tower-channel" name="announceChannelId" options={rules.channels} value={rules.channel} placeholder={text.eco_tower_announce_none} show_id={false} described_by="tower-channel-help" /> }}{% </field> %}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.eco_tower_shards_title} icon="diamond"> %}
+        <div class="stack">
+          <div class="rpg-named">
+            {% if emojis %}<div class="field"><span class="field__label" title="{{ text.eco_tower_emoji_default_hint }}">{{ text.eco_item_emoji }}</span>{{ <emoji_field name="currencyEmoji" emojis={emojis} value={rules.currency_emoji} /> }}</div>{% endif %}
+            {% <field id="tower-currency" label={text.eco_tower_field_currency}> %}<input class="input" id="tower-currency" name="currencyName" maxlength="30" value="{{ rules.currency }}">{% </field> %}
+          </div>
+          <div class="field-pair">{{ <rpg_figures figures={rules.shards} prefix="tower" /> }}</div>
+          {{ <rpg_tower_more more={rules.more_shards} /> }}
+        </div>
+        {% </section_card> %}
+      </fieldset>
+      {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+    </form>
+    {% if rules.clan %}
+    {% set actions %}{{ <rpg_tower_switch change={rules.clan.switch} label={text.eco_clan_tower_title} may_change={may_manage} /> }}{% endset %}
+    {% <section_card title={text.eco_tower_tab_clan} description={text.eco_tower_clan_card_desc} icon="users" actions={actions}> %}{% if rules.clan.is_missing_clans %}{{ <callout text={text.eco_clan_tower_clans_off} level="warning" /> }}{% else %}<p class="field__hint">{{ rules.clan.text }}</p>{% endif %}{% </section_card> %}
+    {% endif %}
+    {% if rules.resets %}{% <section_card title={text.eco_tower_reset_title} description={text.eco_tower_reset_desc} icon="alert-triangle"> %}<div class="tower-buttons">{% for reset in rules.resets %}<button class="btn btn-danger btn-sm" type="button" data-writes="{{ reset.writes }}" data-body="{{ reset.body }}" data-confirms="{{ reset.question }}" data-tells-why>{{ <icon name={reset.icon} size={15} /> }}{{ reset.label }}</button>{% endfor %}</div>{% </section_card> %}{% endif %}
+  </div>
+  <aside>
+    {% <section_card title={text.eco_tower_live_preview} icon="eye"> %}
+    <div class="tower-preview" aria-live="polite">
+      <h3>{{ text.eco_tower_preview_entry }}</h3>
+      <dl>{% for strength in rules.strengths %}<div><dt>{{ strength.label }}</dt><dd>{{ <icon name="swords" size={12} /> }}<b data-strength="{{ strength.value }}"></b></dd></div>{% endfor %}</dl>
+      <p data-lead="{{ text.eco_tower_preview_lead }}"></p>
+      <dl>{% for floor in rules.floors %}<div><dt>{{ floor.label }}</dt><dd>{{ <icon name="heart" size={12} /> }}<b data-foe="health" data-floor="{{ floor.value }}"></b>{{ <icon name="swords" size={12} /> }}<b data-foe="attack" data-floor="{{ floor.value }}"></b></dd></div>{% endfor %}</dl>
+    </div>
+    {% </section_card> %}
+  </aside>
+</div>
+{% endcomponent rpg_tower_rules %}

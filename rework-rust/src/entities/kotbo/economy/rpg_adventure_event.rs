@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     RpgAdventureEvent,
     table: "rpg_adventure_events",
+    columns: camelCase,
     pk: id => Pk,
     {
         // null = global (évènements fournis de base)
@@ -14,9 +15,9 @@ model! {
 
         // Choix possibles sous forme de JSON pour flexibilité (options, requis, effets)
         // Format : Array<{ text: string, hpEffect: number, coinEffect: number, xpEffect: number, minLevel: number }>
-        choices: json [required],
+        choices: json_binary [required],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_adventure_events_guildId_fkey",
     },
 }

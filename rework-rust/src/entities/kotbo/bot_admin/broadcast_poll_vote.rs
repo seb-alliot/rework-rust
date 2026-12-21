@@ -5,21 +5,23 @@ use runique::prelude::*;
 model! {
     BroadcastPollVote,
     table: "broadcast_poll_votes",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: (broadcast_id, user_id),
     {
         broadcast_id: Pk [required],
         user_id: text [required],
         guild_id: text [required],
         option_index: int [required],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: BroadcastLog via broadcast_id [cascade],
+        belongs_to: BroadcastLog via broadcast_id [cascade, cascade] as "broadcast_poll_votes_broadcastId_fkey",
     },
     meta: {
-        unique_together: [(broadcast_id, user_id)],
-        indexes: [(broadcast_id, option_index)],
+        indexes: [
+            (broadcast_id, option_index) as "broadcast_poll_votes_broadcastId_optionIndex_idx",
+        ],
     },
 }

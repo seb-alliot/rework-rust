@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("reaction_role_menus"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("message_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("channelId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("messageId")).string().null())
                     .col(ColumnDef::new(Alias::new("title")).string().not_null())
                     .col(ColumnDef::new(Alias::new("options")).json().not_null())
-                    .col(ColumnDef::new(Alias::new("button_mode")).string().not_null().default("toggle"))
+                    .col(ColumnDef::new(Alias::new("buttonMode")).string().not_null().default("toggle"))
                     .col(ColumnDef::new(Alias::new("description")).string().null())
-                    .col(ColumnDef::new(Alias::new("show_counts")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("embed_color")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("showCounts")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("embedColor")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,11 +30,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("reaction_role_menus_guild_id_guilds_fkey")
-                    .from(Alias::new("reaction_role_menus"), Alias::new("guild_id"))
+                    .name("reaction_role_menus_guildId_fkey")
+                    .from(Alias::new("reaction_role_menus"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -42,9 +42,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_reaction_role_menus_guild_id")
+                    .name("reaction_role_menus_guildId_idx")
                     .table(Alias::new("reaction_role_menus"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .to_owned(),
             )
             .await?;
@@ -57,13 +57,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("reaction_role_menus"))
-                    .name("reaction_role_menus_guild_id_guilds_fkey")
+                    .name("reaction_role_menus_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_reaction_role_menus_guild_id").table(Alias::new("reaction_role_menus")).to_owned())
+            .drop_index(Index::drop().name("reaction_role_menus_guildId_idx").table(Alias::new("reaction_role_menus")).to_owned())
             .await?;
 
         manager

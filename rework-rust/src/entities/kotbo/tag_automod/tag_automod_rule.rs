@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     TagAutomodRule,
     table: "tag_automod_rules",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -32,17 +33,17 @@ model! {
         escalate_duration_min: int [nullable],
 
         // Blocage temporaire (posé après une vague) : la règle s'éteint à cette date.
-        expires_at: timestamp_tz [nullable],
+        expires_at: timestamp [nullable],
         // MANUAL | TEMPLATE | WAVE
         source: text [default: "MANUAL"],
         created_by: text [nullable],
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     meta: {
         indexes: [
-            (guild_id),
-            (target_guild_id),
+            (guild_id) as "tag_automod_rules_guildId_idx",
+            (target_guild_id) as "tag_automod_rules_targetGuildId_idx",
         ],
     },
 }

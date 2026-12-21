@@ -14,28 +14,28 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
                     .col(ColumnDef::new(Alias::new("code")).string().not_null().unique_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("channel_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("group_id")).string().null())
-                    .col(ColumnDef::new_with_type(Alias::new("direction"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("ChannelLinkInviteChannelLinkDirection").into_iden(), variants: vec![Alias::new("BIDIRECTIONAL").into_iden(), Alias::new("UNIDIRECTIONAL").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("BIDIRECTIONAL"))
-                    .col(ColumnDef::new_with_type(Alias::new("member_mode"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("ChannelLinkInviteChannelLinkMemberMode").into_iden(), variants: vec![Alias::new("BOTH").into_iden(), Alias::new("SEND_ONLY").into_iden(), Alias::new("RECEIVE_ONLY").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("BOTH"))
-                    .col(ColumnDef::new_with_type(Alias::new("relay_mode"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("ChannelLinkInviteChannelLinkRelayMode").into_iden(), variants: vec![Alias::new("WEBHOOK").into_iden(), Alias::new("EMBED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("WEBHOOK"))
-                    .col(ColumnDef::new(Alias::new("relay_text")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("relay_images")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("relay_embeds")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("relay_reactions")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("relay_edits")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("relay_deletes")).boolean().not_null().default(true))
-                    .col(ColumnDef::new(Alias::new("relay_threads")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("relay_polls")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("relay_pins")).boolean().not_null().default(true))
-                    .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("ChannelLinkInviteStatus").into_iden(), variants: vec![Alias::new("PENDING").into_iden(), Alias::new("ACCEPTED").into_iden(), Alias::new("EXPIRED").into_iden(), Alias::new("REVOKED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("PENDING"))
-                    .col(ColumnDef::new(Alias::new("expires_at")).timestamp_with_time_zone().not_null())
-                    .col(ColumnDef::new(Alias::new("max_uses")).integer().not_null().default(1))
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("channelId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("groupId")).string().null())
+                    .col(ColumnDef::new_with_type(Alias::new("direction"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"ChannelLinkDirection\"").into_iden(), variants: vec![Alias::new("BIDIRECTIONAL").into_iden(), Alias::new("UNIDIRECTIONAL").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("BIDIRECTIONAL"))
+                    .col(ColumnDef::new_with_type(Alias::new("memberMode"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"ChannelLinkMemberMode\"").into_iden(), variants: vec![Alias::new("BOTH").into_iden(), Alias::new("SEND_ONLY").into_iden(), Alias::new("RECEIVE_ONLY").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("BOTH"))
+                    .col(ColumnDef::new_with_type(Alias::new("relayMode"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"ChannelLinkRelayMode\"").into_iden(), variants: vec![Alias::new("WEBHOOK").into_iden(), Alias::new("EMBED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("WEBHOOK"))
+                    .col(ColumnDef::new(Alias::new("relayText")).boolean().not_null().default(true))
+                    .col(ColumnDef::new(Alias::new("relayImages")).boolean().not_null().default(true))
+                    .col(ColumnDef::new(Alias::new("relayEmbeds")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("relayReactions")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("relayEdits")).boolean().not_null().default(true))
+                    .col(ColumnDef::new(Alias::new("relayDeletes")).boolean().not_null().default(true))
+                    .col(ColumnDef::new(Alias::new("relayThreads")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("relayPolls")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("relayPins")).boolean().not_null().default(true))
+                    .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"ChannelLinkInviteStatus\"").into_iden(), variants: vec![Alias::new("PENDING").into_iden(), Alias::new("ACCEPTED").into_iden(), Alias::new("EXPIRED").into_iden(), Alias::new("REVOKED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("PENDING"))
+                    .col(ColumnDef::new(Alias::new("expiresAt")).date_time().not_null())
+                    .col(ColumnDef::new(Alias::new("maxUses")).integer().not_null().default(1))
                     .col(ColumnDef::new(Alias::new("uses")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("created_by_user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdByUserId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -43,11 +43,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("channel_link_invites_guild_id_guilds_fkey")
-                    .from(Alias::new("channel_link_invites"), Alias::new("guild_id"))
+                    .name("channel_link_invites_guildId_fkey")
+                    .from(Alias::new("channel_link_invites"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -55,11 +55,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("channel_link_invites_group_id_channel_link_groups_fkey")
-                    .from(Alias::new("channel_link_invites"), Alias::new("group_id"))
+                    .name("channel_link_invites_groupId_fkey")
+                    .from(Alias::new("channel_link_invites"), Alias::new("groupId"))
                     .to(Alias::new("channel_link_groups"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -67,7 +67,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_channel_link_invites_code_status")
+                    .name("channel_link_invites_code_status_idx")
                     .table(Alias::new("channel_link_invites"))
                     .col(Alias::new("code"))
                     .col(Alias::new("status"))
@@ -78,9 +78,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_channel_link_invites_guild_id")
+                    .name("channel_link_invites_guildId_idx")
                     .table(Alias::new("channel_link_invites"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .to_owned(),
             )
             .await?;
@@ -88,9 +88,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_channel_link_invites_expires_at")
+                    .name("channel_link_invites_expiresAt_idx")
                     .table(Alias::new("channel_link_invites"))
-                    .col(Alias::new("expires_at"))
+                    .col(Alias::new("expiresAt"))
                     .to_owned(),
             )
             .await?;
@@ -98,9 +98,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_channel_link_invites_group_id")
+                    .name("idx_channel_link_invites_groupId")
                     .table(Alias::new("channel_link_invites"))
-                    .col(Alias::new("group_id"))
+                    .col(Alias::new("groupId"))
                     .to_owned(),
             )
             .await?;
@@ -113,7 +113,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("channel_link_invites"))
-                    .name("channel_link_invites_guild_id_guilds_fkey")
+                    .name("channel_link_invites_guildId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -122,25 +122,25 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("channel_link_invites"))
-                    .name("channel_link_invites_group_id_channel_link_groups_fkey")
+                    .name("channel_link_invites_groupId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_channel_link_invites_code_status").table(Alias::new("channel_link_invites")).to_owned())
+            .drop_index(Index::drop().name("channel_link_invites_code_status_idx").table(Alias::new("channel_link_invites")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_channel_link_invites_guild_id").table(Alias::new("channel_link_invites")).to_owned())
+            .drop_index(Index::drop().name("channel_link_invites_guildId_idx").table(Alias::new("channel_link_invites")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_channel_link_invites_expires_at").table(Alias::new("channel_link_invites")).to_owned())
+            .drop_index(Index::drop().name("channel_link_invites_expiresAt_idx").table(Alias::new("channel_link_invites")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_channel_link_invites_group_id").table(Alias::new("channel_link_invites")).to_owned())
+            .drop_index(Index::drop().name("idx_channel_link_invites_groupId").table(Alias::new("channel_link_invites")).to_owned())
             .await?;
 
         manager

@@ -1,6 +1,6 @@
 {# A row of the inbox. `notification`: a `Notification` of
-   `pages/dashboard/notifications.rs`. Its
-   buttons are declared for `js/shared/actions.js`. #}
+   `pages/dashboard/general/notifications.rs`. Its
+   buttons are declared for `js/shared/declared_actions.js`. #}
 {% component notification(notification, text) %}
 {% set address = "/api/dashboard/notifications/" ~ notification.id %}
 <li class="notification{% if notification.is_read %} notification--read{% endif %}" data-notification="{{ notification.id }}">

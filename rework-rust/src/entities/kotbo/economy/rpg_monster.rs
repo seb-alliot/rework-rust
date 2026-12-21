@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     RpgMonster,
     table: "rpg_monsters",
+    columns: camelCase,
     pk: id => Pk,
     {
         // null = global (monstres par défaut)
@@ -21,7 +22,7 @@ model! {
         coin_reward: int [default: 10],
 
         // Drops possibles : [{ itemName, emoji, chance (0-1), coinBonus? }]
-        drops: json [default: "[]"],
+        drops: json_binary [default: "[]"],
 
         is_boss: bool [default: false],
         boss_respawn_hours: int [nullable],
@@ -52,12 +53,14 @@ model! {
         enabled: bool [default: true],
     },
     relations: {
-        belongs_to: RpgTitle via first_kill_title_id [set_null],
-        belongs_to: RpgTitle via win_title_id [set_null],
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: RpgTitle via first_kill_title_id [set_null, cascade] as "rpg_monsters_firstKillTitleId_fkey",
+        belongs_to: RpgTitle via win_title_id [set_null, cascade] as "rpg_monsters_winTitleId_fkey",
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_monsters_guildId_fkey",
         has_many: RpgBattle via monster_id as battles,
     },
     meta: {
-        unique_together: [(guild_id, name)],
+        unique_together: [
+            (guild_id, name) as "rpg_monsters_guildId_name_key",
+        ],
     },
 }

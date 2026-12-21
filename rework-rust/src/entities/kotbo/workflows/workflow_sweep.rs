@@ -5,12 +5,12 @@ use runique::prelude::*;
 model! {
     WorkflowSweep,
     table: "workflow_sweeps",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: workflow_id => Pk,
     {
-        workflow_id: Pk [required, unique],
-        swept_until: timestamp_tz [required],
+        swept_until: timestamp [required],
     },
     relations: {
-        belongs_to: Workflow via workflow_id [cascade],
+        belongs_to: Workflow via workflow_id [cascade, cascade] as "workflow_sweeps_workflowId_fkey",
     },
 }

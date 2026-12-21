@@ -5,17 +5,18 @@ use runique::prelude::*;
 model! {
     WelcomeThreadCreated,
     table: "welcome_threads_created",
+    columns: camelCase,
     pk: thread_id => Pk,
     {
         guild_id: text [required],
-        created_at: timestamp_tz [auto_now],
-
-        config_id: Pk [required],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: WelcomeThreadConfig via config_id [cascade],
+        belongs_to: WelcomeThreadConfig via guild_id [cascade, cascade] as "welcome_threads_created_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id)],
+        indexes: [
+            (guild_id) as "welcome_threads_created_guildId_idx",
+        ],
     },
 }

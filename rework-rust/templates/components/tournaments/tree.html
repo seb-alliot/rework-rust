@@ -1,0 +1,24 @@
+{# A bracket: a column by round, each match between those that lead to it. On a
+   phone, one round at a time: `tournament_board.js` moves between them. `tree`: a
+   `Tree` of `community/tournaments/phase_board.rs`. #}
+{% component tournament_tree(tree, text) %}
+<div class="tournament-tree" data-tree>
+  {% if tree.rounds | length > 1 %}
+  <div class="tournament-tree__nav">
+    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-round="-1" aria-label="{{ text.trn_round_previous }}">{{ <icon name="chevron-left" size={15} /> }}</button>
+    <p aria-live="polite"></p>
+    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-round="1" aria-label="{{ text.trn_round_next }}">{{ <icon name="chevron-right" size={15} /> }}</button>
+  </div>
+  {% endif %}
+  <div class="tournament-tree__canvas" data-style="--width: {{ tree.width }}px; --height: {{ tree.height }}px">
+    <svg width="{{ tree.width }}" height="{{ tree.height }}" aria-hidden="true">{% for line in tree.lines %}<path d="{{ line }}"></path>{% endfor %}</svg>
+    {% for round in tree.rounds %}
+    <section class="tournament-tree__round{% if round.is_shown %} is-shown{% endif %}" data-title="{{ round.title }}" data-style="--left: {{ round.left }}px">
+      <h5>{{ round.title }}</h5>
+      {% for spot in round.spots %}<div class="tournament-tree__spot" data-style="--top: {{ spot.top }}px">{{ <tournament_board_card card={spot.card} text={text} /> }}</div>{% endfor %}
+      {% if round.is_all_byes %}<p class="tournament-tree__byes">{{ text.trn_round_all_byes }}</p>{% endif %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endcomponent tournament_tree %}

@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     DoingListEvent,
     table: "doing_list_events",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -13,15 +14,17 @@ model! {
         // comment, created, moved, assigned, unassigned, updated, linked, unlinked
         kind: text [required],
         body: text [nullable],
-        data: json [nullable],
+        data: json_binary [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: DoingListItem via item_id [cascade],
+        belongs_to: DoingListItem via item_id [cascade, cascade] as "doing_list_events_itemId_fkey",
     },
     meta: {
-        indexes: [(item_id, created_at)],
+        indexes: [
+            (item_id, created_at) as "doing_list_events_itemId_createdAt_idx",
+        ],
     },
 }

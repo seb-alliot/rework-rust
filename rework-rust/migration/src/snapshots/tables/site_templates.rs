@@ -17,18 +17,18 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("description")).string().null())
                     .col(ColumnDef::new(Alias::new("category")).string().not_null().default("general"))
                     .col(ColumnDef::new(Alias::new("lang")).string().not_null().default("fr"))
-                    .col(ColumnDef::new(Alias::new("author_guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("author_user_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("source_site_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("authorGuildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("authorUserId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("sourceSiteId")).string().null())
                     .col(ColumnDef::new(Alias::new("theme")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("theme_settings")).json().not_null().default("{}"))
+                    .col(ColumnDef::new(Alias::new("themeSettings")).json().not_null().default("{}"))
                     .col(ColumnDef::new(Alias::new("navigation")).json().not_null().default("[]"))
                     .col(ColumnDef::new(Alias::new("pages")).json().not_null().default("[]"))
                     .col(ColumnDef::new(Alias::new("uses")).integer().not_null().default(0))
-                    .col(ColumnDef::new(Alias::new("reporter_ids")).json().not_null().default("[]"))
+                    .col(ColumnDef::new(Alias::new("reporterIds")).array(ColumnType::Text).null().default("{}"))
                     .col(ColumnDef::new(Alias::new("hidden")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -36,7 +36,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_site_templates_hidden_uses")
+                    .name("site_templates_hidden_uses_idx")
                     .table(Alias::new("site_templates"))
                     .col(Alias::new("hidden"))
                     .col(Alias::new("uses"))
@@ -47,9 +47,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_site_templates_author_guild_id")
+                    .name("site_templates_authorGuildId_idx")
                     .table(Alias::new("site_templates"))
-                    .col(Alias::new("author_guild_id"))
+                    .col(Alias::new("authorGuildId"))
                     .to_owned(),
             )
             .await?;
@@ -59,11 +59,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
 
 async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
-            .drop_index(Index::drop().name("idx_site_templates_hidden_uses").table(Alias::new("site_templates")).to_owned())
+            .drop_index(Index::drop().name("site_templates_hidden_uses_idx").table(Alias::new("site_templates")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_site_templates_author_guild_id").table(Alias::new("site_templates")).to_owned())
+            .drop_index(Index::drop().name("site_templates_authorGuildId_idx").table(Alias::new("site_templates")).to_owned())
             .await?;
 
         manager

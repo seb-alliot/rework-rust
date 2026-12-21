@@ -1,0 +1,26 @@
+/* The recorded messages: `pages/dashboard/moderation/message_search.html`. */
+.indexing { display: grid; gap: 0.25rem; padding: 1rem; border: 1px solid color-mix(in srgb, var(--primary-color) 25%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--primary-color) 10%, transparent); font-size: 0.875rem; }
+.indexing p + p { color: var(--on-surface-variant); }
+.indexing__facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.75rem; }
+.message-filters summary { width: max-content; list-style: none; }
+.message-filters > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; margin-top: 0.75rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-lowest); }
+.message-filters div > label:has(input[type="checkbox"]) { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; cursor: pointer; }
+.message-filters input[type="checkbox"] { accent-color: var(--primary-color); }
+.message-count { display: flex; justify-content: space-between; align-items: center; min-height: 2rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.messages { margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-lowest); list-style: none; }
+.messages > li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 0.25rem 0.75rem; padding: 0.625rem 1rem 0.875rem; font-size: 0.875rem; }
+.messages > li + li { border-top: 1px solid var(--outline-variant); }
+.messages > .messages__deleted { background: color-mix(in srgb, var(--error-color) 6%, transparent); }
+.messages header { display: flex; grid-column: 1 / -1; align-items: center; gap: 0.5rem; min-height: 2rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.messages header a { color: inherit; }
+.messages header button { margin-left: auto; }
+.messages__avatar { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--surface-container-high); font-weight: 600; }
+.messages p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.messages p a { color: inherit; font-weight: 600; text-decoration: none; }
+.messages p a:hover { text-decoration: underline; }
+.messages time, .messages small { color: var(--on-surface-variant); font-size: 0.75rem; }
+.messages__text { overflow-wrap: anywhere; white-space: pre-wrap; }
+.messages__images { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.375rem; }
+.messages__images img { max-width: min(100%, 20rem); max-height: 15rem; border-radius: 0.5rem; }
+.messages__file { display: flex; align-items: center; gap: 0.375rem; width: max-content; max-width: 100%; margin-top: 0.375rem; font-size: 0.8125rem; overflow-wrap: anywhere; }
+.message-more { display: flex; justify-content: center; }

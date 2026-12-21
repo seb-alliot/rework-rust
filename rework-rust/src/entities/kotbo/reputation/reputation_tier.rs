@@ -5,21 +5,20 @@ use runique::prelude::*;
 model! {
     ReputationTier,
     table: "reputation_tiers",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
         threshold: int [required],
         role_id: text [required],
-
-        config_id: Pk [required],
     },
     relations: {
-        belongs_to: ReputationConfig via config_id [cascade],
+        belongs_to: ReputationConfig via guild_id [cascade, cascade] as "reputation_tiers_guildId_fkey",
     },
     meta: {
         unique_together: [
-            (guild_id, threshold),
-            (guild_id, role_id),
+            (guild_id, threshold) as "reputation_tiers_guildId_threshold_key",
+            (guild_id, role_id) as "reputation_tiers_guildId_roleId_key",
         ],
     },
 }

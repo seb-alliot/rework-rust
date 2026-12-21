@@ -3,9 +3,9 @@ use runique::prelude::*;
 model! {
     AutoModConfig,
     table: "automod_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
         discord_auto_mod_enabled: bool [default: true],
         spam_enabled: bool [default: false],
         // Max messages in interval
@@ -29,7 +29,7 @@ model! {
         links_enabled: bool [default: false],
         links_action: text [default: "DELETE_AND_WARN"],
         // Whitelisted domains
-        links_whitelist: json [default: "[]"],
+        links_whitelist: array(text) [nullable, default: []],
         // Un warn par déclenchement d'une règle Discord qui n'est pas gérée par Kotbo
         discord_rules_warn: bool [default: false],
         // 0 = invitations seulement, 1 = liens externes (hors Discord et GIF), 2 = tous les liens
@@ -39,7 +39,7 @@ model! {
         // listés dans `hateSymbolsAllowed` passent : sens religieux ou culturel.
         hate_symbols_enabled: bool [default: false],
         hate_symbols_action: text [default: "DELETE_AND_WARN"],
-        hate_symbols_allowed: json [default: "[]"],
+        hate_symbols_allowed: array(text) [nullable, default: []],
 
         caps_enabled: bool [default: false],
         caps_threshold_percent: int [default: 80],
@@ -62,8 +62,8 @@ model! {
         custom_words_enabled: bool [default: false],
         // BLOCK, TIMEOUT, ALERT
         custom_words_action: text [default: "BLOCK"],
-        custom_words: json [default: "[]"],
-        custom_words_allow_list: json [default: "[]"],
+        custom_words: array(text) [nullable, default: []],
+        custom_words_allow_list: array(text) [nullable, default: []],
         custom_words_timeout_sec: int [default: 60],
 
         // Native Discord AutoMod - Profanity Filter (KeywordPreset trigger)
@@ -73,33 +73,33 @@ model! {
         profanity_preset_slurs: bool [default: true],
         // BLOCK, TIMEOUT, ALERT
         profanity_action: text [default: "BLOCK"],
-        profanity_allow_list: json [default: "[]"],
+        profanity_allow_list: array(text) [nullable, default: []],
         profanity_timeout_sec: int [default: 60],
 
         // Native Discord AutoMod - Invite Filter (Keyword trigger for invite links)
         invite_filter_enabled: bool [default: false],
         // BLOCK, TIMEOUT, ALERT
         invite_filter_action: text [default: "BLOCK"],
-        invite_filter_allowed_guilds: json [default: "[]"],
+        invite_filter_allowed_guilds: array(text) [nullable, default: []],
         invite_filter_timeout_sec: int [default: 60],
 
         anti_bot_enabled: bool [default: false],
         // KICK, BAN
         anti_bot_action: text [default: "KICK"],
         // User IDs autorisés à ajouter des bots
-        anti_bot_bypass_users: json [default: "[]"],
+        anti_bot_bypass_users: array(text) [nullable, default: []],
         // Rôles donnés aux bots à leur arrivée, à la place du rôle automatique.
-        anti_bot_role_ids: json [default: "[]"],
+        anti_bot_role_ids: array(text) [nullable, default: []],
 
-        bypass_roles: json [default: "[]"],
-        bypass_channels: json [default: "[]"],
+        bypass_roles: array(text) [nullable, default: []],
+        bypass_channels: array(text) [nullable, default: []],
 
         // Admin Permission Lock - empêche l'octroi non autorisé de la permission ADMINISTRATOR
         admin_lock_enabled: bool [default: false],
         // voie bot-mediated ; la voie native est toujours auto-revert
         admin_lock_action: text [default: "BLOCK"],
         // rôles "sécurité" habilités à approuver/rejeter, en plus du owner
-        admin_lock_security_role_ids: json [default: "[]"],
+        admin_lock_security_role_ids: array(text) [nullable, default: []],
         // salon staff/log dédié (fallback: logChannelId)
         admin_lock_notify_channel_id: text [nullable],
 
@@ -111,6 +111,6 @@ model! {
         burst_suspend_slow_window_sec: int [default: 60],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "automod_configs_guildId_fkey",
     },
 }

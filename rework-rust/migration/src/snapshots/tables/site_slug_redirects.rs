@@ -13,8 +13,8 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("site_slug_redirects"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("slug")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("site_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("siteId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -22,11 +22,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("site_slug_redirects_site_id_community_sites_fkey")
-                    .from(Alias::new("site_slug_redirects"), Alias::new("site_id"))
+                    .name("site_slug_redirects_siteId_fkey")
+                    .from(Alias::new("site_slug_redirects"), Alias::new("siteId"))
                     .to(Alias::new("community_sites"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -34,9 +34,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_site_slug_redirects_site_id")
+                    .name("site_slug_redirects_siteId_idx")
                     .table(Alias::new("site_slug_redirects"))
-                    .col(Alias::new("site_id"))
+                    .col(Alias::new("siteId"))
                     .to_owned(),
             )
             .await?;
@@ -49,13 +49,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("site_slug_redirects"))
-                    .name("site_slug_redirects_site_id_community_sites_fkey")
+                    .name("site_slug_redirects_siteId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_site_slug_redirects_site_id").table(Alias::new("site_slug_redirects")).to_owned())
+            .drop_index(Index::drop().name("site_slug_redirects_siteId_idx").table(Alias::new("site_slug_redirects")).to_owned())
             .await?;
 
         manager

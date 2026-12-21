@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("dashboard_role_accesses"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("feature_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("staff_role_level")).integer().not_null())
-                    .col(ColumnDef::new(Alias::new("can_view")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("can_moderate")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("can_configure")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("can_delete")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("featureConfigId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("staffRoleLevel")).integer().not_null())
+                    .col(ColumnDef::new(Alias::new("canView")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("canModerate")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("canConfigure")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("canDelete")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("metadata")).json().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,11 +30,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("dashboard_role_accesses_feature_id_dashboard_features_fkey")
-                    .from(Alias::new("dashboard_role_accesses"), Alias::new("feature_id"))
-                    .to(Alias::new("dashboard_features"), Alias::new("id"))
+                    .name("dashboard_role_accesses_featureConfigId_fkey")
+                    .from(Alias::new("dashboard_role_accesses"), Alias::new("featureConfigId"))
+                    .to(Alias::new("dashboard_feature_configs"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -42,10 +42,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("dashboard_role_accesses_feature_id_staff_role_level_uniq")
+                    .name("dashboard_role_accesses_featureConfigId_staffRoleLevel_key")
                     .table(Alias::new("dashboard_role_accesses"))
-                    .col(Alias::new("feature_id"))
-                    .col(Alias::new("staff_role_level"))
+                    .col(Alias::new("featureConfigId"))
+                    .col(Alias::new("staffRoleLevel"))
                     .unique()
                     .to_owned(),
             )
@@ -54,10 +54,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_dashboard_role_accesses_guild_id_feature_id")
+                    .name("dashboard_role_accesses_guildId_featureConfigId_idx")
                     .table(Alias::new("dashboard_role_accesses"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("feature_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("featureConfigId"))
                     .to_owned(),
             )
             .await?;
@@ -70,17 +70,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("dashboard_role_accesses"))
-                    .name("dashboard_role_accesses_feature_id_dashboard_features_fkey")
+                    .name("dashboard_role_accesses_featureConfigId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("dashboard_role_accesses_feature_id_staff_role_level_uniq").table(Alias::new("dashboard_role_accesses")).to_owned())
+            .drop_index(Index::drop().name("dashboard_role_accesses_featureConfigId_staffRoleLevel_key").table(Alias::new("dashboard_role_accesses")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_dashboard_role_accesses_guild_id_feature_id").table(Alias::new("dashboard_role_accesses")).to_owned())
+            .drop_index(Index::drop().name("dashboard_role_accesses_guildId_featureConfigId_idx").table(Alias::new("dashboard_role_accesses")).to_owned())
             .await?;
 
         manager

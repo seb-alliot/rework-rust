@@ -1,0 +1,88 @@
+{# `content`: the `StructuralChanges` of `moderation/discord_logs/structural_changes.rs`. #}
+{% component structural_changes(content, api: string, text) %}
+{% set filters = content.filters %}
+<div class="log-intro"><div><h2>{{ text.audit_title }}</h2><p>{{ text.audit_subtitle }}</p></div></div>
+{% if content.is_paused %}{{ <callout text={text.audit_disabled_notice} level="warning" /> }}{% endif %}
+
+{% if content.settings %}
+{% set settings = content.settings %}
+<details class="change-settings">
+  <summary class="btn btn-secondary btn-sm">{{ <icon name="settings" size={14} /> }}{{ text.audit_config_title }}</summary>
+  <form class="stack" data-writes="PATCH {{ api }}/audit-events/config" data-numbers="retentionDays" data-tells-why data-guards>
+    {% <section_card title={text.audit_config_title} icon="settings"> %}
+    <div class="settings-list">
+      {% <settings_row label={text.audit_config_enabled}> %}{{ <toggle name="enabled" label={text.audit_config_enabled} checked={settings.is_on} /> }}{% </settings_row> %}
+      {% for capture in settings.captures %}
+      {% <settings_row label={capture.label}> %}{{ <toggle name={capture.name} label={capture.label} checked={capture.is_on} /> }}{% </settings_row> %}
+      {% endfor %}
+      <div class="field-pair">
+        {{ <number_field id="retention" name="retentionDays" label={text.audit_retention_days} value={settings.days} max={settings.most_days} hint={text.audit_retention_help} /> }}
+        {% <field id="ignored-channels" label={text.audit_ignored_channels}> %}{{ <multi_select id="ignored-channels" name="ignoredChannelIds" options={settings.channels} values={settings.ignored_channels} /> }}{% </field> %}
+        {% <field id="ignored-members" label={text.audit_ignored_users} hint={text.audit_ignored_help}> %}<textarea class="input" id="ignored-members" name="ignoredUserIds" rows="3" placeholder="{{ text.commands_ph_user_id }}" aria-describedby="ignored-members-help" data-lines>{{ settings.ignored_members }}</textarea>{% </field> %}
+      </div>
+    </div>
+    {% </section_card> %}
+    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
+  </form>
+</details>
+{% endif %}
+
+<form class="log-filters" role="search" data-submits-on-change>
+  <input class="input log-filters__text" type="search" name="q" value="{{ filters.query }}" placeholder="{{ text.audit_filter_search }}" aria-label="{{ text.audit_filter_search }}">
+  <select class="input" name="type" aria-label="{{ filters.kinds[0].label }}">{% for option in filters.kinds %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>
+  <select class="input" name="executor" aria-label="{{ filters.executors[0].label }}">{% for option in filters.executors %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>
+  <label>{{ text.audit_filter_from }}<input class="input" type="date" name="from" value="{{ filters.from }}"></label>
+  <label>{{ text.audit_filter_to }}<input class="input" type="date" name="to" value="{{ filters.to }}"></label>
+  <p>{{ content.total }}</p>
+  {% if filters.reset %}{{ <button label={text.audit_filter_reset} href={filters.reset} icon="rotate-ccw" size="sm" variant="ghost" /> }}{% endif %}
+</form>
+
+{% if not content.events %}{% <section_card flush={true}> %}{{ <empty_state title={text.audit_no_events} icon="git-compare" /> }}{% </section_card> %}
+{% else %}
+<ul class="changes">
+  {% for event in content.events %}
+  <li><details>
+    <summary>
+      <span class="changes__icon" data-style="color: {{ event.color }}">{{ <icon name={event.icon} /> }}</span>
+      <span class="changes__title"><b>{{ event.label }}</b> {{ event.target }}<small>{{ event.date }} · {{ text.audit_by }} {{ event.executor }}{% if event.channel %} · #{{ event.channel }}{% endif %}</small></span>
+      <span class="changes__open">{{ text.audit_view_diff }}</span><span class="changes__close">{{ text.audit_hide_diff }}</span>
+    </summary>
+    <div class="stack">
+      {% if event.reason %}<p><b>{{ text.audit_reason }} :</b> {{ event.reason }}</p>{% endif %}
+      {% for change in event.changes %}
+      <section>
+        <h3>{{ change.label }}</h3>
+        {% if change.comparison %}{{ <text_comparison comparison={change.comparison} text={text} /> }}
+        {% elif change.items %}<p class="changes__items">{% for item in change.items %}{{ <badge label={item.label} tone={item.tone} /> }}{% endfor %}</p>
+        {% else %}<div class="changes__values"><p><small>{{ text.audit_before }}</small>{{ change.before }}</p><p><small>{{ text.audit_after }}</small>{{ change.after }}</p></div>{% endif %}
+      </section>
+      {% endfor %}
+    </div>
+  </details></li>
+  {% endfor %}
+</ul>
+<nav class="change-pages" aria-label="{{ content.pages }}">
+  <span>{{ content.pages }}</span>
+  {% if content.previous %}{{ <button label={text.audit_previous} href={content.previous} size="sm" icon="chevron-left" /> }}{% else %}{{ <button label={text.audit_previous} disabled={true} size="sm" icon="chevron-left" /> }}{% endif %}
+  {% if content.next %}{{ <button label={text.audit_next} href={content.next} size="sm" icon="chevron-right" /> }}{% else %}{{ <button label={text.audit_next} disabled={true} size="sm" icon="chevron-right" /> }}{% endif %}
+</nav>
+{% endif %}
+{% endcomponent structural_changes %}
+
+{# `comparison`: a `Comparison` of `moderation/discord_logs/text_comparison.rs`. #}
+{% component text_comparison(comparison, text) %}
+<p class="comparison-count"><ins>+{{ comparison.added }}</ins> <del>−{{ comparison.removed }}</del></p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="{{ text.audit_view_diff }}">
+  <table class="comparison">
+    <thead><tr><th scope="col">{{ text.audit_before }}</th><th scope="col">{{ text.audit_after }}</th></tr></thead>
+    <tbody>
+      {% for row in comparison.rows %}
+      <tr>
+        <td{% if row.before and row.before.is_changed %} class="comparison__removed"{% endif %}>{% if row.before %}<i>{{ row.before.number }}</i>{{ row.before.text }}{% endif %}</td>
+        <td{% if row.after and row.after.is_changed %} class="comparison__added"{% endif %}>{% if row.after %}<i>{{ row.after.number }}</i>{{ row.after.text }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endcomponent text_comparison %}

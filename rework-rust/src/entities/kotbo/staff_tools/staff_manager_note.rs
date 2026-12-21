@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     StaffManagerNote,
     table: "staff_manager_notes",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -16,18 +17,18 @@ model! {
         category: text [default: "NOTE"],
         warning_id: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: StaffMember via staff_user_id [cascade],
-        belongs_to: StaffMember via author_user_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "staff_manager_notes_guildId_fkey",
+        belongs_to: StaffMember via staff_user_id [cascade, cascade] as "staff_manager_notes_staffUserId_fkey",
+        belongs_to: StaffMember via author_user_id [cascade, cascade] as "staff_manager_notes_authorUserId_fkey",
     },
     meta: {
         indexes: [
-            (staff_user_id),
-            (guild_id),
+            (staff_user_id) as "staff_manager_notes_staffUserId_idx",
+            (guild_id) as "staff_manager_notes_guildId_idx",
         ],
     },
 }

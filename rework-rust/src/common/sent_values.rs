@@ -1,0 +1,102 @@
+//! The values of a JSON body, read as the bot reads them: a number may come as
+//! text, and one out of its limits is brought back within them.
+use std::ops::RangeInclusive;
+
+use runique::prelude::{DateTime, NaiveDate, NaiveDateTime, serde_json::Value};
+
+/// A number, sent as such or as text. As in JavaScript, `null` and an empty
+/// text are 0; `None` for what isn't a number, or wasn't sent.
+pub fn number(value: Option<&Value>) -> Option<f64> {
+    let number = match value? {
+        Value::Null => 0.0,
+        Value::Bool(value) => f64::from(u8::from(*value)),
+        Value::Number(number) => number.as_f64()?,
+        Value::String(text) if text.trim().is_empty() => 0.0,
+        Value::String(text) => text.trim().parse().ok()?,
+        Value::Array(_) | Value::Object(_) => return None,
+    };
+    number.is_finite().then_some(number)
+}
+
+/// A whole number brought back within `limits`, `usual` when there is none.
+pub fn clamped(value: Option<&Value>, limits: RangeInclusive<i32>, usual: i32) -> i32 {
+    number(value).map_or(usual, |number| {
+        number
+            .trunc()
+            .clamp(f64::from(*limits.start()), f64::from(*limits.end())) as i32
+    })
+}
+
+/// A whole number of at least the start of `limits`, brought back to their end.
+pub fn at_least(value: Option<&Value>, limits: RangeInclusive<i32>) -> Option<i32> {
+    number(value)
+        .filter(|number| *number >= f64::from(*limits.start()))
+        .map(|number| number.trunc().min(f64::from(*limits.end())) as i32)
+}
+
+/// A text without the spaces around it, empty when there is none.
+pub fn text(value: Option<&Value>) -> &str {
+    value.and_then(Value::as_str).unwrap_or_default().trim()
+}
+
+/// The length of `text` as a browser counts it, in UTF-16 units.
+pub fn length(text: &str) -> usize {
+    text.encode_utf16().count()
+}
+
+/// `text` cut to its first `longest` UTF-16 units, never inside a character.
+pub fn cut(text: &str, longest: usize) -> &str {
+    let mut length = 0;
+    let end = text.char_indices().find(|(_, character)| {
+        length += character.len_utf16();
+        length > longest
+    });
+    end.map_or(text, |(at, _)| &text[..at])
+}
+
+/// A date in UTC, from a text or from milliseconds; `None` for anything else.
+pub fn date(value: &Value) -> Option<NaiveDateTime> {
+    if let Some(milliseconds) = value.as_f64() {
+        return DateTime::from_timestamp_millis(milliseconds as i64).map(|date| date.naive_utc());
+    }
+    date_in(value.as_str()?)
+}
+
+/// The days JavaScript reads besides the ISO ones. `03/04/2026` isn't among
+/// them: it is the 4th of March there, the 3rd of April for a French reader.
+const WRITTEN_DAYS: [&str; 5] = [
+    "%Y/%m/%d",
+    "%B %d %Y",
+    "%B %d, %Y",
+    "%d %B %Y",
+    "%a %B %d %Y",
+];
+
+/// A date in UTC written in `text`; `None` when it isn't one.
+pub fn date_in(text: &str) -> Option<NaiveDateTime> {
+    let date = DateTime::parse_from_rfc3339(text).or_else(|_| DateTime::parse_from_rfc2822(text));
+    if let Ok(date) = date {
+        return Some(date.naive_utc());
+    }
+    [
+        "%Y-%m-%dT%H:%M:%S%.f",
+        "%Y-%m-%dT%H:%M",
+        "%Y-%m-%d %H:%M:%S%.f",
+        "%Y-%m-%d %H:%M",
+    ]
+    .into_iter()
+    .find_map(|form| NaiveDateTime::parse_from_str(text, form).ok())
+    .or_else(|| {
+        // A year or a month alone is its first day.
+        let day = match text.len() {
+            4 => format!("{text}-01-01"),
+            7 => format!("{text}-01"),
+            _ => text.to_string(),
+        };
+        ["%Y-%m-%d"]
+            .into_iter()
+            .chain(WRITTEN_DAYS)
+            .find_map(|form| NaiveDate::parse_from_str(&day, form).ok())?
+            .and_hms_opt(0, 0, 0)
+    })
+}

@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     YoutubeChannelFollow,
     table: "youtube_channel_follows",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -23,15 +24,17 @@ model! {
         last_video_id: text [nullable],
         last_short_id: text [nullable],
         // Derniers identifiants vus, tous types confondus : une vidéo revenue en tête du flux n'est pas réannoncée
-        recent_video_ids: json [default: "[]"],
+        recent_video_ids: array(text) [nullable, default: []],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "youtube_channel_follows_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, channel_id)],
+        unique_together: [
+            (guild_id, channel_id) as "youtube_channel_follows_guildId_channelId_key",
+        ],
     },
 }

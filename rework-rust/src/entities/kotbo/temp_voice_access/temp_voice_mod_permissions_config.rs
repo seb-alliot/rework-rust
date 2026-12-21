@@ -10,11 +10,10 @@ use runique::prelude::*;
 model! {
     TempVoiceModPermissionsConfig,
     table: "temp_voice_mod_permissions_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    // Une seule configuration par serveur.
+    pk: guild_id => Pk,
     {
-        // Une seule configuration par serveur.
-        guild_id: text [required, unique],
-
         // Un modérateur (isStaff) peut renommer n'importe quel salon temporaire.
         can_rename: bool [default: true],
         // Un modérateur peut changer la limite de places.
@@ -45,7 +44,7 @@ model! {
         // le comportement livré. Non vide — seuls ces rôles sont proposés, et un
         // propriétaire ne peut plus réserver son salon à un rôle que
         // l'administration n'a pas prévu.
-        reservable_role_ids: json [default: "[]"],
+        reservable_role_ids: array(text) [nullable, default: []],
 
         // Ce qu'on fait des personnes déjà dans le salon qui n'ont pas le rôle au
         // moment où il est réservé.
@@ -160,10 +159,10 @@ model! {
         // panel | message | none
         owner_mention_placement: text [default: "panel"],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "temp_voice_mod_permissions_configs_guildId_fkey",
     },
 }

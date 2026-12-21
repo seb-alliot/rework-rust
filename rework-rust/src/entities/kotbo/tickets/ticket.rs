@@ -3,9 +3,10 @@ use runique::prelude::*;
 model! {
     Ticket,
     table: "tickets",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        TicketStatus: [
+        TicketStatus as "TicketStatus": [
             Pending = "PENDING",
             Open = "OPEN",
             Claimed = "CLAIMED",
@@ -46,24 +47,24 @@ model! {
         // Linked Transcript ID
         transcript_id: text [nullable],
         restore_count: int [default: 0],
-        last_restored_at: timestamp_tz [nullable],
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
-        closed_at: timestamp_tz [nullable],
+        last_restored_at: timestamp [nullable],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
+        closed_at: timestamp [nullable],
         // Premier message d'une autre personne que l'auteur : sert au délai de première réponse.
-        first_response_at: timestamp_tz [nullable],
+        first_response_at: timestamp [nullable],
         first_responder_id: text [nullable],
         // Dernier message de l'auteur et dernier message du staff : disent à qui
         // revient la parole (« en attente du staff ») sans relire le salon.
-        last_member_message_at: timestamp_tz [nullable],
-        last_staff_message_at: timestamp_tz [nullable],
+        last_member_message_at: timestamp [nullable],
+        last_staff_message_at: timestamp [nullable],
         // LOW | NORMAL | HIGH | URGENT
         priority: text [default: "NORMAL"],
-        tags: json [default: "[]"],
+        tags: array(text) [nullable, default: []],
         inactivity_alert_sent: bool [default: false],
         // Dernière relance du staff (membre resté sans réponse) et leur nombre :
         // une relance par attente, le compteur alimente les statistiques.
-        staff_reminder_sent_at: timestamp_tz [nullable],
+        staff_reminder_sent_at: timestamp [nullable],
         staff_reminder_count: int [default: 0],
         is_anonymous: bool [default: false],
         // Si relay sur serveur staff, l'ID du serveur staff
@@ -80,14 +81,14 @@ model! {
         review_message_id: text [nullable],
         reviewed_by_id: text [nullable],
         reviewed_by_name: text [nullable],
-        reviewed_at: timestamp_tz [nullable],
+        reviewed_at: timestamp [nullable],
         rejection_reason: text [nullable],
 
         // ── File d'attente (limite Discord atteinte) ──────────────────────────────
         // `queuedAt` fixe l'ordre de passage et n'est pas reecrit quand une nouvelle
         // tentative echoue : le ticket garde sa place. `queueScope` dit quelle limite
         // le bloque (GUILD_CHANNELS, CATEGORY_CHANNELS:<id>, ACTIVE_THREADS:<id>).
-        queued_at: timestamp_tz [nullable],
+        queued_at: timestamp [nullable],
         queue_scope: text [nullable],
 
         // ── Archivage ─────────────────────────────────────────────────────────────
@@ -95,14 +96,14 @@ model! {
         // memorise d'ou il vient pour que le desarchivage le remette a sa place.
         archived_by_id: text [nullable],
         archived_by_name: text [nullable],
-        archived_at: timestamp_tz [nullable],
+        archived_at: timestamp [nullable],
         archived_from_category_id: text [nullable],
 
         // ── Verrou anti-suppression ───────────────────────────────────────────────
         // Tant qu'il tient, aucune suppression n'est acceptee, ni depuis Discord ni
         // depuis le dashboard. `deletionLockedUntil` vide = verrou sans echeance.
         deletion_locked: bool [default: false],
-        deletion_locked_until: timestamp_tz [nullable],
+        deletion_locked_until: timestamp [nullable],
         deletion_locked_by_id: text [nullable],
         deletion_locked_by_name: text [nullable],
         deletion_lock_reason: text [nullable],
@@ -112,7 +113,7 @@ model! {
         mood_label: text [nullable],
         mood_score: float [nullable],
         peak_toxicity: float [nullable],
-        mood_updated_at: timestamp_tz [nullable],
+        mood_updated_at: timestamp [nullable],
 
         // ── Support hors Discord (Web / E-mail) ───────────────────────────────────
         // DISCORD | WEB | EMAIL
@@ -126,19 +127,19 @@ model! {
         // Balayage de la file d'attente, tous serveurs confondus.
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "tickets_guildId_fkey",
         has_many: TicketWebMessage via ticket_id as web_messages,
     },
     meta: {
         indexes: [
-            (guild_id, created_at),
-            (guild_id, status, created_at),
-            (guild_id, user_id, status),
-            (guild_id, status, inactivity_alert_sent),
-            (guild_id, transcript_id),
-            (guild_id, closed_at),
-            (guild_id, claimed_by_id, status),
-            (status, queued_at),
+            (guild_id, created_at) as "tickets_guildId_createdAt_idx",
+            (guild_id, status, created_at) as "tickets_guildId_status_createdAt_idx",
+            (guild_id, user_id, status) as "tickets_guildId_userId_status_idx",
+            (guild_id, status, inactivity_alert_sent) as "tickets_guildId_status_inactivityAlertSent_idx",
+            (guild_id, transcript_id) as "tickets_guildId_transcriptId_idx",
+            (guild_id, closed_at) as "tickets_guildId_closedAt_idx",
+            (guild_id, claimed_by_id, status) as "tickets_guildId_claimedById_status_idx",
+            (status, queued_at) as "tickets_status_queuedAt_idx",
         ],
     },
 }

@@ -13,12 +13,12 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("scam_domains"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().null())
                     .col(ColumnDef::new(Alias::new("domain")).string().not_null())
                     .col(ColumnDef::new(Alias::new("source")).string().not_null().default("HONEYPOT"))
                     .col(ColumnDef::new(Alias::new("hits")).integer().not_null().default(1))
-                    .col(ColumnDef::new(Alias::new("first_seen_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("last_seen_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("firstSeenAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("lastSeenAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -26,11 +26,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("scam_domains_guild_id_guilds_fkey")
-                    .from(Alias::new("scam_domains"), Alias::new("guild_id"))
+                    .name("scam_domains_guildId_fkey")
+                    .from(Alias::new("scam_domains"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -38,9 +38,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("scam_domains_guild_id_domain_uniq")
+                    .name("scam_domains_guildId_domain_key")
                     .table(Alias::new("scam_domains"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("domain"))
                     .unique()
                     .to_owned(),
@@ -50,7 +50,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_scam_domains_domain")
+                    .name("scam_domains_domain_idx")
                     .table(Alias::new("scam_domains"))
                     .col(Alias::new("domain"))
                     .to_owned(),
@@ -65,17 +65,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("scam_domains"))
-                    .name("scam_domains_guild_id_guilds_fkey")
+                    .name("scam_domains_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("scam_domains_guild_id_domain_uniq").table(Alias::new("scam_domains")).to_owned())
+            .drop_index(Index::drop().name("scam_domains_guildId_domain_key").table(Alias::new("scam_domains")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_scam_domains_domain").table(Alias::new("scam_domains")).to_owned())
+            .drop_index(Index::drop().name("scam_domains_domain_idx").table(Alias::new("scam_domains")).to_owned())
             .await?;
 
         manager

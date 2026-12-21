@@ -2,7 +2,8 @@ use runique::prelude::*;
 
 model! {
     DashboardFeatureConfig,
-    table: "dashboard_features",
+    table: "dashboard_feature_configs",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -27,7 +28,7 @@ model! {
         // Notifier sur Discord
         notify_via_discord_channel: bool [default: true],
         // Notifier en MP
-        notify_via_dm: bool [default: false],
+        notify_via_dm: bool [default: false, column: "notifyViaDM"],
         // Notifier seulement les rôles staff spécifiés
         notify_only_staff_roles: bool [default: false],
 
@@ -38,19 +39,23 @@ model! {
 
         // Configuration supplémentaire (JSON pour flexibilité)
         // Pour stocker des config spécifiques à chaque feature
-        metadata: json [nullable],
+        metadata: json_binary [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "dashboard_feature_configs_guildId_fkey",
         has_many: DashboardFeatureRoleAccess via feature_id as role_access_by_role,
         has_many: DashboardRoleAccess via feature_id as role_access,
         has_many: NotificationTarget via feature_id as notification_targets,
     },
     meta: {
-        unique_together: [(guild_id, feature_key)],
-        indexes: [(guild_id, enabled)],
+        unique_together: [
+            (guild_id, feature_key) as "dashboard_feature_configs_guildId_featureKey_key",
+        ],
+        indexes: [
+            (guild_id, enabled) as "dashboard_feature_configs_guildId_enabled_idx",
+        ],
     },
 }

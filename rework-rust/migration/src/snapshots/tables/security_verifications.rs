@@ -13,27 +13,27 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("security_verifications"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("user_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("userId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("token")).string().not_null().unique_key())
-                    .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("VerificationStatus").into_iden(), variants: vec![Alias::new("PENDING").into_iden(), Alias::new("VERIFIED").into_iden(), Alias::new("FLAGGED").into_iden(), Alias::new("EXPIRED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("PENDING"))
-                    .col(ColumnDef::new_with_type(Alias::new("level"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("SecurityVerificationVerificationLevel").into_iden(), variants: vec![Alias::new("LINK").into_iden(), Alias::new("LOW").into_iden(), Alias::new("MEDIUM").into_iden(), Alias::new("HIGH").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("HIGH"))
-                    .col(ColumnDef::new(Alias::new("appeal_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("ip_address")).string().null())
-                    .col(ColumnDef::new(Alias::new("device_info")).json().null())
-                    .col(ColumnDef::new(Alias::new("verified_discord_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("verified_at")).timestamp_with_time_zone().null())
+                    .col(ColumnDef::new_with_type(Alias::new("status"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"VerificationStatus\"").into_iden(), variants: vec![Alias::new("PENDING").into_iden(), Alias::new("VERIFIED").into_iden(), Alias::new("FLAGGED").into_iden(), Alias::new("EXPIRED").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("PENDING"))
+                    .col(ColumnDef::new_with_type(Alias::new("level"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"VerificationLevel\"").into_iden(), variants: vec![Alias::new("LINK").into_iden(), Alias::new("LOW").into_iden(), Alias::new("MEDIUM").into_iden(), Alias::new("HIGH").into_iden()] } } else { ColumnType::String(Default::default()) }).not_null().default("HIGH"))
+                    .col(ColumnDef::new(Alias::new("appealId")).string().null())
+                    .col(ColumnDef::new(Alias::new("ipAddress")).string().null())
+                    .col(ColumnDef::new(Alias::new("deviceInfo")).json().null())
+                    .col(ColumnDef::new(Alias::new("verifiedDiscordId")).string().null())
+                    .col(ColumnDef::new(Alias::new("verifiedAt")).date_time().null())
                     .col(ColumnDef::new(Alias::new("email")).string().null())
                     .col(ColumnDef::new(Alias::new("connections")).json().null())
                     .col(ColumnDef::new(Alias::new("guilds")).json().null())
-                    .col(ColumnDef::new(Alias::new("user_fetched")).json().null())
-                    .col(ColumnDef::new(Alias::new("duplicate_detected")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("duplicate_user_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("duplicate_evidence")).json().null())
-                    .col(ColumnDef::new(Alias::new("fallback_channel_id")).string().null())
-                    .col(ColumnDef::new_with_type(Alias::new("fallback_kind"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("VerificationFallbackKind").into_iden(), variants: vec![Alias::new("THREAD").into_iden(), Alias::new("TICKET").into_iden()] } } else { ColumnType::String(Default::default()) }).null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("expires_at")).timestamp_with_time_zone().not_null())
+                    .col(ColumnDef::new(Alias::new("userFetched")).json().null())
+                    .col(ColumnDef::new(Alias::new("duplicateDetected")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("duplicateUserId")).string().null())
+                    .col(ColumnDef::new(Alias::new("duplicateEvidence")).json().null())
+                    .col(ColumnDef::new(Alias::new("fallbackChannelId")).string().null())
+                    .col(ColumnDef::new_with_type(Alias::new("fallbackKind"), if manager.get_connection().get_database_backend() == sea_orm::DbBackend::Postgres { ColumnType::Enum { name: Alias::new("\"VerificationFallbackKind\"").into_iden(), variants: vec![Alias::new("THREAD").into_iden(), Alias::new("TICKET").into_iden()] } } else { ColumnType::String(Default::default()) }).null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("expiresAt")).date_time().not_null())
                     .to_owned()
             )
             .await?;
@@ -41,11 +41,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("security_verifications_guild_id_guilds_fkey")
-                    .from(Alias::new("security_verifications"), Alias::new("guild_id"))
+                    .name("security_verifications_guildId_fkey")
+                    .from(Alias::new("security_verifications"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -53,10 +53,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_security_verifications_guild_id_user_id")
+                    .name("security_verifications_guildId_userId_idx")
                     .table(Alias::new("security_verifications"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("user_id"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("userId"))
                     .to_owned(),
             )
             .await?;
@@ -64,7 +64,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_security_verifications_token")
+                    .name("security_verifications_token_idx")
                     .table(Alias::new("security_verifications"))
                     .col(Alias::new("token"))
                     .to_owned(),
@@ -74,9 +74,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_security_verifications_guild_id_status")
+                    .name("security_verifications_guildId_status_idx")
                     .table(Alias::new("security_verifications"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .col(Alias::new("status"))
                     .to_owned(),
             )
@@ -85,9 +85,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_security_verifications_expires_at")
+                    .name("security_verifications_expiresAt_idx")
                     .table(Alias::new("security_verifications"))
-                    .col(Alias::new("expires_at"))
+                    .col(Alias::new("expiresAt"))
                     .to_owned(),
             )
             .await?;
@@ -95,9 +95,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_security_verifications_appeal_id")
+                    .name("security_verifications_appealId_idx")
                     .table(Alias::new("security_verifications"))
-                    .col(Alias::new("appeal_id"))
+                    .col(Alias::new("appealId"))
                     .to_owned(),
             )
             .await?;
@@ -110,29 +110,29 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("security_verifications"))
-                    .name("security_verifications_guild_id_guilds_fkey")
+                    .name("security_verifications_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_security_verifications_guild_id_user_id").table(Alias::new("security_verifications")).to_owned())
+            .drop_index(Index::drop().name("security_verifications_guildId_userId_idx").table(Alias::new("security_verifications")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_security_verifications_token").table(Alias::new("security_verifications")).to_owned())
+            .drop_index(Index::drop().name("security_verifications_token_idx").table(Alias::new("security_verifications")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_security_verifications_guild_id_status").table(Alias::new("security_verifications")).to_owned())
+            .drop_index(Index::drop().name("security_verifications_guildId_status_idx").table(Alias::new("security_verifications")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_security_verifications_expires_at").table(Alias::new("security_verifications")).to_owned())
+            .drop_index(Index::drop().name("security_verifications_expiresAt_idx").table(Alias::new("security_verifications")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_security_verifications_appeal_id").table(Alias::new("security_verifications")).to_owned())
+            .drop_index(Index::drop().name("security_verifications_appealId_idx").table(Alias::new("security_verifications")).to_owned())
             .await?;
 
         manager

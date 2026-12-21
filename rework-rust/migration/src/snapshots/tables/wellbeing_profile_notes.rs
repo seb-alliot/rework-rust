@@ -13,18 +13,18 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("wellbeing_profile_notes"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("profile_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("author_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("author_name")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("profileId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("authorId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("authorName")).string().not_null())
                     .col(ColumnDef::new(Alias::new("content")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("expires_at")).timestamp_with_time_zone().not_null())
+                    .col(ColumnDef::new(Alias::new("expiresAt")).date_time().not_null())
                     .col(ColumnDef::new(Alias::new("sensitive")).boolean().not_null().default(false))
-                    .col(ColumnDef::new(Alias::new("purge_warned_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("extended_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("extended_by_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("extended_by_name")).string().null())
-                    .col(ColumnDef::new(Alias::new("extended_reason")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("purgeWarnedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("extendedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("extendedById")).string().null())
+                    .col(ColumnDef::new(Alias::new("extendedByName")).string().null())
+                    .col(ColumnDef::new(Alias::new("extendedReason")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -32,11 +32,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("wellbeing_profile_notes_profile_id_wellbeing_profiles_fkey")
-                    .from(Alias::new("wellbeing_profile_notes"), Alias::new("profile_id"))
+                    .name("wellbeing_profile_notes_profileId_fkey")
+                    .from(Alias::new("wellbeing_profile_notes"), Alias::new("profileId"))
                     .to(Alias::new("wellbeing_profiles"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -44,10 +44,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_wellbeing_profile_notes_profile_id_created_at")
+                    .name("wellbeing_profile_notes_profileId_createdAt_idx")
                     .table(Alias::new("wellbeing_profile_notes"))
-                    .col(Alias::new("profile_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("profileId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -55,9 +55,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_wellbeing_profile_notes_expires_at")
+                    .name("wellbeing_profile_notes_expiresAt_idx")
                     .table(Alias::new("wellbeing_profile_notes"))
-                    .col(Alias::new("expires_at"))
+                    .col(Alias::new("expiresAt"))
                     .to_owned(),
             )
             .await?;
@@ -70,17 +70,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("wellbeing_profile_notes"))
-                    .name("wellbeing_profile_notes_profile_id_wellbeing_profiles_fkey")
+                    .name("wellbeing_profile_notes_profileId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_wellbeing_profile_notes_profile_id_created_at").table(Alias::new("wellbeing_profile_notes")).to_owned())
+            .drop_index(Index::drop().name("wellbeing_profile_notes_profileId_createdAt_idx").table(Alias::new("wellbeing_profile_notes")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_wellbeing_profile_notes_expires_at").table(Alias::new("wellbeing_profile_notes")).to_owned())
+            .drop_index(Index::drop().name("wellbeing_profile_notes_expiresAt_idx").table(Alias::new("wellbeing_profile_notes")).to_owned())
             .await?;
 
         manager

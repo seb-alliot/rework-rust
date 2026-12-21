@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     ShopSettings,
     table: "shop_settings",
+    columns: camelCase,
     pk: guild_id => Pk,
     {
         enabled: bool [default: true],
@@ -20,7 +21,7 @@ model! {
         web_shop_banner_url: text [nullable],
         web_shop_custom_css: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
 }

@@ -1,0 +1,30 @@
+{# `simulator`: a `Simulator` of `pages/dashboard/economy/rpg/tower/simulator.rs`. The
+   page's script asks the bot for the climbs, and fills what is under the form. #}
+{% component rpg_tower_simulator(simulator, text) %}
+{% <section_card title={text.eco_tower_sim_title} description={text.eco_tower_sim_desc} icon="flask-conical"> %}
+<div class="stack">
+  <form class="stack" data-tower-simulator data-sends="{{ simulator.writes }}">
+    <div class="tower-buttons">
+      <div class="field"><span class="field__label">{{ text.eco_tower_sim_class }}</span>{{ <segmented name="className" label={text.eco_tower_sim_class} options={simulator.classes} value={simulator.class} /> }}</div>
+      <div class="field"><span class="field__label">{{ text.eco_tower_sim_runs }}</span>{{ <segmented name="runs" label={text.eco_tower_sim_runs} options={simulator.runs} value={simulator.usual_runs} /> }}</div>
+    </div>
+    {% <settings_row label={text.eco_tower_sim_skills} description={text.eco_tower_sim_skills_tip}> %}{{ <toggle name="skills" label={text.eco_tower_sim_skills} /> }}{% </settings_row> %}
+    <fieldset class="settings-form field"><legend class="field__label">{{ text.eco_tower_sim_heat }}</legend><div class="tower-picks">{% for heat in simulator.heats %}<label><input type="checkbox" name="heat" value="{{ heat.bit }}">{{ heat.name }}</label>{% endfor %}</div></fieldset>
+    <div><button class="btn btn-primary" type="submit" data-busy-text="{{ text.eco_tower_sim_running }}">{{ <icon name="flask-conical" size={15} /> }}<span>{{ text.eco_tower_sim_run }}</span></button></div>
+  </form>
+  <div data-simulation-refused="{{ text.eco_tower_sim_failed }}" hidden>{{ <callout text="" level="danger" /> }}</div>
+  <div class="stack" data-simulation data-floor-text="{{ text.eco_tower_milestone_floor }}" aria-live="polite" hidden>
+    {{ <rpg_tower_tiles tiles={simulator.results} /> }}
+    <div class="tower-pair">
+      <section class="rpg-heading"><h3>{{ text.eco_tower_sim_deaths_by_floor }}</h3><ul class="tower-deaths" data-list="floors"><template><li><span data-part="name"></span><span class="tower-bar" data-part="bar"><i></i></span><b data-part="deaths"></b></li></template></ul><p data-none="floors">–</p></section>
+      <section class="rpg-heading"><h3>{{ text.eco_tower_insight_killers }}</h3><ol class="rpg-ranks" data-list="killers"><template><li><b data-part="name"></b><span data-part="deaths"></span></li></template></ol><p data-none="killers">–</p></section>
+    </div>
+    <section class="rpg-heading" data-simulated-cards>
+      <h3>{{ text.eco_tower_sim_cards }}</h3><p>{{ text.eco_tower_sim_cards_desc }}</p>
+      {% <rpg_tower_cards text={text}> %}<tbody data-list="cards"><template><tr><th scope="row"><span data-part="floor"></span> <small data-part="name"></small></th><td data-part="arrivals"></td><td data-part="cleared"></td><td data-part="deaths"></td><td><span class="tower-bar" data-part="bar"><i></i></span><span data-part="rate"></span></td></tr></template></tbody>{% </rpg_tower_cards> %}
+    </section>
+    <p class="field__hint" data-capped="{{ text.eco_tower_sim_capped }}" hidden></p>
+  </div>
+</div>
+{% </section_card> %}
+{% endcomponent rpg_tower_simulator %}

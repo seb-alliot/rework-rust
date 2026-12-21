@@ -9,6 +9,7 @@ use runique::prelude::*;
 model! {
     Tournament,
     table: "tournaments",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -24,16 +25,16 @@ model! {
 
         // Phases, dans l'ordre, lues par `readTournamentPhases` de `@kotbo/shared`.
         // Une fois le tournoi lancé, seuls leur nom et les affiches choisies à la main bougent.
-        phases: json [default: "[]"],
+        phases: json_binary [default: "[]"],
 
         // Participants max par le bouton d'inscription ; 0 = sans limite. Le staff peut en
         // ajouter au-delà depuis le dashboard.
         max_entrants: int [default: 0],
         // Rôles dont l'un est demandé pour s'inscrire ; vide = ouvert à tous.
-        required_role_ids: json [default: "[]"],
+        required_role_ids: array(text) [nullable, default: []],
         // Rôles dont l'un suffit pour saisir les résultats depuis Discord, en plus de qui gère le
         // serveur ; vide = personne d'autre. Se change aussi pendant le tournoi.
-        result_role_ids: json [default: "[]"],
+        result_role_ids: array(text) [nullable, default: []],
 
         // Tournoi de votes : durée du vote de chaque match, en minutes ; 0 = le staff saisit les
         // résultats. Figé au lancement, comme le format.
@@ -47,17 +48,17 @@ model! {
 
         // Tirage au sort en direct : heure du départ et temps entre deux noms, en ms. L'ordre est
         // déjà figé dans les têtes de série ; l'heure dit seule combien de noms sont sortis.
-        draw_starts_at: timestamp_tz [nullable],
+        draw_starts_at: timestamp [nullable],
         draw_step_ms: int [default: 0],
         // Message Discord du tirage, le temps qu'il dure ; null ensuite.
         draw_message_id: text [nullable],
 
         // Début prévu, facultatif : place le tournoi dans le planning avant son lancement.
-        scheduled_at: timestamp_tz [nullable],
-        published_at: timestamp_tz [nullable],
-        started_at: timestamp_tz [nullable],
-        finished_at: timestamp_tz [nullable],
-        cancelled_at: timestamp_tz [nullable],
+        scheduled_at: timestamp [nullable],
+        published_at: timestamp [nullable],
+        started_at: timestamp [nullable],
+        finished_at: timestamp [nullable],
+        cancelled_at: timestamp [nullable],
         // Administrateur qui l'a créé, pour le journal.
         created_by: text [nullable],
         // Place (TournamentEntrant.id) du dernier champion annoncé aux automatisations : une
@@ -66,11 +67,11 @@ model! {
         // Événement planifié Discord, tenu à jour par le bot jusqu'à la fin du tournoi.
         discord_event_id: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "tournaments_guildId_fkey",
         has_many: TournamentEntrant via tournament_id as entrants,
         has_many: TournamentResult via tournament_id as results,
         has_many: TournamentBet via tournament_id as bets,
@@ -81,6 +82,8 @@ model! {
         has_many: TournamentResultChange via tournament_id as changes,
     },
     meta: {
-        indexes: [(guild_id, created_at)],
+        indexes: [
+            (guild_id, created_at) as "tournaments_guildId_createdAt_idx",
+        ],
     },
 }

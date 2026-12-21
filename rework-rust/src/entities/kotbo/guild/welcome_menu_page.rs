@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     WelcomeMenuPage,
     table: "welcome_menu_pages",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -30,13 +31,13 @@ model! {
         embed_color: text [default: "#5865F2"],
         embed_image_url: text [nullable],
         embed_thumbnail_url: text [nullable],
-
-        config_id: Pk [required],
     },
     relations: {
-        belongs_to: WelcomeThreadConfig via config_id [cascade],
+        belongs_to: WelcomeThreadConfig via guild_id [cascade, cascade] as "welcome_menu_pages_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id, order)],
+        indexes: [
+            (guild_id, order) as "welcome_menu_pages_guildId_order_idx",
+        ],
     },
 }

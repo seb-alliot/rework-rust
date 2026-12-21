@@ -1,5 +1,5 @@
 {# Families of files to tick. `groups`: a list of `Group` of
-   `pages/dashboard/server_filters.rs`; with `is_new`, none is ticked yet. #}
+   `pages/dashboard/security/server_filters.rs`; with `is_new`, none is ticked yet. #}
 {% component file_groups(groups, name: string, is_new: bool = false) %}
 <div class="file-groups">{% for group in groups %}<label title="{{ group.extensions }}"><input type="checkbox" name="{{ name }}" value="{{ group.value }}"{% if group.is_on and not is_new %} checked{% endif %}>{{ group.label }}</label>{% endfor %}</div>
 {% endcomponent file_groups %}

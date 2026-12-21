@@ -13,12 +13,12 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("feedback_messages"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("feedback_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("author_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("author_name")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("from_staff")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("feedbackId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("authorId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("authorName")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("fromStaff")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("content")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -26,11 +26,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("feedback_messages_feedback_id_feedbacks_fkey")
-                    .from(Alias::new("feedback_messages"), Alias::new("feedback_id"))
+                    .name("feedback_messages_feedbackId_fkey")
+                    .from(Alias::new("feedback_messages"), Alias::new("feedbackId"))
                     .to(Alias::new("feedbacks"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -38,10 +38,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_feedback_messages_feedback_id_created_at")
+                    .name("feedback_messages_feedbackId_createdAt_idx")
                     .table(Alias::new("feedback_messages"))
-                    .col(Alias::new("feedback_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("feedbackId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -54,13 +54,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("feedback_messages"))
-                    .name("feedback_messages_feedback_id_feedbacks_fkey")
+                    .name("feedback_messages_feedbackId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_feedback_messages_feedback_id_created_at").table(Alias::new("feedback_messages")).to_owned())
+            .drop_index(Index::drop().name("feedback_messages_feedbackId_createdAt_idx").table(Alias::new("feedback_messages")).to_owned())
             .await?;
 
         manager

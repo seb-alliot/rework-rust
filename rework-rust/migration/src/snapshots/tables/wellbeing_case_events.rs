@@ -13,13 +13,13 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("wellbeing_case_events"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("case_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("actor_id")).string().null())
-                    .col(ColumnDef::new(Alias::new("actor_name")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("kind")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("from_value")).string().null())
-                    .col(ColumnDef::new(Alias::new("to_value")).string().null())
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("caseId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("actorId")).string().null())
+                    .col(ColumnDef::new(Alias::new("actorName")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("type")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("fromValue")).string().null())
+                    .col(ColumnDef::new(Alias::new("toValue")).string().null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .col(ColumnDef::new(Alias::new("hash")).string().null())
                     .to_owned()
             )
@@ -28,11 +28,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("wellbeing_case_events_case_id_wellbeing_cases_fkey")
-                    .from(Alias::new("wellbeing_case_events"), Alias::new("case_id"))
+                    .name("wellbeing_case_events_caseId_fkey")
+                    .from(Alias::new("wellbeing_case_events"), Alias::new("caseId"))
                     .to(Alias::new("wellbeing_cases"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -40,10 +40,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_wellbeing_case_events_case_id_created_at")
+                    .name("wellbeing_case_events_caseId_createdAt_idx")
                     .table(Alias::new("wellbeing_case_events"))
-                    .col(Alias::new("case_id"))
-                    .col(Alias::new("created_at"))
+                    .col(Alias::new("caseId"))
+                    .col(Alias::new("createdAt"))
                     .to_owned(),
             )
             .await?;
@@ -56,13 +56,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("wellbeing_case_events"))
-                    .name("wellbeing_case_events_case_id_wellbeing_cases_fkey")
+                    .name("wellbeing_case_events_caseId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_wellbeing_case_events_case_id_created_at").table(Alias::new("wellbeing_case_events")).to_owned())
+            .drop_index(Index::drop().name("wellbeing_case_events_caseId_createdAt_idx").table(Alias::new("wellbeing_case_events")).to_owned())
             .await?;
 
         manager

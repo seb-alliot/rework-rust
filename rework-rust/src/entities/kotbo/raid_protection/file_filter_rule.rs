@@ -5,6 +5,7 @@ use runique::prelude::*;
 model! {
     FileFilterRule,
     table: "file_filter_rules",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -14,14 +15,16 @@ model! {
         target_type: text [default: "CHANNEL"],
         // BLACKLIST | WHITELIST
         mode: text [default: "BLACKLIST"],
-        groups: json [default: "[]"],
-        extensions: json [default: "[]"],
-        created_at: timestamp_tz [auto_now],
+        groups: array(text) [nullable, default: []],
+        extensions: array(text) [nullable, default: []],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "file_filter_rules_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, target_id)],
+        unique_together: [
+            (guild_id, target_id) as "file_filter_rules_guildId_targetId_key",
+        ],
     },
 }

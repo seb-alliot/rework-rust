@@ -5,14 +5,15 @@ use runique::prelude::*;
 model! {
     WellbeingDistressSignal,
     table: "wellbeing_distress_signals",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
         user_id: text [required],
         channel_id: text [required],
         message_id: text [required],
-        created_at: timestamp_tz [auto_now],
-        handled_at: timestamp_tz [nullable],
+        created_at: timestamp [auto_now],
+        handled_at: timestamp [nullable],
         handled_by_id: text [nullable],
         handled_by_name: text [nullable],
         // CASE | DISMISSED
@@ -20,12 +21,12 @@ model! {
         case_id: text [nullable],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "wellbeing_distress_signals_guildId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, handled_at),
-            (created_at),
+            (guild_id, handled_at) as "wellbeing_distress_signals_guildId_handledAt_idx",
+            (created_at) as "wellbeing_distress_signals_createdAt_idx",
         ],
     },
 }

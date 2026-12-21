@@ -6,6 +6,7 @@ use runique::prelude::*;
 model! {
     PanelThread,
     table: "panel_threads",
+    columns: camelCase,
     pk: thread_id => Pk,
     {
         guild_id: text [required],
@@ -15,21 +16,21 @@ model! {
         parent_id: text [required],
         owner_id: text [required],
 
-        trusted_ids: json [default: "[]"],
-        banned_ids: json [default: "[]"],
+        trusted_ids: array(text) [nullable, default: []],
+        banned_ids: array(text) [nullable, default: []],
         // Annonce publique d'un fil privé ouvert aux demandes d'accès.
         announce_message_id: text [nullable],
 
-        closed_at: timestamp_tz [nullable],
-        created_at: timestamp_tz [auto_now],
+        closed_at: timestamp [nullable],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: ThreadPanel via panel_id [cascade],
+        belongs_to: ThreadPanel via panel_id [cascade, cascade] as "panel_threads_panelId_fkey",
     },
     meta: {
         indexes: [
-            (panel_id, button_id, owner_id),
-            (guild_id),
+            (panel_id, button_id, owner_id) as "panel_threads_panelId_buttonId_ownerId_idx",
+            (guild_id) as "panel_threads_guildId_idx",
         ],
     },
 }

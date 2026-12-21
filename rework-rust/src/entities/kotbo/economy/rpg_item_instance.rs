@@ -13,6 +13,7 @@ use runique::prelude::*;
 model! {
     RpgItemInstance,
     table: "rpg_item_instances",
+    columns: camelCase,
     pk: id => Pk,
     {
         rpg_profile_id: Pk [required],
@@ -21,18 +22,20 @@ model! {
         // Niveau d'amélioration (forge), de 0 à 10.
         upgrade: int [default: 0],
         // Enchantements posés : [{ id: string, tier: number }]. Validé par `parseEnchants`.
-        enchants: json [default: "[]"],
+        enchants: json_binary [default: "[]"],
         // Exemplaire porté. Au plus un par (profil, objet), un objet n'occupant qu'un emplacement.
         equipped: bool [default: false],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: RpgProfile via rpg_profile_id [cascade],
-        belongs_to: RpgItem via item_id [cascade],
+        belongs_to: RpgProfile via rpg_profile_id [cascade, cascade] as "rpg_item_instances_rpgProfileId_fkey",
+        belongs_to: RpgItem via item_id [cascade, cascade] as "rpg_item_instances_itemId_fkey",
     },
     meta: {
-        indexes: [(rpg_profile_id, item_id)],
+        indexes: [
+            (rpg_profile_id, item_id) as "rpg_item_instances_rpgProfileId_itemId_idx",
+        ],
     },
 }

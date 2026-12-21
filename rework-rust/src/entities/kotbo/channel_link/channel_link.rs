@@ -3,13 +3,14 @@ use runique::prelude::*;
 model! {
     ChannelLink,
     table: "channel_links",
+    columns: camelCase,
     pk: id => Pk,
     enums: {
-        ChannelLinkDirection: [
+        ChannelLinkDirection as "ChannelLinkDirection": [
             Bidirectional = "BIDIRECTIONAL",
             Unidirectional = "UNIDIRECTIONAL",
         ],
-        ChannelLinkRelayMode: [
+        ChannelLinkRelayMode as "ChannelLinkRelayMode": [
             Webhook = "WEBHOOK",
             Embed = "EMBED",
         ],
@@ -52,19 +53,21 @@ model! {
         created_by_user_id: text [required],
         created_by_guild_id: text [required],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via source_guild_id [cascade],
-        belongs_to: Guild via target_guild_id [cascade],
+        belongs_to: Guild via source_guild_id [cascade, cascade] as "channel_links_sourceGuildId_fkey",
+        belongs_to: Guild via target_guild_id [cascade, cascade] as "channel_links_targetGuildId_fkey",
     },
     meta: {
-        unique_together: [(source_guild_id, source_channel_id, target_guild_id, target_channel_id) as "channel_links_key"],
+        unique_together: [
+            (source_guild_id, source_channel_id, target_guild_id, target_channel_id) as "channel_links_sourceGuildId_sourceChannelId_targetGuildId_t_key",
+        ],
         indexes: [
-            (source_guild_id, source_channel_id),
-            (target_guild_id, target_channel_id),
-            (enabled),
+            (source_guild_id, source_channel_id) as "channel_links_sourceGuildId_sourceChannelId_idx",
+            (target_guild_id, target_channel_id) as "channel_links_targetGuildId_targetChannelId_idx",
+            (enabled) as "channel_links_enabled_idx",
         ],
     },
 }

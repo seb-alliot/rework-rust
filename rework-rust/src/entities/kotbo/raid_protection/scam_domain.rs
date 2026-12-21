@@ -7,6 +7,7 @@ use runique::prelude::*;
 model! {
     ScamDomain,
     table: "scam_domains",
+    columns: camelCase,
     pk: id => Pk,
     {
         // null = domaine global (partagé entre tous les serveurs)
@@ -18,14 +19,18 @@ model! {
         source: text [default: "HONEYPOT"],
         hits: int [default: 1],
 
-        first_seen_at: timestamp_tz [auto_now],
-        last_seen_at: timestamp_tz [auto_now],
+        first_seen_at: timestamp [auto_now],
+        last_seen_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "scam_domains_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, domain)],
-        indexes: [(domain)],
+        unique_together: [
+            (guild_id, domain) as "scam_domains_guildId_domain_key",
+        ],
+        indexes: [
+            (domain) as "scam_domains_domain_idx",
+        ],
     },
 }

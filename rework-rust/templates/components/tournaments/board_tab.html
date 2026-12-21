@@ -1,0 +1,19 @@
+{# `tab`: a `BoardTab` of `community/tournaments/sheet.rs`. #}
+{% component tournament_board_tab(tab, text) %}
+{% if tab.draw %}
+{% set draw = tab.draw %}
+{% if draw.last %}{{ <tournament_draw title={text.trn_draw_title} last_name={draw.last.label} last_seed={draw.last.seed} progress_value={draw.revealed} progress_total={draw.total} progress_label={draw.progress} drawn={draw.drawn} /> }}
+{% else %}{{ <tournament_draw title={text.trn_draw_title} waiting={draw.waiting} progress_value={draw.revealed} progress_total={draw.total} progress_label={draw.progress} /> }}{% endif %}
+{% endif %}
+{% if tab.is_preview %}{{ <callout text={text.trn_board_preview} /> }}{% endif %}
+{% if tab.phases or tab.layout_href %}
+<div class="tournament-bar">
+  {% if tab.phases %}{{ <page_tabs label={text.trn_phases_heading} tabs={tab.phases} /> }}{% endif %}
+  {% if tab.layout_href %}<a class="btn btn-ghost btn-sm tournament-last" href="{{ tab.layout_href }}">{{ <icon name="grid" size={15} /> }}{{ text.trn_layout_btn }}</a>{% endif %}
+</div>
+{% endif %}
+{% if tab.waits %}<p class="tournament-quiet">{{ text.trn_phase_waiting }}</p>{% endif %}
+{% if tab.is_empty %}{{ <empty_state title={text.trn_board_empty} description={text.trn_board_empty_desc} icon="users" /> }}
+{% elif tab.board %}{{ <tournament_board board={tab.board} text={text} /> }}{% endif %}
+{% if tab.hint %}<p class="tournament-quiet">{{ tab.hint }}</p>{% endif %}
+{% endcomponent tournament_board_tab %}

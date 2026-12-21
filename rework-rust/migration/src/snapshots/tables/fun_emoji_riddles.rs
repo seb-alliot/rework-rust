@@ -13,11 +13,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("fun_emoji_riddles"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
                     .col(ColumnDef::new(Alias::new("emojis")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("answers")).json().not_null().default("[]"))
-                    .col(ColumnDef::new(Alias::new("created_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("answers")).array(ColumnType::Text).null())
+                    .col(ColumnDef::new(Alias::new("createdAt")).date_time().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -25,11 +25,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("fun_emoji_riddles_guild_id_guilds_fkey")
-                    .from(Alias::new("fun_emoji_riddles"), Alias::new("guild_id"))
+                    .name("fun_emoji_riddles_guildId_fkey")
+                    .from(Alias::new("fun_emoji_riddles"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -37,9 +37,9 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_fun_emoji_riddles_guild_id")
+                    .name("fun_emoji_riddles_guildId_idx")
                     .table(Alias::new("fun_emoji_riddles"))
-                    .col(Alias::new("guild_id"))
+                    .col(Alias::new("guildId"))
                     .to_owned(),
             )
             .await?;
@@ -52,13 +52,13 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("fun_emoji_riddles"))
-                    .name("fun_emoji_riddles_guild_id_guilds_fkey")
+                    .name("fun_emoji_riddles_guildId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_fun_emoji_riddles_guild_id").table(Alias::new("fun_emoji_riddles")).to_owned())
+            .drop_index(Index::drop().name("fun_emoji_riddles_guildId_idx").table(Alias::new("fun_emoji_riddles")).to_owned())
             .await?;
 
         manager

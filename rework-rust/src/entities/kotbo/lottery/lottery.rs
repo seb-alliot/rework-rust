@@ -8,6 +8,7 @@ use runique::prelude::*;
 model! {
     Lottery,
     table: "lotteries",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -23,7 +24,7 @@ model! {
         wheel_animation: bool [default: true],
         // Apparence de l'annonce : `{ embedColor?, imageUrl?, mineButton? }`, validée par
         // `@kotbo/shared`. Vide = apparence par défaut. Reste modifiable une fois ouverte.
-        appearance: json [default: "{}"],
+        appearance: json_binary [default: "{}"],
 
         // DRAFT | OPEN | DRAWN | CANCELLED
         status: text [default: "DRAFT"],
@@ -31,45 +32,45 @@ model! {
         // Offres de tickets, une par bouton : `[{ kind: 'COINS', coins, tickets }]` ou
         // `[{ kind: 'ITEM', itemId, quantity, tickets }]`, avec l'apparence facultative du
         // bouton (`button: { label?, emoji?, style? }`). Validées par `@kotbo/shared`.
-        offers: json [default: "[]"],
+        offers: json_binary [default: "[]"],
         // Lots par rang, le premier au premier tiré : pièces, objet, rôle, ou lot libre
         // (`CUSTOM`) que le staff remet lui-même.
-        prizes: json [default: "[]"],
+        prizes: json_binary [default: "[]"],
 
         // Tickets max par membre ; 0 = sans limite.
         max_tickets_per_member: int [default: 10],
         // Plafond de tickets de toute la loterie ; null = sans limite.
         max_tickets: int [nullable],
         // Rôles dont l'un est demandé pour participer ; vide = ouverte à tous.
-        required_role_ids: json [default: "[]"],
+        required_role_ids: array(text) [nullable, default: []],
         // Tickets vendus. Incrémenté dans la transaction d'achat, conditionnée à l'état
         // ouvert : c'est elle qui empêche un achat de se glisser après le tirage.
         ticket_count: int [default: 0],
 
-        ends_at: timestamp_tz [required],
-        opened_at: timestamp_tz [nullable],
-        drawn_at: timestamp_tz [nullable],
-        cancelled_at: timestamp_tz [nullable],
+        ends_at: timestamp [required],
+        opened_at: timestamp [nullable],
+        drawn_at: timestamp [nullable],
+        cancelled_at: timestamp [nullable],
         // Administrateur qui l'a créée, pour le journal.
         created_by: text [nullable],
         // Événement planifié Discord, tenu à jour par le bot tant que la loterie est ouverte.
         discord_event_id: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
 
         // Balayage des loteries ouvertes arrivées à échéance.
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "lotteries_guildId_fkey",
         has_many: LotteryEntry via lottery_id as entries,
         has_many: LotteryPurchase via lottery_id as purchases,
         has_many: LotteryWinner via lottery_id as winners,
     },
     meta: {
         indexes: [
-            (guild_id, created_at),
-            (status, ends_at),
+            (guild_id, created_at) as "lotteries_guildId_createdAt_idx",
+            (status, ends_at) as "lotteries_status_endsAt_idx",
         ],
     },
 }

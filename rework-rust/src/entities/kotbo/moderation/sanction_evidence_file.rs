@@ -7,6 +7,7 @@ use runique::prelude::*;
 model! {
     SanctionEvidenceFile,
     table: "sanction_evidence_files",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -19,16 +20,16 @@ model! {
 
         uploaded_by_user_id: text [required],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: Sanction via sanction_id [set_null],
+        belongs_to: Guild via guild_id [cascade, cascade] as "sanction_evidence_files_guildId_fkey",
+        belongs_to: Sanction via sanction_id [set_null, cascade] as "sanction_evidence_files_sanctionId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, sanction_id),
-            (guild_id, created_at),
+            (guild_id, sanction_id) as "sanction_evidence_files_guildId_sanctionId_idx",
+            (guild_id, created_at) as "sanction_evidence_files_guildId_createdAt_idx",
         ],
     },
 }

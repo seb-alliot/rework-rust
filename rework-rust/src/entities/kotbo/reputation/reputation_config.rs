@@ -8,10 +8,9 @@ use runique::prelude::*;
 model! {
     ReputationConfig,
     table: "reputation_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
-
         // Votes qu'un membre peut donner par jour du serveur.
         daily_limit: int [default: 3],
 
@@ -19,7 +18,7 @@ model! {
         // Unicode brut ou id d'emoji custom, comme pour Starlight. Chaque emoji est
         // un vote, soumis à l'attente et à la limite du jour.
         reaction_enabled: bool [default: false],
-        reaction_emojis: json [default: "[]"],
+        reaction_emojis: array(text) [nullable, default: []],
 
         // Gains du membre remercié, par remerciement reçu. `0` = aucun gain ; ils
         // ne sont versés que si le module concerné (Niveaux, Économie) est actif.
@@ -35,18 +34,18 @@ model! {
         same_member_cooldown_days: int [default: 1],
         // Rôles qui ne peuvent ni remercier ni être remerciés, salons où l'on ne
         // remercie pas.
-        excluded_role_ids: json [default: "[]"],
-        excluded_channel_ids: json [default: "[]"],
+        excluded_role_ids: array(text) [nullable, default: []],
+        excluded_channel_ids: array(text) [nullable, default: []],
 
         // Salon où annoncer un palier atteint. Vide = pas d'annonce, le rôle est
         // donné en silence.
         announce_channel_id: text [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        has_many: ReputationTier via config_id as tiers,
+        belongs_to: Guild via guild_id [cascade, cascade] as "reputation_configs_guildId_fkey",
+        has_many: ReputationTier via guild_id as tiers,
     },
 }

@@ -15,6 +15,7 @@ use runique::prelude::*;
 model! {
     GuildLifecycle,
     table: "guild_lifecycles",
+    columns: camelCase,
     pk: guild_id => Pk,
     {
         // ── Provenance ────────────────────────────────────────────────────────────
@@ -31,25 +32,25 @@ model! {
         instance_id: text [nullable],
 
         // ── Horodatage du tunnel ──────────────────────────────────────────────────
-        invited_at: timestamp_tz [nullable],
-        dashboard_first_opened_at: timestamp_tz [nullable],
-        onboarding_started_at: timestamp_tz [nullable],
-        onboarding_completed_at: timestamp_tz [nullable],
+        invited_at: timestamp [nullable],
+        dashboard_first_opened_at: timestamp [nullable],
+        onboarding_started_at: timestamp [nullable],
+        onboarding_completed_at: timestamp [nullable],
         // Dernière étape atteinte du parcours de configuration.
         onboarding_last_step: text [nullable],
         // Toutes les étapes vues, avec leur horodatage. Sert à mesurer le temps
         // passé par écran et à repérer les allers-retours.
-        onboarding_steps: json [nullable],
+        onboarding_steps: json_binary [nullable],
         // Temps total passé dans le parcours, en secondes.
         onboarding_seconds: int [nullable],
 
-        pricing_viewed_at: timestamp_tz [nullable],
-        checkout_started_at: timestamp_tz [nullable],
-        checkout_abandoned_at: timestamp_tz [nullable],
-        trial_started_at: timestamp_tz [nullable],
-        trial_ends_at: timestamp_tz [nullable],
-        trial_converted_at: timestamp_tz [nullable],
-        first_paid_at: timestamp_tz [nullable],
+        pricing_viewed_at: timestamp [nullable],
+        checkout_started_at: timestamp [nullable],
+        checkout_abandoned_at: timestamp [nullable],
+        trial_started_at: timestamp [nullable],
+        trial_ends_at: timestamp [nullable],
+        trial_converted_at: timestamp [nullable],
+        first_paid_at: timestamp [nullable],
 
         // ── État commercial courant ───────────────────────────────────────────────
         plan: text [default: "FREE"],
@@ -63,10 +64,10 @@ model! {
         lifetime_cents: int [default: 0],
 
         // ── Sortie ────────────────────────────────────────────────────────────────
-        churned_at: timestamp_tz [nullable],
+        churned_at: timestamp [nullable],
         // VOLUNTARY | PAYMENT_FAILED | TRIAL_EXPIRED | BOT_REMOVED | DOWNGRADE
         churn_reason: text [nullable],
-        bot_removed_at: timestamp_tz [nullable],
+        bot_removed_at: timestamp [nullable],
         // Un serveur qui remet le bot après l'avoir retiré : compté, pas écrasé.
         // Sans ce compteur, une réinstallation ressemblerait à une acquisition
         // neuve et gonflerait le haut du tunnel.
@@ -81,19 +82,19 @@ model! {
         // Type de communauté déclaré à l'étape Kind du parcours, et pistes choisies
         // à l'étape Tracks. Dit à quel public Kotbo se vend réellement.
         server_kind: text [nullable],
-        tracks: json [default: "[]"],
+        tracks: array(text) [nullable, default: []],
         locale: text [nullable],
         timezone: text [nullable],
 
-        updated_at: timestamp_tz [auto_now_update],
+        updated_at: timestamp [auto_now_update],
     },
     meta: {
         indexes: [
-            (plan, churned_at),
-            (source),
-            (first_paid_at),
-            (churned_at),
-            (invited_at),
+            (plan, churned_at) as "guild_lifecycles_plan_churnedAt_idx",
+            (source) as "guild_lifecycles_source_idx",
+            (first_paid_at) as "guild_lifecycles_firstPaidAt_idx",
+            (churned_at) as "guild_lifecycles_churnedAt_idx",
+            (invited_at) as "guild_lifecycles_invitedAt_idx",
         ],
     },
 }

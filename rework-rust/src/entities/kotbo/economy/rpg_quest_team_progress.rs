@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     RpgQuestTeamProgress,
     table: "rpg_quest_team_progress",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -17,18 +18,22 @@ model! {
         current: int [default: 0],
         target: int [required],
 
-        completed_at: timestamp_tz [nullable],
+        completed_at: timestamp [nullable],
         // Posé avant le versement : une équipe n'est jamais payée deux fois.
-        rewarded_at: timestamp_tz [nullable],
+        rewarded_at: timestamp [nullable],
 
-        updated_at: timestamp_tz [auto_now_update],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: RpgQuest via quest_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "rpg_quest_team_progress_guildId_fkey",
+        belongs_to: RpgQuest via quest_id [cascade, cascade] as "rpg_quest_team_progress_questId_fkey",
     },
     meta: {
-        unique_together: [(quest_id, team_key, window_key)],
-        indexes: [(guild_id, window_key)],
+        unique_together: [
+            (quest_id, team_key, window_key) as "rpg_quest_team_progress_questId_teamKey_windowKey_key",
+        ],
+        indexes: [
+            (guild_id, window_key) as "rpg_quest_team_progress_guildId_windowKey_idx",
+        ],
     },
 }

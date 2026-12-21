@@ -3,12 +3,13 @@ use runique::prelude::*;
 model! {
     ActivationCode,
     table: "activation_codes",
+    columns: camelCase,
     pk: id => Pk,
     {
         code: text [required, unique],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
         created_by_id: text [required],
-        used_at: timestamp_tz [nullable],
+        used_at: timestamp [nullable],
         used_by_guild_id: text [nullable, unique],
         is_active: bool [default: true],
 

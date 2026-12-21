@@ -1,4 +1,4 @@
-{# `todo`: a `Todo` of `pages/dashboard/todo.rs`, or none when it can't be
+{# `todo`: a `Todo` of `pages/dashboard/general/home/todo_list.rs`, or none when it can't be
    read. #}
 {% component todo_list(todo, text) %}
 {% if not todo %}<p class="todo__note">{{ text.home_todo_error }}</p>

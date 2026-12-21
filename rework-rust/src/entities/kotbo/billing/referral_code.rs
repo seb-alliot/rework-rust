@@ -6,9 +6,10 @@ use runique::prelude::*;
 model! {
     ReferralCode,
     table: "referral_codes",
+    columns: camelCase,
     pk: code => Pk,
     {
         discord_user_id: text [required, unique],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
 }

@@ -1,0 +1,63 @@
+{# What happens at the end of a journey. `adventures`: an `AdventuresTab` of
+   `pages/dashboard/economy/rpg/adventures.rs`. #}
+{% component rpg_adventures(adventures, address: string, may_manage: bool, text) %}
+{% set actions %}{% if may_manage %}{{ <button label={text.eco_events_new_btn} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}{% endif %}{% endset %}
+{% <section_card title={text.eco_events_title} description={text.eco_events_desc} icon="compass" actions={actions}> %}
+{% if not adventures.events %}{{ <empty_state title={text.eco_events_empty} icon="compass" /> }}{% endif %}
+<ul class="rpg-cards rpg-cards--wide">
+  {% for event in adventures.events %}
+  <li>
+    <header>{{ <emoji_text segments={event.emoji} class_name="rpg-card__emoji" /> }}<div><h3>{{ event.title }}</h3><small>{{ event.origin }}</small></div>{% if may_manage and event.switches %}{{ <rpg_switch writes={event.switches} name="enabled" is_on={event.is_on} label={text.eco_events_toggle_aria} /> }}{% endif %}</header>
+    <p>{{ event.description }}</p>
+    {% if event.choices %}
+    <ul class="rpg-choices">{% for choice in event.choices %}<li><b>{{ choice.text }}</b>{% for effect in choice.effects %}<span>{{ effect }}</span>{% endfor %}{% if choice.title %}<span data-style="color: {{ choice.title.color }};">{{ <icon name="award" size={12} /> }}{{ choice.title.name }}</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<small>{{ text.eco_events_disabled_hint }}</small>{% endif %}
+    {% if may_manage %}
+    <footer>
+      {{ <button label={event.edit_label} href={event.edit} variant="ghost" size="sm" icon="edit-3" /> }}
+      {% if event.delete %}<button class="btn btn-ghost btn-sm" type="button" data-writes="{{ event.delete.writes }}" data-confirms="{{ event.delete.question }}" data-tells-why>{{ <icon name={event.delete.icon} size={15} /> }}{{ event.delete.label }}</button>{% endif %}
+    </footer>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% </section_card> %}
+{% endcomponent rpg_adventures %}
+
+{% component rpg_adventure_form(form, address: string, text) %}
+<form class="stack" data-writes="{{ form.writes }}" data-body="{{ form.kept }}" data-goes-to="{{ address }}" data-tells-why data-guards data-live-errors>
+  {% <section_card title={form.heading} icon="compass"> %}
+  <div class="stack">
+    <div class="rpg-named">
+      <div class="field"><span class="field__label">{{ text.eco_item_emoji }}</span>{{ <emoji_field name="emoji" emojis={form.emojis} value={form.emoji} /> }}</div>
+      {% set title_hint = "" %}{% if form.is_title_locked %}{% set title_hint = text.eco_events_title_locked_hint %}{% endif %}
+      {% <field id="event-title" label={text.eco_events_field_title} required={true} hint={title_hint}> %}<input class="input" id="event-title" name="title" required pattern=".*\S.*" maxlength="{{ form.limits.title_max }}" value="{{ form.title }}"{% if form.is_title_locked %} disabled aria-describedby="event-title-help"{% endif %}>{% </field> %}
+    </div>
+    {% <field id="event-text" label={text.eco_events_field_description} required={true}> %}<textarea class="input" id="event-text" name="description" rows="4" required maxlength="{{ form.limits.description_max }}">{{ form.description }}</textarea>{% </field> %}
+  </div>
+  {% </section_card> %}
+  {% <section_card title={form.choices_label} description={text.eco_events_effects_hint} icon="route"> %}
+  <div class="stack" data-rows data-least="1" data-most="{{ form.limits.choices_max }}">
+    {% for choice in form.choices %}{{ <rpg_choice form={form} text={text} label={choice.text} health={choice.hp_effect} coins={choice.coin_effect} xp={choice.xp_effect} level={choice.min_level} title={choice.title_id or ""} /> }}{% endfor %}
+    {% if not form.choices %}{{ <rpg_choice form={form} text={text} /> }}{% endif %}
+    <template>{{ <rpg_choice form={form} text={text} /> }}</template>
+    <p><button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={14} /> }}{{ text.eco_events_add_choice }}</button></p>
+  </div>
+  {% </section_card> %}
+  {{ <rpg_form_end address={address} text={text} /> }}
+</form>
+{% endcomponent rpg_adventure_form %}
+
+{# What the bot accepts: `rpgAdventureEventPolicy.ts`. #}
+{% component rpg_choice(form, text, label: string = "", health: integer = 0, coins: integer = 0, xp: integer = 10, level: integer = 0, title: string = "") %}
+<fieldset class="rpg-row rpg-row--choice" data-row data-item="choices">
+  <header><input class="input" name="text" required pattern=".*\S.*" maxlength="{{ form.limits.choice_text_max }}" value="{{ label }}" placeholder="{{ text.eco_events_field_choice_text }}" aria-label="{{ text.eco_events_field_choice_text }}">{{ <rpg_removes label={text.eco_events_remove_choice} /> }}</header>
+  <div class="rpg-figures">
+    <label class="field"><span class="field__label">{{ text.eco_events_field_hp }}</span><input class="input" type="number" name="hpEffect" data-number required min="-1000" max="1000" value="{{ health }}"></label>
+    <label class="field"><span class="field__label">{{ text.eco_events_field_coins }}</span><input class="input" type="number" name="coinEffect" data-number required min="-100000" max="100000" value="{{ coins }}"></label>
+    <label class="field"><span class="field__label">XP</span><input class="input" type="number" name="xpEffect" data-number required min="0" max="100000" value="{{ xp }}"></label>
+    <label class="field"><span class="field__label">{{ text.eco_events_field_min_level }}</span><input class="input" type="number" name="minLevel" data-number required min="0" max="1000" value="{{ level }}"></label>
+    <div class="field"><span class="field__label">{{ text.eco_events_field_reward_title }}</span><select class="input" name="titleId" aria-label="{{ text.eco_events_field_reward_title }}"><option value="">{{ form.no_title }}</option>{% for one in form.titles %}<option value="{{ one.id }}"{% if one.id == title %} selected{% endif %}>{{ one.name }}</option>{% endfor %}</select></div>
+  </div>
+</fieldset>
+{% endcomponent rpg_choice %}

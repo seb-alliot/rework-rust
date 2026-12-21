@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     EmojiBanRule,
     table: "emoji_ban_rules",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -18,10 +19,14 @@ model! {
         action: text [default: "DELETE"],
         duration_min: int [nullable],
         created_by: text [nullable],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     meta: {
-        unique_together: [(guild_id, kind, key)],
-        indexes: [(guild_id)],
+        unique_together: [
+            (guild_id, kind, key) as "emoji_ban_rules_guildId_kind_key_key",
+        ],
+        indexes: [
+            (guild_id) as "emoji_ban_rules_guildId_idx",
+        ],
     },
 }

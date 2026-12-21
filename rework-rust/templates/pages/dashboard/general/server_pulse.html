@@ -1,0 +1,192 @@
+{# `pulse`: a `PulsePage` of `pages/dashboard/general/server_pulse/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ pulse.text.pulse_title }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/ring.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/score.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/general/server_pulse.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = pulse.text %}
+{% set recompute = "POST /api/dashboard/guilds/" ~ shell.guild_id ~ "/pulse/refresh" %}
+<div class="pulse-page">
+{% <page_header title={text.pulse_title} description={text.pulse_desc}> %}
+  <button class="btn btn-primary btn-sm" type="button" data-writes="{{ recompute }}">{{ <icon name="refresh-cw" size={15} /> }}{{ text.pulse_recompute }}</button>
+{% </page_header> %}
+{{ <page_tabs label={text.pulse_title} tabs={pulse.tabs} /> }}
+
+{% if pulse.is_unavailable and not pulse.forecast %}
+{% <section_card flush={true}> %}{{ <empty_state title={text.home_no_data} icon="heart" /> }}{% </section_card> %}
+
+{% elif pulse.is_empty %}
+{% <section_card flush={true}> %}
+{% <empty_state title={text.pulse_empty_title} description={text.pulse_empty_desc} icon="heart"> %}
+<button class="btn btn-secondary btn-sm" type="button" data-writes="{{ recompute }}">{{ <icon name="refresh-cw" size={15} /> }}{{ text.pulse_recompute }}</button>
+{% </empty_state> %}
+{% </section_card> %}
+
+{% elif pulse.locked %}
+{% <callout text={pulse.locked.title}> %}
+  {{ <button label={text.mpx_demo} href={pulse.locked.example} icon="eye" size="sm" /> }}
+  {{ <button label={text.anx_unlock_plus} href={pulse.locked.offers} variant="primary" size="sm" /> }}
+{% </callout> %}
+
+{% elif pulse.overview %}
+{% set overview = pulse.overview %}{% set day = overview.day %}
+<div class="stack">
+  <div class="pulse-top">
+    {% <section_card> %}
+    <div class="pulse-day">
+      <div class="pulse-day__top">
+        {{ <ring label={day.aria} value={day.score.value ~ ""} most="100" percent={day.score.value} tone={day.score.tone} /> }}
+        <div>
+          <p class="pulse-day__verdict">{{ day.verdict }}</p>
+          <p class="score--{{ day.trend_tone }}">{{ <icon name={day.trend_icon} size={14} /> }}{{ day.trend }}</p>
+          <p>{{ day.date }}</p>
+          {% if day.confidence %}<p title="{{ text.pulse_confidence_hint }}">{{ day.confidence }}</p>{% endif %}
+        </div>
+      </div>
+      {% if day.rank %}
+      <div class="pulse-rank" title="{{ day.rank.hint }}">
+        <span>{{ day.rank.text }}</span>
+        <div class="pulse-rank__bar" aria-hidden="true"><i data-style="left: {{ day.rank.percent }}%;"></i></div>
+      </div>
+      {% else %}<p>{{ text.pulse_benchmark_none }}</p>{% endif %}
+      {% if day.today %}
+      <p class="pulse-day__today"><span title="{{ text.pulse_partial_hint }}">{{ text.pulse_today_partial }}</span><span>{{ <score score={day.today} /> }}/100</span></p>
+      {% endif %}
+    </div>
+    {% </section_card> %}
+
+    {% <section_card title={text.pulse_why_title} description={text.pulse_why_desc} icon="help-circle"> %}
+    {% if not overview.has_reasons %}<p class="pulse-quiet">{{ text.pulse_factors_unavailable }}</p>
+    {% else %}
+    <div class="pulse-why">
+      <div>
+        <h3>{{ text.pulse_why_up }}</h3>
+        {% if overview.lifting %}<ul class="pulse-reasons">{% for reason in overview.lifting %}<li>{{ <reason reason={reason} /> }}</li>{% endfor %}</ul>
+        {% else %}<p class="pulse-quiet">{{ text.pulse_why_none }}</p>{% endif %}
+      </div>
+      <div>
+        <h3>{{ text.pulse_why_down }}</h3>
+        {% if overview.dragging %}<ul class="pulse-reasons">{% for reason in overview.dragging %}<li>{{ <reason reason={reason} /> }}</li>{% endfor %}</ul>
+        {% else %}<p class="pulse-quiet">{{ text.pulse_why_none }}</p>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+    {% </section_card> %}
+  </div>
+
+  {% if overview.history %}
+  {% set history = overview.history %}
+  <div class="stack" id="history">
+    {{ <metric_tabs label={text.pulse_metrics_label} metrics={history.metrics} compared_to={text.anx_delta_vs_previous} /> }}
+    {% <section_card title={text.pulse_history_title} description={text.pulse_history_desc} icon="bar-chart-2"> %}
+    {{ <series_chart chart={history.chart} /> }}
+    <div class="pulse-detail">
+      <div class="pulse-detail__top"><h3>{{ history.day.title }}</h3><span class="pulse-quiet">{{ history.day.scores }}</span></div>
+      {{ <figures figures={history.day.figures} compared_to={text.anx_delta_vs_previous} /> }}
+      {% if history.day.alerts %}<ul>{% for alert in history.day.alerts %}<li>{{ alert }}</li>{% endfor %}</ul>{% endif %}
+      <p class="pulse-small">{{ text.pulse_day_hint }}</p>
+    </div>
+    {% </section_card> %}
+  </div>
+  {% endif %}
+
+  <div class="pulse-pair">
+    {% <section_card title={text.pulse_alerts_title} icon="lightbulb"> %}
+    <div class="pulse-advice">
+      {% for advice in overview.advice %}
+      {% if advice.href %}{% <callout text={advice.text} level={advice.level}> %}{{ <button label={text.pulse_act} href={advice.href} variant="ghost" size="sm" icon="arrow-right" /> }}{% </callout> %}
+      {% else %}{{ <callout text={advice.text} level={advice.level} /> }}{% endif %}
+      {% else %}<p class="pulse-quiet">{{ text.pulse_alerts_none }}</p>
+      {% endfor %}
+    </div>
+    {% </section_card> %}
+
+    {% if pulse.watch %}
+    {% set watch = pulse.watch %}
+    {% set manage %}{{ <button label={text.pulse_watch_manage} href={watch.manage} variant="ghost" size="sm" icon="arrow-right" /> }}{% endset %}
+    {% <section_card title={text.pulse_watch_title} description={text.pulse_watch_desc} icon="bell" actions={manage}> %}
+    <div class="pulse-watch">
+      {% if watch.rules %}
+      <ul class="pulse-watch__rules">{% for rule in watch.rules %}<li{% if not rule.enabled %} class="pulse-watch__paused"{% endif %}>{{ rule.text }}{% if not rule.enabled %} · {{ text.pulse_watch_paused }}{% endif %}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if watch.form %}
+      <form class="pulse-watch" data-writes="POST /api/dashboard/guilds/{{ shell.guild_id }}/analytics/alerts" data-body="{{ watch.form.rule }}" data-needs-one="notifyChannelId notifyUserIds" data-needs-one-text="{{ text.pulse_watch_need_recipient }}">
+        <div class="pulse-watch__drop"><span aria-hidden="true">{{ text.pulse_watch_drop }}</span>{{ <segmented name="threshold" label={text.pulse_watch_drop} options={watch.form.drops} value={watch.form.drop} /> }}</div>
+        {% <field id="watch-channel" label={text.anx_rcpt_channel}> %}{{ <searchable_select id="watch-channel" name="notifyChannelId" options={watch.form.channels} placeholder={text.anx_rcpt_channel_placeholder} show_id={false} /> }}{% </field> %}
+        {% <field id="watch-users" label={text.anx_rcpt_users} hint={text.anx_rcpt_users_hint}> %}{{ <multi_select id="watch-users" name="notifyUserIds" options={watch.form.staff} values={[]} placeholder={text.anx_rcpt_users_placeholder} described_by="watch-users-help" /> }}{% </field> %}
+        <div>{{ <button label={text.pulse_watch_create} kind="submit" variant="primary" icon="bell" /> }}</div>
+      </form>
+      {% endif %}
+    </div>
+    {% </section_card> %}
+    {% endif %}
+  </div>
+</div>
+
+{% elif pulse.health %}
+{% set health = pulse.health %}
+<div class="stack">
+  {{ <figures figures={health.figures} compared_to={text.anx_delta_vs_previous} /> }}
+  {% if not health.has_reasons %}{{ <callout text={text.pulse_factors_unavailable} /> }}{% endif %}
+  <div class="pulse-pair">
+    {% for part in health.parts %}
+    <div{% if loop.last %} class="pulse-pair__wide"{% endif %}>
+      {% set score %}<span class="pulse-part__score">{{ <score score={part.score} /> }}{{ part.weight }}</span>{% endset %}
+      {% <section_card title={part.label} description={part.description} icon={part.icon} actions={score}> %}
+      {% if part.reasons %}<ul class="pulse-reasons">{% for reason in part.reasons %}<li>{{ <reason reason={reason} meter={true} /> }}</li>{% endfor %}</ul>
+      {% else %}<p class="pulse-quiet">{% if health.has_reasons %}{{ text.pulse_dim_no_factor }}{% else %}{{ text.pulse_factors_unavailable }}{% endif %}</p>{% endif %}
+      {% </section_card> %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% elif pulse.forecast %}
+{% set forecast = pulse.forecast %}
+<div class="stack">
+  {{ <filters label={text.pulse_period_label} filters={forecast.periods} /> }}
+  {% if not forecast.content %}
+  {% <section_card flush={true}> %}{% if pulse.is_unavailable %}{{ <empty_state title={text.home_no_data} icon="trending-up" /> }}{% else %}{{ <empty_state title={text.pulse_pred_empty_title} description={text.pulse_pred_empty_desc} icon="trending-up" /> }}{% endif %}{% </section_card> %}
+  {% else %}
+  {% set content = forecast.content %}
+  {{ <figures figures={content.figures} /> }}
+  {% if content.is_unsure %}{{ <callout text={text.pulse_confidence_low} level="warning" /> }}{% endif %}
+  {{ <metric_tabs label={text.pulse_forecast_label} metrics={content.metrics} /> }}
+  {% <section_card title={content.title} description={text.pulse_forecast_desc} icon="trending-up"> %}{{ <series_chart chart={content.chart} /> }}{% </section_card> %}
+  <div class="pulse-pair">
+    {% <section_card title={text.pulse_weekday_title} description={content.week.description} icon="calendar"> %}{{ <series_chart chart={content.week.chart} /> }}{% </section_card> %}
+    {% <section_card title={text.pulse_hourly_title} description={content.day.description} icon="clock"> %}{{ <series_chart chart={content.day.chart} /> }}{% </section_card> %}
+  </div>
+  {% if content.habits_are_unsure %}{{ <callout text={text.pulse_seasonality_low} level="warning" /> }}{% endif %}
+  {% if content.anomalies %}
+  {% <section_card title={text.pulse_anomalies_title} description={text.pulse_anomalies_desc} icon="alert-triangle"> %}
+  <div class="pulse-advice">{% for anomaly in content.anomalies %}{{ <callout text={anomaly.text} level={anomaly.level} /> }}{% endfor %}</div>
+  {% </section_card> %}
+  {% endif %}
+  {% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock content %}
+
+{% block scripts %}
+    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>
+{% endblock scripts %}

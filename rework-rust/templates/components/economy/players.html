@@ -1,0 +1,91 @@
+{# The players of the game: `players`, a `PlayersTab` of
+   `pages/dashboard/economy/server_economy/players.rs`. #}
+{% component economy_players(players, currency, address: string, api: string, may_manage: bool, text) %}
+{% set actions %}{% for reset in players.resets %}<button class="btn btn-danger btn-sm" type="button" data-opens="reset-{{ reset.id }}" aria-haspopup="dialog" title="{{ text.eco_players_reset_all_hint }}">{{ <icon name="trash-2" size={14} /> }}{{ text.eco_players_reset_all_btn }}</button>{% endfor %}{% endset %}
+{% <section_card title={text.eco_players_title} icon="users" actions={actions}> %}
+<div class="stack">
+  <form class="economy-search" role="search" action="{{ address }}">
+    <input class="input" type="search" name="q" value="{{ players.search }}" placeholder="{{ text.eco_search_players_ph }}" aria-label="{{ text.eco_search_players_ph }}">
+    {{ <button label={text.common_search} kind="submit" icon="search" icon_only={true} /> }}
+  </form>
+  {% if not players.found %}{% <empty_state title={text.sea_load_error} icon="users"> %}{{ <button label={text.sea_retry} href={address} size="sm" icon="refresh-cw" /> }}{% </empty_state> %}
+  {% elif not players.found.players %}{{ <empty_state title={text.eco_no_players} icon="users" /> }}
+  {% else %}
+  <div class="economy-players" tabindex="0" role="region" aria-label="{{ text.eco_players_title }}">
+    <table>
+      <thead><tr><th scope="col">{{ text.eco_col_rank }}</th><th scope="col">{{ text.eco_col_player }}</th><th scope="col">{{ text.eco_col_balance }}</th><th scope="col">{{ text.eco_col_stats_gear }}</th><th scope="col">{{ text.eco_col_hp_energy }}</th><th scope="col">{{ text.eco_col_location_guild }}</th>{% if may_manage %}<th scope="col">{{ text.eco_col_actions }}</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for player in players.found.players %}
+        <tr>
+          <td class="economy-players__rank">{{ player.rank }}</td>
+          <th scope="row">
+            {% if player.file %}<a href="{{ player.file }}">{{ <user name={player.name} avatar_url={player.avatar_url or ""} detail={player.id} /> }}</a>{% else %}{{ <user name={player.name} avatar_url={player.avatar_url or ""} detail={player.id} /> }}{% endif %}
+            <p class="economy-players__stats">{% for stat in player.stats %}<span>{{ stat }}</span>{% endfor %}</p>
+          </th>
+          <td><span class="economy-price">{{ <currency currency={currency} /> }}{{ player.balance }} {{ currency.name }}</span><small>{{ player.progress }}</small></td>
+          <td><ul>{% for gear in player.gear %}{% if gear.is_missing %}<li><small>{{ gear.label }}</small></li>{% else %}<li>{{ <emoji_text segments={gear.emoji} /> }}{{ gear.label }}</li>{% endif %}{% endfor %}</ul><small>{{ player.bag }}</small></td>
+          <td>{{ <economy_gauge gauge={player.health} tone="health" /> }}{{ <economy_gauge gauge={player.energy} tone="energy" /> }}</td>
+          <td><small>{{ player.place_label }}</small><span class="economy-players__place">{% if player.is_traveling %}{{ <icon name="route" size={13} /> }}{% else %}{{ <icon name="map-pin" size={13} /> }}{% endif %}{{ player.place }}</span>{% if player.guild %}<span class="economy-players__place">{{ <emoji_text segments={player.guild.emoji} /> }}{{ player.guild.label }}</span>{% endif %}</td>
+          {% if may_manage %}<td><span class="economy-actions">{{ <button label={text.eco_btn_edit} href={player.edit} variant="ghost" size="sm" icon="edit-3" icon_only={true} /> }}{{ <button label={text.eco_inventory_btn} href={player.inventory} variant="ghost" size="sm" icon="package" icon_only={true} /> }}</span></td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if players.found.position %}
+  <nav class="economy-pages" aria-label="{{ text.eco_players_title }}">
+    {% if players.found.previous %}<a class="btn btn-ghost btn-sm btn-icon" href="{{ players.found.previous }}" rel="prev" aria-label="{{ text.audit_previous }}">{{ <icon name="chevron-left" size={15} /> }}</a>{% endif %}
+    {{ players.found.position }}
+    {% if players.found.next %}<a class="btn btn-ghost btn-sm btn-icon" href="{{ players.found.next }}" rel="next" aria-label="{{ text.audit_next }}">{{ <icon name="chevron-right" size={15} /> }}</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% endif %}
+</div>
+{% </section_card> %}
+{% for reset in players.resets %}{{ <economy_reset_dialog reset={reset} api={api} text={text} /> }}{% endfor %}
+
+{% if players.edited %}
+{% set edited = players.edited %}
+{% <modal id="player" title={edited.title} close_label={text.common_close} closes_to={edited.closes_to}> %}
+<form class="stack" data-writes="{{ edited.writes }}" data-goes-to="{{ edited.closes_to }}" data-tells-why>
+  <div class="field-pair">{% for figure in edited.figures %}{% <field id={figure.id} label={figure.label}> %}<input class="input" id="{{ figure.id }}" type="number" name="{{ figure.name }}" data-number required min="{{ figure.min }}" value="{{ figure.value }}">{% </field> %}{% endfor %}</div>
+  <p class="field__hint">{{ text.eco_player_base_stats_hint }}</p>
+  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.eco_btn_cancel }}</button>{{ <button label={text.eco_btn_save} kind="submit" variant="primary" /> }}</div>
+</form>
+{% </modal> %}
+{% endif %}
+
+{% if players.bag %}
+{% set bag = players.bag %}
+{% <modal id="player-bag" title={bag.title} close_label={text.common_close} size="lg" closes_to={bag.closes_to}> %}
+<div class="stack">
+  <form class="economy-grant" data-writes="{{ bag.grants }}" data-tells-why>
+    <h3>{{ text.eco_inventory_grant_title }}</h3>
+    <select class="input" name="itemId" required aria-label="{{ text.eco_inventory_grant_placeholder }}"><option value="">{{ text.eco_inventory_grant_placeholder }}</option>{% for item in bag.items %}<option value="{{ item.id }}">{{ item.name }}</option>{% endfor %}</select>
+    <input class="input" type="number" name="quantity" data-number required min="1" max="999" value="1" aria-label="{{ text.eco_inventory_quantity }}">
+    {{ <button label={text.eco_inventory_grant_btn} kind="submit" variant="primary" icon="plus" /> }}
+  </form>
+  {% if bag.held is none %}{{ <empty_state title={text.sea_load_error} icon="package" /> }}
+  {% elif not bag.held %}{{ <empty_state title={text.eco_inventory_empty} icon="package" /> }}
+  {% else %}
+  <ul class="economy-bag">
+    {% for held in bag.held %}
+    <li>
+      {{ <emoji_text segments={held.emoji} /> }}
+      <div><b>{{ held.name }}{% if held.upgrade %} {{ held.upgrade }}{% endif %}</b><small>{{ held.kind }}</small></div>
+      {% if held.is_worn %}{{ <badge label={text.eco_inventory_equipped} tone="primary" /> }}{% endif %}
+      <strong>{{ held.quantity }}</strong>
+      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ held.removes.writes }}" data-confirms="{{ held.removes.question }}" data-tells-why aria-label="{{ held.removes.question }}" title="−1">{{ <icon name="minus" size={14} /> }}</button>
+      {% if held.removes_all %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ held.removes_all.writes }}" data-confirms="{{ held.removes_all.question }}" data-tells-why aria-label="{{ text.eco_inventory_remove_all }}" title="{{ text.eco_inventory_remove_all }}">{{ <icon name="trash-2" size={14} /> }}</button>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% </modal> %}
+{% endif %}
+{% endcomponent economy_players %}
+
+{% component economy_gauge(gauge, tone: string) %}
+<div class="economy-gauge economy-gauge--{{ tone }}"><span aria-hidden="true"><i data-style="width: {{ gauge.percent }}%;"></i></span>{{ gauge.label }}</div>
+{% endcomponent economy_gauge %}

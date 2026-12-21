@@ -3,13 +3,14 @@ use runique::prelude::*;
 model! {
     MemberLevel,
     table: "member_levels",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
         user_id: text [required],
         xp: int [default: 0],
         level: int [default: 0],
-        last_xp_gain: timestamp_tz [auto_now],
+        last_xp_gain: timestamp [auto_now],
 
         // Compteur du plafond `LevelConfig.dailyXpCap`, porté par la ligne du membre
         // plutôt que par une table dédiée : la cardinalité est la même et cette ligne
@@ -20,13 +21,15 @@ model! {
         daily_xp_date: text [nullable],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "member_levels_guildId_fkey",
     },
     meta: {
-        unique_together: [(guild_id, user_id)],
+        unique_together: [
+            (guild_id, user_id) as "member_levels_guildId_userId_key",
+        ],
         indexes: [
-            (guild_id, xp),
-            (user_id),
+            (guild_id, xp) as "member_levels_guildId_xp_idx",
+            (user_id) as "member_levels_userId_idx",
         ],
     },
 }

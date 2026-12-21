@@ -1,0 +1,28 @@
+{# The dialog of a match, opened with the page. `form`: a `MatchForm` of
+   `community/tournaments/match_form.rs`. #}
+{% component tournament_match_form(form, text) %}
+{% <modal id="match-form" title={form.title} description={form.subtitle} close_label={text.common_close} closes_to={form.close}> %}
+<div class="stack">
+  {% if form.note %}<p class="tournament-quiet">{{ form.note }}</p>{% endif %}
+  {% if form.duel %}{{ <tournament_duel_sides sides={form.duel} withdrawn_label={text.trn_withdrawn} goes_to={form.close} /> }}{% endif %}
+  {% if form.lobby %}
+  <form id="lobby-places" class="tournament-lobby-form" data-writes="PUT {{ form.results }}" data-lists="places" data-goes-to="{{ form.close }}" data-refuses="{{ text.trn_result_places_invalid }}" data-tells-why>
+    {% for place in form.lobby %}
+    <div class="tournament-side">{{ <tournament_entrant who={place.who} withdrawn_label={text.trn_withdrawn} /> }}<select class="input" id="{{ place.id }}" name="places" data-number aria-label="{{ place.label }}">{% for option in place.options %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></div>
+    {% endfor %}
+    <p class="field__error" role="alert" hidden></p>
+  </form>
+  {% endif %}
+  <form class="tournament-schedule" data-writes="PUT {{ form.schedule }}" data-instants="startsAt" data-nulls="startsAt" data-goes-to="{{ form.close }}" data-tells-why>
+    {% <field id="match-time" label={text.trn_schedule_time}> %}<input class="input" id="match-time" name="startsAt" type="datetime-local"{% if form.starts_at %} data-instant="{{ form.starts_at }}"{% endif %}>{% </field> %}
+    {% <field id="match-place" label={text.trn_schedule_place}> %}<input class="input" id="match-place" name="place" type="text" maxlength="{{ form.longest_place }}" value="{{ form.place }}" placeholder="{{ text.trn_schedule_place_ph }}">{% </field> %}
+    {{ <button label={text.trn_schedule_save} kind="submit" icon="clock" /> }}
+  </form>
+  <div class="form-buttons">
+    {% if form.may_clear %}<button class="btn btn-ghost tournament-first" type="button" data-writes="DELETE {{ form.results }}" data-goes-to="{{ form.close }}" data-tells-why>{{ <icon name="rotate-ccw" size={15} /> }}{{ text.trn_result_clear }}</button>{% endif %}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.trn_btn_close }}</button>
+    {% if form.lobby %}<button class="btn btn-primary" type="submit" form="lobby-places">{{ <icon name="check" size={15} /> }}{{ text.trn_btn_save }}</button>{% endif %}
+  </div>
+</div>
+{% </modal> %}
+{% endcomponent tournament_match_form %}

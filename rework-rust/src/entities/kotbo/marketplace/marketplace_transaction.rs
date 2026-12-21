@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     MarketplaceTransaction,
     table: "marketplace_transactions",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -18,18 +19,18 @@ model! {
         // d'un même objet au même niveau.
         upgrade: int [default: 0],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
-        belongs_to: MarketplaceListing via listing_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "marketplace_transactions_guildId_fkey",
+        belongs_to: MarketplaceListing via listing_id [cascade, cascade] as "marketplace_transactions_listingId_fkey",
     },
     meta: {
         indexes: [
-            (guild_id, seller_id),
-            (guild_id, buyer_id),
-            (guild_id, created_at),
-            (guild_id, item_id, created_at),
+            (guild_id, seller_id) as "marketplace_transactions_guildId_sellerId_idx",
+            (guild_id, buyer_id) as "marketplace_transactions_guildId_buyerId_idx",
+            (guild_id, created_at) as "marketplace_transactions_guildId_createdAt_idx",
+            (guild_id, item_id, created_at) as "marketplace_transactions_guildId_itemId_createdAt_idx",
         ],
     },
 }

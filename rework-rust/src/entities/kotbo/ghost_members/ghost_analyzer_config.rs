@@ -3,10 +3,9 @@ use runique::prelude::*;
 model! {
     GhostAnalyzerConfig,
     table: "ghost_analyzer_configs",
-    pk: id => Pk,
+    columns: camelCase,
+    pk: guild_id => Pk,
     {
-        guild_id: text [required, unique],
-
         enabled: bool [default: false],
 
         // ── Seuils de classification ───────────────────────────────────────────────
@@ -25,7 +24,7 @@ model! {
         // premiumSince non nul
         protect_boosters: bool [default: true],
         // VIP, partenaires, donateurs…
-        protected_role_ids: json [default: "[]"],
+        protected_role_ids: array(text) [nullable, default: []],
 
         // Nombre maximum de membres expulsables en un seul run (sécurité anti-dérapage)
         max_prune_batch: int [default: 50],
@@ -33,12 +32,12 @@ model! {
         // Motif par défaut inscrit dans l'audit log Discord lors d'un prunage
         prune_reason: text [default: "Nettoyage des membres inactifs"],
 
-        last_computed_at: timestamp_tz [nullable],
+        last_computed_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "ghost_analyzer_configs_guildId_fkey",
     },
 }

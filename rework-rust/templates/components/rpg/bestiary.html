@@ -1,0 +1,50 @@
+{# The creatures the players fight. `bestiary`: a `BestiaryTab` of
+   `pages/dashboard/economy/rpg/bestiary/mod.rs`. #}
+{% component rpg_bestiary(bestiary, currency, api: string, may_manage: bool, text) %}
+{% set actions %}
+{% if may_manage %}
+{{ <button label={text.eco_bestiary_create_boss} href={bestiary.new_boss} variant="primary" size="sm" icon="plus" /> }}
+{{ <button label={text.eco_bestiary_create_monster} href={bestiary.new_monster} size="sm" icon="plus" /> }}
+<a class="btn btn-ghost btn-sm" href="{{ bestiary.exports }}" download="{{ bestiary.export_name }}" title="{{ text.eco_bestiary_export_hint }}">{{ <icon name="download" size={15} /> }}{{ text.eco_bestiary_export }}</a>
+<label class="btn btn-ghost btn-sm rpg-import" title="{{ text.eco_bestiary_import_hint }}">{{ <icon name="upload" size={15} /> }}{{ text.eco_bestiary_import }}<input class="sr-only" type="file" accept="application/json,.json" data-imports="{{ bestiary.import.writes }}" data-question="{{ bestiary.import.question }}" data-unreadable="{{ text.eco_bestiary_import_invalid }}" data-lost="{{ text.eco_bestiary_import_dropped_loot }}"></label>
+{% endif %}
+{% endset %}
+{% <section_card title={text.eco_bestiary_title} description={text.eco_bestiary_desc} icon="ghost" actions={actions}> %}
+<div class="stack">
+  {% if bestiary.clan_bridge is not none %}{% <settings_row label={text.eco_bestiary_clan_bridge_title} description={text.eco_bestiary_clan_bridge_desc}> %}{{ <rpg_switch writes={"PATCH " ~ api ~ "/config"} name="clanPointsFromRpg" is_on={bestiary.clan_bridge} label={text.eco_bestiary_clan_bridge_title} may_change={may_manage} /> }}{% </settings_row> %}{% endif %}
+  <details class="rpg-scales" open>
+    <summary><b>{{ text.eco_bestiary_difficulty_title }}</b><span>{{ text.eco_bestiary_difficulty_desc }}</span></summary>
+    {% for scale in bestiary.scales %}{{ <difficulties difficulty={scale.difficulty} title={scale.label} description={scale.difficulty.advice} hint={bestiary.scale_hint} active={text.eco_bestiary_difficulty_active} advised={text.eco_difficulty_advised} may_manage={may_manage} /> }}{% endfor %}
+  </details>
+  {{ <filters label={text.eco_bestiary_title} filters={bestiary.filters} /> }}
+  {% if not bestiary.monsters %}{{ <empty_state title={text.eco_bestiary_empty} icon="ghost" /> }}{% endif %}
+  <ul class="rpg-cards">
+    {% for monster in bestiary.monsters %}
+    <li{% if not monster.is_on %} class="rpg-card--off"{% endif %}>
+      <header>{{ <emoji_text segments={monster.emoji} class_name="rpg-card__emoji" /> }}<div><h3>{{ monster.name }}</h3><p class="rpg-badges">{% for badge in monster.badges %}<span{% if badge.hint %} title="{{ badge.hint }}"{% endif %}>{{ <badge label={badge.label} tone={badge.tone} /> }}</span>{% endfor %}</p></div></header>
+      <p>{{ monster.description }}</p>
+      <p class="rpg-stats">{% for stat in monster.stats %}<span>{{ <icon name={stat[0]} size={12} /> }}{{ stat[1] }}</span>{% endfor %}</p>
+      <ul class="rpg-facts">
+        <li>{{ monster.xp }}</li>
+        <li>{{ <currency currency={currency} /> }}{{ monster.coins }}</li>
+        {% for fact in monster.facts %}<li{% if fact.hint %} title="{{ fact.hint }}"{% endif %}>{{ <icon name={fact.icon} size={12} /> }}{% if fact.is_dormant %}<s>{{ fact.label }}</s>{% else %}{{ fact.label }}{% endif %}</li>{% endfor %}
+      </ul>
+      <section class="rpg-loot">
+        <h4>{{ text.eco_bestiary_drops_label }}</h4>
+        {% for loot in monster.loot %}<p><span>{{ <emoji_text segments={loot.emoji} /> }}{{ loot.name }}</span><b>{{ loot.chance }}</b></p>{% endfor %}
+        {% if not monster.loot %}<p>{{ text.eco_bestiary_no_drops }}</p>{% endif %}
+      </section>
+      {% if may_manage %}
+      {% set switch_label = text.eco_bestiary_btn_enable %}{% if monster.is_on %}{% set switch_label = text.eco_bestiary_btn_disable %}{% endif %}
+      <footer>
+        {{ <button label={monster.edit_label} href={monster.edit} variant="ghost" size="sm" icon="edit-3" /> }}
+        <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ monster.switches }}" data-body='{"enabled": {{ not monster.is_on }}}' data-tells-why aria-label="{{ switch_label }}" title="{{ switch_label }}">{% if monster.is_on %}{{ <icon name="ban" size={15} /> }}{% else %}{{ <icon name="power" size={15} /> }}{% endif %}</button>
+        {% if monster.delete %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ monster.delete.writes }}" data-confirms="{{ monster.delete.question }}" data-tells-why aria-label="{{ monster.delete.label }}" title="{{ monster.delete.label }}">{{ <icon name={monster.delete.icon} size={15} /> }}</button>{% endif %}
+      </footer>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% </section_card> %}
+{% endcomponent rpg_bestiary %}

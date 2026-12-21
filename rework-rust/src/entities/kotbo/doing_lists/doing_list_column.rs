@@ -4,6 +4,7 @@ use runique::prelude::*;
 model! {
     DoingListColumn,
     table: "doing_list_columns",
+    columns: camelCase,
     pk: id => Pk,
     {
         list_id: Pk [required],
@@ -15,14 +16,16 @@ model! {
         // Une carte posée ici est terminée : sa tâche du planning passe à « fait ».
         is_done: bool [default: false],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: DoingList via list_id [cascade],
+        belongs_to: DoingList via list_id [cascade, cascade] as "doing_list_columns_listId_fkey",
         has_many: DoingListItem via column_id as items,
     },
     meta: {
-        indexes: [(list_id, position)],
+        indexes: [
+            (list_id, position) as "doing_list_columns_listId_position_idx",
+        ],
     },
 }

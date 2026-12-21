@@ -1,0 +1,18 @@
+{# What a season gives, or gave. `prizes`: a `Prizes` of
+   `pages/dashboard/leveling/seasons/prizes.rs`; `retries`: what gives again
+   those that failed, for who may. #}
+{% component season_prizes(prizes, text, retries: string = "") %}
+{% if prizes.chips %}
+<ul class="season-prizes">
+  {% for chip in prizes.chips %}
+  <li class="season-prizes__{{ chip.tone }}"{% if chip.title %} title="{{ chip.title }}"{% endif %}>{% if chip.icon %}{{ <icon name={chip.icon} size={12} /> }}{% endif %}{% if chip.target %}<b>{{ chip.target }}</b>{% endif %}{{ chip.reward }}{% if chip.is_taken_back %}<span title="{{ text.sea_rotate_hint }}">{{ <icon name="refresh-cw" size={11} /> }}<span class="sr-only">{{ text.sea_rotate_label }}</span></span>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% if prizes.pending %}
+<div class="season-pending">
+  <p>{{ prizes.pending }}</p>
+  {% if retries %}<button class="btn btn-secondary btn-sm" type="button" data-writes="{{ retries }}" data-tells-why>{{ <icon name="refresh-cw" size={15} /> }}{{ text.sea_btn_retry_rewards }}</button>{% endif %}
+</div>
+{% endif %}
+{% else %}<p class="season-quiet">{{ text.sea_rewards_none }}</p>{% endif %}
+{% endcomponent season_prizes %}

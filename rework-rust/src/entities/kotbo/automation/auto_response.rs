@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     AutoResponse,
     table: "auto_responses",
+    columns: camelCase,
     pk: id => Pk,
     {
         guild_id: text [required],
@@ -22,13 +23,13 @@ model! {
 
         // Filtres de déclenchement
         // Rôles autorisés (vide = tous)
-        allowed_role_ids: json [default: "[]"],
+        allowed_role_ids: array(text) [nullable, default: []],
         // Rôles interdits
-        banned_role_ids: json [default: "[]"],
+        banned_role_ids: array(text) [nullable, default: []],
         // Salons autorisés (vide = tous)
-        allowed_channel_ids: json [default: "[]"],
+        allowed_channel_ids: array(text) [nullable, default: []],
         // Salons interdits
-        banned_channel_ids: json [default: "[]"],
+        banned_channel_ids: array(text) [nullable, default: []],
 
         // Formulaire (si triggerType == FORM)
         form_id: text [nullable],
@@ -40,8 +41,8 @@ model! {
         ticket_question_label: text [nullable],
 
         // Réactions et Actions complexes
-        reactions: json [default: "[]"],
-        actions: json [nullable],
+        reactions: array(text) [nullable, default: []],
+        actions: json_binary [nullable],
 
         // Destination du message de réponse : DM (défaut), CHANNEL (salon du déclencheur), SPECIFIC_CHANNEL (salon choisi)
         response_destination: text [default: "DM"],
@@ -57,14 +58,16 @@ model! {
 
         // Pour repérer les réponses qui ne servent plus
         usage_count: int [default: 0],
-        last_used_at: timestamp_tz [nullable],
+        last_used_at: timestamp [nullable],
 
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Guild via guild_id [cascade],
+        belongs_to: Guild via guild_id [cascade, cascade] as "auto_responses_guildId_fkey",
     },
     meta: {
-        indexes: [(guild_id)],
+        indexes: [
+            (guild_id) as "auto_responses_guildId_idx",
+        ],
     },
 }

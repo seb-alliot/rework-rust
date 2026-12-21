@@ -9,6 +9,7 @@ use runique::prelude::*;
 model! {
     RpgGuildBuilding,
     table: "rpg_guild_buildings",
+    columns: camelCase,
     pk: id => Pk,
     {
         rpg_guild_id: Pk [required],
@@ -16,14 +17,18 @@ model! {
         // Niveau construit, de 1 a `maxLevel`. Une ligne absente vaut « pas encore batie ».
         level: int [default: 1],
 
-        created_at: timestamp_tz [auto_now],
-        updated_at: timestamp_tz [auto_now_update],
+        created_at: timestamp [auto_now],
+        updated_at: timestamp [auto_now_update],
     },
     relations: {
-        belongs_to: RpgGuild via rpg_guild_id [cascade],
+        belongs_to: RpgGuild via rpg_guild_id [cascade, cascade] as "rpg_guild_buildings_rpgGuildId_fkey",
     },
     meta: {
-        unique_together: [(rpg_guild_id, building_id)],
-        indexes: [(rpg_guild_id)],
+        unique_together: [
+            (rpg_guild_id, building_id) as "rpg_guild_buildings_rpgGuildId_buildingId_key",
+        ],
+        indexes: [
+            (rpg_guild_id) as "rpg_guild_buildings_rpgGuildId_idx",
+        ],
     },
 }

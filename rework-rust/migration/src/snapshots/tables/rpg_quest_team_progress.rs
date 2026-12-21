@@ -13,16 +13,16 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .table(Alias::new("rpg_quest_team_progress"))
                     .if_not_exists()
                     .col(ColumnDef::new(Alias::new("id")).string().not_null().primary_key())
-                    .col(ColumnDef::new(Alias::new("guild_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("quest_id")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("team_key")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("team_name")).string().not_null())
-                    .col(ColumnDef::new(Alias::new("window_key")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("guildId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("questId")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("teamKey")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("teamName")).string().not_null())
+                    .col(ColumnDef::new(Alias::new("windowKey")).string().not_null())
                     .col(ColumnDef::new(Alias::new("current")).integer().not_null().default(0))
                     .col(ColumnDef::new(Alias::new("target")).integer().not_null())
-                    .col(ColumnDef::new(Alias::new("completed_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("rewarded_at")).timestamp_with_time_zone().null())
-                    .col(ColumnDef::new(Alias::new("updated_at")).timestamp_with_time_zone().not_null().default(Expr::current_timestamp()))
+                    .col(ColumnDef::new(Alias::new("completedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("rewardedAt")).date_time().null())
+                    .col(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
                     .to_owned()
             )
             .await?;
@@ -30,11 +30,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("rpg_quest_team_progress_guild_id_guilds_fkey")
-                    .from(Alias::new("rpg_quest_team_progress"), Alias::new("guild_id"))
+                    .name("rpg_quest_team_progress_guildId_fkey")
+                    .from(Alias::new("rpg_quest_team_progress"), Alias::new("guildId"))
                     .to(Alias::new("guilds"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -42,11 +42,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_foreign_key(
                 ForeignKey::create()
-                    .name("rpg_quest_team_progress_quest_id_rpg_quests_fkey")
-                    .from(Alias::new("rpg_quest_team_progress"), Alias::new("quest_id"))
+                    .name("rpg_quest_team_progress_questId_fkey")
+                    .from(Alias::new("rpg_quest_team_progress"), Alias::new("questId"))
                     .to(Alias::new("rpg_quests"), Alias::new("id"))
                     .on_delete(ForeignKeyAction::Cascade)
-                    .on_update(ForeignKeyAction::NoAction)
+                    .on_update(ForeignKeyAction::Cascade)
                     .to_owned(),
             )
             .await?;
@@ -54,11 +54,11 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("rpg_quest_team_progress_quest_id_team_key_window_key_uniq")
+                    .name("rpg_quest_team_progress_questId_teamKey_windowKey_key")
                     .table(Alias::new("rpg_quest_team_progress"))
-                    .col(Alias::new("quest_id"))
-                    .col(Alias::new("team_key"))
-                    .col(Alias::new("window_key"))
+                    .col(Alias::new("questId"))
+                    .col(Alias::new("teamKey"))
+                    .col(Alias::new("windowKey"))
                     .unique()
                     .to_owned(),
             )
@@ -67,10 +67,10 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
         manager
             .create_index(
                 Index::create()
-                    .name("idx_rpg_quest_team_progress_guild_id_window_key")
+                    .name("rpg_quest_team_progress_guildId_windowKey_idx")
                     .table(Alias::new("rpg_quest_team_progress"))
-                    .col(Alias::new("guild_id"))
-                    .col(Alias::new("window_key"))
+                    .col(Alias::new("guildId"))
+                    .col(Alias::new("windowKey"))
                     .to_owned(),
             )
             .await?;
@@ -83,7 +83,7 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("rpg_quest_team_progress"))
-                    .name("rpg_quest_team_progress_guild_id_guilds_fkey")
+                    .name("rpg_quest_team_progress_guildId_fkey")
                     .to_owned(),
             )
             .await?;
@@ -92,17 +92,17 @@ async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
             .drop_foreign_key(
                 ForeignKey::drop()
                     .table(Alias::new("rpg_quest_team_progress"))
-                    .name("rpg_quest_team_progress_quest_id_rpg_quests_fkey")
+                    .name("rpg_quest_team_progress_questId_fkey")
                     .to_owned(),
             )
             .await?;
 
         manager
-            .drop_index(Index::drop().name("rpg_quest_team_progress_quest_id_team_key_window_key_uniq").table(Alias::new("rpg_quest_team_progress")).to_owned())
+            .drop_index(Index::drop().name("rpg_quest_team_progress_questId_teamKey_windowKey_key").table(Alias::new("rpg_quest_team_progress")).to_owned())
             .await?;
 
         manager
-            .drop_index(Index::drop().name("idx_rpg_quest_team_progress_guild_id_window_key").table(Alias::new("rpg_quest_team_progress")).to_owned())
+            .drop_index(Index::drop().name("rpg_quest_team_progress_guildId_windowKey_idx").table(Alias::new("rpg_quest_team_progress")).to_owned())
             .await?;
 
         manager

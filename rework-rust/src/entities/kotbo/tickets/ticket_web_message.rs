@@ -3,6 +3,7 @@ use runique::prelude::*;
 model! {
     TicketWebMessage,
     table: "ticket_web_messages",
+    columns: camelCase,
     pk: id => Pk,
     {
         ticket_id: Pk [required],
@@ -13,12 +14,14 @@ model! {
         // WEB | EMAIL | DASHBOARD
         source: text [default: "WEB"],
         content: text [required],
-        created_at: timestamp_tz [auto_now],
+        created_at: timestamp [auto_now],
     },
     relations: {
-        belongs_to: Ticket via ticket_id [cascade],
+        belongs_to: Ticket via ticket_id [cascade, cascade] as "ticket_web_messages_ticketId_fkey",
     },
     meta: {
-        indexes: [(ticket_id, created_at)],
+        indexes: [
+            (ticket_id, created_at) as "ticket_web_messages_ticketId_createdAt_idx",
+        ],
     },
 }
