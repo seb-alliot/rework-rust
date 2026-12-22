@@ -1,6 +1,6 @@
-//! `/api/user/wrapped/guilds/{guild_id}/status`: the Wrapped's light status,
-//! for the dashboard's banner and menu. Indexed reads, never a computation:
-//! the snapshots are made by the bot (`wrappedStatus.ts`).
+//! `/api/user/wrapped/status` and `…/guilds/{guild_id}/status`: the Wrapped's
+//! light status, for the dashboard's banner and menu. Indexed reads, never a
+//! computation: the snapshots are made by the bot (`wrappedStatus.ts`).
 use runique::prelude::*;
 use runique::translation::t;
 use serde_json::json;
@@ -15,8 +15,10 @@ use crate::{
         response::{Failure, json_error},
     },
     discord::server,
-    entities::{guild, wrapped_announcement, wrapped_guild_setting, wrapped_snapshot},
-    guild::network::data_server,
+    entities::{
+        guild, member_daily_stat, wrapped_announcement, wrapped_guild_setting, wrapped_snapshot,
+    },
+    guild::network::{data_server, data_servers},
     settings::text,
 };
 
@@ -115,6 +117,96 @@ pub async fn guild_status(
         "route": route,
         "hasMemberSnapshot": member_route.is_some(),
         "announce": { "enabled": announces, "channelId": channel_id },
+    }))
+    .into_response())
+}
+
+/// The servers a member's year is looked for on, at most.
+const MOST_SERVERS: u64 = 100;
+
+/// `GET /api/user/wrapped/status`: on which servers the member was active
+/// this year, and whether each one's Wrapped is open to them.
+pub async fn global_status(
+    Extension(engine): Extension<AEngine>,
+    SignedIn(session): SignedIn,
+) -> Result<Response, Failure> {
+    let user_id = session.user_id.as_str();
+    if !READS.is_allowed(user_id) {
+        return Ok(json_error(
+            StatusCode::TOO_MANY_REQUESTS,
+            &t("api.too_many_requests_moment"),
+        ));
+    }
+    let db = &engine.db;
+    let is_bot_admin = access::is_bot_admin(db, user_id).await?;
+    let active: Vec<String> = member_daily_stat::Entity::find()
+        .select_only()
+        .column(member_daily_stat::Column::GuildId)
+        .distinct()
+        .filter(member_daily_stat::Column::UserId.eq(user_id))
+        .filter(
+            member_daily_stat::Column::DateKey
+                .between(format!("{YEAR}-01-01"), format!("{YEAR}-12-31")),
+        )
+        .limit(MOST_SERVERS)
+        .into_tuple()
+        .all(db)
+        .await?;
+
+    let mut servers = Vec::new();
+    if !active.is_empty() {
+        let ids: Vec<&str> = active.iter().map(String::as_str).collect();
+        // The settings and the snapshots of a server in a network are kept on
+        // the one whose data it uses.
+        let data_ids = data_servers(db, &ids).await;
+        let data_id = |id: &str| data_ids.get(id).map_or(id, String::as_str).to_owned();
+        let shared: Vec<String> = ids.iter().map(|id| data_id(id)).collect();
+        let (with_analytics, overrides, with_snapshot) = tokio::try_join!(
+            guild::Entity::find()
+                .select_only()
+                .column(guild::Column::Id)
+                .filter(guild::Column::Id.is_in(ids.iter().copied()))
+                .filter(guild::Column::AnalyticsEnabled.eq(true))
+                .into_tuple::<String>()
+                .all(db),
+            wrapped_guild_setting::Entity::find()
+                .select_only()
+                .columns([
+                    wrapped_guild_setting::Column::GuildId,
+                    wrapped_guild_setting::Column::LockOverride,
+                ])
+                .filter(
+                    wrapped_guild_setting::Column::GuildId.is_in(shared.iter().map(String::as_str))
+                )
+                .into_tuple::<(String, Option<bool>)>()
+                .all(db),
+            wrapped_snapshot::Entity::find()
+                .select_only()
+                .column(wrapped_snapshot::Column::GuildId)
+                .filter(wrapped_snapshot::Column::UserId.eq(user_id))
+                .filter(wrapped_snapshot::Column::Year.eq(YEAR))
+                .filter(wrapped_snapshot::Column::Kind.eq("member"))
+                .filter(wrapped_snapshot::Column::GuildId.is_in(shared.iter().map(String::as_str)))
+                .into_tuple::<String>()
+                .all(db),
+        )?;
+        for id in &with_analytics {
+            let kept_on = data_id(id);
+            let lock_override = overrides
+                .iter()
+                .find(|(server, _)| *server == kept_on)
+                .and_then(|(_, lock_override)| *lock_override);
+            servers.push(json!({
+                "guildId": id,
+                "open": is_published(is_bot_admin, lock_override),
+                "hasMemberSnapshot": with_snapshot.contains(&kept_on),
+            }));
+        }
+    }
+    Ok(Json(json!({
+        "publicFrom": iso_date(&PUBLIC_FROM.naive_utc()),
+        "open": is_published(is_bot_admin, None),
+        "guilds": servers,
     }))
     .into_response())
 }

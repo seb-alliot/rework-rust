@@ -1,6 +1,7 @@
 // What changes on the server while a page is open: the bot says it on a
 // WebSocket. What was said while the connection or the page slept is lost: the
-// page is then brought up to date when it comes back.
+// page is then brought up to date when it comes back. Each thing said of the
+// server is sent as `kotbo:said` on the document too.
 const FIRST_WAIT = 2000;
 const LONGEST_WAIT = 60_000;
 /** Several changes often come together. */
@@ -38,6 +39,8 @@ export function followChanges(reasons, update) {
         return;
       }
       if (said.type === 'dashboard_state_changed' && said.guildId === guild && reasons.includes(said.reason)) soon();
+      // What else is said, for a page that follows it: a ticket's new message.
+      if (said.guildId === guild) document.dispatchEvent(new CustomEvent('kotbo:said', { detail: said }));
     });
     socket.addEventListener('close', () => {
       tries += 1;

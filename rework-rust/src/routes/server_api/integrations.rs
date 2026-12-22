@@ -2,7 +2,7 @@
 //! `…/mcp-keys`.
 use crate::{
     bot::relay::forward_to_bot,
-    guild::{mcp_keys, outgoing_webhooks, workflows},
+    guild::{mcp_keys, outgoing_webhooks, scheduled_tasks, workflows},
 };
 use runique::prelude::*;
 
@@ -28,5 +28,9 @@ pub fn routes() -> Routes {
         // The bot runs the MCP server: `/mcp-logs` and a key's `/direct-url` stay its own.
         "/api/dashboard/guilds/{guild_id}/mcp-keys" => get(mcp_keys::read).post(mcp_keys::create), name = "mcp_keys",
         "/api/dashboard/guilds/{guild_id}/mcp-keys/{key_id}" => delete(mcp_keys::turn_off), name = "mcp_key",
+        // Writing an automatic answer is checked by the bot, which then reads them again.
+        "/api/dashboard/guilds/{guild_id}/triggers" => get(workflows::auto_responses::read).post(forward_to_bot), name = "auto_responses",
+        // The bot holds the timers: it keeps the writes.
+        "/api/dashboard/guilds/{guild_id}/schedules" => get(scheduled_tasks::read).post(forward_to_bot), name = "scheduled_tasks",
     }
 }

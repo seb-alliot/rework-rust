@@ -3,3 +3,4 @@
 pub mod double_accounts;
 pub mod ghost_members;
 pub mod member_profile;
+pub mod security_verification;

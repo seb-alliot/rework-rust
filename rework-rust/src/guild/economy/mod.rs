@@ -1,12 +1,20 @@
 //! `/api/dashboard/guilds/{guild_id}/economy`: the game of the server, with
 //! its coins, items and adventures.
 //!
-//! Here are the parts the database alone answers. What follows the rules of
-//! the game itself (monsters, tower, raids, players) stays with the bot,
-//! which shares those rules with its Discord commands.
+//! Here are the parts the database alone answers. Writing the game (items,
+//! monsters, tower, raids, players) stays with the bot, which checks it with
+//! the rules its Discord commands follow.
+pub mod adventure_events;
+pub mod bestiary_export;
 pub mod command_rules;
 pub mod gambling;
+pub mod inventories;
+pub mod items;
+pub mod quests;
+pub mod recipes;
 pub mod rpg_channels;
+pub mod settings;
+pub mod shop;
 
 use runique::utils::aliases::ADb;
 

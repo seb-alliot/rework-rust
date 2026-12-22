@@ -20,7 +20,7 @@ const MOST_EVENTS: u32 = 100;
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub struct Asked {
-    days: String,
+    pub days: String,
 }
 
 /// `/automod/discord-events`, as the bot answers it.
@@ -101,6 +101,11 @@ struct Row {
 
 impl AutomodTriggers {
     pub async fn ask(visit: &Visit, asked: &Asked, zone: &Tz) -> Option<Self> {
+        Self::ask_at(visit, asked, zone, link_to(visit.guild_id(), Tab::Automod.path())).await
+    }
+
+    /// The same, on the page at `page`: Security > Multi-accounts shows it too.
+    pub async fn ask_at(visit: &Visit, asked: &Asked, zone: &Tz, page: String) -> Option<Self> {
         let (days, _) = PERIODS
             .into_iter()
             .find(|(days, _)| *days == asked.days)
@@ -110,7 +115,6 @@ impl AutomodTriggers {
                 "/automod/discord-events?days={days}&limit={MOST_EVENTS}"
             ))
             .await?;
-        let page = link_to(visit.guild_id(), Tab::Automod.path());
         Some(Self {
             periods: PERIODS
                 .into_iter()

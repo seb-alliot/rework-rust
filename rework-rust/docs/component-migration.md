@@ -22,7 +22,7 @@ These are the current Tera component templates, grouped by domain:
 - **Dashboard:** `dashboard/{activity_card,figures_row,health_card,journal_table,log_field,member_card,menu_page,module_off,module_switch,notification,page_header,reason,score,server_icon,setup_card,sidebar,todo_list,todo_task,topbar,trader,update}` (page-specific components; sidebar/topbar behavior is supplied by their small JS modules)
 - **Discord:** `discord/{button_message_preview,embed_preview,message_preview,scope}`; `discord/conversation` (a
   conversation the bot kept, from `shared/discord_conversation.rs`, read as Markdown by `conversation.js`)
-- **Economy:** `economy/{black_market,currency,difficulties,items,players,reset,settings,shop,shop_forms}`
+- **Economy:** `economy/{black_market,currency,difficulties,items,pace_figures,players,reset,settings,shop,shop_forms}`
 - **Game:** `rpg/{adventures,bestiary,dungeons,fields,fishing,guilds,monster_form,quests,raid,recipes,switch,titles}`, `rpg/tower/{clan,map_editor,overview,rewards,rules,shared,simulator,tower}`
 - **Feedback:** `feedback/{callout,empty_state,inline_feedback,instance_blocked_banner,privacy_notice,reputation_announcement_preview,simple_mode_notice,discord_events_notice}`
 - **Forms:** `forms/{amount_range,choice,choice_cards,duration_presets,field,file_groups,filter_select,image_file,macro_field,member_search,mode_switch,multi_select,native_choice,number_field,optional_color,options,role_rights,save_bar,searchable_select,select_field,settings_row,step_slider,text_field,toggle,usual_or_own}`
@@ -55,8 +55,9 @@ These are the current Tera component templates, grouped by domain:
 - **Starboard:** `starboard/{card,entries,message_preview,overview,settings}`
 - **Suggestions:** `suggestions/*`, with `message_preview`
 - **Nicknames:** `nickname_moderation/{checks,exceptions,words}`
-- **Tickets:** `tickets/recording_notice_preview`; those of `/tickets`: `tickets/{performance,reviews,macros,blacklist,transcripts}`
-  (`reviews` is also the whole of `/ticket-reviews`), with `js/pages/dashboard/staff/tickets/{search_list,ban_form,macros,transcripts}.js`
+- **Tickets:** `tickets/recording_notice_preview`; those of `/tickets`: `tickets/{inbox,performance,reviews,macros,blacklist,transcripts,settings}`
+  (`reviews` is also the whole of `/ticket-reviews`), with `js/pages/dashboard/staff/tickets/{inbox,search_list,ban_form,macros,transcripts,ticket_settings,ticket_import}.js`
+- **Tutoring:** `tutoring/{card,home,programs,period}`, with `js/pages/dashboard/staff/tutoring.js`
 - **Tournaments:** `tournaments/{champion,draw,entrant_label,final_standings,match_card,mini_graph,progress_bar,standings}`;
   the board: `{board,board_card,board_tab,cards,entrant,lobby_card,rounds,table,tree}` (`board.js` lights up an
   entrant and turns the rounds on a phone); the sheet: `{duel_sides,entrant_dialogs,entrants,hand_layout,history,match_form,sheet,start_form,to_play,write}`;
@@ -81,10 +82,19 @@ Rust, in the templates, in the styles and in the scripts:
   `server_setup`, `ticket_reviews`
 - `moderation/`: `activity_log`, `custom_forms` (with the builder of a form, its
   responses, their statistics and their file), `discord_logs`, `member_list`, `message_search`, `server_events`
-- `security/`: `nickname_moderation`, `server_filters` (`filter_tabs` holds their tabs)
+- `security/`: `settings_cards.rs` (settings as cards of rows, drawn by `components/security/settings_cards.{html,css,js}`,
+  their conditions settled on the server by `settle`; a card may have a switch in its header that shows `when_on`),
+  `double_accounts/` (`/security/accounts/{,detections,network,verification,config,automod}`: the links by `?status=`, the 200 suspects filtered and sorted by the server (`?q=&presence=&risk=&signal=&alts=&sort=&dir=`), the report in a dialog `?report=`, the map laid out by `double_accounts_network.js`, the identity check of `regulation/identity.html` with the warns, the role rights, the journal of Discord's AutoMod of `moderation/discord_logs/automod_triggers.rs`), `aegis/` (`/security/aegis?sub=settings|review|modules`: `/aegis`, the review by default while some wait, the detections by `?status=` and `?pages=`, the scale and the test of a sentence drawn by `aegis.js`, the question of the training asked in a dialog before the first start), `automod_filters/` (`/security/filters/{,discord,security,exceptions}`, the cards of `/automod` in columns), `tag_automod/` (`/security/filters/tags`: each part a form saved as it changes, `?templates=1`, `?events=` for more of the journal, the scan of the server and the assistant of a rule `?rule=new|{id}&template=` in `components/tag_automod/`, `kotbo/tag-automod` in the import map), `automod_simulator/` (`/security/filters/simulator?rule=`: the fields from the saved settings, the POST `/automod/simulate` reshaped and its report drawn by `automod_simulator.js`; « Appliquer » saves the rule in `/automod` at once), `emoji_bans/` (`/security/filters/emojis`: `/emoji-bans`, servers searched with `?q=`, their emojis opened with `?source=`, the sanction of the next additions sent with each), `behavioral_filter/` (`/security/filters/behavioral`: `/raid-protection/spam`, its thresholds over 14 days counted again by `behavioral_filter.js`, the detections to judge, `?shown=1` for all), `anti_raid/` (tabs at `/security/anti-raid/{tab}`, its settings as such cards;
+  Shield and the switches of emergency in `shield.rs`, the queues and lineage `?user=` in `queues.rs`, Kotbo Vision
+  `?list=` in `vision.rs`, upload and quarantine preview in `anti_raid.js`), `nickname_moderation`, `server_filters` (`filter_tabs` holds their tabs), `quick_setup`
+  (the protection levels: the AutoMod filters by the form, the anti-raid by its part
+  `data-also-writes`; tiles in `components/security/level_tiles.html`), `overview` (the audit at `/security`: its
+  filters are links, `?severity=`, `?category=`, `?resolved=1`)
 - `economy/`: `lotteries`, `marketplace`, `quests`, `rpg` (recipes,
   bestiary, dungeons, fishing, raid, quests, titles, journeys, guilds, and
-  the tower with its map editor and its simulator), `server_economy`
+  the tower with its map editor and its simulator), `server_economy` (and its quick setup,
+  `/economy-setup`, whose preset cards share `components/forms/preset_cards.css`
+  with the leveling presets)
 - `leveling/`: `member_levels`, `seasons`
 - `community/`: `birthdays`, `game_channels`, `reputation`, `starboard`,
   `suggestions`, `tournaments` (with its studio)
@@ -93,8 +103,12 @@ Rust, in the templates, in the styles and in the scripts:
 - `staff/`: `planning` (week, team, list, month), `staff_evaluations`,
   `staff_management` (members and their file, warnings, blacklist, polls,
   leadership, permissions, grades with their dialogs opened by address, the chart and its free canvas)
+- `staff/tutoring`: the home, the path (`/tutoring/programs`, an objective edited in a
+  window opened by `?item=`) and one tutoring (`/tutoring/{id}`)
 - `staff/tickets`: performance, satisfaction, macros (editor opened by `?macro=`), blacklist, transcripts (reader
-  opened by `?transcript=`); the inbox and the settings still go to Svelte
+  opened by `?transcript=`), settings (section opened by `?section=`, the kinds edited in their window, the
+  import from another bot), and the inbox (`?view=`, `?sort=`, `?q=`, `?ticket=`: the views, the search, the
+  opened ticket with its conversation, its answer and the panel of who opened it; read again in place)
 - `configuration/`: `alert_settings`, `channel_health`, `channels_management`, `command_access`, `management_center`, `modules`, `public_pages`,
   `scheduled_tasks`, `server_backups`
 - `integrations/`: `linked_channels`, `outgoing_webhooks`, `server_network`,

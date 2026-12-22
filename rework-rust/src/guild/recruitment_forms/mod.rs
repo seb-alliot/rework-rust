@@ -41,7 +41,7 @@ const MOST_ON_FREE_PLAN: u64 = 1;
 
 /// What the member is about to do.
 #[derive(Clone, Copy)]
-enum Doing {
+pub(in crate::guild) enum Doing {
     Reading,
     Writing,
     Removing,
@@ -49,7 +49,11 @@ enum Doing {
 
 /// Refuses a server where the module is off, and what the member may not do
 /// there. Gives the server whose data theirs uses, where the forms are kept.
-async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<String, Failure> {
+pub(in crate::guild) async fn enter(
+    db: &ADb,
+    member: &InGuild,
+    doing: Doing,
+) -> Result<String, Failure> {
     let rights = Sections::of(db, member, RECRUITMENT)
         .await?
         .rights(RECRUITMENT);

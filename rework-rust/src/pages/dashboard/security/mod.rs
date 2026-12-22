@@ -1,4 +1,15 @@
 //! What the bot keeps out of the server.
+pub mod aegis;
+pub mod anti_raid;
+pub mod automod_filters;
+pub mod automod_simulator;
+pub mod behavioral_filter;
+pub mod double_accounts;
+pub mod emoji_bans;
 mod filter_tabs;
 pub mod nickname_moderation;
+pub mod overview;
+pub mod quick_setup;
 pub mod server_filters;
+pub mod tag_automod;
+mod settings_cards;

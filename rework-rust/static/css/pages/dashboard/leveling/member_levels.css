@@ -15,38 +15,12 @@ tr + .level-none { display: none; }
 .level-code { font-family: ui-monospace, monospace; font-size: 0.75rem; }
 .level-note { display: flex; gap: 0.5rem; padding: 0.625rem 0.75rem; border-radius: 0.625rem; background: var(--surface-container); color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.5; }
 .level-note .icon { flex: none; margin-top: 0.125rem; }
-.level-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.625rem; }
-.level-tile { display: grid; gap: 0.125rem; min-width: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.625rem; background: var(--surface-container-low); }
-.level-tile small { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; }
-.level-tile b { font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* The presets */
 .levels-intro { max-width: 42rem; margin: 0.5rem auto; text-align: center; }
 .levels-intro h2 { margin: 0 0 0.375rem; font-size: 1.375rem; font-weight: 600; }
 .levels-intro p { color: var(--on-surface-variant); font-size: 0.875rem; }
-.preset-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem; }
-.preset-card { position: relative; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; padding: 1.5rem; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 1rem; background: var(--surface-container-lowest); color: inherit; text-decoration: none; cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease; }
-.preset-card:hover { background: var(--surface-container-low); }
-.preset-card--custom { border-style: dashed; }
-.preset-card--active { border-color: color-mix(in srgb, var(--success-color) 45%, transparent); }
-.preset-card:has(input:checked) { border-color: color-mix(in srgb, var(--primary-color) 55%, transparent); background: color-mix(in srgb, var(--primary-color) 8%, var(--surface-container-lowest)); box-shadow: inset 0 3px var(--primary-color); }
-.preset-card:has(input:focus-visible), .preset-card:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-.preset-cards:disabled label.preset-card { opacity: 0.55; cursor: not-allowed; }
-.preset-card__head { display: flex; align-items: center; gap: 0.75rem; }
-.preset-card__head > b { flex: 1; min-width: 0; font-size: 1rem; font-weight: 600; }
-.preset-card__icon { display: grid; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 0.625rem; background: var(--surface-container-high); color: var(--on-surface-variant); place-items: center; }
-.preset-card:has(input:checked) .preset-card__icon { background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); }
-.preset-card__badge { flex: none; padding: 0.1875rem 0.5rem; border: 1px solid color-mix(in srgb, var(--primary-color) 30%, transparent); border-radius: 0.5rem; color: var(--primary-color); font-size: 0.75rem; font-weight: 600; }
-.preset-card__badge--active { border-color: transparent; background: color-mix(in srgb, var(--success-color) 15%, transparent); color: var(--on-success-container-color); }
-.preset-card__badge--picked { display: none; border-color: transparent; background: color-mix(in srgb, var(--primary-color) 15%, transparent); }
-.preset-card:has(input:checked) .preset-card__badge--picked { display: inline; }
-.preset-card:has(input:checked) .preset-card__badge--picked + .preset-card__badge { display: none; }
-.preset-card__text { color: var(--on-surface-variant); font-size: 0.8125rem; line-height: 1.55; }
-.preset-card .level-tiles { grid-template-columns: 1fr 1fr; margin-top: auto; }
-.preset-card__ceiling { color: var(--on-surface-variant); font-size: 0.6875rem; }
-.preset-card__more { display: flex; align-items: center; gap: 0.375rem; color: var(--primary-color); font-size: 0.8125rem; font-weight: 600; }
 .levels .save-bar p { align-self: center; margin-right: auto; }
-[data-shown-edited]:not([hidden]) + .unless-edited { display: none; }
 .level-channel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .level-channel > div { flex: 1 1 16rem; min-width: 0; }
 .level-channel b { font-size: 0.875rem; font-weight: 600; }

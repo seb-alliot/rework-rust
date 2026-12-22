@@ -199,3 +199,4 @@
   .tkc-section, .tkc-editor__pane, .tkc-layout[data-view="detail"] .tkc-detail { animation: none; }
   .tkc-bar__fill, .tkc-type, .nav-row__node, .tkc-space .icon { transition: none; }
 }
+.tkc-editor .optional-color__pick { max-width: 12rem; }

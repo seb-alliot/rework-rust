@@ -7,6 +7,7 @@ import { dashboardCors } from './middleware/cors.js';
 import { createHealthRouter } from './routes/health.js';
 import { configRouter } from './routes/config.js';
 import { eventBusRouter } from './routes/eventBus.js';
+import { createInternalRouter } from './routes/internal.js';
 import { authRouter } from './routes/auth.js';
 import { createPublicProfileRouter } from './routes/public/profile.js';
 import { createPublicInviteRouter } from './routes/public/invite.js';
@@ -93,6 +94,7 @@ export function createHonoApp(client: Client): OpenAPIHono {
   app.route('/', createHealthRouter(client));
   app.route('/', configRouter);
   app.route('/', eventBusRouter);
+  app.route('/', createInternalRouter(client));
   app.route('/', authRouter);
   app.route('/', createPublicProfileRouter(client));
   app.route('/', createPublicInviteRouter());

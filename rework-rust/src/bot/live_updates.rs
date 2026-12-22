@@ -11,6 +11,8 @@ pub const PLANNING: &str = "planning_updated";
 pub const EVENTS: &str = "events_updated";
 /// A lottery changed, or one of its winners.
 pub const LOTTERIES: &str = "lottery_updated";
+/// A leveling season was planned, changed, opened or closed.
+pub const SEASONS: &str = "seasons_updated";
 /// A member got a notification.
 pub const NOTIFICATIONS: &str = "notifications_updated";
 

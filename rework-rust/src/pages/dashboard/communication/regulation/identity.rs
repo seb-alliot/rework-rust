@@ -5,7 +5,7 @@ use super::arrival::Lists;
 use crate::pages::dashboard::shared::{
     form_choices::{Choice, SelectOption, keeping},
     member_visit::Visit,
-    translated_texts::text,
+    translated_texts::{text, text_with},
 };
 
 const LEVELS: [(&str, &str); 4] = [
@@ -35,6 +35,41 @@ struct Settings {
     verification_save_device: bool,
     verification_level_command: String,
     verification_level_join: String,
+    #[serde(flatten)]
+    warns: SavedWarns,
+}
+
+/// What the warns trigger, shown by Security > Multi-accounts only.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct SavedWarns {
+    verification_warn_threshold: Option<i64>,
+    verification_warn_auto_mode: String,
+    verification_warn_reason: Option<String>,
+    warn_auto_archive_days: Option<i64>,
+    count_archived_in_warn_score: bool,
+    warn_weighting_enabled: bool,
+    automod_warn_weight: i64,
+    warn_decay_days: Option<i64>,
+    word_stats_enabled: bool,
+    ban_hygiene_enabled: bool,
+}
+
+impl Default for SavedWarns {
+    fn default() -> Self {
+        Self {
+            verification_warn_threshold: None,
+            verification_warn_auto_mode: "FULL_AUTO".to_string(),
+            verification_warn_reason: None,
+            warn_auto_archive_days: None,
+            count_archived_in_warn_score: false,
+            warn_weighting_enabled: false,
+            automod_warn_weight: 1,
+            warn_decay_days: None,
+            word_stats_enabled: false,
+            ban_hygiene_enabled: true,
+        }
+    }
 }
 
 impl Default for Settings {
@@ -55,6 +90,7 @@ impl Default for Settings {
             verification_save_device: true,
             verification_level_command: "HIGH".to_string(),
             verification_level_join: "HIGH".to_string(),
+            warns: SavedWarns::default(),
         }
     }
 }
@@ -81,10 +117,88 @@ pub struct Identity {
     checks_newcomers: bool,
     keeps_ip: bool,
     keeps_device: bool,
+    /// `None` on the page of the rules, which doesn't show them.
+    warns: Option<Warns>,
+}
+
+/// As `components/regulation/identity.html` takes them.
+#[derive(Serialize)]
+struct Warns {
+    threshold: Option<i64>,
+    modes: Vec<SelectOption>,
+    reason: String,
+    /// What the threshold leads to, as the page opens.
+    mode_note: String,
+    archive_days: Option<i64>,
+    counts_archived: bool,
+    weighs: bool,
+    weights: Vec<SelectOption>,
+    decay_days: Option<i64>,
+    weight_note: String,
+    word_stats: bool,
+    ban_hygiene: bool,
+}
+
+impl Warns {
+    fn of(saved: SavedWarns) -> Self {
+        let threshold = saved.verification_warn_threshold.filter(|threshold| *threshold > 0);
+        let decay_days = saved.warn_decay_days.filter(|days| *days > 0);
+        let mode_note = match threshold {
+            None => String::new(),
+            Some(n) if saved.verification_warn_auto_mode == "FULL_AUTO" => format!(
+                "{} {}{} {}.",
+                text("da_in_mode"),
+                text("da_full_auto"),
+                text("da_full_auto_desc_1"),
+                text_with(if n > 1 { "da_warn_other" } else { "da_warn_one" }, &[("n", &n.to_string())])
+            ),
+            Some(_) => format!("{} {}{}", text("da_in_mode"), text("da_notify_staff_mode"), text("da_full_auto_desc_2")),
+        };
+        let needed = threshold.map_or_else(
+            || text("da_threshold_configure"),
+            |n| {
+                text_with(
+                    "da_threshold_needed",
+                    &[("light", &n.to_string()), ("severe", &((n + 2) / 3).to_string())],
+                )
+            },
+        );
+        let decay = decay_days
+            .map(|days| text_with("da_threshold_decay", &[("days", &days.to_string())]))
+            .unwrap_or_default();
+        let weight = saved.automod_warn_weight.to_string();
+        Self {
+            threshold,
+            modes: [("FULL_AUTO", "da_mode_full_auto_opt"), ("NOTIFY_STAFF", "da_mode_notify_opt")]
+                .iter()
+                .map(|(value, name)| SelectOption::of(value, name, *value == saved.verification_warn_auto_mode))
+                .collect(),
+            reason: saved.verification_warn_reason.unwrap_or_else(|| text("da_default_warn_reason")),
+            mode_note,
+            archive_days: saved.warn_auto_archive_days.filter(|days| *days > 0),
+            counts_archived: saved.count_archived_in_warn_score,
+            weighs: saved.warn_weighting_enabled,
+            weights: [("0", "da_automod_warn_weight_0"), ("1", "aegis_weight_1"), ("2", "aegis_weight_2"), ("3", "aegis_weight_3")]
+                .iter()
+                .map(|(value, name)| SelectOption::of(value, name, *value == weight))
+                .collect(),
+            decay_days,
+            weight_note: format!(
+                "{} {}, {needed}{decay}. {}",
+                text("da_threshold_hint"),
+                threshold.map_or_else(|| "-".to_string(), |n| n.to_string()),
+                text("da_existing_warns_hint")
+            ),
+            word_stats: saved.word_stats_enabled,
+            ban_hygiene: saved.ban_hygiene_enabled,
+        }
+    }
 }
 
 impl Identity {
-    pub async fn ask(visit: &Visit, lists: &Lists) -> Self {
+    /// `with_warns`: with what the warns trigger, as Security > Multi-accounts
+    /// shows it.
+    pub async fn ask(visit: &Visit, lists: &Lists, with_warns: bool) -> Self {
         let answer = visit.ask_bot::<Settings>("/verification").await;
         let is_module_on = answer.is_some();
         let saved = answer.unwrap_or_default();
@@ -133,6 +247,7 @@ impl Identity {
             checks_newcomers: saved.verification_on_join,
             keeps_ip: saved.verification_save_ip,
             keeps_device: saved.verification_save_device,
+            warns: with_warns.then(|| Warns::of(saved.warns)),
         }
     }
 

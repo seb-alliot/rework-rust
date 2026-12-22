@@ -99,7 +99,7 @@ async fn build(db: &ADb, member: &InGuild, overview: bool) -> Result<Option<Valu
         when(full, regulation::articles(db, &data_id)),
         trends::stats(db, id, &days),
         when(full, tables::all(db, &data_id)),
-        when(full, staff::roles(db, &guild, &data_id)),
+        when(full, staff::dashboard_roles(db, &guild, &data_id)),
         settings::own_settings(db, id),
     )?;
 

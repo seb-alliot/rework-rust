@@ -5,7 +5,8 @@
 // `data-needs-one` and `data-needs-one-text`, on a form or a part of it: fields
 // of which one at least is filled, and what to say when none is. A part that is
 // turned off asks for nothing.
-// `data-then` and `data-then-body`: a second write, once the first went through.
+// `data-then` and `data-then-body`: a second write, once the first went through;
+// `{item.id}` is read in the first answer.
 // `data-says-if` and `data-says`, `data-warns-if` and `data-warning`: what to
 // say when the answer has that field, `{merge.moved}` being read in it; an
 // instant is written as a date. `!merge.ok`: when it hasn't; `result=disabled`:
@@ -119,7 +120,7 @@ async function run(element, body) {
       await write(part.dataset.alsoWrites, bodyOf(part));
       opened.set(part, writtenIn(part));
     }
-    if (then) await write(then, JSON.parse(thenBody));
+    if (then) await write(filled(then, answer, encodeURIComponent), JSON.parse(thenBody ?? '{}'));
     const said = [[saysIf, says], [warnsIf, warning]].filter(([field, text]) => text && (!field || holds(answer, field)));
     const told = [...said.map(([, text]) => filled(text, answer)), ...noticed(answer, notices)];
     if (told.length) alert(told.join('\n\n'));

@@ -1,5 +1,6 @@
 //! What several pages use.
 pub mod assignable_roles;
+pub mod boost_badges;
 pub mod charts;
 pub mod csv_file;
 pub mod discord_conversation;

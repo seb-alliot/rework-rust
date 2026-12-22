@@ -74,7 +74,7 @@ impl Arrival {
         };
         let identity = async {
             if state.is_on("double_accounts") {
-                Some(Identity::ask(visit, &lists).await)
+                Some(Identity::ask(visit, &lists, false).await)
             } else {
                 None
             }

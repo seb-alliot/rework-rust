@@ -18,6 +18,8 @@ async function turn(isOn) {
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const body = bodyOf(form);
+  // 0 stands for none.
+  for (const field of form.querySelectorAll('[data-zero-null]')) if (body[field.name] === 0) body[field.name] = null;
   const buttons = form.querySelectorAll('.save-bar button');
   for (const button of buttons) button.disabled = true;
   try {

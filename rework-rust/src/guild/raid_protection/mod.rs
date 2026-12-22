@@ -1,12 +1,17 @@
-//! `/api/dashboard/guilds/{guild_id}/raid-protection`: what members report,
-//! the invitations waiting for the staff, and the messages the anti-spam
-//! weighed.
+//! `/api/dashboard/guilds/{guild_id}/raid-protection`: how the server
+//! defends itself, what members report, the invitations waiting for the
+//! staff, and the messages the anti-spam weighed.
 //!
-//! The settings and everything that locks the server stay with the bot: it
-//! keeps them in memory and applies them on Discord.
+//! Changing the settings and everything that locks the server stay with the
+//! bot: it applies them on Discord.
+pub mod invite_lineage;
 pub mod invite_requests;
+pub mod jail;
 pub mod reports;
+pub mod settings;
 pub mod spam_samples;
+pub mod spam_settings;
+pub mod vision;
 
 use runique::utils::aliases::ADb;
 

@@ -7,9 +7,13 @@
 use crate::{
     bot::relay::forward_to_bot,
     guild::{
-        automod::{aegis, banned_words, emoji_bans, tag_automod},
-        channels::{auto_threads, channel_health, sticky_messages},
-        members::{double_accounts, ghost_members, member_profile},
+        automod::{aegis, banned_words, emoji_bans, nickname_moderation, tag_automod},
+        channels::{
+            auto_threads, channel_health, channel_link_invites, management_settings,
+            sticky_messages, thread_panels,
+        },
+        discord_logs,
+        members::{double_accounts, ghost_members, member_profile, security_verification},
         message_logs,
         moderation::{admin_lock, ban_appeals, deleted_sanctions, evidence_files},
         raid_protection,
@@ -52,6 +56,8 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/channel-health/config" => put(channel_health::configure), name = "channel_health_config",
         "/api/dashboard/guilds/{guild_id}/channel-health/alerts/{alert_id}/resolve" => post(channel_health::resolve), name = "channel_health_alert_resolve",
         "/api/dashboard/guilds/{guild_id}/auto-thread" => get(auto_threads::read).patch(forward_to_bot), name = "auto_thread",
+        // Listing the panels names the tags of the forums: the bot does it.
+        "/api/dashboard/guilds/{guild_id}/auto-thread/panels" => post(thread_panels::add).get(forward_to_bot), name = "thread_panels",
         "/api/dashboard/guilds/{guild_id}/auto-thread/configs" => get(auto_threads::read_configs).post(forward_to_bot), name = "auto_thread_configs",
         "/api/dashboard/guilds/{guild_id}/auto-thread/configs/reorder" => post(auto_threads::reorder), name = "auto_thread_configs_reorder",
         "/api/dashboard/guilds/{guild_id}/auto-thread/configs/{id}" => delete(auto_threads::remove).put(forward_to_bot), name = "auto_thread_config",
@@ -71,6 +77,26 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/sanctions/deleted" => get(deleted_sanctions::read), name = "sanctions_deleted",
         "/api/dashboard/guilds/{guild_id}/sanctions/evidence-files/{file_id}/signed-url" => get(evidence_files::read_link), name = "sanction_evidence_link",
         "/api/dashboard/guilds/{guild_id}/sanctions/evidence-files/{file_id}" => delete(evidence_files::remove), name = "sanction_evidence_file",
+        // Saving changes channels on Discord: the bot does it.
+        "/api/dashboard/guilds/{guild_id}/channels-management" => get(management_settings::read).patch(forward_to_bot), name = "channels_management",
         "/api/dashboard/guilds/{guild_id}/channels-management/sticky" => get(sticky_messages::read).post(forward_to_bot), name = "sticky_messages",
+
+        "/api/dashboard/guilds/{guild_id}/logs/event-configs" => get(discord_logs::read).put(forward_to_bot), name = "log_event_settings",
+
+        "/api/dashboard/guilds/{guild_id}/verification" => get(security_verification::read).patch(forward_to_bot), name = "security_verification",
+        "/api/dashboard/guilds/{guild_id}/nickname-moderation" => get(nickname_moderation::read).patch(forward_to_bot), name = "nickname_moderation",
+
+        "/api/dashboard/guilds/{guild_id}/channel-links/invites" => get(channel_link_invites::read).post(forward_to_bot), name = "channel_link_invites",
+
+        "/api/dashboard/guilds/{guild_id}/raid-protection" => get(raid_protection::settings::read).patch(forward_to_bot), name = "raid_protection",
+        "/api/dashboard/guilds/{guild_id}/raid-protection/spam" => get(raid_protection::spam_settings::read).patch(forward_to_bot), name = "raid_spam_settings",
+
+        // The bot compares every image posted against a catalogue it keeps in memory: it keeps the writes.
+        "/api/dashboard/guilds/{guild_id}/raid-protection/jail/members" => get(raid_protection::jail::read_members), name = "jailed_members",
+        "/api/dashboard/guilds/{guild_id}/raid-protection/vision" => get(raid_protection::vision::read), name = "vision",
+        "/api/dashboard/guilds/{guild_id}/raid-protection/vision/blocks" => get(raid_protection::vision::read_blocks), name = "vision_blocks",
+        "/api/dashboard/guilds/{guild_id}/raid-protection/vision/images" => get(raid_protection::vision::read_images).post(forward_to_bot), name = "vision_images",
+
+        "/api/dashboard/guilds/{guild_id}/raid-protection/lineage/{user_id}" => get(raid_protection::invite_lineage::read), name = "invite_lineage",
     }
 }

@@ -1,0 +1,66 @@
+{# The path of the tutorings and their rhythm. `programs`: a `Programs` of
+   `pages/dashboard/staff/tutoring/programs.rs`. The rhythm is saved as it is
+   changed. #}
+{% component tutoring_programs(programs, api: string, text) %}
+<div class="tu-layout">
+  <div class="stack">
+    {% for step in programs.steps %}
+    {% <section_card> %}
+    <div class="tu-step__head"><h2>{{ step.name }}</h2>{{ <button label={text.tu_item_add_here} variant="ghost" size="sm" icon="plus" href={step.add} /> }}</div>
+    <ul class="tu-rows">
+      {% for item in step.items %}
+      <li class="tu-row">
+        <div class="tu-row__text"><p>{{ item.title }}</p>{% if item.description %}<small>{{ item.description }}</small>{% endif %}</div>
+        {{ <badge label={item.target} /> }}
+        {{ <menu id={item.menu_id} label={item.menu_label} items={item.menu} /> }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% </section_card> %}
+    {% else %}
+    {% <section_card> %}{% <empty_state title={text.tu_items_empty_title} description={text.tu_items_empty_desc} icon="list-checks"> %}{{ <button label={text.tu_item_add} variant="primary" icon="plus" href={programs.add} /> }}{% </empty_state> %}{% </section_card> %}
+    {% endfor %}
+  </div>
+
+  {% if programs.rhythm %}
+  {% set rhythm = programs.rhythm %}
+  <aside>
+  {% <section_card title={text.tu_rhythm_title}> %}
+  <div class="stack">
+    {{ <tutoring_rhythm id="tu-min" name="minTestDays" min={1} value={rhythm.min_test_days} label={text.tu_rhythm_min} hint={text.tu_rhythm_min_hint} api={api} /> }}
+    {{ <tutoring_rhythm id="tu-interval" name="reportIntervalDays" min={1} value={rhythm.report_interval_days} label={text.tu_rhythm_interval} hint={text.tu_rhythm_interval_hint} api={api} /> }}
+    {{ <tutoring_rhythm id="tu-reminder" name="reminderDaysBefore" min={0} value={rhythm.reminder_days_before} label={text.tu_rhythm_reminder} hint={text.tu_rhythm_reminder_hint} api={api} /> }}
+  </div>
+  {% </section_card> %}
+  </aside>
+  {% endif %}
+</div>
+
+{% if programs.editor %}
+{% set editor = programs.editor %}
+{% <modal id="tu-item" title={editor.title} close_label={text.common_close} closes_to={editor.closes_to}> %}
+<form class="stack" data-writes="POST {{ api }}/items" data-body="{{ editor.body }}" data-nulls="description hierarchyId grade grantDashboardSection" data-goes-to="{{ editor.closes_to }}" data-tells-why data-tutoring-item data-step-default="{{ text.tu_step_default }}">
+  {% <field id="tu-item-step" label={text.tu_item_step} hint={text.tu_item_step_hint}> %}
+  <input class="input" id="tu-item-step" name="category" maxlength="80" list="tu-steps" value="{{ editor.step }}" placeholder="{{ text.tu_item_step_ph }}" aria-describedby="tu-item-step-help">
+  <datalist id="tu-steps">{% for step in editor.steps %}<option value="{{ step }}"></option>{% endfor %}</datalist>
+  {% </field> %}
+  {% <field id="tu-item-title" label={text.tu_item_title} required={true}> %}<input class="input" id="tu-item-title" name="title" maxlength="200" value="{{ editor.item_title }}" placeholder="{{ text.tu_item_title_ph }}" required>{% </field> %}
+  {% <field id="tu-item-description" label={text.tu_item_description}> %}<textarea class="input" id="tu-item-description" name="description" maxlength="1000" rows="3">{{ editor.description }}</textarea>{% </field> %}
+  {{ <tutoring_targets targets={editor.targets} prefix="tu-item" hierarchy={editor.hierarchy} grade={editor.grade} hint={text.tu_item_target_hint} text={text} /> }}
+  <div class="tu-pair">
+    {% <field id="tu-item-roles" label={text.tutoring_grant_roles} hint={text.tutoring_grant_roles_hint}> %}{{ <multi_select id="tu-item-roles" name="grantRoleIds" options={editor.roles} values={editor.role_ids} described_by="tu-item-roles-help" /> }}{% </field> %}
+    {% <field id="tu-item-section" label={text.tutoring_grant_access} hint={text.tutoring_grant_access_hint}> %}
+    <select class="input" id="tu-item-section" name="grantDashboardSection" aria-describedby="tu-item-section-help">{% for each in editor.sections %}<option value="{{ each.value }}"{% if each.value == editor.section %} selected{% endif %}>{{ each.label }}</option>{% endfor %}</select>
+    {% </field> %}
+  </div>
+  <div class="form-buttons"><a class="btn btn-ghost" href="{{ editor.closes_to }}">{{ text.common_cancel }}</a>{{ <button label={text.common_save} kind="submit" variant="primary" /> }}</div>
+</form>
+{% </modal> %}
+{% endif %}
+{% endcomponent tutoring_programs %}
+
+{% component tutoring_rhythm(id: string, name: string, min: integer, value: integer, label: string, hint: string, api: string) %}
+<form data-writes="PATCH {{ api }}/config" data-submits-on-change data-stays data-tells-why>
+  {% <field id={id} label={label} hint={hint}> %}<input class="input tu-days" id="{{ id }}" type="number" name="{{ name }}" min="{{ min }}" max="365" step="1" value="{{ value }}" required aria-describedby="{{ id }}-help" data-number>{% </field> %}
+</form>
+{% endcomponent tutoring_rhythm %}

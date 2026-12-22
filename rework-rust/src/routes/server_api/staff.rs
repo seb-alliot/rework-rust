@@ -1,10 +1,17 @@
-//! `/api/dashboard/guilds/{guild_id}/doing-lists`, `…/recruitment/forms`,
-//! `…/simulation` and `…/reminders`: the staff's boards, the forms its
-//! candidates answer, the exercises its moderators train on and the reminders
-//! of its planning.
+//! `/api/dashboard/guilds/{guild_id}/staff`, `…/tutoring`, `…/doing-lists`,
+//! `…/recruitment/forms`, `…/simulation` and `…/reminders`: the staff and its
+//! poles, its boards, the forms its candidates answer, the exercises its
+//! moderators train on and the reminders of its planning.
 use crate::{
     bot::relay::forward_to_bot,
-    guild::{absences, doing_lists, planning_reminders, recruitment_forms, simulation},
+    guild::{
+        absences, doing_lists, planning_reminders, recruitment, recruitment_forms, simulation,
+        staff::{
+            api_keys, calls, clearance_levels, list_panels, meetings, organisation_chart, poles,
+            polls, resignations, roles as grades, settings as staff_settings, tasks,
+        },
+        staff_server, tutoring,
+    },
 };
 use runique::prelude::*;
 
@@ -47,5 +54,41 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/absences/ical-link" => get(absences::read_ical_link), name = "absences_ical_link",
         "/api/dashboard/guilds/{guild_id}/absences/ical-link/regenerate" => post(absences::renew_ical_link), name = "absences_ical_link_renewal",
         "/api/dashboard/guilds/{guild_id}/absences/config" => get(absences::read_settings).post(absences::write_settings), name = "absences_settings",
+
+        // Writing the staff acts on Discord roles: the bot keeps it.
+        "/api/dashboard/guilds/{guild_id}/staff/roles" => get(grades::read).post(forward_to_bot), name = "staff_grades",
+        "/api/dashboard/guilds/{guild_id}/staff/hierarchies" => get(poles::read).post(forward_to_bot), name = "staff_poles",
+        "/api/dashboard/guilds/{guild_id}/staff/config" => get(staff_settings::read).patch(forward_to_bot), name = "staff_settings",
+        "/api/dashboard/guilds/{guild_id}/staff/clearance-levels" => get(clearance_levels::read).post(forward_to_bot), name = "staff_clearance_levels",
+        "/api/dashboard/guilds/{guild_id}/staff/list-panels" => get(list_panels::read).post(forward_to_bot), name = "staff_list_panels",
+        "/api/dashboard/guilds/{guild_id}/staff/org-canvas" => get(organisation_chart::read).put(organisation_chart::write), name = "staff_organisation_chart",
+        "/api/dashboard/guilds/{guild_id}/staff/polls" => get(polls::read).post(forward_to_bot), name = "staff_polls",
+        "/api/dashboard/guilds/{guild_id}/staff/polls/vote" => post(polls::cast_vote), name = "staff_poll_vote",
+        "/api/dashboard/guilds/{guild_id}/staff/polls/{poll_id}/close" => patch(polls::close), name = "staff_poll_close",
+        "/api/dashboard/guilds/{guild_id}/staff/resignations" => get(resignations::read).post(forward_to_bot), name = "staff_resignations",
+
+        // The tutorings themselves grant roles and write to boards: the bot keeps them.
+        "/api/dashboard/guilds/{guild_id}/tutoring/config" => get(tutoring::settings::read).patch(tutoring::settings::configure), name = "tutoring_settings",
+        "/api/dashboard/guilds/{guild_id}/tutoring/items" => get(tutoring::objectives::read).post(forward_to_bot), name = "tutoring_objectives",
+        "/api/dashboard/guilds/{guild_id}/tutoring/items/{item_id}" => delete(tutoring::objectives::remove), name = "tutoring_objective",
+        "/api/dashboard/guilds/{guild_id}/tutoring/overview" => get(tutoring::overview::read), name = "tutoring_overview",
+        "/api/dashboard/guilds/{guild_id}/tutoring/candidates" => get(tutoring::candidates::read), name = "tutoring_candidates",
+        "/api/dashboard/guilds/{guild_id}/tutoring/apprentice-progress" => get(tutoring::ongoing_in_full::read_own), name = "tutoring_own_progress",
+        "/api/dashboard/guilds/{guild_id}/tutoring/tutor-dashboard" => get(tutoring::ongoing_in_full::read_tutored), name = "tutoring_tutored",
+        "/api/dashboard/guilds/{guild_id}/tutoring/periods/{period_id}" => get(tutoring::tutoring_sheet::read).patch(tutoring::tutoring_changes::change).delete(tutoring::tutoring_changes::remove), name = "tutoring_sheet",
+        "/api/dashboard/guilds/{guild_id}/tutoring/periods/{period_id}/missions-board" => post(tutoring::tutoring_changes::open_missions), name = "tutoring_missions_board",
+        "/api/dashboard/guilds/{guild_id}/tutoring/periods/{period_id}/logs" => post(tutoring::tutoring_changes::add_log), name = "tutoring_logbook",
+        "/api/dashboard/guilds/{guild_id}/tutoring/periods/{period_id}/grants" => delete(tutoring::tutoring_changes::take_back_modules), name = "tutoring_unlocked_modules",
+        // Planning a task, a call, a meeting or a trial period tells Discord: the bot keeps it.
+        "/api/dashboard/guilds/{guild_id}/tasks" => get(tasks::read).post(forward_to_bot), name = "staff_tasks",
+        "/api/dashboard/guilds/{guild_id}/calls" => get(calls::read).post(forward_to_bot), name = "staff_calls",
+        "/api/dashboard/guilds/{guild_id}/meetings" => get(meetings::read).post(forward_to_bot), name = "staff_meetings",
+        "/api/dashboard/guilds/{guild_id}/testing-periods" => get(tutoring::trial_periods::read).post(forward_to_bot), name = "trial_periods",
+        "/api/dashboard/guilds/{guild_id}/api-keys" => get(api_keys::read).post(forward_to_bot), name = "staff_api_keys",
+        // Deciding on a candidature and writing a panel post on Discord: the bot keeps them.
+        "/api/dashboard/guilds/{guild_id}/recruitment/candidatures" => get(recruitment::candidatures::read).post(forward_to_bot), name = "recruitment_candidatures",
+        "/api/dashboard/guilds/{guild_id}/recruitment/panels" => get(recruitment::status_panels::read).post(forward_to_bot), name = "recruitment_panels",
+        "/api/dashboard/guilds/{guild_id}/recruitment/tutors" => get(recruitment::eligible_tutors::read), name = "recruitment_tutors",
+        "/api/dashboard/guilds/{guild_id}/staff-server/{link_id}/mappings/{mapping_id}" => delete(staff_server::role_mappings::remove), name = "staff_server_role_mapping",
     }
 }

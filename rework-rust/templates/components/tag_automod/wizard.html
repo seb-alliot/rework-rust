@@ -1,0 +1,114 @@
+{# The assistant of a rule: a `Wizard` of
+   `pages/dashboard/security/tag_automod/wizard.rs`, opened with the page.
+   `tag_rule_wizard.js` shows its steps one by one, searches the servers,
+   asks the bot who the rule touches and writes what it sends. #}
+{% component tag_rule_wizard(wizard, text, api: string) %}
+{% set footer %}
+<button class="btn btn-ghost" type="button" data-wizard-back>{{ text.tam_back }}</button>
+<button class="btn btn-ghost" type="button" data-closes data-wizard-cancel>{{ text.tam_cancel }}</button>
+<button class="btn btn-primary" type="button" data-wizard-next>{{ text.tam_next }}{{ <icon name="arrow-right" size={15} /> }}</button>
+<button class="btn btn-primary" type="submit" form="tag-wizard" data-wizard-save>{{ <icon name="check" size={15} /> }}{% if wizard.is_edit %}{{ text.tam_wiz_save }}{% else %}{{ text.tam_wiz_create }}{% endif %}</button>
+{% endset %}
+{% <modal id="tag-wizard-dialog" title={wizard.title} description={text.tam_wiz_subtitle} close_label={text.tam_close} size="lg" footer={footer} closes_to={wizard.closes_to}> %}
+<form class="stack" id="tag-wizard" data-writes="{{ wizard.writes | replace(from=" ", to=" " ~ api) }}" data-says="{% if wizard.is_edit %}{{ text.tam_wiz_updated }}{% else %}{{ text.tam_wiz_created }}{% endif %}" data-goes-to="{{ wizard.closes_to }}" data-tells-why data-draft="{{ wizard.draft }}" data-step="{{ wizard.step }}" data-api="{{ api }}" data-guild="{{ wizard.guild_id }}"{% if not wizard.jail_configured %} data-no-jail{% endif %}>
+  <ol class="tam-steps" aria-label="{{ text.tam_wiz_progress }}">
+    <li data-step-mark="target"><span>1</span>{{ text.tam_wiz_step_target }}</li>
+    <li data-step-mark="response"><span>2</span>{{ text.tam_wiz_step_response }}</li>
+    <li data-step-mark="preview"><span>3</span>{{ text.tam_wiz_step_preview }}</li>
+    <li data-step-mark="confirm"><span>4</span>{{ text.tam_wiz_step_confirm }}</li>
+  </ol>
+
+  <section class="stack" data-wizard-step="target">
+    <div class="tam-choices tam-choices--2" role="radiogroup" aria-label="{{ text.tam_wiz_effect }}">
+      <label class="tam-choice"><input type="radio" name="effect" value="BLOCK"{% if wizard.effect == "BLOCK" %} checked{% endif %}><span><b>{{ <icon name="shield-alert" size={16} /> }}{{ text.tam_wiz_effect_block }}</b><small>{{ text.tam_wiz_effect_block_hint }}</small></span></label>
+      <label class="tam-choice"><input type="radio" name="effect" value="ALLOW"{% if wizard.effect == "ALLOW" %} checked{% endif %}><span><b>{{ <icon name="shield-check" size={16} /> }}{{ text.tam_wiz_effect_allow }}</b><small>{{ text.tam_wiz_effect_allow_hint }}</small></span></label>
+    </div>
+    {{ <segmented name="targetType" label={text.tam_wiz_target_kind} value={wizard.target_type} stretch={true} options={[{"value": "SERVER", "label": text.tam_wiz_target_server}, {"value": "TEXT", "label": text.tam_wiz_target_text}]} /> }}
+
+    <fieldset class="stack tam-part" data-when="targetType" data-is="SERVER"{% if wizard.target_type != "SERVER" %} hidden disabled{% endif %}>
+      <div class="field">
+        <label class="field__label" for="tag-search">{{ text.tam_wiz_search_label }}</label>
+        <input class="input" id="tag-search" type="search" placeholder="{{ text.tam_wiz_search_ph }}" data-unsent>
+      </div>
+      <p class="tam-hint" data-search-said></p>
+      <div class="tam-servers" role="listbox" aria-label="{{ text.tam_wiz_search_label }}" data-search-results></div>
+      <input type="hidden" name="targetGuildId">
+      <input type="hidden" name="targetName">
+      <input type="hidden" name="targetIcon">
+    </fieldset>
+
+    <fieldset class="stack tam-part" data-when="targetType" data-is="TEXT"{% if wizard.target_type != "TEXT" %} hidden disabled{% endif %}>
+      {% if wizard.is_edit %}<input type="hidden" name="bulk" value="one" data-unsent>
+      {% else %}{{ <segmented name="bulk" label={text.tam_wiz_bulk_label} value="one" unsent={true} options={[{"value": "one", "label": text.tam_wiz_bulk_one}, {"value": "many", "label": text.tam_wiz_bulk_many}]} /> }}{% endif %}
+      <div class="field tam-part" data-when="bulk" data-is="one">
+        <label class="field__label" for="tag-pattern">{{ text.tam_wiz_pattern }}</label>
+        <input class="input" id="tag-pattern" name="pattern" value="{{ wizard.pattern }}" maxlength="100" placeholder="{{ text.tam_wiz_pattern_ph }}" aria-describedby="tag-pattern-said">
+        <p class="field__hint tam-warning" id="tag-pattern-said" data-pattern-said hidden></p>
+      </div>
+      <div class="field tam-part" data-when="bulk" data-is="many" hidden>
+        <label class="field__label" for="tag-bulk">{{ text.tam_wiz_bulk_field }}</label>
+        <textarea class="input" id="tag-bulk" rows="4" placeholder="{{ text.tam_wiz_bulk_ph }}" aria-describedby="tag-bulk-said" data-unsent data-bulk></textarea>
+        <p class="field__hint" id="tag-bulk-said" data-bulk-said></p>
+      </div>
+      <div class="tam-choices tam-choices--3" role="radiogroup" aria-label="{{ text.tam_wiz_match_mode }}">
+        <label class="tam-choice"><input type="radio" name="matchMode" value="EXACT"{% if wizard.match_mode == "EXACT" %} checked{% endif %}><span><b>{{ text.tam_wiz_match_exact }}</b><small>{{ text.tam_wiz_match_exact_hint }}</small></span></label>
+        <label class="tam-choice"><input type="radio" name="matchMode" value="CONTAINS"{% if wizard.match_mode == "CONTAINS" %} checked{% endif %}><span><b>{{ text.tam_wiz_match_contains }}</b><small>{{ text.tam_wiz_match_contains_hint }}</small></span></label>
+        <label class="tam-choice" data-regex><input type="radio" name="matchMode" value="REGEX"{% if wizard.match_mode == "REGEX" %} checked{% endif %}><span><b>{{ text.tam_wiz_match_regex }}</b><small>{{ text.tam_wiz_match_regex_hint }}</small></span></label>
+      </div>
+    </fieldset>
+  </section>
+
+  <section class="stack" data-wizard-step="response" hidden>
+    <p class="tam-question" data-response-question data-question="{{ text.tam_wiz_response_q }}"></p>
+    <div class="tam-choices tam-choices--actions" role="radiogroup" aria-label="{{ text.tam_wiz_step_response }}">
+      {% for action in wizard.actions %}<label class="tam-choice"><input type="radio" name="action" value="{{ action.value }}"{% if action.value == wizard.action %} checked{% endif %}><span><b>{{ <icon name={action.icon} size={14} /> }}{{ action.label }}</b><small>{{ action.hint }}</small></span></label>{% endfor %}
+    </div>
+    {% if not wizard.jail_configured %}<div data-when="action" data-is="JAIL"{% if wizard.action != "JAIL" %} hidden{% endif %}>{{ <callout text={text.tam_no_jail} level="warning" /> }}</div>{% endif %}
+    <fieldset class="field tam-part" data-when="action" data-is="TIMEOUT JAIL BAN"{% if not wizard.lasts %} hidden disabled{% endif %}>
+      <label class="field__label" for="durationMin">{{ text.tam_wiz_duration }}</label>
+      <input class="input" id="durationMin" type="number" name="durationMin" min="1" value="{{ wizard.duration }}" data-number>
+      {{ <duration_presets name="durationMin" presets="10 60 360 1440 10080" label={text.tam_wiz_duration} /> }}
+      <p class="tam-hint" data-when="action" data-is="JAIL"{% if wizard.action != "JAIL" %} hidden{% endif %}>{{ text.tam_wiz_jail_lift }}</p>
+    </fieldset>
+    <fieldset class="field tam-part" data-when="action" data-is="ROLE"{% if wizard.action != "ROLE" %} hidden disabled{% endif %}>
+      <label class="field__label" for="roleId">{{ text.tam_wiz_role }}</label>
+      <select class="input" id="roleId" name="roleId" data-or-null>
+        <option value="">{{ text.tam_wiz_role_ph }}</option>
+        {% for role in wizard.roles %}<option value="{{ role.id }}"{% if role.id == wizard.role_id %} selected{% endif %}>{{ role.name }}</option>{% endfor %}
+      </select>
+    </fieldset>
+    <fieldset class="field tam-part" data-when="action" data-is="TICKET DM"{% if wizard.action != "TICKET" and wizard.action != "DM" %} hidden disabled{% endif %}>
+      <label class="field__label" for="tag-message"><span data-when="action" data-is="TICKET"{% if wizard.action != "TICKET" %} hidden{% endif %}>{{ text.tam_wiz_ticket_msg }}</span><span data-when="action" data-is="DM"{% if wizard.action != "DM" %} hidden{% endif %}>{{ text.tam_wiz_dm_msg }}</span></label>
+      <textarea class="input" id="tag-message" name="message" rows="3" maxlength="1500" data-placeholders='{"TICKET": "{{ text.tam_wiz_ticket_ph }}", "DM": "{{ text.tam_wiz_dm_ph }}"}'>{{ wizard.message }}</textarea>
+      <p class="tam-variables"><span>{{ text.tam_wiz_variables }}</span>{% for variable in ["{user}", "{tag}", "{server}", "{delay}"] %}<button type="button" data-variable="{{ variable }}">{{ variable }}</button>{% endfor %}</p>
+    </fieldset>
+    <fieldset class="tam-escalate tam-part" data-when="action" data-is="ALERT DM TICKET ROLE WARN TIMEOUT JAIL"{% if wizard.action == "KICK" or wizard.action == "SOFTBAN" or wizard.action == "BAN" %} hidden disabled{% endif %}>
+      <label class="tam-switch tam-switch--wide"><span>{{ text.tam_wiz_escalate }}<small>{{ text.tam_wiz_escalate_hint }}</small></span><input class="toggle" type="checkbox" role="switch" name="escalate" aria-label="{{ text.tam_wiz_escalate }}" data-unsent{% if wizard.escalate %} checked{% endif %}></label>
+      <fieldset class="tam-row tam-part" data-when="escalate" data-is="on"{% if not wizard.escalate %} hidden disabled{% endif %}>
+        <div class="field">
+          <label class="field__label" for="escalateAfterMin">{{ text.tam_wiz_escalate_after }}</label>
+          <input class="input" id="escalateAfterMin" type="number" name="escalateAfterMin" min="1" value="{% if wizard.escalate_after %}{{ wizard.escalate_after }}{% else %}1440{% endif %}" data-number>
+          {{ <duration_presets name="escalateAfterMin" presets="60 360 1440 4320" label={text.tam_wiz_escalate_after} /> }}
+        </div>
+        <div class="field">
+          <label class="field__label" for="escalateAction">{{ text.tam_wiz_escalate_then }}</label>
+          <select class="input" id="escalateAction" name="escalateAction">{% for action in wizard.escalations %}<option value="{{ action.value }}"{% if action.value == wizard.escalate_action or (not wizard.escalate_action and action.value == "KICK") %} selected{% endif %}>{{ action.label }}</option>{% endfor %}</select>
+        </div>
+      </fieldset>
+    </fieldset>
+  </section>
+
+  <section class="stack" data-wizard-step="preview" hidden>
+    <div data-preview></div>
+  </section>
+
+  <section class="stack" data-wizard-step="confirm" hidden>
+    <div class="field">
+      <label class="field__label" for="tag-name">{{ text.tam_wiz_name }}</label>
+      <input class="input" id="tag-name" name="name" value="{{ wizard.name }}" maxlength="80" required{% if wizard.name %} data-touched{% endif %}>
+    </div>
+    <p class="tam-summary" data-summary></p>
+  </section>
+</form>
+{% </modal> %}
+{% endcomponent tag_rule_wizard %}

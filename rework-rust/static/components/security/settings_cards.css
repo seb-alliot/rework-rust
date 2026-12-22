@@ -1,0 +1,50 @@
+/* Cards of settings: `components/security/settings_cards.html`. */
+.sc-rows { gap: 0.75rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.sc-switch { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; }
+.sc-switch__text { min-width: 0; }
+.sc-switch__label { color: var(--on-surface); font-size: 0.875rem; font-weight: 500; }
+.sc-switch__badge { margin-left: 0.5rem; color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.sc-switch__help { margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.6; }
+.sc-fields { display: grid; gap: 0.75rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+@media (min-width: 40rem) {
+  .sc-fields--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sc-fields--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.sc-fields--boxed { padding: 0.75rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; }
+.sc-fields[hidden] { display: none; }
+.sc-lines { font-family: var(--font-mono, monospace); resize: vertical; }
+.sc-fields textarea { resize: vertical; }
+.sc-note { color: var(--on-surface-variant); font-size: 0.6875rem; line-height: 1.6; }
+.sc-note--warning, .sc-note--age_warning { color: var(--warning-color); }
+.sc-note--danger { color: color-mix(in srgb, var(--error-color) 90%, transparent); }
+.sc-chips__title { margin-bottom: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; }
+.sc-chips__list { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.sc-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.sc-chip span { display: inline-block; padding: 0.25rem 0.625rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent); border-radius: 999px; background: var(--surface-container-low); color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; cursor: pointer; transition: color 0.15s, background-color 0.15s; }
+.sc-chip span:hover { color: var(--on-surface); }
+.sc-chip input:checked + span { border-color: color-mix(in srgb, var(--primary-color) 40%, transparent); background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); }
+.sc-chip input:focus-visible + span { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.sc-chips .sc-note { margin-top: 0.5rem; }
+
+.sc-part { min-width: 0; margin: 0; padding: 0; border: 0; }
+.sc-part[hidden] { display: none; }
+.sc-columns { display: grid; gap: 2rem; align-items: start; }
+@media (min-width: 64rem) {
+  .sc-columns--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sc-columns--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.sc-link { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border: 1px solid color-mix(in srgb, var(--primary-color) 25%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--primary-color) 8%, transparent); color: var(--primary-color); text-decoration: none; }
+.sc-link:hover { background: color-mix(in srgb, var(--primary-color) 15%, transparent); }
+.sc-link b { display: block; font-size: 0.8125rem; font-weight: 600; }
+.sc-link small { display: block; color: var(--on-surface-variant); font-size: 0.75rem; }
+.sc-link[hidden] { display: none; }
+.sc-boxes { display: grid; gap: 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.sc-boxes[hidden] { display: none; }
+.sc-boxes__title { margin-bottom: 0.25rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.sc-box { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 20%, transparent); border-radius: 0.5rem; color: var(--on-surface); font-size: 0.875rem; cursor: pointer; }
+.sc-box input { margin-top: 0.2rem; accent-color: var(--primary-color); }
+.sc-box b { display: block; font-weight: 500; }
+.sc-box small { display: block; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.sc-range { width: 100%; accent-color: var(--primary-color); }
+.sc-range__steps { display: flex; justify-content: space-between; padding: 0 0.25rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.sc-rows .sc-rows { gap: 0.75rem; }

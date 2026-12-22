@@ -8,6 +8,15 @@
     <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
     <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    {% if tickets.inbox %}
+    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/server_tag.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/booster_badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/conversation.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/staff/ticket_inbox.css" %}'>
+    {% endif %}
     {% if tickets.performance %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet" href='{% static "components/analytics/bar_list.css" %}'>
@@ -73,7 +82,8 @@
 {% else %}
 <div class="stack">
   {{ <page_tabs label={text.e1_tickets_page_title} tabs={tickets.tabs} /> }}
-  {% if tickets.performance %}{{ <ticket_performance performance={tickets.performance} text={text} /> }}
+  {% if tickets.inbox %}{{ <ticket_inbox inbox={tickets.inbox} server={server} api={"/api/dashboard/guilds/" ~ shell.guild_id} text={text} /> }}
+  {% elif tickets.performance %}{{ <ticket_performance performance={tickets.performance} text={text} /> }}
   {% elif tickets.reviews %}{{ <ticket_reviews reviews={tickets.reviews} text={tickets.reviews.text} /> }}
   {% elif tickets.macros %}{{ <ticket_macros macros={tickets.macros} lang={lang} text={text} /> }}
   {% elif tickets.blacklist %}{{ <ticket_blacklist blacklist={tickets.blacklist} server={server} text={text} /> }}
@@ -85,6 +95,12 @@
 {% endblock content %}
 
 {% block scripts %}
+    {% if tickets.inbox %}
+    <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/discord/conversation.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/staff/tickets/inbox.js" %}'></script>
+    {% endif %}
     {% if tickets.settings %}
     <script {% csp %} type="module" src='{% static "components/forms/shared_options.js" %}'></script>
     <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>

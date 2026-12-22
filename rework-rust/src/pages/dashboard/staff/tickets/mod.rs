@@ -1,8 +1,8 @@
-//! `/dashboard/{guild_id}/tickets/{tab}`: how the support does, what the members
-//! think of it, its prepared answers, who may not open a ticket and the
-//! transcripts, and the settings. The inbox is still that of the Svelte
-//! dashboard.
+//! `/dashboard/{guild_id}/tickets/{tab}`: the inbox, how the support does, what
+//! the members think of it, its prepared answers, who may not open a ticket and
+//! the transcripts, and the settings.
 mod blacklist;
+mod inbox;
 mod macros;
 mod performance;
 mod settings;
@@ -22,12 +22,13 @@ use crate::pages::dashboard::{
     shared::{
         measures::CountedTab,
         member_visit::Visit,
-        page_links::{link_to, svelte_page},
+        page_links::link_to,
         shown_members::MemberFiles,
         translated_texts::{Texts, text, texts},
     },
 };
 use blacklist::Blacklist;
+use inbox::{Inbox, Reader};
 use macros::Macros;
 use performance::Performance;
 use settings::Settings;
@@ -88,11 +89,6 @@ impl Tab {
             "settings",
         ),
     ];
-
-    /// Still shown by the Svelte dashboard.
-    fn is_svelte(self) -> bool {
-        matches!(self, Self::Inbox)
-    }
 }
 
 /// What the member does here, as the bot lets them.
@@ -118,7 +114,7 @@ impl Rights {
 
 #[derive(Deserialize)]
 pub struct InPath {
-    tab: String,
+    tab: Option<String>,
 }
 
 /// What `pages/dashboard/staff/tickets.html` shows.
@@ -130,6 +126,7 @@ struct TicketsPage {
     is_closed: bool,
     tabs: Vec<CountedTab>,
     /// One of them, the tab's; `None` when the bot doesn't answer.
+    inbox: Option<Inbox>,
     performance: Option<Performance>,
     reviews: Option<ReviewsPage>,
     macros: Option<Macros>,
@@ -147,23 +144,15 @@ pub async fn tickets(
     uri: Uri,
     visit: Visit,
 ) -> Result<Response, Failure> {
-    let Ok(Path(InPath { tab: name })) = in_path else {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    };
+    let name = in_path
+        .ok()
+        .and_then(|Path(InPath { tab })| tab)
+        .unwrap_or_default();
     let id = visit.guild_id();
     let Some((tab, name, ..)) = Tab::ALL.into_iter().find(|(_, each, ..)| *each == name) else {
-        return Ok(Redirect::to(&svelte_page(id, PATH)).into_response());
+        return Ok(Redirect::to(&link_to(id, PATH)).into_response());
     };
-    if tab.is_svelte() {
-        let query = uri
-            .query()
-            .map(|query| format!("?{query}"))
-            .unwrap_or_default();
-        return Ok(
-            Redirect::to(&svelte_page(id, &format!("{PATH}/{name}{query}"))).into_response(),
-        );
-    }
-    let path = format!("{PATH}/{name}");
+    let path = format!("{PATH}/{name}").trim_end_matches('/').to_string();
     let (shell, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, &path),
         visit.timezone(&engine),
@@ -189,6 +178,7 @@ pub async fn tickets(
                 count: None,
             })
             .collect(),
+        inbox: None,
         performance: None,
         reviews: None,
         macros: None,
@@ -221,7 +211,14 @@ pub async fn tickets(
             Tab::Settings => {
                 page.settings = settings::load(&visit, &rights, asked(&uri)).await;
             }
-            Tab::Inbox => {}
+            Tab::Inbox => {
+                let reader = Reader {
+                    sees_members: is_admin_or_sees_members(&visit, &state),
+                    guild_name: &state.guild_name,
+                    state: &state,
+                };
+                page.inbox = Some(inbox::load(&visit, reader, &zone, asked(&uri)).await);
+            }
         }
     }
     Ok(visit.show(TEMPLATE, &shell, "tickets", &page).await)
@@ -230,4 +227,9 @@ pub async fn tickets(
 /// What the address asks of the tab, the usual when it can't be read.
 fn asked<T: DeserializeOwned + Default>(uri: &Uri) -> T {
     Query::<T>::try_from_uri(uri).map_or_else(|_| T::default(), |Query(asked)| asked)
+}
+
+/// Who may open the files of the members.
+fn is_admin_or_sees_members(visit: &Visit, state: &Overview) -> bool {
+    visit.member.access.can_manage_settings() || state.may_view("members")
 }

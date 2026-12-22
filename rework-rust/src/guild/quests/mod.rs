@@ -1,7 +1,7 @@
 //! `/api/dashboard/guilds/{guild_id}/quests`: what members do to earn rewards.
 mod definition;
 mod rules;
-mod storage;
+pub(in crate::guild) mod storage;
 
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use serde_json::{Value, json};

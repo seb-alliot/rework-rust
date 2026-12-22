@@ -4,6 +4,7 @@ mod answer;
 mod black_market;
 mod items;
 mod players;
+pub mod quick_setup;
 mod settings;
 mod shop;
 

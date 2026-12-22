@@ -142,7 +142,7 @@ pub async fn load(visit: &Visit, rights: &Rights, files: &MemberFiles<'_>, zone:
     let opens = |id: &str| {
         link_to(
             guild,
-            &format!("{PATH}/transcripts{}", query_of(&[("q", &query), ("transcript", id)])),
+            &format!("{PATH}/transcripts{}", query_of(&[("q", query.as_str()), ("transcript", id)])),
         )
     };
     let more = answer

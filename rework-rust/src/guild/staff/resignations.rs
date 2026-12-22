@@ -1,0 +1,101 @@
+//! `GET /staff/resignations`: who asked to leave the staff. Asking and
+//! deciding act on Discord and stay with the bot.
+use runique::prelude::*;
+use sea_orm::QueryTrait;
+use serde_json::{Value, json};
+
+use super::enter;
+use crate::{
+    common::{format::iso_date, response::Failure},
+    entities::{
+        staff_member,
+        staff_resignation::{Column, Entity},
+    },
+    guild::{access::InGuild, network::data_server},
+};
+
+/// `GET /staff/resignations`, those waiting first, then the latest. An
+/// administrator reads them all, anyone else only their own.
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+
+    let mut asked = Entity::find()
+        .filter(Column::GuildId.eq(data_id))
+        .order_by_asc(Column::Status)
+        .order_by_desc(Column::CreatedAt);
+    if !member.access.can_manage_settings() {
+        let own_lines = staff_member::Entity::find()
+            .select_only()
+            .column(staff_member::Column::Id)
+            .filter(staff_member::Column::UserId.eq(member.session.user_id.as_str()))
+            .into_query();
+        asked = asked.filter(Column::StaffUserId.in_subquery(own_lines));
+    }
+    let asked = asked.all(db).await?;
+
+    let staff_ids: HashSet<&str> = asked
+        .iter()
+        .map(|resignation| resignation.staff_user_id.as_str())
+        .collect();
+    type StaffCard = (
+        String,
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        String,
+    );
+    let staff: Vec<StaffCard> = staff_member::Entity::find()
+        .select_only()
+        .columns([
+            staff_member::Column::Id,
+            staff_member::Column::UserId,
+            staff_member::Column::Username,
+            staff_member::Column::DisplayName,
+            staff_member::Column::AvatarUrl,
+            staff_member::Column::Grade,
+        ])
+        .filter(staff_member::Column::Id.is_in(staff_ids))
+        .into_tuple()
+        .all(db)
+        .await?;
+    let staff: HashMap<&str, Value> = staff
+        .iter()
+        .map(|(id, user_id, username, display_name, avatar_url, grade)| {
+            let card = json!({
+                "userId": user_id,
+                "username": username,
+                "displayName": display_name,
+                "avatarUrl": avatar_url,
+                "grade": grade,
+            });
+            (id.as_str(), card)
+        })
+        .collect();
+
+    let resignations: Vec<Value> = asked
+        .iter()
+        .map(|resignation| {
+            json!({
+                "id": resignation.id,
+                "guildId": resignation.guild_id,
+                "staffUserId": resignation.staff_user_id,
+                "reason": resignation.reason,
+                "status": resignation.status.db_value(),
+                "decisionByUserId": resignation.decision_by_user_id,
+                "decisionNote": resignation.decision_note,
+                "decidedAt": resignation.decided_at.as_ref().map(iso_date),
+                "ticketChannelId": resignation.ticket_channel_id,
+                "createdAt": iso_date(&resignation.created_at),
+                "updatedAt": iso_date(&resignation.updated_at),
+                "staffMember": staff.get(resignation.staff_user_id.as_str()),
+            })
+        })
+        .collect();
+    Ok(Json(json!({ "resignations": resignations })).into_response())
+}

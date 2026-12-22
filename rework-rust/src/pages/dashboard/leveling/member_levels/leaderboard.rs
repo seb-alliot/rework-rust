@@ -1,10 +1,10 @@
 //! The members, the one with the most XP first.
-use chrono::Datelike;
 use runique::prelude::*;
 
 use super::{Asked, answer::Stats, level_curve::LevelCurve};
 use crate::{
     pages::dashboard::shared::{
+        boost_badges::BoostBadge,
         member_visit::Visit,
         page_links::{link_to, svelte_page},
         translated_texts::{decimal, number, text, text_with},
@@ -13,9 +13,6 @@ use crate::{
 };
 
 const DISCORD_IMAGES: &str = "https://cdn.discordapp.com/";
-
-/// How long someone boosts the server before their badge changes, in months.
-const BADGE_MONTHS: [i32; 9] = [1, 2, 3, 6, 9, 12, 15, 18, 24];
 
 /// `/leveling/leaderboard`, as the bot answers it.
 #[derive(Deserialize)]
@@ -104,12 +101,6 @@ struct Row {
     progress: String,
     tag: Option<ServerTag>,
     boost: Option<BoostBadge>,
-}
-
-#[derive(Clone, Serialize)]
-struct BoostBadge {
-    step: usize,
-    title: String,
 }
 
 pub async fn load(
@@ -277,30 +268,3 @@ impl Ranked {
     }
 }
 
-impl BoostBadge {
-    /// As `boostBadge` of `packages/contracts/src/types/boosts.ts`.
-    fn since(date: DateTime<Utc>) -> Self {
-        let now = Utc::now();
-        let elapsed = (now.year() - date.year()) * 12 + now.month() as i32 - date.month() as i32;
-        let months = (elapsed - i32::from(now.day() < date.day())).max(0);
-        let reached = BADGE_MONTHS
-            .iter()
-            .filter(|asked| **asked <= months.max(1))
-            .count();
-        let title = text_with(
-            "boost_badge_title",
-            &[
-                ("date", &date.format("%d/%m/%Y").to_string()),
-                ("months", &months.to_string()),
-            ],
-        );
-        let next = BADGE_MONTHS.get(reached).map(|months| {
-            let next = text_with("boost_badge_next", &[("months", &months.to_string())]);
-            format!("\n{next}")
-        });
-        Self {
-            step: reached - 1,
-            title: title + &next.unwrap_or_default(),
-        }
-    }
-}

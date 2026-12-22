@@ -1,0 +1,52 @@
+//! `/api/dashboard/guilds/{guild_id}/staff-server`: the server the staff
+//! works on, linked to the community's, and which role of one stands for
+//! which role of the other.
+//!
+//! Linking, changing and unlinking a server stay with the bot: they move
+//! Discord roles and the plan the staff server inherits.
+pub mod role_mappings;
+
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use sea_orm::Condition;
+
+use crate::{
+    common::response::Failure,
+    entities::staff_server_link as link,
+    guild::{
+        access::InGuild,
+        features::sections::{self, Sections},
+    },
+};
+
+/// The module, and its section.
+const STAFF_SERVER: &str = "staff_server";
+
+/// Refuses a server where the module is off and a member who may not delete
+/// in the section.
+async fn enter_to_remove(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    let rights = Sections::of(db, member, STAFF_SERVER)
+        .await?
+        .rights(STAFF_SERVER);
+    if member.access.can_manage_settings() || rights.can_delete {
+        Ok(())
+    } else {
+        Err(sections::admins_only())
+    }
+}
+
+/// Refuses a link that has neither end on the member's server: its
+/// identifier alone would let the staff of another server decide here.
+async fn own_link(db: &ADb, guild_id: &str, link_id: &str) -> Result<(), Failure> {
+    let ends = Condition::any()
+        .add(link::Column::MainGuildId.eq(guild_id))
+        .add(link::Column::StaffGuildId.eq(guild_id));
+    let found = link::Entity::find_by_id(link_id)
+        .filter(ends)
+        .count(db)
+        .await?;
+    if found == 0 {
+        let why = t("api.staff_link_not_found");
+        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
+    }
+    Ok(())
+}

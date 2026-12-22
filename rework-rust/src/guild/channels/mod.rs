@@ -1,7 +1,11 @@
 //! The channels of a server, to choose from.
 pub mod auto_threads;
 pub mod channel_health;
+pub mod channel_link_invites;
+pub mod management_settings;
 pub mod sticky_messages;
+mod temp_voice_policy;
+pub mod thread_panels;
 
 use runique::prelude::*;
 use runique::translation::t;

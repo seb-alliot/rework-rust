@@ -2,8 +2,9 @@
 use crate::{
     bot::relay::forward_to_bot,
     guild::{
-        backups, channels, language, modules, onboarding, preferences, preferences::layout_presets,
-        settings, setup, state::state, timezone, update_channel,
+        analytics, backups, channels, language, modules, notifications::feature_settings,
+        onboarding, preferences, preferences::layout_presets, settings, setup, state::state,
+        timezone, update_channel,
     },
 };
 use runique::prelude::*;
@@ -37,5 +38,22 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/layout-presets/{preset_id}" => delete(layout_presets::remove), name = "layout_preset",
         "/api/dashboard/guilds/{guild_id}/layout-presets/{preset_id}/share" => post(layout_presets::share), name = "layout_preset_share",
         "/api/dashboard/guilds/{guild_id}/layout-presets/{preset_id}/apply" => post(layout_presets::apply), name = "layout_preset_apply",
+        "/api/dashboard/guilds/{guild_id}/widget" => get(preferences::widget::read), name = "widget",
+        "/api/dashboard/guilds/{guild_id}/widget/rotate-token" => post(preferences::widget::renew_token), name = "widget_token",
+
+        "/api/dashboard/guilds/{guild_id}/notifications/features" => get(feature_settings::read), name = "feature_settings",
+
+        // The statistics themselves stay with the bot.
+        "/api/dashboard/guilds/{guild_id}/analytics/views" => get(analytics::saved_views::read).post(analytics::saved_views::save), name = "analytics_views",
+        "/api/dashboard/guilds/{guild_id}/analytics/views/{id}" => delete(analytics::saved_views::remove), name = "analytics_view",
+        // The bot lists the notes: it puts Discord names on them.
+        "/api/dashboard/guilds/{guild_id}/analytics/annotations" => post(analytics::annotations::add).get(forward_to_bot), name = "analytics_annotations",
+        "/api/dashboard/guilds/{guild_id}/analytics/annotations/{id}" => delete(analytics::annotations::remove), name = "analytics_annotation",
+        "/api/dashboard/guilds/{guild_id}/analytics/alerts" => get(analytics::alerts::read).post(analytics::alerts::add), name = "analytics_alerts",
+        "/api/dashboard/guilds/{guild_id}/analytics/alerts/{id}" => put(analytics::alerts::change).delete(analytics::alerts::remove), name = "analytics_alert",
+        // `reports/{id}/test`, which sends one now, stays with the bot.
+        "/api/dashboard/guilds/{guild_id}/analytics/reports" => get(analytics::report_schedules::read).post(analytics::report_schedules::add), name = "analytics_reports",
+        "/api/dashboard/guilds/{guild_id}/analytics/reports/{id}" => put(analytics::report_schedules::change).delete(analytics::report_schedules::remove), name = "analytics_report",
+        "/api/dashboard/guilds/{guild_id}/analytics/ask" => post(analytics::questions::count), name = "analytics_questions",
     }
 }

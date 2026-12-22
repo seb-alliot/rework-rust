@@ -1,9 +1,10 @@
 //! `/api/dashboard/guilds/{guild_id}/events/{event_id}`: the quizzes, flag
 //! hunts and other events of a server.
 //!
-//! Only what the database alone answers is here: the statistics of an event
-//! and the removal of a registration. Creating, publishing and running an
-//! event stay with the bot, which posts it on Discord.
+//! Only what the database alone answers is here: reading the events, the
+//! statistics of one and the removal of a registration. Creating, publishing
+//! and running an event stay with the bot, which posts it on Discord.
+pub mod reading;
 pub mod registrations;
 pub mod statistics;
 
@@ -19,7 +20,7 @@ const EVENTS: &str = "events";
 
 #[derive(Deserialize)]
 pub struct EventInPath {
-    event_id: String,
+    pub(super) event_id: String,
 }
 
 /// The kind of the event `id`. Refuses a server where the module is off, and

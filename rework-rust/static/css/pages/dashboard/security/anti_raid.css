@@ -1,0 +1,131 @@
+/* The anti-raid, as `AntiRaid.svelte`, `ShieldCard.svelte` and `VisionPanel.svelte`. */
+.raid-readonly { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.375rem 0.625rem; border-radius: 0.5rem; background: var(--surface-container); color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 500; }
+
+/* Shield */
+.shield-levels { display: grid; gap: 0.5rem; }
+@media (min-width: 40rem) { .shield-levels { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.shield-level { --tone: var(--outline-variant); display: flex; flex-direction: column; gap: 0.125rem; padding: 0.75rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; background: none; color: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s; }
+.shield-level:hover:not(:disabled) { border-color: var(--outline-variant); }
+.shield-level:disabled { cursor: default; }
+.shield-level--primary { --tone: var(--primary-color); }
+.shield-level--success { --tone: var(--success-color); }
+.shield-level--warning { --tone: var(--warning-color); }
+.shield-level--danger { --tone: var(--error-color); }
+.shield-level[aria-pressed="true"] { border-color: color-mix(in srgb, var(--tone) 40%, transparent); background: color-mix(in srgb, var(--tone) 5%, transparent); }
+.shield-level--neutral[aria-pressed="true"] { border-color: var(--outline-variant); background: var(--surface-container-high); }
+.shield-level__title { color: var(--on-surface); font-size: 0.875rem; font-weight: 600; }
+.shield-level__name { color: var(--on-surface); font-size: 0.75rem; font-weight: 500; }
+.shield-level__summary { margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.6; }
+.shield-tools { display: grid; gap: 0.75rem; }
+@media (min-width: 40rem) { .shield-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.shield-tool { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; }
+.shield-tool__title { color: var(--on-surface); font-size: 0.875rem; font-weight: 500; }
+.shield-tool__text { color: var(--on-surface-variant); font-size: 0.75rem; }
+.shield-tool__row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.shield-tool__row .input { flex: 1; min-width: 0; padding-block: 0.375rem; }
+
+/* The switches of emergency */
+.raid-controls { display: grid; gap: 0.75rem; }
+@media (min-width: 40rem) { .raid-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .raid-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.raid-control { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.875rem 1rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-low) 40%, transparent); color: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.raid-control:hover:not(:disabled) { border-color: color-mix(in srgb, var(--outline-variant) 60%, transparent); }
+.raid-control:disabled { opacity: 0.5; cursor: default; }
+.raid-control.is-active { border-color: color-mix(in srgb, var(--error-color) 40%, transparent); background: color-mix(in srgb, var(--error-color) 10%, transparent); }
+.raid-control.is-active:hover:not(:disabled) { background: color-mix(in srgb, var(--error-color) 15%, transparent); }
+.raid-control__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; color: var(--on-surface); font-size: 0.875rem; font-weight: 500; }
+.raid-control__dot { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--outline-variant); }
+.raid-control.is-active .raid-control__dot { background: var(--error-color); animation: raid-pulse 2s ease-in-out infinite; }
+.raid-control__help { color: var(--on-surface-variant); font-size: 0.75rem; }
+.raid-control.is-active .raid-control__help { color: var(--error-color); }
+@keyframes raid-pulse { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .raid-control.is-active .raid-control__dot { animation: none; } }
+.raid-stats, .raid-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1rem; text-align: center; }
+.raid-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0; }
+@media (min-width: 40rem) { .raid-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.raid-stats div, .raid-tiles div { padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--surface-container) 60%, transparent); }
+.raid-stats b, .raid-tiles b { display: block; color: var(--on-surface); font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.raid-stats small, .raid-tiles small { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.raid-tiles .is-alarming { background: color-mix(in srgb, var(--error-color) 10%, transparent); }
+.raid-tiles .is-alarming b { color: var(--error-color); }
+
+/* The queues */
+.raid-queue { display: grid; gap: 0.625rem; }
+.raid-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; padding: 0.875rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-low) 40%, transparent); }
+.raid-item__main { flex: 1; min-width: 0; }
+.raid-item__title { color: var(--on-surface); font-size: 0.875rem; overflow-wrap: anywhere; }
+.raid-item code, .raid-penalty code, .raid-chain code, .vision-blocks code, .vision-review code { font-size: 0.6875rem; }
+.raid-item__when { margin-left: 0.25rem; color: var(--on-surface-variant); }
+.raid-item__text { margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.6; }
+.raid-item__small { margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.raid-item__actions { display: flex; flex: none; flex-direction: column; gap: 0.375rem; }
+.raid-approve { border-color: color-mix(in srgb, var(--success-color) 30%, transparent); background: color-mix(in srgb, var(--success-color) 15%, transparent); color: var(--on-surface); }
+.raid-approve:hover:not(:disabled) { background: color-mix(in srgb, var(--success-color) 25%, transparent); }
+.raid-snippet { margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: #313338; color: #dbdee1; font-size: 0.8125rem; overflow-wrap: anywhere; }
+.raid-snippet > span { white-space: pre-wrap; }
+.raid-lineage-ask { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
+.raid-lineage-ask .field { flex: 1; min-width: 13.75rem; }
+.raid-mono { font-family: var(--font-mono, monospace); }
+.raid-penalty { padding: 0.625rem 0.75rem; border: 1px solid color-mix(in srgb, var(--warning-color) 30%, transparent); border-radius: 0.5rem; background: color-mix(in srgb, var(--warning-color) 5%, transparent); color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.6; }
+.raid-penalty b { color: var(--warning-color); }
+.raid-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.raid-chain code { padding: 0.125rem 0.375rem; border-radius: 0.25rem; background: var(--surface-container); color: var(--on-surface-variant); }
+.raid-chain code.is-member { background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); }
+.raid-chain span { color: color-mix(in srgb, var(--on-surface-variant) 40%, transparent); }
+.raid-quarantine { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding-top: 0.5rem; border-top: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); }
+.raid-quarantine .raid-item__small { margin: 0; font-size: 0.75rem; }
+
+/* The jail */
+.raid-jailed { display: grid; gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
+.raid-jailed li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.5rem; }
+.raid-jailed li > div { min-width: 0; }
+.raid-jailed li > span { flex: none; color: var(--on-surface-variant); font-size: 0.75rem; }
+.raid-jailed__name { color: var(--on-surface); font-size: 0.75rem; }
+.raid-jailed__why { overflow: hidden; color: var(--on-surface-variant); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Kotbo Vision */
+.vision-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+@media (min-width: 64rem) { .vision-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.vision-stats div { padding: 0.75rem 1rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; }
+.vision-stats small { display: block; color: var(--on-surface-variant); font-size: 0.75rem; }
+.vision-stats b { color: var(--on-surface); font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vision-blocks { max-height: 24rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.vision-blocks li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; padding: 0.5rem 0; border-top: 1px solid color-mix(in srgb, var(--outline-variant) 20%, transparent); color: var(--on-surface-variant); font-size: 0.75rem; }
+.vision-blocks li:first-child { border-top: 0; }
+.vision-blocks__sanction { color: var(--on-surface); }
+.vision-blocks__when { margin-left: auto; }
+.vision-reviews { display: grid; gap: 0.75rem; }
+@media (min-width: 40rem) { .vision-reviews { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .vision-reviews { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.vision-review { overflow: hidden; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; }
+.vision-review img { display: block; width: 100%; height: 10rem; background: var(--surface-container); object-fit: contain; }
+.vision-review__body { display: grid; gap: 0.5rem; padding: 0.75rem; color: var(--on-surface); font-size: 0.75rem; }
+.vision-review__body .raid-item__small { margin: 0; font-size: 0.75rem; }
+.vision-review__actions { display: flex; gap: 0.5rem; }
+.vision-lists { display: grid; gap: 0.5rem; }
+.vision-list { display: grid; gap: 0.75rem; padding: 0.75rem 1rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; }
+.vision-list.is-open { border-color: color-mix(in srgb, var(--primary-color) 50%, transparent); background: color-mix(in srgb, var(--primary-color) 5%, transparent); }
+.vision-list--link { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; color: inherit; text-decoration: none; }
+.vision-list--link:hover:not(.is-open) { border-color: var(--outline-variant); }
+.vision-list b, .vision-list__name b { display: block; overflow: hidden; color: var(--on-surface); font-size: 0.875rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.vision-list small { display: block; color: var(--on-surface-variant); font-size: 0.75rem; }
+.vision-list__count { flex: none; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.vision-list__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.vision-list__name { min-width: 0; color: inherit; text-decoration: none; }
+.vision-list__tools { display: flex; flex: none; align-items: center; gap: 0.5rem; }
+.vision-create { display: flex; gap: 0.5rem; padding-top: 0.25rem; }
+.vision-create .input { flex: 1; }
+.vision-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; padding: 1.5rem 1rem; border: 2px dashed color-mix(in srgb, var(--outline-variant) 40%, transparent); border-radius: 0.75rem; text-align: center; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.vision-drop:hover { border-color: var(--outline-variant); }
+.vision-drop.is-over { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 5%, transparent); }
+.vision-drop__title { color: var(--on-surface); font-size: 0.875rem; }
+.vision-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+@media (min-width: 40rem) { .vision-images { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .vision-images { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.vision-image { overflow: hidden; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; }
+.vision-image.is-allowed { opacity: 0.6; }
+.vision-image img, .vision-image__none { display: flex; width: 100%; height: 6rem; align-items: center; justify-content: center; background: var(--surface-container); color: var(--on-surface-variant); font-size: 0.75rem; object-fit: contain; }
+.vision-image__body { display: grid; gap: 0.25rem; padding: 0.5rem; }
+.vision-image__body .raid-item__small { margin: 0; font-size: 0.75rem; }
+.vision-image__name { overflow: hidden; color: var(--on-surface); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+.vision-image__actions { display: flex; gap: 0.25rem; }

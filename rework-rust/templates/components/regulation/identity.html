@@ -28,6 +28,32 @@
         {% <settings_row label={text.da_save_ip} description={text.da_save_ip_desc}> %}{{ <toggle name="verificationSaveIp" label={text.da_save_ip} checked={identity.keeps_ip} /> }}{% </settings_row> %}
         {% <settings_row label={text.da_save_device_full} description={text.da_save_device_desc}> %}{{ <toggle name="verificationSaveDevice" label={text.da_save_device_full} checked={identity.keeps_device} /> }}{% </settings_row> %}
       </div>
+      {% if identity.warns %}{% set warns = identity.warns %}
+      {# Shown by Security > Multi-accounts only. 0 stands for none: `identity_form.js`. #}
+      <section class="regulation-warns stack">
+        <div class="regulation-warns__head">{{ <icon name="alert-triangle" size={15} /> }}<div><p class="regulation-warns__title">{{ text.da_verify_on_warns }}</p><p class="field__hint">{{ text.da_verify_on_warns_desc }}</p></div></div>
+        <div class="regulation-pair">
+          {% <field id="identity-warn-threshold" label={text.da_warn_threshold} hint={text.da_empty_to_disable}> %}<input class="input" id="identity-warn-threshold" name="verificationWarnThreshold" type="number" min="0" max="99" placeholder="{{ text.da_disabled_zero }}" value="{% if warns.threshold %}{{ warns.threshold }}{% endif %}" data-number data-zero-null>{% </field> %}
+          {{ <options id="identity-warn-mode" name="verificationWarnAutoMode" label={text.da_trigger_mode} options={warns.modes} /> }}
+        </div>
+        <div class="stack" data-when="verificationWarnThreshold" data-is="*"{% if not warns.threshold %} hidden{% endif %}>
+          {% <field id="identity-warn-reason" label={text.da_warn_reason_label}> %}<input class="input" id="identity-warn-reason" name="verificationWarnReason" type="text" maxlength="512" value="{{ warns.reason }}">{% </field> %}
+          {% if warns.mode_note %}<p class="regulation-note">{{ <icon name="info" size={13} /> }}<span>{{ warns.mode_note }}</span></p>{% endif %}
+        </div>
+        <div class="regulation-pair">
+          {% <field id="identity-warn-archive" label={text.da_warn_auto_archive} hint={text.da_warn_auto_archive_hint}> %}<input class="input" id="identity-warn-archive" name="warnAutoArchiveDays" type="number" min="0" max="3650" placeholder="{{ text.da_never_zero }}" value="{% if warns.archive_days %}{{ warns.archive_days }}{% endif %}" data-number data-zero-null>{% </field> %}
+          <label class="regulation-check"><input type="checkbox" name="countArchivedInWarnScore"{% if warns.counts_archived %} checked{% endif %}><span><b>{{ text.da_count_archived }}</b><small>{{ text.da_count_archived_desc }}</small></span></label>
+        </div>
+        <label class="regulation-check"><input type="checkbox" name="warnWeightingEnabled"{% if warns.weighs %} checked{% endif %}><span><b>{{ text.da_weighted_warns }}</b><small>{{ text.da_weighted_warns_desc_1 }} <code>/sanction warn</code>. {{ text.da_weighted_warns_desc_2 }} <strong>{{ text.da_weighted_warns_score }}</strong> {{ text.da_weighted_warns_desc_3 }}</small></span></label>
+        {% <field id="identity-warn-weight" label={text.da_automod_warn_weight} hint={text.da_automod_warn_weight_hint}> %}<select class="input" id="identity-warn-weight" name="automodWarnWeight" data-number>{% for option in warns.weights %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% </field> %}
+        <div class="stack" data-when="warnWeightingEnabled" data-is="on"{% if not warns.weighs %} hidden{% endif %}>
+          {% <field id="identity-warn-decay" label={text.da_warn_decay} hint={text.da_warn_decay_hint}> %}<input class="input" id="identity-warn-decay" name="warnDecayDays" type="number" min="0" max="3650" placeholder="{{ text.da_never_zero }}" value="{% if warns.decay_days %}{{ warns.decay_days }}{% endif %}" data-number data-zero-null>{% </field> %}
+          <p class="regulation-note">{{ <icon name="info" size={13} /> }}<span>{{ warns.weight_note }}</span></p>
+        </div>
+        <label class="regulation-check"><input type="checkbox" name="wordStatsEnabled"{% if warns.word_stats %} checked{% endif %}><span><b>{{ text.da_word_stats }}</b><small>{{ text.da_word_stats_desc_1 }} <strong>{{ text.da_word_stats_tab }}</strong> {{ text.da_word_stats_of_stats }} {{ text.da_word_stats_privacy }}</small></span></label>
+        <label class="regulation-check"><input type="checkbox" name="banHygieneEnabled"{% if warns.ban_hygiene %} checked{% endif %}><span><b>{{ text.da_ban_hygiene }}</b><small>{{ text.da_ban_hygiene_desc_1 }} <strong>{{ text.da_ban_hygiene_deleted }}</strong>{{ text.da_ban_hygiene_desc_2 }}</small></span></label>
+      </section>
+      {% endif %}
       <div data-deploys hidden><button class="btn btn-secondary" type="button" data-writes="POST /api/verify/{{ guild_id }}/deploy" data-stays data-tells-why data-says="{{ text.da_embed_sent }}">{{ <icon name="send" size={15} /> }}{{ text.da_deploy_embed }}</button></div>
     </div>
   </fieldset>

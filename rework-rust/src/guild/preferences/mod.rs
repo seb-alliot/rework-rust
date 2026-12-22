@@ -3,6 +3,7 @@
 //! everywhere.
 pub mod layout_presets;
 mod todo;
+pub mod widget;
 
 use runique::translation::t;
 use runique::{prelude::*, utils::aliases::ADb};

@@ -203,6 +203,12 @@ impl Server {
         granted & ADMINISTRATOR != 0 || ((granted & !deny) | allow) & VIEW_CHANNEL != 0
     }
 
+    /// Whether the member's roles give them `needed`. An administrator has
+    /// every permission.
+    pub fn grants(&self, member: &Member, needed: u128) -> bool {
+        self.permissions_of(member) & (permissions::ADMINISTRATOR | needed) != 0
+    }
+
     fn permissions_of(&self, member: &Member) -> u128 {
         if member.id() == self.owner_id {
             return u128::MAX;

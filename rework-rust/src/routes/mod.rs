@@ -13,6 +13,7 @@ mod dashboard_pages;
 mod health;
 mod left_to_bot;
 mod notifications_and_updates;
+mod old_dashboard_addresses;
 mod public;
 mod server_api;
 mod sign_in;
@@ -26,5 +27,6 @@ pub fn routes() -> Routes {
         .merge(server_api::routes())
         .merge(notifications_and_updates::routes())
         .merge(dashboard_pages::routes())
+        .merge(old_dashboard_addresses::routes())
         .merge(left_to_bot::routes())
 }

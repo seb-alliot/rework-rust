@@ -12,7 +12,7 @@ const fill = (text, values) => text.replace(/\{(\w+)\}/g, (whole, key) => (key i
 /** What the API takes at once. */
 const IMPORT_BATCH = 5;
 
-const categories = document.getElementById('ticket-import-categories');
+const categories = box.querySelector('select[name="importCategories"]');
 const postPanel = box.querySelector('[name="importPostPanel"]');
 const transcripts = box.querySelector('[name="importTranscripts"]');
 /** The categories of the analysis shown: the import must be of the same. */

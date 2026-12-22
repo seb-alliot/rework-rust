@@ -1,4 +1,5 @@
 use runique::prelude::*;
+mod administration;
 mod auth;
 mod bot;
 mod branding;
@@ -22,6 +23,7 @@ use common::redis_db;
 use runique::app::builder::RuniqueAppBuilder as builder;
 use runique::axum::middleware::map_response;
 use runique::middleware::config::CspConfig;
+use runique::tower_http::CompressionLevel;
 use settings::SETTINGS;
 use startup::{bot as typescript_bot, dashboard, seed};
 
@@ -69,6 +71,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .with_lang(vec!["fr", "en"])
                 .with_csp(dashboard_policy)
                 .add_custom(|router| router.layer(map_response(frontend::allow_outside_images)))
+                // Small JSON answers gain a few bytes and cost a third of the
+                // throughput: only what fills a packet is compressed.
+                .with_compression(|c| c.min_size(1024).level(CompressionLevel::Fastest))
                 .with_session_memory_limit(5 * 1024 * 1024, 10 * 1024 * 1024)
                 .with_session_cleanup_interval(5)
                 .with_allowed_hosts(|h| {

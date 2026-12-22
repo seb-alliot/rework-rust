@@ -7,6 +7,7 @@ mod integrations;
 mod moderation;
 mod settings;
 mod staff;
+mod support;
 
 use runique::prelude::*;
 
@@ -18,4 +19,5 @@ pub fn routes() -> Routes {
         .merge(integrations::routes())
         .merge(communication::routes())
         .merge(community::routes())
+        .merge(support::routes())
 }

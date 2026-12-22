@@ -120,8 +120,11 @@ export async function undoFalsePositive(guildId: string, userId: string): Promis
   onLabelsChanged(guildId);
 }
 
-/** Les labels ont bougé : poids et modèle sont réappris (sans bloquer l'appelant). */
-function onLabelsChanged(guildId: string): void {
+/**
+ * Les labels ont bougé : poids et modèle sont réappris (sans bloquer l'appelant).
+ * Exporté pour le serveur Rust, qui étiquette lui-même les échantillons.
+ */
+export function onLabelsChanged(guildId: string): void {
   invalidateLearnedModels(guildId);
   void recalibrateWeights(guildId).catch((err) =>
     logger.debug('DcLearning', `recalibrateWeights échec: ${String(err)}`),

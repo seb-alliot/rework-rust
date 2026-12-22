@@ -3,4 +3,5 @@
 pub mod aegis;
 pub mod banned_words;
 pub mod emoji_bans;
+pub mod nickname_moderation;
 pub mod tag_automod;

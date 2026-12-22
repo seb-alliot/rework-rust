@@ -6,7 +6,7 @@
 //! Discord about each of them.
 mod calendar;
 mod ical_link;
-mod rows;
+pub(in crate::guild) mod rows;
 mod settings;
 
 use runique::{prelude::*, utils::aliases::ADb};
@@ -128,7 +128,7 @@ fn named(member: &staff_member::Model, fallback: &str) -> Value {
 }
 
 /// The members of the staff `ids` name, by their identifier.
-async fn staff_by_id<'a>(
+pub(in crate::guild) async fn staff_by_id<'a>(
     db: &ADb,
     ids: impl Iterator<Item = &'a str>,
 ) -> Result<HashMap<String, staff_member::Model>, DbErr> {

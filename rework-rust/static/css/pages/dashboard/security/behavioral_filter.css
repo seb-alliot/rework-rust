@@ -1,0 +1,71 @@
+/* The behavioral filter (`pages/dashboard/security/behavioral_filter.html`). */
+.spam-intro h2 { color: var(--on-surface); font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; }
+.spam-intro p { max-width: 65ch; margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.875rem; }
+.spam-note { color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.6; }
+
+/* The tiers: sky, amber, orange, red. */
+.spam-tier--none { background: var(--outline-variant); }
+.spam-tier--log { background: #0ea5e9; }
+.spam-tier--delete { background: #f59e0b; }
+.spam-tier--timeout { background: #f97316; }
+.spam-tier--ban { background: var(--error-color); }
+
+.spam-chart { display: grid; gap: 1rem; margin-bottom: 1.25rem; }
+.spam-bars { display: flex; align-items: flex-end; gap: 0.25rem; height: 7.5rem; }
+.spam-band { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.25rem; min-width: 0; height: 100%; }
+.spam-band__count { color: var(--on-surface-variant); font-size: 0.625rem; font-variant-numeric: tabular-nums; }
+.spam-band__bar { width: 100%; min-height: 2px; border-radius: 0.25rem 0.25rem 0 0; transition: background-color 0.15s; }
+.spam-band__from { color: var(--on-surface-variant); font-size: 0.625rem; font-variant-numeric: tabular-nums; }
+.spam-projection { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.spam-projection__tile { padding: 0.5rem 0.75rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; background: var(--surface-container-low); text-align: center; }
+.spam-projection__tile b { display: block; color: var(--on-surface); font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.spam-projection__tile span { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.spam-projection--log b { color: #0ea5e9; }
+.spam-projection--delete b { color: #f59e0b; }
+.spam-projection--timeout b { color: #f97316; }
+.spam-projection--ban b { color: var(--error-color); }
+
+.spam-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem 1.5rem; }
+.spam-slider__head { display: flex; justify-content: space-between; gap: 0.5rem; color: var(--on-surface); font-size: 0.875rem; font-weight: 500; }
+.spam-slider__head output { font-variant-numeric: tabular-nums; }
+.spam-slider--log .sc-range { accent-color: #0ea5e9; }
+.spam-slider--delete .sc-range { accent-color: #f59e0b; }
+.spam-slider--timeout .sc-range { accent-color: #f97316; }
+.spam-slider--ban .sc-range { accent-color: var(--error-color); }
+
+/* The detections to judge. */
+.spam-pending label { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--on-surface-variant); font-size: 0.75rem; cursor: pointer; }
+.spam-needed { margin-bottom: 1rem; padding: 0.75rem 1rem; border: 1px solid color-mix(in srgb, var(--warning-color) 30%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--warning-color) 8%, transparent); color: var(--on-surface); font-size: 0.8125rem; line-height: 1.6; }
+.spam-samples { display: grid; gap: 0.625rem; }
+.spam-sample { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem 1rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; background: var(--surface-container-low); }
+.spam-sample__body { flex: 1; min-width: 0; }
+.spam-sample__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.spam-sample__where { color: var(--on-surface-variant); font-size: 0.75rem; }
+.spam-sample__where code { font-size: 0.6875rem; }
+.spam-sample__where b { color: var(--on-surface); font-weight: 400; }
+.spam-sample__ago { margin-left: auto; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.spam-sample__preview { margin-top: 0.5rem; padding: 0.375rem 0.625rem; border-radius: 0.375rem; background: color-mix(in srgb, var(--surface-container) 60%, transparent); color: var(--on-surface-variant); font-family: ui-monospace, monospace; font-size: 0.75rem; line-height: 1.6; overflow-wrap: anywhere; }
+.spam-sample__signals { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.5rem; }
+.spam-sample__signals span { padding: 0.125rem 0.375rem; border-radius: 0.25rem; background: var(--surface-container); color: var(--on-surface-variant); font-size: 0.6875rem; }
+.spam-sample__signals small { opacity: 0.6; font-variant-numeric: tabular-nums; }
+.spam-score { padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.spam-score--high { background: color-mix(in srgb, var(--error-color) 15%, transparent); color: var(--error-color); }
+.spam-score--mid { background: color-mix(in srgb, var(--warning-color) 15%, transparent); color: var(--warning-color); }
+.spam-score--low { background: color-mix(in srgb, #0ea5e9 15%, transparent); color: #0ea5e9; }
+.spam-tag { padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-size: 0.6875rem; }
+.spam-tag--shadow { background: color-mix(in srgb, #0ea5e9 10%, transparent); color: #0ea5e9; }
+.spam-tag--true { background: color-mix(in srgb, var(--error-color) 10%, transparent); color: var(--error-color); }
+.spam-tag--false { background: color-mix(in srgb, var(--success-color) 10%, transparent); color: var(--success-color); }
+.spam-sample__decide { display: flex; flex-direction: column; flex-shrink: 0; gap: 0.375rem; }
+.spam-decide { padding: 0.25rem 0.625rem; border-radius: 0.5rem; font-size: 0.75rem; font-weight: 500; cursor: pointer; transition: background-color 0.15s; }
+.spam-decide:disabled { opacity: 0.5; }
+.spam-decide--true { border: 1px solid color-mix(in srgb, var(--error-color) 30%, transparent); background: color-mix(in srgb, var(--error-color) 15%, transparent); color: var(--error-color); }
+.spam-decide--true:hover { background: color-mix(in srgb, var(--error-color) 25%, transparent); }
+.spam-decide--false { border: 1px solid color-mix(in srgb, var(--success-color) 30%, transparent); background: color-mix(in srgb, var(--success-color) 15%, transparent); color: var(--success-color); }
+.spam-decide--false:hover { background: color-mix(in srgb, var(--success-color) 25%, transparent); }
+
+@media (max-width: 40rem) {
+  .spam-projection { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spam-sample { flex-direction: column; }
+  .spam-sample__decide { flex-direction: row; }
+}

@@ -1,9 +1,9 @@
 //! `/dashboard/{guild_id}/regulation`: the rules of the server, where they are
 //! published, and what a newcomer goes through before getting in.
-mod arrival;
+pub(crate) mod arrival;
 mod articles;
 mod captcha;
-mod identity;
+pub(crate) mod identity;
 mod texts;
 
 use runique::{axum::extract::rejection::PathRejection, prelude::*};

@@ -3,6 +3,7 @@
 pub const ADMINISTRATOR: u128 = 1 << 3;
 pub const MANAGE_GUILD: u128 = 1 << 5;
 pub const VIEW_CHANNEL: u128 = 1 << 10;
+pub const MANAGE_MESSAGES: u128 = 1 << 13;
 pub const MANAGE_WEBHOOKS: u128 = 1 << 29;
 
 /// The permissions by bit, under the names the dashboard knows.

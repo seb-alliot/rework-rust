@@ -1,0 +1,151 @@
+//! `POST /api/dashboard/guilds/{guild_id}/auto-thread/panels`: a new panel,
+//! a message whose buttons each open a thread or a forum post after a form.
+//!
+//! Listing them names the tags of the forums, and publishing, changing or
+//! removing one touches its message on Discord: the bot keeps those.
+mod sent_panel;
+
+use runique::{
+    prelude::*,
+    translation::{t, tf},
+};
+use serde_json::{Value, json};
+
+use self::sent_panel::{Aim, MOST_BUTTONS, Panel, Wrong, panel_in};
+use super::auto_threads::{Doing, enter};
+use crate::{
+    common::{format::iso_date, request::JsonBody, response::Failure},
+    discord::server::{self, Server, kind},
+    entities::thread_panel::{ActiveModel, Column, Entity, Model},
+    guild::{access::Own, journal},
+};
+
+const MOST_PER_SERVER: u64 = 25;
+const JOURNAL: &str = "Auto-Thread";
+
+fn refused(why: &str) -> Failure {
+    Failure::refused(StatusCode::BAD_REQUEST, why)
+}
+
+fn said(wrong: Wrong) -> Failure {
+    let why = match wrong {
+        Wrong::NameMissing => t("api.thread_panel_name_required"),
+        Wrong::TitleMissing => t("api.thread_panel_title_required"),
+        Wrong::NoButton => t("api.thread_panel_buttons_required"),
+        Wrong::TooManyButtons => tf("api.thread_panel_buttons_too_many", &[MOST_BUTTONS]).into(),
+        Wrong::ButtonLabelMissing => t("api.thread_panel_button_label_required"),
+        Wrong::TooManyQuestions => t("api.thread_panel_fields_too_many"),
+        Wrong::QuestionLabelMissing => t("api.thread_panel_field_label_required"),
+        Wrong::ForumChannelMissing => t("api.thread_panel_forum_channel_required"),
+        Wrong::ImageAddress => t("api.thread_panel_image_url_invalid"),
+    };
+    refused(&why)
+}
+
+/// Whether the channels aimed at exist on the server and take that kind of
+/// thread: private threads only exist in text channels.
+fn check_channels(server: Option<&Server>, channel_id: &str, panel: &Panel) -> Result<(), Failure> {
+    let kind_of = |id: &str| {
+        let channels = server.map(|server| server.channels.as_slice());
+        let channel = channels.and_then(|channels| channels.iter().find(|one| one.id == id));
+        channel.map(|channel| channel.kind)
+    };
+    let takes_text = |kind: Option<u8>| matches!(kind, Some(kind::TEXT | kind::ANNOUNCEMENT));
+
+    if !takes_text(kind_of(channel_id)) {
+        return Err(refused(&t("api.thread_panel_channel_invalid")));
+    }
+    if let Some(log_channel) = &panel.log_channel_id
+        && !takes_text(kind_of(log_channel))
+    {
+        return Err(refused(&t("api.thread_panel_log_channel_invalid")));
+    }
+    for Aim {
+        label,
+        target,
+        channel_id: own_channel,
+    } in &panel.aims
+    {
+        let aimed = kind_of(own_channel.as_deref().unwrap_or(channel_id));
+        let key = match *target {
+            "forum" if !matches!(aimed, Some(kind::FORUM | kind::MEDIA)) => {
+                "api.thread_panel_button_needs_forum"
+            }
+            "public" if !takes_text(aimed) => "api.thread_panel_button_needs_text",
+            "private" if aimed != Some(kind::TEXT) => "api.thread_panel_button_private_text_only",
+            _ => continue,
+        };
+        return Err(refused(&tf(key, &[label])));
+    }
+    Ok(())
+}
+
+/// A panel nobody opened a thread from yet.
+fn shown_new(panel: &Model) -> Value {
+    json!({
+        "id": panel.id,
+        "guildId": panel.guild_id,
+        "channelId": panel.channel_id,
+        "messageId": panel.message_id,
+        "name": panel.name,
+        "enabled": panel.enabled,
+        "title": panel.title,
+        "description": panel.description,
+        "color": panel.color,
+        "imageUrl": panel.image_url,
+        "logChannelId": panel.log_channel_id,
+        "buttons": panel.buttons,
+        "createdAt": iso_date(&panel.created_at),
+        "updatedAt": iso_date(&panel.updated_at),
+        "stats": { "total": 0, "open": 0 },
+    })
+}
+
+pub async fn add(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    JsonBody(body): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member, Doing::Writing).await?;
+    let guild_id = member.guild_id.as_str();
+
+    let channel_id = body.get("channelId").and_then(Value::as_str);
+    let channel_id = channel_id.unwrap_or_default();
+    let sent = panel_in(&body).map_err(said)?;
+    let server = server::server(guild_id).await?;
+    check_channels((*server).as_ref(), channel_id, &sent)?;
+
+    let kept = Entity::find()
+        .filter(Column::GuildId.eq(guild_id))
+        .count(db)
+        .await?;
+    if kept >= MOST_PER_SERVER {
+        return Err(refused(&tf("api.thread_panel_limit", &[MOST_PER_SERVER])));
+    }
+    let panel = ActiveModel {
+        guild_id: Set(guild_id.to_string()),
+        channel_id: Set(channel_id.to_string()),
+        name: Set(sent.name),
+        enabled: Set(sent.enabled),
+        title: Set(sent.title),
+        description: Set(sent.description),
+        color: Set(sent.colour),
+        image_url: Set(sent.image_url),
+        log_channel_id: Set(sent.log_channel_id),
+        buttons: Set(sent.buttons),
+        ..Default::default()
+    }
+    .insert(db)
+    .await?;
+
+    let entry = journal::Entry {
+        module: JOURNAL,
+        action: "Création d’un panneau de discussion",
+        details: &format!("« {} » dans le salon {}.", panel.name, panel.channel_id),
+        kind: "Manuel",
+        channel_id: Some(&panel.channel_id),
+    };
+    journal::note(db, &member, entry).await;
+    Ok(Json(json!({ "ok": true, "panel": shown_new(&panel) })).into_response())
+}

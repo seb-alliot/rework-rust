@@ -1,0 +1,90 @@
+{# The home of the tutoring. `home`: a `Home` of `pages/dashboard/staff/tutoring/home.rs`.
+   The filter and the search of the whole list are those of `tutoring.js`. #}
+{% component tutoring_home(home, api: string, back: string, text) %}
+<div class="stack tu-home">
+  {% if home.mine %}
+  <section class="tu-section">
+    <h2>{{ text.tu_mine_title }}</h2>
+    <div class="tu-mine">{{ <tutoring_card card={home.mine} /> }}</div>
+  </section>
+  {% endif %}
+
+  {% if home.mentoring %}
+  <section class="tu-section">
+    <h2>{{ home.mentoring_title }}</h2>
+    <div class="tu-cards">{% for card in home.mentoring %}{{ <tutoring_card card={card} /> }}{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  {% if home.can_manage %}
+  <section class="tu-section" data-tutorings>
+    <div class="tu-section__head">
+      <h2>{{ text.tu_all_title }}{% if home.overdue %} {{ <badge label={home.overdue} tone="danger" /> }}{% endif %}</h2>
+      <div class="tu-section__tools">
+        {{ <segmented name="shown" label={text.tu_all_title} options={home.filters} value="ongoing" unsent={true} /> }}
+        <input class="input tu-search" type="search" placeholder="{{ text.tu_search_ph }}" aria-label="{{ text.tu_search_ph }}" data-tutoring-search>
+      </div>
+    </div>
+    {% if home.all %}
+    <div class="tu-cards" data-tutoring-list>{% for card in home.all %}{{ <tutoring_card card={card} /> }}{% endfor %}</div>
+    <p class="tu-quiet" data-tutoring-none hidden>{{ text.tu_no_match }}</p>
+    {% else %}
+    {% <section_card> %}{% <empty_state title={text.tu_empty_title} description={text.tu_empty_desc} icon="book-open"> %}{{ <button label={text.tu_new} variant="primary" icon="plus" opens="tu-create" /> }}{% </empty_state> %}{% </section_card> %}
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if home.is_empty %}{% <section_card> %}{{ <empty_state title={text.tu_none_title} description={text.tu_none_desc} icon="book-open" /> }}{% </section_card> %}{% endif %}
+</div>
+
+{% if home.create %}
+{% set create = home.create %}
+{% <modal id="tu-create" title={text.tu_new} close_label={text.common_close}> %}
+<form class="stack" data-writes="POST {{ api }}/periods" data-nulls="mentorId targetGrade hierarchyId" data-goes-to="{{ back }}/{period.id}" data-tells-why>
+  {% <field id="tu-apprentice" label={text.tu_field_apprentice} hint={text.tu_field_apprentice_hint} required={true}> %}
+  <select class="input" id="tu-apprentice" name="staffMemberId" required aria-describedby="tu-apprentice-help" data-apprentice>
+    <option value="">{{ text.tu_pick }}</option>
+    {% for member in create.free %}<option value="{{ member.value }}">{{ member.label }}</option>{% endfor %}
+  </select>
+  {% </field> %}
+  {% <field id="tu-mentor" label={text.tu_field_mentor} hint={text.tu_field_mentor_hint}> %}
+  <select class="input" id="tu-mentor" name="mentorId" aria-describedby="tu-mentor-help" data-mentor>
+    <option value="">{{ text.tu_no_mentor_option }}</option>
+    {% if create.tutors %}<optgroup label="{{ text.tu_tutors_group }}">{% for member in create.tutors %}<option value="{{ member.value }}">{{ member.label }}</option>{% endfor %}</optgroup>{% endif %}
+    <optgroup label="{{ text.tu_others_group }}">{% for member in create.others %}<option value="{{ member.value }}">{{ member.label }}</option>{% endfor %}</optgroup>
+  </select>
+  {% </field> %}
+  {{ <tutoring_targets targets={create.targets} prefix="tu-create" hierarchy="" grade="" text={text} /> }}
+  {% <field id="tu-duration" label={text.tu_field_duration} hint={create.duration_hint}> %}<input class="input tu-days" id="tu-duration" type="number" name="plannedDurationDays" min="1" max="365" step="1" value="{{ create.duration }}" required aria-describedby="tu-duration-help" data-number>{% </field> %}
+  <label class="tu-check"><input type="checkbox" name="withMissions" checked><span>{{ text.tu_field_missions }}<small>{{ text.tu_field_missions_hint }}</small></span></label>
+  {% if create.features %}
+  <fieldset class="tu-unlock">
+    <legend>{{ text.tu_field_unlock }}</legend>
+    <p class="tu-quiet">{{ text.tu_field_unlock_hint }}</p>
+    <div class="tu-unlock__list">{% for feature in create.features %}<label><input type="checkbox" name="unlockFeatureKeys" value="{{ feature.value }}" data-listed>{{ feature.label }}</label>{% endfor %}</div>
+  </fieldset>
+  {% endif %}
+  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>{{ <button label={text.tu_create_submit} kind="submit" variant="primary" /> }}</div>
+</form>
+{% </modal> %}
+{% endif %}
+{% endcomponent tutoring_home %}
+
+{# The hierarchy and the grade aimed at: a grade of one hierarchy is offered
+   only while none or that one is picked. #}
+{% component tutoring_targets(targets, prefix: string, hierarchy: string, grade: string, text, hint: string = "") %}
+<div class="tu-pair">
+  {% <field id={prefix ~ "-hierarchy"} label={text.tu_field_hierarchy} hint={hint}> %}
+  <select class="input" id="{{ prefix }}-hierarchy" name="hierarchyId"{% if hint %} aria-describedby="{{ prefix }}-hierarchy-help"{% endif %}>
+    <option value="">{{ text.tu_any }}</option>
+    {% for each in targets.hierarchies %}<option value="{{ each.value }}"{% if each.value == hierarchy %} selected{% endif %}>{{ each.label }}</option>{% endfor %}
+  </select>
+  {% </field> %}
+  {% <field id={prefix ~ "-grade"} label={text.tu_field_grade}> %}
+  <select class="input" id="{{ prefix }}-grade" name="{% if prefix == "tu-item" %}grade{% else %}targetGrade{% endif %}">
+    <option value="">{{ text.tu_any }}</option>
+    {% for each in targets.grades %}<option value="{{ each.name }}"{% if each.hierarchy %} data-when="hierarchyId" data-is=" {{ each.hierarchy }}"{% endif %}{% if each.name == grade %} selected{% endif %}>{{ each.name }}</option>{% endfor %}
+  </select>
+  {% </field> %}
+</div>
+{% endcomponent tutoring_targets %}

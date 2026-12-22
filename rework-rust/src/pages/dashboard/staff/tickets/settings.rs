@@ -30,7 +30,7 @@ const SPACES: [(&str, &str, &[Section]); 3] = [
         &[
             ("channels", "users", "e1_tickets_sec_channels_title"),
             ("gatekeeping", "shield", "e1_tickets_sec_gatekeeping_title"),
-            ("quotas", "sliders", "tq_title"),
+            ("quotas", "sliders-horizontal", "tq_title"),
             ("sla", "clock", "th_sla_section_title"),
             ("inactivity", "bell", "e1_tickets_sec_inactivity_title"),
         ],

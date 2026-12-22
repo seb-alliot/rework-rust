@@ -60,3 +60,16 @@ button.regulation-articles__text { cursor: pointer; }
 .regulation-color .color-input { flex: none; }
 .regulation-color .input { flex: 1; min-width: 0; font-family: ui-monospace, monospace; }
 .regulation-republish { margin-top: 0.75rem; }
+
+/* What the warns trigger (`regulation/identity.html`, Security > Multi-accounts only). */
+.regulation-warns { padding: 1rem; border: 1px solid color-mix(in srgb, var(--warning-color) 25%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--warning-color) 5%, transparent); }
+.regulation-warns__head { display: flex; align-items: flex-start; gap: 0.625rem; color: var(--warning-color); }
+.regulation-warns__title { color: var(--on-surface); font-size: 0.875rem; font-weight: 600; }
+.regulation-note { display: flex; align-items: flex-start; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.5; }
+.regulation-note .icon { flex-shrink: 0; margin-top: 0.125rem; }
+.regulation-check { display: flex; align-items: flex-start; gap: 0.625rem; cursor: pointer; }
+.regulation-check input { flex-shrink: 0; margin-top: 0.25rem; accent-color: var(--primary-color); }
+.regulation-check span { display: grid; gap: 0.125rem; }
+.regulation-check b { color: var(--on-surface); font-size: 0.875rem; font-weight: 500; }
+.regulation-check small { color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.5; }
+.regulation-check code { padding: 0 0.25rem; border-radius: 0.25rem; background: var(--surface-container); font-size: 0.6875rem; }

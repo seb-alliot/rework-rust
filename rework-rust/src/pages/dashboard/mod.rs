@@ -10,6 +10,7 @@ pub mod integrations;
 mod layout;
 pub mod leveling;
 pub mod moderation;
+pub mod old_addresses;
 pub mod security;
 mod shared;
 pub mod staff;

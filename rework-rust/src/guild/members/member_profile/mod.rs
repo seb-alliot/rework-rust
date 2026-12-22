@@ -136,7 +136,11 @@ async fn enter(db: &ADb, member: &InGuild, sent: &str) -> Result<String, Failure
 
 /// The time zone the hours are shown in: the reader's when they sent one that
 /// exists, the server's otherwise.
-async fn reading_zone(db: &ADb, guild_id: &str, sent: &str) -> Result<Tz, DbErr> {
+pub(in crate::guild) async fn reading_zone(
+    db: &ADb,
+    guild_id: &str,
+    sent: &str,
+) -> Result<Tz, DbErr> {
     if let Ok(zone) = sent.parse() {
         return Ok(zone);
     }

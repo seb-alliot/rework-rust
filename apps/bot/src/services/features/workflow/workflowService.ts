@@ -127,6 +127,24 @@ function assertValid(graph: WorkflowGraph): void {
   }
 }
 
+/**
+ * Ce que l'enregistrement vérifie d'un graphe, sans rien écrire : pour le
+ * serveur Rust, qui tient la base et demande ici si le graphe est enregistrable.
+ * `issues` est vide quand il l'est ; `trigger` est alors toujours renseigné.
+ */
+export function inspectGraphForSave(graph: WorkflowGraph): {
+  issues: { code: string; message: string }[];
+  trigger: { triggerType: string; triggerEvent: string } | null;
+} {
+  try {
+    assertValid(graph);
+    return { issues: [], trigger: extractTrigger(graph) };
+  } catch (error) {
+    if (error instanceof WorkflowValidationError) return { issues: error.issues, trigger: null };
+    throw error;
+  }
+}
+
 export async function createWorkflow(guildId: string, input: SaveWorkflowInput, createdById: string) {
   assertValid(input.graph);
   const { triggerType, triggerEvent } = extractTrigger(input.graph);

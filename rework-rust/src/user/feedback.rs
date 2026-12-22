@@ -1,0 +1,191 @@
+//! `/api/feedback` and `/api/admin/feedback`: what members reported to
+//! Kotbo's team, and the conversation that followed.
+//!
+//! Sending a report, answering and changing a status stay with the bot: each
+//! of them writes to someone on Discord.
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use serde_json::{Value, json};
+
+use super::access::is_bot_admin;
+use crate::{
+    auth::signed_in::SignedIn,
+    common::{format::iso_date, request::non_empty, response::Failure},
+    entities::{feedback, feedback_message as message},
+};
+
+const STATUSES: [&str; 5] = ["NEW", "ACKNOWLEDGED", "PLANNED", "DONE", "DECLINED"];
+const KINDS: [&str; 4] = ["retour", "bloquage", "suggestion", "autre"];
+const MOST_OF_MINE: u64 = 50;
+const MOST_FOR_ADMINS: u64 = 200;
+const MOST_MESSAGES: u64 = 200;
+
+/// `GET /api/feedback/mine`: the member's reports, the latest first, with
+/// how many messages each got.
+pub async fn read_mine(
+    Extension(engine): Extension<AEngine>,
+    SignedIn(session): SignedIn,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let reports = feedback::Entity::find()
+        .filter(feedback::Column::UserId.eq(session.user_id.as_str()))
+        .order_by_desc(feedback::Column::CreatedAt)
+        .limit(MOST_OF_MINE)
+        .all(db)
+        .await?;
+    let messages = message_counts(db, &reports).await?;
+    let reports: Vec<Value> = reports
+        .iter()
+        .map(|report| {
+            json!({
+                "id": report.id,
+                "type": report.kind,
+                "message": report.message,
+                "status": report.status,
+                "createdAt": iso_date(&report.created_at),
+                "updatedAt": iso_date(&report.updated_at),
+                "_count": { "messages": messages.get(&report.id).copied().unwrap_or(0) },
+            })
+        })
+        .collect();
+    Ok(Json(json!({ "feedbacks": reports })).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct ReportInPath {
+    id: String,
+}
+
+/// `GET /api/feedback/{id}`: a report with its conversation, for its author
+/// and Kotbo's administrators. Anyone else reads "not found": the answer
+/// doesn't tell that someone else's report exists.
+pub async fn read_one(
+    Extension(engine): Extension<AEngine>,
+    SignedIn(session): SignedIn,
+    Path(ReportInPath { id }): Path<ReportInPath>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    if !is_report_id(&id) {
+        return Err(not_found());
+    }
+    let (report, is_admin) = tokio::try_join!(
+        feedback::Entity::find_by_id(id.as_str()).one(db),
+        is_bot_admin(db, &session.user_id),
+    )?;
+    let Some(report) = report.filter(|report| is_admin || report.user_id == session.user_id) else {
+        return Err(not_found());
+    };
+    let messages = message::Entity::find()
+        .filter(message::Column::FeedbackId.eq(id.as_str()))
+        .order_by_asc(message::Column::CreatedAt)
+        .limit(MOST_MESSAGES)
+        .all(db)
+        .await?;
+    let mut shown = shown(&report);
+    shown["messages"] = messages.iter().map(shown_message).collect();
+    Ok(Json(json!({ "feedback": shown })).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct Asked {
+    #[serde(default, deserialize_with = "non_empty")]
+    status: Option<String>,
+    #[serde(default, rename = "type", deserialize_with = "non_empty")]
+    kind: Option<String>,
+}
+
+/// `GET /api/admin/feedback?status=&type=`: every report, the latest first,
+/// for Kotbo's administrators. A filter that names nothing known is ignored.
+pub async fn read_all(
+    Extension(engine): Extension<AEngine>,
+    SignedIn(session): SignedIn,
+    Query(asked): Query<Asked>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    if !is_bot_admin(db, &session.user_id).await? {
+        let why = t("api.bot_admins_only");
+        return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
+    }
+    let mut reports = feedback::Entity::find()
+        .order_by_desc(feedback::Column::CreatedAt)
+        .limit(MOST_FOR_ADMINS);
+    if let Some(status) = asked
+        .status
+        .as_deref()
+        .filter(|status| STATUSES.contains(status))
+    {
+        reports = reports.filter(feedback::Column::Status.eq(status));
+    }
+    if let Some(kind) = asked.kind.as_deref().filter(|kind| KINDS.contains(kind)) {
+        reports = reports.filter(feedback::Column::Kind.eq(kind));
+    }
+    let reports = reports.all(db).await?;
+    let messages = message_counts(db, &reports).await?;
+    let reports: Vec<Value> = reports
+        .iter()
+        .map(|report| {
+            let mut shown = shown(report);
+            shown["_count"] = json!({ "messages": messages.get(&report.id).copied().unwrap_or(0) });
+            shown
+        })
+        .collect();
+    Ok(Json(json!({ "feedbacks": reports })).into_response())
+}
+
+/// The bot's identifiers: 20 to 32 lowercase letters and digits.
+fn is_report_id(id: &str) -> bool {
+    (20..=32).contains(&id.len())
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+}
+
+fn not_found() -> Failure {
+    Failure::refused(StatusCode::NOT_FOUND, &t("api.feedback_report_not_found"))
+}
+
+/// How many messages each of `reports` got.
+async fn message_counts(
+    db: &ADb,
+    reports: &[feedback::Model],
+) -> Result<HashMap<String, i64>, DbErr> {
+    if reports.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let counts: Vec<(String, i64)> = message::Entity::find()
+        .select_only()
+        .column(message::Column::FeedbackId)
+        .column_as(message::Column::Id.count(), "count")
+        .filter(message::Column::FeedbackId.is_in(reports.iter().map(|report| report.id.as_str())))
+        .group_by(message::Column::FeedbackId)
+        .into_tuple()
+        .all(db)
+        .await?;
+    Ok(counts.into_iter().collect())
+}
+
+fn shown(report: &feedback::Model) -> Value {
+    json!({
+        "id": report.id,
+        "userId": report.user_id,
+        "username": report.username,
+        "type": report.kind,
+        "message": report.message,
+        "url": report.url,
+        "guildId": report.guild_id,
+        "status": report.status,
+        "createdAt": iso_date(&report.created_at),
+        "updatedAt": iso_date(&report.updated_at),
+    })
+}
+
+fn shown_message(message: &message::Model) -> Value {
+    json!({
+        "id": message.id,
+        "feedbackId": message.feedback_id,
+        "authorId": message.author_id,
+        "authorName": message.author_name,
+        "fromStaff": message.from_staff,
+        "content": message.content,
+        "createdAt": iso_date(&message.created_at),
+    })
+}

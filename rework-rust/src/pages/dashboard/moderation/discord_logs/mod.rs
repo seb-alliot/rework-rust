@@ -1,6 +1,6 @@
 //! `/dashboard/{guild_id}/logs`: what happened on Discord, what changed in the
 //! server, what Discord's AutoMod stopped, and where the bot writes it all.
-mod automod_triggers;
+pub(crate) mod automod_triggers;
 mod event_catalog;
 mod event_routing;
 mod structural_changes;

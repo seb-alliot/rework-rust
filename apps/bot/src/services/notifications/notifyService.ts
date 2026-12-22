@@ -166,7 +166,7 @@ export function categoryLabel(category: NotificationCategory, locale: BotLocale)
   return CATEGORY_LABEL[category]({ locale });
 }
 
-type DmItem = {
+export type DmItem = {
   guildId: string;
   kind: string;
   title: string;
@@ -265,6 +265,14 @@ async function sendTo(userId: string, payload: Awaited<ReturnType<typeof buildSi
     logger.debug('Notification', `MP impossible pour ${userId}: ${error}`);
     return false;
   }
+}
+
+/**
+ * MP immédiat d'une notification que le serveur Rust a déjà écrite : ni boîte
+ * ni file ici, seulement l'envoi que ce processus est seul à pouvoir faire.
+ */
+export async function sendDmNow(userId: string, item: DmItem): Promise<boolean> {
+  return sendTo(userId, await buildSingleDm(item));
 }
 
 function nextDigestAt(now: Date): Date {

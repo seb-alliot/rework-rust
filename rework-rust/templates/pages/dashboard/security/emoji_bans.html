@@ -1,0 +1,138 @@
+{# `emojis`: an `EmojiBansPage` of `pages/dashboard/security/emoji_bans/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ emojis.text.am_page_title }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/duration_presets.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/security/emoji_bans.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = emojis.text %}
+{% set content = emojis.content %}
+{% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/emoji-bans" %}
+{{ <page_header title={text.am_page_title} description={text.am_page_description} /> }}
+<div class="stack">
+{{ <page_tabs label={text.am_page_title} tabs={emojis.tabs} /> }}
+
+{% if emojis.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={emojis.modules} /> }}
+{% elif not content %}{% <section_card> %}{% <empty_state title={text.arx_config_unavailable} icon="alert-triangle"> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
+{% else %}
+{% set locked = not content.may_manage %}
+{{ <callout text={text.eb_hint_context_menu} level="info" /> }}
+
+{# The search of servers is a form of its own: its field is in the sanction's form. #}
+<form id="emoji-search" method="get"></form>
+
+{# The sanction of what is added next: sent with each addition. Sent as is, the
+   form adds the emoji written in its field. #}
+<form class="stack" data-writes="POST {{ api }}" data-body='{"kind": "UNICODE"}' data-says="{{ text.eb_saved }}" data-tells-why>
+<section class="eb-section">
+  <div>
+    <h3 class="eb-title">{{ text.eb_new_sanction_title }}</h3>
+    <p class="eb-hint">{{ text.eb_new_sanction_desc }}</p>
+  </div>
+  <div class="eb-sanction">
+    <div class="field">
+      <label class="field__label" for="new-action">{{ text.eb_sanction }}</label>
+      <select class="input" id="new-action" name="action"{% if locked %} disabled{% endif %}>
+        {% for action in content.actions %}<option value="{{ action.value }}">{{ action.label }}</option>{% endfor %}
+      </select>
+    </div>
+    <fieldset class="field eb-part" data-when="action" data-is="TIMEOUT BAN JAIL" hidden disabled>
+      <label class="field__label" for="new-duration">{{ text.eb_duration_min }}</label>
+      <input class="input" id="new-duration" type="number" name="durationMin" min="1" value="60" data-number{% if locked %} disabled{% endif %}>
+      {{ <duration_presets name="durationMin" presets="10 60 1440 10080" label={text.eb_duration_min} /> }}
+    </fieldset>
+  </div>
+  {% if not content.jail_configured %}<p class="eb-warning" data-when="action" data-is="JAIL" hidden>{{ text.eb_jail_fallback }}</p>{% endif %}
+</section>
+
+<section class="eb-section">
+  <h3 class="eb-title">{{ text.eb_unicode_title }}</h3>
+  <div class="eb-row">
+    <input class="input eb-unicode" name="key" maxlength="32" placeholder="🍆" aria-label="{{ text.eb_unicode_title }}" required{% if locked %} disabled{% endif %}>
+    <button class="btn btn-primary btn-sm" type="submit"{% if locked %} disabled{% endif %}>{{ <icon name="plus" size={15} /> }}{{ text.eb_ban }}</button>
+  </div>
+</section>
+
+<section class="eb-section">
+  <div>
+    <h3 class="eb-title">{{ text.eb_server_title }}</h3>
+    <p class="eb-hint">{{ text.eb_server_desc }}</p>
+  </div>
+  <div class="eb-row">
+    <input class="input" form="emoji-search" type="search" name="q" value="{{ content.query }}" placeholder="{{ text.eb_server_search }}" aria-label="{{ text.eb_server_search }}">
+    <button class="btn btn-secondary btn-sm" form="emoji-search" type="submit">{{ <icon name="search" size={15} /> }}{{ text.common_search }}</button>
+  </div>
+  {% if content.servers %}
+  <ul class="eb-servers">
+    {% for server in content.servers %}
+    <li class="eb-server">
+      <div class="eb-server__head">
+        {% if server.icon_url %}<img class="eb-server__icon" src="{{ server.icon_url }}" alt="">{% else %}<span class="eb-server__icon">{{ <icon name="globe" size={20} /> }}</span>{% endif %}
+        <span class="eb-server__name">{{ server.name }}</span>
+        {% if server.kotbo_present %}<a class="btn btn-ghost btn-sm" href="{{ server.toggle }}">{{ text.eb_server_pick }}{% if server.is_open %}{{ <icon name="chevron-up" size={15} /> }}{% else %}{{ <icon name="chevron-down" size={15} /> }}{% endif %}</a>{% endif %}
+        {% if server.banned %}
+        <button class="btn btn-ghost btn-sm" type="button" disabled title="{{ text.eb_already }}">{{ text.eb_server_ban_all }}</button>
+        {% else %}
+        <button class="btn btn-danger btn-sm" type="button" formnovalidate data-sends-form data-writes="POST {{ api }}" data-body="{{ server.body }}" data-says="{{ text.eb_saved }}" data-tells-why{% if locked %} disabled{% endif %}>{{ text.eb_server_ban_all }}</button>
+        {% endif %}
+      </div>
+      {% if server.is_open %}
+      {% if not server.assets %}<p class="eb-hint">{{ text.eb_server_empty }}</p>
+      {% else %}
+      <div class="eb-assets">
+        {% for asset in server.assets %}
+        <button class="eb-asset" type="button" title="{{ asset.title }}" aria-label="{{ text.eb_ban }} {{ asset.title }}" aria-pressed="{% if asset.banned %}true{% else %}false{% endif %}" formnovalidate data-sends-form data-writes="POST {{ api }}" data-body="{{ asset.body }}" data-says="{{ text.eb_saved }}" data-tells-why{% if locked or asset.banned %} disabled{% endif %}><img src="{{ asset.url }}" alt=""></button>
+        {% endfor %}
+      </div>
+      <p class="eb-hint">{{ text.eb_server_pick_hint }}</p>
+      {% endif %}
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+</form>
+
+<section class="eb-section">
+  <h3 class="eb-title">{{ content.rules_title }}</h3>
+  {% if not content.rules %}<p class="eb-hint">{{ text.eb_rules_empty }}</p>
+  {% else %}
+  <ul class="eb-rules">
+    {% for rule in content.rules %}
+    <li>
+      <form class="eb-rule" data-writes="POST {{ api }}" data-body="{{ rule.body }}" data-says="{{ text.eb_saved }}" data-tells-why data-submits-on-change>
+        <span class="eb-rule__icon">{% if rule.unicode %}<span class="eb-rule__unicode">{{ rule.unicode }}</span>{% elif rule.icon_url %}<img src="{{ rule.icon_url }}" alt="">{% else %}{{ <icon name={rule.icon} size={20} /> }}{% endif %}</span>
+        <span class="eb-rule__text"><b>{{ rule.name }}</b><small>{{ rule.kind_label }}</small></span>
+        <select class="input eb-rule__action" name="action" aria-label="{{ text.eb_sanction }}"{% if locked %} disabled{% endif %}>
+          {% for action in content.actions %}<option value="{{ action.value }}"{% if action.value == rule.action %} selected{% endif %}>{{ action.label }}</option>{% endfor %}
+        </select>
+        <fieldset class="eb-part" data-when="action" data-is="TIMEOUT BAN JAIL"{% if not rule.has_duration %} hidden disabled{% endif %}>
+          <input class="input eb-rule__duration" type="number" name="durationMin" min="1" value="{{ rule.duration }}" placeholder="{{ text.eb_permanent }}" aria-label="{{ text.eb_duration_min }}" data-number{% if locked %} disabled{% endif %}>
+        </fieldset>
+        <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ api }}/{{ rule.id }}" aria-label="{{ text.eb_unban }}" title="{{ text.eb_unban }}" data-tells-why{% if locked %} disabled{% endif %}>{{ <icon name="trash-2" size={15} /> }}</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
+</div>
+{% endblock content %}
+
+{% block scripts %}
+    {% if emojis.content %}
+    <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "components/forms/duration_presets.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

@@ -281,7 +281,9 @@ function keepOne() {
   if (!kindRows().length) addKind({ quiet: true });
 }
 
-kinds.addEventListener('kotbo:added', ({ target }) => {
+// After the shared options and the searches, which listen on the document too.
+document.addEventListener('kotbo:added', ({ target }) => {
+  if (!kinds.contains(target)) return;
   if (target.matches('[data-kind]')) {
     const dialog = target.querySelector('dialog');
     for (const opener of target.querySelectorAll('[data-opens]')) opener.dataset.opens = dialog.id;
@@ -378,7 +380,7 @@ kinds.addEventListener('input', ({ target }) => {
 form.querySelector('[data-adds-kind]').addEventListener('click', () => addKind({ quiet: false }));
 
 // ─── The rest of the form ───────────────────────────────────────────────────
-form.addEventListener('kotbo:added', ({ target }) => {
+document.addEventListener('kotbo:added', ({ target }) => {
   if (target.matches('.tkc-profile')) put(target.querySelector('[name="id"]'), newId().slice(0, 12));
 });
 form.addEventListener('input', ({ target }) => {

@@ -293,6 +293,58 @@ async fn add(db: &ADb, member: &InGuild, body: &Value) -> Result<list::Model, Fa
     Ok(list)
 }
 
+/// A list another module opens for its own follow-up.
+pub(in crate::guild) struct NewBoard<'a> {
+    pub name: String,
+    pub description: &'a str,
+    /// The names to draw the key from, the first that gives a free one wins.
+    pub wanted_keys: [String; 2],
+    pub created_by_id: &'a str,
+}
+
+/// The longest name of a list.
+pub(in crate::guild) const LONGEST_BOARD_NAME: usize = LONGEST_NAME;
+
+/// Writes `board` with the usual steps, linked to no module. To call inside
+/// the transaction that ties the list to what it follows.
+pub(in crate::guild) async fn open_board<C: ConnectionTrait>(
+    db: &C,
+    data_id: &str,
+    board: NewBoard<'_>,
+) -> Result<list::Model, DbErr> {
+    let [first, second] = &board.wanted_keys;
+    let key = match free_key(db, data_id, &key_from(first), None).await? {
+        Some(key) => Some(key),
+        None => free_key(db, data_id, second, None).await?,
+    };
+    let key = key.ok_or_else(|| DbErr::Custom("aucune clé de liste libre".to_string()))?;
+    let list = list::ActiveModel {
+        guild_id: Set(data_id.to_string()),
+        name: Set(board.name),
+        key: Set(key),
+        description: Set(Some(board.description.to_string())),
+        modules: Set(Some(Vec::new())),
+        created_by_id: Set(board.created_by_id.to_string()),
+        ..Default::default()
+    }
+    .insert(db)
+    .await?;
+    let last = USUAL_STEPS.len() - 1;
+    for (position, name) in USUAL_STEPS.into_iter().enumerate() {
+        step::ActiveModel {
+            list_id: Set(list.id.clone()),
+            guild_id: Set(data_id.to_string()),
+            name: Set(name.to_string()),
+            position: Set(position as i32),
+            is_done: Set(position == last),
+            ..Default::default()
+        }
+        .insert(db)
+        .await?;
+    }
+    Ok(list)
+}
+
 /// `GET /doing-lists/assignees`: the staff a card can be given to.
 pub async fn read_assignees(
     Extension(engine): Extension<AEngine>,
