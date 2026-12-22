@@ -1,0 +1,67 @@
+{# A message of the sequence, a row of `components/forms/repeated_rows.js`.
+   `step`: a `StepRow` of `pages/dashboard/communication/welcome_messages/thread.rs`;
+   `sender`: who says it when it names nobody. Its fields have no id: the
+   labels hold them. #}
+{% component welcome_thread_step(step, sender: string, example, text) %}
+<div class="welcome-row stack" data-row data-item="steps">
+    <div class="welcome-row__head">
+        <b data-numbered="{{ text.announcements_thread_message_num }}"></b>
+        {{ <welcome_row_buttons text={text} /> }}
+    </div>
+    <textarea class="input welcome-message welcome-message--short"
+              name="content"
+              maxlength="2000"
+              placeholder="{{ text.announcements_thread_message_content_placeholder }}"
+              aria-label="{{ text.announcements_thread_message_content_placeholder }}">{{ step.content }}</textarea>
+    <div class="welcome-row__fields">
+        <label class="field">
+            <span class="field__label">{{ text.announcements_thread_step_name_label }}</span>
+            <input class="input"
+                   type="text"
+                   name="name"
+                   value="{{ step.name }}"
+                   placeholder="{{ sender or example.sender }}"
+                   data-says-sender="{{ example.sender }}">
+        </label>
+        <label class="field">
+            <span class="field__label">{{ text.announcements_thread_step_avatar_label }}</span>
+            <input class="input"
+                   type="url"
+                   name="avatarUrl"
+                   value="{{ step.avatar_url }}"
+                   placeholder="https://...">
+        </label>
+        <label class="field">
+            <span class="field__label">{{ text.announcements_thread_step_delay_label }}</span>
+            <input class="input"
+                   type="number"
+                   name="delayMs"
+                   min="250"
+                   max="120000"
+                   step="250"
+                   value="{{ step.delay }}"
+                   data-number>
+        </label>
+    </div>
+</div>
+{% endcomponent welcome_thread_step %}
+{# What moves a row of a list, or takes it away. #}
+{% component welcome_row_buttons(text) %}
+<span class="welcome-row__buttons">
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-moves="up"
+            aria-label="{{ text.announcements_move_up }}"
+            title="{{ text.announcements_move_up }}">{{ <icon name="arrow-up" size={14} /> }}</button>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-moves="down"
+            aria-label="{{ text.announcements_move_down }}"
+            title="{{ text.announcements_move_down }}">{{ <icon name="arrow-down" size={14} /> }}</button>
+    <button class="btn btn-ghost btn-sm btn-icon welcome-row__remove"
+            type="button"
+            data-removes
+            aria-label="{{ text.common_delete }}"
+            title="{{ text.common_delete }}">{{ <icon name="trash" size={14} /> }}</button>
+</span>
+{% endcomponent welcome_row_buttons %}

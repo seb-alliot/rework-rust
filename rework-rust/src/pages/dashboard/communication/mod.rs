@@ -4,3 +4,4 @@ pub mod message_campaigns;
 pub mod news;
 pub mod regulation;
 pub mod social_networks;
+pub mod welcome_messages;

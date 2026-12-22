@@ -404,5 +404,15 @@
   "site_report_invalid": "Invalid request.",
   "site_report_limit": "You've already sent several reports for this site today.",
   "route_not_found": "Route not found",
-  "staff_scorecard_not_found": "Staff member not found or no activity records."
+  "staff_scorecard_not_found": "Staff member not found or no activity records.",
+  "analytics_user_required": "userId required",
+  "transcript_link_unsigned": "Invalid link - missing signature. Ask for a new link from the dashboard.",
+  "transcript_link_invalid": "Invalid or expired link. Ask for a new link from the dashboard.",
+  "evidence_link_unsigned": "Invalid link - missing signature or expiry.",
+  "evidence_link_invalid": "Invalid or expired evidence link.",
+  "evidence_file_missing": "Evidence file not found.",
+  "implicit_sign_in_closed": "The implicit OAuth flow has been turned off. Sign in with Discord again.",
+  "oauth_settings_invalid": "Invalid OAuth configuration.",
+  "wrapped_admins_only": "Reserved for the server's administrators.",
+  "wrapped_not_shared": "This Wrapped isn’t shared (or no longer is)."
 }

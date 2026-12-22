@@ -5,10 +5,10 @@ Written by a script that reads `apps/bot/src/api`; the MCP tools and the branche
 found by following the functions it calls, four calls deep: a first idea to check when
 a route is ported.
 
-- **database** (135): only the database.
+- **database** (123): only the database.
 - **reads Discord** (359): also names, roles or channels the bot holds in memory.
 - **acts on Discord** (237): sends, changes or deletes something there.
-- **in Rust** (322): already answered by `src/routes/`.
+- **in Rust** (334): already answered by `src/routes/`.
 
 ## `hono/routes/adminSites.ts`
 
@@ -36,7 +36,7 @@ a route is ported.
 | GET | `/api/auth/session` | in Rust |
 | POST | `/api/auth/migrate` | database |
 | POST | `/api/auth/logout` | in Rust |
-| POST | `/api/auth/discord/token-exchange` | database |
+| POST | `/api/auth/discord/token-exchange` | in Rust |
 
 ## `hono/routes/billing.ts`
 
@@ -144,8 +144,8 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `/api/public/transcripts/:transcriptId` | database |
-| GET | `/api/public/sanction-evidence/:fileId` | database |
+| GET | `/api/public/transcripts/:transcriptId` | in Rust |
+| GET | `/api/public/sanction-evidence/:fileId` | in Rust |
 
 ## `hono/routes/public/publicForms.ts`
 
@@ -323,7 +323,7 @@ a route is ported.
 | GET | `/api/verify/callback` | acts on Discord |
 | GET | `/api/verify/:guildId/:token` | reads Discord |
 | POST | `/api/verify/:guildId/:token/captcha` | acts on Discord |
-| GET | `/api/verify/:guildId/:token/oauth` | database |
+| GET | `/api/verify/:guildId/:token/oauth` | in Rust |
 | POST | `/api/verify/:guildId/:token/complete` | acts on Discord |
 
 ## `routes/admin.ts`
@@ -388,12 +388,12 @@ a route is ported.
 | GET | `…/analytics/:section{categories}/:categoryId` | database |
 | GET | `…/analytics/advanced` | database |
 | GET | `…/analytics/channels/:channelId` | database |
-| GET | `…/analytics/members` | database |
-| GET | `…/analytics/correlation` | database |
+| GET | `…/analytics/members` | in Rust |
+| GET | `…/analytics/correlation` | in Rust |
 | GET | `…/analytics/invites` | reads Discord |
-| GET | `…/analytics/heatmap` | database |
-| GET | `…/analytics/weekly-comparison` | database |
-| GET | `…/analytics/growth-retention` | database |
+| GET | `…/analytics/heatmap` | in Rust |
+| GET | `…/analytics/weekly-comparison` | in Rust |
+| GET | `…/analytics/growth-retention` | in Rust |
 | GET | `…/analytics/interactions` | reads Discord |
 | GET | `…/analytics` | reads Discord |
 
@@ -1954,9 +1954,9 @@ a route is ported.
 | GET | `/api/user/wrapped/guilds/:guildId/server` | reads Discord |
 | GET | `/api/user/wrapped/guilds/:guildId/staff` | reads Discord |
 | POST | `/api/user/wrapped/guilds/:guildId/me/share` | reads Discord |
-| DELETE | `/api/user/wrapped/guilds/:guildId/me/share` | database |
+| DELETE | `/api/user/wrapped/guilds/:guildId/me/share` | in Rust |
 | PUT | `/api/user/wrapped/guilds/:guildId/visibility` | reads Discord |
-| GET | `/api/public/wrapped/share/:token` | database |
+| GET | `/api/public/wrapped/share/:token` | in Rust |
 | GET | `/api/public/wrapped/server/:guildId` | reads Discord |
 
 ## `routes/wrappedAnnounce.ts`
@@ -1965,7 +1965,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `/api/user/wrapped/guilds/:guildId/announce` | database |
+| GET | `/api/user/wrapped/guilds/:guildId/announce` | in Rust |
 | PUT | `/api/user/wrapped/guilds/:guildId/announce` | reads Discord |
 
 ## `routes/wrappedDiscord.ts`

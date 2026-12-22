@@ -56,6 +56,13 @@ pub fn routes() -> Routes {
         // `reports/{id}/test`, which sends one now, stays with the bot.
         "/api/dashboard/guilds/{guild_id}/analytics/reports" => get(analytics::report_schedules::read).post(analytics::report_schedules::add), name = "analytics_reports",
         "/api/dashboard/guilds/{guild_id}/analytics/reports/{id}" => put(analytics::report_schedules::change).delete(analytics::report_schedules::remove), name = "analytics_report",
+        // Read from the counters alone. The other statistics name members and channels as the bot holds them: it keeps them.
+        "/api/dashboard/guilds/{guild_id}/analytics/heatmap" => get(analytics::activity_heatmap::read), name = "analytics_heatmap",
+        "/api/dashboard/guilds/{guild_id}/analytics/weekly-comparison" => get(analytics::period_comparison::read), name = "analytics_period_comparison",
+        "/api/dashboard/guilds/{guild_id}/analytics/growth-retention" => get(analytics::growth_and_retention::read), name = "analytics_growth",
+        "/api/dashboard/guilds/{guild_id}/analytics/members" => get(analytics::member_activity::read_one), name = "analytics_member",
+        "/api/dashboard/guilds/{guild_id}/analytics/correlation" => get(analytics::member_activity::read_all), name = "analytics_correlation",
+        "/api/dashboard/guilds/{guild_id}/analytics/insights/words" => get(analytics::rising_words::read), name = "analytics_rising_words",
         "/api/dashboard/guilds/{guild_id}/analytics/ask" => post(analytics::questions::count), name = "analytics_questions",
     }
 }

@@ -1,0 +1,68 @@
+{# The window of a clan, new or edited. `fields`: a `Fields` of
+   `pages/dashboard/leveling/clans/clan_list.rs`; `writes`: where it is sent;
+   `says`: what is said once it is saved. A click around it doesn't close it
+   (`data-keeps-open`, `clan_list.js`). #}
+{% component clan_form(id: string, title: string, writes: string, says: string, fields, text, name: string = "", description: string = "") %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.clan_cancel_btn }}</button>
+    <button class="btn btn-primary" type="submit" form="{{ id }}-form">{{ text.clan_save_btn }}</button>
+{%- endset %}
+<div data-keeps-open>
+    {% <modal id={id} title={title} description={text.clan_modal_desc} close_label={text.clan_cancel_btn} footer={footer}> %}
+    <form class="stack"
+          id="{{ id }}-form"
+          data-writes="{{ writes }}"
+          data-omits="description"
+          data-nulls="generalChannelId leaderRoleId"
+          data-says="{{ says }}"
+          data-tells-why>
+        {% <field id={id ~ "-name"} label={text.clan_name_label}> %}
+        <input class="input"
+               id="{{ id }}-name"
+               type="text"
+               name="name"
+               value="{{ name }}"
+               placeholder="{{ text.clan_name_placeholder }}"
+               required>
+        {% </field> %}
+        {% <field id={id ~ "-description"} label={text.clan_desc_label}> %}
+        <textarea class="input"
+                  id="{{ id }}-description"
+                  name="description"
+                  rows="3"
+                  placeholder="{{ text.clan_desc_placeholder }}">{{ description }}</textarea>
+        {% </field> %}
+        {% <field id={id ~ "-role"} label={text.clan_role_label}> %}
+        {{ <searchable_select
+            id={id ~ "-role"}
+            name="roleId"
+            options={fields.roles}
+            value={fields.role_id}
+            placeholder={text.clan_role_placeholder}
+            show_id={false}
+        /> }}
+        {% </field> %}
+        {% <field id={id ~ "-channel"} label={text.clan_general_channel_label}> %}
+        {{ <searchable_select
+            id={id ~ "-channel"}
+            name="generalChannelId"
+            options={fields.channels}
+            value={fields.channel_id}
+            placeholder={text.clan_option_none_disabled}
+            show_id={false}
+        /> }}
+        {% </field> %}
+        {% <field id={id ~ "-leader-role"} label={text.clan_leader_role_label}> %}
+        {{ <searchable_select
+            id={id ~ "-leader-role"}
+            name="leaderRoleId"
+            options={fields.leader_roles}
+            value={fields.leader_role_id}
+            placeholder={text.clan_option_none_disabled}
+            show_id={false}
+        /> }}
+        {% </field> %}
+    </form>
+    {% </modal> %}
+</div>
+{% endcomponent clan_form %}

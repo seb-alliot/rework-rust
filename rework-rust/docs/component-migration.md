@@ -41,6 +41,16 @@ These are the current Tera component templates, grouped by domain:
 - **Sanctions:** `sanctions/selected_rule_chips`
 - **Levels:** `member_levels/{announcements,gains,import,leaderboard,presets,progression}`
 - **Seasons:** `seasons/announcement_preview`, `head`, `prize_rows`, `prizes`, `standings`
+- **Clans:** `clans/{clan_list,clan_form,rebalance,seasons,points,bets,danger_zone}` (the tabs of `/clans`, one address each), with
+  `js/pages/dashboard/leveling/clans/{clan_list,rebalance,seasons,points,bets}.js` (the task under way read again every five
+  seconds; the plan of a rebalancing; the quick dates of a season; the points a level is worth and those given by hand;
+  a debt cleared with or without what is still staked)
+- **Welcome:** `welcome/{message,auto_roles,thread,thread_step,thread_page,experiments}` (the tabs of `/announcement`, also
+  opened as `/welcome`; `message` is the arrival, the departure and the boost), with
+  `js/pages/dashboard/communication/welcome_messages/{message_form,auto_roles,thread_forms,thread_menu_preview,experiments}.js`
+  (a ready message and its preview; the three rules kept as the form says and the role of the tag written in the
+  protection too; the sequence and the menu checked before they leave, the roles that replace one another; the menu as
+  Discord shows it; the letters and shares of the versions of a test)
 - **Site:** `site/{funnel_card,icon,template_thumb}` (`template_thumb` takes server-resolved theme tokens and section silhouettes)
 - **Staff:** `staff/{grade_chip,hierarchy_icon,staff_avatar}`; those of `/staff-management`:
   `staff/{activity,blacklist,directory,member_file,member_forms,org_chart,polls,roles,roles_forms,warnings,write_forms}`, with

@@ -1,0 +1,349 @@
+{# `bets`: a `BetsTab` of `pages/dashboard/leveling/clans/bets.rs`. The bot
+   brings every setting back within its bounds, so the form sends them as they
+   are written (`novalidate`). The debts and the last bets are read again when
+   the bot says they changed; `bets.js` clears a debt. #}
+{% component clan_bets(bets, api: string, may_manage: bool, text) %}
+{% set settings = bets.settings %}
+<form class="stack"
+      id="clan-bets"
+      novalidate
+      data-writes="PATCH {{ api }}"
+      data-version="{{ bets.version }}"
+      data-nulls="betChannelId betAnnouncementChannelId betSeasonRewardRoleId"
+      data-says="{{ text.clan_success_settings_saved }}"
+      data-tells-why
+      data-guards>
+    {% set switch -%}
+        {{ <toggle name="betsEnabled" label={text.clan_bets_heading} checked={settings.betsEnabled} disabled={not may_manage} /> }}
+    {%- endset %}
+    {% <section_card title={text.clan_bets_heading} description={text.clan_bets_desc} icon="coins" actions={switch}> %}
+    <fieldset class="stack settings-form" {% if not may_manage %}disabled{% endif %}>
+        {% if bets.are_clans_stopped %}<p class="clan-warning">{{ text.clan_bets_requires_clans }}</p>{% endif %}
+        <div class="field-pair">
+            {% <field id="bet-channel" label={text.clan_bets_channel_label} hint={text.clan_bets_channel_desc}> %}
+            {{ <searchable_select
+                id="bet-channel"
+                name="betChannelId"
+                options={bets.channels}
+                value={bets.channel_id}
+                placeholder={text.clan_option_none_disabled}
+                described_by="bet-channel-help"
+                show_id={false}
+                disabled={not may_manage}
+            /> }}
+            {% </field> %}
+            {% <field id="bet-announcements" label={text.clan_bets_announcement_label} hint={text.clan_bets_announcement_desc}> %}
+            {{ <searchable_select
+                id="bet-announcements"
+                name="betAnnouncementChannelId"
+                options={bets.channels}
+                value={bets.announcement_channel_id}
+                placeholder={text.clan_option_none_disabled}
+                described_by="bet-announcements-help"
+                show_id={false}
+                disabled={not may_manage}
+            /> }}
+            {% </field> %}
+        </div>
+        <div class="clan-fields">
+            {% <field id="bet-min-stake" label={text.clan_bets_min_stake_label}> %}
+            <input class="input"
+                   id="bet-min-stake"
+                   type="number"
+                   name="betMinStake"
+                   min="1"
+                   max="1000000"
+                   value="{{ settings.betMinStake }}"
+                   data-number>
+            {% </field> %}
+            {% <field id="bet-max-stake" label={text.clan_bets_max_stake_label}> %}
+            <input class="input"
+                   id="bet-max-stake"
+                   type="number"
+                   name="betMaxStake"
+                   min="1"
+                   max="1000000"
+                   value="{{ settings.betMaxStake }}"
+                   data-number>
+            {% </field> %}
+            {% <field id="bet-max-open" label={text.clan_bets_max_open_label}> %}
+            <input class="input"
+                   id="bet-max-open"
+                   type="number"
+                   name="betMaxOpenPerMember"
+                   min="1"
+                   max="25"
+                   value="{{ settings.betMaxOpenPerMember }}"
+                   data-number>
+            {% </field> %}
+            {% <field id="bet-window" label={text.clan_bets_window_label}> %}
+            <input class="input"
+                   id="bet-window"
+                   type="number"
+                   name="betAcceptWindowHours"
+                   min="1"
+                   max="720"
+                   value="{{ settings.betAcceptWindowHours }}"
+                   data-number>
+            {% </field> %}
+        </div>
+    </fieldset>
+    {% </section_card> %}
+    {% <section_card title={text.clan_bets_managers_heading} description={text.clan_bets_managers_desc} icon="shield"> %}
+    <fieldset class="stack settings-form" {% if not may_manage %}disabled{% endif %}>
+        <ul class="clan-scope">
+            <li>{{ text.clan_bets_managers_scope_winner }}</li>
+            <li>{{ text.clan_bets_managers_scope_cancel }}</li>
+        </ul>
+        <p class="clan-warning"
+           data-no-managers
+           {% if settings.betResolverRoleIds %}hidden{% endif %}>{{ text.clan_bets_managers_empty }}</p>
+        {% <field id="bet-managers" label={text.clan_bets_managers_add_label} hint={text.clan_bets_managers_admin_note}> %}
+        {{ <multi_select
+            id="bet-managers"
+            name="betResolverRoleIds"
+            options={bets.roles}
+            values={settings.betResolverRoleIds}
+            placeholder={text.clan_bets_managers_add_placeholder}
+            described_by="bet-managers-help"
+            disabled={not may_manage}
+        /> }}
+        {% </field> %}
+    </fieldset>
+    {% </section_card> %}
+    {% <section_card title={text.clan_bets_shapes_heading} description={text.clan_bets_shapes_desc} icon="users"> %}
+    <fieldset class="stack settings-form" {% if not may_manage %}disabled{% endif %}>
+        <div class="settings-list">
+            {% <settings_row label={text.clan_bets_allow_pool_title} description={text.clan_bets_allow_pool_desc}> %}
+            {{ <toggle name="betAllowPool" label={text.clan_bets_allow_pool_title} checked={settings.betAllowPool} /> }}
+            {% </settings_row> %}
+            {% <settings_row label={text.clan_bets_allow_teams_title} description={text.clan_bets_allow_teams_desc}> %}
+            {{ <toggle name="betAllowTeams" label={text.clan_bets_allow_teams_title} checked={settings.betAllowTeams} /> }}
+            {% </settings_row> %}
+            {% <settings_row label={text.clan_bets_allow_open_title} description={text.clan_bets_allow_open_desc}> %}
+            {{ <toggle name="betAllowOpen" label={text.clan_bets_allow_open_title} checked={settings.betAllowOpen} /> }}
+            {% </settings_row> %}
+        </div>
+        {% <field id="bet-stake-mode" label={text.clan_bets_stake_mode_label} hint={text.clan_bets_stake_mode_desc}> %}
+        <select class="input"
+                id="bet-stake-mode"
+                name="betStakeMode"
+                aria-describedby="bet-stake-mode-help">
+            <option value="PER_MEMBER"
+                    {% if settings.betStakeMode == "PER_MEMBER" %}selected{% endif %}>
+                {{ text.clan_bets_stake_mode_per_member }}
+            </option>
+            <option value="PER_SIDE"
+                    {% if settings.betStakeMode == "PER_SIDE" %}selected{% endif %}>
+                {{ text.clan_bets_stake_mode_per_side }}
+            </option>
+        </select>
+        {% </field> %}
+        <div class="field-pair">
+            {% <field id="bet-max-participants" label={text.clan_bets_max_participants_label} hint={text.clan_bets_max_participants_desc}> %}
+            <input class="input"
+                   id="bet-max-participants"
+                   type="number"
+                   name="betMaxParticipants"
+                   min="2"
+                   max="50"
+                   value="{{ settings.betMaxParticipants }}"
+                   data-number>
+            {% </field> %}
+            <fieldset class="settings-form"
+                      data-when="betAllowTeams"
+                      data-is="*"
+                      data-stays-shown
+                      data-stays-sent>
+                {% <field id="bet-max-sides" label={text.clan_bets_max_sides_label} hint={text.clan_bets_max_sides_desc}> %}
+                <input class="input"
+                       id="bet-max-sides"
+                       type="number"
+                       name="betMaxSides"
+                       min="2"
+                       max="5"
+                       value="{{ settings.betMaxSides }}"
+                       data-number>
+                {% </field> %}
+            </fieldset>
+        </div>
+    </fieldset>
+    {% </section_card> %}
+    {% set switch -%}
+        {{ <toggle name="betSeasonRewardEnabled" label={text.clan_bets_reward_heading} checked={settings.betSeasonRewardEnabled} disabled={not may_manage} /> }}
+    {%- endset %}
+    {% <section_card title={text.clan_bets_reward_heading} description={text.clan_bets_reward_desc} icon="trophy" actions={switch}> %}
+    <fieldset class="settings-form" {% if not may_manage %}disabled{% endif %}>
+        <fieldset class="stack settings-form"
+                  data-when="betSeasonRewardEnabled"
+                  data-is="*"
+                  data-stays-shown
+                  data-stays-sent>
+            {% <field id="bet-reward-role" label={text.clan_bets_reward_role_label} hint={text.clan_bets_reward_role_desc}> %}
+            {{ <searchable_select
+                id="bet-reward-role"
+                name="betSeasonRewardRoleId"
+                options={bets.roles}
+                value={bets.reward_role_id}
+                placeholder={text.clan_bets_reward_role_placeholder}
+                described_by="bet-reward-role-help"
+                show_id={false}
+                disabled={not may_manage}
+            /> }}
+            {% </field> %}
+            <div class="clan-fields">
+                {% <field id="bet-reward-1" label={text.clan_bets_reward_top1_label}> %}
+                <input class="input"
+                       id="bet-reward-1"
+                       type="number"
+                       name="betRewardTop1"
+                       min="0"
+                       max="100000"
+                       value="{{ settings.betRewardTop1 }}"
+                       data-number>
+                {% </field> %}
+                {% <field id="bet-reward-2" label={text.clan_bets_reward_top2_label}> %}
+                <input class="input"
+                       id="bet-reward-2"
+                       type="number"
+                       name="betRewardTop2"
+                       min="0"
+                       max="100000"
+                       value="{{ settings.betRewardTop2 }}"
+                       data-number>
+                {% </field> %}
+                {% <field id="bet-reward-3" label={text.clan_bets_reward_top3_label}> %}
+                <input class="input"
+                       id="bet-reward-3"
+                       type="number"
+                       name="betRewardTop3"
+                       min="0"
+                       max="100000"
+                       value="{{ settings.betRewardTop3 }}"
+                       data-number>
+                {% </field> %}
+            </div>
+            <p class="field__hint">{{ text.clan_bets_reward_amounts_desc }}</p>
+        </fieldset>
+    </fieldset>
+    {% </section_card> %}
+    {% set switch -%}
+        {{ <toggle name="betAllowDebt" label={text.clan_bets_debt_heading} checked={settings.betAllowDebt} disabled={not may_manage} /> }}
+    {%- endset %}
+    {% <section_card title={text.clan_bets_debt_heading} description={text.clan_bets_debt_desc} icon="alert-triangle" actions={switch}> %}
+    <div class="stack">
+        <fieldset class="settings-form" {% if not may_manage %}disabled{% endif %}>
+            <fieldset class="settings-form field-pair"
+                      data-when="betAllowDebt"
+                      data-is="*"
+                      data-stays-shown
+                      data-stays-sent>
+                {% <field id="bet-max-debt" label={text.clan_bets_max_debt_label} hint={text.clan_bets_max_debt_desc}> %}
+                <input class="input"
+                       id="bet-max-debt"
+                       type="number"
+                       name="betMaxDebt"
+                       min="0"
+                       max="1000000"
+                       value="{{ settings.betMaxDebt }}"
+                       data-number>
+                {% </field> %}
+                {% <settings_row label={text.clan_bets_debt_reset_title} description={text.clan_bets_debt_reset_desc}> %}
+                {{ <toggle name="betDebtResetOnSeason" label={text.clan_bets_debt_reset_title} checked={settings.betDebtResetOnSeason} /> }}
+                {% </settings_row> %}
+            </fieldset>
+        </fieldset>
+        <div class="clan-debts"
+             id="clan-debts"
+             data-live-part="clans_updated clan_bets_updated"
+             data-api="{{ api }}/bets/debts"
+             data-drawn="{{ bets.drawn | json_encode }}">
+            {% if not bets.debts %}
+                <p class="clan-hint">{{ text.clan_bets_debt_empty }}</p>
+            {% else %}
+                <p class="clan-label">{{ text.clan_bets_debt_list_label }}</p>
+                {% for debt in bets.debts %}
+                    <div class="clan-debt">
+                        <span class="clan-debt__name">{{ debt.name }}</span>
+                        <span class="clan-debt__amount">
+                            {{ debt.amount }}
+                            {% if debt.engaged %}<small>{{ debt.engaged }}</small>{% endif %}
+                        </span>
+                        <button class="clan-debt__clear"
+                                type="button"
+                                data-opens="debt-{{ debt.user_id }}"
+                                aria-haspopup="dialog"
+                                {% if not may_manage %}disabled title="{{ text.common_reason_no_permission }}"{% endif %}>
+                            {{ text.clan_bets_debt_clear }}
+                        </button>
+                    </div>
+                {% endfor %}
+                {% if bets.more_debts %}<p class="clan-cut">{{ bets.more_debts }}</p>{% endif %}
+                {% if may_manage %}
+                    {% for debt in bets.debts %}
+                        {% set footer -%}
+                            <button class="btn btn-ghost" type="button" data-closes>{{ text.clan_cancel_btn }}</button>
+                            <button class="btn btn-danger"
+                                    type="button"
+                                    data-clears="{{ debt.user_id }}"
+                                    {% if debt.is_all_engaged %}data-needs-engaged disabled{% endif %}>
+                                {{ text.clan_bets_debt_clear }}
+                            </button>
+                        {%- endset %}
+                        {% <modal id={"debt-" ~ debt.user_id} title={text.clan_bets_debt_clear_title} close_label={text.clan_cancel_btn} size="sm" footer={footer}> %}
+                        <div class="stack">
+                            <p class="clan-debt__owed">{{ debt.name }} · {{ debt.amount }}</p>
+                            <p class="clan-hint">{{ text.clan_bets_debt_clear_desc }}</p>
+                            {% if debt.engaged_note %}
+                                <div class="clan-debt__engaged">
+                                    <p class="clan-hint">{{ debt.engaged_note }}</p>
+                                    <label>
+                                        <input type="checkbox" data-engaged>
+                                        {{ text.clan_bets_debt_clear_include_engaged }}
+                                    </label>
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% </modal> %}
+                    {% endfor %}
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+    {% </section_card> %}
+    {{ <save_bar label={text.clan_save_btn} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+</form>
+<div id="clan-wagers" data-live-part="clans_updated clan_bets_updated">
+    {% <section_card title={text.clan_bets_history_heading} icon="calendar"> %}
+    {% if not bets.bets %}
+        <p class="clan-hint">{{ text.clan_bets_history_empty }}</p>
+    {% else %}
+        <div class="clan-wagers">
+            {% for bet in bets.bets %}
+                <div class="clan-wager">
+                    <div class="clan-wager__head">
+                        <b>{{ bet.subject }}</b>
+                        {{ <badge label={bet.status} tone={bet.tone} /> }}
+                    </div>
+                    {% for side in bet.sides %}
+                        <p class="clan-wager__side{% if side.won %} is-won{% endif %}">
+                            {% if side.won %}
+                                {{ <icon name="crown" size={12} /> }}
+                            {% endif %}
+                            {{ side.said }}
+                        </p>
+                    {% endfor %}
+                    <p class="clan-wager__figures">
+                        {{ bet.figures }}
+                        {% if bet.credit %}
+                            · {{ <icon name="credit-card" size={11} /> }}{{ bet.credit }}
+                        {% endif %}
+                    </p>
+                </div>
+            {% endfor %}
+            {% if bets.more_bets %}<p class="clan-cut">{{ bets.more_bets }}</p>{% endif %}
+        </div>
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% endcomponent clan_bets %}

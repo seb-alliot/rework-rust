@@ -1,0 +1,126 @@
+{# What the bot says when a member arrives, leaves or boosts. `form`: a
+   `MessageForm` of `pages/dashboard/communication/welcome_messages/messages.rs`;
+   `example`: the member its preview is written for. `message_form.js` fills
+   the message with a ready one and draws it as Discord will show it. #}
+{% component welcome_message(form, example, api: string, may_manage: bool, text) %}
+{% set nulls = form.channel %}
+{% if form.image %}
+    {% set nulls = nulls ~ " " ~ form.image.address %}
+{% endif %}
+<form class="stack welcome-narrow"
+      novalidate
+      data-writes="PATCH {{ api }}/announcement"
+      data-nulls="{{ nulls }}"
+      data-says="{{ text.announcements_config_saved_success }}"
+      data-tells-why
+      data-guards>
+    {% set switch -%}
+        {{ <toggle name={form.switch} label={form.title} checked={form.is_on} disabled={not may_manage} /> }}
+    {%- endset %}
+    {% <section_card title={form.title} icon={form.icon} actions={switch}> %}
+    <p class="welcome-off"
+       data-when="{{ form.switch }}"
+       data-is=""
+       {% if form.is_on %}hidden{% endif %}>{{ form.off }}</p>
+    <fieldset class="settings-form stack"
+              data-when="{{ form.switch }}"
+              data-is="on"
+              {% if not form.is_on %}hidden disabled{% endif %}>
+        <fieldset class="settings-form stack" {% if not may_manage %}disabled{% endif %}>
+            <div class="field-pair">
+                {% <field id="welcome-channel" label={text.announcements_broadcast_channel}> %}
+                {{ <searchable_select
+                    id="welcome-channel"
+                    name={form.channel}
+                    options={form.channels}
+                    value={form.channel_id}
+                    placeholder={text.announcements_select_channel_placeholder}
+                    show_id={false}
+                    disabled={not may_manage}
+                /> }}
+                {% </field> %}
+            </div>
+            <div class="field">
+                <div class="welcome-presets__head">
+                    <label class="field__label" for="welcome-message">{{ form.message_label }}</label>
+                    <button class="welcome-presets__opener"
+                            type="button"
+                            aria-expanded="false"
+                            aria-controls="welcome-presets"
+                            data-opens-presets
+                            {% if not may_manage %}title="{{ text.common_reason_no_permission }}"{% endif %}>
+                        {{ <icon name="sparkles" size={12} /> }}
+                        <span>{{ text.announcements_presets }}</span>
+                        {{ <icon name="chevron-down" size={14} /> }}
+                    </button>
+                </div>
+                <div class="welcome-presets" id="welcome-presets" hidden>
+                    {% for preset in form.presets %}
+                        <button type="button" data-preset="{{ preset.text }}">
+                            {{ <icon name={preset.icon} size={12} /> }}{{ preset.label }}
+                        </button>
+                    {% endfor %}
+                </div>
+                <textarea class="input welcome-message"
+                          id="welcome-message"
+                          name="{{ form.message }}"
+                          placeholder="{{ form.placeholder }}">{{ form.written }}</textarea>
+            </div>
+            {% if form.image %}
+                <div class="welcome-box stack">
+                    {% <settings_row label={form.image.label} description={form.image.description}> %}
+                    {{ <toggle name={form.image.switch} label={form.image.label} checked={form.image.is_on} /> }}
+                    {% </settings_row> %}
+                    <fieldset class="settings-form"
+                              data-when="{{ form.image.switch }}"
+                              data-is="on"
+                              {% if not form.image.is_on %}hidden disabled{% endif %}>
+                        <div class="field">
+                            <label class="field__label" for="welcome-image">{{ form.image.url_label }}</label>
+                            <input class="input"
+                                   id="welcome-image"
+                                   type="url"
+                                   name="{{ form.image.address }}"
+                                   value="{{ form.image.url }}"
+                                   placeholder="{{ form.image.url_placeholder }}">
+                        </div>
+                    </fieldset>
+                </div>
+            {% endif %}
+        </fieldset>
+        <div class="field"
+             data-message-preview
+             data-words="{{ example.words | json_encode }}"
+             data-message="{{ form.message }}"
+             {% if form.image %}data-image-switch="{{ form.image.switch }}" data-image="{{ form.image.address }}"{% endif %}>
+            <span class="field__label">{{ text.announcements_discord_preview }}</span>
+            {% <discord_scope class_name="welcome-preview"> %}
+            <div class="discord-message-preview__message">
+                <img src="/favicon.svg" alt="">
+                <div>
+                    <p>
+                        <strong>{{ example.sender }}</strong>
+                        <span class="discord-message-preview__bot">BOT</span>
+                        <time>{{ form.time }}</time>
+                    </p>
+                    <div class="discord-message-preview__content" data-part="text"></div>
+                    {% if form.image %}
+                        <div class="welcome-card" data-part="card" hidden>
+                            <img data-part="image" alt="" hidden>
+                            <div>
+                                <span class="welcome-card__initials">{{ example.initials }}</span>
+                                <strong>{{ form.image.card_title }}</strong>
+                                <b>{{ example.name_on_card }}</b>
+                                <span>{{ form.image.card_subtitle }}</span>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% </discord_scope> %}
+        </div>
+    </fieldset>
+    {% </section_card> %}
+    {{ <edits_bar may_save={may_manage} text={text} /> }}
+</form>
+{% endcomponent welcome_message %}

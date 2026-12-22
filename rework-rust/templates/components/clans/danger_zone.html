@@ -1,0 +1,44 @@
+{# `zone`: a `DangerZone` of `pages/dashboard/leveling/clans/danger_zone.rs`. #}
+{% component clan_danger_zone(zone, api: string, may_manage: bool, text) %}
+<div class="clan-pair">
+    <section class="clan-danger clan-danger--reset">
+        <div class="stack">
+            <h3>{{ <icon name="alert-triangle" size={16} /> }}{{ text.clan_reset_all_heading }}</h3>
+            <p class="clan-hint">{{ text.clan_reset_all_desc }}</p>
+            <p class="clan-danger__rather">
+                {{ <icon name="info" size={16} /> }}<span><strong>{{ text.clan_reset_all_warning_prefix }}</strong> {{ zone.rather }}</span>
+            </p>
+        </div>
+        {% if may_manage %}
+            <button class="btn btn-full clan-btn--rose"
+                    type="button"
+                    data-writes="POST {{ api }}/reset-all"
+                    data-confirms="{{ zone.starts_over.question }}"
+                    data-confirms-word="{{ zone.starts_over.word }}"
+                    data-says="{{ text.clan_success_reset_all }}"
+                    data-tells-why>
+                {{ <icon name="trash-2" size={14} /> }}{{ text.clan_reset_all_btn }}
+            </button>
+        {% endif %}
+    </section>
+    <section class="clan-danger clan-danger--rollback">
+        <div class="stack">
+            <h3>{{ <icon name="rotate-ccw" size={16} /> }}{{ text.clan_rollback_heading }}</h3>
+            <p class="clan-hint">{{ zone.back_to }}</p>
+            <p class="clan-hint">{{ zone.restores }}</p>
+        </div>
+        {% if may_manage %}
+            <button class="btn btn-full clan-btn--orange"
+                    type="button"
+                    data-writes="POST {{ api }}/rollback-season"
+                    data-confirms="{{ zone.takes_back.question }}"
+                    data-confirms-word="{{ zone.takes_back.word }}"
+                    data-says="{{ text.clan_success_rollback }}"
+                    data-tells-why
+                    {% if not zone.has_closing %}disabled{% endif %}>
+                {{ <icon name="rotate-ccw" size={14} /> }}{{ text.clan_rollback_heading }}
+            </button>
+        {% endif %}
+    </section>
+</div>
+{% endcomponent clan_danger_zone %}

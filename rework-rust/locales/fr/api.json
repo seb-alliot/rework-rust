@@ -404,5 +404,15 @@
   "site_report_invalid": "Requête invalide.",
   "site_report_limit": "Tu as déjà envoyé plusieurs signalements pour ce site aujourd'hui.",
   "route_not_found": "Route introuvable",
-  "staff_scorecard_not_found": "Staff member not found or no activity records."
+  "staff_scorecard_not_found": "Staff member not found or no activity records.",
+  "analytics_user_required": "userId requis",
+  "transcript_link_unsigned": "Lien invalide - signature manquante. Demandez un nouveau lien depuis le dashboard.",
+  "transcript_link_invalid": "Lien invalide ou expiré. Demandez un nouveau lien depuis le dashboard.",
+  "evidence_link_unsigned": "Lien invalide - signature ou expiration manquante.",
+  "evidence_link_invalid": "Lien de preuve invalide ou expiré.",
+  "evidence_file_missing": "Fichier de preuve introuvable.",
+  "implicit_sign_in_closed": "Le flux OAuth implicite a été désactivé. Reconnectez-vous avec Discord.",
+  "oauth_settings_invalid": "Configuration OAuth invalide.",
+  "wrapped_admins_only": "Réservé aux administrateurs du serveur.",
+  "wrapped_not_shared": "Ce Wrapped n’est pas (ou plus) partagé."
 }

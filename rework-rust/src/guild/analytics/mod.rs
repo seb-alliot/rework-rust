@@ -3,11 +3,20 @@
 //! curves, the alerts and the reports they asked for, and the questions the
 //! free plan counts.
 //!
-//! The statistics themselves stay with the bot.
+//! Of the statistics themselves, those read from the counters alone are
+//! answered here: the grid of the hours, the comparison of two periods, the
+//! growth, the members' activity and the words. The others name members and
+//! channels as the bot holds them in memory, and stay with it.
+pub mod activity_heatmap;
 pub mod alerts;
 pub mod annotations;
+pub mod growth_and_retention;
+pub mod member_activity;
+pub mod period_comparison;
+mod periods;
 pub mod questions;
 pub mod report_schedules;
+pub mod rising_words;
 pub mod saved_views;
 
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
@@ -53,6 +62,49 @@ fn paid_plan_only() -> Failure {
         StatusCode::PAYMENT_REQUIRED,
         json!({ "error": "plan_required", "message": t("api.analytics_paid_plan_only") }),
     )
+}
+
+/// What the address of a reading asks, by name.
+type Asked = HashMap<String, String>;
+
+/// The days the free plan reads back.
+const FREE_DAYS: i64 = 7;
+/// What narrows a reading: the free plan reads the whole server only.
+const PAID_FILTERS: [&str; 8] = [
+    "startDate",
+    "endDate",
+    "channel",
+    "role",
+    "excludeStaff",
+    "channelType",
+    "tag",
+    "tenure",
+];
+
+/// Entry for a reading the free plan has too: there, the period is brought
+/// back to `FREE_DAYS` and the filters are dropped, in `asked` itself.
+async fn enter_to_read(db: &ADb, member: &InGuild, asked: &mut Asked) -> Result<(), Failure> {
+    enter(db, member).await?;
+    if is_on_free_plan(db, &member.guild_id).await? {
+        // The routes read `period` or `days`: both are bounded.
+        for name in ["period", "days"] {
+            let days = asked
+                .get(name)
+                .and_then(|sent| periods::whole(sent))
+                .filter(|days| *days > 0)
+                .map_or(FREE_DAYS, |days| days.min(FREE_DAYS));
+            asked.insert(name.to_string(), days.to_string());
+        }
+        for name in PAID_FILTERS {
+            asked.remove(name);
+        }
+    }
+    Ok(())
+}
+
+/// Entry for an analysis only the paid plans have.
+async fn enter_paid_analysis(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter_to_write(db, member).await.map(|_| ())
 }
 
 /// Refuses a write on a server of the free plan.

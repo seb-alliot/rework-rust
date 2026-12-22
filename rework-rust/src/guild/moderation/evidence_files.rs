@@ -4,7 +4,7 @@
 //!
 //! Sending a file stays with the bot.
 use runique::{
-    hmac::{Hmac, KeyInit, Mac},
+    axum::http::{HeaderValue, header},
     prelude::*,
     translation::t,
     utils::aliases::ADb,
@@ -12,7 +12,10 @@ use runique::{
 use serde_json::json;
 
 use crate::{
-    common::{crypto::hex, response::Failure},
+    common::{
+        response::Failure,
+        signed_links::{end_of, framed_by_dashboard, signature},
+    },
     entities::sanction_evidence_file::{Column, Entity},
     guild::{
         access::{InGuild, Own},
@@ -47,13 +50,17 @@ async fn is_held(db: &ADb, guild_id: &str, file_id: &str) -> Result<bool, DbErr>
     Ok(held.is_some())
 }
 
-/// What the public route expects for `file_id` until `expires`. The word in
-/// front keeps the signature from opening a ticket transcript of the same id.
-fn signature(secret: &str, file_id: &str, expires: i64) -> String {
-    let mut signed =
-        Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC takes a key of any length");
-    signed.update(format!("evidence:{file_id}:{expires}").as_bytes());
-    hex(&signed.finalize().into_bytes())
+/// What is signed for `file_id` until `expires`. The word in front keeps the
+/// signature from opening a ticket transcript of the same id.
+fn signed(file_id: &str, expires: i64) -> String {
+    format!("evidence:{file_id}:{expires}")
+}
+
+fn is_file_id(file_id: &str) -> bool {
+    !file_id.is_empty()
+        && file_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
 }
 
 /// `GET …/signed-url`.
@@ -64,11 +71,7 @@ pub async fn read_link(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     Sections::of(db, &member, SANCTIONS).await?;
-    let is_written_right = !file_id.is_empty()
-        && file_id
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-');
-    if !is_written_right {
+    if !is_file_id(&file_id) {
         let why = t("api.evidence_file_id_invalid");
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     }
@@ -82,7 +85,7 @@ pub async fn read_link(
     };
 
     let expires = Utc::now().timestamp() + SECONDS_SIGNED;
-    let signature = signature(secret, &file_id, expires);
+    let signature = signature(secret, &signed(&file_id, expires));
     let link = format!("/api/public/sanction-evidence/{file_id}?expires={expires}&sig={signature}");
     Ok(Json(json!({ "signedUrl": link })).into_response())
 }
@@ -107,4 +110,62 @@ pub async fn remove(
 
     Entity::delete_by_id(file_id).exec(db).await?;
     Ok(Json(json!({ "ok": true })).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct Signed {
+    #[serde(default)]
+    sig: String,
+    #[serde(default)]
+    expires: String,
+}
+
+/// `GET /api/public/sanction-evidence/{file_id}?expires=&sig=`: the file
+/// itself, for whoever holds a link `read_link` signed. The dashboard shows
+/// it in a frame.
+pub async fn serve(
+    Extension(engine): Extension<AEngine>,
+    Path(FileInPath { file_id }): Path<FileInPath>,
+    Query(sent): Query<Signed>,
+) -> Result<Response, Failure> {
+    let refused = |status: StatusCode, why: &str| Failure::refused(status, &t(why));
+    if !is_file_id(&file_id) {
+        return Err(refused(
+            StatusCode::BAD_REQUEST,
+            "api.evidence_file_id_invalid",
+        ));
+    }
+    if sent.sig.is_empty() || sent.expires.is_empty() {
+        return Err(refused(StatusCode::FORBIDDEN, "api.evidence_link_unsigned"));
+    }
+    if end_of(&sent.expires, &sent.sig, |end| signed(&file_id, end)).is_none() {
+        return Err(refused(StatusCode::FORBIDDEN, "api.evidence_link_invalid"));
+    }
+    let file: Option<(String, String, Vec<u8>)> = Entity::find_by_id(file_id.as_str())
+        .select_only()
+        .columns([Column::FileName, Column::MimeType, Column::Data])
+        .into_tuple()
+        .one(&engine.db)
+        .await?;
+    let Some((name, kind, bytes)) = file else {
+        return Err(refused(StatusCode::NOT_FOUND, "api.evidence_file_missing"));
+    };
+
+    // A header takes printable ASCII only: the bot replaces each UTF-16 unit.
+    let name: String = name
+        .encode_utf16()
+        .map(|unit| match u8::try_from(unit) {
+            Ok(byte @ 0x20..=0x7E) => char::from(byte),
+            _ => '_',
+        })
+        .collect();
+    let mut response = framed_by_dashboard(bytes.into_response());
+    let headers = response.headers_mut();
+    if let Ok(kind) = HeaderValue::from_str(&kind) {
+        headers.insert(header::CONTENT_TYPE, kind);
+    }
+    if let Ok(shown) = HeaderValue::from_str(&format!("inline; filename=\"{name}\"")) {
+        headers.insert(header::CONTENT_DISPOSITION, shown);
+    }
+    Ok(response)
 }

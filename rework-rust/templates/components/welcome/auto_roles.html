@@ -1,0 +1,129 @@
+{# The roles given without anyone asking. `auto`: an `AutoRoles` of
+   `pages/dashboard/communication/welcome_messages/auto_roles.rs`. `auto_roles.js`
+   keeps the three rules at the top as the form says, and writes the role of
+   the tag in the protection of the server too. #}
+{% component welcome_auto_roles(auto, api: string, may_manage: bool, text) %}
+<form class="stack welcome-narrow"
+      id="welcome-auto-roles"
+      novalidate
+      data-writes="PATCH {{ api }}/announcement"
+      data-nulls="joinRoleId tagAutoRoleId statusScanRoleId"
+      data-says="{{ text.announcements_config_saved_success }}"
+      data-tells-why
+      data-guards
+      {% if auto.is_taken_over %}data-is-new{% endif %}
+      data-shield="{{ api }}/raid-protection">
+    {% <section_card> %}
+    <div class="stack welcome-sections">
+        <div class="stack">
+            <h3 class="welcome-heading">{{ text.announcements_autorole_overview_title }}</h3>
+            <ul class="welcome-rules"
+                data-on="{{ text.announcements_autorole_overview_on }}"
+                data-off="{{ text.announcements_autorole_overview_off }}">
+                {% for rule in auto.rules %}
+                    <li data-rule="{{ rule.name }}">
+                        <small>{{ rule.label }}</small>
+                        <b {% if rule.is_on %}class="is-on"{% endif %}>{{ rule.said }}</b>
+                    </li>
+                {% endfor %}
+            </ul>
+            <p class="welcome-hint">{{ text.announcements_autorole_overview_limits }}</p>
+        </div>
+        <fieldset class="settings-form stack" {% if not may_manage %}disabled{% endif %}>
+            <h3 class="welcome-heading">{{ <icon name="user" size={20} /> }}{{ text.announcements_autorole_join_title }}</h3>
+            <p class="welcome-text">{{ text.announcements_autorole_join_desc }}</p>
+            <div class="field-pair">
+                {% <field id="welcome-join-role" label={text.announcements_autorole_assigned_role}> %}
+                {{ <searchable_select
+                    id="welcome-join-role"
+                    name="joinRoleId"
+                    options={auto.roles}
+                    value={auto.join_role_id}
+                    placeholder={text.announcements_autorole_none_disabled}
+                    show_id={false}
+                    disabled={not may_manage}
+                /> }}
+                {% </field> %}
+            </div>
+        </fieldset>
+        <fieldset class="settings-form stack" {% if not may_manage %}disabled{% endif %}>
+            <div class="welcome-heading-row">
+                <h3 class="welcome-heading">{{ <icon name="bookmark" size={20} /> }}{{ text.announcements_autorole_tag_title }}</h3>
+                {{ <toggle name="tagAutoRoleEnabled" label={text.announcements_autorole_tag_title} checked={auto.gives_for_tag} /> }}
+            </div>
+            <p class="welcome-text">{{ text.announcements_autorole_tag_desc }}</p>
+            <p class="welcome-note">{{ <icon name="info" size={14} /> }}{{ text.announcements_autorole_tag_info }}</p>
+            <fieldset class="settings-form field-pair"
+                      data-when="tagAutoRoleEnabled"
+                      data-is="on"
+                      data-stays-sent
+                      {% if not auto.gives_for_tag %}hidden{% endif %}>
+                {% <field id="welcome-tag-role" label={text.announcements_autorole_tag_role_label}> %}
+                {{ <searchable_select
+                    id="welcome-tag-role"
+                    name="tagAutoRoleId"
+                    options={auto.roles}
+                    value={auto.tag_role_id}
+                    placeholder={text.announcements_autorole_select_role_placeholder}
+                    show_id={false}
+                    disabled={not may_manage}
+                /> }}
+                {% </field> %}
+            </fieldset>
+        </fieldset>
+        <fieldset class="settings-form stack" {% if not may_manage %}disabled{% endif %}>
+            <div class="welcome-heading-row">
+                <h3 class="welcome-heading">{{ <icon name="search" size={20} /> }}{{ text.announcements_autorole_status_title }}</h3>
+                {{ <toggle name="statusScanEnabled" label={text.announcements_autorole_status_title} checked={auto.scans_statuses} /> }}
+            </div>
+            <p class="welcome-text">{{ text.announcements_autorole_status_desc }}</p>
+            <p class="welcome-note">{{ <icon name="info" size={14} /> }}{{ text.announcements_autorole_status_info }}</p>
+            <fieldset class="settings-form stack"
+                      data-when="statusScanEnabled"
+                      data-is="on"
+                      data-stays-sent
+                      {% if not auto.scans_statuses %}hidden{% endif %}>
+                <div class="field-pair">
+                    <div class="field">
+                        <label class="field__label" for="welcome-status-keyword">{{ text.announcements_autorole_status_keyword_label }}</label>
+                        <input class="input"
+                               id="welcome-status-keyword"
+                               type="text"
+                               name="statusScanKeyword"
+                               maxlength="100"
+                               value="{{ auto.keyword }}"
+                               placeholder="{{ text.announcements_autorole_status_keyword_placeholder }}">
+                    </div>
+                    {{ <choice select={auto.scope} /> }}
+                </div>
+                {% <field id="welcome-status-role" label={text.announcements_autorole_status_role_label} hint={text.announcements_autorole_status_role_hint}> %}
+                {{ <searchable_select
+                    id="welcome-status-role"
+                    name="statusScanRoleId"
+                    options={auto.roles}
+                    value={auto.status_role_id}
+                    placeholder={text.announcements_autorole_status_role_same_as_tag}
+                    described_by="welcome-status-role-help"
+                    show_id={false}
+                    disabled={not may_manage}
+                /> }}
+                {% </field> %}
+            </fieldset>
+        </fieldset>
+        <div class="welcome-rescan" data-rescan {% if not auto.may_rescan %}hidden{% endif %}>
+            <p class="welcome-hint">{{ text.announcements_autorole_rescan_desc }}</p>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-writes="POST {{ api }}/announcement/autorole-rescan"
+                    data-says="{{ text.announcements_autorole_rescan_done }}"
+                    data-tells-why
+                    data-stays
+                    {% if not may_manage %}disabled title="{{ text.common_reason_no_permission }}"{% endif %}>
+                {{ <icon name="refresh-cw" size={14} /> }}{{ text.announcements_autorole_rescan_button }}
+            </button>
+        </div>
+    </div>
+    {% </section_card> %}
+    {{ <edits_bar may_save={may_manage} text={text} /> }}
+</form>
+{% endcomponent welcome_auto_roles %}

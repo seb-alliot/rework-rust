@@ -1,0 +1,277 @@
+{# `list`: a `ClanList` of `pages/dashboard/leveling/clans/clan_list.rs`. The
+   clans, the season and the task are read again when the bot says they changed;
+   `clan_list.js` reads them again by itself while a task runs. #}
+{% component clan_list(list, api: string, may_manage: bool, text) %}
+<div class="clan-banner">
+    <span class="clan-banner__icon">{{ <icon name="globe" size={22} /> }}</span>
+    <div class="clan-banner__text">
+        <b>{{ text.clan_public_banner_title }}</b>
+        <p>{{ text.clan_public_page_desc }}</p>
+    </div>
+    <div class="clan-banner__actions">
+        <a class="btn btn-secondary btn-sm"
+           href="{{ list.public_page }}"
+           target="_blank"
+           rel="noopener noreferrer">{{ <icon name="external-link" size={14} /> }}{{ text.clan_public_page_view }}</a>
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-copies="clan-public-page"
+                data-copied="{{ text.clan_public_page_copied }}">
+            {{ <icon name="copy" size={14} /> }}{{ text.clan_public_page_copy }}
+        </button>
+        <span id="clan-public-page" hidden>{{ list.public_page }}</span>
+    </div>
+</div>
+<div class="clan-columns">
+    <div class="stack">
+        <form class="stack"
+              id="clan-settings"
+              data-writes="PATCH {{ api }}"
+              data-version="{{ list.version }}"
+              data-nulls="clanPointsFeedChannelId clanAnnouncementChannelId"
+              data-says="{{ text.clan_success_settings_saved }}"
+              data-tells-why
+              data-guards>
+            <fieldset class="stack settings-form" {% if not may_manage %}disabled{% endif %}>
+                {% <section_card title={text.clan_config_heading} icon="settings"> %}
+                <div class="stack">
+                    <div class="settings-list">
+                        {% <settings_row label={text.clan_autoassign_title} description={text.clan_autoassign_desc}> %}
+                        {{ <toggle name="clanAutoAssignOnJoin" label={text.clan_autoassign_title} checked={list.assigns_on_join} /> }}
+                        {% </settings_row> %}
+                        {% <settings_row label={text.clan_digest_title} description={text.clan_digest_desc}> %}
+                        {{ <toggle name="clanWeeklyDigest" label={text.clan_digest_title} checked={list.sends_digest} /> }}
+                        {% </settings_row> %}
+                    </div>
+                    {% if list.without_headquarters %}
+                        <fieldset class="settings-form"
+                                  data-when="clanWeeklyDigest"
+                                  data-is="*"
+                                  {% if not list.sends_digest %}hidden{% endif %}>
+                            <p class="clan-warning">
+                                {{ <icon name="alert-triangle" size={14} /> }}<span>{{ list.without_headquarters }}</span>
+                            </p>
+                        </fieldset>
+                    {% endif %}
+                    {% <field id="clan-points-feed" label={text.clan_points_feed_title} hint={text.clan_points_feed_desc}> %}
+                    {{ <searchable_select
+                        id="clan-points-feed"
+                        name="clanPointsFeedChannelId"
+                        options={list.feed_channels}
+                        value={list.feed_channel_id}
+                        placeholder={text.clan_points_feed_none}
+                        described_by="clan-points-feed-help"
+                        show_id={false}
+                        disabled={not may_manage}
+                    /> }}
+                    {% </field> %}
+                </div>
+                {% </section_card> %}
+                {% <section_card title={text.clan_rewards_heading} icon="trophy"> %}
+                <div class="stack">
+                    {% <field id="clan-announcements" label={text.clan_announcement_channel_label} hint={text.clan_announcement_channel_desc}> %}
+                    {{ <searchable_select
+                        id="clan-announcements"
+                        name="clanAnnouncementChannelId"
+                        options={list.announcement_channels}
+                        value={list.announcement_channel_id}
+                        placeholder={text.clan_option_none_disabled}
+                        described_by="clan-announcements-help"
+                        show_id={false}
+                        disabled={not may_manage}
+                    /> }}
+                    {% </field> %}
+                    <div class="settings-list">
+                        {% <settings_row label={text.clan_boost_giveaways_title} description={text.clan_boost_giveaways_desc}> %}
+                        {{ <toggle name="clanRewardGiveaway" label={text.clan_boost_giveaways_title} checked={list.boosts_giveaways} /> }}
+                        {% </settings_row> %}
+                        {% <settings_row label={text.clan_leader_role_reward_title} description={text.clan_leader_role_reward_desc}> %}
+                        {{ <toggle name="clanRewardLeaderRole" label={text.clan_leader_role_reward_title} checked={list.rewards_leaders} /> }}
+                        {% </settings_row> %}
+                    </div>
+                </div>
+                {% </section_card> %}
+            </fieldset>
+            {{ <save_bar label={text.clan_save_btn} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+        </form>
+        <div id="clan-season" data-live-part="clans_updated">
+            {% set badge -%}
+                {{ <badge label={list.season} tone="warning" /> }}
+            {%- endset %}
+            {% <section_card title={text.clan_current_season_heading} icon="calendar" actions={badge}> %}
+            <div class="stack">
+                <p class="clan-hint">{{ text.clan_season_reset_desc }}</p>
+                {% if may_manage %}
+                    <button class="btn btn-full clan-btn--amber"
+                            type="button"
+                            data-writes="POST {{ api }}/reset-season"
+                            data-confirms="{{ list.next_season.question }}"
+                            data-confirms-word="{{ list.next_season.word }}"
+                            data-says="{{ text.clan_success_season_started }}"
+                            data-tells-why>
+                        {{ <icon name="refresh-cw" size={14} /> }}{{ text.clan_reset_season_btn }}
+                    </button>
+                {% endif %}
+            </div>
+            {% </section_card> %}
+        </div>
+        <div id="clan-task" data-live-part="clans_updated">
+            {% if list.task %}
+                <section class="clan-task" data-task>
+                    <h3>
+                        <span class="clan-task__spinner" aria-hidden="true"></span>{{ text.clan_bg_task_active }}
+                    </h3>
+                    <div class="clan-task__figures">
+                        <span>{{ list.task.label }}</span><span>{{ list.task.progress }}</span>
+                    </div>
+                    <div class="clan-task__bar">
+                        <i data-style="width: {{ list.task.percent }}%;"></i>
+                    </div>
+                </section>
+            {% endif %}
+        </div>
+    </div>
+    <div id="clan-list" data-live-part="clans_updated">
+        {% set actions -%}
+            {% if may_manage %}
+                <button class="btn btn-sm clan-btn--clear"
+                        type="button"
+                        title="{% if list.task %}{{ text.clan_task_running_hint }}{% else %}{{ text.clan_clear_all_title }}{% endif %}"
+                        data-writes="POST {{ api }}/clear"
+                        data-confirms="{{ list.clears.question }}"
+                        data-confirms-word="{{ list.clears.word }}"
+                        data-says="{{ text.clan_success_clear_started }}"
+                        data-tells-why
+                        {% if list.task %}disabled{% endif %}>
+                    {{ <icon name="trash-2" size={12} /> }}{{ text.clan_clear_all_btn }}
+                </button>
+                {% if list.rows %}
+                    <button class="btn btn-sm clan-btn--distribute"
+                            type="button"
+                            title="{% if list.task %}{{ text.clan_task_running_hint }}{% else %}{{ text.clan_distribute_title }}{% endif %}"
+                            data-writes="POST {{ api }}/distribute"
+                            data-confirms="{{ list.distributes.question }}"
+                            data-confirms-word="{{ list.distributes.word }}"
+                            data-says="{{ text.clan_success_distribute_started }}"
+                            data-tells-why
+                            {% if list.task %}disabled{% endif %}>
+                        {{ <icon name="users" size={12} /> }}{{ text.clan_distribute_btn }}
+                    </button>
+                {% else %}
+                    <button class="btn btn-sm clan-btn--distribute"
+                            type="button"
+                            title="{% if list.task %}{{ text.clan_task_running_hint }}{% else %}{{ text.clan_distribute_title }}{% endif %}"
+                            data-tells="{{ text.clan_err_no_clan_for_distribute }}"
+                            {% if list.task %}disabled{% endif %}>
+                        {{ <icon name="users" size={12} /> }}{{ text.clan_distribute_btn }}
+                    </button>
+                {% endif %}
+                {% if list.rebalance %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            title="{% if list.task %}{{ text.clan_task_running_hint }}{% else %}{{ text.clan_rebalance_btn_title }}{% endif %}"
+                            data-opens="clan-rebalance"
+                            aria-haspopup="dialog"
+                            {% if list.task %}disabled{% endif %}>
+                        {{ <icon name="arrow-left-right" size={12} /> }}{{ text.clan_rebalance_btn }}
+                    </button>
+                {% endif %}
+                {{ <button label={text.clan_new_btn} variant="primary" size="sm" icon="plus" opens="clan-new" /> }}
+            {% endif %}
+        {%- endset %}
+        {% <section_card title={text.clan_list_heading} icon="shield" actions={actions}> %}
+        {% if not list.rows %}
+            {{ <empty_state title={text.clan_empty_title} description={text.clan_empty_desc} icon="shield" /> }}
+        {% else %}
+            <div class="table-scroll">
+                <table class="table clan-table">
+                    <thead>
+                        <tr>
+                            <th>{{ text.clan_col_name }}</th>
+                            <th>{{ text.clan_col_role }}</th>
+                            <th>{{ text.clan_col_general_channel }}</th>
+                            <th>{{ text.clan_col_leader_role }}</th>
+                            <th class="clan-table__count">{{ text.clan_col_members }}</th>
+                            <th class="clan-table__end">{{ text.clan_col_total_xp }}</th>
+                            {% if may_manage %}<th class="clan-table__end">{{ text.clan_col_actions }}</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for clan in list.rows %}
+                            <tr>
+                                <td>
+                                    <b>{{ clan.name }}</b>
+                                    {% if clan.description %}<p class="clan-table__description">{{ clan.description }}</p>{% endif %}
+                                </td>
+                                <td>
+                                    <span class="clan-chip">{{ clan.role }}</span>
+                                </td>
+                                <td>
+                                    {% if clan.channel %}
+                                        <span class="clan-table__muted">{{ clan.channel }}</span>
+                                    {% else %}
+                                        <i class="clan-table__none">{{ text.clan_none_label }}</i>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if clan.leader_role %}
+                                        <span class="clan-chip clan-chip--primary">{{ clan.leader_role }}</span>
+                                    {% else %}
+                                        <i class="clan-table__none">{{ text.clan_none_label }}</i>
+                                    {% endif %}
+                                </td>
+                                <td class="clan-table__count">{{ clan.members }}</td>
+                                <td class="clan-table__end clan-table__points">{{ clan.points }}</td>
+                                {% if may_manage %}
+                                    <td class="clan-table__end">
+                                        <button class="btn btn-ghost btn-sm btn-icon"
+                                                type="button"
+                                                data-opens="clan-{{ clan.id }}"
+                                                aria-haspopup="dialog"
+                                                aria-label="{{ text.clan_edit_title }}"
+                                                title="{{ text.clan_edit_title }}">{{ <icon name="pencil" size={14} /> }}</button>
+                                        <button class="btn btn-ghost btn-sm btn-icon clan-table__delete"
+                                                type="button"
+                                                data-writes="DELETE {{ api }}/{{ clan.id }}"
+                                                data-confirms="{{ clan.deletes }}"
+                                                data-says="{{ text.clan_success_deleted }}"
+                                                data-tells-why
+                                                aria-label="{{ text.clan_delete_title }}"
+                                                title="{{ text.clan_delete_title }}">{{ <icon name="trash-2" size={14} /> }}</button>
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+        {% </section_card> %}
+        {% if may_manage %}
+            {% for clan in list.rows %}
+                {{ <clan_form
+                    id={"clan-" ~ clan.id}
+                    title={text.clan_modal_edit_title}
+                    writes={"PUT " ~ api ~ "/" ~ clan.id}
+                    says={text.clan_success_edited}
+                    name={clan.name}
+                    description={clan.description}
+                    fields={clan.fields}
+                    text={text}
+                /> }}
+            {% endfor %}
+            {{ <clan_form
+                id="clan-new"
+                title={text.clan_modal_create_title}
+                writes={"POST " ~ api}
+                says={text.clan_success_created}
+                fields={list.blank}
+                text={text}
+            /> }}
+        {% endif %}
+    </div>
+</div>
+{% if may_manage and list.rebalance %}
+    {{ <clan_rebalance rebalance={list.rebalance} api={api} text={text} /> }}
+{% endif %}
+{% endcomponent clan_list %}

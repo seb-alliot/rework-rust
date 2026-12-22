@@ -1,0 +1,189 @@
+{# `points`: a `PointsTab` of `pages/dashboard/leveling/clans/points.rs`.
+   `points.js` draws the scale as it is set, and gives or takes the points by
+   hand: each button says which way. #}
+{% component clan_points(points, api: string, may_manage: bool, text) %}
+{# Nothing to draw again: it only brings the page's version up to date. #}
+<div id="clan-pulse" data-live-part="clans_updated" hidden></div>
+<div class="clan-columns">
+    <form class="stack"
+          id="clan-gains"
+          novalidate
+          data-writes="PATCH {{ api }}"
+          data-version="{{ points.version }}"
+          data-says="{{ text.clan_success_settings_saved }}"
+          data-tells-why
+          data-guards
+          data-curve="{{ points.curve | json_encode }}"
+          data-drawn="{{ points.drawn | json_encode }}">
+        <fieldset class="stack settings-form" {% if not may_manage %}disabled{% endif %}>
+            {% <section_card title={text.clan_points_config_heading} icon="settings"> %}
+            <div class="stack">
+                <div class="settings-list">
+                    {% <settings_row label={text.clan_levelup_gain_title} description={text.clan_levelup_gain_desc}> %}
+                    {{ <toggle name="clanXpFromLevelUp" label={text.clan_levelup_gain_title} checked={points.by_level_up} /> }}
+                    {% </settings_row> %}
+                </div>
+                <fieldset class="settings-form stack"
+                          data-when="clanXpFromLevelUp"
+                          data-is="*"
+                          data-stays-sent
+                          {% if not points.by_level_up %}hidden{% endif %}>
+                    {% <field id="clan-level-up-points" label={text.clan_levelup_points_label}> %}
+                    <div class="clan-with-unit">
+                        <input class="input"
+                               id="clan-level-up-points"
+                               type="number"
+                               name="clanXpPerLevelUp"
+                               min="0"
+                               value="{{ points.points_by_level_up }}"
+                               data-number>
+                        <span>{{ text.clan_xp_per_level_unit }}</span>
+                    </div>
+                    {% </field> %}
+                    <div class="settings-list">
+                        {% <settings_row label={text.clan_proportional_title} description={text.clan_proportional_desc}> %}
+                        {{ <toggle name="clanXpLevelUpProportional" label={text.clan_proportional_title} checked={points.is_proportional} /> }}
+                        {% </settings_row> %}
+                    </div>
+                    <fieldset class="settings-form stack"
+                              data-when="clanXpLevelUpProportional"
+                              data-is="*"
+                              data-stays-sent
+                              {% if not points.is_proportional %}hidden{% endif %}>
+                        <div class="field">
+                            <label class="field__label" for="clan-reference-level">{{ text.clan_reference_level_label }}</label>
+                            <input class="input"
+                                   id="clan-reference-level"
+                                   type="number"
+                                   name="clanXpReferenceLevel"
+                                   min="2"
+                                   max="1000"
+                                   value="{{ points.reference_level }}"
+                                   data-number>
+                            <p class="field__hint" data-reference-said></p>
+                        </div>
+                        <table class="table clan-scale">
+                            <thead>
+                                <tr>
+                                    <th>{{ text.clan_preview_level }}</th>
+                                    <th>{{ text.clan_preview_points }}</th>
+                                </tr>
+                            </thead>
+                            <tbody data-scale>
+                            </tbody>
+                        </table>
+                    </fieldset>
+                </fieldset>
+                <div class="settings-list">
+                    {% <settings_row label={text.clan_boost_gain_title} description={text.clan_boost_gain_desc}> %}
+                    {{ <toggle name="clanXpFromBoost" label={text.clan_boost_gain_title} checked={points.by_boost} /> }}
+                    {% </settings_row> %}
+                </div>
+                <fieldset class="settings-form"
+                          data-when="clanXpFromBoost"
+                          data-is="*"
+                          data-stays-sent
+                          {% if not points.by_boost %}hidden{% endif %}>
+                    {% <field id="clan-boost-points" label={text.clan_boost_points_label}> %}
+                    <div class="clan-with-unit">
+                        <input class="input"
+                               id="clan-boost-points"
+                               type="number"
+                               name="clanXpPerBoost"
+                               min="0"
+                               value="{{ points.points_by_boost }}"
+                               data-number>
+                        <span>{{ text.clan_boost_points_unit }}</span>
+                    </div>
+                    {% </field> %}
+                </fieldset>
+            </div>
+            {% </section_card> %}
+        </fieldset>
+        {{ <save_bar label={text.clan_save_btn} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+    </form>
+    <div class="clan-pair">
+        <form data-gives
+              data-api="{{ api }}/points"
+              data-said="clan_success_points_adjusted"
+              data-add-failed="clan_err_add_clan_points"
+              data-remove-failed="clan_err_remove_clan_points">
+            {% <section_card title={text.clan_points_clan_heading} icon="shield"> %}
+            <fieldset class="stack settings-form" {% if not may_manage %}disabled{% endif %}>
+                {% <field id="clan-given-clan" label={text.clan_select_clan_label}> %}
+                {{ <searchable_select
+                    id="clan-given-clan"
+                    name="clanId"
+                    options={points.clans}
+                    placeholder={text.clan_choose_clan_placeholder}
+                    show_id={false}
+                    disabled={not may_manage}
+                /> }}
+                {% </field> %}
+                {% <field id="clan-given-clan-amount" label={text.clan_xp_amount_label}> %}
+                <input class="input"
+                       id="clan-given-clan-amount"
+                       type="number"
+                       name="amount"
+                       step="1"
+                       min="1"
+                       max="1000000"
+                       value="100">
+                {% </field> %}
+                {% if may_manage %}
+                    <div class="clan-give">
+                        <button class="btn btn-primary btn-sm" type="button" data-way="1" disabled>
+                            {{ <icon name="sparkles" size={14} /> }}{{ text.clan_adjust_clan_points_btn }}
+                        </button>
+                        <button class="btn btn-sm clan-btn--take" type="button" data-way="-1" disabled>
+                            {{ <icon name="minus" size={14} /> }}{{ text.clan_remove_clan_points_btn }}
+                        </button>
+                    </div>
+                {% endif %}
+            </fieldset>
+            {% </section_card> %}
+        </form>
+        <form data-gives
+              data-api="{{ api }}/points"
+              data-said="clan_success_member_points_adjusted"
+              data-add-failed="clan_err_add_member_points"
+              data-remove-failed="clan_err_remove_member_points">
+            {% <section_card title={text.clan_points_member_heading} icon="user"> %}
+            <fieldset class="stack settings-form" {% if not may_manage %}disabled{% endif %}>
+                {% <field id="clan-given-member" label={text.clan_member_id_label}> %}
+                {{ <member_search id="clan-given-member" name="userId" text={text} placeholder={text.clan_id_placeholder} /> }}
+                {% </field> %}
+                {% <field id="clan-given-member-amount" label={text.clan_xp_amount_label}> %}
+                <input class="input"
+                       id="clan-given-member-amount"
+                       type="number"
+                       name="amount"
+                       step="1"
+                       min="1"
+                       max="1000000"
+                       value="100">
+                {% </field> %}
+                {% if may_manage %}
+                    <div class="clan-give">
+                        <button class="btn btn-primary btn-sm"
+                                type="button"
+                                data-way="1"
+                                data-refused="{{ text.common_reason_fill_field }}"
+                                disabled>
+                            {{ <icon name="sparkles" size={14} /> }}{{ text.clan_adjust_member_points_btn }}
+                        </button>
+                        <button class="btn btn-sm clan-btn--take"
+                                type="button"
+                                data-way="-1"
+                                data-refused="{{ text.common_reason_fill_field }}"
+                                disabled>
+                            {{ <icon name="minus" size={14} /> }}{{ text.clan_remove_member_points_btn }}
+                        </button>
+                    </div>
+                {% endif %}
+            </fieldset>
+            {% </section_card> %}
+        </form>
+    </div>
+</div>
+{% endcomponent clan_points %}

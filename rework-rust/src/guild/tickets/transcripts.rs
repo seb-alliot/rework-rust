@@ -17,7 +17,7 @@ pub struct TranscriptInPath {
 }
 
 /// Letters, digits, `_` and `-`: what the bot names a transcript with.
-fn is_transcript_id(id: &str) -> bool {
+pub(super) fn is_transcript_id(id: &str) -> bool {
     !id.is_empty()
         && id
             .bytes()

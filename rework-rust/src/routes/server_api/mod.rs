@@ -11,6 +11,7 @@ mod settings;
 mod staff;
 mod support;
 mod without_account;
+mod wrapped;
 
 use runique::prelude::*;
 
@@ -25,4 +26,5 @@ pub fn routes() -> Routes {
         .merge(community_site::routes())
         .merge(support::routes())
         .merge(without_account::routes())
+        .merge(wrapped::routes())
 }

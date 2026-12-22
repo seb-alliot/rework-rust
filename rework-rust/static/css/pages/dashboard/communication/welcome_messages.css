@@ -1,0 +1,129 @@
+/* The welcome: `pages/dashboard/communication/welcome_messages.html` and `components/welcome/`. */
+.welcome [hidden] { display: none; }
+.welcome :is(h2, h3, h4, p, ul) { margin: 0; }
+.welcome-narrow { max-width: 56rem; }
+.welcome-guide { display: grid; gap: 0.5rem; padding: 1.5rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
+.welcome-guide h2 { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 700; }
+.welcome-guide h2 .icon { color: var(--primary-color); }
+.welcome-guide p { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; }
+.welcome-guide ul { display: flex; flex-wrap: wrap; gap: 0.75rem; padding: 0.5rem 0 0; list-style: none; }
+.welcome-guide li { padding: 0.375rem 0.625rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-high); font-family: ui-monospace, monospace; font-size: 0.6875rem; font-weight: 700; }
+.welcome-guide code { color: var(--primary-color); }
+.welcome-heading { display: flex; align-items: center; gap: 0.75rem; font-size: 1.125rem; font-weight: 600; }
+.welcome-heading .icon, .welcome-subheading .icon { color: var(--primary-color); }
+.welcome-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.welcome-subheading { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 700; }
+.welcome-text { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; }
+.welcome-hint { color: var(--on-surface-variant); font-size: 0.6875rem; line-height: 1.6; }
+.welcome-hint.is-warning { color: var(--warning-color); }
+.welcome-off { padding-block: 1.5rem; color: var(--on-surface-variant); font-size: 0.75rem; font-style: italic; text-align: center; }
+.welcome-note { display: flex; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container); color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 500; line-height: 1.6; }
+.welcome-note .icon { flex: none; margin-top: 0.125rem; color: var(--primary-color); }
+.welcome-box { padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container); }
+.welcome-message { height: 7rem; resize: none; }
+.welcome-message--short { height: 5rem; }
+.welcome-count { align-self: center; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* The ready messages */
+.welcome-presets__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.welcome-presets__opener { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0; border: 0; background: none; color: color-mix(in srgb, var(--primary-color) 70%, transparent); font-size: 0.6875rem; font-weight: 700; cursor: pointer; }
+.welcome-presets__opener:hover { color: var(--primary-color); }
+.welcome-presets__opener .icon:last-child { transition: transform 0.2s; }
+.welcome-presets__opener[aria-expanded="true"] .icon:last-child { transform: rotate(180deg); }
+.welcome-presets { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 0.5rem; }
+.welcome-presets button { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.375rem 0.75rem; border: 1px solid color-mix(in srgb, var(--primary-color) 20%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--primary-color) 5%, transparent); color: var(--primary-color); font-size: 0.6875rem; font-weight: 700; cursor: pointer; }
+.welcome-presets button:hover { background: color-mix(in srgb, var(--primary-color) 15%, transparent); }
+
+/* A message as Discord shows it */
+.welcome-preview { padding: 0.5rem 0; border-radius: 0.75rem; }
+.welcome-card { position: relative; display: grid; place-items: center; width: 100%; max-width: 24rem; aspect-ratio: 5 / 2; margin-top: 0.5rem; overflow: hidden; border: 1px solid color-mix(in srgb, #5865f2 30%, transparent); border-radius: 0.75rem; background: #0b0e14; }
+.welcome-card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.5; }
+.welcome-card > div { position: relative; display: grid; justify-items: center; gap: 0.375rem; padding: 1rem; text-align: center; line-height: 1; }
+.welcome-card__initials { display: grid; place-items: center; width: 3rem; height: 3rem; border: 1px solid color-mix(in srgb, #5865f2 20%, transparent); border-radius: 50%; background: rgb(30 31 34 / 0.85); color: #949cf7; font-size: 0.875rem; font-weight: 600; }
+.welcome-card strong { color: #fff; font-size: 0.75rem; font-weight: 600; }
+.welcome-card b { color: #57f287; font-size: 0.6875rem; font-weight: 700; }
+.welcome-card span:last-child { color: #b8bcc8; font-size: 0.75rem; font-weight: 500; }
+.welcome-menu-embed { margin: 0.25rem 0 0.5rem; }
+.welcome-menu-embed :is(h3, div) > :first-child { margin-top: 0; }
+.welcome-menu-embed :is(h3, div) > :last-child { margin-bottom: 0; }
+.welcome-preview .discord-button-message-preview__row { padding: 0 0 0.5rem; }
+.welcome-menu-emoji { width: 1.125rem; height: 1.125rem; vertical-align: -0.2em; object-fit: contain; }
+.welcome-menu-select { max-width: 25rem; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 0.5rem; background: #1e1f22; color: #dbdee1; font-size: 0.875rem; }
+.welcome-menu-select summary { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.625rem 0.75rem; color: #949ba4; cursor: pointer; list-style: none; }
+.welcome-menu-select summary::-webkit-details-marker { display: none; }
+.welcome-menu-select ul { display: grid; padding: 0.25rem; border-top: 1px solid rgb(255 255 255 / 0.08); list-style: none; }
+.welcome-menu-select li { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; border-radius: 0.25rem; }
+.welcome-menu-select li:hover { background: rgb(255 255 255 / 0.06); }
+.welcome-menu-select li span { display: grid; min-width: 0; }
+.welcome-menu-select li b { font-weight: 500; }
+.welcome-menu-select li small { color: #949ba4; font-size: 0.75rem; }
+
+/* The roles given alone */
+.welcome-sections > * + * { padding-top: 1.5rem; border-top: 1px solid var(--outline-variant); }
+.welcome-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.75rem; padding: 0; list-style: none; }
+.welcome-rules li { display: grid; padding: 0.75rem 1rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; }
+.welcome-rules small { color: var(--on-surface-variant); font-size: 0.75rem; }
+.welcome-rules b { color: var(--on-surface-variant); font-size: 0.875rem; font-weight: 600; }
+.welcome-rules b.is-on { color: var(--on-surface); }
+.welcome-rescan { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.welcome-rescan p { flex: 1 1 16rem; max-width: 36rem; }
+
+/* The thread */
+.welcome-menu { padding-top: 1rem; border-top: 1px solid var(--outline-variant); }
+.welcome-color { display: flex; align-items: center; gap: 0.5rem; }
+.welcome-color .color-input { flex: none; width: 2.75rem; }
+.welcome-color .input { flex: 1; min-width: 0; font-family: ui-monospace, monospace; }
+.welcome-row { padding: 1.25rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container); }
+.welcome-row__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.welcome-row__head b { font-weight: 600; }
+.welcome-row__buttons { display: flex; align-items: center; gap: 0.25rem; }
+.welcome-row__buttons :disabled { opacity: 0.3; }
+.welcome-row__remove:hover:not(:disabled) { background: color-mix(in srgb, var(--error-color) 12%, transparent); color: var(--error-color); }
+.welcome-row__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); align-items: start; gap: 0.75rem; }
+.welcome-row .field { margin: 0; }
+.welcome-role-actions { flex-wrap: wrap; border-radius: 0.5rem; }
+.welcome-role-actions .segmented__option { padding: 0 0.5rem; border-radius: 0.375rem; font-size: 0.75rem; }
+.welcome-role-actions__exclusive:has(:checked) { background: #f59e0b; color: #fff; box-shadow: none; }
+:root.dark .welcome-role-actions__exclusive:has(:checked) { background: #f59e0b; }
+.welcome-group { padding: 1rem; border: 1px solid color-mix(in srgb, var(--warning-color) 20%, transparent); border-radius: 0.5rem; background: color-mix(in srgb, var(--warning-color) 5%, transparent); }
+.welcome-group .field__label { color: var(--warning-color); }
+.welcome-group__members { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 600; }
+.welcome-group__members span:last-child { display: contents; }
+.welcome-group__members b { padding: 0.25rem 0.5rem; border: 1px solid color-mix(in srgb, var(--warning-color) 15%, transparent); border-radius: 0.375rem; background: color-mix(in srgb, var(--warning-color) 10%, transparent); color: var(--on-warning-container-color); font-weight: 600; }
+.welcome-group__members i { font-weight: 400; opacity: 0.6; }
+@media (min-width: 48rem) {
+  .welcome-row__fields--emoji { grid-template-columns: 1fr auto 1fr; }
+}
+
+/* The tests */
+.welcome-tests__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.welcome-tests__head > div { max-width: 42rem; }
+.welcome-tests__head .welcome-heading { font-size: 1rem; }
+.welcome-tests { display: grid; gap: 0.5rem; padding: 0; list-style: none; }
+.welcome-test { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem; padding: 0.9rem 1.1rem; border: 1px solid var(--outline-variant); border-radius: 0.875rem; background: var(--surface-container-lowest); }
+.welcome-test.is-open { border-color: color-mix(in srgb, var(--primary-color) 50%, transparent); }
+.welcome-test__text { display: grid; flex: 1; gap: 0.25rem; min-width: 0; }
+.welcome-test__text > p:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.8125rem; }
+.welcome-test__actions { display: flex; flex: none; flex-wrap: wrap; gap: 0.375rem; }
+.welcome-results__advice { padding: 1rem 1.25rem 0; }
+.welcome-results { margin-top: 0.75rem; }
+.welcome-results th { padding: 0.55rem 1.25rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; text-align: left; white-space: nowrap; }
+.welcome-results td { padding: 0.65rem 1.25rem; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; vertical-align: top; }
+.welcome-results .is-primary { background: color-mix(in srgb, var(--primary-color) 5%, transparent); }
+.welcome-results b { color: var(--on-surface); font-weight: 500; }
+.welcome-results small { display: block; font-size: 0.6875rem; }
+.welcome-results .is-up { color: var(--success-color); }
+.welcome-results .is-down { color: var(--error-color); }
+.welcome-results .is-applied { color: var(--primary-color); }
+.welcome-results__note { padding: 0.75rem 1.25rem; border-top: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: 0.6875rem; }
+.welcome-chance { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.25rem; }
+.welcome-chance__bar { flex: none; width: 3.5rem; height: 5px; overflow: hidden; border-radius: 999px; background: var(--surface-container); }
+.welcome-chance__bar i { display: block; height: 100%; background: var(--primary-color); }
+.welcome-variant { display: grid; gap: 0.5rem; min-width: 0; margin: 0; padding: 0.85rem 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.welcome-variant legend { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.25rem; font-size: 0.8125rem; font-weight: 500; }
+.welcome-variant legend small { color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 400; }
+.welcome-variant__key { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 0.375rem; background: var(--surface-container); font-size: 0.75rem; font-weight: 600; }
+.welcome-variant__name { display: grid; grid-template-columns: 1fr 7rem; gap: 0.75rem; }
+.welcome-variant__remove { justify-self: start; padding: 0; border: 0; background: none; color: var(--error-color); font-size: 0.6875rem; cursor: pointer; }
+.welcome-variant__remove:hover { text-decoration: underline; }
+.welcome-variant [hidden] { display: none; }

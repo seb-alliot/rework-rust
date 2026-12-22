@@ -1,0 +1,127 @@
+{# `seasons`: a `Seasons` of `pages/dashboard/leveling/clans/seasons.rs`.
+   `seasons.js` counts the time left, writes the dates where the member is, fills
+   the fields and sends them as instants. #}
+{% component clan_seasons(seasons, api: string, may_manage: bool, text) %}
+<div class="clan-columns">
+    <div id="clan-season" data-live-part="clans_updated">
+        {% set badge -%}
+            {{ <badge label={seasons.season} tone="warning" /> }}
+        {%- endset %}
+        {% <section_card title={text.clan_current_season_heading} icon="calendar" actions={badge}> %}
+        <div class="stack">
+            <div class="clan-countdown"
+                 data-starts-at="{{ seasons.starts_at }}"
+                 data-ends-at="{{ seasons.ends_at }}"
+                 data-drawn="{{ seasons.drawn | json_encode }}">
+                <small>{{ text.clan_time_remaining_label }}</small>
+                <b data-time-left></b>
+                <p data-period hidden>
+                    <span data-period-start></span>
+                    <br>
+                    <span data-period-end></span>
+                </p>
+            </div>
+            <p class="clan-hint">{{ text.clan_season_close_desc }}</p>
+            {% if may_manage %}
+                <button class="btn btn-full clan-btn--amber"
+                        type="button"
+                        data-writes="POST {{ api }}/reset-season"
+                        data-confirms="{{ seasons.next_season.question }}"
+                        data-confirms-word="{{ seasons.next_season.word }}"
+                        data-says="{{ text.clan_success_season_started }}"
+                        data-tells-why>
+                    {{ <icon name="refresh-cw" size={14} /> }}{{ text.clan_close_season_btn }}
+                </button>
+            {% endif %}
+        </div>
+        {% </section_card> %}
+    </div>
+    <form id="clan-planning"
+          data-writes="PATCH {{ api }}"
+          data-version="{{ seasons.starts_at }} {{ seasons.ends_at }}"
+          data-says="{{ text.clan_success_planning_saved }}"
+          data-tells-why
+          data-starts-at="{{ seasons.starts_at }}"
+          data-ends-at="{{ seasons.ends_at }}">
+        {% <section_card title={text.clan_plan_season_heading} icon="flag"> %}
+        <div class="stack">
+            {% if may_manage %}
+                <div class="clan-quick">
+                    <span>{{ text.clan_quick_fill_label }}</span>
+                    <button class="clan-quick__button" type="button" data-months="1">{{ text.clan_month_1 }}</button>
+                    <button class="clan-quick__button" type="button" data-months="3">{{ text.clan_quarter }}</button>
+                    <button class="clan-quick__button" type="button" data-months="6">{{ text.clan_month_6 }}</button>
+                    <button class="clan-quick__button" type="button" data-months="12">{{ text.clan_year_1 }}</button>
+                    {% if seasons.ends_at %}
+                        <button class="clan-quick__button clan-quick__button--chain"
+                                type="button"
+                                data-chains
+                                title="{{ text.clan_chain_title }}">
+                            {{ <icon name="refresh-cw" size={11} /> }}{{ text.clan_chain_btn }}
+                        </button>
+                    {% endif %}
+                </div>
+            {% endif %}
+            <fieldset class="settings-form field-pair" {% if not may_manage %}disabled{% endif %}>
+                <div class="field">
+                    <span class="field__label">{{ text.clan_start_date_label }}</span>
+                    <div class="clan-instant">
+                        <input class="input"
+                               type="date"
+                               name="startDate"
+                               aria-label="{{ text.clan_start_date_label }}"
+                               required
+                               data-unsent>
+                        <input class="input"
+                               type="time"
+                               name="startTime"
+                               value="00:00"
+                               aria-label="{{ text.clan_start_time }}"
+                               data-unsent>
+                    </div>
+                </div>
+                <div class="field">
+                    <span class="field__label">{{ text.clan_end_date_label }}</span>
+                    <div class="clan-instant">
+                        <input class="input"
+                               type="date"
+                               name="endDate"
+                               aria-label="{{ text.clan_end_date_label }}"
+                               required
+                               data-unsent>
+                        <input class="input"
+                               type="time"
+                               name="endTime"
+                               value="00:00"
+                               aria-label="{{ text.clan_end_time }}"
+                               data-unsent>
+                    </div>
+                </div>
+            </fieldset>
+            <div class="clan-renewal">
+                <b>{{ <icon name="lightbulb" size={13} /> }}{{ text.clan_auto_renew_title }}</b>
+                <p>{{ text.clan_auto_renew_desc }}</p>
+                {% if seasons.is_planned %}
+                    <p>{{ <icon name="refresh-cw" size={12} /> }}{{ text.clan_auto_renew_active }}</p>
+                {% else %}
+                    <p class="clan-renewal__off">{{ text.clan_auto_renew_inactive }}</p>
+                {% endif %}
+            </div>
+            {% if may_manage %}
+                <div class="save-bar">
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-forgets
+                            data-writes="PATCH {{ api }}"
+                            data-body="{{ seasons.unplanned | json_encode }}"
+                            data-confirms="{{ text.clan_confirm_cancel_planning }}"
+                            data-says="{{ text.clan_success_planning_reset }}"
+                            data-tells-why>{{ text.clan_cancel_planning_btn }}</button>
+                    <button class="btn btn-primary btn-sm" type="submit">{{ text.clan_save_planning_btn }}</button>
+                </div>
+            {% endif %}
+        </div>
+        {% </section_card> %}
+    </form>
+</div>
+{% endcomponent clan_seasons %}

@@ -13,7 +13,7 @@ pub mod doing_lists;
 pub mod drops;
 pub mod economy;
 pub mod events;
-mod features;
+pub(crate) mod features;
 pub mod fun;
 pub mod giveaways;
 mod journal;
@@ -54,6 +54,7 @@ pub mod update_channel;
 pub mod welcome;
 pub mod welcome_experiments;
 pub mod workflows;
+pub mod wrapped;
 
 use runique::prelude::*;
 use runique::translation::t;

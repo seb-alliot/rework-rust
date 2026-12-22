@@ -23,7 +23,7 @@ use crate::{
 };
 
 /// The year the Wrapped tells (`WRAPPED_YEAR`).
-const YEAR: i32 = 2026;
+pub(super) const YEAR: i32 = 2026;
 
 /// 2026-12-24T23:00:00Z, midnight in Paris.
 const DEFAULT_PUBLIC_FROM: i64 = 1_798_153_200;
@@ -213,7 +213,7 @@ pub async fn global_status(
 
 /// The publication lock: before `PUBLIC_FROM`, only the bot's administrators
 /// read. A server's override opens or closes it for that server.
-fn is_published(is_bot_admin: bool, lock_override: Option<bool>) -> bool {
+pub(super) fn is_published(is_bot_admin: bool, lock_override: Option<bool>) -> bool {
     is_bot_admin
         || lock_override == Some(true)
         || (Utc::now() >= *PUBLIC_FROM && lock_override != Some(false))

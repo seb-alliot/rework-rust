@@ -1,0 +1,367 @@
+{# The thread opened for a newcomer. `thread`: a `ThreadTab` of
+   `pages/dashboard/communication/welcome_messages/thread.rs`; `example`: the
+   member its preview is written for. Three forms, saved one by one:
+   `thread_forms.js` checks the sequence and the menu before they leave, and
+   `thread_menu_preview.js` draws the menu as it is set. #}
+{% component welcome_thread(thread, example, api: string, may_manage: bool, text) %}
+{% set refused = "" %}
+{% if not may_manage %}
+    {% set refused = text.common_reason_no_permission %}
+{% endif %}
+{# Sent even when every row is gone. #}
+{% set no_steps = {"steps": []} %}
+{% set no_pages = {"pages": []} %}
+<div class="stack welcome-narrow"
+     id="welcome-thread"
+     data-texts="{{ thread.form_texts | json_encode }}">
+    <form class="stack"
+          id="welcome-thread-settings"
+          novalidate
+          data-writes="PATCH {{ api }}/welcome-thread"
+          data-nulls="channelId webhookAvatarUrl embedImageUrl embedThumbnailUrl"
+          data-says="{{ text.announcements_thread_config_saved_success }}"
+          data-tells-why
+          data-guards>
+        {% set switch -%}
+            {{ <toggle name="enabled" label={text.announcements_thread_title} checked={thread.is_on} disabled={not may_manage} /> }}
+        {%- endset %}
+        {% <section_card title={text.announcements_thread_title} icon="message-circle" actions={switch}> %}
+        <div class="stack">
+            <p class="welcome-text">{{ text.announcements_thread_desc }}</p>
+            <fieldset class="settings-form stack"
+                      data-when="enabled"
+                      data-is="on"
+                      data-stays-sent
+                      {% if not thread.is_on %}hidden{% endif %}>
+                <fieldset class="settings-form stack" {% if not may_manage %}disabled{% endif %}>
+                    <div class="field-pair">
+                        {% <field id="thread-channel" label={text.announcements_thread_parent_channel}> %}
+                        {{ <searchable_select
+                            id="thread-channel"
+                            name="channelId"
+                            options={thread.channels}
+                            value={thread.channel_id}
+                            placeholder={text.announcements_select_channel_placeholder}
+                            show_id={false}
+                            disabled={not may_manage}
+                        /> }}
+                        {% </field> %}
+                        <div class="field">
+                            <span class="field__label">{{ text.announcements_thread_mode_label }}</span>
+                            {{ <segmented
+                                name="threadMode"
+                                label={text.announcements_thread_mode_label}
+                                options={thread.modes}
+                                value={thread.mode}
+                                stretch={true}
+                            /> }}
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="thread-name">{{ text.announcements_thread_name_template_label }}</label>
+                        <input class="input"
+                               id="thread-name"
+                               type="text"
+                               name="threadNameTemplate"
+                               value="{{ thread.name_template }}"
+                               placeholder="{{ thread.usual_name }}">
+                    </div>
+                    <div class="field-pair">
+                        <div class="field">
+                            <label class="field__label" for="autoArchiveMinutes">{{ thread.archive.label }}</label>
+                            <select class="input"
+                                    id="autoArchiveMinutes"
+                                    name="autoArchiveMinutes"
+                                    data-number>
+                                {% for option in thread.archive.options %}
+                                    <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="welcome-box">
+                            {% <settings_row label={text.announcements_thread_typing_label} description={text.announcements_thread_typing_desc}> %}
+                            {{ <toggle name="typingEnabled" label={text.announcements_thread_typing_label} checked={thread.shows_typing} /> }}
+                            {% </settings_row> %}
+                        </div>
+                    </div>
+                    <div class="welcome-box stack">
+                        {% <settings_row label={text.announcements_thread_inactivity_delete_label} description={text.announcements_thread_inactivity_delete_desc}> %}
+                        {{ <toggle name="inactivityDeleteEnabled" label={text.announcements_thread_inactivity_delete_label} checked={thread.deletes_idle} /> }}
+                        {% </settings_row> %}
+                        <fieldset class="settings-form"
+                                  data-when="inactivityDeleteEnabled"
+                                  data-is="on"
+                                  data-stays-sent
+                                  {% if not thread.deletes_idle %}hidden{% endif %}>
+                            <div class="field">
+                                <label class="field__label" for="thread-idle-hours">{{ text.announcements_thread_inactivity_delete_hours_label }}</label>
+                                <input class="input"
+                                       id="thread-idle-hours"
+                                       type="number"
+                                       name="inactivityDeleteHours"
+                                       min="1"
+                                       max="720"
+                                       step="1"
+                                       value="{{ thread.idle_hours }}"
+                                       data-number
+                                       data-usual="48">
+                            </div>
+                        </fieldset>
+                    </div>
+                    <div class="welcome-box stack">
+                        <h4 class="welcome-subheading">{{ <icon name="user" size={14} /> }}{{ text.announcements_thread_default_persona_title }}</h4>
+                        <div class="field-pair">
+                            <div class="field">
+                                <label class="field__label" for="thread-sender">{{ text.announcements_thread_webhook_name_label }}</label>
+                                <input class="input"
+                                       id="thread-sender"
+                                       type="text"
+                                       name="webhookName"
+                                       value="{{ thread.sender }}"
+                                       placeholder="{{ example.sender }}">
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="thread-sender-avatar">{{ text.announcements_thread_webhook_avatar_label }}</label>
+                                <input class="input"
+                                       id="thread-sender-avatar"
+                                       type="url"
+                                       name="webhookAvatarUrl"
+                                       value="{{ thread.sender_avatar }}"
+                                       placeholder="https://example.com/avatar.png">
+                            </div>
+                        </div>
+                        <p class="welcome-hint">{{ text.announcements_thread_persona_override_note }}</p>
+                    </div>
+                    <div class="welcome-menu stack">
+                        <div class="welcome-heading-row">
+                            <h4 class="welcome-subheading">{{ <icon name="menu" size={14} /> }}{{ text.announcements_thread_final_menu_title }}</h4>
+                            {{ <toggle name="menuEnabled" label={text.announcements_thread_final_menu_title} checked={thread.has_menu} /> }}
+                        </div>
+                        <fieldset class="settings-form stack"
+                                  data-when="menuEnabled"
+                                  data-is="on"
+                                  data-stays-sent
+                                  {% if not thread.has_menu %}hidden{% endif %}>
+                            <div class="field">
+                                <span class="field__label">{{ text.announcements_thread_menu_style_label }}</span>
+                                {{ <segmented
+                                    name="menuStyle"
+                                    label={text.announcements_thread_menu_style_label}
+                                    options={thread.styles}
+                                    value={thread.style}
+                                    stretch={true}
+                                /> }}
+                            </div>
+                            <fieldset class="settings-form"
+                                      data-when="menuStyle"
+                                      data-is="select"
+                                      data-stays-sent
+                                      {% if thread.style != "select" %}hidden{% endif %}>
+                                <div class="field">
+                                    <label class="field__label" for="thread-menu-placeholder">{{ text.announcements_thread_placeholder_label }}</label>
+                                    <input class="input"
+                                           id="thread-menu-placeholder"
+                                           type="text"
+                                           name="menuPlaceholder"
+                                           value="{{ thread.menu_placeholder }}"
+                                           placeholder="{{ text.announcements_thread_placeholder_default }}">
+                                </div>
+                            </fieldset>
+                            <div class="field">
+                                <label class="field__label" for="thread-embed-title">{{ text.announcements_thread_embed_title_label }}</label>
+                                <input class="input"
+                                       id="thread-embed-title"
+                                       type="text"
+                                       name="embedTitle"
+                                       value="{{ thread.title }}"
+                                       placeholder="{{ thread.usual_title }}">
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="thread-embed-description">{{ text.announcements_thread_embed_desc_label }}</label>
+                                <textarea class="input welcome-message welcome-message--short"
+                                          id="thread-embed-description"
+                                          name="embedDescription">{{ thread.description }}</textarea>
+                            </div>
+                            <div class="field-pair">
+                                <div class="field">
+                                    <label class="field__label" for="thread-embed-color">{{ text.announcements_thread_embed_color_label }}</label>
+                                    <span class="welcome-color" data-color>
+                                        <input class="color-input"
+                                               id="thread-embed-color"
+                                               type="color"
+                                               value="{{ thread.color }}"
+                                               data-unsent>
+                                        <input class="input"
+                                               type="text"
+                                               name="embedColor"
+                                               value="{{ thread.color }}"
+                                               placeholder="{{ thread.usual_color }}"
+                                               aria-label="{{ text.a11y_hex_color }}">
+                                    </span>
+                                </div>
+                                <div class="field">
+                                    <label class="field__label" for="thread-embed-image">{{ text.announcements_thread_embed_image_label }}</label>
+                                    <input class="input"
+                                           id="thread-embed-image"
+                                           type="url"
+                                           name="embedImageUrl"
+                                           value="{{ thread.image_url }}"
+                                           placeholder="https://example.com/banner.png">
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="thread-embed-thumbnail">{{ text.announcements_thread_embed_thumb_label }}</label>
+                                <input class="input"
+                                       id="thread-embed-thumbnail"
+                                       type="url"
+                                       name="embedThumbnailUrl"
+                                       value="{{ thread.thumbnail_url }}"
+                                       placeholder="https://example.com/thumb.png">
+                            </div>
+                        </fieldset>
+                    </div>
+                </fieldset>
+                <div class="field"
+                     id="welcome-menu-preview"
+                     data-when="menuEnabled"
+                     data-is="on"
+                     data-words="{{ example.words | json_encode }}"
+                     data-texts="{{ thread.preview_texts | json_encode }}"
+                     data-usual-color="{{ thread.usual_color }}"
+                     {% if not thread.has_menu %}hidden{% endif %}>
+                    <span class="field__label">{{ text.announcements_thread_embed_preview_label }}</span>
+                    {% <discord_scope class_name="welcome-preview"> %}
+                    <div class="discord-message-preview__message">
+                        <img src="/favicon.svg" alt="">
+                        <div>
+                            <p>
+                                <strong>{{ example.sender }}</strong>
+                                <span class="discord-message-preview__bot">BOT</span>
+                            </p>
+                            <article class="discord-embed-preview welcome-menu-embed" data-part="embed">
+                                <img class="discord-embed-preview__thumbnail"
+                                     data-part="thumbnail"
+                                     alt=""
+                                     hidden>
+                                <h3 class="discord-embed-preview__title" data-part="title"></h3>
+                                <div class="discord-embed-preview__body" data-part="description"></div>
+                                <img class="discord-embed-preview__image"
+                                     data-part="image"
+                                     alt=""
+                                     hidden>
+                            </article>
+                            <div data-part="buttons"></div>
+                            <details class="welcome-menu-select" data-part="select" hidden>
+                                <summary>
+                                    <span data-part="placeholder"></span>{{ <icon name="chevron-down" size={16} /> }}
+                                </summary>
+                                <ul data-part="options">
+                                </ul>
+                            </details>
+                        </div>
+                    </div>
+                    {% </discord_scope> %}
+                </div>
+            </fieldset>
+        </div>
+        {% </section_card> %}
+        <div class="save-bar">
+            {% if may_manage %}
+                <button class="btn btn-primary"
+                        type="submit"
+                        data-needs-edits
+                        disabled>{{ <icon name="check" size={16} /> }}{{ text.announcements_thread_save_settings_btn }}</button>
+            {% else %}
+                <p>{{ text.common_reason_no_permission }}</p>
+            {% endif %}
+        </div>
+    </form>
+    <form class="stack"
+          id="welcome-thread-steps"
+          novalidate
+          data-writes="PUT {{ api }}/welcome-thread/steps"
+          data-body="{{ no_steps | json_encode }}"
+          data-says="{{ text.announcements_thread_sequence_saved_success }}"
+          data-tells-why
+          data-guards>
+        <fieldset class="settings-form"
+                  data-rows
+                  data-ends
+                  data-most="{{ thread.most_steps }}"
+                  {% if not may_manage %}disabled{% endif %}>
+            {% set adds -%}
+                <span class="welcome-count"><span data-counts-rows>{{ thread.steps | length }}</span>/{{ thread.most_steps }}</span>
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-adds
+                        {% if refused %}title="{{ refused }}"{% endif %}>
+                    {{ <icon name="plus" size={15} /> }}{{ text.common_add }}
+                </button>
+            {%- endset %}
+            {% <section_card title={text.announcements_thread_sequence_title} description={text.announcements_thread_sequence_desc} icon="list" actions={adds}> %}
+            <div class="stack">
+                <p class="welcome-off" data-shown-empty {% if thread.steps %}hidden{% endif %}>{{ text.announcements_thread_sequence_empty }}</p>
+                {% for step in thread.steps %}
+                    {{ <welcome_thread_step step={step} sender={thread.sender} example={example} text={text} /> }}
+                {% endfor %}
+                <template>{{ <welcome_thread_step step={thread.blank_step} sender={thread.sender} example={example} text={text} /> }}</template>
+            </div>
+            {% </section_card> %}
+        </fieldset>
+        <div class="save-bar">
+            {% if may_manage %}
+                <button class="btn btn-primary"
+                        type="submit"
+                        data-needs-edits
+                        disabled>{{ <icon name="check" size={16} /> }}{{ text.announcements_thread_save_sequence_btn }}</button>
+            {% else %}
+                <p>{{ text.common_reason_no_permission }}</p>
+            {% endif %}
+        </div>
+    </form>
+    <form class="stack"
+          id="welcome-thread-pages"
+          novalidate
+          data-writes="PUT {{ api }}/welcome-thread/pages"
+          data-body="{{ no_pages | json_encode }}"
+          data-says="{{ text.announcements_thread_pages_saved_success }}"
+          data-tells-why
+          data-guards
+          data-channel-link="{{ thread.channel_link }}">
+        <fieldset class="settings-form"
+                  data-rows
+                  data-ends
+                  data-most="{{ thread.most_pages }}"
+                  {% if not may_manage %}disabled{% endif %}>
+            {% set adds -%}
+                <span class="welcome-count"><span data-counts-rows>{{ thread.pages | length }}</span>/{{ thread.most_pages }}</span>
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-adds
+                        {% if refused %}title="{{ refused }}"{% endif %}>
+                    {{ <icon name="plus" size={15} /> }}{{ text.common_add }}
+                </button>
+            {%- endset %}
+            {% <section_card title={text.announcements_thread_pages_title} description={text.announcements_thread_pages_desc} icon="menu" actions={adds}> %}
+            <div class="stack">
+                <p class="welcome-off" data-shown-empty {% if thread.pages %}hidden{% endif %}>{{ text.announcements_thread_pages_empty }}</p>
+                {% for page in thread.pages %}
+                    {{ <welcome_thread_page page={page} thread={thread} text={text} /> }}
+                {% endfor %}
+                <template>{{ <welcome_thread_page page={thread.blank_page} thread={thread} text={text} /> }}</template>
+            </div>
+            {% </section_card> %}
+        </fieldset>
+        <div class="save-bar">
+            {% if may_manage %}
+                <button class="btn btn-primary"
+                        type="submit"
+                        data-needs-edits
+                        disabled>{{ <icon name="check" size={16} /> }}{{ text.announcements_thread_save_pages_btn }}</button>
+            {% else %}
+                <p>{{ text.common_reason_no_permission }}</p>
+            {% endif %}
+        </div>
+    </form>
+</div>
+{% endcomponent welcome_thread %}

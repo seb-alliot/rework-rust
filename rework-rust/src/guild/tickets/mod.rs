@@ -7,6 +7,7 @@
 pub mod blacklist;
 pub mod macros;
 pub mod settings;
+pub mod signed_transcript;
 pub mod statistics;
 pub mod transcripts;
 

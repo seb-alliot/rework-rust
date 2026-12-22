@@ -1,0 +1,98 @@
+{# `clans`: a `ClansPage` of `pages/dashboard/leveling/clans/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ clans.text.clan_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/member_search.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/leveling/clans.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = clans.text %}
+    {% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/clans" %}
+    {% set may_manage = clans.may_manage %}
+    {{ <page_header title={text.clan_page_title} description={text.clan_page_desc} /> }}
+    {% if clans.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={clans.modules} /> }}
+    {% else %}
+        <div class="stack clans">
+            {% if clans.is_paused %}
+                {% set resumes = {"status": "active"} %}
+                {% <callout text={text.clan_paused_desc} level="warning" title={text.clan_paused_title}> %}
+                {% if may_manage %}
+                    <button class="btn btn-primary btn-sm"
+                            type="button"
+                            data-writes="PUT /api/dashboard/guilds/{{ shell.guild_id }}/modules/clans"
+                            data-body="{{ resumes | json_encode }}"
+                            data-tells-why>
+                        {{ <icon name="power" size={15} /> }}{{ text.clan_paused_action }}
+                    </button>
+                {% endif %}
+                {% </callout> %}
+            {% endif %}
+            {{ <page_tabs label={text.clan_page_title} tabs={clans.tabs} /> }}
+            {% if clans.list %}
+                {{ <clan_list list={clans.list} api={api} may_manage={may_manage} text={text} /> }}
+            {% elif clans.seasons %}
+                {{ <clan_seasons seasons={clans.seasons} api={api} may_manage={may_manage} text={text} /> }}
+            {% elif clans.points %}
+                {{ <clan_points points={clans.points} api={api} may_manage={may_manage} text={text} /> }}
+            {% elif clans.bets %}
+                {{ <clan_bets bets={clans.bets} api={api} may_manage={may_manage} text={text} /> }}
+            {% elif clans.admin %}
+                {{ <clan_danger_zone zone={clans.admin} api={api} may_manage={may_manage} text={text} /> }}
+            {% else %}
+                {% <section_card flush={true}> %}
+                {% <empty_state title={text.common_error} icon="alert-triangle"> %}
+                {{ <button label={text.common_retry} href="?" variant="primary" icon="refresh-cw" /> }}
+                {% </empty_state> %}
+                {% </section_card> %}
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if clans.list or clans.seasons or clans.points or clans.bets %}
+        <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
+    {% endif %}
+    {% if clans.list or clans.points or clans.bets %}
+        <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
+    {% endif %}
+    {% if clans.list %}
+        <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "components/actions/copy.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/clans/clan_list.js" %}'></script>
+        {% if clans.list.rebalance and clans.may_manage %}
+            <script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/clans/rebalance.js" %}'></script>
+        {% endif %}
+    {% elif clans.seasons %}
+        <script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/clans/seasons.js" %}'></script>
+    {% elif clans.points %}
+        <script {% csp %} type="module" src='{% static "components/forms/member_search.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/clans/points.js" %}'></script>
+    {% elif clans.bets %}
+        <script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "js/pages/dashboard/leveling/clans/bets.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

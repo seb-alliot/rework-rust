@@ -1,0 +1,125 @@
+{# Members moved towards the smaller clans. `rebalance`: a `Rebalance` of
+   `pages/dashboard/leveling/clans/clan_list.rs`. `rebalance.js` asks the bot
+   for the plan, draws it, and launches only the plan that is shown. #}
+{% component clan_rebalance(rebalance, api: string, text) %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.clan_cancel_btn }}</button>
+    <button class="btn btn-danger" type="button" data-launches disabled>{{ text.clan_rebalance_launch_btn }}</button>
+{%- endset %}
+{% <modal id="clan-rebalance" title={text.clan_rebalance_title} description={text.clan_rebalance_desc} close_label={text.clan_cancel_btn} size="lg" footer={footer}> %}
+<form class="stack clan-rebalance"
+      id="clan-rebalance-form"
+      data-api="{{ api }}/rebalance"
+      data-word="{{ rebalance.word }}"
+      data-clans="{{ rebalance.clans | json_encode }}"
+      data-texts="{{ rebalance.texts | json_encode }}">
+    <div class="stack">
+        <p class="clan-label">{{ text.clan_rebalance_mode_label }}</p>
+        <div class="clan-modes">
+            <label class="clan-mode">
+                <input type="radio" name="mode" value="least_active" checked>
+                <b>{{ text.clan_rebalance_mode_least }}</b><small>{{ text.clan_rebalance_mode_least_hint }}</small>
+            </label>
+            <label class="clan-mode">
+                <input type="radio" name="mode" value="random">
+                <b>{{ text.clan_rebalance_mode_random }}</b><small>{{ text.clan_rebalance_mode_random_hint }}</small>
+            </label>
+            <label class="clan-mode">
+                <input type="radio" name="mode" value="most_active">
+                <b>{{ text.clan_rebalance_mode_most }}</b><small>{{ text.clan_rebalance_mode_most_hint }}</small>
+            </label>
+        </div>
+        <p class="clan-warning" data-most-active hidden>
+            {{ <icon name="alert-triangle" size={13} /> }}<span>{{ text.clan_rebalance_mode_most_warning }}</span>
+        </p>
+    </div>
+    <div class="stack">
+        <p class="clan-label">{{ text.clan_rebalance_targets_label }}</p>
+        <div class="clan-targets">
+            {% for clan in rebalance.clans %}
+                <label class="clan-target">
+                    <span>
+                        <input type="checkbox"
+                               name="target"
+                               value="{{ clan.id }}"
+                               {% if clan.id in rebalance.targets %}checked{% endif %}>
+                        <span>{{ clan.name }}</span>
+                    </span>
+                    <small>{{ clan.members }}</small>
+                </label>
+            {% endfor %}
+        </div>
+        <p class="field__hint">{{ text.clan_rebalance_targets_hint }}</p>
+    </div>
+    <div class="field-pair">
+        {% <field id="rebalance-size" label={text.clan_rebalance_size_label} hint={text.clan_rebalance_size_hint}> %}
+        <input class="input"
+               id="rebalance-size"
+               type="number"
+               name="size"
+               min="1"
+               placeholder="{{ text.clan_rebalance_size_auto }}">
+        {% </field> %}
+        {% <field id="rebalance-protect" label={text.clan_rebalance_protect_label} hint={text.clan_rebalance_protect_hint}> %}
+        <input class="input"
+               id="rebalance-protect"
+               type="number"
+               name="protect"
+               min="0"
+               placeholder="{{ text.clan_rebalance_protect_placeholder }}">
+        {% </field> %}
+    </div>
+    <div class="clan-rebalance__actions">
+        <button class="btn btn-secondary btn-sm" type="button" data-redraws hidden>
+            {{ <icon name="rotate-ccw" size={12} /> }}{{ text.clan_rebalance_redraw_btn }}
+        </button>
+        <button class="btn btn-sm clan-btn--distribute"
+                type="submit"
+                data-refused="{{ text.common_reason_select_one }}">
+            {{ <icon name="refresh-cw" size={12} /> }}<span data-previews>{{ text.clan_rebalance_preview_btn }}</span>
+        </button>
+    </div>
+    <p class="clan-error" data-error role="alert" hidden></p>
+    <section class="stack clan-plan" data-plan hidden>
+        <p class="clan-plan__basis">
+            {{ <icon name="info" size={14} /> }}<span data-basis></span>
+        </p>
+        <div class="table-scroll">
+            <table class="table clan-plan__table">
+                <thead>
+                    <tr>
+                        <th>{{ text.clan_rebalance_col_clan }}</th>
+                        <th>{{ text.clan_rebalance_col_before }}</th>
+                        <th>{{ text.clan_rebalance_col_after }}</th>
+                    </tr>
+                </thead>
+                <tbody data-sizes>
+                </tbody>
+            </table>
+        </div>
+        <div class="clan-chips" data-left-out></div>
+        <p class="clan-plan__none" data-no-moves hidden>{{ text.clan_rebalance_no_moves }}</p>
+        <div class="stack" data-moves hidden>
+            <p class="clan-label" data-moves-count></p>
+            <ul class="clan-moves" data-moves-list>
+            </ul>
+        </div>
+        <div class="stack" data-excluded hidden>
+            <p class="clan-label">{{ text.clan_rebalance_excluded_heading }}</p>
+            <div class="clan-chips" data-excluded-list></div>
+        </div>
+        <div class="stack clan-plan__check" data-check hidden>
+            <p class="clan-hint" data-check-said></p>
+            {% <field id="rebalance-confirm" label={rebalance.asks_word}> %}
+            <input class="input"
+                   id="rebalance-confirm"
+                   type="text"
+                   name="confirm"
+                   autocomplete="off"
+                   placeholder="{{ rebalance.word }}">
+            {% </field> %}
+        </div>
+    </section>
+</form>
+{% </modal> %}
+{% endcomponent clan_rebalance %}

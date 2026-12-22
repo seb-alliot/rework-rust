@@ -1,0 +1,228 @@
+//! What the bot says when a member arrives, leaves or boosts the server: one
+//! form each, with the message as Discord will show it.
+use runique::prelude::*;
+
+use super::{EXAMPLE, answer::Messages};
+use crate::pages::dashboard::shared::{
+    form_choices::{Choice, keeping},
+    translated_texts::{text, text_with},
+};
+
+/// What `components/welcome/message.html` shows.
+#[derive(Serialize)]
+pub struct MessageForm {
+    icon: &'static str,
+    title: String,
+    /// The names of its fields, as the bot reads them.
+    switch: &'static str,
+    channel: &'static str,
+    message: &'static str,
+    is_on: bool,
+    channel_id: String,
+    channels: Vec<Choice>,
+    written: String,
+    message_label: String,
+    placeholder: String,
+    presets: Vec<Preset>,
+    /// None for a departure, which has no image.
+    image: Option<Image>,
+    /// When the example is said.
+    time: &'static str,
+    /// Said while it is off.
+    off: String,
+}
+
+/// A message ready to pick.
+#[derive(Serialize)]
+struct Preset {
+    label: String,
+    icon: &'static str,
+    text: String,
+}
+
+/// The card drawn under the message.
+#[derive(Serialize)]
+struct Image {
+    switch: &'static str,
+    address: &'static str,
+    is_on: bool,
+    url: String,
+    label: String,
+    description: String,
+    url_label: String,
+    url_placeholder: &'static str,
+    card_title: String,
+    card_subtitle: String,
+}
+
+fn preset(label: &str, icon: &'static str, written: &str) -> Preset {
+    Preset {
+        label: text(label),
+        icon,
+        text: text(written),
+    }
+}
+
+pub fn arrival(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
+    MessageForm {
+        icon: "door-open",
+        title: text("announcements_welcome_title"),
+        switch: "welcomeEnabled",
+        channel: "welcomeChannelId",
+        message: "welcomeMessage",
+        is_on: saved.welcome_enabled,
+        channel_id: saved.welcome_channel_id.clone().unwrap_or_default(),
+        channels: keeping(channels, &[&saved.welcome_channel_id], "#"),
+        written: saved.welcome_message.clone().unwrap_or_default(),
+        message_label: text("announcements_message_content"),
+        placeholder: text("announcements_welcome_placeholder"),
+        presets: vec![
+            preset(
+                "e2_preset_welcome_classic",
+                "door-open",
+                "e2_preset_welcome_classic_text",
+            ),
+            preset(
+                "e2_preset_welcome_festive",
+                "sparkles",
+                "e2_preset_welcome_festive_text",
+            ),
+            preset(
+                "e2_preset_welcome_immersive",
+                "shield",
+                "e2_preset_welcome_immersive_text",
+            ),
+            preset(
+                "e2_preset_welcome_warm",
+                "users",
+                "e2_preset_welcome_warm_text",
+            ),
+            preset(
+                "e2_preset_welcome_gaming",
+                "gamepad-2",
+                "e2_preset_welcome_gaming_text",
+            ),
+        ],
+        image: Some(Image {
+            switch: "welcomeImageEnabled",
+            address: "welcomeImageUrl",
+            is_on: saved.welcome_image_enabled,
+            url: saved.welcome_image_url.clone().unwrap_or_default(),
+            label: text("announcements_welcome_image_enable"),
+            description: text("announcements_welcome_image_desc"),
+            url_label: text("announcements_welcome_image_url_label"),
+            url_placeholder: "https://example.com/background.png",
+            card_title: text("announcements_preview_welcome_title"),
+            card_subtitle: text_with(
+                "announcements_preview_welcome_sub",
+                &[
+                    ("count", EXAMPLE.member_count),
+                    ("server", EXAMPLE.server_on_card),
+                ],
+            ),
+        }),
+        time: "12:00",
+        off: text("announcements_welcome_disabled"),
+    }
+}
+
+pub fn departure(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
+    MessageForm {
+        icon: "log-out",
+        title: text("announcements_leave_title"),
+        switch: "leaveEnabled",
+        channel: "leaveChannelId",
+        message: "leaveMessage",
+        is_on: saved.leave_enabled,
+        channel_id: saved.leave_channel_id.clone().unwrap_or_default(),
+        channels: keeping(channels, &[&saved.leave_channel_id], "#"),
+        written: saved.leave_message.clone().unwrap_or_default(),
+        message_label: text("announcements_message_content"),
+        placeholder: text("announcements_leave_placeholder"),
+        presets: vec![
+            preset(
+                "e2_preset_leave_simple",
+                "log-out",
+                "e2_preset_leave_simple_text",
+            ),
+            preset("e2_preset_leave_sad", "frown", "e2_preset_leave_sad_text"),
+            preset(
+                "e2_preset_leave_neutral",
+                "smile",
+                "e2_preset_leave_neutral_text",
+            ),
+            preset(
+                "e2_preset_leave_poetic",
+                "cloud",
+                "e2_preset_leave_poetic_text",
+            ),
+            preset(
+                "e2_preset_leave_dramatic",
+                "play",
+                "e2_preset_leave_dramatic_text",
+            ),
+        ],
+        image: None,
+        time: "12:05",
+        off: text("announcements_leave_disabled"),
+    }
+}
+
+pub fn boost(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
+    MessageForm {
+        icon: "zap",
+        title: text("announcements_boost_title"),
+        switch: "boostEnabled",
+        channel: "boostChannelId",
+        message: "boostMessage",
+        is_on: saved.boost_enabled,
+        channel_id: saved.boost_channel_id.clone().unwrap_or_default(),
+        channels: keeping(channels, &[&saved.boost_channel_id], "#"),
+        written: saved.boost_message.clone().unwrap_or_default(),
+        message_label: text("announcements_boost_content_label"),
+        placeholder: text("announcements_boost_placeholder"),
+        presets: vec![
+            preset(
+                "e2_preset_boost_standard",
+                "zap",
+                "e2_preset_boost_standard_text",
+            ),
+            preset(
+                "e2_preset_boost_premium",
+                "gem",
+                "e2_preset_boost_premium_text",
+            ),
+            preset("e2_preset_boost_epic", "zap", "e2_preset_boost_epic_text"),
+            preset(
+                "e2_preset_boost_festive",
+                "sparkles",
+                "e2_preset_boost_festive_text",
+            ),
+            preset(
+                "e2_preset_boost_heroic",
+                "trophy",
+                "e2_preset_boost_heroic_text",
+            ),
+        ],
+        image: Some(Image {
+            switch: "boostImageEnabled",
+            address: "boostImageUrl",
+            is_on: saved.boost_image_enabled,
+            url: saved.boost_image_url.clone().unwrap_or_default(),
+            label: text("announcements_boost_image_enable"),
+            description: text("announcements_boost_image_desc"),
+            url_label: text("announcements_boost_image_url_label"),
+            url_placeholder: "https://example.com/boost-background.png",
+            card_title: text("announcements_preview_boost_title"),
+            card_subtitle: text_with(
+                "announcements_preview_boost_sub",
+                &[
+                    ("count", EXAMPLE.member_count),
+                    ("boosts", EXAMPLE.boost_count),
+                ],
+            ),
+        }),
+        time: "12:10",
+        off: text("announcements_boost_disabled"),
+    }
+}
