@@ -1,14 +1,31 @@
 {# A game of several players, in the order they finished once it is played.
    `card`: a `Card` of `community/tournaments/phase_board.rs`. #}
 {% component tournament_lobby_card(card, withdrawn_label: string = "") %}
-{% if card.href %}<a class="tournament-lobby-card tournament-lobby-card--{{ card.status }}" href="{{ card.href }}" aria-label="{{ card.aria_label }}">{% else %}<article class="tournament-lobby-card">{% endif %}
-  <header><span>{{ card.title }}</span><span>#{{ card.number }}</span></header>
-  {% for slot in card.slots %}
-  <div class="tournament-lobby-card__slot"{% if slot.entrant %} data-entrant="{{ slot.entrant }}"{% endif %}>
-    <span class="tournament-lobby-card__place{% if slot.score == "1" %} tournament-lobby-card__place--first{% endif %}">{{ slot.score }}</span>
-    {{ <tournament_entrant who={slot} withdrawn_label={withdrawn_label} /> }}
-  </div>
-  {% endfor %}
-  {% if card.schedule %}<footer title="{{ card.schedule }}">{{ <icon name="clock" size={10} /> }}<span>{{ card.schedule }}</span></footer>{% endif %}
-{% if card.href %}</a>{% else %}</article>{% endif %}
+{% if card.href %}
+    <a class="tournament-lobby-card tournament-lobby-card--{{ card.status }}"
+       href="{{ card.href }}"
+       aria-label="{{ card.aria_label }}">
+    {% else %}
+        <article class="tournament-lobby-card">
+        {% endif %}
+        <header>
+            <span>{{ card.title }}</span><span>#{{ card.number }}</span>
+        </header>
+        {% for slot in card.slots %}
+            <div class="tournament-lobby-card__slot"
+                 {% if slot.entrant %}data-entrant="{{ slot.entrant }}"{% endif %}>
+                <span class="tournament-lobby-card__place{% if slot.score == "1" %} tournament-lobby-card__place--first{% endif %}">{{ slot.score }}</span>
+                {{ <tournament_entrant who={slot} withdrawn_label={withdrawn_label} /> }}
+            </div>
+        {% endfor %}
+        {% if card.schedule %}
+            <footer title="{{ card.schedule }}">
+                {{ <icon name="clock" size={10} /> }}<span>{{ card.schedule }}</span>
+            </footer>
+        {% endif %}
+        {% if card.href %}
+        </a>
+    {% else %}
+    </article>
+{% endif %}
 {% endcomponent tournament_lobby_card %}

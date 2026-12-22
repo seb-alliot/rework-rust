@@ -3,9 +3,22 @@
    leads, the page itself without it. #}
 {% component tournament_duel_sides(sides, withdrawn_label: string = "", goes_to: string = "") %}
 {% for side in sides %}
-<div class="tournament-side">
-  {{ <tournament_entrant who={side.who} withdrawn_label={withdrawn_label} /> }}
-  {% if side.wins %}<span class="tournament-side__wins">{% for win in side.wins %}<button class="btn btn-{% if win.is_picked %}primary{% else %}secondary{% endif %} btn-sm" type="button" data-writes="{{ win.writes }}" data-body="{{ win.body }}"{% if goes_to %} data-goes-to="{{ goes_to }}"{% endif %} data-tells-why aria-label="{{ win.aria_label }}"{% if win.is_picked %} aria-pressed="true"{% endif %}>{{ win.label }}</button>{% endfor %}</span>{% endif %}
-</div>
+    <div class="tournament-side">
+        {{ <tournament_entrant who={side.who} withdrawn_label={withdrawn_label} /> }}
+        {% if side.wins %}
+            <span class="tournament-side__wins">
+                {% for win in side.wins %}
+                    <button class="btn btn-{% if win.is_picked %}primary{% else %}secondary{% endif %} btn-sm"
+                            type="button"
+                            data-writes="{{ win.writes }}"
+                            data-body="{{ win.body }}"
+                            {% if goes_to %}data-goes-to="{{ goes_to }}"{% endif %}
+                            data-tells-why
+                            aria-label="{{ win.aria_label }}"
+                            {% if win.is_picked %}aria-pressed="true"{% endif %}>{{ win.label }}</button>
+                {% endfor %}
+            </span>
+        {% endif %}
+    </div>
 {% endfor %}
 {% endcomponent tournament_duel_sides %}

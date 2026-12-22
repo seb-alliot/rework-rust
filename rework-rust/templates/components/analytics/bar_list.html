@@ -2,18 +2,23 @@
    may have a `sub`, said beside its label. #}
 {% component bar_list(items, color: string = "var(--series-1)", empty: string = "") %}
 {% if items %}
-<ul class="analytics-bar-list">
-  {% for item in items %}
-  <li class="analytics-bar-list__item">
-    <div class="analytics-bar-list__heading">
-      <span class="analytics-bar-list__label">{{ item.label }}{% if item.sub is defined %}{% if item.sub %}<small class="analytics-bar-list__sub">{{ item.sub }}</small>{% endif %}{% endif %}</span>
-      <span class="analytics-bar-list__value">{{ item.value_label }}</span>
-    </div>
-    <span class="analytics-bar-list__track"><span class="analytics-bar-list__fill" data-style="width: {{ item.percent }}%; background: {% if item.color %}{{ item.color }}{% else %}{{ color }}{% endif %};"></span></span>
-  </li>
-  {% endfor %}
-</ul>
+    <ul class="analytics-bar-list">
+        {% for item in items %}
+            <li class="analytics-bar-list__item">
+                <div class="analytics-bar-list__heading">
+                    <span class="analytics-bar-list__label">{{ item.label }}
+                        {% if item.sub is defined %}
+                            {% if item.sub %}<small class="analytics-bar-list__sub">{{ item.sub }}</small>{% endif %}
+                        {% endif %}
+                    </span>
+                    <span class="analytics-bar-list__value">{{ item.value_label }}</span>
+                </div>
+                <span class="analytics-bar-list__track"><span class="analytics-bar-list__fill"
+      data-style="width: {{ item.percent }}%; background: {% if item.color %}{{ item.color }}{% else %}{{ color }}{% endif %};"></span></span>
+            </li>
+        {% endfor %}
+    </ul>
 {% elif empty %}
-<p class="analytics-bar-list__empty">{{ empty }}</p>
+    <p class="analytics-bar-list__empty">{{ empty }}</p>
 {% endif %}
 {% endcomponent bar_list %}

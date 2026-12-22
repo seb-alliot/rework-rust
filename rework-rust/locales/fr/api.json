@@ -129,6 +129,10 @@
   "recruitment_key_no_staff": "Aucun membre staff trouvé pour ce serveur.",
   "recruitment_form_not_found": "Formulaire introuvable",
   "recruitment_form_invalid": "Données du formulaire invalides.",
+  "custom_form_name_missing": "Le nom du formulaire est requis",
+  "custom_form_pole_not_found": "Hiérarchie introuvable pour ce serveur",
+  "custom_form_not_found": "Formulaire introuvable",
+  "custom_form_invalid": "Données du formulaire invalides.",
   "recruitment_key_google_only": "La régénération de clé API est réservée aux formulaires Google Forms.",
   "recruitment_key_unavailable": "Impossible de générer une clé pour le moment.",
   "body_missing": "Corps de requête manquant",
@@ -392,5 +396,13 @@
   "thread_panel_button_needs_forum": "« {} » doit viser un salon forum.",
   "thread_panel_button_needs_text": "« {} » doit viser un salon textuel ou d’annonces.",
   "thread_panel_button_private_text_only": "« {} » : les fils privés n’existent que dans les salons textuels.",
-  "thread_panel_limit": "Limite atteinte : {} panneaux par serveur."
+  "thread_panel_limit": "Limite atteinte : {} panneaux par serveur.",
+  "broadcast_media_token_invalid": "Jeton invalide",
+  "broadcast_media_not_found": "Image introuvable",
+  "funnel_too_many": "Trop de mesures envoyées.",
+  "site_not_found": "Introuvable",
+  "site_report_invalid": "Requête invalide.",
+  "site_report_limit": "Tu as déjà envoyé plusieurs signalements pour ce site aujourd'hui.",
+  "route_not_found": "Route introuvable",
+  "staff_scorecard_not_found": "Staff member not found or no activity records."
 }

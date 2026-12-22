@@ -86,3 +86,27 @@ impl<S: Send + Sync> FromRequest<S> for JsonBody {
             .map_err(|_| json_error(StatusCode::BAD_REQUEST, &t("api.json_invalid")))
     }
 }
+
+/// The address a visitor writes from, as the proxies in front tell it;
+/// `None` when they don't.
+pub struct VisitorIp(pub Option<std::net::IpAddr>);
+
+impl VisitorIp {
+    /// What names the visitor in a limit or a digest.
+    pub fn key(&self) -> String {
+        self.0
+            .map_or_else(|| "unknown".to_string(), |ip| ip.to_string())
+    }
+}
+
+impl<S: Send + Sync> FromRequestParts<S> for VisitorIp {
+    type Rejection = Response;
+
+    async fn from_request_parts(
+        parts: &mut http::request::Parts,
+        _: &S,
+    ) -> std::result::Result<Self, Response> {
+        let ip = parts.extensions.get::<ClientIp>().map(|ClientIp(ip)| *ip);
+        Ok(Self(ip))
+    }
+}

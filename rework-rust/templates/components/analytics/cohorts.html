@@ -1,0 +1,123 @@
+{# Cohorts. `cohorts`: a `Cohorts` of
+   `pages/dashboard/general/server_analytics/cohorts.rs`; `text`: the texts of
+   the page. #}
+{% component cohorts(cohorts, text) %}
+<div class="anx-stack">
+    {% <section_card title={text.anx_cohort_title} description={text.anx_cohort_desc}> %}
+    {% if cohorts.table %}
+        {% set table = cohorts.table %}
+        {% if table.channel_ignored %}{{ <callout text={text.anx_channel_filter_ignored} /> }}{% endif %}
+        <div class="cohort-wrap">
+            <table class="cohort">
+                <thead>
+                    <tr>
+                        <th scope="col" class="cohort__head">{{ text.anx_cohort_week }}</th>
+                        <th scope="col" class="cohort__num">{{ text.anx_cohort_size }}</th>
+                        {% for column in table.columns %}<th scope="col" class="cohort__num">{{ column }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in table.rows %}
+                        <tr>
+                            <th scope="row" class="cohort__head">{{ row.week }}</th>
+                            <td class="cohort__num">{{ row.size }}</td>
+                            {% for cell in row.cells %}
+                                {% if cell.strength %}
+                                    <td class="cohort__cell cohort__cell--filled{% if cell.is_strong %} cohort__cell--strong{% endif %}"
+                                        data-style="--cohort-strength: {{ cell.strength }}%;">{{ cell.text }}</td>
+                                {% else %}
+                                    <td class="cohort__cell"></td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                    {% if table.rows %}
+                        <tr class="cohort__avg">
+                            <th scope="row" class="cohort__head">{{ text.anx_cohort_average }}</th>
+                            <td></td>
+                            {% for value in table.average %}<td class="cohort__num">{{ value }}</td>{% endfor %}
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {{ <callout text={text.an_error_generic} level="danger" /> }}
+    {% endif %}
+    {% </section_card> %}
+    {% if cohorts.retention %}
+        {% set retention = cohorts.retention %}
+        <div class="advanced__halves">
+            {% <section_card title={text.an_adv_returning_title} description={text.an_adv_returning_desc} icon="refresh-cw"> %}
+            <p class="advanced__count">
+                <strong>{{ retention.returning }}</strong><span>{{ text.an_adv_returning_unit }}</span>
+            </p>
+            {% </section_card> %}
+            {% <section_card title={text.an_adv_retention_source_title} description={text.an_adv_retention_source_desc} icon="mail-open" flush={true}> %}
+            {% if retention.sources %}
+                <ul class="advanced__lines">
+                    {% for source in retention.sources %}
+                        <li>
+                            {% if source.href %}
+                                <a class="advanced__line" href="{{ source.href }}">
+                                {% else %}
+                                    <div class="advanced__line">
+                                    {% endif %}
+                                    <span class="advanced__line-main"><span class="advanced__code">{{ source.code }}</span>
+                                    {% if source.invited_by %}<span class="advanced__line-sub">{{ source.invited_by }}</span>{% endif %}
+                                </span>
+                                <span class="advanced__line-side"><span>{{ source.joined }}</span><strong class="advanced-tone--{{ source.rate.tone }}">{{ source.rate.text }}</strong></span>
+                                {% if source.href %}
+                                </a>
+                            {% else %}
+                            </div>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            {{ <empty_state title={text.an_adv_retention_source_empty} icon="mail-open" /> }}
+        {% endif %}
+        {% </section_card> %}
+    </div>
+    {% <section_card title={text.an_adv_cohorts_title} description={text.an_adv_cohorts_desc} icon="users" flush={true}> %}
+    {% if retention.weeks %}
+        <div class="cohort-wrap">
+            <table class="advanced__table">
+                <thead>
+                    <tr>
+                        <th>{{ text.an_adv_col_week }}</th>
+                        <th class="advanced__num">{{ text.an_adv_col_joins }}</th>
+                        <th class="advanced__num">{{ text.an_adv_col_d1 }}</th>
+                        <th class="advanced__num">{{ text.an_adv_col_d7 }}</th>
+                        <th class="advanced__num">{{ text.an_adv_col_d30 }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for week in retention.weeks %}
+                        <tr>
+                            <td class="advanced__code">{{ week.week }}</td>
+                            <td class="advanced__num">{{ week.joined }}</td>
+                            {% for rate in week.rates %}
+                                <td class="advanced__num">
+                                    {% if rate %}
+                                        <strong class="advanced-tone--{{ rate.tone }}">{{ rate.text }}</strong>
+                                    {% else %}
+                                        <span class="advanced__none">-</span>
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {{ <empty_state title={text.an_adv_cohorts_empty} description={text.an_adv_cohorts_empty_desc} icon="users" /> }}
+    {% endif %}
+    {% </section_card> %}
+{% else %}
+    {{ <advanced_error retry={cohorts.retry} text={text} /> }}
+{% endif %}
+</div>
+{% endcomponent cohorts %}

@@ -1,0 +1,96 @@
+{# Salons et catégories. `tree`: a `ChannelTree` of
+   `pages/dashboard/general/server_analytics/channels.rs`; `text`: the texts of
+   the page. A category folds with its button. #}
+{% component channel_tree(tree, text) %}
+{% set actions -%}
+    <nav class="anx-pills" aria-label="{{ text.anx_channels_sort_label }}">
+        {% for sort in tree.sorts %}
+            <a class="anx-pill"
+               href="{{ sort.href }}"
+               {% if sort.active %}aria-current="true"{% endif %}>{{ sort.label }}</a>
+        {% endfor %}
+    </nav>
+    <button class="btn btn-ghost btn-sm"
+            type="button"
+            data-folds-all
+            data-fold-label="{{ text.anx_channels_collapse_all }}"
+            data-unfold-label="{{ text.anx_channels_expand_all }}">
+        <span data-fold-icon>{{ <icon
+            name="chevrons-up"
+            size={15}
+        /> }}</span><span data-unfold-icon hidden>{{ <icon
+            name="chevrons-down"
+            size={15}
+        /> }}</span><span data-fold-text>{{ text.anx_channels_collapse_all }}</span>
+    </button>
+{%- endset %}
+{% <section_card title={text.anx_channels_title} description={text.anx_channels_desc} actions={actions} flush={true}> %}
+<div class="channel-tree__scroll">
+    <table class="channel-tree" data-channel-tree>
+        <thead>
+            <tr>
+                <th scope="col">{{ text.anx_col_channel }}</th>
+                <th scope="col">{{ text.anx_col_messages }}</th>
+                <th scope="col">{{ text.anx_col_voice }}</th>
+                <th scope="col" title="{{ text.anx_col_authors_hint }}">{{ text.anx_col_authors }}</th>
+                <th scope="col">{{ text.anx_col_share }}</th>
+                {% if tree.compare %}<th scope="col">{{ text.anx_col_trend }}</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for category in tree.categories %}
+                <tr class="channel-tree__category">
+                    <th scope="row">
+                        <span class="channel-tree__name">
+                            <button class="channel-tree__fold"
+                                    type="button"
+                                    aria-expanded="true"
+                                    data-folds="{{ category.key }}"
+                                    data-fold-label="{{ category.fold_label }}"
+                                    data-unfold-label="{{ category.unfold_label }}"
+                                    aria-label="{{ category.fold_label }}">
+                                <span class="channel-tree__chevron">{{ <icon name="chevron-down" size={14} /> }}</span>
+                            </button>
+                            <span>{{ category.name }}</span>
+                        </span>
+                    </th>
+                    {{ <channel_tree_figures line={category.line} compare={tree.compare} text={text} /> }}
+                </tr>
+                {% for channel in category.channels %}
+                    <tr data-in="{{ category.key }}">
+                        <th scope="row">
+                            <span class="channel-tree__name channel-tree__name--channel">
+                                <span class="channel-tree__kind" aria-hidden="true">
+                                    {% if channel.kind == "voice" %}
+                                        {{ <icon name="mic" size={14} /> }}
+                                    {% elif channel.kind == "forum" %}
+                                        {{ <icon name="message-square" size={14} /> }}
+                                    {% else %}
+                                        #
+                                    {% endif %}
+                                </span>
+                                <span>{{ channel.name }}</span>
+                                {% if channel.quiet %}<span class="channel-tree__quiet">{{ channel.quiet }}</span>{% endif %}
+                            </span>
+                        </th>
+                        {{ <channel_tree_figures line={channel.line} compare={tree.compare} text={text} /> }}
+                    </tr>
+                {% endfor %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% if tree.orphan %}<p class="channel-tree__orphan">{{ tree.orphan }}</p>{% endif %}
+{% </section_card> %}
+{% endcomponent channel_tree %}
+{# The figures of a row of `channel_tree`. #}
+{% component channel_tree_figures(line, compare: bool, text) %}
+<td data-label="{{ text.anx_col_messages }}">{{ line.messages }}</td>
+<td data-label="{{ text.anx_col_voice }}">{{ line.voice }}</td>
+<td data-label="{{ text.anx_col_authors }}">{{ line.authors }}</td>
+<td data-label="{{ text.anx_col_share }}">{{ line.share }}</td>
+{% if compare %}
+    <td data-label="{{ text.anx_col_trend }}"
+        {% if line.tone %}class="channel-tree__change--{{ line.tone }}"{% endif %}>{{ line.change }}</td>
+{% endif %}
+{% endcomponent channel_tree_figures %}

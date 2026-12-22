@@ -4,51 +4,100 @@
 {% component raid_shield(shield, emergency, api: string, text, may_manage: bool) %}
 {% <section_card title="Shield" description={text.shd_desc} icon="siren"> %}
 <div class="stack">
-  <div class="shield-levels">
-    {% for level in shield.levels %}
-    <button class="shield-level{% if level.is_current %} shield-level--{{ level.tone }}{% endif %}" type="button" aria-pressed="{{ level.is_current }}"{% if level.is_current or not may_manage %} disabled{% endif %} data-writes="POST {{ api }}/shield" data-body="{{ level.body }}"{% if level.confirm %} data-confirms="{{ level.confirm }}"{% endif %} data-says-if="!warnings.0" data-says="{{ level.says }}" data-warns-if="warnings.0" data-warning="{{ level.partial }}" data-tells-why>
-      <span class="shield-level__title">{{ level.title }}</span>
-      <span class="shield-level__name">{{ level.name }}</span>
-      <span class="shield-level__summary">{{ level.summary }}</span>
-    </button>
-    {% endfor %}
-  </div>
-  {% if not shield.has_captcha %}{{ <callout text={text.shd_no_captcha} /> }}{% endif %}
-  <div class="shield-tools">
-    <div class="shield-tool">
-      <p class="shield-tool__title">{{ text.shd_panel }}</p>
-      <p class="shield-tool__text">{{ shield.panel }}</p>
-      <form class="shield-tool__row" data-writes="POST {{ api }}/shield/panel" data-says="{{ text.slp_published }}" data-tells-why>
-        <select class="input" name="channelId" required aria-label="{{ text.shd_panel }}"{% if not may_manage %} disabled{% endif %}>
-          <option value="">{{ text.shd_pick_channel }}</option>
-          {% for channel in shield.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
-        </select>
-        <button class="btn btn-secondary btn-sm"{% if not may_manage %} disabled{% endif %}>{{ text.shd_publish }}</button>
-        <button class="btn btn-ghost btn-sm" type="button" data-writes="POST {{ api }}/shield/panel" data-body='{"create": true}' data-says="{{ text.shc_channel_created_published }}" data-tells-why{% if not may_manage %} disabled{% endif %}>{{ <icon name="plus" size={15} /> }}{{ text.shd_create_channel }}</button>
-      </form>
+    <div class="shield-levels">
+        {% for level in shield.levels %}
+            <button class="shield-level{% if level.is_current %} shield-level--{{ level.tone }}{% endif %}"
+                    type="button"
+                    aria-pressed="{{ level.is_current }}"
+                    {% if level.is_current or not may_manage %}disabled{% endif %}
+                    data-writes="POST {{ api }}/shield"
+                    data-body="{{ level.body }}"
+                    {% if level.confirm %}data-confirms="{{ level.confirm }}"{% endif %}
+                    data-says-if="!warnings.0"
+                    data-says="{{ level.says }}"
+                    data-warns-if="warnings.0"
+                    data-warning="{{ level.partial }}"
+                    data-tells-why>
+                <span class="shield-level__title">{{ level.title }}</span>
+                <span class="shield-level__name">{{ level.name }}</span>
+                <span class="shield-level__summary">{{ level.summary }}</span>
+            </button>
+        {% endfor %}
     </div>
-    <div class="shield-tool">
-      <p class="shield-tool__title">{{ text.shd_status }}</p>
-      <p class="shield-tool__text">{{ text.shd_status_desc }}</p>
-      <div class="shield-tool__row">
-        <button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ api }}/shield/status" data-says="{{ text.shc_status_channel_created }}" data-tells-why{% if shield.has_status or not may_manage %} disabled{% endif %}>{{ <icon name="volume-2" size={15} /> }}{% if shield.has_status %}{{ text.shd_status_active }}{% else %}{{ text.shd_status_create }}{% endif %}</button>
-      </div>
+    {% if not shield.has_captcha %}{{ <callout text={text.shd_no_captcha} /> }}{% endif %}
+    <div class="shield-tools">
+        <div class="shield-tool">
+            <p class="shield-tool__title">{{ text.shd_panel }}</p>
+            <p class="shield-tool__text">{{ shield.panel }}</p>
+            <form class="shield-tool__row"
+                  data-writes="POST {{ api }}/shield/panel"
+                  data-says="{{ text.slp_published }}"
+                  data-tells-why>
+                <select class="input"
+                        name="channelId"
+                        required
+                        aria-label="{{ text.shd_panel }}"
+                        {% if not may_manage %}disabled{% endif %}>
+                    <option value="">{{ text.shd_pick_channel }}</option>
+                    {% for channel in shield.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
+                </select>
+                <button class="btn btn-secondary btn-sm"
+                        {% if not may_manage %}disabled{% endif %}>{{ text.shd_publish }}</button>
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        data-writes="POST {{ api }}/shield/panel"
+                        data-body='{"create": true}'
+                        data-says="{{ text.shc_channel_created_published }}"
+                        data-tells-why
+                        {% if not may_manage %}disabled{% endif %}>
+                    {{ <icon name="plus" size={15} /> }}{{ text.shd_create_channel }}
+                </button>
+            </form>
+        </div>
+        <div class="shield-tool">
+            <p class="shield-tool__title">{{ text.shd_status }}</p>
+            <p class="shield-tool__text">{{ text.shd_status_desc }}</p>
+            <div class="shield-tool__row">
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-writes="POST {{ api }}/shield/status"
+                        data-says="{{ text.shc_status_channel_created }}"
+                        data-tells-why
+                        {% if shield.has_status or not may_manage %}disabled{% endif %}>
+                    {{ <icon name="volume-2" size={15} /> }}
+                    {% if shield.has_status %}
+                        {{ text.shd_status_active }}
+                    {% else %}
+                        {{ text.shd_status_create }}
+                    {% endif %}
+                </button>
+            </div>
+        </div>
     </div>
-  </div>
 </div>
 {% </section_card> %}
-
 {% <section_card title={text.arx_state_title} description={text.arx_state_desc} icon="zap"> %}
 <div class="raid-controls">
-  {% for control in emergency.controls %}
-  <button class="raid-control{% if control.is_active %} is-active{% endif %}" type="button" data-writes="POST {{ api }}/{{ control.address }}" data-body="{{ control.body }}"{% if control.confirm %} data-confirms="{{ control.confirm }}"{% endif %} data-says="{{ control.says }}" data-tells-why{% if not may_manage %} disabled{% endif %}>
-    <span class="raid-control__head"><span>{{ control.label }}</span><span class="raid-control__dot" aria-hidden="true"></span></span>
-    <span class="raid-control__help">{{ control.help }}</span>
-  </button>
-  {% endfor %}
+    {% for control in emergency.controls %}
+        <button class="raid-control{% if control.is_active %} is-active{% endif %}"
+                type="button"
+                data-writes="POST {{ api }}/{{ control.address }}"
+                data-body="{{ control.body }}"
+                {% if control.confirm %}data-confirms="{{ control.confirm }}"{% endif %}
+                data-says="{{ control.says }}"
+                data-tells-why
+                {% if not may_manage %}disabled{% endif %}>
+            <span class="raid-control__head"><span>{{ control.label }}</span><span class="raid-control__dot" aria-hidden="true"></span></span>
+            <span class="raid-control__help">{{ control.help }}</span>
+        </button>
+    {% endfor %}
 </div>
 <div class="raid-stats">
-  {% for stat in emergency.stats %}<div><b>{{ stat.value }}</b><small>{{ stat.label }}</small></div>{% endfor %}
+    {% for stat in emergency.stats %}
+        <div>
+            <b>{{ stat.value }}</b><small>{{ stat.label }}</small>
+        </div>
+    {% endfor %}
 </div>
 {% </section_card> %}
 {% endcomponent raid_shield %}

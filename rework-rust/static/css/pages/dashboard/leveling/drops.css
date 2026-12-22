@@ -1,0 +1,131 @@
+/* `pages/dashboard/leveling/drops.html`. The state of the drops stays beside the
+   form on a wide screen; `places.js` moves it into a window on a narrow one. */
+.drops [hidden], .drops-side[hidden] { display: none; }
+.drops { display: grid; gap: 1rem; min-width: 0; }
+.drops__main { display: grid; gap: 1.5rem; min-width: 0; }
+.drops__side { display: none; }
+.drops__status-opener { justify-self: start; }
+@media (min-width: 64rem) {
+  .drops { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; gap: 1.5rem; }
+  .drops__side { position: sticky; top: 1rem; display: grid; gap: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+  .drops__status-opener { display: none; }
+}
+.drops .tabs__count { white-space: nowrap; }
+.drops .stack > *, .drops-shares > *, .drops-shares__rows > * { min-width: 0; }
+.drops-tight { gap: 0.375rem; }
+.drops-warning { margin: 0; color: var(--warning-color); font-size: 0.75rem; }
+.drops-figure { margin: 0; color: var(--primary-color); font-size: 0.75rem; font-weight: 600; }
+.drops-figure:empty { display: none; }
+.drops-check { display: flex; align-items: center; gap: 0.5rem; color: var(--on-surface); font-size: 0.8125rem; cursor: pointer; }
+.drops-check input { accent-color: var(--primary-color); }
+.drops-modes { display: flex; justify-content: flex-end; }
+
+/* A setting with its own switch, inside a card. */
+.drops-box { display: grid; gap: 1rem; min-width: 0; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.drops-box__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.drops-box__head h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.875rem; font-weight: 600; }
+.drops-box__head p { margin: 0.125rem 0 0; color: var(--on-surface-variant); font-size: 0.75rem; }
+.drops-box__head > p { margin: 0; color: var(--on-surface); font-weight: 600; }
+.drops-box__head .toggle { flex-shrink: 0; }
+
+/* A block that folds away under its title. */
+.drops-fold > summary, .drops-side > summary { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; list-style: none; cursor: pointer; }
+.drops-fold > summary::-webkit-details-marker, .drops-side > summary::-webkit-details-marker { display: none; }
+.drops-fold[open] > summary { margin-bottom: 1rem; }
+.drops-fold > summary > .icon:last-child, .drops-side > summary > .icon:last-child { flex-shrink: 0; transition: transform 0.15s; }
+.drops-fold[open] > summary > .icon:last-child, .drops-side[open] > summary > .icon:last-child { transform: rotate(180deg); }
+.drops-fold[data-wait][open] .drops-fold__title .icon { transform: rotate(90deg); }
+.drops-fold__text { display: grid; gap: 0.125rem; min-width: 0; margin-right: auto; }
+.drops-fold__title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; }
+.drops-fold__hint { color: var(--on-surface-variant); font-size: 0.75rem; }
+.drops-fold__summary { flex-shrink: 0; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.drops-fold[open] .drops-fold__summary, .drops-fold[open] .drops-fold__hint--closed, .drops-fold:not([open]) .drops-fold__hint--open { display: none; }
+.drops-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+.drops-rules > * { min-width: 0; }
+
+/* The items that may fall. */
+.drops-rarity { display: grid; gap: 0.375rem; }
+.drops-rarity > p { margin: 0; color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 600; }
+.drops-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.drops-chip { display: inline-flex; align-items: center; gap: 0.25rem; max-width: 100%; padding: 0.375rem 0.75rem; overflow-wrap: anywhere; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container); color: var(--on-surface-variant); font: inherit; font-size: 0.6875rem; font-weight: 500; text-align: left; cursor: pointer; }
+.drops-chip:hover { border-color: var(--on-surface-variant); }
+.drops-chip[aria-pressed="true"] { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, transparent); color: var(--primary-color); }
+.drops-chip:disabled { opacity: 0.4; cursor: not-allowed; }
+.drops-shares { display: grid; gap: 0.375rem; padding-top: 0.25rem; }
+.drops-shares__bar { display: flex; gap: 1px; height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--surface-container-high); }
+.drops-shares__bar span { height: 100%; }
+.drops-shares__rows { display: grid; gap: 0.375rem; }
+.drops-share { display: flex; align-items: center; gap: 0.75rem; font-size: 0.6875rem; }
+.drops-share__tint { flex-shrink: 0; width: 0.625rem; height: 0.625rem; border-radius: 0.125rem; }
+.drops-share__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drops-share .input { width: 5rem; padding: 0.375rem 0.75rem; font-size: 0.6875rem; text-align: right; }
+.drops-share > span:last-child { width: 1rem; color: var(--on-surface-variant); }
+.drops [data-tint="0"] { background: var(--primary-color); }
+.drops [data-tint="1"] { background: color-mix(in srgb, var(--primary-color) 70%, transparent); }
+.drops [data-tint="2"] { background: color-mix(in srgb, var(--primary-color) 45%, transparent); }
+.drops [data-tint="3"] { background: color-mix(in srgb, var(--primary-color) 25%, transparent); }
+.drops-shares__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 0.25rem; }
+.drops-shares__foot p { margin: 0; color: var(--success-color); font-size: 0.6875rem; font-weight: 600; }
+.drops-shares__foot p.drops-warning { color: var(--warning-color); }
+
+/* The ways to claim. */
+.drops-mode { display: grid; gap: 1rem; min-width: 0; padding: 1.25rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: color-mix(in srgb, var(--surface-container-high) 20%, transparent); }
+.drops-mode__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; transition: opacity 0.15s; }
+.drops-mode__fields[inert] { opacity: 0.5; }
+.drops-mode__range { grid-column: 1 / -1; min-width: 0; }
+@media (min-width: 40rem) { .drops-mode__fields--three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 40rem) { .drops-mode__fields--three { grid-template-columns: minmax(0, 1fr); } }
+
+/* The drops that fell. */
+.drops-empty { margin: 0; padding: 2rem 0; color: var(--on-surface-variant); font-size: 0.75rem; font-style: italic; text-align: center; }
+#drops-history { display: grid; gap: 1rem; min-width: 0; }
+#drops-history[aria-busy="true"] { opacity: 0.6; }
+.drops-table { overflow-x: auto; }
+.drops-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.drops-table th { padding: 0.5rem 1rem 0.5rem 0; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.drops-table td { padding: 0.625rem 1rem 0.625rem 0; border-top: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: 0.875rem; }
+.drops-table :is(th, td):last-child { padding-right: 0; }
+.drops-table__date { white-space: nowrap; }
+.drops-table__date > span { padding-left: 1.25rem; }
+.drops-table__date button { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.drops-table__date button:hover { color: var(--primary-color); }
+.drops-table__date button[aria-expanded="true"] .icon { transform: rotate(90deg); }
+.drops-table td.drops-table__kind { color: var(--on-surface); font-weight: 600; }
+.drops-table td.drops-table__amount { color: var(--on-surface); font-weight: 700; }
+.drops-table__amount span { font-weight: 400; }
+.drops-table__winners td { padding: 0 0 0.75rem 1.25rem; border-top: 0; }
+.drops-table__winners td[aria-busy="true"] { height: 2rem; border-radius: 0.5rem; background: var(--surface-container-high); }
+.drops-winners { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.drops-winners li { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.75rem 0.25rem 0.25rem; border-radius: 999px; background: var(--surface-container-high); color: var(--on-surface); font-size: 0.75rem; }
+.drops-winners img { width: 1.25rem; height: 1.25rem; border-radius: 50%; }
+.drops-winners__id { font-family: ui-monospace, monospace; }
+.drops-winners span { color: var(--warning-color); font-size: 0.6875rem; font-weight: 600; }
+.drops-history__more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.drops-history__more:not(:has(> :not([hidden]))) { display: none; }
+
+/* Beside the form. */
+.drops-side { min-width: 0; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low, var(--surface-container)); }
+.drops-side[open] > summary { margin-bottom: 0.75rem; }
+.drops-status { display: grid; gap: 0.5rem; }
+.drops-status ul { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.drops-status__kind { display: grid; gap: 0.25rem; width: 100%; padding: 0.5rem 0.625rem; border: 0; border-radius: 0.5rem; background: none; color: var(--on-surface); font: inherit; text-align: left; cursor: pointer; }
+.drops-status__kind:hover { background: var(--surface-hover); }
+.drops-status__kind[aria-current] { background: color-mix(in srgb, var(--primary-color) 5%, transparent); }
+.drops-status__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.drops-status__name { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.875rem; font-weight: 600; }
+.drops-status__name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drops-status__head .badge { flex-shrink: 0; }
+.drops-status__detail { color: var(--on-surface-variant); font-size: 0.6875rem; overflow-wrap: anywhere; }
+.drops-status__detail.drops-warning { color: var(--warning-color); }
+.drops-status__advice { padding: 0 0.625rem 0.25rem; }
+.drops-status__advice p { margin: 0; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.drops-status__advice button { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: 0.25rem; padding: 0; border: 0; background: none; color: var(--primary-color); font: inherit; font-size: 0.6875rem; font-weight: 600; cursor: pointer; }
+.drops-status__advice button:hover { text-decoration: underline; }
+.drops-preview { display: grid; gap: 1rem; min-width: 0; }
+.drops-preview > div { display: grid; gap: 0.75rem; min-width: 0; }
+.drops-preview__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.drops-preview__tools .drops-check { margin-left: auto; color: var(--on-surface-variant); font-size: 0.75rem; }
+.drops-preview .filters__link { border: 0; font: inherit; cursor: pointer; }
+.drops-preview .discord-embed-preview { margin: 0.25rem 0.5rem 0.75rem; }
+.drops-estimate { padding-top: 1rem; border-top: 1px solid var(--outline-variant); }
+.drops-estimate p:not(.field__hint) { margin: 0; font-size: 0.875rem; font-weight: 600; }

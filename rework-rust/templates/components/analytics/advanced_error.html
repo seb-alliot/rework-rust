@@ -1,0 +1,9 @@
+{# A section of the advanced reading the bot didn't answer. `retry`: where
+   asking again leads; `text`: the texts of the page. #}
+{% component advanced_error(retry: string, text) %}
+{% <section_card title={text.an_adv_error_title} icon="alert-triangle"> %}
+{% <empty_state title={text.an_adv_error_section} description={text.an_adv_error_load} icon="alert-triangle"> %}
+<a class="btn btn-secondary btn-sm" href="{{ retry }}">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_retry }}</a>
+{% </empty_state> %}
+{% </section_card> %}
+{% endcomponent advanced_error %}

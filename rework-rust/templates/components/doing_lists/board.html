@@ -1,0 +1,154 @@
+{# A list as a board. `board`: a `Board` of
+   `pages/dashboard/staff/doing_lists/board.rs`. It is a part of the page, read
+   again after each write; `board.js` filters its cards, moves them and its
+   steps with the mouse, and opens the file of a card. #}
+{% component doing_list_board(board, may_edit: bool, text) %}
+<div class="dl-board" role="list" data-api="{{ board.api }}">
+    {% for step in board.steps %}
+        <div class="dl-step"
+             role="listitem"
+             data-step="{{ step.id }}"
+             data-saved="{{ step.saved }}"
+             data-held="{{ step.held }}"
+             {% if step.limit %}data-limit="{{ step.limit }}"{% endif %}
+             data-full="{{ step.full }}">
+            <header class="dl-step__head"{% if may_edit %} draggable="true"{% endif %}>
+                <h3 class="dl-step__name">
+                    {% if step.is_done %}{{ <icon name="check" size={12} /> }}{% endif %}
+                    {{ step.name }}
+                </h3>
+                <span class="dl-step__count{% if step.room %} dl-step__count--{{ step.room }}{% endif %}"
+                      {% if step.limit_hint %}title="{{ step.limit_hint }}"{% endif %}>{{ step.count }}</span>
+                {% if step.points > 0 %}<span class="dl-points" title="{{ text.dl_points_hint }}">{{ step.points }}</span>{% endif %}
+                {% if may_edit %}
+                    {% set menu_id = "dl-step-" ~ step.id %}{{ <menu id={menu_id} label={step.menu_label} items={step.menu} /> }}
+                {% endif %}
+            </header>
+            <div class="dl-step__cards">
+                {% for card in step.cards %}
+                    <div class="dl-card{% if step.is_done %} dl-card--done{% endif %}"
+                         data-card="{{ card.id }}"
+                         data-searched="{{ card.searched }}"
+                         {% if card.is_mine %}data-mine{% endif %}
+                         role="button"
+                         tabindex="0"
+                         aria-label="{{ card.opens }}"
+                         {% if may_edit %}draggable="true"{% endif %}>
+                        <div class="dl-card__top">
+                            <span class="dl-kind dl-kind--{{ card.kind.name }}"
+                                  title="{{ card.kind.label }}">{{ <icon name={card.kind.icon} size={12} /> }}</span>
+                            <span class="dl-card__key">{{ card.key }}</span>
+                            {% if card.parent %}
+                                <span class="dl-chip dl-card__parent" title="{{ card.parent.title }}"><span class="dl-kind dl-kind--{{ card.parent.kind.name }}">{{ <icon
+                                    name={card.parent.kind.icon}
+                                    size={10}
+                                /> }}</span><span class="dl-cut">{{ card.parent.title }}</span></span>
+                            {% endif %}
+                            {% if card.blocked_by %}
+                                <span class="badge badge--danger dl-card__blocked"
+                                      title="{{ card.blocked_by }}">{{ <icon name="ban" size={10} /> }}{{ text.dl_blocked }}</span>
+                            {% endif %}
+                        </div>
+                        {% if card.labels %}
+                            <div class="dl-labels">
+                                {% for label in card.labels %}
+                                    <span class="dl-chip"><span class="dl-dot" data-style="background: hsl({{ label.hue }} 65% 50%);"></span>{{ label.name }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="dl-card__main">
+                            <p class="dl-card__title">{{ card.title }}</p>
+                            {% if card.moves %}
+                                {% set menu_id = "dl-card-" ~ card.id %}
+                                <div class="dl-card__menu">
+                                    {{ <menu id={menu_id} label={card.menu_label} items={card.moves} /> }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="dl-card__facts">
+                            {% if card.priority %}{{ <badge label={card.priority.label} tone={card.priority.tone} /> }}{% endif %}
+                            {% if card.due %}
+                                <span class="dl-fact{% if card.due.is_late %} dl-fact--late{% endif %}">{{ <icon
+                                    name="calendar"
+                                    size={12}
+                                /> }}{{ card.due.day }}</span>
+                            {% endif %}
+                            {% if card.checks %}
+                                <span class="dl-fact{% if card.checks.is_complete %} dl-fact--complete{% endif %}">{{ <icon
+                                    name="check-square"
+                                    size={12}
+                                /> }}{{ card.checks.text }}</span>
+                            {% endif %}
+                            {% if card.subtasks %}
+                                <span class="dl-fact{% if card.subtasks.is_complete %} dl-fact--complete{% endif %}"
+                                      title="{{ text.dl_card_subtasks }}">{{ <icon name="git-branch" size={12} /> }}{{ card.subtasks.text }}</span>
+                            {% endif %}
+                            {% if card.comments > 0 %}
+                                <span class="dl-fact" title="{{ text.dl_activity_comments }}">{{ <icon
+                                    name="message-square"
+                                    size={12}
+                                /> }}{{ card.comments }}</span>
+                            {% endif %}
+                            {% if card.has_description %}{{ <icon name="align-left" size={12} /> }}{% endif %}
+                            {% if card.estimate is number %}
+                                <span class="dl-points" title="{{ text.dl_card_field_estimate }}">{{ card.estimate }}</span>
+                            {% endif %}
+                            {% if card.source %}<span class="dl-chip">{{ card.source }}</span>{% endif %}
+                            {% if card.assignee %}
+                                {% if card.assignee.avatar_url %}
+                                    <img class="dl-avatar"
+                                         src="{{ card.assignee.avatar_url }}"
+                                         alt="{{ card.assignee.name }}"
+                                         title="{{ card.assignee.name }}"
+                                         loading="lazy">
+                                {% else %}
+                                    <span class="dl-avatar dl-avatar--initial"
+                                          role="img"
+                                          aria-label="{{ card.assignee.name }}"
+                                          title="{{ card.assignee.name }}">{{ card.assignee.initial }}</span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+                <p class="dl-quiet dl-step__empty"
+                   data-empty="{{ text.dl_column_empty }}"
+                   data-no-match="{{ text.dl_column_no_match }}"
+                   {% if step.cards %}hidden{% endif %}>{{ text.dl_column_empty }}</p>
+            </div>
+            {% if may_edit %}
+                <form class="dl-add"
+                      data-writes="POST {{ board.api }}/items"
+                      data-body="{{ step.adds }}"
+                      data-tells-why
+                      hidden>
+                    <input class="input"
+                           name="title"
+                           maxlength="200"
+                           placeholder="{{ text.dl_add_item_ph }}"
+                           aria-label="{{ text.dl_add_item_ph }}"
+                           autocomplete="off"
+                           data-filled>
+                    <div class="dl-add__buttons">
+                        <button class="btn btn-primary btn-sm" type="submit">
+                            {{ <icon name="plus" size={15} /> }}{{ text.dl_add_item }}
+                        </button>
+                        <button class="btn btn-ghost btn-sm" type="button" data-does="cancel-add">{{ text.common_cancel }}</button>
+                    </div>
+                </form>
+                <button class="btn btn-ghost btn-sm btn-full"
+                        type="button"
+                        data-does="add-card">
+                    {{ <icon name="plus" size={15} /> }}{{ text.dl_add_card }}
+                </button>
+            {% endif %}
+        </div>
+    {% endfor %}
+    {% if may_edit %}
+        <button class="dl-step-add" type="button" data-does="add-step">
+            {{ <icon name="plus" size={14} /> }}{{ text.dl_column_add }}
+        </button>
+    {% endif %}
+</div>
+{% if board.tells_how_to_pin %}<p class="dl-quiet">{{ text.dl_pin_hint }}</p>{% endif %}
+{% endcomponent doing_list_board %}

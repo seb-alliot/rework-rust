@@ -1,8 +1,8 @@
 {# `staff`: a `StaffPage` of `pages/dashboard/staff/staff_management/mod.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ staff.text.sm_header_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ staff.text.sm_header_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
@@ -10,89 +10,214 @@
     <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/feedback/undo.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/member_search.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/role_rights.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/member_search.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/role_rights.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
-    <link rel="stylesheet" href='{% static "components/staff/grade_chip.css" %}'>
-    <link rel="stylesheet" href='{% static "components/staff/hierarchy_icon.css" %}'>
-    <link rel="stylesheet" href='{% static "components/staff/warn_meter.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/staff/staff_management.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/staff/staff_directory.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/staff/grade_chip.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/staff/hierarchy_icon.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/staff/warn_meter.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/staff/staff_management.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/staff/staff_directory.css" %}'>
     {% if staff.content and staff.content.roles %}
-    <link rel="stylesheet" href='{% static "components/forms/optional_color.css" %}'>
-    <link rel="stylesheet" href='{% static "components/staff/staff_avatar.css" %}'>
-    {% if staff.content.role_dialogs.pole %}<link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>{% endif %}
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/staff/staff_roles.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/forms/optional_color.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/staff/staff_avatar.css" %}'>
+        {% if staff.content.role_dialogs.pole %}
+            <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
+        {% endif %}
+        <link rel="stylesheet"
+              href='{% static "css/pages/dashboard/staff/staff_roles.css" %}'>
     {% endif %}
     {% if staff.content and staff.content.chart %}
-    <link rel="stylesheet" href='{% static "components/staff/staff_avatar.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/staff/staff_org_chart.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/staff/staff_avatar.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "css/pages/dashboard/staff/staff_org_chart.css" %}'>
     {% endif %}
 {% endblock styles %}
-
 {% block content %}
-{% set text = staff.text %}
-{% set content = staff.content %}
-{% set server = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/staff" %}
-{% <page_header title={text.sm_header_title} description={text.sm_header_desc}> %}{% if content and content.settings %}{{ <button label={text.sm_header_settings} icon="settings" opens="staff-settings" /> }}{% endif %}{% </page_header> %}
-{% if staff.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={staff.modules} /> }}
-{% elif staff.is_closed %}{{ <callout text={text.sm_err_insufficient_access} level="warning" /> }}
-{% elif content %}
-<div class="stack">
-  <nav class="staff-figures" aria-label="{{ text.sx_kpi_label }}">
-    {% for figure in content.figures %}<a href="{{ figure.href }}"{% if figure.is_warning %} class="is-warning"{% endif %}><span>{{ <icon name={figure.icon} size={14} /> }}{{ figure.label }}{{ <icon name="arrow-right" size={12} /> }}</span><b>{{ figure.value }}</b><small>{{ figure.note }}</small></a>{% endfor %}
-  </nav>
-  {{ <page_tabs label={text.nav_group_staff} tabs={content.tabs} /> }}
-  {% if content.members %}{{ <staff_directory directory={content.members} server={server} text={text} /> }}
-  {% elif content.chart %}{{ <staff_org_tab tab={content.chart} text={text} /> }}
-  {% elif content.roles %}{{ <staff_roles roles={content.roles} panels={content.panels} server={server} text={text} /> }}
-  {% elif content.warnings %}{{ <staff_warnings warnings={content.warnings} server={server} writes={content.warning_form is not none} text={text} /> }}
-  {% elif content.blacklist %}{{ <staff_blacklist blacklist={content.blacklist} server={server} writes={content.blacklist_form is not none} text={text} /> }}
-  {% elif content.polls %}{{ <staff_polls polls={content.polls} server={server} text={text} /> }}
-  {% elif content.permissions %}
-  <p class="staff-toolbar__text">{{ text.sm_perms_desc }}</p>
-  {% for permission in content.permissions %}{% if permission.rights %}{% <section_card flush={true}> %}{{ <role_rights rights={permission.rights} title={permission.title} description={permission.description} /> }}{% </section_card> %}{% else %}{% <section_card flush={true}> %}{{ <empty_state title={permission.title} description={text.sea_load_error} icon="lock" /> }}{% </section_card> %}{% endif %}{% endfor %}
-  {% elif content.activity and content.activity.rows %}{{ <staff_activity activity={content.activity} text={text} /> }}
-  {% elif content.activity %}{% <section_card flush={true}> %}{% <empty_state title={text.sx_leadership_empty_title} description={text.sx_leadership_empty_desc} icon="activity"> %}{% if content.directory %}{{ <button label={text.sx_see_directory} href={content.directory} size="sm" icon="users" /> }}{% endif %}{% </empty_state> %}{% </section_card> %}
-  {% else %}{% <section_card flush={true}> %}{% <empty_state title={text.sea_load_error} icon="activity"> %}{{ <button label={text.sea_retry} href="" size="sm" icon="refresh-cw" /> }}{% </empty_state> %}{% </section_card> %}{% endif %}
-</div>
-{% if content.role_dialogs %}{{ <staff_role_dialogs dialogs={content.role_dialogs} server={server} lang={lang} text={text} /> }}{% endif %}
-{% if content.file %}{{ <staff_member_file file={content.file} server={server} text={text} /> }}{% endif %}
-{% if content.poles_form %}{{ <staff_poles_form form={content.poles_form} server={server} text={text} /> }}{% endif %}
-{% if content.add_form %}{{ <staff_add_form form={content.add_form} server={server} text={text} /> }}{% endif %}
-{% if content.warning_form %}{{ <staff_warning_form form={content.warning_form} server={server} text={text} /> }}{% endif %}
-{% if content.blacklist_form %}{{ <staff_blacklist_form form={content.blacklist_form} server={server} text={text} /> }}{% endif %}
-{% if content.poll_form %}{{ <staff_poll_form form={content.poll_form} server={server} text={text} /> }}{% endif %}
-{% if content.settings %}{{ <staff_sanction_settings settings={content.settings} server={server} text={text} /> }}{% endif %}
-{% else %}{% <section_card flush={true}> %}{% <empty_state title={text.sea_load_error} icon="users"> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}{% endif %}
+    {% set text = staff.text %}
+    {% set content = staff.content %}
+    {% set server = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/staff" %}
+    {% <page_header title={text.sm_header_title} description={text.sm_header_desc}> %}
+    {% if content and content.settings %}
+        {{ <button label={text.sm_header_settings} icon="settings" opens="staff-settings" /> }}
+    {% endif %}
+    {% </page_header> %}
+    {% if staff.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={staff.modules} /> }}
+    {% elif staff.is_closed %}
+        {{ <callout text={text.sm_err_insufficient_access} level="warning" /> }}
+    {% elif content %}
+        <div class="stack">
+            <nav class="staff-figures" aria-label="{{ text.sx_kpi_label }}">
+                {% for figure in content.figures %}
+                    <a href="{{ figure.href }}"
+                       {% if figure.is_warning %}class="is-warning"{% endif %}><span>{{ <icon
+                           name={figure.icon}
+                           size={14}
+                       /> }}{{ figure.label }}{{ <icon
+                           name="arrow-right"
+                           size={12}
+                       /> }}</span><b>{{ figure.value }}</b><small>{{ figure.note }}</small></a>
+                {% endfor %}
+            </nav>
+            {{ <page_tabs label={text.nav_group_staff} tabs={content.tabs} /> }}
+            {% if content.members %}
+                {{ <staff_directory directory={content.members} server={server} text={text} /> }}
+            {% elif content.chart %}
+                {{ <staff_org_tab tab={content.chart} text={text} /> }}
+            {% elif content.roles %}
+                {{ <staff_roles roles={content.roles} panels={content.panels} server={server} text={text} /> }}
+            {% elif content.warnings %}
+                {{ <staff_warnings warnings={content.warnings} server={server} writes={content.warning_form is not none} text={text} /> }}
+            {% elif content.blacklist %}
+                {{ <staff_blacklist blacklist={content.blacklist} server={server} writes={content.blacklist_form is not none} text={text} /> }}
+            {% elif content.polls %}
+                {{ <staff_polls polls={content.polls} server={server} text={text} /> }}
+            {% elif content.permissions %}
+                <p class="staff-toolbar__text">{{ text.sm_perms_desc }}</p>
+                {% for permission in content.permissions %}
+                    {% if permission.rights %}
+                        {% <section_card flush={true}> %}{{ <role_rights
+                            rights={permission.rights}
+                            title={permission.title}
+                            description={permission.description}
+                        /> }}{% </section_card> %}
+                    {% else %}
+                        {% <section_card flush={true}> %}{{ <empty_state
+                            title={permission.title}
+                            description={text.sea_load_error}
+                            icon="lock"
+                        /> }}{% </section_card> %}
+                    {% endif %}
+                {% endfor %}
+            {% elif content.activity and content.activity.rows %}
+                {{ <staff_activity activity={content.activity} text={text} /> }}
+            {% elif content.activity %}
+                {% <section_card flush={true}> %}{% <empty_state
+                    title={text.sx_leadership_empty_title}
+                    description={text.sx_leadership_empty_desc}
+                    icon="activity"
+                > %}
+                {% if content.directory %}
+                    {{ <button label={text.sx_see_directory} href={content.directory} size="sm" icon="users" /> }}
+                {% endif %}
+                {% </empty_state> %}{% </section_card> %}
+            {% else %}
+                {% <section_card flush={true}> %}{% <empty_state
+                    title={text.sea_load_error}
+                    icon="activity"
+                > %}{{ <button
+                    label={text.sea_retry}
+                    href=""
+                    size="sm"
+                    icon="refresh-cw"
+                /> }}{% </empty_state> %}{% </section_card> %}
+            {% endif %}
+        </div>
+        {% if content.role_dialogs %}
+            {{ <staff_role_dialogs dialogs={content.role_dialogs} server={server} lang={lang} text={text} /> }}
+        {% endif %}
+        {% if content.file %}{{ <staff_member_file file={content.file} server={server} text={text} /> }}{% endif %}
+        {% if content.poles_form %}{{ <staff_poles_form form={content.poles_form} server={server} text={text} /> }}{% endif %}
+        {% if content.add_form %}{{ <staff_add_form form={content.add_form} server={server} text={text} /> }}{% endif %}
+        {% if content.warning_form %}
+            {{ <staff_warning_form form={content.warning_form} server={server} text={text} /> }}
+        {% endif %}
+        {% if content.blacklist_form %}
+            {{ <staff_blacklist_form form={content.blacklist_form} server={server} text={text} /> }}
+        {% endif %}
+        {% if content.poll_form %}{{ <staff_poll_form form={content.poll_form} server={server} text={text} /> }}{% endif %}
+        {% if content.settings %}
+            {{ <staff_sanction_settings settings={content.settings} server={server} text={text} /> }}
+        {% endif %}
+    {% else %}
+        {% <section_card flush={true}> %}{% <empty_state
+            title={text.sea_load_error}
+            icon="users"
+        > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+            name="refresh-cw"
+            size={15}
+        /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}
+    {% endif %}
 {% endblock content %}
-
 {% block scripts %}
     {% if staff.content %}
-    {% if staff.content.warning_form %}<script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>{% endif %}
-    {% if staff.content.blacklist_form or staff.content.add_form %}<script {% csp %} type="module" src='{% static "components/forms/member_search.js" %}'></script>{% endif %}
-    {% if staff.content.poll_form or staff.content.permissions %}<script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>{% endif %}
-    <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/staff/staff_management.js" %}'></script>
-    {% if staff.content.roles %}
-    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/optional_color.js" %}'></script>
-    {% if staff.content.role_dialogs.pole %}<script {% csp %} type="module" src='{% static "components/forms/emojis.js" %}'></script>{% endif %}
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/staff/roles_tab.js" %}'></script>
-    {% endif %}
-    {% if staff.content.chart and staff.content.chart.chart %}<script {% csp %} type="module" src='{% static "js/pages/dashboard/staff/org_chart.js" %}'></script>{% endif %}
-    {% if staff.content.chart and staff.content.chart.board %}<script {% csp %} type="module" src='{% static "js/pages/dashboard/staff/org_canvas.js" %}'></script>{% endif %}
-    {% if staff.content.members %}
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/staff/staff_directory.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/staff/member_dialogs.js" %}'></script>
-    {% endif %}
+        {% if staff.content.warning_form %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/search_select.js" %}'></script>
+        {% endif %}
+        {% if staff.content.blacklist_form or staff.content.add_form %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/member_search.js" %}'></script>
+        {% endif %}
+        {% if staff.content.poll_form or staff.content.permissions %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/repeated_rows.js" %}'></script>
+        {% endif %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/layout/modal.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/staff/staff_management.js" %}'></script>
+        {% if staff.content.roles %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/search_select.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/optional_color.js" %}'></script>
+            {% if staff.content.role_dialogs.pole %}
+                <script {% csp %}
+                        type="module"
+                        src='{% static "components/forms/emojis.js" %}'></script>
+            {% endif %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/roles_tab.js" %}'></script>
+        {% endif %}
+        {% if staff.content.chart and staff.content.chart.chart %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/org_chart.js" %}'></script>
+        {% endif %}
+        {% if staff.content.chart and staff.content.chart.board %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/org_canvas.js" %}'></script>
+        {% endif %}
+        {% if staff.content.members %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/staff_directory.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/member_dialogs.js" %}'></script>
+        {% endif %}
     {% endif %}
 {% endblock scripts %}

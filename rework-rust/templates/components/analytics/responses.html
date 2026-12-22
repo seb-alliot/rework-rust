@@ -1,0 +1,59 @@
+{# Temps de réponse. `responses`: a `Responses` of
+   `pages/dashboard/general/server_analytics/responses.rs`; `text`: the texts
+   of the page. The table of the channels is sorted by `searched_table.js`. #}
+{% component responses(responses, text) %}
+<div class="anx-stack">
+    {% if responses.user_ignored %}{{ <callout text={text.anx_resp_user_ignored} /> }}{% endif %}
+    {% if responses.is_empty %}
+        {{ <callout title={text.anx_resp_empty_title} text={text.anx_resp_empty_desc} /> }}
+    {% else %}
+        {% if responses.card %}{{ <chart_card card={responses.card} text={text} /> }}{% endif %}
+        <div class="responses__grid">
+            {% <section_card title={text.anx_resp_distribution} description={text.anx_resp_distribution_desc}> %}
+            <ul class="responses__delays">
+                {% for delay in responses.delays %}
+                    <li>
+                        <span class="responses__delay-label">{{ delay.label }}</span>
+                        <span class="responses__track" aria-hidden="true"><span class="responses__fill{% if delay.is_none %} responses__fill--none{% endif %}"
+      data-style="width: {{ delay.percent }}%;"></span></span>
+                        <span class="responses__delay-value">{{ delay.share }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% </section_card> %}
+            {% <section_card title={text.anx_resp_channels} description={text.anx_resp_channels_desc} flush={true}> %}
+            <div class="table-scroll">
+                <table class="table" data-searched-table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.anx_top_channel }}</th>
+                            <th scope="col" class="table__number" aria-sort="descending">
+                                <button class="responses__sort" type="button" data-table-sort="turns">{{ text.anx_resp_turns }}</button>
+                            </th>
+                            <th scope="col" class="table__number">
+                                <button class="responses__sort" type="button" data-table-sort="median">{{ text.anx_resp_median }}</button>
+                            </th>
+                            <th scope="col" class="table__number">
+                                <button class="responses__sort" type="button" data-table-sort="unanswered">{{ text.anx_resp_unanswered }}</button>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in responses.channels %}
+                            <tr data-turns="{{ row.sort_turns }}"
+                                data-median="{{ row.sort_median }}"
+                                data-unanswered="{{ row.sort_unanswered }}">
+                                <th scope="row">{{ row.name }}</th>
+                                <td class="table__number">{{ row.turns }}</td>
+                                <td class="table__number">{{ row.median }}</td>
+                                <td class="table__number">{{ row.unanswered }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% </section_card> %}
+        </div>
+    {% endif %}
+</div>
+{% endcomponent responses %}

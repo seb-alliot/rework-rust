@@ -179,7 +179,11 @@ const THRESHOLDS: [(&str, &str, &str); 4] = [
 const SIGNALS: [(&str, &str, &str); 7] = [
     ("typingSignalEnabled", "asp_toggle_typing", "no_typing"),
     ("pasteSignalEnabled", "asp_toggle_paste", "paste_burst"),
-    ("crossChannelEnabled", "asp_toggle_cross_channel", "cross_channel_burst"),
+    (
+        "crossChannelEnabled",
+        "asp_toggle_cross_channel",
+        "cross_channel_burst",
+    ),
     ("duplicateEnabled", "asp_toggle_duplicate", "near_duplicate"),
     ("cadenceEnabled", "asp_toggle_cadence", "inhuman_rate"),
     ("contentEnabled", "asp_toggle_content", "mention_burst"),
@@ -213,7 +217,12 @@ pub async fn behavioral_filter(
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
     let content = answer.map(|answer| {
         let mut config = defaults();
-        config.extend(answer.config.into_iter().filter(|(_, value)| !value.is_null()));
+        config.extend(
+            answer
+                .config
+                .into_iter()
+                .filter(|(_, value)| !value.is_null()),
+        );
         let saved = config
             .get("alertChannelId")
             .and_then(Value::as_str)
@@ -227,7 +236,11 @@ pub async fn behavioral_filter(
             activation,
             tiers: tiers(&config, stats.as_ref()),
             signals: signals(&config, stats.as_ref()),
-            exemptions: exemptions(&config, places.as_deref().unwrap_or_default(), roles.as_deref().unwrap_or_default()),
+            exemptions: exemptions(
+                &config,
+                places.as_deref().unwrap_or_default(),
+                roles.as_deref().unwrap_or_default(),
+            ),
             review: Review::of(
                 samples.map(|answer| answer.samples).unwrap_or_default(),
                 pending_only,
@@ -258,7 +271,11 @@ fn activation(config: &Config, channels: &[form_choices::Choice]) -> Card {
     {
         first.label = text("asp_alert_channel_default");
     }
-    let shadow_off = format!("{}{}", text("asp_shadow_off_label"), text("asp_shadow_off_desc"));
+    let shadow_off = format!(
+        "{}{}",
+        text("asp_shadow_off_label"),
+        text("asp_shadow_off_desc")
+    );
     Card::new(
         text("asp_activation_title"),
         "asp_activation_desc",
@@ -266,9 +283,30 @@ fn activation(config: &Config, channels: &[form_choices::Choice]) -> Card {
         vec![
             switch(config, "enabled", "asp_engine", "asp_engine_desc"),
             switch(config, "shadowMode", "asp_shadow_mode", ""),
-            Row::Note { text: text("asp_shadow_on"), level: "hint", when: when("shadowMode", "on") },
-            Row::Note { text: shadow_off, level: "warning", when: when("shadowMode", "") },
-            fields(2, vec![alert, number(config, "timeoutMinutes", "asp_timeout_minutes", 1, 40320, "")]),
+            Row::Note {
+                text: text("asp_shadow_on"),
+                level: "hint",
+                when: when("shadowMode", "on"),
+            },
+            Row::Note {
+                text: shadow_off,
+                level: "warning",
+                when: when("shadowMode", ""),
+            },
+            fields(
+                2,
+                vec![
+                    alert,
+                    number(
+                        config,
+                        "timeoutMinutes",
+                        "asp_timeout_minutes",
+                        1,
+                        40320,
+                        "",
+                    ),
+                ],
+            ),
         ],
     )
 }
@@ -284,23 +322,42 @@ fn tiers(config: &Config, stats: Option<&Stats>) -> Tiers {
     };
     let scored = stats.filter(|stats| stats.total > 0);
     let bands = scored.map_or_else(Vec::new, |stats| {
-        let most = stats.histogram.iter().map(|band| band.count).max().unwrap_or(1).max(1);
+        let most = stats
+            .histogram
+            .iter()
+            .map(|band| band.count)
+            .max()
+            .unwrap_or(1)
+            .max(1);
         stats
             .histogram
             .iter()
             .map(|band| ShownBand {
                 from: band.from,
                 count: band.count,
-                height: format!("height: {:.1}px", (band.count as f64 / most as f64 * 76.0).max(2.0)),
+                height: format!(
+                    "height: {:.1}px",
+                    (band.count as f64 / most as f64 * 76.0).max(2.0)
+                ),
                 tooltip: text_with(
                     "asp_band_tooltip",
-                    &[("count", &band.count.to_string()), ("from", &band.from.to_string()), ("to", &band.to.to_string())],
+                    &[
+                        ("count", &band.count.to_string()),
+                        ("from", &band.from.to_string()),
+                        ("to", &band.to.to_string()),
+                    ],
                 ),
                 tier: tier_of(band.from),
             })
             .collect()
     });
-    let counted = |tier: &str| bands.iter().filter(|band| band.tier == tier).map(|band| band.count).sum();
+    let counted = |tier: &str| {
+        bands
+            .iter()
+            .filter(|band| band.tier == tier)
+            .map(|band| band.count)
+            .sum()
+    };
     let projection = [
         ("log", "asp_proj_logged"),
         ("delete", "asp_proj_deleted"),
@@ -308,11 +365,17 @@ fn tiers(config: &Config, stats: Option<&Stats>) -> Tiers {
         ("ban", "asp_proj_banned"),
     ]
     .into_iter()
-    .map(|(tier, label)| Projected { tier, label: text(label), count: counted(tier) })
+    .map(|(tier, label)| Projected {
+        tier,
+        label: text(label),
+        count: counted(tier),
+    })
     .collect();
     Tiers {
         projection,
-        total: scored.map_or_else(String::new, |stats| text_with("asp_projection", &[("total", &stats.total.to_string())])),
+        total: scored.map_or_else(String::new, |stats| {
+            text_with("asp_projection", &[("total", &stats.total.to_string())])
+        }),
         bands,
         sliders: THRESHOLDS
             .into_iter()
@@ -332,11 +395,19 @@ fn signals(config: &Config, stats: Option<&Stats>) -> Card {
         .into_iter()
         .map(|(name, label, signal)| {
             let mut row = switch(config, name, label, &format!("{label}_help"));
-            let used = stats.and_then(|stats| stats.signals.iter().find(|used| !signal.is_empty() && used.kind == signal));
+            let used = stats.and_then(|stats| {
+                stats
+                    .signals
+                    .iter()
+                    .find(|used| !signal.is_empty() && used.kind == signal)
+            });
             if let (Row::Switch { badge, .. }, Some(used)) = (&mut row, used) {
                 *badge = text_with(
                     "asp_signal_usage",
-                    &[("count", &used.count.to_string()), ("weight", &format!("{:.2}", used.weight))],
+                    &[
+                        ("count", &used.count.to_string()),
+                        ("weight", &format!("{:.2}", used.weight)),
+                    ],
                 );
             }
             row
@@ -347,7 +418,14 @@ fn signals(config: &Config, stats: Option<&Stats>) -> Card {
         3,
         vec![
             number(config, "windowSeconds", "asp_window_seconds", 5, 300, ""),
-            number(config, "crossChannelThreshold", "asp_cross_channel_threshold", 2, 20, ""),
+            number(
+                config,
+                "crossChannelThreshold",
+                "asp_cross_channel_threshold",
+                2,
+                20,
+                "",
+            ),
             Field::Decimal {
                 name: "duplicateSimilarity",
                 label: text("asp_duplicate_similarity"),
@@ -362,15 +440,26 @@ fn signals(config: &Config, stats: Option<&Stats>) -> Card {
     Card::new(text("asp_signals_title"), "asp_signals_desc", "radar", rows)
 }
 
-fn exemptions(config: &Config, places: &[form_choices::Choice], roles: &[form_choices::Choice]) -> Card {
+fn exemptions(
+    config: &Config,
+    places: &[form_choices::Choice],
+    roles: &[form_choices::Choice],
+) -> Card {
     let title = |label: &str, name: &str| {
         let ticked = settings_cards::listed(config, name).len();
         let label = text(label);
-        if ticked > 0 { format!("{label} ({ticked})") } else { label }
+        if ticked > 0 {
+            format!("{label} ({ticked})")
+        } else {
+            label
+        }
     };
     let chips_of = |name: &'static str, label: &str, list: &[form_choices::Choice]| Row::Chips {
         name,
-        labels: vec![settings_cards::Label { text: title(label, name), when: None }],
+        labels: vec![settings_cards::Label {
+            text: title(label, name),
+            when: None,
+        }],
         chips: chips(config, name, list),
         warning: None,
         when: None,
@@ -382,7 +471,11 @@ fn exemptions(config: &Config, places: &[form_choices::Choice], roles: &[form_ch
         vec![
             chips_of("bypassRoleIds", "asp_exempt_roles", roles),
             chips_of("bypassChannelIds", "asp_exempt_channels", places),
-            Row::Note { text: text("asp_exempt_channels_help"), level: "hint", when: None },
+            Row::Note {
+                text: text("asp_exempt_channels_help"),
+                level: "hint",
+                when: None,
+            },
         ],
     )
 }

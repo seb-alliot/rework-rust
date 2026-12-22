@@ -3,70 +3,165 @@
 {% component rpg_guilds(guilds, address: string, may_manage: bool, text) %}
 {% <section_card title={text.eco_guilds_title} description={text.eco_guilds_desc} icon="shield"> %}
 <div class="stack">
-  <form class="rpg-search" role="search" action="{{ address }}">
-    <input class="input" type="search" name="q" value="{{ guilds.search }}" placeholder="{{ text.eco_guilds_search_ph }}" aria-label="{{ text.eco_guilds_search_ph }}">
-    {{ <button label={text.common_search} kind="submit" icon="search" icon_only={true} /> }}
-  </form>
-  {% if not guilds.guilds %}{{ <empty_state title={text.eco_guilds_empty} icon="shield" /> }}{% endif %}
-  <ul class="rpg-guilds">
-    {% for guild in guilds.guilds %}
-    <li>
-      <details>
-        <summary>
-          {{ <emoji_text segments={guild.emoji} class_name="rpg-card__emoji" /> }}
-          <div><h3>{{ guild.name }}</h3><p>{% for fact in guild.facts %}<span>{{ fact }}</span>{% endfor %}<span>{{ <icon name="crown" size={12} /> }}{{ guild.owner }}</span></p></div>
-          <span class="rpg-guilds__more"><span>{{ text.eco_guilds_show_details }}</span><span>{{ text.eco_guilds_hide_details }}</span>{{ <icon name="chevron-down" size={15} /> }}</span>
-        </summary>
-        <div class="rpg-guild">
-          <section>
-            <h4>{{ text.eco_guilds_members_title }}</h4>
-            {% if guild.description %}<p>{{ guild.description }}</p>{% endif %}
-            <ul>{% for member in guild.members %}<li><span>{% if member.is_owner %}{{ <icon name="crown" size={12} /> }}{% endif %}{% if member.file %}<a href="{{ member.file }}">{{ member.name }}</a>{% else %}{{ member.name }}{% endif %}<small>{{ member.progress }}</small></span>{% if may_manage and not member.is_owner %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ member.kicks }}" data-confirms="{{ member.question }}" data-tells-why aria-label="{{ text.eco_guilds_kick_btn }}" title="{{ text.eco_guilds_kick_btn }}">{{ <icon name="user-minus" size={14} /> }}</button>{% endif %}</li>{% endfor %}</ul>
-          </section>
-          <section>
-            <h4>{{ text.eco_guilds_village_title }}</h4>
-            {% if not guild.buildings %}<p>{{ text.eco_guilds_village_empty }}</p>{% else %}
-            <ul>{% for building in guild.buildings %}<li><span>{{ <emoji_text segments={building.emoji} /> }}{{ building.name }}<small>{{ building.level }}</small></span>{% if building.effect %}<p>{{ building.effect }}</p>{% endif %}</li>{% endfor %}</ul>
-            {% endif %}
-          </section>
-        </div>
-      </details>
-      {% if may_manage %}<span class="rpg-actions">{{ <button label={text.eco_btn_edit} href={guild.edit} variant="ghost" size="sm" icon="edit-3" /> }}<button class="btn btn-ghost btn-sm" type="button" data-opens="dissolve-{{ guild.id }}" aria-haspopup="dialog">{{ <icon name="trash-2" size={15} /> }}{{ text.eco_guilds_dissolve_btn }}</button></span>{% endif %}
-    </li>
-    {% endfor %}
-  </ul>
+    <form class="rpg-search" role="search" action="{{ address }}">
+        <input class="input"
+               type="search"
+               name="q"
+               value="{{ guilds.search }}"
+               placeholder="{{ text.eco_guilds_search_ph }}"
+               aria-label="{{ text.eco_guilds_search_ph }}">
+        {{ <button label={text.common_search} kind="submit" icon="search" icon_only={true} /> }}
+    </form>
+    {% if not guilds.guilds %}{{ <empty_state title={text.eco_guilds_empty} icon="shield" /> }}{% endif %}
+    <ul class="rpg-guilds">
+        {% for guild in guilds.guilds %}
+            <li>
+                <details>
+                    <summary>
+                        {{ <emoji_text segments={guild.emoji} class_name="rpg-card__emoji" /> }}
+                        <div>
+                            <h3>{{ guild.name }}</h3>
+                            <p>
+                                {% for fact in guild.facts %}<span>{{ fact }}</span>{% endfor %}
+                                <span>{{ <icon name="crown" size={12} /> }}{{ guild.owner }}</span>
+                            </p>
+                        </div>
+                        <span class="rpg-guilds__more"><span>{{ text.eco_guilds_show_details }}</span><span>{{ text.eco_guilds_hide_details }}</span>{{ <icon
+                            name="chevron-down"
+                            size={15}
+                        /> }}</span>
+                    </summary>
+                    <div class="rpg-guild">
+                        <section>
+                            <h4>{{ text.eco_guilds_members_title }}</h4>
+                            {% if guild.description %}<p>{{ guild.description }}</p>{% endif %}
+                            <ul>
+                                {% for member in guild.members %}
+                                    <li>
+                                        <span>
+                                            {% if member.is_owner %}{{ <icon name="crown" size={12} /> }}{% endif %}
+                                            {% if member.file %}
+                                                <a href="{{ member.file }}">{{ member.name }}</a>
+                                            {% else %}
+                                                {{ member.name }}
+                                            {% endif %}
+                                            <small>{{ member.progress }}</small></span>
+                                        {% if may_manage and not member.is_owner %}
+                                            <button class="btn btn-ghost btn-sm btn-icon"
+                                                    type="button"
+                                                    data-writes="{{ member.kicks }}"
+                                                    data-confirms="{{ member.question }}"
+                                                    data-tells-why
+                                                    aria-label="{{ text.eco_guilds_kick_btn }}"
+                                                    title="{{ text.eco_guilds_kick_btn }}">
+                                                {{ <icon name="user-minus" size={14} /> }}
+                                            </button>
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </section>
+                        <section>
+                            <h4>{{ text.eco_guilds_village_title }}</h4>
+                            {% if not guild.buildings %}
+                                <p>{{ text.eco_guilds_village_empty }}</p>
+                            {% else %}
+                                <ul>
+                                    {% for building in guild.buildings %}
+                                        <li>
+                                            <span>{{ <emoji_text segments={building.emoji} /> }}{{ building.name }}<small>{{ building.level }}</small></span>
+                                            {% if building.effect %}<p>{{ building.effect }}</p>{% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        </section>
+                    </div>
+                </details>
+                {% if may_manage %}
+                    <span class="rpg-actions">{{ <button label={text.eco_btn_edit} href={guild.edit} variant="ghost" size="sm" icon="edit-3" /> }}
+                        <button class="btn btn-ghost btn-sm"
+                                type="button"
+                                data-opens="dissolve-{{ guild.id }}"
+                                aria-haspopup="dialog">
+                            {{ <icon name="trash-2" size={15} /> }}{{ text.eco_guilds_dissolve_btn }}
+                        </button>
+                    </span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
 </div>
 {% </section_card> %}
-{% if may_manage %}{% for guild in guilds.guilds %}{{ <rpg_guild_dissolves id={guild.id} dissolves={guild.dissolves} text={text} /> }}{% endfor %}{% endif %}
+{% if may_manage %}
+    {% for guild in guilds.guilds %}
+        {{ <rpg_guild_dissolves id={guild.id} dissolves={guild.dissolves} text={text} /> }}
+    {% endfor %}
+{% endif %}
 {% endcomponent rpg_guilds %}
-
 {# The name of the guild is written first. #}
 {% component rpg_guild_dissolves(id: string, dissolves, text) %}
 {% set field = "dissolve-word-" ~ id %}
 {% <modal id={"dissolve-" ~ id} title={dissolves.question} close_label={text.common_close} size="sm"> %}
 <form class="stack" data-writes="{{ dissolves.writes }}" data-tells-why>
-  <p>{{ dissolves.explains }}</p>
-  {% <field id={field} label={dissolves.word_label}> %}<input class="input" id="{{ field }}" data-unsent required pattern="{{ dissolves.pattern }}" autocomplete="off">{% </field> %}
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.eco_btn_cancel }}</button>{{ <button label={text.eco_guilds_dissolve_btn} kind="submit" variant="danger" /> }}</div>
+    <p>{{ dissolves.explains }}</p>
+    {% <field id={field} label={dissolves.word_label}> %}
+    <input class="input"
+           id="{{ field }}"
+           data-unsent
+           required
+           pattern="{{ dissolves.pattern }}"
+           autocomplete="off">
+    {% </field> %}
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.eco_btn_cancel }}</button>
+        {{ <button label={text.eco_guilds_dissolve_btn} kind="submit" variant="danger" /> }}
+    </div>
 </form>
 {% </modal> %}
 {% endcomponent rpg_guild_dissolves %}
-
 {% component rpg_guild_form(form, address: string, text) %}
-<form class="stack" data-writes="{{ form.writes }}" data-goes-to="{{ address }}" data-tells-why data-guards data-live-errors>
-  {% <section_card title={text.eco_guilds_modal_edit} icon="shield"> %}
-  <div class="stack">
-    <div class="rpg-named">
-      <div class="field"><span class="field__label">{{ text.eco_guilds_field_emoji }}</span>{{ <emoji_field name="emoji" emojis={form.emojis} value={form.emoji} /> }}</div>
-      {% <field id="guild-name" label={text.eco_guilds_field_name} required={true}> %}<input class="input" id="guild-name" name="name" required pattern=".*\S.*" maxlength="32" value="{{ form.name }}">{% </field> %}
-    </div>
-    {% <field id="guild-text" label={text.eco_guilds_field_description}> %}<textarea class="input" id="guild-text" name="description" rows="3" maxlength="300">{{ form.description }}</textarea>{% </field> %}
-    <div class="field-pair">
-      {% <field id="guild-treasury" label={form.treasury_label}> %}<input class="input" id="guild-treasury" type="number" name="treasury" data-number required min="0" value="{{ form.treasury }}">{% </field> %}
-      {{ <options id="guild-owner" name="ownerId" label={text.eco_guilds_field_owner} options={form.owners} /> }}
-    </div>
-  </div>
-  {% </section_card> %}
-  {{ <rpg_form_end address={address} text={text} /> }}
-</form>
+<form class="stack"
+      data-writes="{{ form.writes }}"
+      data-goes-to="{{ address }}"
+      data-tells-why
+      data-guards
+      data-live-errors>
+    {% <section_card title={text.eco_guilds_modal_edit} icon="shield"> %}
+    <div class="stack">
+        <div class="rpg-named">
+            <div class="field">
+                <span class="field__label">{{ text.eco_guilds_field_emoji }}</span>{{ <emoji_field name="emoji" emojis={form.emojis} value={form.emoji} /> }}
+                </div>
+                {% <field id="guild-name" label={text.eco_guilds_field_name} required={true}> %}
+                <input class="input"
+                       id="guild-name"
+                       name="name"
+                       required
+                       pattern=".*\S.*"
+                       maxlength="32"
+                       value="{{ form.name }}">
+                {% </field> %}
+            </div>
+            {% <field
+                id="guild-text"
+                label={text.eco_guilds_field_description}
+            > %}<textarea class="input" id="guild-text" name="description" rows="3" maxlength="300">{{ form.description }}</textarea>{% </field> %}
+            <div class="field-pair">
+                {% <field id="guild-treasury" label={form.treasury_label}> %}
+                <input class="input"
+                       id="guild-treasury"
+                       type="number"
+                       name="treasury"
+                       data-number
+                       required
+                       min="0"
+                       value="{{ form.treasury }}">
+                {% </field> %}
+                {{ <options id="guild-owner" name="ownerId" label={text.eco_guilds_field_owner} options={form.owners} /> }}
+            </div>
+        </div>
+        {% </section_card> %}
+        {{ <rpg_form_end address={address} text={text} /> }}
+    </form>
 {% endcomponent rpg_guild_form %}

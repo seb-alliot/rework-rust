@@ -1,3 +1,8 @@
 {% component wrapped_hero(value: string, unit: string = "", delay: integer = 1, mode: string = "", length: number = 1) %}
-<div class="wrapped-hero {{ mode }}" data-style="--d: {{ delay }}; --n: {{ length }};"><span>{{ value }}{% if unit %}<small>{{ unit }}</small>{% endif %}</span></div>
+<div class="wrapped-hero {{ mode }}"
+     data-style="--d: {{ delay }}; --n: {{ length }};">
+    <span>{{ value }}
+        {% if unit %}<small>{{ unit }}</small>{% endif %}
+    </span>
+</div>
 {% endcomponent wrapped_hero %}

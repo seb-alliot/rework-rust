@@ -2,69 +2,183 @@
    filled by `tournament_entrants.js` from the button that opens them. #}
 {% component tournament_entrants(tab, text) %}
 {% if tab.adds %}
-<div class="tournament-adds">
-  {% if not tab.has_teams %}
-  <form data-writes="{{ tab.adds.writes }}" data-tells-why>
-    {% <field id="add-member" label={text.trn_add_member}> %}<div class="tournament-adds__line">{{ <member_search id="add-member" name="userId" placeholder={text.trn_add_member_ph} text={text} required={true} /> }}{{ <button label={text.trn_add_member} kind="submit" icon="user-plus" icon_only={true} /> }}</div>{% </field> %}
-  </form>
-  {% endif %}
-  <form data-writes="{{ tab.adds.writes }}" data-tells-why>
-    {% <field id="add-name" label={tab.adds.label} hint={tab.adds.hint}> %}<div class="tournament-adds__line"><input class="input" id="add-name" name="name" type="text" maxlength="{{ tab.longest_name }}" placeholder="{{ text.trn_add_name_ph }}" pattern=".*\S.*" autocomplete="off" aria-describedby="add-name-help" required>{{ <button label={tab.adds.label} kind="submit" icon="plus" icon_only={true} /> }}</div>{% </field> %}
-  </form>
-</div>
-{{ <button label={text.trn_paste_btn} variant="ghost" size="sm" icon="clipboard-list" opens="paste-names" /> }}
-{% <modal id="paste-names" title={text.trn_paste_title} close_label={text.common_close}> %}
-<form class="stack" data-writes="{{ tab.adds.writes }}/bulk" data-tells-why data-pastes>
-  {% <field id="pasted-names" label={text.trn_paste_label} hint={text.trn_paste_hint}> %}<textarea class="input" id="pasted-names" rows="10" aria-describedby="pasted-names-help"></textarea>{% </field> %}
-  <input type="hidden" name="names" value="[]" data-json>
-  <p class="tournament-quiet" role="status" data-duplicates="{{ text.trn_paste_duplicates }}" hidden></p>
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.trn_btn_close }}</button><button class="btn btn-primary" type="submit" data-says-count="{{ text.trn_paste_submit }}" disabled>{{ text.trn_paste_submit | replace(from="{count}", to="0") }}</button></div>
-</form>
-{% </modal> %}
+    <div class="tournament-adds">
+        {% if not tab.has_teams %}
+            <form data-writes="{{ tab.adds.writes }}" data-tells-why>
+                {% <field id="add-member" label={text.trn_add_member}> %}
+                <div class="tournament-adds__line">
+                    {{ <member_search
+                        id="add-member"
+                        name="userId"
+                        placeholder={text.trn_add_member_ph}
+                        text={text}
+                        required={true}
+                    /> }}{{ <button
+                        label={text.trn_add_member}
+                        kind="submit"
+                        icon="user-plus"
+                        icon_only={true}
+                    /> }}
+                </div>
+                {% </field> %}
+            </form>
+        {% endif %}
+        <form data-writes="{{ tab.adds.writes }}" data-tells-why>
+            {% <field id="add-name" label={tab.adds.label} hint={tab.adds.hint}> %}
+            <div class="tournament-adds__line">
+                <input class="input"
+                       id="add-name"
+                       name="name"
+                       type="text"
+                       maxlength="{{ tab.longest_name }}"
+                       placeholder="{{ text.trn_add_name_ph }}"
+                       pattern=".*\S.*"
+                       autocomplete="off"
+                       aria-describedby="add-name-help"
+                       required>
+                {{ <button label={tab.adds.label} kind="submit" icon="plus" icon_only={true} /> }}
+            </div>
+            {% </field> %}
+        </form>
+    </div>
+    {{ <button label={text.trn_paste_btn} variant="ghost" size="sm" icon="clipboard-list" opens="paste-names" /> }}
+    {% <modal id="paste-names" title={text.trn_paste_title} close_label={text.common_close}> %}
+    <form class="stack"
+          data-writes="{{ tab.adds.writes }}/bulk"
+          data-tells-why
+          data-pastes>
+        {% <field
+            id="pasted-names"
+            label={text.trn_paste_label}
+            hint={text.trn_paste_hint}
+        > %}<textarea class="input" id="pasted-names" rows="10" aria-describedby="pasted-names-help"></textarea>{% </field> %}
+        <input type="hidden" name="names" value="[]" data-json>
+        <p class="tournament-quiet"
+           role="status"
+           data-duplicates="{{ text.trn_paste_duplicates }}"
+           hidden></p>
+        <div class="form-buttons">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.trn_btn_close }}</button>
+            <button class="btn btn-primary"
+                    type="submit"
+                    data-says-count="{{ text.trn_paste_submit }}"
+                    disabled>{{ text.trn_paste_submit | replace(from="{count}", to="0") }}</button>
+        </div>
+    </form>
+    {% </modal> %}
 {% endif %}
-
 {% if tab.entrants %}
-{% if tab.order %}<p class="tournament-quiet">{{ text.trn_entrants_order_hint }}</p>{% endif %}
-<ol class="tournament-rows"{% if tab.order %} data-order="PUT {{ tab.order }}" data-order-name="entrantIds"{% endif %}>
-  {% for entrant in tab.entrants %}
-  <li data-id="{{ entrant.id }}" data-name="{{ entrant.name }}">
-    {% if tab.order %}<span class="tournament-rows__grip" draggable="true" aria-hidden="true" title="{{ text.trn_entrant_drag }}">{{ <icon name="grip-vertical" size={14} /> }}</span>{% endif %}
-    <span class="tournament-rows__rank" data-rank>{{ entrant.seed }}</span>
-    {% if entrant.avatar_url %}<img class="tournament-rows__avatar" src="{{ entrant.avatar_url }}" alt="" loading="lazy" crossorigin="anonymous">{% else %}<span class="tournament-rows__avatar" aria-hidden="true">{{ entrant.initial }}</span>{% endif %}
-    <span class="tournament-rows__text"><span{% if entrant.is_withdrawn %} class="is-withdrawn"{% endif %}>{{ entrant.name }}</span><small>{{ entrant.detail }}</small></span>
-    {% if tab.is_editable %}
-    <span class="tournament-rows__actions">
-      {% if tab.order %}
-      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-shifts="-1" aria-label="{{ entrant.up_label }}"{% if loop.first %} disabled{% endif %}>{{ <icon name="arrow-up" size={15} /> }}</button>
-      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-shifts="1" aria-label="{{ entrant.down_label }}"{% if loop.last %} disabled{% endif %}>{{ <icon name="arrow-down" size={15} /> }}</button>
-      {% endif %}
-      {% if entrant.edit %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-opens="edit-entrant" data-sent-to="{{ entrant.edit.writes }}" aria-haspopup="dialog" aria-label="{{ entrant.edit.label }}">{{ <icon name="pencil" size={15} /> }}</button>{% endif %}
-      {% if entrant.withdraw %}{% if entrant.is_withdrawn %}{{ <tournament_write write={entrant.withdraw} icon="rotate-ccw" /> }}{% else %}{{ <tournament_write write={entrant.withdraw} icon="flag" /> }}{% endif %}{% endif %}
-      {% if entrant.remove %}{{ <tournament_write write={entrant.remove} icon="trash" icon_only={true} /> }}{% endif %}
-    </span>
-    {% endif %}
-    {% if entrant.team %}
-    <span class="tournament-team">
-      {% for player in entrant.team.players %}
-      <span class="tournament-team__player">{% if loop.first %}{{ <icon name="crown" size={11} /> }}<span class="sr-only">{{ text.trn_team_captain }}</span>{% endif %}{{ player.name }}{% if player.remove %}<button type="button" data-writes="{{ player.remove.writes }}" data-tells-why aria-label="{{ player.remove.label }}">{{ <icon name="x" size={12} /> }}</button>{% endif %}</span>
-      {% endfor %}
-      {% if entrant.team.add %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-opens="add-player" data-sent-to="{{ entrant.team.add.writes }}" aria-haspopup="dialog" aria-label="{{ entrant.team.add.label }}">{{ <icon name="user-plus" size={15} /> }}</button>{% endif %}
-      {% if entrant.team.code %}<span class="tournament-quiet">{{ text.trn_team_code }} <code>{{ entrant.team.code }}</code></span>{% endif %}
-    </span>
-    {% endif %}
-  </li>
-  {% endfor %}
-</ol>
-{% else %}{{ <empty_state title={text.trn_entrants_empty} description={text.trn_entrants_empty_desc} icon="users" /> }}{% endif %}
-
+    {% if tab.order %}<p class="tournament-quiet">{{ text.trn_entrants_order_hint }}</p>{% endif %}
+    <ol class="tournament-rows"
+        {% if tab.order %}data-order="PUT {{ tab.order }}" data-order-name="entrantIds"{% endif %}>
+        {% for entrant in tab.entrants %}
+            <li data-id="{{ entrant.id }}" data-name="{{ entrant.name }}">
+                {% if tab.order %}
+                    <span class="tournament-rows__grip"
+                          draggable="true"
+                          aria-hidden="true"
+                          title="{{ text.trn_entrant_drag }}">{{ <icon name="grip-vertical" size={14} /> }}</span>
+                {% endif %}
+                <span class="tournament-rows__rank" data-rank>{{ entrant.seed }}</span>
+                {% if entrant.avatar_url %}
+                    <img class="tournament-rows__avatar"
+                         src="{{ entrant.avatar_url }}"
+                         alt=""
+                         loading="lazy"
+                         crossorigin="anonymous">
+                {% else %}
+                    <span class="tournament-rows__avatar" aria-hidden="true">{{ entrant.initial }}</span>
+                {% endif %}
+                <span class="tournament-rows__text"><span {% if entrant.is_withdrawn %}class="is-withdrawn"{% endif %}>{{ entrant.name }}</span><small>{{ entrant.detail }}</small></span>
+                {% if tab.is_editable %}
+                    <span class="tournament-rows__actions">
+                        {% if tab.order %}
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-shifts="-1"
+                                    aria-label="{{ entrant.up_label }}"
+                                    {% if loop.first %}disabled{% endif %}>
+                                {{ <icon name="arrow-up" size={15} /> }}
+                            </button>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-shifts="1"
+                                    aria-label="{{ entrant.down_label }}"
+                                    {% if loop.last %}disabled{% endif %}>
+                                {{ <icon name="arrow-down" size={15} /> }}
+                            </button>
+                        {% endif %}
+                        {% if entrant.edit %}
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-opens="edit-entrant"
+                                    data-sent-to="{{ entrant.edit.writes }}"
+                                    aria-haspopup="dialog"
+                                    aria-label="{{ entrant.edit.label }}">
+                                {{ <icon name="pencil" size={15} /> }}
+                            </button>
+                        {% endif %}
+                        {% if entrant.withdraw %}
+                            {% if entrant.is_withdrawn %}
+                                {{ <tournament_write write={entrant.withdraw} icon="rotate-ccw" /> }}
+                            {% else %}
+                                {{ <tournament_write write={entrant.withdraw} icon="flag" /> }}
+                            {% endif %}
+                        {% endif %}
+                        {% if entrant.remove %}{{ <tournament_write write={entrant.remove} icon="trash" icon_only={true} /> }}{% endif %}
+                    </span>
+                {% endif %}
+                {% if entrant.team %}
+                    <span class="tournament-team">
+                        {% for player in entrant.team.players %}
+                            <span class="tournament-team__player">
+                                {% if loop.first %}
+                                    {{ <icon name="crown" size={11} /> }}<span class="sr-only">{{ text.trn_team_captain }}</span>
+                                {% endif %}
+                                {{ player.name }}
+                                {% if player.remove %}
+                                    <button type="button"
+                                            data-writes="{{ player.remove.writes }}"
+                                            data-tells-why
+                                            aria-label="{{ player.remove.label }}">
+                                        {{ <icon name="x" size={12} /> }}
+                                    </button>
+                                {% endif %}
+                            </span>
+                        {% endfor %}
+                        {% if entrant.team.add %}
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-opens="add-player"
+                                    data-sent-to="{{ entrant.team.add.writes }}"
+                                    aria-haspopup="dialog"
+                                    aria-label="{{ entrant.team.add.label }}">
+                                {{ <icon name="user-plus" size={15} /> }}
+                            </button>
+                        {% endif %}
+                        {% if entrant.team.code %}
+                            <span class="tournament-quiet">{{ text.trn_team_code }} <code>{{ entrant.team.code }}</code></span>
+                        {% endif %}
+                    </span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+{% else %}
+    {{ <empty_state title={text.trn_entrants_empty} description={text.trn_entrants_empty_desc} icon="users" /> }}
+{% endif %}
 {% if tab.waiters %}
-<section class="tournament-part" aria-labelledby="waiting-list">
-  <h3 id="waiting-list">{{ tab.waiters.title }}</h3>
-  <p class="tournament-quiet">{{ tab.waiters.hint }}</p>
-  <ol class="tournament-rows">
-    {% for waiter in tab.waiters.members %}<li><span class="tournament-rows__rank">{{ loop.index }}</span><span class="tournament-rows__text"><span>{{ waiter.name }}</span></span>{% if waiter.admit %}{{ <tournament_write write={waiter.admit} icon="user-plus" icon_only={true} /> }}{% endif %}</li>
-    {% endfor %}
-  </ol>
-</section>
+    <section class="tournament-part" aria-labelledby="waiting-list">
+        <h3 id="waiting-list">{{ tab.waiters.title }}</h3>
+        <p class="tournament-quiet">{{ tab.waiters.hint }}</p>
+        <ol class="tournament-rows">
+            {% for waiter in tab.waiters.members %}
+                <li>
+                    <span class="tournament-rows__rank">{{ loop.index }}</span><span class="tournament-rows__text"><span>{{ waiter.name }}</span></span>
+                    {% if waiter.admit %}{{ <tournament_write write={waiter.admit} icon="user-plus" icon_only={true} /> }}{% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    </section>
 {% endif %}
 {% endcomponent tournament_entrants %}

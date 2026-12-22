@@ -1,0 +1,73 @@
+/* The card of a curve: the figures that pick it, its toolbar, the curve, the
+   figures of the period and the marks under it. */
+.chart-card { display: flex; flex-direction: column; gap: 0.625rem; min-width: 0; padding: 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.875rem; background: var(--surface-container-lowest); }
+.chart-card :where(ul, dl, dd, h4, p) { margin: 0; padding: 0; list-style: none; }
+.chart-card__tiles { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+.chart-card__tiles .metric-tab { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; padding: 0.5rem 0.75rem; }
+.chart-card__tiles .metric-tab__label { flex-basis: 100%; }
+.chart-card__tiles .metric-tab__value { font-size: 1.1875rem; }
+.metric-tab__hint { color: var(--on-surface-variant); font-size: 0.75rem; }
+
+.chart-card__phone { display: none; }
+.chart-card__rail { display: flex; gap: 0.125rem; padding: 0.1875rem; border-radius: 1.25rem; background: var(--surface-container); }
+.chart-card__rail a { display: flex; flex: 1 1 0; align-items: center; justify-content: center; min-width: 0; min-height: 2.25rem; padding: 0 0.25rem; border-radius: 999px; color: var(--on-surface-variant); font-size: 0.8125rem; line-height: 1.15; text-align: center; text-decoration: none; }
+.chart-card__rail a[aria-current] { background: var(--surface-container-high); color: var(--on-surface); font-weight: 600; }
+.chart-card__hero { display: flex; flex-direction: column; align-items: center; gap: 0.125rem; padding: 0.5rem 0; touch-action: pan-y; }
+.chart-card__hero-value { font-family: var(--font-headline); font-size: 3rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.chart-card__hero-label { color: var(--on-surface-variant); font-size: 0.8125rem; }
+.chart-card__hero-delta { color: var(--on-surface-variant); font-size: 0.8125rem; }
+.chart-card__hero-delta--pill { padding: 0.125rem 0.625rem; border-radius: 999px; background: var(--surface-container); font-weight: 600; }
+
+.chart-card__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.chart-card__pills, .chart-card__layers { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.chart-card__layers { flex: 1; }
+.chart-card__pill { display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 0.75rem; border: 1px solid var(--outline-variant); border-radius: 999px; color: var(--on-surface-variant); font-size: 0.8125rem; text-decoration: none; }
+.chart-card__pill:hover { background: var(--surface-container); color: var(--on-surface); }
+.chart-card__pill[aria-current] { border-color: var(--primary-color); background: var(--primary-container-color); color: var(--on-surface); font-weight: 600; }
+.chart-card__pill[aria-disabled] { opacity: 0.45; cursor: not-allowed; }
+.chart-card__views { display: inline-flex; gap: 0.125rem; padding: 0.125rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; }
+.chart-card__view { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 1.75rem; border-radius: 0.375rem; color: var(--on-surface-variant); }
+.chart-card__view:hover { background: var(--surface-container); color: var(--on-surface); }
+.chart-card__view[aria-current] { background: var(--surface-container-high); color: var(--on-surface); }
+.chart-card__view[aria-disabled] { opacity: 0.4; cursor: not-allowed; }
+.chart-card__add-note { margin-left: auto; }
+
+.chart-card__note { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; padding: 0.75rem; border-radius: 0.625rem; background: var(--surface-container-low); }
+.chart-card__note[hidden] { display: none; }
+.chart-card__note-field { display: flex; flex-direction: column; gap: 0.25rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.chart-card__note-field--grow { flex: 1 1 14rem; }
+.chart-card__note-actions { display: flex; align-items: flex-end; gap: 0.5rem; }
+.chart-card__note-hint { flex-basis: 100%; color: var(--on-surface-variant); font-size: 0.75rem; }
+
+.chart-card__plot { min-width: 0; }
+.chart-card__plot .table-scroll { max-height: 22rem; overflow: auto; border: 1px solid var(--outline-variant); border-radius: 0.5rem; }
+.chart-card__plot .table thead th { position: sticky; top: 0; background: var(--surface-container-low); }
+.chart-card__plot .table th, .chart-card__plot .table td { padding: 0.4375rem 0.75rem; white-space: nowrap; }
+.chart-card .table__number { text-align: right; }
+.chart-card__empty { padding: 2.5rem 0; color: var(--on-surface-variant); font-size: 0.875rem; text-align: center; }
+.chart-card__muted { color: var(--on-surface-variant); }
+
+.chart-card__facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; padding-top: 0.625rem; border-top: 1px solid var(--outline-variant); }
+.chart-card__facts > div { display: flex; align-items: baseline; gap: 0.375rem; min-width: 0; }
+.chart-card__facts dt { color: var(--on-surface-variant); font-size: 0.75rem; }
+.chart-card__facts dd { font-size: 0.8125rem; font-weight: 600; }
+.chart-card__facts .chart-card__outlook { flex-basis: 100%; }
+.chart-card__sub { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; }
+.chart-card__tone--success { color: var(--success-color); }
+.chart-card__tone--error { color: var(--error-color); }
+
+.chart-card__markers { display: flex; flex-direction: column; gap: 0.5rem; }
+.chart-card__markers h4 { font-size: 0.8125rem; font-weight: 600; }
+.chart-card__markers ul { display: flex; flex-direction: column; gap: 0.25rem; max-height: 12rem; overflow-y: auto; }
+.chart-card__markers li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.25rem 0.375rem; border-radius: 0.375rem; font-size: 0.8125rem; }
+.chart-card__markers li:hover { background: var(--surface-container-low); }
+.chart-card__marker-icon { display: inline-flex; color: var(--on-surface-variant); }
+.chart-card__marker-icon--note { color: var(--primary-color); }
+.chart-card__marker-date { flex-shrink: 0; width: 4.5rem; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+.chart-card__marker-text { flex: 1; min-width: 0; }
+
+@media (max-width: 639px) {
+  .chart-card__tiles, .chart-card__wide { display: none !important; }
+  .chart-card__phone { display: flex; flex-direction: column; gap: 0.5rem; }
+  .chart-card .chart svg { height: 8rem; }
+}

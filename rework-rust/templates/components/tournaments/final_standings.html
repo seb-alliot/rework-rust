@@ -1,12 +1,26 @@
 {# `rows`: a list of `Standing` of `community/tournaments/sheet.rs`. #}
 {% component tournament_final_standings(headers, rows, in_progress_label: string = "", withdrawn_label: string = "") %}
 <div class="tournament-final-standings">
-  <table><thead><tr>{% for header in headers %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead>
-    <tbody>{% for row in rows %}<tr>
-      <td{% if row.first %} class="tournament-final-standings__first"{% endif %}>{{ row.placement }}</td>
-      <td>{{ <tournament_entrant who={row.entrant} withdrawn_label={withdrawn_label} /> }}</td><td>{{ row.record }}</td><td>{{ row.sets }}</td><td>{{ row.points }}</td>
-    </tr>{% endfor %}</tbody>
-  </table>
+    <table>
+        <thead>
+            <tr>
+                {% for header in headers %}<th scope="col">{{ header }}</th>{% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td {% if row.first %}class="tournament-final-standings__first"{% endif %}>{{ row.placement }}</td>
+                    <td>
+                        {{ <tournament_entrant who={row.entrant} withdrawn_label={withdrawn_label} /> }}
+                    </td>
+                    <td>{{ row.record }}</td>
+                    <td>{{ row.sets }}</td>
+                    <td>{{ row.points }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </div>
 {% if in_progress_label %}<p class="tournament-final-standings__note">{{ in_progress_label }}</p>{% endif %}
 {% endcomponent tournament_final_standings %}

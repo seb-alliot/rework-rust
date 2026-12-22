@@ -1,0 +1,128 @@
+{# The RSS feed of the server and its articles. `articles`: an `Articles` of
+   `pages/dashboard/communication/news/articles.rs`. `news.js` filters the
+   rows by what is searched and by the category picked. #}
+{% component news_articles(articles, feed: string, public_page: string, categories, new_href: string, text) %}
+<div class="stack">
+    <section class="section-card nw-feed">
+        <div class="nw-feed__about">
+            <h3>
+                {{ <icon name="globe" size={20} /> }}{{ text.news_rss_card_title }}
+            </h3>
+            <p>{{ text.news_rss_card_desc }}</p>
+        </div>
+        <div class="nw-feed__address">
+            <code id="nw-feed-address">{{ feed }}</code>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-copies="nw-feed-address"
+                    data-copied="{{ text.news_rss_copied_toast }}"
+                    aria-label="{{ text.news_rss_copy_tooltip }}"
+                    title="{{ text.news_rss_copy_tooltip }}">
+                {{ <icon name="copy" size={16} /> }}
+            </button>
+        </div>
+        <a class="nw-feed__page"
+           href="{{ public_page }}"
+           target="_blank"
+           rel="noopener">{{ <icon name="external-link" size={16} /> }}{{ text.news_public_page_link }}</a>
+    </section>
+    <section class="section-card nw-list">
+        <div class="nw-list__tools">
+            <label class="nw-list__search">
+                {{ <icon name="search" size={16} /> }}
+                <input class="input"
+                       type="search"
+                       placeholder="{{ text.news_search_ph }}"
+                       aria-label="{{ text.news_search_ph }}"
+                       autocomplete="off"
+                       data-search>
+            </label>
+            <label class="nw-list__filter">
+                <span>{{ text.news_filter_label }}</span>
+                <select class="input" data-category-filter>
+                    <option value="">{{ text.news_filter_all }}</option>
+                    {% for category in categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}
+                </select>
+            </label>
+        </div>
+        {% if articles.rows %}
+            <div class="nw-table" data-articles>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>{{ text.news_table_col_article }}</th>
+                            <th>{{ text.news_table_col_category }}</th>
+                            <th>{{ text.news_table_col_author }}</th>
+                            <th>{{ text.news_table_col_pubdate }}</th>
+                            <th>{{ text.news_table_col_status }}</th>
+                            {% if articles.may_edit %}<th class="nw-table__actions">{{ text.news_table_col_actions }}</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in articles.rows %}
+                            <tr data-words="{{ row.words }}" data-category="{{ row.category }}">
+                                <td>
+                                    <div class="nw-article">
+                                        {% if row.image %}
+                                            <img class="nw-article__image" src="{{ row.image }}" alt="" loading="lazy">
+                                        {% else %}
+                                            <span class="nw-article__image">{{ <icon name="newspaper" size={20} /> }}</span>
+                                        {% endif %}
+                                        <div>
+                                            <p class="nw-article__title">{{ row.title }}</p>
+                                            {% if row.summary %}<p class="nw-article__summary">{{ row.summary }}</p>{% endif %}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="nw-chip">{{ row.category }}</span>
+                                    {% if row.subcategory %}<span class="nw-under">↳ {{ row.subcategory }}</span>{% endif %}
+                                </td>
+                                <td>
+                                    <span class="nw-author">
+                                        {% if row.author_avatar %}<img src="{{ row.author_avatar }}" alt="" loading="lazy">{% endif %}
+                                    {{ row.author }}</span>
+                                </td>
+                                <td class="nw-table__date">{{ row.date }}</td>
+                                <td>
+                                    {% if row.published %}
+                                        {{ <badge label={text.news_badge_published} tone="success" /> }}
+                                    {% else %}
+                                        {{ <badge label={text.news_badge_draft} /> }}
+                                    {% endif %}
+                                </td>
+                                {% if articles.may_edit %}
+                                    <td class="nw-table__actions">
+                                        <a class="btn btn-ghost btn-sm btn-icon"
+                                           href="{{ row.edit }}"
+                                           aria-label="{{ text.reaction_roles_edit_button_title }}"
+                                           title="{{ text.reaction_roles_edit_button_title }}">{{ <icon name="pencil" size={16} /> }}</a>
+                                        <button class="btn btn-ghost btn-sm btn-icon"
+                                                type="button"
+                                                data-writes="{{ row.delete }}"
+                                                data-confirms="{{ articles.delete_question }}"
+                                                data-says="{{ articles.deleted }}"
+                                                data-tells-why
+                                                aria-label="{{ text.reaction_roles_delete_tooltip }}"
+                                                title="{{ text.reaction_roles_delete_tooltip }}">
+                                            {{ <icon name="trash" size={16} /> }}
+                                        </button>
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+        <div class="nw-none" data-none{% if articles.rows %} hidden{% endif %}>
+            <span class="nw-none__icon">{{ <icon name="rss" size={32} /> }}</span>
+            <h4>{{ text.news_empty_title }}</h4>
+            <p>{{ text.news_empty_desc }}</p>
+            {% if articles.may_edit %}
+                <a class="btn btn-primary btn-sm" href="{{ new_href }}">{{ text.news_create_btn }}</a>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endcomponent news_articles %}

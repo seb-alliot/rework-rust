@@ -1,0 +1,20 @@
+/* The whole of a ranking, in its dialog. */
+.detail-list { display: flex; flex-direction: column; gap: 1rem; }
+.detail-list [hidden] { display: none !important; }
+.detail-list__count { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 700; }
+.detail-list__tools { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container); }
+.detail-list__search { position: relative; display: flex; flex: 1; align-items: center; min-width: 12rem; color: var(--on-surface-variant); }
+.detail-list__search svg { position: absolute; left: 0.875rem; pointer-events: none; }
+.detail-list__search input { width: 100%; padding-left: 2.75rem; }
+.detail-list__lines { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.detail-list__line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
+.detail-list__line:hover { background: var(--surface-container-high); }
+.detail-list__who { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.detail-list__rank { width: 2rem; flex-shrink: 0; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; text-align: center; opacity: 0.6; }
+.detail-list__value { flex-shrink: 0; text-align: right; }
+.detail-list__value small { display: block; color: var(--primary-color); font-size: 0.75rem; font-weight: 600; }
+.detail-list__value--error small { color: var(--error-color); }
+.detail-list__value--quiet small { color: var(--on-surface-variant); }
+.detail-list__value strong { font-size: 1rem; font-weight: 600; }
+.detail-list__none { padding: 2rem 0; color: var(--on-surface-variant); font-size: 0.875rem; font-weight: 700; text-align: center; }
+.detail-list__pages { display: flex; align-items: center; justify-content: space-between; padding-top: 1rem; border-top: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 700; }

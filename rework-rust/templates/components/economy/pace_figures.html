@@ -1,10 +1,12 @@
 {# `tiles`: a `Tiles` of `pages/dashboard/economy/server_economy/quick_setup.rs`. #}
 {% component pace_figures(tiles, text) %}
 <span class="level-tiles">
-  <span class="level-tile"><small>{{ text.eco_presets_tile_daily }}</small><b>{{ tiles.daily }}</b></span>
-  <span class="level-tile"><small>{{ text.eco_presets_tile_cooldown }}</small><b>{{ tiles.cooldown }}</b></span>
-  <span class="level-tile"><small>{{ text.eco_presets_tile_per_day }}</small><b>{{ tiles.per_day }}</b></span>
-  <span class="level-tile"><small>{{ text.eco_presets_tile_energy }}</small><b>{{ tiles.energy }}</b></span>
+    <span class="level-tile"><small>{{ text.eco_presets_tile_daily }}</small><b>{{ tiles.daily }}</b></span>
+    <span class="level-tile"><small>{{ text.eco_presets_tile_cooldown }}</small><b>{{ tiles.cooldown }}</b></span>
+    <span class="level-tile"><small>{{ text.eco_presets_tile_per_day }}</small><b>{{ tiles.per_day }}</b></span>
+    <span class="level-tile"><small>{{ text.eco_presets_tile_energy }}</small><b>{{ tiles.energy }}</b></span>
 </span>
-<small class="preset-card__ceiling">{{ tiles.adventure }}<br>{{ tiles.work }}</small>
+<small class="preset-card__ceiling">{{ tiles.adventure }}
+    <br>
+{{ tiles.work }}</small>
 {% endcomponent pace_figures %}

@@ -90,7 +90,13 @@ struct Signal {
 }
 
 impl Review {
-    pub fn of(samples: Vec<Sample>, pending_only: bool, labels_needed: u64, config: &Config, channels: &[Choice]) -> Self {
+    pub fn of(
+        samples: Vec<Sample>,
+        pending_only: bool,
+        labels_needed: u64,
+        config: &Config,
+        channels: &[Choice],
+    ) -> Self {
         let samples = samples
             .into_iter()
             .map(|sample| {
@@ -121,7 +127,11 @@ impl Review {
                         .signals
                         .into_iter()
                         .map(|(kind, score)| {
-                            let name = if SIGNAL_NAMES.contains(&kind.as_str()) { text(&format!("asp_sig_{kind}")) } else { kind };
+                            let name = if SIGNAL_NAMES.contains(&kind.as_str()) {
+                                text(&format!("asp_sig_{kind}"))
+                            } else {
+                                kind
+                            };
                             let score = match score {
                                 Value::String(score) => score,
                                 score => score.to_string(),
@@ -136,11 +146,18 @@ impl Review {
         Self {
             pending_only,
             labels_needed: if labels_needed > 0 {
-                text_with("asp_labels_needed_count", &[("count", &labels_needed.to_string())])
+                text_with(
+                    "asp_labels_needed_count",
+                    &[("count", &labels_needed.to_string())],
+                )
             } else {
                 String::new()
             },
-            empty: text(if pending_only { "asp_no_detection_pending" } else { "asp_no_detection_all" }),
+            empty: text(if pending_only {
+                "asp_no_detection_pending"
+            } else {
+                "asp_no_detection_all"
+            }),
             samples,
         }
     }

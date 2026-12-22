@@ -1,0 +1,142 @@
+{# Climate. `climate`: a `Climate` of
+   `pages/dashboard/general/server_analytics/climate.rs`; `text`: the texts of
+   the page. #}
+{% component climate(climate, text) %}
+<div class="anx-stack">
+    {% if climate.off_settings %}
+        {% <callout text={text.aegis_climate_off_desc} title={text.aegis_climate_off_title}> %}
+        <a class="btn btn-secondary btn-sm" href="{{ climate.off_settings }}">{{ text.aegis_climate_open_settings }}</a>
+        {% </callout> %}
+    {% elif climate.is_empty %}
+        {{ <callout text={text.aegis_climate_empty_desc} title={text.aegis_climate_empty_title} /> }}
+    {% else %}
+        {% if climate.card %}{{ <chart_card card={climate.card} text={text} /> }}{% endif %}
+        {{ <figures figures={climate.figures} compared_to={text.anx_delta_title} /> }}
+        <div class="climate__grid">
+            {% <section_card title={text.aegis_emotions_title} description={text.aegis_emotions_desc}> %}
+            {% if climate.emotions %}{{ <series_chart chart={climate.emotions} /> }}{% endif %}
+            {% </section_card> %}
+            {% <section_card title={text.aegis_emotion_mix_title}> %}
+            <div class="climate__mix" role="img" aria-label="{{ climate.mix_label }}">
+                {% for mood in climate.mix %}
+                    {% if mood.share > 0 %}
+                        <span data-style="width: {{ mood.share }}%; background: {{ mood.color }};"></span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <ul class="climate__legend">
+                {% for mood in climate.mix %}
+                    <li>
+                        <span class="climate__dot"
+                              data-style="background: {{ mood.color }};"
+                              aria-hidden="true"></span><span class="climate__legend-label">{{ mood.label }}</span><span class="climate__legend-value">{{ mood.share_label }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% </section_card> %}
+        </div>
+        {% <section_card title={text.aegis_heatmap_title} description={text.aegis_heatmap_desc}> %}
+        <div class="climate__hm-wrap">
+            <table class="climate__hm">
+                <caption class="sr-only">{{ text.aegis_heatmap_title }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">
+                            <span class="sr-only">{{ text.anx_staff_day }}</span>
+                        </th>
+                        {% for hour in climate.hours %}<th scope="col" class="climate__hm-hour">{{ hour }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in climate.heat %}
+                        <tr>
+                            <th scope="row" class="climate__hm-day">{{ row.day }}</th>
+                            {% for cell in row.cells %}
+                                {% if cell.strength %}
+                                    <td class="climate__hm-cell climate__hm-cell--hot{% if cell.is_strong %} climate__hm-cell--strong{% endif %}"
+                                        data-style="--climate-strength: {{ cell.strength }}%;"
+                                        title="{{ cell.title }}"></td>
+                                {% else %}
+                                    <td class="climate__hm-cell" title="{{ cell.title }}"></td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.aegis_channels_title} description={text.aegis_channels_desc} flush={true}> %}
+        <div class="climate__wrap">
+            <table class="climate__table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ text.aegis_col_channel }}</th>
+                        <th scope="col" class="climate__num">{{ text.aegis_col_toxic }}</th>
+                        <th scope="col" class="climate__num">{{ text.aegis_col_rate }}</th>
+                        <th scope="col" class="climate__num">{{ text.aegis_col_avg }}</th>
+                        <th scope="col">{{ text.aegis_col_mood }}</th>
+                        <th scope="col">
+                            <span class="sr-only">{{ text.aegis_col_trend }}</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for channel in climate.channels %}
+                        <tr>
+                            <th scope="row">
+                                <span class="climate__channel">{{ channel.name }}</span>
+                                <span class="climate__channel-bar" aria-hidden="true"><span data-style="width: {{ channel.bar }}%;"></span></span>
+                            </th>
+                            <td class="climate__num">
+                                {{ channel.toxic }} <span class="climate__quiet">/ {{ channel.analyzed }}</span>
+                            </td>
+                            <td class="climate__num{% if channel.is_high %} climate__num--high{% endif %}">{{ channel.rate }}</td>
+                            <td class="climate__num">{{ channel.average }}</td>
+                            <td>
+                                {% if channel.mood %}
+                                    <span class="climate__mood"><span class="climate__dot"
+      data-style="background: {{ channel.mood.color }};"
+      aria-hidden="true"></span>{{ channel.mood.label }}</span>
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if channel.spark %}
+                                    {{ <sparkline id={"climate-" ~ loop.index} points={channel.spark} color="var(--error-color) " fill={false} /> }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% </section_card> %}
+        <div class="climate__grid climate__grid--even">
+            {% <section_card title={text.aegis_members_title} description={text.aegis_members_desc}> %}
+            {% if climate.members %}
+                <ol class="climate__users">
+                    {% for row in climate.members %}
+                        <li class="climate__user">
+                            <span class="climate__rank">{{ row.rank }}</span>
+                            <span class="climate__who">{{ <linked_user member={row.member} /> }}</span>
+                            <span class="climate__meta">{{ row.rate }}</span>
+                            <span class="climate__value">{{ row.toxic }}</span>
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% else %}
+                <p class="climate__none">{{ text.aegis_members_empty }}</p>
+            {% endif %}
+            {% </section_card> %}
+            {% <section_card title={text.aegis_detections_title} description={text.aegis_detections_desc}> %}
+            <div class="anx-stack">
+                {{ <bar_list items={climate.kinds} color="var(--error-color) " empty={text.aegis_empty_desc} /> }}
+                {{ <bar_list items={climate.statuses} /> }}
+            </div>
+            {% </section_card> %}
+        </div>
+    {% endif %}
+</div>
+{% endcomponent climate %}

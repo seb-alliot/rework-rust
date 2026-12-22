@@ -1,0 +1,207 @@
+{# The card of `/rank`. `card`: a `RankCard` of
+   `pages/dashboard/general/profile/rank_card.rs`. `profile_rank_card.js` keeps
+   the choices, asks the bot for the preview and saves. #}
+{% component rank_card_drawing(drawing, size: integer) %}
+{% if drawing.image %}
+    <img class="pf-card__badge-image"
+         src="/rank-badges/{{ drawing.image }}.png"
+         alt=""
+         width="{{ size }}"
+         height="{{ size }}">
+{% else %}
+    <svg width="{{ size }}"
+         height="{{ size }}"
+         viewBox="0 0 24 24"
+         aria-hidden="true">
+        <path d="{{ drawing.path }}" fill="url(#rc-tier-{{ drawing.tier }})" fill-rule="evenodd"></path>
+    </svg>
+{% endif %}
+{% endcomponent rank_card_drawing %}
+{% component rank_card_choices(field: string, choices) %}
+<div class="pf-card__choices">
+    {% for choice in choices %}
+        <button class="pf-card__choice"
+                type="button"
+                data-field="{{ field }}"
+                data-value="{{ choice.id }}"
+                aria-pressed="{{ choice.is_picked }}"
+                {% if choice.is_locked %}disabled title="{{ choice.lock_reason }}"{% endif %}>
+            <span>{{ choice.label }}</span>
+            {% if choice.is_locked %}
+                {{ <icon name="lock" size={13} /> }}
+            {% else %}
+                <span class="pf-card__check">{{ <icon name="check" size={13} /> }}</span>
+            {% endif %}
+        </button>
+    {% endfor %}
+</div>
+{% endcomponent rank_card_choices %}
+{% component profile_rank_card(card, text) %}
+<svg class="pf-card__tiers" width="0" height="0" aria-hidden="true">
+    <defs>
+    {% for tier in card.tiers %}
+        <linearGradient id="rc-tier-{{ tier.name }}" x1="0" y1="0" x2="1" y2="1">
+        {% for stop in tier.stops %}<stop offset="{{ stop.offset }}" stop-color="{{ stop.color }}"></stop>{% endfor %}
+        </linearGradient>
+    {% endfor %}
+    </defs>
+</svg>
+<section class="section-card pf-card"
+         id="pf-card"
+         data-saved="{{ card.saved }}"
+         data-usual="{{ card.usual }}"
+         data-preview="{{ card.preview }}"
+         data-most-badges="{{ card.most_badges }}"
+         data-most-emojis="{{ card.most_emojis }}"
+         data-badge-limit="{{ card.badge_limit }}"
+         data-emoji-limit="{{ card.emoji_limit }}">
+    <div>
+        <h3 class="pf-card__title">{{ text.rc_title }}</h3>
+        <p class="pf-quiet">{{ text.rc_subtitle }}</p>
+    </div>
+    {% if card.is_unread %}{{ <callout text={text.rc_load_error} level="danger" /> }}{% endif %}
+    <div class="pf-card__preview">
+        <canvas id="pf-card-canvas"
+                width="934"
+                height="282"
+                role="img"
+                aria-label="{{ text.rc_preview_alt }}"></canvas>
+        <p class="pf-card__failed" id="pf-card-failed" hidden>{{ text.rc_preview_error }}</p>
+        <span class="pf-card__loading" id="pf-card-loading" hidden>{{ text.rc_preview_loading }}</span>
+    </div>
+    <p class="pf-quiet"
+       id="pf-card-note"
+       data-real="{{ text.rc_preview_note_real }}"
+       data-sample="{{ text.rc_preview_note }}">{{ text.rc_preview_note }}</p>
+    <div>
+        <h4 class="pf-card__heading">
+            {{ text.rc_achievements_title }} <span>{{ card.earned_count }}</span>
+        </h4>
+        <p class="pf-quiet">
+            {{ card.badges_hint }} <span id="pf-card-badges">{{ card.badges_count }}</span>/{{ card.most_badges }}
+        </p>
+        <div class="pf-card__achievements">
+            {% for badge in card.achievements %}
+                <button class="pf-card__achievement"
+                        type="button"
+                        data-badge="{{ badge.id }}"
+                        aria-pressed="{{ badge.is_picked }}"
+                        {% if not badge.is_earned %}disabled{% endif %}>
+                    <span class="pf-card__medal">{{ <rank_card_drawing drawing={badge.drawing} size={20} /> }}</span>
+                    <span class="pf-card__about">
+                        <span class="pf-card__name"><span>{{ badge.label }}</span>
+                        {% if not badge.is_earned %}
+                            {{ <icon name="lock" size={12} /> }}
+                        {% else %}
+                            <span class="pf-card__check">{{ <icon name="check" size={12} /> }}</span>
+                        {% endif %}
+                    </span>
+                    <span class="pf-card__description">{{ badge.description }}</span>
+                    {% if badge.note %}<span class="pf-card__progress">{{ badge.note }}</span>{% endif %}
+                </span>
+            </button>
+        {% endfor %}
+    </div>
+</div>
+<div>
+    <h4 class="pf-card__heading">{{ text.rc_title_title }}</h4>
+    <div class="pf-card__titles">
+        <button class="pf-card__pill"
+                type="button"
+                data-field="titleId"
+                data-value=""
+                aria-pressed="{% if card.has_title %}false{% else %}true{% endif %}">{{ text.rc_title_none }}</button>
+        {% for title in card.titles %}
+            <button class="pf-card__pill pf-card__pill--strong"
+                    type="button"
+                    data-field="titleId"
+                    data-value="{{ title.id }}"
+                    aria-pressed="{{ title.is_picked }}">
+                {{ <rank_card_drawing drawing={title.drawing} size={14} /> }}{{ title.label }}
+            </button>
+        {% endfor %}
+    </div>
+    {% if not card.titles %}<p class="pf-quiet">{{ text.rc_title_hint }}</p>{% endif %}
+</div>
+<div>
+    <h4 class="pf-card__heading">{{ text.rc_background_title }}</h4>
+    <div class="pf-card__backgrounds">
+        {% for background in card.backgrounds %}
+            <button class="pf-card__background"
+                    type="button"
+                    data-field="backgroundId"
+                    data-value="{{ background.id }}"
+                    aria-pressed="{{ background.is_picked }}"
+                    {% if background.is_locked %}disabled title="{{ background.lock_reason }}"{% endif %}>
+                <span class="pf-card__swatch" data-style="{{ background.swatch }}"><span class="pf-card__accent" data-style="{{ background.accent }}"></span>
+                {% if background.is_locked %}<span class="pf-card__locked">{{ <icon name="lock" size={16} /> }}</span>{% endif %}
+            </span>
+            <span class="pf-card__background-name"><span>{{ background.label }}</span><span class="pf-card__check">{{ <icon
+                name="check"
+                size={13}
+            /> }}</span></span>
+        </button>
+    {% endfor %}
+</div>
+</div>
+<div>
+    <h4 class="pf-card__heading">{{ text.rc_frame_title }}</h4>
+    {{ <rank_card_choices field="frameId" choices={card.frames} /> }}
+</div>
+<div>
+    <h4 class="pf-card__heading">{{ text.rc_pattern_title }}</h4>
+    {{ <rank_card_choices field="patternId" choices={card.patterns} /> }}
+</div>
+<div>
+    <h4 class="pf-card__heading">{{ text.rc_bar_title }}</h4>
+    {{ <rank_card_choices field="barStyleId" choices={card.bar_styles} /> }}
+</div>
+<div>
+    <h4 class="pf-card__heading">{{ text.rc_font_title }}</h4>
+    <div class="pf-card__choices">
+        {% for font in card.fonts %}
+            <button class="pf-card__choice"
+                    type="button"
+                    data-field="fontId"
+                    data-value="{{ font.id }}"
+                    aria-pressed="{{ font.is_picked }}">
+                <span class="pf-card__font pf-card__font--{{ font.id }}">{{ font.label }}</span><span class="pf-card__check">{{ <icon
+                    name="check"
+                    size={13}
+                /> }}</span>
+            </button>
+        {% endfor %}
+    </div>
+</div>
+<div>
+    <h4 class="pf-card__heading">
+        {{ text.rc_emojis_title }} <span><span id="pf-card-emojis">{{ card.emojis_count }}</span>/{{ card.most_emojis }}</span>
+    </h4>
+    <div class="pf-card__emojis">
+        {% for emoji in card.emojis %}
+            <button class="pf-card__emoji"
+                    type="button"
+                    data-emoji="{{ emoji.value }}"
+                    aria-pressed="{{ emoji.is_picked }}">
+                <img src="/rank-emojis/{{ emoji.image }}.png"
+                     alt="{{ emoji.value }}"
+                     width="20"
+                     height="20">
+            </button>
+        {% endfor %}
+    </div>
+</div>
+<div class="pf-card__actions">
+    <button class="btn btn-primary"
+            type="button"
+            id="pf-card-save"
+            data-writes="{{ card.saves }}"
+            data-says="{{ text.rc_saved }}"
+            title="{{ text.common_reason_no_changes }}"
+            data-unchanged="{{ text.common_reason_no_changes }}"
+            disabled>{{ text.rc_save }}</button>
+    <button class="btn btn-secondary" type="button" id="pf-card-reset" disabled>{{ text.rc_reset }}</button>
+    <span class="pf-quiet" id="pf-card-unsaved" hidden>{{ text.rc_unsaved }}</span>
+</div>
+</section>
+{% endcomponent profile_rank_card %}

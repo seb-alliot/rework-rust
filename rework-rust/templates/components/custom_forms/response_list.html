@@ -1,41 +1,107 @@
 {# `list`: a `List` of `pages/dashboard/moderation/custom_forms/responses.rs`.
    `form_responses.js` searches it, and opens a response in the dialog. #}
 {% component form_response_list(list, text) %}
-<input class="input" id="responses-search" type="search" autocomplete="off" placeholder="{{ text.cfr_search_ph }}" aria-label="{{ text.cfr_search_ph }}">
-<div class="responses" id="responses" data-live-part data-count-text="{{ text.cfr_results }}">
-  <div class="responses__table table-scroll">
-    <table class="table">
-      <thead><tr><th scope="col">ID</th><th scope="col">{{ text.cfr_col_user }}</th><th scope="col">{{ text.cfr_col_date }}</th><td></td></tr></thead>
-      <tbody data-items>
-        {% for response in list.responses %}{{ <form_response response={response} text={text} /> }}{% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <div class="responses__none" hidden>{{ <empty_state title={text.cfr_no_match} icon="inbox" /> }}</div>
-  <footer>{% if list.more %}<a class="btn btn-secondary btn-sm" href="{{ list.more.href }}" data-more>{{ <icon name="chevron-down" size={15} /> }}{{ list.more.label }}</a>{% endif %}<p id="responses-count" role="status">{{ list.count }}</p></footer>
+<input class="input"
+       id="responses-search"
+       type="search"
+       autocomplete="off"
+       placeholder="{{ text.cfr_search_ph }}"
+       aria-label="{{ text.cfr_search_ph }}">
+<div class="responses"
+     id="responses"
+     data-live-part
+     data-count-text="{{ text.cfr_results }}">
+    <div class="responses__table table-scroll">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">{{ text.cfr_col_user }}</th>
+                    <th scope="col">{{ text.cfr_col_date }}</th>
+                    <td></td>
+                </tr>
+            </thead>
+            <tbody data-items>
+                {% for response in list.responses %}{{ <form_response response={response} text={text} /> }}{% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="responses__none" hidden>
+        {{ <empty_state title={text.cfr_no_match} icon="inbox" /> }}
+    </div>
+    <footer>
+        {% if list.more %}
+            <a class="btn btn-secondary btn-sm"
+               href="{{ list.more.href }}"
+               data-more>{{ <icon name="chevron-down" size={15} /> }}{{ list.more.label }}</a>
+        {% endif %}
+        <p id="responses-count" role="status">{{ list.count }}</p>
+    </footer>
 </div>
-{% <modal id="response-detail" title={text.cfr_detail} close_label={text.common_close}> %}<div id="response-content"></div>{% </modal> %}
+{% <modal id="response-detail" title={text.cfr_detail} close_label={text.common_close}> %}
+<div id="response-content"></div>
+{% </modal> %}
 {% endcomponent form_response_list %}
-
 {# `response`: a `Row` of the same file. #}
 {% component form_response(response, text) %}
 <tr data-words="{{ response.words }}">
-  <td><code>{{ response.short_id }}…</code></td>
-  <td>{% if response.member %}{{ <user name={response.member.name} avatar_url={response.member.avatar_url or ""} detail={response.tag or ""} size="sm" /> }}{% else %}<i>{{ text.cfr_anonymous }}</i>{% endif %}</td>
-  <td class="table__quiet">{{ response.date }}</td>
-  <td><button class="btn btn-ghost btn-sm btn-icon" type="button" data-shows-response aria-haspopup="dialog" aria-label="{{ text.cfr_detail }} {{ response.short_id }}">{{ <icon name="chevron-right" size={15} /> }}</button>
-    <template>
-      <code>{{ response.id }}</code>
-      <dl class="response-facts">
-        {% if response.member and response.member.id %}<div><dt>{{ text.cfr_discord_id }}</dt><dd><code>{{ response.member.id }}</code></dd></div>{% endif %}
-        {% if response.member %}<div><dt>{{ text.cfr_tag }}</dt><dd>{{ <linked_user member={response.member} detail={response.tag or ""} /> }}</dd></div>{% endif %}
-        <div class="response-facts__date"><dt>{{ text.cfr_submitted }}</dt><dd>{{ response.date }}</dd></div>
-      </dl>
-      <h3>{{ text.cfr_answers }}</h3>
-      <dl class="response-answers">
-        {% for answer in response.answers %}<div><dt>{{ answer.question }}</dt><dd><span>{{ answer.answer }}</span></dd></div>{% endfor %}
-      </dl>
-    </template>
-  </td>
+    <td>
+        <code>{{ response.short_id }}…</code>
+    </td>
+    <td>
+        {% if response.member %}
+            {{ <user name={response.member.name} avatar_url={response.member.avatar_url or ""} detail={response.tag or ""} size="sm" /> }}
+        {% else %}
+            <i>{{ text.cfr_anonymous }}</i>
+        {% endif %}
+    </td>
+    <td class="table__quiet">{{ response.date }}</td>
+    <td>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-shows-response
+                aria-haspopup="dialog"
+                aria-label="{{ text.cfr_detail }} {{ response.short_id }}">
+            {{ <icon name="chevron-right" size={15} /> }}
+        </button>
+        <template>
+            <code>{{ response.id }}</code>
+            <dl class="response-facts">
+                {% if response.member and response.member.id %}
+                    <div>
+                        <dt>{{ text.cfr_discord_id }}</dt>
+                        <dd>
+                            <code>{{ response.member.id }}</code>
+                        </dd>
+                    </div>
+                {% endif %}
+                {% if response.member %}
+                    <div>
+                        <dt>{{ text.cfr_tag }}</dt>
+                        <dd>
+                            {{ <linked_user member={response.member} detail={response.tag or ""} /> }}
+                        </dd>
+                    </div>
+                {% endif %}
+                <div class="response-facts__date">
+                    <dt>{{ text.cfr_submitted }}</dt>
+                    <dd>
+                        {{ response.date }}
+                    </dd>
+                </div>
+            </dl>
+            <h3>{{ text.cfr_answers }}</h3>
+            <dl class="response-answers">
+                {% for answer in response.answers %}
+                    <div>
+                        <dt>{{ answer.question }}</dt>
+                        <dd>
+                            <span>{{ answer.answer }}</span>
+                        </dd>
+                    </div>
+                {% endfor %}
+            </dl>
+        </template>
+    </td>
 </tr>
 {% endcomponent form_response %}

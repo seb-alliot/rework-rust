@@ -1,0 +1,379 @@
+{# The settings of the cell, for the owner of the server. A cell never set up
+   goes through steps: who is of it, the direction, the alerts, the reports,
+   then all of it at a glance. After that, how safe it is set and who may do
+   what come first, then the settings folded by theme. `settings.js` counts the
+   score and the table again as the form is edited.
+   `set`: the `Settings` of `pages/dashboard/staff/wellbeing/settings.rs`. #}
+{% component wb_setting_section(id: string, title: string, icon: string, todo: string = "", is_todo: bool = false) %}
+<details class="wb-section" id="wb-section-{{ id }}">
+    <summary>
+        <span class="wb-section__title">{{ <icon name={icon} size={16} /> }}{{ title }}</span>
+        <span class="wb-section__side">
+            {% if todo %}
+                <span data-todo{% if not is_todo %} hidden{% endif %}>{{ <badge label={todo} tone="warning" /> }}</span>
+            {% endif %}
+            <span class="wb-section__fold">{{ <icon name="chevron-right" size={14} /> }}</span></span>
+        </summary>
+        <div class="wb-section__body">{{ body }}</div>
+    </details>
+{% endcomponent wb_setting_section %}
+{% component wb_setting_switch(name: string, label: string, checked: bool, description: string = "") %}
+{% <settings_row label={label} description={description}> %}{{ <toggle name={name} label={label} checked={checked} /> }}{% </settings_row> %}
+{% endcomponent wb_setting_switch %}
+{% component wb_settings(set, api: string, text) %}
+<form class="wb-settings"
+      id="wb-settings"
+      data-writes="PUT {{ api }}/config"
+      data-guards
+      data-tells-why
+      data-lists="teamUserIds directorUserIds alertUserIds alertEvents"
+      data-nulls="backupUserId alertChannelId"
+      data-says="{{ text.toast_wb_config_saved }}"
+      data-later="{{ set.off_later }}"
+      data-goes-to="{{ set.back }}"
+      {% if set.is_first_setup %}data-setup="0"{% endif %}
+      {% if set.enabled %}data-was-on{% endif %}
+      {% if set.is_review_due %}data-review-due{% endif %}>
+    <header class="wb-setup__head" data-in-setup>
+        <h2>{{ text.wb_setup_title }}</h2>
+        <p>{{ text.wb_setup_desc }}</p>
+        <ol class="wb-setup__steps" aria-label="{{ text.wb_setup_steps_label }}">
+            {% for step in set.steps %}
+                <li>
+                    <button type="button"
+                            data-step="{{ loop.index0 }}"
+                            data-step-of="{{ step.id }}">
+                        <span data-step-done hidden>{{ <icon name="check" size={11} /> }}</span>{{ loop.index }}. {{ step.label }}
+                    </button>
+                </li>
+            {% endfor %}
+        </ol>
+        <p class="wb-setup__intro" data-step-only="direction">{{ text.wb_bg_modal_desc }}</p>
+    </header>
+    <div class="wb-settings__top">
+        <section class="wb-block wb-score" data-score>
+            <div class="wb-score__head">
+                <div class="wb-score__figure" data-score-figure></div>
+                <div>
+                    <h3>{{ text.wb_score_title }}</h3>
+                    <p class="wb-note" data-score-said data-text="{{ text.wb_score_desc }}"></p>
+                </div>
+            </div>
+            <ul class="wb-checks">
+                {% for check in set.checks %}
+                    <li data-check="{{ check.id }}"
+                        data-ok-text="{{ check.ok }}"
+                        data-ko-text="{{ check.ko }}">
+                        <span class="wb-checks__said"><span data-when-ok>{{ <icon
+                            name="check"
+                            size={14}
+                        /> }}</span><span data-when-ko>{{ <icon
+                            name="alert-triangle"
+                            size={14}
+                        /> }}</span><span data-check-said></span></span>
+                        <button class="btn btn-ghost btn-sm"
+                                type="button"
+                                data-fixes="{{ check.section }}">{{ text.wb_score_fix }}</button>
+                    </li>
+                {% endfor %}
+            </ul>
+            <div data-in-setup data-team-missing hidden>
+                {{ <callout text={text.wb_setup_team_missing} level="warning" /> }}
+            </div>
+        </section>
+        <section class="wb-block"
+                 data-who
+                 data-count="{{ text.wb_who_count }}"
+                 data-emergency="{{ text.wb_level_emergency }}"
+                 data-emergency-two-keys="{{ text.wb_level_emergency_two_keys }}">
+            <h3>
+                {{ <icon name="users" size={16} /> }}{{ text.wb_who_title }}
+            </h3>
+            <div class="wb-who__scroll">
+                <table class="wb-who">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.wb_who_col_who }}</th>
+                            <th scope="col">{{ text.wb_who_col_read }}</th>
+                            <th scope="col">{{ text.wb_who_col_write }}</th>
+                            <th scope="col">{{ text.wb_who_col_configure }}</th>
+                            <th scope="col">{{ text.wb_who_col_reminders }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">
+                                {{ text.wb_who_team }}<span data-who-count="team"></span>
+                            </th>
+                            <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                            <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                            <td>{{ text.wb_level_no }}</td>
+                            <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">
+                                {{ text.wb_who_direction }}<span data-who-count="direction"></span>
+                            </th>
+                            <td class="wb-who--emergency" data-emergency-read></td>
+                            <td>{{ text.wb_level_no }}</td>
+                            <td>{{ text.wb_level_no }}</td>
+                            <td>{{ text.wb_level_no }}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">{{ text.wb_who_owner }}</th>
+                            <td class="wb-who--emergency" data-emergency-read></td>
+                            <td>{{ text.wb_level_no }}</td>
+                            <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                            <td>{{ text.wb_level_no }}</td>
+                        </tr>
+                        <tr data-who-backup hidden>
+                            <th scope="row">{{ text.wb_who_backup }}</th>
+                            <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                            <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                            <td>{{ text.wb_level_no }}</td>
+                            <td class="wb-who--yes">{{ text.wb_level_yes }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="wb-note">{{ text.wb_who_admins }}</p>
+        </section>
+    </div>
+    {% <wb_setting_section id="review" title={text.wb_review_title} icon="shield-check" todo={text.wb_badge_todo} is_todo={set.is_review_due}> %}
+    {% <settings_row label={set.reviewed} description={set.review_hint}> %}
+    <button class="btn {% if set.is_review_due %}btn-primary{% else %}btn-secondary{% endif %}"
+            type="button"
+            data-writes="POST {{ api }}/access-review"
+            data-says="{{ text.toast_wb_review_confirmed }}"
+            data-tells-why
+            data-goes-to="{{ set.back }}">
+        {{ <icon name="check" size={15} /> }}{{ text.wb_review_confirm }}
+    </button>
+    {% </settings_row> %}
+    <p class="wb-note">{{ text.wb_review_desc }}</p>
+    {% </wb_setting_section> %}
+    {% <wb_setting_section id="general" title={text.wb_set_general} icon="settings"> %}
+    <div data-enabled-row
+         data-on="{{ text.wb_cfg_enabled_on_hint }}"
+         data-off="{{ text.wb_desc }}">
+        {{ <wb_setting_switch name="enabled" label={text.wb_cfg_enabled} checked={set.enabled} description={text.wb_desc} /> }}
+    </div>
+    <div data-off-later hidden>
+        {{ <callout text={text.wb_cfg_disable_deferred} level="warning" /> }}
+    </div>
+    {% </wb_setting_section> %}
+    {% <wb_setting_section id="team" title={text.wb_set_team} icon="users" todo={text.wb_badge_todo}> %}
+    {{ <callout text={text.wb_cfg_named_advice} /> }}
+    {% <settings_row
+        label={text.wb_cfg_team_members}
+        description={text.wb_cfg_named_hint}
+        label_for="wb-team-users"
+        stacked={true}
+    > %}{{ <picked_members
+        id="wb-team-users"
+        name="teamUserIds"
+        members={set.team}
+        text={text}
+        removes={text.wb_alerts_remove_user}
+        placeholder={text.wb_member_ph}
+        most={set.most_named}
+    /> }}{% </settings_row> %}
+    {% <settings_row
+        label={text.wb_cfg_team_roles}
+        description={text.wb_cfg_roles_hint}
+        label_for="wb-team-roles"
+        stacked={true}
+    > %}{{ <multi_select
+        id="wb-team-roles"
+        name="teamRoleIds"
+        options={set.roles}
+        values={set.team_roles}
+        placeholder={text.wb_role_search_ph}
+    /> }}{% </settings_row> %}
+    {% <settings_row
+        label={text.wb_cfg_backup}
+        description={text.wb_cfg_backup_hint}
+        label_for="wb-backup-user"
+        stacked={true}
+    > %}{{ <picked_members
+        id="wb-backup-user"
+        name="backupUserId"
+        members={set.backup}
+        text={text}
+        removes={text.wb_alerts_remove_user}
+        placeholder={text.wb_member_ph}
+        most={1}
+    /> }}{% </settings_row> %}
+    {% </wb_setting_section> %}
+    {% <wb_setting_section id="direction" title={text.wb_set_access} icon="lock"> %}
+    {% <settings_row
+        label={text.wb_cfg_director_members}
+        description={text.wb_cfg_named_hint}
+        label_for="wb-director-users"
+        stacked={true}
+    > %}{{ <picked_members
+        id="wb-director-users"
+        name="directorUserIds"
+        members={set.directors}
+        text={text}
+        removes={text.wb_alerts_remove_user}
+        placeholder={text.wb_member_ph}
+        most={set.most_named}
+    /> }}{% </settings_row> %}
+    {% <settings_row
+        label={text.wb_cfg_director_roles}
+        description={text.wb_cfg_roles_hint}
+        label_for="wb-director-roles"
+        stacked={true}
+    > %}{{ <multi_select
+        id="wb-director-roles"
+        name="directorRoleIds"
+        options={set.roles}
+        values={set.director_roles}
+        placeholder={text.wb_role_search_ph}
+    /> }}{% </settings_row> %}
+    {{ <wb_setting_switch name="requireReason" label={text.wb_cfg_require_reason} checked={set.require_reason} /> }}
+    {{ <wb_setting_switch
+        name="breakGlassApproval"
+        label={text.wb_cfg_break_glass_approval}
+        checked={set.break_glass_approval}
+        description={text.wb_bg_approval_hint}
+    /> }}
+    {% </wb_setting_section> %}
+    {% <wb_setting_section id="alerts" title={text.wb_alerts_title} icon="bell" todo={text.wb_badge_todo}> %}
+    <p class="wb-note">{{ text.wb_alerts_desc }}</p>
+    {% <settings_row label={text.wb_alerts_channel} label_for="wb-alert-channel" stacked={true}> %}
+    <select class="input" id="wb-alert-channel" name="alertChannelId">
+        <option value="">{{ text.wb_alerts_channel_none }}</option>
+        {% for channel in set.channels %}
+            <option value="{{ channel.id }}"
+                    {% if channel.id == set.alert_channel %}selected{% endif %}>{{ channel.name }}</option>
+        {% endfor %}
+    </select>
+    {% </settings_row> %}
+    {% <settings_row
+        label={set.alerted_label}
+        label_for="wb-alert-users"
+        stacked={true}
+    > %}{{ <picked_members
+        id="wb-alert-users"
+        name="alertUserIds"
+        members={set.alerted}
+        text={text}
+        removes={text.wb_alerts_remove_user}
+        placeholder={text.wb_member_ph}
+        most={set.most_alerted}
+    /> }}{% </settings_row> %}
+    <ul class="wb-alerts">
+        {% for alert in set.alerts %}
+            <li>
+                <div class="wb-alerts__event">
+                    <span>{{ alert.label }}</span>
+                    <input class="toggle"
+                           type="checkbox"
+                           role="switch"
+                           name="alertEvents"
+                           value="{{ alert.code }}"
+                           aria-label="{{ alert.label }}"
+                           {% if alert.is_on %}checked{% endif %}>
+                </div>
+                {% if alert.shown %}
+                    <div class="wb-alerts__shown">
+                        <p>{{ text.wb_alert_preview }}</p>
+                        <section class="discord-scope discord-scope--dark wb-alerts__message"
+                                 data-markdown>
+                            {{ alert.shown }}
+                        </section>
+                    </div>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    {% </wb_setting_section> %}
+    {% <wb_setting_section id="reports" title={text.wb_set_reports} icon="message-square"> %}
+    {{ <wb_setting_switch name="reportEnabled" label={text.wb_cfg_report_enabled} checked={set.report_enabled} description={text.wb_cfg_report_hint} /> }}
+    <div data-unnoticed="reports" hidden>
+        {{ <callout text={text.wb_cfg_report_unnoticed} level="warning" /> }}
+    </div>
+    {% <settings_row label={text.wb_cfg_stale_days} description={text.wb_cfg_stale_hint} label_for="wb-stale-days"> %}
+    <input class="input wb-settings__days"
+           id="wb-stale-days"
+           type="number"
+           name="staleCriticalDays"
+           min="0"
+           max="90"
+           step="1"
+           value="{{ set.stale_days }}"
+           data-number
+           required>
+    {% </settings_row> %}
+    {% </wb_setting_section> %}
+    {% <wb_setting_section id="care" title={text.wb_set_care} icon="heart"> %}
+    {{ <wb_setting_switch name="crisisProtocol" label={text.wb_cfg_crisis} checked={set.crisis_protocol} description={text.wb_cfg_crisis_hint} /> }}
+    {% <settings_row label={text.wb_cfg_follow_up} description={text.wb_cfg_follow_up_hint} label_for="wb-follow-up-days"> %}
+    <input class="input wb-settings__days"
+           id="wb-follow-up-days"
+           type="number"
+           name="followUpDays"
+           min="0"
+           max="180"
+           step="1"
+           value="{{ set.follow_up_days }}"
+           data-number
+           required>
+    {% </settings_row> %}
+    {% <settings_row label={text.wb_cfg_profile_retention} description={text.wb_cfg_profile_retention_hint} label_for="wb-profile-retention"> %}
+    <input class="input wb-settings__days"
+           id="wb-profile-retention"
+           type="number"
+           name="profileRetentionMonths"
+           min="1"
+           max="36"
+           step="1"
+           value="{{ set.retention_months }}"
+           data-number
+           required>
+    {% </settings_row> %}
+    {{ <wb_setting_switch name="networkPool" label={text.wb_cfg_network_pool} checked={set.network_pool} description={text.wb_cfg_network_pool_hint} /> }}
+    {% </wb_setting_section> %}
+    {% <wb_setting_section id="signals" title={text.wb_set_signals} icon="alert-triangle"> %}
+    {{ <callout text={text.wb_cfg_signals_privacy} level="warning" /> }}
+    {{ <wb_setting_switch
+        name="sanctionSignal"
+        label={text.wb_cfg_sanction_signal}
+        checked={set.sanction_signal}
+        description={text.wb_cfg_sanction_signal_hint}
+    /> }}
+    {{ <wb_setting_switch name="distressWatch" label={text.wb_cfg_distress} checked={set.distress_watch} description={text.wb_cfg_distress_hint} /> }}
+    <div data-unnoticed="signals" hidden>
+        {{ <callout text={text.wb_cfg_distress_unnoticed} level="warning" /> }}
+    </div>
+    {% </wb_setting_section> %}
+    <div class="wb-setup__foot" data-in-setup>
+        <button class="btn btn-ghost" type="button" data-setup-does="skip">{{ text.wb_setup_skip }}</button>
+        <div>
+            <button class="btn btn-secondary" type="button" data-setup-does="back">
+                {{ <icon name="arrow-left" size={15} /> }}{{ text.wb_setup_previous }}
+            </button>
+            <button class="btn btn-primary" type="button" data-setup-does="next">
+                {{ <icon name="arrow-right" size={15} /> }}{{ text.wb_setup_next }}
+            </button>
+            <button class="btn btn-primary"
+                    type="button"
+                    data-setup-does="turn-on"
+                    data-writes="PUT {{ api }}/config"
+                    data-sends-form
+                    data-body='{"enabled": true}'
+                    data-says="{{ text.toast_wb_config_saved }}"
+                    data-tells-why
+                    data-goes-to="{{ set.back }}">
+                {{ <icon name="check" size={15} /> }}{{ text.wb_setup_activate }}
+            </button>
+        </div>
+    </div>
+    <p class="wb-note wb-settings__hint">
+        {{ <icon name="info" size={12} /> }}{{ text.wb_settings_save_hint }}
+    </p>
+    {{ <edits_bar may_save={true} text={text} /> }}
+</form>
+{% endcomponent wb_settings %}

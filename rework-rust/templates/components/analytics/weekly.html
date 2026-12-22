@@ -1,0 +1,66 @@
+{# This week or this month against one before. `weekly`: a `Weekly` of
+   `pages/dashboard/general/server_analytics/weekly.rs`; `text`: the texts of
+   the page. Every choice is a link: the comparison is in the address. #}
+{% component weekly(weekly, text) %}
+<div class="anx-stack">
+    <div class="weekly__toolbar">
+        <nav class="anx-pills" aria-label="{{ text.anx_pc_mode }}">
+            {% for span in weekly.spans %}
+                <a class="anx-pill"
+                   href="{{ span.href }}"
+                   {% if span.active %}aria-current="true"{% endif %}>{{ span.label }}</a>
+            {% endfor %}
+        </nav>
+        <nav class="anx-pills" aria-label="{{ text.anx_pc_reference }}">
+            {% for reference in weekly.references %}
+                <a class="anx-pill"
+                   href="{{ reference.href }}"
+                   {% if reference.active %}aria-current="true"{% endif %}>{{ reference.label }}</a>
+            {% endfor %}
+        </nav>
+        <div class="anx-pills">
+            {% set toggle = weekly.to_date %}<a class="anx-pill"
+   href="{{ toggle.href }}"
+   aria-pressed="{{ toggle.active }}"
+   title="{{ toggle.title }}">{{ toggle.label }}</a>
+            {% set toggle = weekly.cumulative %}<a class="anx-pill"
+   href="{{ toggle.href }}"
+   aria-pressed="{{ toggle.active }}">{{ toggle.label }}</a>
+        </div>
+    </div>
+    {% if weekly.failed %}
+        {{ <callout text={text.an_error_generic} level="danger" /> }}
+    {% else %}
+        {{ <metric_tabs label={text.anx_pc_title} metrics={weekly.figures} /> }}
+        {% <section_card title={weekly.headline} description={weekly.description}> %}
+        {% if weekly.chart %}{{ <series_chart chart={weekly.chart} /> }}{% endif %}
+        {% </section_card> %}
+        {% <section_card title={text.anx_cmp_table}> %}
+        <div class="table-scroll">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ text.anx_cmp_metric }}</th>
+                        <th scope="col" class="table__number">{{ weekly.current_label }}</th>
+                        <th scope="col" class="table__number">{{ text.anx_pc_ref_to_date }}</th>
+                        <th scope="col" class="table__number">{{ text.anx_pc_ref_full }}</th>
+                        <th scope="col" class="table__number">{{ text.anx_table_delta }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in weekly.rows %}
+                        <tr>
+                            <th scope="row">{{ row.label }}</th>
+                            <td class="table__number">{{ row.current }}</td>
+                            <td class="table__number">{{ row.to_date }}</td>
+                            <td class="table__number">{{ row.whole }}</td>
+                            <td class="table__number">{{ row.change }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% </section_card> %}
+    {% endif %}
+</div>
+{% endcomponent weekly %}

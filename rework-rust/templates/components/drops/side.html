@@ -1,0 +1,65 @@
+{# What stays beside the settings: what the bot will do of each kind, and what
+   the members will see. `status.js` and `preview.js` fill them from the fields,
+   saved or not. `kinds`: the `KindForm`s of
+   `pages/dashboard/leveling/drops/kind_form.rs`. #}
+{% component drop_status(kinds, is_on: bool, may_manage: bool, text) %}
+{% set said = {"next": text.drop_status_next, "unplanned": text.drop_next_unplanned, "soon": text.drop_next_soon, "waiting": text.drop_next_waiting_activity, "usualChannel": text.drop_option_default_channel, "noMode": text.drop_no_mode_short, "on": text.drop_state_on, "off": text.drop_state_off, "blocked": text.drop_state_blocked, "NO_CHANNEL": text.drop_no_channel_warning, "NO_MODE": text.drop_no_mode_warning, "RPG_OFF": text.drop_item_pool_rpg_off, "NO_ITEMS": text.drop_item_pool_empty, "advice": text.drop_advice_unclaimed, "first": text.drop_mode_first_title, "race": text.drop_mode_race_title, "window": text.drop_mode_window_title, "edited": text.drop_tab_modified} %}
+<div class="drops-status"
+     id="drops-status"
+     data-said="{{ said | json_encode }}">
+    {% if not is_on %}<p class="drops-warning">{{ text.drop_paused_title }}</p>{% endif %}
+    <ul>
+        {% for kind in kinds %}
+            <li data-status-of="{{ kind.kind }}">
+                <button class="drops-status__kind" type="button" data-shows-kind>
+                    <span class="drops-status__head"><span class="drops-status__name">{{ <icon
+                        name={kind.icon}
+                        size={14}
+                    /> }}<span>{{ kind.label }}</span></span><span class="badge" data-state-said></span></span>
+                    <span class="drops-status__detail" data-detail hidden></span>
+                </button>
+                <div class="drops-status__advice" data-advice hidden>
+                    <p></p>
+                    {% if may_manage %}
+                        <button type="button" data-follows-advice>
+                            {{ <icon name="chevron-right" size={12} /> }}{{ text.drop_advice_unclaimed_action }}
+                        </button>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endcomponent drop_status %}
+{% component drop_preview(text) %}
+{% set said = {"distributed": text.drop_estimate_distributed, "window": text.drop_estimate_window, "first": text.drop_mode_first_title, "race": text.drop_mode_race_title, "window_mode": text.drop_mode_window_title} %}
+<div class="drops-preview"
+     id="drops-preview"
+     data-said="{{ said | json_encode }}">
+    <div data-announcement hidden>
+        <div class="drops-preview__tools">
+            <div class="filters"
+                 role="group"
+                 aria-label="{{ text.drop_preview_mode_label }}"
+                 data-shown-mode
+                 hidden></div>
+            <label class="drops-check" data-as-jackpot hidden>
+                <input type="checkbox">
+                {{ text.drop_preview_jackpot_toggle }}
+            </label>
+        </div>
+        {% <discord_embed_preview title=" " body_text=" " content=" " class_name="discord-button-message-preview"> %}
+        <div class="discord-button-message-preview__row">
+            <span class="discord-button-message-preview__button discord-button-message-preview__button--success"
+                  data-claims></span>
+        </div>
+        {% </discord_embed_preview> %}
+        <p class="field__hint">{{ text.drop_preview_amount_hint }}</p>
+    </div>
+    <div class="drops-estimate" data-estimate hidden>
+        <p data-distributed></p>
+        <p data-open-to-all></p>
+        <p class="field__hint">{{ text.drop_estimate_hint }}</p>
+    </div>
+</div>
+{% endcomponent drop_preview %}

@@ -4,38 +4,79 @@
 {% component plan_share(share, here: string, text) %}
 {% <modal id="plan-share" title={text.pln_c_share_title} description={share.period} close_label={text.planning_close_aria} closes_to={here}> %}
 <div class="stack">
-  <div class="plan-preview" role="img" aria-label="{{ text.pln_c_share_preview }}" data-style="{{ share.preview.columns }}">
-    {% for day in share.preview.days %}<div>{% for block in day.blocks %}<span class="{{ block.tone }}" data-style="{{ block.style }}"></span>{% endfor %}</div>{% endfor %}
-    {% if share.is_empty %}<p>{{ text.planning_share_empty }}</p>{% endif %}
-  </div>
-  <section class="plan-details__part">
-    <h3>{{ text.pln_c_share_follow }}</h3>
-    {% if share.link %}
-    <p class="plan-side__empty">{{ text.planning_ical_subtitle }}</p>
-    <code class="plan-link" id="plan-link" data-plan-link="{{ share.link }}">{{ share.link }}</code>
-    <div class="plan-details__facts">
-      <button class="btn btn-secondary btn-sm" type="button" data-copies="plan-link" data-copied="{{ text.planning_ical_copied }}">{{ text.pln_c_share_copy_link }}</button>
-      <a class="btn btn-secondary btn-sm" data-follows="google" target="_blank" rel="noopener">Google</a>
-      <a class="btn btn-secondary btn-sm" data-follows="apple">Apple</a>
-      <a class="btn btn-secondary btn-sm" data-follows="outlook" target="_blank" rel="noopener">Outlook</a>
+    <div class="plan-preview"
+         role="img"
+         aria-label="{{ text.pln_c_share_preview }}"
+         data-style="{{ share.preview.columns }}">
+        {% for day in share.preview.days %}
+            <div>
+                {% for block in day.blocks %}<span class="{{ block.tone }}" data-style="{{ block.style }}"></span>{% endfor %}
+            </div>
+        {% endfor %}
+        {% if share.is_empty %}<p>{{ text.planning_share_empty }}</p>{% endif %}
     </div>
-    <details><summary>{{ text.planning_ical_title }}</summary><ul class="plan-details__names"><li><b>Google Agenda</b> · {{ text.planning_ical_google }}</li><li><b>Outlook</b> · {{ text.planning_ical_outlook }}</li><li><b>iPhone</b> · {{ text.planning_ical_iphone }}</li></ul></details>
-    {{ <callout text={text.planning_ical_private} level="warning" /> }}
-    {% else %}{{ <callout text={text.planning_share_link_error} /> }}{% endif %}
-  </section>
-  <section class="plan-details__part">
-    <h3>{{ text.pln_c_share_recap }}</h3>
-    <p class="plan-side__empty">{{ text.pln_c_share_recap_sub }}</p>
-    <pre class="plan-recap" id="plan-recap">{{ share.recap }}</pre>
-    <button class="btn btn-secondary btn-sm" type="button" data-copies="plan-recap" data-copied="{{ text.planning_recap_copied }}">{{ text.common_copy }}</button>
-  </section>
-  <section class="plan-details__part" data-plan-exports="{{ share.exports }}" data-empty="{{ text.planning_export_empty }}" data-columns="{{ [text.lg_col_category, text.sc_col_date, text.e5_absence_label_end, text.sp_col_staff_member, text.da_col_author, text.export_col_type_status, text.export_col_reason_content, text.export_col_decision_note] | json_encode }}">
-    <h3>{{ text.pln_c_share_export }}</h3>
-    <div class="plan-details__facts">
-      <button class="btn btn-secondary btn-sm" type="button" data-exports="csv">{{ <icon name="download" size={14} /> }}CSV</button>
-      <button class="btn btn-secondary btn-sm" type="button" data-exports="json">{{ <icon name="code" size={14} /> }}JSON</button>
-    </div>
-  </section>
+    <section class="plan-details__part">
+        <h3>{{ text.pln_c_share_follow }}</h3>
+        {% if share.link %}
+            <p class="plan-side__empty">{{ text.planning_ical_subtitle }}</p>
+            <code class="plan-link" id="plan-link" data-plan-link="{{ share.link }}">{{ share.link }}</code>
+            <div class="plan-details__facts">
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-copies="plan-link"
+                        data-copied="{{ text.planning_ical_copied }}">{{ text.pln_c_share_copy_link }}</button>
+                <a class="btn btn-secondary btn-sm"
+                   data-follows="google"
+                   target="_blank"
+                   rel="noopener">Google</a>
+                <a class="btn btn-secondary btn-sm" data-follows="apple">Apple</a>
+                <a class="btn btn-secondary btn-sm"
+                   data-follows="outlook"
+                   target="_blank"
+                   rel="noopener">Outlook</a>
+            </div>
+            <details>
+                <summary>{{ text.planning_ical_title }}</summary>
+                <ul class="plan-details__names">
+                    <li>
+                        <b>Google Agenda</b> · {{ text.planning_ical_google }}
+                    </li>
+                    <li>
+                        <b>Outlook</b> · {{ text.planning_ical_outlook }}
+                    </li>
+                    <li>
+                        <b>iPhone</b> · {{ text.planning_ical_iphone }}
+                    </li>
+                </ul>
+            </details>
+            {{ <callout text={text.planning_ical_private} level="warning" /> }}
+        {% else %}
+            {{ <callout text={text.planning_share_link_error} /> }}
+        {% endif %}
+    </section>
+    <section class="plan-details__part">
+        <h3>{{ text.pln_c_share_recap }}</h3>
+        <p class="plan-side__empty">{{ text.pln_c_share_recap_sub }}</p>
+        <pre class="plan-recap" id="plan-recap">{{ share.recap }}</pre>
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-copies="plan-recap"
+                data-copied="{{ text.planning_recap_copied }}">{{ text.common_copy }}</button>
+    </section>
+    <section class="plan-details__part"
+             data-plan-exports="{{ share.exports }}"
+             data-empty="{{ text.planning_export_empty }}"
+             data-columns="{{ [text.lg_col_category, text.sc_col_date, text.e5_absence_label_end, text.sp_col_staff_member, text.da_col_author, text.export_col_type_status, text.export_col_reason_content, text.export_col_decision_note] | json_encode }}">
+        <h3>{{ text.pln_c_share_export }}</h3>
+        <div class="plan-details__facts">
+            <button class="btn btn-secondary btn-sm" type="button" data-exports="csv">
+                {{ <icon name="download" size={14} /> }}CSV
+            </button>
+            <button class="btn btn-secondary btn-sm" type="button" data-exports="json">
+                {{ <icon name="code" size={14} /> }}JSON
+            </button>
+        </div>
+    </section>
 </div>
 {% </modal> %}
 {% endcomponent plan_share %}

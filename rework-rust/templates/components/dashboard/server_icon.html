@@ -1,6 +1,14 @@
 {# The server's icon, or its first letter. `crossorigin`: without it, the
    browser refuses Discord's images under Runique's embedder policy. #}
 {% component server_icon(name: string, icon_url: string = "") %}
-{% if icon_url %}<img class="server-icon-small" src="{{ icon_url }}" alt="" width="22" height="22" crossorigin="anonymous">
-{% else %}<span class="server-icon-small" aria-hidden="true">{{ name[:1] | upper }}</span>{% endif %}
+{% if icon_url %}
+    <img class="server-icon-small"
+         src="{{ icon_url }}"
+         alt=""
+         width="22"
+         height="22"
+         crossorigin="anonymous">
+{% else %}
+    <span class="server-icon-small" aria-hidden="true">{{ name[:1] | upper }}</span>
+{% endif %}
 {% endcomponent server_icon %}

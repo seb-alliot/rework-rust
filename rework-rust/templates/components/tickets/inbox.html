@@ -4,431 +4,904 @@
    server says the tickets changed; `inbox.js` reads the messages again alone. #}
 {% component ticket_inbox(inbox, server, api, text) %}
 {% set opened = inbox.opened %}
-<div class="tk-shell" id="ticket-inbox" data-live-part="tickets_updated" data-pane="{% if opened or inbox.is_lost %}conv{% else %}list{% endif %}" data-ticket="{% if opened %}{{ opened.id }}{% endif %}">
-  <div class="tk-grid">
-
-    {# The inbox. #}
-    <section class="tk-pane tk-list" aria-label="{{ text.th_views }}">
-      <div class="inbox-chips" role="radiogroup" aria-label="{{ text.th_views }}">
-        {% for group in inbox.groups %}{% for entry in group.entries %}
-        <a class="inbox-chip" href="{{ entry.link }}" role="radio" aria-checked="{% if entry.is_on %}true{% else %}false{% endif %}">{{ entry.label }}{% if entry.count is not none %}<span class="inbox-chip__count">{{ entry.count }}</span>{% endif %}</a>
-        {% endfor %}{% endfor %}
-      </div>
-      <div class="inbox-head">
-        <button class="inbox-view" type="button" popovertarget="inbox-views" aria-haspopup="listbox" aria-label="{{ text.th_views }}">
-          <span class="inbox-view__current"><span class="inbox-view__label">{{ inbox.current.label }}</span>{% if inbox.current.count is not none %}<span class="inbox-view__count">{{ inbox.current.count }}</span>{% endif %}</span>
-          {{ <icon name="chevron-down" size={14} /> }}
-        </button>
-        <nav class="menu inbox-menu" id="inbox-views" popover aria-label="{{ text.th_views }}">
-          {% for group in inbox.groups %}
-          <p class="inbox-menu__group">{{ group.title }}</p>
-          {% for entry in group.entries %}
-          <a class="menu__item inbox-menu__item" href="{{ entry.link }}"{% if entry.is_on %} aria-current="true"{% endif %}>
-            <span class="inbox-menu__label">{{ entry.label }}</span>
-            <span class="inbox-menu__end">{% if entry.count is not none %}<span class="inbox-menu__count">{{ entry.count }}</span>{% endif %}{% if entry.is_on %}{{ <icon name="check" size={14} /> }}{% endif %}</span>
-          </a>
-          {% endfor %}
-          {% endfor %}
-        </nav>
-      </div>
-
-      <form class="inbox-search" action="{{ inbox.base }}" role="search" data-in-place data-inbox-search data-first="{{ inbox.first or "" }}">
-        <input type="hidden" name="view" value="{% if inbox.view != "open" %}{{ inbox.view }}{% endif %}">
-        <input type="hidden" name="sort" value="{% if inbox.sort != "newest" %}{{ inbox.sort }}{% endif %}">
-        <input type="hidden" name="ticket" value="{% if opened %}{{ opened.id }}{% endif %}">
-        <label class="inbox-search__label">
-          <span class="sr-only">{{ text.th_search }}</span>
-          <span class="inbox-search__icon">{{ <icon name="search" size={14} /> }}</span>
-          <input class="input inbox-search__field" id="inbox-search" type="search" name="q" value="{{ inbox.query }}" placeholder="{{ text.th_search_placeholder }}" aria-keyshortcuts="/" autocomplete="off">
-        </label>
-        {% if inbox.query %}
-        <span class="inbox-search__end"><kbd class="kbd-key">{{ text.tkt2_esc }}</kbd><button class="inbox-clear" type="button" aria-label="{{ text.tkt2_clear_search }}" data-inbox-clear>{{ <icon name="x" size={12} /> }}</button></span>
-        {% else %}<kbd class="kbd-key inbox-search__kbd" aria-hidden="true">Ctrl F</kbd>{% endif %}
-      </form>
-
-      <div class="inbox-meta">
-        <span>{{ inbox.count }}</span>
-        <a class="inbox-meta__sort" href="{{ inbox.sort_link }}">{{ inbox.sort_label }}{{ <icon name="chevron-down" size={11} /> }}</a>
-      </div>
-
-      <div class="inbox-rows" role="listbox" aria-label="{{ text.th_views }}">
-        {% if inbox.rows is none %}
-        <div class="inbox-empty">{{ <callout text={text.e1_tickets_err_load_system} level="danger" /> }}</div>
-        {% elif not inbox.rows %}
-        <div class="inbox-empty">
-          <p class="inbox-empty__title">{{ inbox.empty_title }}</p>
-          <p class="inbox-empty__text">{{ text.th_empty_desc }}</p>
-        </div>
-        {% else %}
-        <div data-items>
-          {% for row in inbox.rows %}
-          <a class="inbox-row{% if row.is_on %} inbox-row--active{% endif %}" id="inbox-row-{{ row.id }}" href="{{ row.link }}" role="option" aria-selected="{% if row.is_on %}true{% else %}false{% endif %}" data-style="--i: {% if loop.index0 < 8 %}{{ loop.index0 }}{% else %}8{% endif %}">
-            <span class="inbox-row__face">
-              {% if row.avatar %}<img class="inbox-row__avatar" src="{{ row.avatar }}" alt="" loading="lazy">{% else %}<span class="inbox-row__avatar inbox-row__avatar--none">{{ row.initial }}</span>{% endif %}
-              <span class="inbox-dot inbox-dot--{{ row.tone }}" title="{{ text.tkt2_status_dot }}"></span>
-            </span>
-            <span class="inbox-row__main">
-              <span class="inbox-row__top">
-                <span class="inbox-row__name">{{ row.name }}</span>
-                <span class="inbox-row__age{% if row.is_breached %} inbox-row__age--late{% endif %}" title="{{ row.created }}">{{ row.age }}</span>
-              </span>
-              <span class="inbox-row__subject">{{ row.subject }}</span>
-              <span class="inbox-pills">
-                <span class="inbox-pill inbox-pill--{{ row.tone }}">{{ row.status }}</span>
-                {% if row.is_breached %}<span class="inbox-pill inbox-pill--bad">{{ text.th_view_breached }}</span>{% endif %}
-                {% if row.priority %}<span class="inbox-pill inbox-pill--warn">{{ row.priority }}</span>{% endif %}
-              </span>
-            </span>
-          </a>
-          {% endfor %}
-        </div>
-        {% if inbox.more %}<a class="inbox-more" href="{{ inbox.more }}" data-more>{{ text.e1_tickets_load_more }}</a>{% endif %}
-        {% endif %}
-      </div>
-    </section>
-
-    {# The conversation. #}
-    <section class="tk-pane tk-conv" aria-label="{{ text.e1_tickets_page_title }}">
-      {% if opened %}
-      <header class="tk-conv__head">
-        <div class="tk-conv__top">
-          <div class="tk-conv__who">
-            <button class="tk-back btn btn-ghost btn-sm btn-icon" type="button" aria-label="{{ text.tkt2_back_list }}" data-pane-to="list">{{ <icon name="arrow-left" size={18} /> }}</button>
-            <div class="tk-conv__titles">
-              <div class="tk-conv__line">
-                <h3 class="tk-conv__title">{{ opened.title }}</h3>
-                <span class="tk-status tk-status--{{ opened.tone }}">{{ opened.status_label }}</span>
-                {% if opened.mode %}<span class="tk-status tk-status--mode">{{ opened.mode }}</span>{% endif %}
-              </div>
-              {% if opened.lock %}<p class="tk-conv__lock">{{ opened.lock }}</p>{% endif %}
+<div class="tk-shell"
+     id="ticket-inbox"
+     data-live-part="tickets_updated"
+     data-pane="{% if opened or inbox.is_lost %}conv{% else %}list{% endif %}"
+     data-ticket="{% if opened %}{{ opened.id }}{% endif %}">
+    <div class="tk-grid">
+        {# The inbox. #}
+        <section class="tk-pane tk-list" aria-label="{{ text.th_views }}">
+            <div class="inbox-chips"
+                 role="radiogroup"
+                 aria-label="{{ text.th_views }}">
+                {% for group in inbox.groups %}
+                    {% for entry in group.entries %}
+                        <a class="inbox-chip"
+                           href="{{ entry.link }}"
+                           role="radio"
+                           aria-checked="{% if entry.is_on %}true{% else %}false{% endif %}">{{ entry.label }}
+                            {% if entry.count is not none %}<span class="inbox-chip__count">{{ entry.count }}</span>{% endif %}
+                        </a>
+                    {% endfor %}
+                {% endfor %}
             </div>
-          </div>
-          <div class="tk-conv__actions">
-            {% if opened.claims %}<button class="btn btn-primary btn-sm" type="button" data-writes="POST {{ server }}/{{ opened.id }}/claim" data-tells-why>{{ <icon name="user-check" size={14} /> }}{{ text.e1_tickets_btn_claim }}</button>{% endif %}
-            {% if opened.overclaims %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ server }}/{{ opened.id }}/claim" data-tells-why>{{ <icon name="user-check" size={14} /> }}{{ text.e1_tickets_btn_overclaim }}</button>{% endif %}
-            {% if opened.closes %}<button class="btn btn-secondary btn-sm" type="button" data-opens="ticket-close" aria-haspopup="dialog">{{ <icon name="x-circle" size={14} /> }}{{ text.e1_tickets_btn_close }}</button>{% endif %}
-            {% if opened.reopens %}
-            <button class="btn btn-primary btn-sm" type="button" data-writes="POST {{ server }}/{{ opened.id }}/reopen" data-tells-why>{{ <icon name="refresh-cw" size={14} /> }}{{ text.e1_tickets_btn_reopen }}</button>
-            {% if opened.is_archived %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ server }}/{{ opened.id }}/unarchive" data-tells-why>{{ <icon name="upload" size={14} /> }}{{ text.e1_tickets_btn_unarchive }}</button>
-            {% else %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ server }}/{{ opened.id }}/archive" data-tells-why>{{ <icon name="archive" size={14} /> }}{{ text.e1_tickets_btn_archive }}</button>{% endif %}
-            {% if opened.is_locked %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ server }}/{{ opened.id }}/unlock" data-tells-why>{{ <icon name="unlock" size={14} /> }}{{ text.e1_tickets_btn_unlock }}</button>
-            {% else %}<button class="btn btn-secondary btn-sm" type="button" data-opens="ticket-lock" aria-haspopup="dialog">{{ <icon name="lock" size={14} /> }}{{ text.e1_tickets_btn_lock }}</button>{% endif %}
-            {# Under a lock it stays, inert: hidden, deleting would seem not to exist. #}
-            <span class="tk-conv__delete"{% if opened.is_locked %} title="{{ text.e1_tickets_delete_locked_hint }}"{% endif %}><button class="btn btn-danger btn-sm" type="button" data-opens="ticket-delete" aria-haspopup="dialog"{% if opened.is_locked %} disabled{% endif %}>{{ <icon name="trash-2" size={14} /> }}{{ text.e1_tickets_btn_delete }}</button></span>
-            {% endif %}
-            {% if opened.has_member %}<button class="btn btn-secondary btn-sm tk-infos" type="button" data-pane-to="info">{{ <icon name="sliders-horizontal" size={14} /> }}{{ text.tkt2_infos }}</button>{% endif %}
-          </div>
-        </div>
-        {# Waiting or refused: no channel exists, the screen says why. #}
-        {% if opened.is_pending %}
-        <div class="tk-notice tk-notice--info">
-          {{ <icon name="clock" size={14} /> }}
-          <div class="tk-notice__main">
-            <p>{{ text.e1_tickets_pending_notice }}</p>
-            <div class="tk-notice__actions">
-              <button class="btn btn-primary btn-sm" type="button" data-writes="POST {{ server }}/{{ opened.id }}/approve" data-says="{{ text.tr_approved }}" data-tells-why>{{ <icon name="check" size={14} /> }}{{ text.tr_approve }}</button>
-              <button class="btn btn-danger btn-sm" type="button" data-opens="ticket-reject" aria-haspopup="dialog">{{ <icon name="x" size={14} /> }}{{ text.tr_reject }}</button>
-            </div>
-          </div>
-        </div>
-        {% elif opened.rejected %}
-        <div class="tk-notice tk-notice--bad">
-          {{ <icon name="x-circle" size={14} /> }}
-          <p>{{ opened.rejected.notice }}{% if opened.rejected.reason %}<br>{{ opened.rejected.reason }}{% endif %}</p>
-        </div>
-        {% endif %}
-      </header>
-
-      <div class="tk-conv__log" id="tk-messages" role="log" aria-label="{{ opened.title }}">
-        {% if opened.messages %}
-        <div class="tk-chat">{{ <discord_conversation messages={opened.messages} text={text} /> }}</div>
-        {% else %}
-        <div class="tk-conv__none">{{ <icon name="messages-square" size={28} /> }}<p>{{ text.e1_tickets_no_message }}</p></div>
-        {% endif %}
-      </div>
-
-      {% if opened.composer %}{% set composer = opened.composer %}
-      <form class="composer" data-writes="POST {{ server }}/{{ opened.id }}/message" data-omits="profileId" data-tells-why data-composer novalidate>
-        <input type="hidden" name="profileId" value="" data-composer-profile>
-        <div class="composer__who-wrap">
-          <button class="composer__who" type="button" aria-label="{{ composer.me.reply_as }}"{% if composer.profiles %} popovertarget="composer-who" aria-haspopup="menu"{% else %} disabled{% endif %} data-composer-who>
-            <img class="composer__avatar" src="{{ composer.me.avatar }}" alt="" data-composer-avatar>
-            <span class="composer__avatar composer__avatar--none" data-composer-initial hidden></span>
-            <span class="composer__collapse composer__name" data-composer-name>{{ composer.me.name }}</span>
-            {% if composer.profiles %}<span class="composer__chev">{{ <icon name="chevron-down" size={11} /> }}</span>{% endif %}
-          </button>
-          {% if composer.profiles %}
-          <nav class="menu composer__menu" id="composer-who" popover aria-label="{{ text.tickets_reply_as }}">
-            <p class="inbox-menu__group">{{ text.tickets_reply_as }}</p>
-            <button class="menu__item composer__item" type="button" role="menuitemradio" aria-checked="true" data-reply-as="" data-name="{{ composer.me.name }}" data-avatar="{{ composer.me.avatar }}" data-initial="{{ composer.me.initial }}" data-label="{{ composer.me.reply_as }}">
-              <img class="composer__face" src="{{ composer.me.avatar }}" alt="">
-              <span class="composer__item-text"><span class="composer__item-name">{{ text.tickets_reply_as_me }}</span><span class="menu__description">{{ text.tkt2_reply_me_desc }}</span></span>
-              <span class="composer__check">{{ <icon name="check" size={14} /> }}</span>
+            <div class="inbox-head">
+                <button class="inbox-view"
+                        type="button"
+                        popovertarget="inbox-views"
+                        aria-haspopup="listbox"
+                        aria-label="{{ text.th_views }}">
+                    <span class="inbox-view__current"><span class="inbox-view__label">{{ inbox.current.label }}</span>
+                    {% if inbox.current.count is not none %}<span class="inbox-view__count">{{ inbox.current.count }}</span>{% endif %}
+                </span>
+                {{ <icon name="chevron-down" size={14} /> }}
             </button>
-            {% for profile in composer.profiles %}
-            <button class="menu__item composer__item" type="button" role="menuitemradio" aria-checked="false" data-reply-as="{{ profile.id }}" data-name="{{ profile.name }}" data-avatar="{{ profile.avatar or "" }}" data-initial="{{ profile.initial }}" data-label="{{ profile.reply_as }}">
-              {% if profile.avatar %}<img class="composer__face" src="{{ profile.avatar }}" alt="">{% else %}<span class="composer__face composer__face--none">{{ profile.initial }}</span>{% endif %}
-              <span class="composer__item-text"><span class="composer__item-name">{{ profile.name }}</span><span class="menu__description">{{ text.tkt2_reply_team_desc }}</span></span>
-              <span class="composer__check">{{ <icon name="check" size={14} /> }}</span>
+            <nav class="menu inbox-menu"
+                 id="inbox-views"
+                 popover
+                 aria-label="{{ text.th_views }}">
+                {% for group in inbox.groups %}
+                    <p class="inbox-menu__group">{{ group.title }}</p>
+                    {% for entry in group.entries %}
+                        <a class="menu__item inbox-menu__item"
+                           href="{{ entry.link }}"
+                           {% if entry.is_on %}aria-current="true"{% endif %}>
+                            <span class="inbox-menu__label">{{ entry.label }}</span>
+                            <span class="inbox-menu__end">
+                                {% if entry.count is not none %}<span class="inbox-menu__count">{{ entry.count }}</span>{% endif %}
+                                {% if entry.is_on %}{{ <icon name="check" size={14} /> }}{% endif %}
+                            </span>
+                        </a>
+                    {% endfor %}
+                {% endfor %}
+            </nav>
+        </div>
+        <form class="inbox-search"
+              action="{{ inbox.base }}"
+              role="search"
+              data-in-place
+              data-inbox-search
+              data-first="{{ inbox.first or "" }}">
+            <input type="hidden"
+                   name="view"
+                   value="{% if inbox.view != "open" %}{{ inbox.view }}{% endif %}">
+            <input type="hidden"
+                   name="sort"
+                   value="{% if inbox.sort != "newest" %}{{ inbox.sort }}{% endif %}">
+            <input type="hidden"
+                   name="ticket"
+                   value="{% if opened %}{{ opened.id }}{% endif %}">
+            <label class="inbox-search__label">
+                <span class="sr-only">{{ text.th_search }}</span>
+                <span class="inbox-search__icon">{{ <icon name="search" size={14} /> }}</span>
+                <input class="input inbox-search__field"
+                       id="inbox-search"
+                       type="search"
+                       name="q"
+                       value="{{ inbox.query }}"
+                       placeholder="{{ text.th_search_placeholder }}"
+                       aria-keyshortcuts="/"
+                       autocomplete="off">
+            </label>
+            {% if inbox.query %}
+            <span class="inbox-search__end"><kbd class="kbd-key">{{ text.tkt2_esc }}</kbd>
+            <button class="inbox-clear"
+                    type="button"
+                    aria-label="{{ text.tkt2_clear_search }}"
+                    data-inbox-clear>
+                {{ <icon name="x" size={12} /> }}
             </button>
-            {% endfor %}
-          </nav>
-          {% endif %}
-        </div>
-        <textarea class="composer__field" id="ticket-composer-field" name="content" rows="1" aria-label="{{ text.e1_tickets_message_ph }}" placeholder="{{ text.e1_tickets_message_ph }}" required data-composer-field></textarea>
-        <div class="composer__collapse composer__macros">
-          <button class="btn btn-ghost btn-sm" type="button" popovertarget="composer-macros" aria-haspopup="menu">{{ text.tkt2_macros }}</button>
-          <nav class="menu composer__menu composer__menu--end" id="composer-macros" popover aria-label="{{ text.tkt2_macros }}">
-            <p class="inbox-menu__group">{{ text.tkt2_macros_title }}</p>
-            {% for macro in composer.macros %}
-            <button class="menu__item composer__macro" type="button" data-macro="{{ macro.content }}"><span><span class="composer__item-name">{{ macro.name }}</span><span class="menu__description composer__macro-text">{{ macro.content }}</span></span></button>
-            {% else %}<p class="composer__none">{{ text.tkt2_macros_empty }}</p>{% endfor %}
-          </nav>
-        </div>
-        <span class="composer__send-wrap" title="{{ text.common_reason_fill_field }}" data-composer-reason="{{ text.common_reason_fill_field }}"><button class="btn btn-primary btn-sm btn-icon composer__send" type="submit" aria-label="{{ text.tkt2_send }}" disabled data-composer-send>{{ <icon name="send" size={15} /> }}</button></span>
-      </form>
-      {% elif opened.is_closed %}
-      <div class="tk-conv__closed">
-        <span>{{ <icon name="lock" size={14} /> }}{{ text.e1_tickets_closed_banner }}</span>
-        {% if opened.reopens %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ server }}/{{ opened.id }}/reopen" data-tells-why>{{ text.e1_tickets_btn_reopen }}</button>{% endif %}
-      </div>
-      {% endif %}
-
-      {% elif inbox.is_lost %}
-      <div class="tk-conv__empty">
-        <button class="tk-back btn btn-ghost btn-sm btn-icon" type="button" aria-label="{{ text.tkt2_back_list }}" data-pane-to="list">{{ <icon name="arrow-left" size={18} /> }}</button>
-        {{ <callout text={text.e1_tickets_err_load_detail} level="danger" /> }}
-      </div>
-      {% else %}
-      <div class="tk-conv__empty">
-        <h3 class="tk-conv__empty-title">{{ text.e1_tickets_no_selection_title }}</h3>
-        <p class="tk-conv__empty-text">{{ text.e1_tickets_no_selection_desc }}</p>
-      </div>
-      {% endif %}
-    </section>
-
-    {# The ticket and who opened it, in two tabs. #}
-    {% if opened and opened.side %}{% set side = opened.side %}{% set member = side.member %}
-    <aside class="tk-pane tk-side" aria-label="{{ text.tmp_label }}">
-      <div class="tk-side__head">
-        <button class="tk-back btn btn-ghost btn-sm btn-icon" type="button" aria-label="{{ text.tkt2_back_conv }}" data-pane-to="conv">{{ <icon name="arrow-left" size={18} /> }}</button>
-        <img class="tk-side__avatar" src="{{ side.avatar }}" alt="">
-        <div class="tk-side__who">
-          <p class="tk-side__name">{{ side.name }}</p>
-          <p class="tk-side__handle">{{ side.handle }}</p>
-        </div>
-      </div>
-      <div class="tk-side__tabs">
-        {{ <segmented name="tk-side-tab" label={text.tkt2_side_label} options={[{"value": "ticket", "label": text.tkt2_tab_ticket}, {"value": "member", "label": text.tkt2_tab_member}]} value="ticket" stretch={true} unsent={true} /> }}
-      </div>
-
-      <div class="tk-side__body">
-        <div class="tk-side__ticket side-in">
-          <div class="tp-list">
-            <form class="tp-row" data-writes="POST {{ server }}/{{ opened.id }}/assign" data-submits-on-change data-tells-why>
-              <label class="tp-label" for="ticket-assignee">{{ text.th_assignee }}</label>
-              <select class="input tp-select" id="ticket-assignee" name="userId" data-or-null{% if not side.may_assign %} disabled{% endif %}>
-                {% for choice in side.assignee %}<option value="{{ choice.value }}"{% if choice.is_on %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
-              </select>
-            </form>
-            <form class="tp-row" data-writes="PATCH {{ server }}/{{ opened.id }}/properties" data-submits-on-change data-tells-why>
-              <label class="tp-label" for="ticket-priority">{{ text.th_priority }}</label>
-              <select class="input tp-select" id="ticket-priority" name="priority">
-                {% for choice in side.priorities %}<option value="{{ choice.value }}"{% if choice.is_on %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
-              </select>
-            </form>
-            <form class="tp-row tp-row--top" data-writes="PATCH {{ server }}/{{ opened.id }}/properties" data-tells-why data-tags>
-              <span class="tp-label tp-label--top">{{ text.th_tags }}</span>
-              <input type="hidden" name="tags" value="{{ side.tags_json }}" data-json data-tags-value>
-              <div class="tp-tags">
-                {% for tag in side.tags %}
-                <span class="tp-tag" data-tag="{{ tag.tag }}">#{{ tag.tag }}<button type="button" aria-label="{{ tag.label }}" data-writes="PATCH {{ server }}/{{ opened.id }}/properties" data-body="{{ tag.body }}" data-tells-why>{{ <icon name="x" size={10} /> }}</button></span>
-                {% endfor %}
-                <input class="tp-tag-input" aria-label="{{ text.th_add_tag }}" list="ticket-tags" placeholder="{{ text.th_add_tag }}" maxlength="30" data-unsent data-tag-input>
-                <datalist id="ticket-tags">{% for tag in side.known_tags %}<option value="{{ tag }}"></option>{% endfor %}</datalist>
-              </div>
-            </form>
-            {% if side.opened %}
-            <div class="tp-row"><span class="tp-label">{{ text.tkt2_opened }}</span><span class="tp-value" title="{{ side.opened[1] }}">{{ side.opened[0] }}</span></div>
-            {% endif %}
-            {% for deadline in side.deadlines %}
-            <div class="tp-row"><span class="tp-label">{{ deadline.label }}</span><strong class="tp-value tp-value--strong{% if deadline.tone %} tp-value--{{ deadline.tone }}{% endif %}">{{ deadline.text }}</strong></div>
-            {% endfor %}
-          </div>
-
-          {% if side.description or side.kind or side.channel %}
-          <dl class="tk-facts">
-            {% if side.kind %}<div class="tk-facts__row"><dt>{{ text.tkt2_field_type }}</dt><dd>{{ side.kind }}</dd></div>{% endif %}
-            {% if side.channel %}<div class="tk-facts__row"><dt>{{ text.tkt2_field_channel }}</dt><dd class="tk-facts__channel">{{ <icon name="hash" size={12} /> }}{{ side.channel }}{% if side.mode %} <span class="tk-facts__quiet">· {{ side.mode }}</span>{% endif %}</dd></div>{% endif %}
-            {% if side.description %}
-            <div class="tk-facts__text">
-              <dt>{{ text.tkt2_field_description }}</dt>
-              <dd class="tk-facts__description{% if side.is_long %} tk-facts__description--folded{% endif %}" id="ticket-description">{{ side.description }}</dd>
-              {% if side.is_long %}<button class="tk-facts__more" type="button" aria-expanded="false" aria-controls="ticket-description" data-unfolds data-more-text="{{ text.tkt2_see_more }}" data-less-text="{{ text.tkt2_see_less }}">{{ text.tkt2_see_more }}</button>{% endif %}
-            </div>
-            {% endif %}
-          </dl>
-          {% endif %}
-
-          <div class="tk-side__actions">
-            {% if side.wellbeing %}<button class="btn btn-secondary btn-sm tk-side__wellbeing" type="button" data-writes="POST {{ api }}/wellbeing/cases/from-ticket" data-body="{{ side.wellbeing.body }}" data-confirms="{{ text.tk_wb_transfer_q }}&#10;&#10;{{ text.tk_wb_transfer_desc }}" data-goes-to="{{ side.wellbeing.goes_to }}" data-tells-why>{{ <icon name="heart" size={12} /> }}{{ text.tk_wb_transfer }}</button>{% endif %}
-            {% if side.pins %}<div class="tk-side__pins">{{ <menu id="ticket-pins" label={text.dl_pin_label} items={side.pins.items} icon="list-checks" text={text.dl_pin_label} /> }}{% if side.pins.count %}<span class="tk-side__pinned">{{ side.pins.count }}</span>{% endif %}</div>{% endif %}
-            {% if opened.restore %}<span class="tk-side__restore"{% if opened.restore.is_off %} title="{{ opened.restore.reason }}"{% endif %}><button class="btn btn-secondary btn-sm" type="button" data-opens="ticket-restore" aria-haspopup="dialog"{% if opened.restore.is_off %} disabled{% endif %}>{{ <icon name="rotate-ccw" size={14} /> }}{{ opened.restore.label }}</button></span>{% endif %}
-            {% if side.transcript %}<a class="btn btn-secondary btn-sm" href="{{ side.transcript }}" target="_blank" rel="noopener">{{ <icon name="external-link" size={14} /> }}{{ text.e1_tickets_original_transcript }}</a>{% endif %}
-            {% if side.rename is not none %}
-            <form class="tk-rename" data-writes="POST {{ server }}/{{ opened.id }}/rename" data-says="{{ text.e1_tickets_renamed_toast }}" data-tells-why>
-              <input class="input" name="name" value="{{ side.rename }}" aria-label="{{ text.e1_tickets_rename_ph }}" placeholder="{{ text.e1_tickets_rename_ph }}" required>
-              <button class="btn btn-secondary btn-sm" type="submit">{{ <icon name="pencil" size={14} /> }}{{ text.e1_tickets_rename_btn }}</button>
-            </form>
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="tk-side__member side-in">
-          <div class="tmp__banner" data-style="background: {{ member.color }}">{% if member.banner %}<img src="{{ member.banner }}" alt="">{% endif %}</div>
-          <div class="tmp__head">
-            <img class="tmp__avatar" src="{{ member.avatar }}" alt="">
-            <div class="tmp__chips">
-              {% if member.has_left %}<span class="tmp-chip tmp-chip--info">{{ text.mp_left }}</span>{% endif %}
-              {% if member.grade %}<span class="tmp-chip tmp-chip--primary">{{ member.grade }}</span>{% endif %}
-            </div>
-          </div>
-          <div class="tmp__body">
-            <div>
-              <div class="tmp__name-line">
-                <p class="tmp__name">{{ member.name }}</p>
-                {% if member.tag %}{{ <server_tag tag={member.tag.tag} badge_url={member.tag.badge_url or ""} /> }}{% endif %}
-                {% if member.boost %}{{ <booster_badge step={member.boost.step} title={member.boost.title} /> }}{% endif %}
-              </div>
-              <p class="tmp__handle">{{ member.handle }}</p>
-            </div>
-            {% if member.signals %}<div class="tmp__signals">{% for signal in member.signals %}<span class="tmp-chip tmp-chip--{{ signal[1] }}">{{ signal[0] }}</span>{% endfor %}</div>{% endif %}
-
-            <section class="tmp__section">
-              <h4>{{ text.tmp_member_since }}</h4>
-              <dl class="tmp__dates">
-                <div><dt>{{ <icon name="log-in" size={12} /> }}{{ text.mp_joined }}</dt><dd>{{ member.joined }}</dd></div>
-                <div><dt>{{ <icon name="user" size={12} /> }}{{ text.mp_account_created }}</dt><dd>{{ member.created }}</dd></div>
-              </dl>
-            </section>
-
-            {% if member.roles %}
-            <section class="tmp__section">
-              <h4>{{ member.roles_title }}</h4>
-              <div class="tmp__roles">
-                {% for role in member.roles %}<span class="tmp-role"><span class="tmp-role__dot" data-style="background: {{ role[1] }}"></span>{{ role[0] }}</span>{% endfor %}
-                {% if member.more_roles %}<span class="tmp-role">{{ member.more_roles }}</span>{% endif %}
-              </div>
-            </section>
-            {% endif %}
-
-            <section class="tmp__section">
-              <h4>{{ text.tmp_record }}</h4>
-              {% if member.record %}
-              <div class="tmp__counts">{% for count in member.record.counts %}<div><strong>{{ count[0] }}</strong><span>{{ count[1] }}</span></div>{% endfor %}</div>
-              <ul class="tmp__recent">
-                {% for sanction in member.record.recent %}
-                <li><span class="tmp__recent-kind">{{ sanction[0] }}</span> · {{ sanction[1] }}{% if sanction[2] %}<span class="tmp__recent-reason">{{ sanction[2] }}</span>{% endif %}</li>
-                {% endfor %}
-              </ul>
-              {% else %}<p class="tmp__quiet">{{ text.tmp_record_clean }}</p>{% endif %}
-            </section>
-
-            {% if member.support %}
-            <section class="tmp__section">
-              <h4>{{ text.mp_tickets }}</h4>
-              <p class="tmp__text">{{ member.support[0] }}{% if member.support[1] %}<span class="tmp__quiet"> · {{ member.support[1] }}</span>{% endif %}</p>
-            </section>
-            {% endif %}
-
-            <section class="tmp__section">
-              <h4>{{ text.tkt2_other_tickets }}</h4>
-              {% if member.others %}
-              <ul class="tmp__others">
-                {% for other in member.others %}
-                <li>
-                  <span class="tmp__other">
-                    <span class="tmp__other-title">{{ other.title }}</span>
-                    <span class="tmp__other-line"><span class="tmp-chip{% if other.is_active %} tmp-chip--ok{% else %} tmp-chip--info{% endif %}">{{ other.status }}</span><span class="tmp__quiet">{{ other.date }}</span></span>
-                  </span>
-                  <a class="btn btn-secondary btn-sm" href="{{ other.link }}"{% if other.opens_new %} target="_blank" rel="noopener"{% endif %}>{{ other.action }}</a>
-                </li>
-                {% endfor %}
-              </ul>
-              {% else %}<p class="tmp__quiet">{{ text.tkt2_first_ticket }}</p>{% endif %}
-            </section>
-
-            {% if member.note %}
-            <section class="tmp__section">
-              <h4>{{ text.mp_note }}</h4>
-              <p class="tmp__text tmp__note">{{ member.note }}</p>
-            </section>
-            {% endif %}
-
-            {% if member.file %}<a class="btn btn-secondary btn-sm tmp__file" href="{{ member.file }}">{{ <icon name="folder" size={14} /> }}{{ text.mp_open_case }}</a>{% endif %}
-          </div>
-        </div>
-      </div>
-    </aside>
+        </span>
+    {% else %}
+        <kbd class="kbd-key inbox-search__kbd" aria-hidden="true">Ctrl F</kbd>
     {% endif %}
-  </div>
-
-  {% if opened %}
-  {# The windows of the opened ticket: written, the inbox is read again. #}
-  {% set footer %}<button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button><button class="btn btn-danger" type="submit" form="ticket-close-form">{{ text.e1_tickets_close_confirm }}</button>{% endset %}
-  {% <modal id="ticket-close" title={text.e1_tickets_close_modal_title} description={text.e1_tickets_close_modal_desc} close_label={text.common_close} footer={footer}> %}
-  <form class="stack" id="ticket-close-form" data-writes="POST {{ server }}/{{ opened.id }}/close" data-changes-parts data-tells-why>
-    <label class="field-label" for="ticket-close-reason">{{ text.e1_tickets_close_reason_label }}</label>
-    <textarea class="input tk-modal__text" id="ticket-close-reason" name="reason" placeholder="{{ text.e1_tickets_close_reason_ph }}"></textarea>
-  </form>
-  {% </modal> %}
-
-  {% set footer %}<button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button><button class="btn btn-danger" type="button" data-writes="POST {{ server }}/{{ opened.id }}/delete" data-goes-to="{{ inbox.list }}" data-tells-why>{{ text.e1_tickets_delete_confirm }}</button>{% endset %}
-  {% <modal id="ticket-delete" title={text.e1_tickets_delete_modal_title} close_label={text.common_close} footer={footer}> %}
-  <p class="tk-modal__intro">{{ text.e1_tickets_delete_modal_desc }}</p>
-  {% </modal> %}
-
-  {% set footer %}<button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button><button class="btn btn-primary tk-lock__confirm" type="submit" form="ticket-lock-form">{{ text.e1_tickets_lock_confirm }}</button>{% endset %}
-  {% <modal id="ticket-lock" title={text.e1_tickets_lock_modal_title} description={text.e1_tickets_lock_modal_intro} close_label={text.common_close} footer={footer}> %}
-  <form class="stack" id="ticket-lock-form" data-writes="POST {{ server }}/{{ opened.id }}/lock" data-nulls="reason" data-changes-parts data-tells-why>
-    <fieldset class="tk-unboxed">
-      <legend class="field-label">{{ text.e1_tickets_lock_duration }}</legend>
-      <div class="tk-lock__durations">
-        {% for duration in opened.lock_durations %}
-        <label class="tk-lock__duration"><input type="radio" name="durationMs" value="{{ duration.value }}" data-number{% if duration.is_on %} checked{% endif %}><span>{{ duration.label }}</span></label>
-        {% endfor %}
-      </div>
-    </fieldset>
-    <label class="field-label" for="ticket-lock-reason">{{ text.e1_tickets_lock_reason }}</label>
-    <textarea class="input" id="ticket-lock-reason" name="reason" rows="3" placeholder="{{ text.e1_tickets_lock_reason_ph }}"></textarea>
-  </form>
-  {% </modal> %}
-
-  {% if opened.is_pending %}
-  {% set footer %}<button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button><button class="btn btn-danger" type="submit" form="ticket-reject-form">{{ text.tr_reject_confirm }}</button>{% endset %}
-  {% <modal id="ticket-reject" title={text.tr_reject_title} description={text.tr_reject_desc} close_label={text.common_close} footer={footer}> %}
-  <form class="stack" id="ticket-reject-form" data-writes="POST {{ server }}/{{ opened.id }}/reject" data-nulls="reason" data-says="{{ text.tr_rejected }}" data-changes-parts data-tells-why>
-    <label class="field-label" for="ticket-reject-reason">{{ text.tr_reject_reason }}</label>
-    <textarea class="input tk-modal__text" id="ticket-reject-reason" name="reason" maxlength="500" placeholder="{{ text.tr_reject_reason_ph }}"></textarea>
-  </form>
-  {% </modal> %}
-  {% endif %}
-
-  {% if opened.restore %}
-  {% set footer %}<button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button><button class="btn btn-primary tk-restore__confirm" type="button" data-writes="POST {{ server }}/{{ opened.id }}/restore" data-says="{{ text.e1_tickets_restored_toast }}" data-changes-parts data-tells-why>{{ text.e1_tickets_restore_confirm }}</button>{% endset %}
-  {% <modal id="ticket-restore" title={text.e1_tickets_restore_modal_title} description={text.e1_tickets_restore_modal_intro} close_label={text.common_close} footer={footer}> %}
-  <ul class="tk-restore__steps">
-    <li>{{ text.e1_tickets_restore_step1_pre }}<strong>{{ text.e1_tickets_restore_step1_strong }}</strong>{{ text.e1_tickets_restore_step1_post }}</li>
-    <li>{{ text.e1_tickets_restore_step2_pre }}<strong>{{ text.e1_tickets_restore_step2_strong }}</strong>{{ text.e1_tickets_restore_step2_post }}</li>
-    <li>{{ text.e1_tickets_restore_step3_pre }}<strong>{{ text.e1_tickets_restore_step3_strong }}</strong></li>
-  </ul>
-  <div class="tk-notice tk-notice--purple">
-    {{ <icon name="info" size={14} /> }}
-    <div>{% if opened.restore.limits %}<p class="tk-notice__strong">{{ opened.restore.limits }}</p>{% endif %}<p>{{ text.e1_tickets_restore_limits_desc }}</p></div>
-  </div>
-  <div class="tk-notice tk-notice--warn">{{ <icon name="alert-triangle" size={14} /> }}<p>{{ text.e1_tickets_restore_warning }}</p></div>
-  {% </modal> %}
-  {% endif %}
-  {% endif %}
+</form>
+<div class="inbox-meta">
+    <span>{{ inbox.count }}</span>
+    <a class="inbox-meta__sort" href="{{ inbox.sort_link }}">{{ inbox.sort_label }}{{ <icon name="chevron-down" size={11} /> }}</a>
+</div>
+<div class="inbox-rows" role="listbox" aria-label="{{ text.th_views }}">
+    {% if inbox.rows is none %}
+        <div class="inbox-empty">
+            {{ <callout text={text.e1_tickets_err_load_system} level="danger" /> }}
+        </div>
+    {% elif not inbox.rows %}
+        <div class="inbox-empty">
+            <p class="inbox-empty__title">{{ inbox.empty_title }}</p>
+            <p class="inbox-empty__text">{{ text.th_empty_desc }}</p>
+        </div>
+    {% else %}
+        <div data-items>
+            {% for row in inbox.rows %}
+                <a class="inbox-row{% if row.is_on %} inbox-row--active{% endif %}"
+                   id="inbox-row-{{ row.id }}"
+                   href="{{ row.link }}"
+                   role="option"
+                   aria-selected="{% if row.is_on %}true{% else %}false{% endif %}"
+                   data-style="--i: {% if loop.index0 < 8 %}{{ loop.index0 }}{% else %}8{% endif %}">
+                    <span class="inbox-row__face">
+                        {% if row.avatar %}
+                            <img class="inbox-row__avatar"
+                                 src="{{ row.avatar }}"
+                                 alt=""
+                                 loading="lazy">
+                        {% else %}
+                            <span class="inbox-row__avatar inbox-row__avatar--none">{{ row.initial }}</span>
+                        {% endif %}
+                        <span class="inbox-dot inbox-dot--{{ row.tone }}"
+                              title="{{ text.tkt2_status_dot }}"></span>
+                    </span>
+                    <span class="inbox-row__main">
+                        <span class="inbox-row__top">
+                            <span class="inbox-row__name">{{ row.name }}</span>
+                            <span class="inbox-row__age{% if row.is_breached %} inbox-row__age--late{% endif %}"
+                                  title="{{ row.created }}">{{ row.age }}</span>
+                        </span>
+                        <span class="inbox-row__subject">{{ row.subject }}</span>
+                        <span class="inbox-pills">
+                            <span class="inbox-pill inbox-pill--{{ row.tone }}">{{ row.status }}</span>
+                            {% if row.is_breached %}<span class="inbox-pill inbox-pill--bad">{{ text.th_view_breached }}</span>{% endif %}
+                            {% if row.priority %}<span class="inbox-pill inbox-pill--warn">{{ row.priority }}</span>{% endif %}
+                        </span>
+                    </span>
+                </a>
+            {% endfor %}
+        </div>
+        {% if inbox.more %}
+            <a class="inbox-more" href="{{ inbox.more }}" data-more>{{ text.e1_tickets_load_more }}</a>
+        {% endif %}
+    {% endif %}
+</div>
+</section>
+{# The conversation. #}
+<section class="tk-pane tk-conv" aria-label="{{ text.e1_tickets_page_title }}">
+    {% if opened %}
+        <header class="tk-conv__head">
+            <div class="tk-conv__top">
+                <div class="tk-conv__who">
+                    <button class="tk-back btn btn-ghost btn-sm btn-icon"
+                            type="button"
+                            aria-label="{{ text.tkt2_back_list }}"
+                            data-pane-to="list">
+                        {{ <icon name="arrow-left" size={18} /> }}
+                    </button>
+                    <div class="tk-conv__titles">
+                        <div class="tk-conv__line">
+                            <h3 class="tk-conv__title">{{ opened.title }}</h3>
+                            <span class="tk-status tk-status--{{ opened.tone }}">{{ opened.status_label }}</span>
+                            {% if opened.mode %}<span class="tk-status tk-status--mode">{{ opened.mode }}</span>{% endif %}
+                        </div>
+                        {% if opened.lock %}<p class="tk-conv__lock">{{ opened.lock }}</p>{% endif %}
+                    </div>
+                </div>
+                <div class="tk-conv__actions">
+                    {% if opened.claims %}
+                        <button class="btn btn-primary btn-sm"
+                                type="button"
+                                data-writes="POST {{ server }}/{{ opened.id }}/claim"
+                                data-tells-why>
+                            {{ <icon name="user-check" size={14} /> }}{{ text.e1_tickets_btn_claim }}
+                        </button>
+                    {% endif %}
+                    {% if opened.overclaims %}
+                        <button class="btn btn-secondary btn-sm"
+                                type="button"
+                                data-writes="POST {{ server }}/{{ opened.id }}/claim"
+                                data-tells-why>
+                            {{ <icon name="user-check" size={14} /> }}{{ text.e1_tickets_btn_overclaim }}
+                        </button>
+                    {% endif %}
+                    {% if opened.closes %}
+                        <button class="btn btn-secondary btn-sm"
+                                type="button"
+                                data-opens="ticket-close"
+                                aria-haspopup="dialog">
+                            {{ <icon name="x-circle" size={14} /> }}{{ text.e1_tickets_btn_close }}
+                        </button>
+                    {% endif %}
+                    {% if opened.reopens %}
+                        <button class="btn btn-primary btn-sm"
+                                type="button"
+                                data-writes="POST {{ server }}/{{ opened.id }}/reopen"
+                                data-tells-why>
+                            {{ <icon name="refresh-cw" size={14} /> }}{{ text.e1_tickets_btn_reopen }}
+                        </button>
+                        {% if opened.is_archived %}
+                            <button class="btn btn-secondary btn-sm"
+                                    type="button"
+                                    data-writes="POST {{ server }}/{{ opened.id }}/unarchive"
+                                    data-tells-why>
+                                {{ <icon name="upload" size={14} /> }}{{ text.e1_tickets_btn_unarchive }}
+                            </button>
+                        {% else %}
+                            <button class="btn btn-secondary btn-sm"
+                                    type="button"
+                                    data-writes="POST {{ server }}/{{ opened.id }}/archive"
+                                    data-tells-why>
+                                {{ <icon name="archive" size={14} /> }}{{ text.e1_tickets_btn_archive }}
+                            </button>
+                        {% endif %}
+                        {% if opened.is_locked %}
+                            <button class="btn btn-secondary btn-sm"
+                                    type="button"
+                                    data-writes="POST {{ server }}/{{ opened.id }}/unlock"
+                                    data-tells-why>
+                                {{ <icon name="unlock" size={14} /> }}{{ text.e1_tickets_btn_unlock }}
+                            </button>
+                        {% else %}
+                            <button class="btn btn-secondary btn-sm"
+                                    type="button"
+                                    data-opens="ticket-lock"
+                                    aria-haspopup="dialog">
+                                {{ <icon name="lock" size={14} /> }}{{ text.e1_tickets_btn_lock }}
+                            </button>
+                        {% endif %}
+                        {# Under a lock it stays, inert: hidden, deleting would seem not to exist. #}
+                        <span class="tk-conv__delete"
+                              {% if opened.is_locked %}title="{{ text.e1_tickets_delete_locked_hint }}"{% endif %}>
+                            <button class="btn btn-danger btn-sm"
+                                    type="button"
+                                    data-opens="ticket-delete"
+                                    aria-haspopup="dialog"
+                                    {% if opened.is_locked %}disabled{% endif %}>
+                                {{ <icon name="trash-2" size={14} /> }}{{ text.e1_tickets_btn_delete }}
+                            </button>
+                        </span>
+                    {% endif %}
+                    {% if opened.has_member %}
+                        <button class="btn btn-secondary btn-sm tk-infos"
+                                type="button"
+                                data-pane-to="info">
+                            {{ <icon name="sliders-horizontal" size={14} /> }}{{ text.tkt2_infos }}
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+            {# Waiting or refused: no channel exists, the screen says why. #}
+            {% if opened.is_pending %}
+                <div class="tk-notice tk-notice--info">
+                    {{ <icon name="clock" size={14} /> }}
+                    <div class="tk-notice__main">
+                        <p>{{ text.e1_tickets_pending_notice }}</p>
+                        <div class="tk-notice__actions">
+                            <button class="btn btn-primary btn-sm"
+                                    type="button"
+                                    data-writes="POST {{ server }}/{{ opened.id }}/approve"
+                                    data-says="{{ text.tr_approved }}"
+                                    data-tells-why>
+                                {{ <icon name="check" size={14} /> }}{{ text.tr_approve }}
+                            </button>
+                            <button class="btn btn-danger btn-sm"
+                                    type="button"
+                                    data-opens="ticket-reject"
+                                    aria-haspopup="dialog">
+                                {{ <icon name="x" size={14} /> }}{{ text.tr_reject }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            {% elif opened.rejected %}
+                <div class="tk-notice tk-notice--bad">
+                    {{ <icon name="x-circle" size={14} /> }}
+                    <p>
+                        {{ opened.rejected.notice }}
+                        {% if opened.rejected.reason %}
+                            <br>
+                            {{ opened.rejected.reason }}
+                        {% endif %}
+                    </p>
+                </div>
+            {% endif %}
+        </header>
+        <div class="tk-conv__log"
+             id="tk-messages"
+             role="log"
+             aria-label="{{ opened.title }}">
+            {% if opened.messages %}
+                <div class="tk-chat">
+                    {{ <discord_conversation messages={opened.messages} text={text} /> }}
+                </div>
+            {% else %}
+                <div class="tk-conv__none">
+                    {{ <icon name="messages-square" size={28} /> }}
+                    <p>{{ text.e1_tickets_no_message }}</p>
+                </div>
+            {% endif %}
+        </div>
+        {% if opened.composer %}
+            {% set composer = opened.composer %}
+            <form class="composer"
+                  data-writes="POST {{ server }}/{{ opened.id }}/message"
+                  data-omits="profileId"
+                  data-tells-why
+                  data-composer
+                  novalidate>
+                <input type="hidden" name="profileId" value="" data-composer-profile>
+                <div class="composer__who-wrap">
+                    <button class="composer__who"
+                            type="button"
+                            aria-label="{{ composer.me.reply_as }}"
+                            {% if composer.profiles %} popovertarget="composer-who" aria-haspopup="menu"{% else %} disabled{% endif %}
+                            data-composer-who>
+                        <img class="composer__avatar"
+                             src="{{ composer.me.avatar }}"
+                             alt=""
+                             data-composer-avatar>
+                        <span class="composer__avatar composer__avatar--none"
+                              data-composer-initial
+                              hidden></span>
+                        <span class="composer__collapse composer__name" data-composer-name>{{ composer.me.name }}</span>
+                        {% if composer.profiles %}<span class="composer__chev">{{ <icon name="chevron-down" size={11} /> }}</span>{% endif %}
+                    </button>
+                    {% if composer.profiles %}
+                        <nav class="menu composer__menu"
+                             id="composer-who"
+                             popover
+                             aria-label="{{ text.tickets_reply_as }}">
+                            <p class="inbox-menu__group">{{ text.tickets_reply_as }}</p>
+                            <button class="menu__item composer__item"
+                                    type="button"
+                                    role="menuitemradio"
+                                    aria-checked="true"
+                                    data-reply-as=""
+                                    data-name="{{ composer.me.name }}"
+                                    data-avatar="{{ composer.me.avatar }}"
+                                    data-initial="{{ composer.me.initial }}"
+                                    data-label="{{ composer.me.reply_as }}">
+                                <img class="composer__face" src="{{ composer.me.avatar }}" alt="">
+                                <span class="composer__item-text"><span class="composer__item-name">{{ text.tickets_reply_as_me }}</span><span class="menu__description">{{ text.tkt2_reply_me_desc }}</span></span>
+                                <span class="composer__check">{{ <icon name="check" size={14} /> }}</span>
+                            </button>
+                            {% for profile in composer.profiles %}
+                                <button class="menu__item composer__item"
+                                        type="button"
+                                        role="menuitemradio"
+                                        aria-checked="false"
+                                        data-reply-as="{{ profile.id }}"
+                                        data-name="{{ profile.name }}"
+                                        data-avatar="{{ profile.avatar or "" }}"
+                                        data-initial="{{ profile.initial }}"
+                                        data-label="{{ profile.reply_as }}">
+                                    {% if profile.avatar %}
+                                        <img class="composer__face" src="{{ profile.avatar }}" alt="">
+                                    {% else %}
+                                        <span class="composer__face composer__face--none">{{ profile.initial }}</span>
+                                    {% endif %}
+                                    <span class="composer__item-text"><span class="composer__item-name">{{ profile.name }}</span><span class="menu__description">{{ text.tkt2_reply_team_desc }}</span></span>
+                                    <span class="composer__check">{{ <icon name="check" size={14} /> }}</span>
+                                </button>
+                            {% endfor %}
+                        </nav>
+                    {% endif %}
+                </div>
+                <textarea class="composer__field"
+                          id="ticket-composer-field"
+                          name="content"
+                          rows="1"
+                          aria-label="{{ text.e1_tickets_message_ph }}"
+                          placeholder="{{ text.e1_tickets_message_ph }}"
+                          required
+                          data-composer-field></textarea>
+                <div class="composer__collapse composer__macros">
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            popovertarget="composer-macros"
+                            aria-haspopup="menu">{{ text.tkt2_macros }}</button>
+                    <nav class="menu composer__menu composer__menu--end"
+                         id="composer-macros"
+                         popover
+                         aria-label="{{ text.tkt2_macros }}">
+                        <p class="inbox-menu__group">{{ text.tkt2_macros_title }}</p>
+                        {% for macro in composer.macros %}
+                            <button class="menu__item composer__macro"
+                                    type="button"
+                                    data-macro="{{ macro.content }}">
+                                <span><span class="composer__item-name">{{ macro.name }}</span><span class="menu__description composer__macro-text">{{ macro.content }}</span></span>
+                            </button>
+                        {% else %}
+                            <p class="composer__none">{{ text.tkt2_macros_empty }}</p>
+                        {% endfor %}
+                    </nav>
+                </div>
+                <span class="composer__send-wrap"
+                      title="{{ text.common_reason_fill_field }}"
+                      data-composer-reason="{{ text.common_reason_fill_field }}">
+                    <button class="btn btn-primary btn-sm btn-icon composer__send"
+                            type="submit"
+                            aria-label="{{ text.tkt2_send }}"
+                            disabled
+                            data-composer-send>
+                        {{ <icon name="send" size={15} /> }}
+                    </button>
+                </span>
+            </form>
+        {% elif opened.is_closed %}
+            <div class="tk-conv__closed">
+                <span>{{ <icon name="lock" size={14} /> }}{{ text.e1_tickets_closed_banner }}</span>
+                {% if opened.reopens %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-writes="POST {{ server }}/{{ opened.id }}/reopen"
+                            data-tells-why>{{ text.e1_tickets_btn_reopen }}</button>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% elif inbox.is_lost %}
+        <div class="tk-conv__empty">
+            <button class="tk-back btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    aria-label="{{ text.tkt2_back_list }}"
+                    data-pane-to="list">
+                {{ <icon name="arrow-left" size={18} /> }}
+            </button>
+            {{ <callout text={text.e1_tickets_err_load_detail} level="danger" /> }}
+        </div>
+    {% else %}
+        <div class="tk-conv__empty">
+            <h3 class="tk-conv__empty-title">{{ text.e1_tickets_no_selection_title }}</h3>
+            <p class="tk-conv__empty-text">{{ text.e1_tickets_no_selection_desc }}</p>
+        </div>
+    {% endif %}
+</section>
+{# The ticket and who opened it, in two tabs. #}
+{% if opened and opened.side %}
+    {% set side = opened.side %}{% set member = side.member %}
+    <aside class="tk-pane tk-side" aria-label="{{ text.tmp_label }}">
+        <div class="tk-side__head">
+            <button class="tk-back btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    aria-label="{{ text.tkt2_back_conv }}"
+                    data-pane-to="conv">
+                {{ <icon name="arrow-left" size={18} /> }}
+            </button>
+            <img class="tk-side__avatar" src="{{ side.avatar }}" alt="">
+            <div class="tk-side__who">
+                <p class="tk-side__name">{{ side.name }}</p>
+                <p class="tk-side__handle">{{ side.handle }}</p>
+            </div>
+        </div>
+        <div class="tk-side__tabs">
+            {{ <segmented
+                name="tk-side-tab"
+                label={text.tkt2_side_label}
+                options={[{"value": "ticket", "label": text.tkt2_tab_ticket}, {"value": "member", "label": text.tkt2_tab_member}]}
+                value="ticket"
+                stretch={true}
+                unsent={true}
+            /> }}
+        </div>
+        <div class="tk-side__body">
+            <div class="tk-side__ticket side-in">
+                <div class="tp-list">
+                    <form class="tp-row"
+                          data-writes="POST {{ server }}/{{ opened.id }}/assign"
+                          data-submits-on-change
+                          data-tells-why>
+                        <label class="tp-label" for="ticket-assignee">{{ text.th_assignee }}</label>
+                        <select class="input tp-select"
+                                id="ticket-assignee"
+                                name="userId"
+                                data-or-null
+                                {% if not side.may_assign %}disabled{% endif %}>
+                            {% for choice in side.assignee %}
+                                <option value="{{ choice.value }}"{% if choice.is_on %} selected{% endif %}>{{ choice.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                    <form class="tp-row"
+                          data-writes="PATCH {{ server }}/{{ opened.id }}/properties"
+                          data-submits-on-change
+                          data-tells-why>
+                        <label class="tp-label" for="ticket-priority">{{ text.th_priority }}</label>
+                        <select class="input tp-select" id="ticket-priority" name="priority">
+                            {% for choice in side.priorities %}
+                                <option value="{{ choice.value }}"{% if choice.is_on %} selected{% endif %}>{{ choice.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                    <form class="tp-row tp-row--top"
+                          data-writes="PATCH {{ server }}/{{ opened.id }}/properties"
+                          data-tells-why
+                          data-tags>
+                        <span class="tp-label tp-label--top">{{ text.th_tags }}</span>
+                        <input type="hidden"
+                               name="tags"
+                               value="{{ side.tags_json }}"
+                               data-json
+                               data-tags-value>
+                        <div class="tp-tags">
+                            {% for tag in side.tags %}
+                                <span class="tp-tag" data-tag="{{ tag.tag }}">#{{ tag.tag }}
+                                    <button type="button"
+                                            aria-label="{{ tag.label }}"
+                                            data-writes="PATCH {{ server }}/{{ opened.id }}/properties"
+                                            data-body="{{ tag.body }}"
+                                            data-tells-why>
+                                        {{ <icon name="x" size={10} /> }}
+                                    </button>
+                                </span>
+                            {% endfor %}
+                            <input class="tp-tag-input"
+                                   aria-label="{{ text.th_add_tag }}"
+                                   list="ticket-tags"
+                                   placeholder="{{ text.th_add_tag }}"
+                                   maxlength="30"
+                                   data-unsent
+                                   data-tag-input>
+                            <datalist id="ticket-tags">
+                                {% for tag in side.known_tags %}<option value="{{ tag }}"></option>{% endfor %}
+                            </datalist>
+                        </div>
+                    </form>
+                    {% if side.opened %}
+                        <div class="tp-row">
+                            <span class="tp-label">{{ text.tkt2_opened }}</span><span class="tp-value" title="{{ side.opened[1] }}">{{ side.opened[0] }}</span>
+                        </div>
+                    {% endif %}
+                    {% for deadline in side.deadlines %}
+                        <div class="tp-row">
+                            <span class="tp-label">{{ deadline.label }}</span><strong class="tp-value tp-value--strong{% if deadline.tone %} tp-value--{{ deadline.tone }}{% endif %}">{{ deadline.text }}</strong>
+                        </div>
+                    {% endfor %}
+                </div>
+                {% if side.description or side.kind or side.channel %}
+                    <dl class="tk-facts">
+                        {% if side.kind %}
+                            <div class="tk-facts__row">
+                                <dt>{{ text.tkt2_field_type }}</dt>
+                                <dd>
+                                    {{ side.kind }}
+                                </dd>
+                            </div>
+                        {% endif %}
+                        {% if side.channel %}
+                            <div class="tk-facts__row">
+                                <dt>{{ text.tkt2_field_channel }}</dt>
+                                <dd class="tk-facts__channel">
+                                    {{ <icon name="hash" size={12} /> }}{{ side.channel }}
+                                    {% if side.mode %}<span class="tk-facts__quiet">· {{ side.mode }}</span>{% endif %}
+                                </dd>
+                            </div>
+                        {% endif %}
+                        {% if side.description %}
+                            <div class="tk-facts__text">
+                                <dt>{{ text.tkt2_field_description }}</dt>
+                                <dd class="tk-facts__description{% if side.is_long %} tk-facts__description--folded{% endif %}"
+                                    id="ticket-description">
+                                    {{ side.description }}
+                                </dd>
+                                {% if side.is_long %}
+                                    <button class="tk-facts__more"
+                                            type="button"
+                                            aria-expanded="false"
+                                            aria-controls="ticket-description"
+                                            data-unfolds
+                                            data-more-text="{{ text.tkt2_see_more }}"
+                                            data-less-text="{{ text.tkt2_see_less }}">{{ text.tkt2_see_more }}</button>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </dl>
+                {% endif %}
+                <div class="tk-side__actions">
+                    {% if side.wellbeing %}
+                        <button class="btn btn-secondary btn-sm tk-side__wellbeing"
+                                type="button"
+                                data-writes="POST {{ api }}/wellbeing/cases/from-ticket"
+                                data-body="{{ side.wellbeing.body }}"
+                                data-confirms="{{ text.tk_wb_transfer_q }}&#10;&#10;{{ text.tk_wb_transfer_desc }}"
+                                data-goes-to="{{ side.wellbeing.goes_to }}"
+                                data-tells-why>
+                            {{ <icon name="heart" size={12} /> }}{{ text.tk_wb_transfer }}
+                        </button>
+                    {% endif %}
+                    {% if side.pins %}
+                        <div class="tk-side__pins">
+                            {{ <menu id="ticket-pins" label={text.dl_pin_label} items={side.pins.items} icon="list-checks" text={text.dl_pin_label} /> }}
+                            {% if side.pins.count %}<span class="tk-side__pinned">{{ side.pins.count }}</span>{% endif %}
+                        </div>
+                    {% endif %}
+                    {% if opened.restore %}
+                        <span class="tk-side__restore"
+                              {% if opened.restore.is_off %}title="{{ opened.restore.reason }}"{% endif %}>
+                            <button class="btn btn-secondary btn-sm"
+                                    type="button"
+                                    data-opens="ticket-restore"
+                                    aria-haspopup="dialog"
+                                    {% if opened.restore.is_off %}disabled{% endif %}>
+                                {{ <icon name="rotate-ccw" size={14} /> }}{{ opened.restore.label }}
+                            </button>
+                        </span>
+                    {% endif %}
+                    {% if side.transcript %}
+                        <a class="btn btn-secondary btn-sm"
+                           href="{{ side.transcript }}"
+                           target="_blank"
+                           rel="noopener">{{ <icon name="external-link" size={14} /> }}{{ text.e1_tickets_original_transcript }}</a>
+                    {% endif %}
+                    {% if side.rename is not none %}
+                        <form class="tk-rename"
+                              data-writes="POST {{ server }}/{{ opened.id }}/rename"
+                              data-says="{{ text.e1_tickets_renamed_toast }}"
+                              data-tells-why>
+                            <input class="input"
+                                   name="name"
+                                   value="{{ side.rename }}"
+                                   aria-label="{{ text.e1_tickets_rename_ph }}"
+                                   placeholder="{{ text.e1_tickets_rename_ph }}"
+                                   required>
+                            <button class="btn btn-secondary btn-sm" type="submit">
+                                {{ <icon name="pencil" size={14} /> }}{{ text.e1_tickets_rename_btn }}
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="tk-side__member side-in">
+                <div class="tmp__banner" data-style="background: {{ member.color }}">
+                    {% if member.banner %}<img src="{{ member.banner }}" alt="">{% endif %}
+                </div>
+                <div class="tmp__head">
+                    <img class="tmp__avatar" src="{{ member.avatar }}" alt="">
+                    <div class="tmp__chips">
+                        {% if member.has_left %}<span class="tmp-chip tmp-chip--info">{{ text.mp_left }}</span>{% endif %}
+                        {% if member.grade %}<span class="tmp-chip tmp-chip--primary">{{ member.grade }}</span>{% endif %}
+                    </div>
+                </div>
+                <div class="tmp__body">
+                    <div>
+                        <div class="tmp__name-line">
+                            <p class="tmp__name">{{ member.name }}</p>
+                            {% if member.tag %}{{ <server_tag tag={member.tag.tag} badge_url={member.tag.badge_url or ""} /> }}{% endif %}
+                            {% if member.boost %}{{ <booster_badge step={member.boost.step} title={member.boost.title} /> }}{% endif %}
+                        </div>
+                        <p class="tmp__handle">{{ member.handle }}</p>
+                    </div>
+                    {% if member.signals %}
+                        <div class="tmp__signals">
+                            {% for signal in member.signals %}<span class="tmp-chip tmp-chip--{{ signal[1] }}">{{ signal[0] }}</span>{% endfor %}
+                        </div>
+                    {% endif %}
+                    <section class="tmp__section">
+                        <h4>{{ text.tmp_member_since }}</h4>
+                        <dl class="tmp__dates">
+                            <div>
+                                <dt>
+                                    {{ <icon name="log-in" size={12} /> }}{{ text.mp_joined }}
+                                </dt>
+                                <dd>
+                                    {{ member.joined }}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>
+                                    {{ <icon name="user" size={12} /> }}{{ text.mp_account_created }}
+                                </dt>
+                                <dd>
+                                    {{ member.created }}
+                                </dd>
+                            </div>
+                        </dl>
+                    </section>
+                    {% if member.roles %}
+                        <section class="tmp__section">
+                            <h4>{{ member.roles_title }}</h4>
+                            <div class="tmp__roles">
+                                {% for role in member.roles %}
+                                    <span class="tmp-role"><span class="tmp-role__dot" data-style="background: {{ role[1] }}"></span>{{ role[0] }}</span>
+                                {% endfor %}
+                                {% if member.more_roles %}<span class="tmp-role">{{ member.more_roles }}</span>{% endif %}
+                            </div>
+                        </section>
+                    {% endif %}
+                    <section class="tmp__section">
+                        <h4>{{ text.tmp_record }}</h4>
+                        {% if member.record %}
+                            <div class="tmp__counts">
+                                {% for count in member.record.counts %}
+                                    <div>
+                                        <strong>{{ count[0] }}</strong><span>{{ count[1] }}</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <ul class="tmp__recent">
+                                {% for sanction in member.record.recent %}
+                                    <li>
+                                        <span class="tmp__recent-kind">{{ sanction[0] }}</span> · {{ sanction[1] }}
+                                        {% if sanction[2] %}<span class="tmp__recent-reason">{{ sanction[2] }}</span>{% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="tmp__quiet">{{ text.tmp_record_clean }}</p>
+                        {% endif %}
+                    </section>
+                    {% if member.support %}
+                        <section class="tmp__section">
+                            <h4>{{ text.mp_tickets }}</h4>
+                            <p class="tmp__text">
+                                {{ member.support[0] }}
+                                {% if member.support[1] %}<span class="tmp__quiet">· {{ member.support[1] }}</span>{% endif %}
+                            </p>
+                        </section>
+                    {% endif %}
+                    <section class="tmp__section">
+                        <h4>{{ text.tkt2_other_tickets }}</h4>
+                        {% if member.others %}
+                            <ul class="tmp__others">
+                                {% for other in member.others %}
+                                    <li>
+                                        <span class="tmp__other">
+                                            <span class="tmp__other-title">{{ other.title }}</span>
+                                            <span class="tmp__other-line"><span class="tmp-chip{% if other.is_active %} tmp-chip--ok{% else %} tmp-chip--info{% endif %}">{{ other.status }}</span><span class="tmp__quiet">{{ other.date }}</span></span>
+                                        </span>
+                                        <a class="btn btn-secondary btn-sm"
+                                           href="{{ other.link }}"
+                                           {% if other.opens_new %}target="_blank" rel="noopener"{% endif %}>{{ other.action }}</a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="tmp__quiet">{{ text.tkt2_first_ticket }}</p>
+                        {% endif %}
+                    </section>
+                    {% if member.note %}
+                        <section class="tmp__section">
+                            <h4>{{ text.mp_note }}</h4>
+                            <p class="tmp__text tmp__note">{{ member.note }}</p>
+                        </section>
+                    {% endif %}
+                    {% if member.file %}
+                        <a class="btn btn-secondary btn-sm tmp__file" href="{{ member.file }}">{{ <icon name="folder" size={14} /> }}{{ text.mp_open_case }}</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </aside>
+{% endif %}
+</div>
+{% if opened %}
+    {# The windows of the opened ticket: written, the inbox is read again. #}
+    {% set footer -%}
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-danger" type="submit" form="ticket-close-form">{{ text.e1_tickets_close_confirm }}</button>
+    {%- endset %}
+    {% <modal
+        id="ticket-close"
+        title={text.e1_tickets_close_modal_title}
+        description={text.e1_tickets_close_modal_desc}
+        close_label={text.common_close}
+        footer={footer}
+    > %}
+    <form class="stack"
+          id="ticket-close-form"
+          data-writes="POST {{ server }}/{{ opened.id }}/close"
+          data-changes-parts
+          data-tells-why>
+        <label class="field-label" for="ticket-close-reason">{{ text.e1_tickets_close_reason_label }}</label>
+        <textarea class="input tk-modal__text"
+                  id="ticket-close-reason"
+                  name="reason"
+                  placeholder="{{ text.e1_tickets_close_reason_ph }}"></textarea>
+    </form>
+    {% </modal> %}
+    {% set footer -%}
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-danger"
+                type="button"
+                data-writes="POST {{ server }}/{{ opened.id }}/delete"
+                data-goes-to="{{ inbox.list }}"
+                data-tells-why>{{ text.e1_tickets_delete_confirm }}</button>
+    {%- endset %}
+    {% <modal id="ticket-delete" title={text.e1_tickets_delete_modal_title} close_label={text.common_close} footer={footer}> %}
+    <p class="tk-modal__intro">{{ text.e1_tickets_delete_modal_desc }}</p>
+    {% </modal> %}
+    {% set footer -%}
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-primary tk-lock__confirm"
+                type="submit"
+                form="ticket-lock-form">{{ text.e1_tickets_lock_confirm }}</button>
+    {%- endset %}
+    {% <modal
+        id="ticket-lock"
+        title={text.e1_tickets_lock_modal_title}
+        description={text.e1_tickets_lock_modal_intro}
+        close_label={text.common_close}
+        footer={footer}
+    > %}
+    <form class="stack"
+          id="ticket-lock-form"
+          data-writes="POST {{ server }}/{{ opened.id }}/lock"
+          data-nulls="reason"
+          data-changes-parts
+          data-tells-why>
+        <fieldset class="tk-unboxed">
+            <legend class="field-label">{{ text.e1_tickets_lock_duration }}</legend>
+            <div class="tk-lock__durations">
+                {% for duration in opened.lock_durations %}
+                    <label class="tk-lock__duration">
+                        <input type="radio"
+                               name="durationMs"
+                               value="{{ duration.value }}"
+                               data-number
+                               {% if duration.is_on %} checked{% endif %}>
+                        <span>{{ duration.label }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <label class="field-label" for="ticket-lock-reason">{{ text.e1_tickets_lock_reason }}</label>
+        <textarea class="input"
+                  id="ticket-lock-reason"
+                  name="reason"
+                  rows="3"
+                  placeholder="{{ text.e1_tickets_lock_reason_ph }}"></textarea>
+    </form>
+    {% </modal> %}
+    {% if opened.is_pending %}
+        {% set footer -%}
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+            <button class="btn btn-danger" type="submit" form="ticket-reject-form">{{ text.tr_reject_confirm }}</button>
+        {%- endset %}
+        {% <modal id="ticket-reject" title={text.tr_reject_title} description={text.tr_reject_desc} close_label={text.common_close} footer={footer}> %}
+        <form class="stack"
+              id="ticket-reject-form"
+              data-writes="POST {{ server }}/{{ opened.id }}/reject"
+              data-nulls="reason"
+              data-says="{{ text.tr_rejected }}"
+              data-changes-parts
+              data-tells-why>
+            <label class="field-label" for="ticket-reject-reason">{{ text.tr_reject_reason }}</label>
+            <textarea class="input tk-modal__text"
+                      id="ticket-reject-reason"
+                      name="reason"
+                      maxlength="500"
+                      placeholder="{{ text.tr_reject_reason_ph }}"></textarea>
+        </form>
+        {% </modal> %}
+    {% endif %}
+    {% if opened.restore %}
+        {% set footer -%}
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+            <button class="btn btn-primary tk-restore__confirm"
+                    type="button"
+                    data-writes="POST {{ server }}/{{ opened.id }}/restore"
+                    data-says="{{ text.e1_tickets_restored_toast }}"
+                    data-changes-parts
+                    data-tells-why>{{ text.e1_tickets_restore_confirm }}</button>
+        {%- endset %}
+        {% <modal
+            id="ticket-restore"
+            title={text.e1_tickets_restore_modal_title}
+            description={text.e1_tickets_restore_modal_intro}
+            close_label={text.common_close}
+            footer={footer}
+        > %}
+        <ul class="tk-restore__steps">
+            <li>
+                {{ text.e1_tickets_restore_step1_pre }}<strong>{{ text.e1_tickets_restore_step1_strong }}</strong>{{ text.e1_tickets_restore_step1_post }}
+            </li>
+            <li>
+                {{ text.e1_tickets_restore_step2_pre }}<strong>{{ text.e1_tickets_restore_step2_strong }}</strong>{{ text.e1_tickets_restore_step2_post }}
+            </li>
+            <li>
+                {{ text.e1_tickets_restore_step3_pre }}<strong>{{ text.e1_tickets_restore_step3_strong }}</strong>
+            </li>
+        </ul>
+        <div class="tk-notice tk-notice--purple">
+            {{ <icon name="info" size={14} /> }}
+            <div>
+                {% if opened.restore.limits %}<p class="tk-notice__strong">{{ opened.restore.limits }}</p>{% endif %}
+                <p>{{ text.e1_tickets_restore_limits_desc }}</p>
+            </div>
+        </div>
+        <div class="tk-notice tk-notice--warn">
+            {{ <icon name="alert-triangle" size={14} /> }}
+            <p>{{ text.e1_tickets_restore_warning }}</p>
+        </div>
+        {% </modal> %}
+    {% endif %}
+{% endif %}
 </div>
 {% endcomponent ticket_inbox %}

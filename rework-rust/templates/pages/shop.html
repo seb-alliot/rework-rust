@@ -1,35 +1,39 @@
 {% extends "layouts/public.html" %}
-
-{% block title %}{{ shop.title }}{% endblock title %}
-
+{% block title %}
+    {{ shop.title }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet" href='{% static "components/data/server_header.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/data/server_header.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/offer_card.css" %}'>
     {# Checked in `pages/shop.rs`: a colour, and a sheet without any `<`. #}
     <style {% csp %}>:root { --shop-accent: {{ shop.accent_color }}; }</style>
-    {% if shop.custom_css %}<style {% csp %}>{{ shop.custom_css | safe }}</style>{% endif %}
-{% endblock styles %}
-
-{% block content %}
-<main class="page">
-  <div class="page-content shop-public-root">
-    {% if shop.notice %}
-      {{ <callout level={shop.notice.level} text={shop.notice.text} /> }}
-    {% else %}
-      {{ <server_header title={shop.title} description={shop.description} icon_url={shop.icon_url} banner_url={shop.banner_url} /> }}
-      {% if shop.offers %}
-        <div class="offers">
-          {% for offer in shop.offers %}
-            {{ <offer_card offer={offer} /> }}
-          {% endfor %}
-        </div>
-      {% else %}
-        {% <section_card title={shop.catalog_title}> %}<p>{{ shop.empty_text }}</p>{% </section_card> %}
-      {% endif %}
+    {% if shop.custom_css %}
+        <style {% csp %}>{{ shop.custom_css | safe }}</style>
     {% endif %}
-  </div>
-</main>
+{% endblock styles %}
+{% block content %}
+    <main class="page">
+        <div class="page-content shop-public-root">
+            {% if shop.notice %}
+                {{ <callout level={shop.notice.level} text={shop.notice.text} /> }}
+            {% else %}
+                {{ <server_header title={shop.title} description={shop.description} icon_url={shop.icon_url} banner_url={shop.banner_url} /> }}
+                {% if shop.offers %}
+                    <div class="offers">
+                        {% for offer in shop.offers %}{{ <offer_card offer={offer} /> }}{% endfor %}
+                    </div>
+                {% else %}
+                    {% <section_card title={shop.catalog_title}> %}
+                    <p>{{ shop.empty_text }}</p>
+                    {% </section_card> %}
+                {% endif %}
+            {% endif %}
+        </div>
+    </main>
 {% endblock content %}

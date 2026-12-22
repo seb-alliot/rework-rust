@@ -1,0 +1,140 @@
+{# The window a case is opened from. `offered`: a `NewCase` of
+   `pages/dashboard/staff/wellbeing/new_case.rs`. `api`: the address of the cell
+   on the server. `new_case.js` opens it from any `data-new-case` button, which
+   may name who it is about and the distress signal it starts from. #}
+{% component wb_new_case(offered, api: string, text) %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary" type="submit" form="wb-new-form">{{ text.wb_create }}</button>
+{%- endset %}
+{% <modal id="wb-new" title={text.wb_new_modal_title} close_label={text.common_close} size="md" footer={footer}> %}
+<form class="stack"
+      id="wb-new-form"
+      data-api="{{ api }}"
+      data-viewer="{{ offered.viewer }}"
+      data-created="{{ text.toast_wb_file_created }}"
+      data-failed="{{ text.toast_wb_create_failed }}"
+      data-suggested="{{ text.wb_assignee_suggested }}"
+      data-not-suggested="{{ text.wb_assignee_hint }}">
+    <div data-signal-note hidden>
+        {{ <callout text={text.wb_new_from_signal} level="info" /> }}
+    </div>
+    <div>
+        {% <field
+            id="wb-new-member"
+            label={text.wb_member}
+            hint={text.wb_member_hint}
+        > %}{{ <member_search
+            id="wb-new-member"
+            name="subjectUserId"
+            text={text}
+            placeholder={text.wb_member_ph}
+            unsent={true}
+        /> }}{% </field> %}
+        <p class="field__error" data-is-self role="alert" hidden>{{ text.wb_subject_self_error }}</p>
+    </div>
+    {% <field id="wb-new-subject" label={text.wb_subject} hint={text.wb_subject_hint} required={true}> %}
+    <input class="input"
+           id="wb-new-subject"
+           name="subjectName"
+           required
+           aria-describedby="wb-new-subject-help"
+           placeholder="{{ text.wb_subject_ph }}">
+    {% </field> %}
+    {% <field id="wb-new-case-title" label={text.wb_case_title} required={true}> %}
+    <input class="input"
+           id="wb-new-case-title"
+           name="title"
+           required
+           placeholder="{{ text.wb_case_title_ph }}">
+    {% </field> %}
+    <div class="wb-choices">
+        <p class="wb-label">{{ text.wb_category }}</p>
+        <div class="wb-choices__group"
+             role="group"
+             aria-label="{{ text.wb_category }}">
+            {% for category in offered.categories %}
+                <button class="wb-choice wb-choice--primary"
+                        type="button"
+                        data-category="{{ category.id }}"
+                        data-outline="{{ category.outline }}"
+                        data-plan="{{ category.plan }}"
+                        aria-pressed="false">{{ category.label }}</button>
+            {% endfor %}
+        </div>
+        <p class="wb-note" data-plan-added hidden></p>
+    </div>
+    <div class="wb-choices">
+        <p class="wb-label">{{ text.wb_severity_label }}</p>
+        <div class="wb-choices__group"
+             role="group"
+             aria-label="{{ text.wb_severity_label }}">
+            {% for severity in offered.severities %}
+                <button class="wb-choice wb-choice--{{ severity.tone }}"
+                        type="button"
+                        data-severity="{{ severity.id }}"
+                        aria-pressed="{% if severity.id == "NORMAL" %}true{% else %}false{% endif %}">
+                    {{ severity.label }}
+                </button>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="wb-tags">
+        <p class="wb-label">
+            {{ <icon name="tag" size={12} /> }}{{ text.wb_tags_label }}
+        </p>
+        {% if offered.tags %}
+            <div class="wb-tags__group"
+                 role="group"
+                 aria-label="{{ text.wb_tags_label }}">
+                {% for tag in offered.tags %}
+                    <button class="wb-tag wb-tag--choice"
+                            type="button"
+                            data-new-tag="{{ tag.id }}"
+                            aria-pressed="false">{{ tag.label }}</button>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="wb-note">{{ text.wb_tags_none }}</p>
+        {% endif %}
+    </div>
+    <div>
+        {% <field
+            id="wb-new-summary"
+            label={text.wb_summary}
+            required={true}
+        > %}<textarea class="input" id="wb-new-summary" name="summary" rows="6" required placeholder="{{ text.wb_summary_ph }}"></textarea>{% </field> %}
+        <p class="field__error" id="wb-new-summary-error" role="alert" hidden>{{ text.wb_summary_template_error }}</p>
+    </div>
+    <div class="wb-new__follow">
+        {% <field id="wb-new-assignee" label={text.wb_assignee} hint={text.wb_assignee_hint}> %}
+        <select class="input"
+                id="wb-new-assignee"
+                name="assigneeId"
+                aria-describedby="wb-new-assignee-help">
+            <option value="">{{ text.wb_member_pick }}</option>
+            {% for member in offered.team %}<option value="{{ member.id }}">{{ member.name }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+        <div>
+            {% <field id="wb-new-review" label={text.wb_review_at} hint={text.wb_review_hint}> %}
+            <input class="input"
+                   id="wb-new-review"
+                   name="reviewAt"
+                   type="date"
+                   aria-describedby="wb-new-review-help">
+            {% </field> %}
+            <div class="wb-follow__more"
+                 role="group"
+                 aria-label="{{ text.wb_review_shortcuts }}">
+                {% for shortcut in offered.shortcuts %}
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-looked-at-in="{{ shortcut.days }}">{{ shortcut.label }}</button>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent wb_new_case %}

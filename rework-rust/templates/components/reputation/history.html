@@ -1,26 +1,74 @@
 {# `history`: a `History` of `pages/dashboard/community/reputation/history.rs`. #}
 {% component reputation_history(history, api: string, may_manage: bool, text) %}
-{% set periods %}{{ <filters label={text.rep_period_label} filters={history.periods} /> }}{% endset %}
+{% set periods -%}
+    {{ <filters label={text.rep_period_label} filters={history.periods} /> }}
+{%- endset %}
 {% <section_card title={text.rep_recent_votes_title} icon="clock" actions={periods}> %}
 <div class="stack">
-{% if history.member %}<p class="reputation-member">{{ history.member.label }}<a class="btn btn-ghost btn-sm" href="{{ history.member.everyone }}">{{ <icon name="x" size={14} /> }}{{ text.rep_history_clear_filter }}</a></p>{% endif %}
-{% if history.votes %}
-<ul class="reputation-votes" data-items>
-  {% for vote in history.votes %}
-  <li>
-    <div class="reputation-votes__who">
-      {% if vote.adjustment %}{% if vote.takes %}{{ <badge label={vote.adjustment} tone="danger" /> }}{% else %}{{ <badge label={vote.adjustment} tone="success" /> }}{% endif %}{% endif %}
-      {{ <linked_user member={vote.giver} /> }}{{ <icon name="arrow-right" size={14} /> }}{{ <linked_user member={vote.receiver} /> }}
-    </div>
-    {% if may_manage %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ api }}/votes/{{ vote.id }}" data-tells-why data-confirms="{{ vote.confirms }}" aria-label="{{ vote.removal }}" title="{{ vote.removal }}">{{ <icon name="trash-2" size={15} /> }}</button>{% endif %}
-    {% if vote.reason %}<p class="reputation-votes__reason">{{ vote.reason }}</p>{% endif %}
-    <p class="reputation-votes__when">{{ vote.date }}{% if vote.message %}<a href="{{ vote.message }}" target="_blank" rel="noopener noreferrer">{{ <icon name="external-link" size={11} /> }}{{ text.rep_history_open_message }}</a>{% endif %}</p>
-  </li>
-  {% endfor %}
-</ul>
-{% if history.more %}<a class="btn btn-secondary btn-sm reputation-more" href="{{ history.more }}" data-more>{{ <icon name="chevron-down" size={15} /> }}{{ text.rep_history_load_more }}</a>{% endif %}
-{% elif history.votes is none %}{% <empty_state title={text.rep_load_error} icon="heart"> %}{{ <button label={text.rep_retry} href={history.address} size="sm" icon="refresh-cw" /> }}{% </empty_state> %}
-{% else %}{{ <empty_state title={text.rep_no_recent_title} icon="heart" /> }}{% endif %}
+    {% if history.member %}
+        <p class="reputation-member">
+            {{ history.member.label }}<a class="btn btn-ghost btn-sm" href="{{ history.member.everyone }}">{{ <icon
+                name="x"
+                size={14}
+            /> }}{{ text.rep_history_clear_filter }}</a>
+        </p>
+    {% endif %}
+    {% if history.votes %}
+        <ul class="reputation-votes" data-items>
+            {% for vote in history.votes %}
+                <li>
+                    <div class="reputation-votes__who">
+                        {% if vote.adjustment %}
+                            {% if vote.takes %}
+                                {{ <badge label={vote.adjustment} tone="danger" /> }}
+                            {% else %}
+                                {{ <badge label={vote.adjustment} tone="success" /> }}
+                            {% endif %}
+                        {% endif %}
+                        {{ <linked_user member={vote.giver} /> }}{{ <icon name="arrow-right" size={14} /> }}{{ <linked_user member={vote.receiver} /> }}
+                    </div>
+                    {% if may_manage %}
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="button"
+                                data-writes="DELETE {{ api }}/votes/{{ vote.id }}"
+                                data-tells-why
+                                data-confirms="{{ vote.confirms }}"
+                                aria-label="{{ vote.removal }}"
+                                title="{{ vote.removal }}">
+                            {{ <icon name="trash-2" size={15} /> }}
+                        </button>
+                    {% endif %}
+                    {% if vote.reason %}<p class="reputation-votes__reason">{{ vote.reason }}</p>{% endif %}
+                    <p class="reputation-votes__when">
+                        {{ vote.date }}
+                        {% if vote.message %}
+                            <a href="{{ vote.message }}" target="_blank" rel="noopener noreferrer">{{ <icon
+                                name="external-link"
+                                size={11}
+                            /> }}{{ text.rep_history_open_message }}</a>
+                        {% endif %}
+                    </p>
+                </li>
+            {% endfor %}
+        </ul>
+        {% if history.more %}
+            <a class="btn btn-secondary btn-sm reputation-more"
+               href="{{ history.more }}"
+               data-more>{{ <icon name="chevron-down" size={15} /> }}{{ text.rep_history_load_more }}</a>
+        {% endif %}
+    {% elif history.votes is none %}
+        {% <empty_state
+            title={text.rep_load_error}
+            icon="heart"
+        > %}{{ <button
+            label={text.rep_retry}
+            href={history.address}
+            size="sm"
+            icon="refresh-cw"
+        /> }}{% </empty_state> %}
+    {% else %}
+        {{ <empty_state title={text.rep_no_recent_title} icon="heart" /> }}
+    {% endif %}
 </div>
 {% </section_card> %}
 {% endcomponent reputation_history %}

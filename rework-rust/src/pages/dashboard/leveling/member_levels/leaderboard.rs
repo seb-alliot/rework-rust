@@ -267,4 +267,3 @@ impl Ranked {
         }
     }
 }
-

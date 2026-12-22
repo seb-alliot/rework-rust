@@ -1,92 +1,213 @@
 {# `backups`: a `BackupsPage` of `pages/dashboard/configuration/server_backups.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ backups.text.backups_page_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ backups.text.backups_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/configuration/server_backups.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/configuration/server_backups.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = backups.text %}
-{% <page_header title={text.backups_page_title} description={text.backups_page_desc}> %}{% if backups.may_manage and backups.backups is not none and not backups.form %}{{ <button label={text.backups_new_btn} href={backups.address ~ "?new=1"} variant="primary" icon="plus" /> }}{% endif %}{% </page_header> %}
-<div class="stack">
-{% if not backups.may_manage %}{% <section_card flush={true}> %}{{ <empty_state title={text.common_reason_no_permission} icon="lock" /> }}{% </section_card> %}
-{% elif backups.backups is none %}{% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="archive" /> }}{% </section_card> %}
-{% else %}
-
-{% if backups.form %}
-{% <section_card title={text.backups_create_modal_title} description={text.backups_creating_desc} icon="archive"> %}
-<form class="stack" data-writes="POST {{ backups.api }}" data-numbers="messagesDays" data-goes-to="{{ backups.address }}" data-tells-why>
-  <div class="field-pair">
-    {% <field id="name" label={text.backups_field_name}> %}<input class="input" id="name" name="name" maxlength="{{ backups.longest_name }}" placeholder="{{ text.backups_field_name_ph }}">{% </field> %}
-    {% <field id="description" label={text.backups_field_desc}> %}<input class="input" id="description" name="description" placeholder="{{ text.backups_field_desc_ph }}">{% </field> %}
-  </div>
-  <fieldset class="settings-form field">
-    <legend class="field__label">{{ text.backups_field_include }}</legend>
-    <div class="backup-parts">
-      <label><input type="checkbox" name="includeMessages">{{ text.backups_opt_messages_default_off }}</label>
-      {% for part in backups.form.parts %}<label><input type="checkbox" name="{{ part.name }}" checked>{{ part.label }}</label>{% endfor %}
+    {% set text = backups.text %}
+    {% <page_header title={text.backups_page_title} description={text.backups_page_desc}> %}
+    {% if backups.may_manage and backups.backups is not none and not backups.form %}
+        {{ <button label={text.backups_new_btn} href={backups.address ~ "?new=1"} variant="primary" icon="plus" /> }}
+    {% endif %}
+    {% </page_header> %}
+    <div class="stack">
+        {% if not backups.may_manage %}
+            {% <section_card flush={true}> %}{{ <empty_state title={text.common_reason_no_permission} icon="lock" /> }}{% </section_card> %}
+        {% elif backups.backups is none %}
+            {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="archive" /> }}{% </section_card> %}
+        {% else %}
+            {% if backups.form %}
+                {% <section_card title={text.backups_create_modal_title} description={text.backups_creating_desc} icon="archive"> %}
+                <form class="stack"
+                      data-writes="POST {{ backups.api }}"
+                      data-numbers="messagesDays"
+                      data-goes-to="{{ backups.address }}"
+                      data-tells-why>
+                    <div class="field-pair">
+                        {% <field id="name" label={text.backups_field_name}> %}
+                        <input class="input"
+                               id="name"
+                               name="name"
+                               maxlength="{{ backups.longest_name }}"
+                               placeholder="{{ text.backups_field_name_ph }}">
+                        {% </field> %}
+                        {% <field id="description" label={text.backups_field_desc}> %}
+                        <input class="input"
+                               id="description"
+                               name="description"
+                               placeholder="{{ text.backups_field_desc_ph }}">
+                        {% </field> %}
+                    </div>
+                    <fieldset class="settings-form field">
+                        <legend class="field__label">{{ text.backups_field_include }}</legend>
+                        <div class="backup-parts">
+                            <label>
+                                <input type="checkbox" name="includeMessages">
+                                {{ text.backups_opt_messages_default_off }}
+                            </label>
+                            {% for part in backups.form.parts %}
+                                <label>
+                                    <input type="checkbox" name="{{ part.name }}" checked>
+                                    {{ part.label }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                    {{ <options id="days" name="messagesDays" label={text.backups_messages_days} options={backups.form.days} /> }}
+                    <div class="form-buttons">
+                        {{ <button
+                            label={text.common_cancel}
+                            href={backups.address}
+                            variant="ghost"
+                        /> }}{{ <button
+                            label={text.backups_create_submit}
+                            kind="submit"
+                            variant="primary"
+                        /> }}
+                    </div>
+                </form>
+                {% </section_card> %}
+            {% endif %}
+            {% if backups.is_importing %}
+                {% <section_card title={text.backups_import_modal_title} icon="upload"> %}
+                <form class="stack"
+                      data-writes="POST {{ backups.api }}/import"
+                      data-omits="name"
+                      data-goes-to="{{ backups.address }}"
+                      data-tells-why>
+                    <input type="hidden" name="file">
+                    <div class="field-pair">
+                        {% <field id="picked-file" label={text.backups_field_file} required={true}> %}
+                        <input class="input"
+                               id="picked-file"
+                               type="file"
+                               accept=".json,application/json"
+                               required
+                               data-reads-in="file">
+                        {% </field> %}
+                        {% <field id="name" label={text.backups_field_name_optional}> %}
+                        <input class="input"
+                               id="name"
+                               name="name"
+                               maxlength="{{ backups.longest_name }}"
+                               placeholder="{{ text.backups_field_name_ph }}">
+                        {% </field> %}
+                    </div>
+                    <div class="form-buttons">
+                        {{ <button
+                            label={text.common_cancel}
+                            href={backups.address}
+                            variant="ghost"
+                        /> }}{{ <button
+                            label={text.backups_import_submit}
+                            kind="submit"
+                            variant="primary"
+                            icon="upload"
+                        /> }}
+                    </div>
+                </form>
+                {% </section_card> %}
+            {% endif %}
+            {% if backups.backups %}
+                <ul class="backups">
+                    {% for backup in backups.backups %}
+                        <li class="backup">
+                            <header>
+                                {% if backup.icon_url %}
+                                    <img src="{{ backup.icon_url }}"
+                                         alt="{{ backup.server }}"
+                                         width="44"
+                                         height="44"
+                                         crossorigin="anonymous">
+                                {% else %}
+                                    <span title="{{ backup.server }}">{{ <icon name="server" size={20} /> }}</span>
+                                {% endif %}
+                                <div>
+                                    <h2>{{ backup.name }}</h2>
+                                    <p>{{ backup.date }}</p>
+                                </div>
+                                {% if backup.is_preset %}{{ <badge label={text.backups_preset_badge} tone="primary" /> }}{% endif %}
+                            </header>
+                            {% if backup.description %}<p>{{ backup.description }}</p>{% endif %}
+                            <ul class="backup__facts">
+                                {% for fact in backup.facts %}
+                                    <li>
+                                        {{ <icon name={fact.icon} size={14} /> }}{{ fact.label }}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                            <p class="backup__parts">
+                                {% for part in backup.parts %}{{ <badge label={part} /> }}{% endfor %}
+                            </p>
+                            <footer>
+                                <small>{{ backup.author }}</small>
+                                <a class="btn btn-ghost btn-sm"
+                                   href="{{ backups.api }}/{{ backup.id }}/export"
+                                   download>{{ <icon name="download" size={14} /> }}{{ text.backups_export_btn }}</a>
+                                <button class="btn btn-ghost btn-sm"
+                                        type="button"
+                                        data-writes="POST {{ backups.api }}/{{ backup.id }}/restore"
+                                        data-confirms="{{ backup.restore_question }}"
+                                        data-says="{{ text.backups_restore_toast }}"
+                                        data-tells-why>
+                                    {{ <icon name="rotate-ccw" size={14} /> }}{{ text.backups_restore_btn }}
+                                </button>
+                                <button class="btn btn-danger btn-sm btn-icon"
+                                        type="button"
+                                        data-writes="DELETE {{ backups.api }}/{{ backup.id }}"
+                                        data-confirms="{{ backup.delete_question }}"
+                                        data-tells-why
+                                        aria-label="{{ text.common_delete }}"
+                                        title="{{ text.common_delete }}">
+                                    {{ <icon name="trash-2" size={14} /> }}
+                                </button>
+                            </footer>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% elif not backups.form %}
+                {% <section_card flush={true}> %}{% <empty_state
+                    title={text.backups_empty_title}
+                    description={text.backups_empty_desc}
+                    icon="archive"
+                > %}{{ <button
+                    label={text.backups_empty_btn}
+                    href={backups.address ~ "?new=1"}
+                    variant="primary"
+                    icon="plus"
+                    size="sm"
+                /> }}{% </empty_state> %}{% </section_card> %}
+            {% endif %}
+            {% if not backups.is_importing %}
+                {% set import -%}
+                    {{ <button label={text.backups_import_section_btn} href={backups.address ~ "?import=1"} icon="upload" size="sm" /> }}
+                {%- endset %}
+                {% <section_card
+                    title={text.backups_import_section_title}
+                    description={text.backups_import_section_desc}
+                    icon="upload"
+                    actions={import}
+                > %}{% </section_card> %}
+            {% endif %}
+        {% endif %}
     </div>
-  </fieldset>
-  {{ <options id="days" name="messagesDays" label={text.backups_messages_days} options={backups.form.days} /> }}
-  <div class="form-buttons">{{ <button label={text.common_cancel} href={backups.address} variant="ghost" /> }}{{ <button label={text.backups_create_submit} kind="submit" variant="primary" /> }}</div>
-</form>
-{% </section_card> %}
-{% endif %}
-
-{% if backups.is_importing %}
-{% <section_card title={text.backups_import_modal_title} icon="upload"> %}
-<form class="stack" data-writes="POST {{ backups.api }}/import" data-omits="name" data-goes-to="{{ backups.address }}" data-tells-why>
-  <input type="hidden" name="file">
-  <div class="field-pair">
-    {% <field id="picked-file" label={text.backups_field_file} required={true}> %}<input class="input" id="picked-file" type="file" accept=".json,application/json" required data-reads-in="file">{% </field> %}
-    {% <field id="name" label={text.backups_field_name_optional}> %}<input class="input" id="name" name="name" maxlength="{{ backups.longest_name }}" placeholder="{{ text.backups_field_name_ph }}">{% </field> %}
-  </div>
-  <div class="form-buttons">{{ <button label={text.common_cancel} href={backups.address} variant="ghost" /> }}{{ <button label={text.backups_import_submit} kind="submit" variant="primary" icon="upload" /> }}</div>
-</form>
-{% </section_card> %}
-{% endif %}
-
-{% if backups.backups %}
-<ul class="backups">
-  {% for backup in backups.backups %}
-  <li class="backup">
-    <header>
-      {% if backup.icon_url %}<img src="{{ backup.icon_url }}" alt="{{ backup.server }}" width="44" height="44" crossorigin="anonymous">{% else %}<span title="{{ backup.server }}">{{ <icon name="server" size={20} /> }}</span>{% endif %}
-      <div><h2>{{ backup.name }}</h2><p>{{ backup.date }}</p></div>
-      {% if backup.is_preset %}{{ <badge label={text.backups_preset_badge} tone="primary" /> }}{% endif %}
-    </header>
-    {% if backup.description %}<p>{{ backup.description }}</p>{% endif %}
-    <ul class="backup__facts">{% for fact in backup.facts %}<li>{{ <icon name={fact.icon} size={14} /> }}{{ fact.label }}</li>{% endfor %}</ul>
-    <p class="backup__parts">{% for part in backup.parts %}{{ <badge label={part} /> }}{% endfor %}</p>
-    <footer>
-      <small>{{ backup.author }}</small>
-      <a class="btn btn-ghost btn-sm" href="{{ backups.api }}/{{ backup.id }}/export" download>{{ <icon name="download" size={14} /> }}{{ text.backups_export_btn }}</a>
-      <button class="btn btn-ghost btn-sm" type="button" data-writes="POST {{ backups.api }}/{{ backup.id }}/restore" data-confirms="{{ backup.restore_question }}" data-says="{{ text.backups_restore_toast }}" data-tells-why>{{ <icon name="rotate-ccw" size={14} /> }}{{ text.backups_restore_btn }}</button>
-      <button class="btn btn-danger btn-sm btn-icon" type="button" data-writes="DELETE {{ backups.api }}/{{ backup.id }}" data-confirms="{{ backup.delete_question }}" data-tells-why aria-label="{{ text.common_delete }}" title="{{ text.common_delete }}">{{ <icon name="trash-2" size={14} /> }}</button>
-    </footer>
-  </li>
-  {% endfor %}
-</ul>
-{% elif not backups.form %}
-{% <section_card flush={true}> %}{% <empty_state title={text.backups_empty_title} description={text.backups_empty_desc} icon="archive"> %}{{ <button label={text.backups_empty_btn} href={backups.address ~ "?new=1"} variant="primary" icon="plus" size="sm" /> }}{% </empty_state> %}{% </section_card> %}
-{% endif %}
-
-{% if not backups.is_importing %}
-{% set import %}{{ <button label={text.backups_import_section_btn} href={backups.address ~ "?import=1"} icon="upload" size="sm" /> }}{% endset %}
-{% <section_card title={text.backups_import_section_title} description={text.backups_import_section_desc} icon="upload" actions={import}> %}{% </section_card> %}
-{% endif %}
-{% endif %}
-</div>
 {% endblock content %}
-
 {% block scripts %}
-    {% if backups.is_importing %}<script {% csp %} type="module" src='{% static "components/forms/file_text.js" %}'></script>{% endif %}
+    {% if backups.is_importing %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/file_text.js" %}'></script>
+    {% endif %}
 {% endblock scripts %}

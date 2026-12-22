@@ -1,0 +1,153 @@
+{# `part`: a `ProfilePart` of `pages/dashboard/staff/wellbeing/profiles.rs`, for
+   `profiles.js`: the file of notes of someone the cell follows. Its notes wait
+   in a `template`, shown unless the page is kept discreet. #}
+{% set text = part.text %}
+{% if part.must_sign_in_again %}
+    <div data-sign-in-again></div>
+{% elif part.file %}
+    {% set file = part.file %}
+    <div class="stack"
+         data-profile="{{ file.id }}"
+         data-name="{{ file.name }}"
+         data-notes="{{ file.counted }}"
+         data-expiry="{{ file.next_erased }}"
+         {% if file.has_profile %}data-kept{% endif %}>
+        <div class="wb-person-file__head">
+            <div>
+                <h3>{{ file.name }}</h3>
+                {% if file.left %}<p class="wb-note">{{ file.left }}</p>{% endif %}
+            </div>
+            {% if not file.is_self %}
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-new-case
+                        data-subject="{{ file.id }}"
+                        data-name="{{ file.name }}">
+                    {{ <icon name="folder-plus" size={15} /> }}{{ text.wb_profiles_new_case }}
+                </button>
+            {% endif %}
+        </div>
+        {% if file.is_self %}
+            {{ <callout text={text.wb_profiles_self_desc} title={text.wb_profiles_self_title} /> }}
+        {% else %}
+            {% if file.has_profile %}
+                <div class="wb-tags">
+                    <p class="wb-label">
+                        {{ <icon name="tag" size={12} /> }}{{ text.wb_tags_label }}
+                    </p>
+                    {% if file.tags %}
+                        <div class="wb-tags__group"
+                             role="group"
+                             aria-label="{{ text.wb_tags_label }}">
+                            {% for tag in file.tags %}
+                                <button class="wb-tag wb-tag--choice"
+                                        type="button"
+                                        data-profile-tag="{{ tag.id }}"
+                                        aria-pressed="{{ tag.is_picked }}">{{ tag.label }}</button>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="wb-note">{{ text.wb_tags_none }}</p>
+                    {% endif %}
+                </div>
+            {% endif %}
+            <div data-held>
+                <p class="wb-quiet" data-kept-hidden>{{ text.wb_discreet_hidden }}</p>
+                <template>
+                    {% if file.notes %}
+                        <ul class="wb-profile-notes">
+                            {% for note in file.notes %}
+                                <li class="wb-profile-note" data-profile-note="{{ note.id }}">
+                                    <p class="wb-note">
+                                        {% if note.is_sensitive %}<span class="wb-mark wb-mark--due">{{ text.wb_profiles_sensitive_badge }}</span>{% endif %}
+                                        {{ note.said }}
+                                    </p>
+                                    {% if note.is_sensitive %}
+                                        <button class="btn btn-secondary btn-sm"
+                                                type="button"
+                                                data-does="note-reveal">
+                                            {{ <icon name="eye" size={15} /> }}{{ text.wb_profiles_sensitive_reveal }}
+                                        </button>
+                                        <template data-sensitive>
+                                            <p class="wb-profile-note__text">{{ note.content }}</p>
+                                        </template>
+                                    {% else %}
+                                        <p class="wb-profile-note__text">{{ note.content }}</p>
+                                    {% endif %}
+                                    {% if note.extended %}<p class="wb-note">{{ note.extended }}</p>{% endif %}
+                                    <div class="wb-profile-note__tools" data-note-tools>
+                                        {% if note.may_delete %}
+                                            <button class="btn btn-ghost btn-sm" type="button" data-does="note-delete">
+                                                {{ <icon name="trash" size={15} /> }}{{ text.wb_profiles_delete }}
+                                            </button>
+                                        {% endif %}
+                                        <button class="btn btn-ghost btn-sm" type="button" data-does="note-extend">
+                                            {{ <icon name="clock" size={15} /> }}{{ text.wb_profiles_extend }}
+                                        </button>
+                                    </div>
+                                    <form class="stack wb-tight" data-note-extended hidden>
+                                        <label class="wb-label" for="wb-extend-{{ note.id }}">{{ text.wb_profiles_extend_reason }}</label>
+                                        <input class="input"
+                                               id="wb-extend-{{ note.id }}"
+                                               name="reason"
+                                               maxlength="500"
+                                               required>
+                                        <div class="wb-profile-note__tools">
+                                            <button class="btn btn-ghost btn-sm"
+                                                    type="button"
+                                                    data-does="note-extend-leave">
+                                                {{ text.wb_profiles_extend_cancel }}
+                                            </button>
+                                            <button class="btn btn-primary btn-sm" type="submit">
+                                                {{ <icon name="clock" size={15} /> }}{{ text.wb_profiles_extend_confirm }}
+                                            </button>
+                                        </div>
+                                    </form>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="wb-quiet">{{ text.wb_profiles_no_note }}</p>
+                    {% endif %}
+                    <form class="stack wb-tight" data-profile-note-new>
+                        <label class="wb-label" for="wb-profile-note">{{ text.wb_profiles_note_label }}</label>
+                        {% if file.templates %}
+                            <select class="input"
+                                    data-note-template
+                                    aria-label="{{ text.wb_note_template_pick }}">
+                                <option value="">{{ text.wb_note_template_pick }}</option>
+                                {% for template in file.templates %}<option value="{{ template.text }}">{{ template.label }}</option>{% endfor %}
+                            </select>
+                        {% endif %}
+                        <textarea class="input wb-profile-note__new"
+                                  id="wb-profile-note"
+                                  name="content"
+                                  maxlength="4000"
+                                  required></textarea>
+                        <label class="wb-check">
+                            <input type="checkbox" name="sensitive">
+                            <span>{{ text.wb_profiles_sensitive_label }}<small>{{ text.wb_profiles_sensitive_hint }}</small></span>
+                        </label>
+                        <p class="wb-note">{{ text.wb_profiles_note_hint }}</p>
+                        <div class="wb-profile-note__tools">
+                            <button class="btn btn-primary btn-sm" type="submit">
+                                {{ <icon name="send" size={15} /> }}{{ text.wb_profiles_note_add }}
+                            </button>
+                        </div>
+                    </form>
+                </template>
+            </div>
+            <div class="wb-person-cases stack wb-tight"
+                 data-cases-title="{{ text.wb_profiles_cases }}">
+                <h4 class="wb-heading">
+                    {{ <icon name="folder" size={14} /> }}<span data-person-cases-title></span>
+                </h4>
+                <p class="wb-quiet" data-no-case hidden>{{ text.wb_people_no_case }}</p>
+                <ul class="wb-person-cases__cases" data-person-cases>
+                </ul>
+            </div>
+        {% endif %}
+    </div>
+{% else %}
+    <div data-unread></div>
+{% endif %}

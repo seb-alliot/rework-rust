@@ -3,16 +3,33 @@
 {% component lottery_overview(overview, text) %}
 {% <section_card title={text.lot_overview_trend_heading} description={overview.scope} icon="bar-chart-3"> %}
 <div class="stack">
-  <div class="lottery-figures">
-    {{ <stat label={text.lot_overview_lotteries} value={overview.lotteries} icon="gift" tone="primary" /> }}
-    {{ <stat label={text.lot_stat_tickets} value={overview.tickets} icon="ticket" /> }}
-    {{ <stat label={text.lot_stat_participants} value={overview.participants} icon="users" tone="success" /> }}
-    {{ <stat label={overview.coins_label} value={overview.coins} icon="coins" tone="warning" /> }}
-  </div>
-  <div class="lottery-balance"><p>{{ overview.balance }}</p><p class="lottery-quiet">{{ overview.awarded }}</p></div>
-  {{ <series_chart chart={overview.chart} /> }}
-  <ol class="lottery-lines">{% for drawn in overview.trend %}<li><span class="lottery-lines__wide">{{ drawn.title }}</span><small>{{ drawn.detail }}</small></li>{% endfor %}</ol>
+    <div class="lottery-figures">
+        {{ <stat label={text.lot_overview_lotteries} value={overview.lotteries} icon="gift" tone="primary" /> }}
+        {{ <stat label={text.lot_stat_tickets} value={overview.tickets} icon="ticket" /> }}
+        {{ <stat label={text.lot_stat_participants} value={overview.participants} icon="users" tone="success" /> }}
+        {{ <stat label={overview.coins_label} value={overview.coins} icon="coins" tone="warning" /> }}
+    </div>
+    <div class="lottery-balance">
+        <p>{{ overview.balance }}</p>
+        <p class="lottery-quiet">{{ overview.awarded }}</p>
+    </div>
+    {{ <series_chart chart={overview.chart} /> }}
+    <ol class="lottery-lines">
+        {% for drawn in overview.trend %}
+            <li>
+                <span class="lottery-lines__wide">{{ drawn.title }}</span><small>{{ drawn.detail }}</small>
+            </li>
+        {% endfor %}
+    </ol>
 </div>
 {% </section_card> %}
-{% if overview.regulars %}{% <section_card title={text.lot_overview_regulars_heading} icon="crown"> %}{{ <lottery_members members={overview.regulars} is_ranked={true} /> }}{% </section_card> %}{% endif %}
+{% if overview.regulars %}
+    {% <section_card
+        title={text.lot_overview_regulars_heading}
+        icon="crown"
+    > %}{{ <lottery_members
+        members={overview.regulars}
+        is_ranked={true}
+    /> }}{% </section_card> %}
+{% endif %}
 {% endcomponent lottery_overview %}

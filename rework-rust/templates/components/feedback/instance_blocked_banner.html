@@ -1,8 +1,12 @@
 {% component instance_blocked_banner(visible: bool, title: string, description: string, reason: string = "") %}
 {% if visible %}
-<div class="instance-blocked-banner" role="alert" aria-live="assertive">
-  <span class="instance-blocked-banner__icon">{{ <icon name="lock" size={18} /> }}</span>
-  <div><p class="instance-blocked-banner__title">{{ title }}</p><p>{{ description }}</p>{% if reason %}<p>{{ reason }}</p>{% endif %}</div>
-</div>
+    <div class="instance-blocked-banner" role="alert" aria-live="assertive">
+        <span class="instance-blocked-banner__icon">{{ <icon name="lock" size={18} /> }}</span>
+        <div>
+            <p class="instance-blocked-banner__title">{{ title }}</p>
+            <p>{{ description }}</p>
+            {% if reason %}<p>{{ reason }}</p>{% endif %}
+        </div>
+    </div>
 {% endif %}
 {% endcomponent instance_blocked_banner %}

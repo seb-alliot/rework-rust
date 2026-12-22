@@ -1,0 +1,109 @@
+/* The prestige: `pages/dashboard/leveling/prestige.html`. It wears the classes of
+   the levels (`member_levels.css`); here is what only it has. */
+.prestige :is(h2, ol) { margin: 0; }
+.prestige ol, .prestige-events, .prestige-moves { padding: 0; list-style: none; }
+
+/* What the prestige is, above the presets */
+.prestige-about { display: grid; gap: 1rem; padding: 1.25rem; border: 1px solid var(--outline-variant); border-radius: 1rem; background: var(--surface-container-low); }
+.prestige-about__head { display: flex; gap: 0.75rem; align-items: flex-start; }
+.prestige-about__head h2 { font-size: 1rem; font-weight: 600; }
+.prestige-about p { margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.8125rem; line-height: 1.5; }
+.prestige-about__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; }
+.prestige-about__facts > div { padding: 0.75rem; border-radius: 0.75rem; background: var(--surface-container); }
+.prestige-about__facts b { font-size: 0.8125rem; font-weight: 600; }
+
+/* The gains */
+.prestige-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.75rem; }
+.prestige-tone--warning { background: color-mix(in srgb, var(--warning-color) 10%, transparent); color: var(--warning-color); }
+.prestige-tone--success { background: color-mix(in srgb, var(--success-color) 10%, transparent); color: var(--success-color); }
+.prestige-tone--pink { background: color-mix(in srgb, #ec4899 10%, transparent); color: #ec4899; }
+.prestige-tile--main { border-color: color-mix(in srgb, var(--primary-color) 15%, transparent); background: color-mix(in srgb, var(--primary-color) 5%, transparent); color: var(--primary-color); }
+.prestige-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.75rem; align-items: start; }
+.prestige-chart__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; font-size: 0.75rem; font-weight: 600; }
+.prestige-bars--streak, .prestige-bars--decay { height: 5rem; }
+.prestige-bars--streak i { background: color-mix(in srgb, var(--warning-color) 60%, transparent); }
+.prestige-bars--streak span:hover i { background: var(--warning-color); }
+.prestige-bars--decay i { background: color-mix(in srgb, var(--error-color) 50%, transparent); }
+.prestige-bars--decay span:hover i { background: var(--error-color); }
+.prestige-bars--ladder { height: 8rem; }
+.prestige-bars--ladder span:hover i { filter: brightness(1.25); }
+.prestige-decay-run { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+
+/* The roles of the tiers */
+.prestige-switch { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; font-size: 0.8125rem; font-weight: 500; }
+.prestige-switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.75rem; }
+.prestige-deeds { display: grid; }
+.prestige-deeds > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding-block: 0.75rem; border-top: 1px solid var(--outline-variant); }
+.prestige-deeds > div > div { flex: 1 1 16rem; min-width: 0; }
+.prestige-deeds b { font-size: 0.8125rem; font-weight: 600; }
+.prestige-deeds p { margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.5; }
+.prestige-progress { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.prestige-tiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.5rem; }
+.prestige-tier-role { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 11rem); align-items: center; gap: 0.625rem; padding: 0.5rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.prestige-tier-role.is-gone { border-color: color-mix(in srgb, var(--warning-color) 40%, transparent); color: inherit; text-decoration: none; }
+.prestige-tier-role i { width: 0.625rem; height: 0.625rem; border-radius: 50%; }
+.prestige-tier-role div { display: grid; min-width: 0; }
+.prestige-tier-role b { overflow: hidden; font-size: 0.8125rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.prestige-tier-role small { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.prestige-tier-role small span { color: var(--on-warning-container-color); font-weight: 600; }
+.prestige-orphans { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.prestige-orphans span { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.25rem 0.125rem 0.5rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--warning-color) 12%, transparent); font-family: ui-monospace, monospace; }
+
+/* The announcements */
+.prestige-channel { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+.prestige-channel .field { flex: 1 1 16rem; max-width: 24rem; }
+.prestige-variables { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.prestige-variables code { padding: 0.125rem 0.375rem; border-radius: 0.375rem; background: var(--surface-container-high); color: var(--on-surface); }
+
+/* The events */
+.prestige-events { display: grid; }
+.prestige-events li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding-block: 0.75rem; }
+.prestige-events li + li { border-top: 1px solid var(--outline-variant); }
+.prestige-events li > div { display: grid; flex: 1 1 12rem; min-width: 0; }
+.prestige-events b { font-size: 0.875rem; font-weight: 600; }
+.prestige-events small, .prestige-events__result { color: var(--on-surface-variant); font-size: 0.75rem; }
+.prestige-status { padding: 0.125rem 0.5rem; border-radius: 999px; background: var(--surface-container-high); color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 600; }
+.prestige-status--success { background: color-mix(in srgb, var(--success-color) 12%, transparent); color: var(--on-success-container-color); }
+.prestige-status--primary { background: color-mix(in srgb, var(--primary-color) 12%, transparent); color: var(--primary-color); }
+.prestige-status--danger { background: color-mix(in srgb, var(--error-color) 12%, transparent); color: var(--error-color); }
+
+/* The ranking */
+.prestige-board-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.prestige-views { display: inline-flex; gap: 0.25rem; padding: 0.25rem; border-radius: 0.75rem; background: var(--surface-container); }
+.prestige-views a { padding: 0.375rem 0.875rem; border-radius: 0.5rem; color: var(--on-surface-variant); font-size: 0.8125rem; font-weight: 500; text-decoration: none; }
+.prestige-views a[aria-current] { background: var(--surface-container-lowest); color: var(--on-surface); font-weight: 600; }
+#prestige-board[aria-busy] { opacity: 0.6; }
+.prestige-tier { --tier: #9aa5b1; flex: none; padding: 0.125rem 0.5rem; border: 1px solid color-mix(in srgb, var(--tier) 40%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--tier) 12%, transparent); color: var(--tier); font-size: 0.6875rem; font-weight: 600; white-space: nowrap; }
+.prestige-tier--large { padding: 0.25rem 0.75rem; font-size: 0.8125rem; }
+.prestige-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; align-items: end; }
+.prestige-podium__place { display: grid; gap: 0.5rem; min-width: 0; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 1rem; background: var(--surface-container-low); color: inherit; text-decoration: none; }
+.prestige-podium__place--first { padding-block: 1.5rem; border-color: color-mix(in srgb, var(--warning-color) 35%, transparent); background: color-mix(in srgb, var(--warning-color) 8%, transparent); }
+.prestige-podium__place > span:first-child { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.prestige-podium__medal { font-size: 1.25rem; }
+.prestige-podium__place b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.prestige-podium__place b small { color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 500; }
+.prestige-ranking { display: grid; gap: 0.125rem; }
+.prestige-rank { display: flex; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.5rem 0.625rem; border-radius: 0.625rem; color: inherit; font-size: 0.8125rem; text-decoration: none; }
+a.prestige-rank:hover, .prestige-rank.is-open { background: var(--surface-container); }
+.prestige-rank .user { flex: 1; min-width: 0; }
+.prestige-rank__place { flex: none; width: 2.5rem; color: var(--on-surface-variant); font-weight: 600; font-variant-numeric: tabular-nums; }
+.prestige-rank__flames { flex: none; }
+.prestige-rank__servers { flex: none; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.prestige-rank__points { flex: none; min-width: 4.5rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* The file of a member */
+.prestige-file__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.prestige-curve { width: 100%; height: 5rem; padding: 0.5rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); color: var(--primary-color); }
+.prestige-moves { display: grid; }
+.prestige-moves li { display: flex; align-items: center; gap: 0.75rem; padding-block: 0.375rem; font-size: 0.75rem; }
+.prestige-moves li + li { border-top: 1px solid var(--outline-variant); }
+.prestige-moves b { flex: none; width: 4rem; font-variant-numeric: tabular-nums; }
+.prestige-moves li > span:first-of-type { flex: 1; min-width: 0; }
+.prestige-moves small { color: var(--on-surface-variant); }
+.prestige-adjust { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); align-items: end; gap: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--outline-variant); }
+.prestige-adjust > p { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 40rem) {
+  .prestige-podium { grid-template-columns: minmax(0, 1fr); }
+  .prestige-tier-role { grid-template-columns: auto minmax(0, 1fr); }
+  .prestige-tier-role select { grid-column: 1 / -1; }
+}

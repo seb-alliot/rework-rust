@@ -2,8 +2,14 @@
    `pages/dashboard/shared/measures.rs`; `count` is optional. #}
 {% component page_tabs(label: string, tabs) %}
 <nav class="tabs" aria-label="{{ label }}">
-  {% for tab in tabs %}
-  <a class="tabs__tab" href="{{ tab.href }}"{% if tab.active %} aria-current="page"{% endif %}>{% if tab.icon %}{{ <icon name={tab.icon} size={14} /> }}{% endif %}{{ tab.label }}{% if tab.count %}<span class="tabs__count">{{ tab.count }}</span>{% endif %}</a>
-  {% endfor %}
+    {% for tab in tabs %}
+        <a class="tabs__tab"
+           href="{{ tab.href }}"
+           {% if tab.active %}aria-current="page"{% endif %}>
+            {% if tab.icon %}{{ <icon name={tab.icon} size={14} /> }}{% endif %}
+            {{ tab.label }}
+            {% if tab.count %}<span class="tabs__count">{{ tab.count }}</span>{% endif %}
+        </a>
+    {% endfor %}
 </nav>
 {% endcomponent page_tabs %}

@@ -3,8 +3,8 @@ use crate::{
     bot::relay::forward_to_bot,
     guild::{
         analytics, backups, channels, language, modules, notifications::feature_settings,
-        onboarding, preferences, preferences::layout_presets, settings, setup, state::state,
-        timezone, update_channel,
+        onboarding, preferences, preferences::layout_presets, public_pages, settings, setup,
+        state::state, timezone, update_channel,
     },
 };
 use runique::prelude::*;
@@ -30,6 +30,8 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/presets" => post(modules::presets::apply), name = "module_presets",
 
         "/api/dashboard/guilds/{guild_id}/patch-notes" => get(update_channel::read).put(update_channel::write), name = "update_channel",
+
+        "/api/dashboard/guilds/{guild_id}/public-theme" => get(public_pages::theme::read).put(public_pages::theme::write), name = "public_theme",
 
         "/api/dashboard/guilds/{guild_id}/setup" => get(setup::setup_journey), name = "setup",
         "/api/dashboard/guilds/{guild_id}/user-settings" => get(preferences::read).put(preferences::write), name = "user_settings",

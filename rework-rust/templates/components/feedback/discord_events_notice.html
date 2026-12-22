@@ -1,6 +1,4 @@
 {# Render only after the server confirms the bot cannot create Discord events. #}
 {% component discord_events_notice(title: string, description: string, can_create_events = none) %}
-{% if can_create_events == false %}
-{{ <callout level="warning" title={title} text={description} /> }}
-{% endif %}
+{% if can_create_events == false %}{{ <callout level="warning" title={title} text={description} /> }}{% endif %}
 {% endcomponent discord_events_notice %}

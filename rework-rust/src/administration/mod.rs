@@ -1,5 +1,6 @@
 //! `/api/admin`: what only Kotbo's administrators do, on every server.
 //! Each decision is logged.
+pub mod broadcast_media;
 pub mod community_sites;
 
 use runique::{prelude::*, translation::t, utils::aliases::ADb};

@@ -1,0 +1,138 @@
+{# `lists`: a `DoingListsPage` of `pages/dashboard/staff/doing_lists/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ lists.title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/staff/doing_lists.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = lists.text %}
+    {% set open = lists.open %}
+    {% set edits = lists.may_edit and not lists.is_off and not lists.has_failed %}
+    {% <page_header title={lists.title} description={lists.description}> %}
+    {% if open or lists.is_missing %}
+        <a class="btn btn-ghost" href="{{ lists.lists }}">{{ <icon name="arrow-left" size={15} /> }}{{ text.dl_all_lists }}</a>
+        {% if open and edits %}
+            <span class="dl-options" data-list="{{ open.options.saved }}">{{ <menu
+                id="dl-list-menu"
+                label={open.options.label}
+                items={open.options.items}
+            /> }}</span>
+        {% endif %}
+    {% elif edits %}
+        <button class="btn btn-primary" type="button" data-does="new-list">
+            {{ <icon name="plus" size={15} /> }}{{ text.dl_new_list }}
+        </button>
+    {% endif %}
+    {% </page_header> %}
+    {% if lists.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={lists.modules} /> }}
+    {% elif lists.has_failed %}
+        {{ <callout text={text.dl_load_error} level="danger" /> }}
+    {% elif lists.is_missing %}
+        <section class="section-card section-card--flush">
+            {% <empty_state
+                title={text.dl_not_found_title}
+                description={text.dl_not_found_desc}
+                icon="list-checks"
+            > %}{{ <button
+                label={text.dl_all_lists}
+                href={lists.lists}
+                variant="primary"
+            /> }}{% </empty_state> %}
+        </section>
+    {% elif open %}
+        <div class="dl" id="dl" data-here="{{ open.here }}">
+            <div class="dl__tools">
+                <input class="input dl__search"
+                       type="search"
+                       id="dl-search"
+                       placeholder="{{ text.dl_search_ph }}"
+                       aria-label="{{ text.dl_search_ph }}"
+                       autocomplete="off">
+                <label class="dl__mine">
+                    <input type="checkbox" id="dl-mine">
+                    {{ text.dl_only_mine }}
+                </label>
+            </div>
+            {% if lists.may_edit %}<p class="dl-quiet" id="dl-filtering" hidden>{{ text.dl_drag_disabled_filter }}</p>{% endif %}
+            {% if open.board %}
+                <div id="dl-board" data-live-part>
+                    {{ <doing_list_board board={open.board} may_edit={lists.may_edit} text={text} /> }}
+                </div>
+            {% else %}
+                {{ <callout text={text.dl_load_error} level="danger" /> }}
+            {% endif %}
+        </div>
+        {% if lists.may_edit and open.board %}{{ <doing_list_step_form api={open.board.api} text={text} /> }}{% endif %}
+        <div id="dl-card-holder" data-failed="{{ text.dl_load_error }}"></div>
+    {% elif not lists.index %}
+        <section class="section-card section-card--flush">
+            {% if lists.may_edit %}
+                {% <empty_state title={text.dl_empty_title} description={text.dl_empty_desc} icon="list-checks"> %}
+                <button class="btn btn-primary" type="button" data-does="new-list">{{ text.dl_empty_action }}</button>
+                {% </empty_state> %}
+            {% else %}
+                {{ <empty_state title={text.dl_empty_title} description={text.dl_empty_desc} icon="list-checks" /> }}
+            {% endif %}
+        </section>
+    {% else %}
+        <div id="dl-lists" data-live-part>
+            <div class="dl-lists">
+                {% for list in lists.index %}
+                    <div class="section-card dl-list" data-list="{{ list.options.saved }}">
+                        <a class="dl-list__link" href="{{ list.href }}">
+                            <span class="dl-list__name"><span class="dl-list__key">{{ list.key }}</span>{{ list.name }}</span>
+                            {% if list.description %}<span class="dl-list__description">{{ list.description }}</span>{% endif %}
+                            <span class="dl-progress dl-list__bar" aria-hidden="true"><span data-style="width: {{ list.done_share }};"></span></span>
+                            <span class="dl-list__facts">{{ list.progress }}
+                                {% for module in list.modules %}<span class="dl-chip">{{ module }}</span>{% endfor %}
+                            </span>
+                        </a>
+                        {% if lists.may_edit %}
+                            {% set menu_id = "dl-list-" ~ list.id %}
+                            <div class="dl-list__menu">
+                                {{ <menu id={menu_id} label={list.options.label} items={list.options.items} /> }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+    {% if edits %}{{ <doing_list_form form={lists.form} text={text} /> }}{% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if not lists.is_off %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/layout/modal.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/actions/menu.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/staff/doing_lists/lists.js" %}'></script>
+        {% if open %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/doing_lists/board.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/doing_lists/card_file.js" %}'></script>
+        {% endif %}
+    {% endif %}
+{% endblock scripts %}

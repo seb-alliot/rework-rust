@@ -40,13 +40,14 @@ pub fn encrypt(key: &str, text: &str) -> Option<Encrypted> {
 
 /// `None` for a value altered or encrypted with another key.
 pub fn decrypt(key: &str, encrypted: &Encrypted) -> Option<String> {
-    let iv: [u8; 12] = URL_SAFE_NO_PAD
-        .decode(&encrypted.iv)
-        .ok()?
-        .try_into()
-        .ok()?;
-    let mut sealed = URL_SAFE_NO_PAD.decode(&encrypted.value).ok()?;
-    sealed.extend(URL_SAFE_NO_PAD.decode(&encrypted.tag).ok()?);
+    decrypt_parts(key, &encrypted.iv, &encrypted.tag, &encrypted.value)
+}
+
+/// [`decrypt`] for parts read in a text, which stay in it.
+pub fn decrypt_parts(key: &str, iv: &str, tag: &str, value: &str) -> Option<String> {
+    let iv: [u8; 12] = URL_SAFE_NO_PAD.decode(iv).ok()?.try_into().ok()?;
+    let mut sealed = URL_SAFE_NO_PAD.decode(value).ok()?;
+    sealed.extend(URL_SAFE_NO_PAD.decode(tag).ok()?);
     let text = cipher(key)?.decrypt(&iv.into(), sealed.as_slice()).ok()?;
     String::from_utf8(text).ok()
 }

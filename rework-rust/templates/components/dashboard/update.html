@@ -1,38 +1,84 @@
 {# An announcement of Kotbo. `update`: an `Update` of
    `pages/dashboard/general/kotbo_updates.rs`. `markdown` cleans the HTML it makes. #}
 {% component update(update, text, guild_id: string) %}
-<article class="section-card update{% if update.is_asked %} update--asked{% endif %}" id="update-{{ update.id }}"{% if update.is_asked %} tabindex="-1" autofocus{% endif %}>
-  <div class="update__message" data-style="--update-color: {{ update.color }};">
-    {% if update.thumbnail_url %}<img class="update__thumbnail" src="{{ update.thumbnail_url }}" alt="" width="80" height="80" loading="lazy" crossorigin="anonymous">{% endif %}
-    <h2>{{ update.title }}</h2>
-    <div class="update__body">{{ update.message | markdown }}</div>
-    {% if update.image_url %}<img class="update__image" src="{{ update.image_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}
-    <p class="update__footer">{% if update.footer %}{{ update.footer }} · {% endif %}{{ update.date }}</p>
-  </div>
-  {% if update.poll %}
-  <section class="update__block">
-    <h3>{{ <icon name="bar-chart" size={14} /> }}{{ text.upd_poll_title }} <small>{{ update.poll.votes }}</small>{% if update.is_closed %}{{ <badge label={text.upd_poll_closed} tone="danger" /> }}{% elif update.poll.closes_at %}<small>{{ update.poll.closes_at }}</small>{% endif %}</h3>
-    {% for option in update.poll.options %}
-    <button class="update__option" type="button" aria-pressed="{{ option.is_mine }}"{% if update.is_closed %} disabled{% endif %} data-writes="POST /api/dashboard/updates/{{ update.id }}/vote" data-body='{"optionIndex": {{ loop.index0 }}, "guildId": "{{ guild_id }}"}'>
-      <i data-style="width: {{ option.percent }}%;"></i>
-      <span>{{ option.label }}{% if option.is_mine %} {{ <badge label={text.upd_poll_your_vote} tone="primary" /> }}{% endif %}</span>
-      <span>{{ option.votes }} ({{ option.percent }} %)</span>
-    </button>
-    {% endfor %}
-  </section>
-  {% endif %}
-  {% if update.feedback %}
-  <section class="update__block">
-    <h3>{{ <icon name="message-square" size={14} /> }}{{ text.upd_feedback_title }}{% if update.feedback.sent %} <small>{{ update.feedback.sent }}</small>{% endif %}</h3>
-    {% if update.is_closed %}<p class="update__footer">{{ text.upd_feedback_closed }}</p>
-    {% else %}
-    <form class="update__feedback" data-writes="POST /api/dashboard/updates/{{ update.id }}/feedback">
-      <input type="hidden" name="guildId" value="{{ guild_id }}">
-      <textarea class="input" name="content" rows="3" minlength="5" maxlength="1500" required aria-label="{{ text.upd_feedback_title }}" placeholder="{{ text.upd_feedback_placeholder }}"></textarea>
-      {{ <button label={update.feedback.button} kind="submit" size="sm" variant="primary" /> }}
-    </form>
+<article class="section-card update{% if update.is_asked %} update--asked{% endif %}"
+         id="update-{{ update.id }}"
+         {% if update.is_asked %}tabindex="-1" autofocus{% endif %}>
+    <div class="update__message"
+         data-style="--update-color: {{ update.color }};">
+        {% if update.thumbnail_url %}
+            <img class="update__thumbnail"
+                 src="{{ update.thumbnail_url }}"
+                 alt=""
+                 width="80"
+                 height="80"
+                 loading="lazy"
+                 crossorigin="anonymous">
+        {% endif %}
+        <h2>{{ update.title }}</h2>
+        <div class="update__body">{{ update.message | markdown }}</div>
+        {% if update.image_url %}
+            <img class="update__image"
+                 src="{{ update.image_url }}"
+                 alt=""
+                 loading="lazy"
+                 crossorigin="anonymous">
+        {% endif %}
+        <p class="update__footer">
+            {% if update.footer %}{{ update.footer }} ·{% endif %}
+            {{ update.date }}
+        </p>
+    </div>
+    {% if update.poll %}
+        <section class="update__block">
+            <h3>
+                {{ <icon name="bar-chart" size={14} /> }}{{ text.upd_poll_title }} <small>{{ update.poll.votes }}</small>
+                {% if update.is_closed %}
+                    {{ <badge label={text.upd_poll_closed} tone="danger" /> }}
+                {% elif update.poll.closes_at %}
+                    <small>{{ update.poll.closes_at }}</small>
+                {% endif %}
+            </h3>
+            {% for option in update.poll.options %}
+                <button class="update__option"
+                        type="button"
+                        aria-pressed="{{ option.is_mine }}"
+                        {% if update.is_closed %}disabled{% endif %}
+                        data-writes="POST /api/dashboard/updates/{{ update.id }}/vote"
+                        data-body='{"optionIndex": {{ loop.index0 }}, "guildId": "{{ guild_id }}"}'>
+                    <i data-style="width: {{ option.percent }}%;"></i>
+                    <span>{{ option.label }}
+                        {% if option.is_mine %}{{ <badge label={text.upd_poll_your_vote} tone="primary" /> }}{% endif %}
+                    </span>
+                    <span>{{ option.votes }} ({{ option.percent }} %)</span>
+                </button>
+            {% endfor %}
+        </section>
     {% endif %}
-  </section>
-  {% endif %}
+    {% if update.feedback %}
+        <section class="update__block">
+            <h3>
+                {{ <icon name="message-square" size={14} /> }}{{ text.upd_feedback_title }}
+                {% if update.feedback.sent %}<small>{{ update.feedback.sent }}</small>{% endif %}
+            </h3>
+            {% if update.is_closed %}
+                <p class="update__footer">{{ text.upd_feedback_closed }}</p>
+            {% else %}
+                <form class="update__feedback"
+                      data-writes="POST /api/dashboard/updates/{{ update.id }}/feedback">
+                    <input type="hidden" name="guildId" value="{{ guild_id }}">
+                    <textarea class="input"
+                              name="content"
+                              rows="3"
+                              minlength="5"
+                              maxlength="1500"
+                              required
+                              aria-label="{{ text.upd_feedback_title }}"
+                              placeholder="{{ text.upd_feedback_placeholder }}"></textarea>
+                    {{ <button label={update.feedback.button} kind="submit" size="sm" variant="primary" /> }}
+                </form>
+            {% endif %}
+        </section>
+    {% endif %}
 </article>
 {% endcomponent update %}

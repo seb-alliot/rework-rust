@@ -25,10 +25,20 @@ static KNOWN: LazyLock<Mutex<HashMap<String, (String, Instant)>>> = LazyLock::ne
 
 /// The server whose data `guild_id` uses: itself outside a network.
 pub async fn data_server(db: &ADb, guild_id: &str) -> String {
+    if let Some(server) = known_server(guild_id) {
+        return server;
+    }
     data_servers(db, &[guild_id])
         .await
         .remove(guild_id)
         .unwrap_or_else(|| guild_id.to_string())
+}
+
+/// What is still believed of `guild_id`, without a table for a single server.
+fn known_server(guild_id: &str) -> Option<String> {
+    let known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    let (server, read_at) = known.get(guild_id)?;
+    (read_at.elapsed() < KEPT).then(|| server.clone())
 }
 
 /// For each of the servers `ids`, the one whose data it uses. When the networks

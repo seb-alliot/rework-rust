@@ -1,0 +1,373 @@
+{# `wellbeing`: a `WellbeingPage` of `pages/dashboard/staff/wellbeing/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ wellbeing.text.wb_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/stat.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/member_search.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/picked_members.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/staff/wellbeing.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = wellbeing.text %}
+    {% set cell = wellbeing.cell %}
+    {% <page_header title={text.wb_title} description={text.wb_desc}> %}
+    {% if cell and cell.new_case %}
+        <button class="btn btn-primary" type="button" data-new-case>
+            {{ <icon name="plus" size={15} /> }}{{ text.wb_new_case }}
+        </button>
+    {% endif %}
+    {% </page_header> %}
+    {% if wellbeing.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={wellbeing.modules} /> }}
+    {% elif wellbeing.has_failed %}
+        {{ <callout text={text.toast_wb_load_failed} level="danger" /> }}
+    {% elif cell %}
+        {% set ending = text.wb_bg_end_q ~ " " ~ text.wb_bg_end_desc %}
+        <div class="wb stack" id="wb" data-shown="{{ cell.shown }}">
+            {% if cell.emergency %}
+                {% <callout text={cell.emergency.lasts} level="warning" title={text.wb_break_glass_active_title}> %}
+                {% if cell.emergency.id %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-writes="POST {{ cell.api }}/break-glass/{{ cell.emergency.id }}/end"
+                            data-confirms="{{ ending }}"
+                            data-says="{{ text.toast_wb_bg_ended }}"
+                            data-tells-why>
+                        {{ <icon name="lock" size={15} /> }}{{ text.wb_bg_end_now }}
+                    </button>
+                {% endif %}
+                {% </callout> %}
+            {% endif %}
+            {% if cell.closing %}
+                {% <callout text={cell.closing.asked_by} level="danger" title={cell.closing.title}> %}
+                {% if cell.may_configure %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-writes="POST {{ cell.api }}/dissolution/cancel"
+                            data-says="{{ text.toast_wb_dissolution_cancelled }}"
+                            data-tells-why>
+                        {{ <icon name="rotate-ccw" size={15} /> }}{{ text.wb_dissolution_cancel }}
+                    </button>
+                {% endif %}
+                {% </callout> %}
+            {% endif %}
+            {% if cell.is_review_due %}
+                <div data-not-on-tab="settings"
+                     {% if cell.shown == "settings" %}hidden{% endif %}>
+                    {% <callout text={text.wb_review_due_desc} title={text.wb_review_due_title}> %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-shows-tab="settings">
+                        {{ <icon name="settings" size={15} /> }}{{ text.wb_review_open }}
+                    </button>
+                    {% </callout> %}
+                </div>
+            {% endif %}
+            {% if cell.requests %}
+                <div class="stack"
+                     data-not-on-tab="access"
+                     {% if cell.shown == "access" %}hidden{% endif %}>
+                    {{ <wb_access_requests requests={cell.requests} api={cell.api} text={text} /> }}
+                </div>
+            {% endif %}
+            {% if cell.tabs | length > 1 %}
+                {{ <tabs label={text.wb_tabs_label} tabs={cell.tabs} active={cell.shown} /> }}
+            {% endif %}
+            {% for tab in cell.tabs %}
+                <div class="stack"
+                     id="panel-{{ tab.id }}"
+                     role="tabpanel"
+                     {% if cell.tabs | length > 1 %}aria-labelledby="tab-{{ tab.id }}"{% endif %}
+                     {% if tab.id != cell.shown %}hidden{% endif %}>
+                    {% if tab.id == "profiles" %}
+                        {% if cell.people %}{{ <wb_people people={cell.people} text={text} /> }}{% endif %}
+                    {% elif tab.id == "cases" %}
+                        {% if cell.cases == "off" %}
+                            {% <section_card flush={true}> %}{% <empty_state
+                                title={text.wb_disabled_title}
+                                description={text.wb_disabled_desc}
+                                icon="shield"
+                            > %}
+                            {% if cell.may_configure %}
+                                <button class="btn btn-primary btn-sm"
+                                        type="button"
+                                        data-shows-tab="settings">{{ text.wb_configure }}</button>
+                            {% endif %}
+                            {% </empty_state> %}{% </section_card> %}
+                        {% elif cell.cases == "sign_in_again" %}
+                            <section class="wb-door wb-door--centered">
+                                <span class="wb-door__icon">{{ <icon name="lock" size={22} /> }}</span>
+                                <h2>{{ text.wb_reauth_title }}</h2>
+                                <p>{{ text.wb_reauth_desc }}</p>
+                                <button class="btn btn-primary" type="button" data-signs-out>
+                                    {{ <icon name="log-in" size={15} /> }}{{ text.wb_reauth_action }}
+                                </button>
+                            </section>
+                        {% elif cell.cases == "closed" %}
+                            <section class="wb-door">
+                                <span class="wb-door__icon">{{ <icon name="lock" size={20} /> }}</span>
+                                <div class="wb-door__body">
+                                    <h2>{{ text.wb_locked_title }}</h2>
+                                    <p>{{ text.wb_locked_desc }}</p>
+                                    {% if cell.is_director %}
+                                        <p>{{ text.wb_locked_director }}</p>
+                                        <button class="btn btn-primary" type="button" data-opens="wb-emergency">
+                                            {{ <icon name="lock" size={15} /> }}{{ text.wb_break_glass_open }}
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </section>
+                        {% elif cell.list %}
+                            {% if cell.signals %}{{ <wb_signals waiting={cell.signals} api={cell.api} text={text} /> }}{% endif %}
+                            {% if cell.entrusted %}{{ <wb_network_cases entrusted={cell.entrusted} api={cell.api} text={text} /> }}{% endif %}
+                            <div class="wb-figures">
+                                {% for figure in cell.list.figures %}
+                                    <div data-counts="{{ figure.counts }}">
+                                        {{ <stat label={figure.label} value={figure.value} icon={figure.icon} tone={figure.tone} /> }}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <div class="wb-views">
+                                <div class="wb-views__switch"
+                                     role="group"
+                                     aria-label="{{ text.wb_view_label }}">
+                                    <button type="button" data-view="list" aria-pressed="true">
+                                        {{ <icon
+                                            name="list"
+                                            size={16}
+                                        /> }}<span><strong>{{ text.wb_view_list }}</strong><small>{{ text.wb_view_list_hint }}</small></span>
+                                    </button>
+                                    <button type="button" data-view="board" aria-pressed="false">
+                                        {{ <icon
+                                            name="columns"
+                                            size={16}
+                                        /> }}<span><strong>{{ text.wb_view_board }}</strong><small>{{ text.wb_view_board_hint }}</small></span>
+                                    </button>
+                                </div>
+                                <p class="wb-note">
+                                    {{ <icon name="keyboard" size={12} /> }}{{ text.wb_shortcuts_hint }}
+                                </p>
+                            </div>
+                            {{ <wb_case_board board={cell.board} tags={cell.list.tags} api={cell.api} text={text} /> }}
+                            <div class="wb-cases" id="wb-cases">
+                                {{ <wb_case_list list={cell.list} api={cell.api} text={text} /> }}
+                                <div class="wb-file"
+                                     id="wb-file"
+                                     data-load-failed="{{ text.toast_wb_load_failed }}"
+                                     data-update-failed="{{ text.toast_wb_update_failed }}"
+                                     data-updated="{{ text.toast_wb_case_updated }}"
+                                     data-hidden-case="{{ text.toast_wb_case_hidden }}"
+                                     data-deletes="{{ text.wb_delete_case_q }} {{ text.wb_delete_case_warn }}"
+                                     data-deleted="{{ text.toast_wb_case_trashed }}"
+                                     data-delete-failed="{{ text.toast_wb_delete_failed }}"
+                                     data-note-failed="{{ text.toast_wb_note_failed }}"
+                                     data-document-failed="{{ text.toast_wb_attachment_failed }}"
+                                     data-document-removes="{{ text.wb_attachment_remove_q }} {{ text.wb_attachment_remove_warn }}"
+                                     data-print-blocked="{{ text.toast_wb_export_blocked }}"
+                                     data-printed-css='{% static "css/pages/dashboard/staff/wellbeing_printed_copy.css" %}'
+                                     data-printed-summary="{{ text.wb_summary }}"
+                                     data-printed-notes="{{ text.wb_export_notes }}"
+                                     data-printed-tasks="{{ text.wb_tasks_title }}"
+                                     data-printed-documents="{{ text.wb_attachments_title }}"
+                                     data-printed-by="{{ text.wb_export_footer }}">
+                                    <button class="btn btn-ghost btn-sm wb-file__back"
+                                            type="button"
+                                            data-does="back">
+                                        {{ <icon name="arrow-left" size={15} /> }}{{ text.wb_mobile_back }}
+                                    </button>
+                                    <section class="wb-file__card" data-when="none">
+                                        {{ <empty_state title={text.wb_case_select} icon="file-text" /> }}
+                                    </section>
+                                    <section class="wb-file__card wb-file__waits"
+                                             data-when="waits"
+                                             hidden
+                                             aria-busy="true">
+                                        <span></span><span></span>
+                                    </section>
+                                    <section class="wb-file__card wb-file__locked" data-when="locked" hidden>
+                                        <span class="wb-door__icon">{{ <icon name="lock" size={22} /> }}</span>
+                                        <h2>{{ text.wb_locked_page_title }}</h2>
+                                        <p>{{ text.wb_locked_page_desc }}</p>
+                                        <button class="btn btn-primary" type="button" data-does="unlock">
+                                            {{ <icon name="unlock" size={15} /> }}{{ text.wb_unlock }}
+                                        </button>
+                                    </section>
+                                    <section class="wb-file__card wb-file__locked" data-when="sign-in" hidden>
+                                        <span class="wb-door__icon">{{ <icon name="lock" size={22} /> }}</span>
+                                        <h2>{{ text.wb_reauth_title }}</h2>
+                                        <p>{{ text.wb_reauth_desc }}</p>
+                                        <button class="btn btn-primary" type="button" data-signs-out>
+                                            {{ <icon name="log-in" size={15} /> }}{{ text.wb_reauth_action }}
+                                        </button>
+                                    </section>
+                                    <section class="wb-file__card" data-when="open" hidden aria-live="polite">
+                                    </section>
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% elif tab.id == "stats" %}
+                        <div class="wb-review"
+                             id="wb-review"
+                             data-failed="{{ text.toast_wb_load_failed }}"
+                             aria-live="polite">
+                            <div class="wb-review__waits" aria-busy="true"></div>
+                        </div>
+                    {% elif tab.id == "access" %}
+                        {% if cell.requests %}
+                            <div class="stack">
+                                {{ <wb_access_requests requests={cell.requests} api={cell.api} text={text} /> }}
+                            </div>
+                        {% endif %}
+                        {% if cell.log %}{{ <wb_access_log log={cell.log} api={cell.api} text={text} /> }}{% endif %}
+                    {% elif tab.id == "settings" %}
+                        {% if cell.settings %}
+                            {{ <wb_settings set={cell.settings} api={cell.api} text={text} /> }}
+                        {% else %}
+                            {{ <callout text={text.toast_wb_management_only} level="danger" /> }}
+                        {% endif %}
+                    {% elif tab.id == "custom" %}
+                        {% if cell.custom %}{{ <wb_customization custom={cell.custom} api={cell.api} text={text} /> }}{% endif %}
+                    {% elif tab.id == "resources" %}
+                        {% if cell.help %}{{ <wb_resources help={cell.help} api={cell.api} text={text} /> }}{% endif %}
+                        {% if cell.panel %}{{ <wb_report_panel panel={cell.panel} api={cell.api} text={text} /> }}{% endif %}
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        {% if cell.list and cell.may_write %}
+            {% set footer -%}
+                <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+                <button class="btn btn-primary" type="button" data-does="close-case">
+                    {{ <icon name="check" size={15} /> }}{{ text.wb_close_case_confirm }}
+                </button>
+            {%- endset %}
+            {% <modal id="wb-close-case" title={text.wb_close_case_q} close_label={text.common_close} size="sm" footer={footer}> %}
+            <div class="stack">
+                <p class="wb-note">{{ text.wb_cases_retention }}</p>
+                <p class="wb-label">{{ text.wb_close_reason_label }}</p>
+                <div class="wb-reasons"
+                     role="group"
+                     aria-label="{{ text.wb_close_reason_label }}">
+                    {% for reason in cell.close_reasons %}
+                        <button class="wb-reason"
+                                type="button"
+                                data-reason="{{ reason.id }}"
+                                aria-pressed="{{ loop.first }}">{{ reason.label }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+            {% </modal> %}
+        {% endif %}
+        {% if cell.new_case %}{{ <wb_new_case offered={cell.new_case} api={cell.api} text={text} /> }}{% endif %}
+        {% if cell.is_director %}
+            {{ <wb_emergency_access api={cell.api} needs_second_key={cell.needs_second_key} text={text} /> }}
+        {% endif %}
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if wellbeing.cell %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/actions/tabs.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/layout/modal.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/member_search.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/staff/wellbeing/shown_tab.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/staff/wellbeing/cell_review.js" %}'></script>
+        {% if wellbeing.cell.log %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/wellbeing/access_log.js" %}'></script>
+        {% endif %}
+        {% if wellbeing.cell.help %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/wellbeing/resources.js" %}'></script>
+        {% endif %}
+        {% if wellbeing.cell.settings %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/multi_select.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/picked_members.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/wellbeing/settings.js" %}'></script>
+        {% endif %}
+        {% if wellbeing.cell.custom %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/wellbeing/customization.js" %}'></script>
+        {% endif %}
+        {% if wellbeing.cell.new_case %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/wellbeing/new_case.js" %}'></script>
+        {% endif %}
+        {% if wellbeing.cell.signals %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/wellbeing/distress_signals.js" %}'></script>
+        {% endif %}
+        {% if wellbeing.cell.list %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/actions/menu.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/wellbeing/case_list.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/wellbeing/open_case.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/wellbeing/case_content.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/wellbeing/case_board.js" %}'></script>
+            {% if wellbeing.cell.entrusted %}
+                <script {% csp %}
+                        type="module"
+                        src='{% static "js/pages/dashboard/staff/wellbeing/network_cases.js" %}'></script>
+            {% endif %}
+            {% if wellbeing.cell.people %}
+                <script {% csp %}
+                        type="module"
+                        src='{% static "js/pages/dashboard/staff/wellbeing/profiles.js" %}'></script>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+{% endblock scripts %}

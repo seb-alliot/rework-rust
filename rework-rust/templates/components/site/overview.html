@@ -1,0 +1,168 @@
+{# The overview of a community site. `overview`: an `Overview` of
+   `pages/dashboard/community/site/overview.rs`; `api`: the site's API. #}
+{% component site_overview(overview, api: string, here: string, text) %}
+{% if overview.offers_gallery %}
+    {% <callout text={text.ste_gal_prompt_desc} level="info" title={text.ste_gal_prompt_title}> %}
+    <div class="st-row">
+        <a class="btn btn-primary btn-sm" href="{{ here }}?gallery=1">{{ <icon name="layout-template" size={15} /> }}{{ text.ste_gal_browse }}</a>
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                data-writes="PATCH {{ api }}"
+                data-body='{"settings": {"templatePromptDismissed": true}}'
+                data-tells-why>{{ text.ste_gal_prompt_later }}</button>
+    </div>
+    {% </callout> %}
+{% endif %}
+{% if overview.launch %}
+    {% set launch = overview.launch %}
+    <section class="section-card st-launch">
+        <p class="st-launch__kicker">{{ text.ste_launch_kicker }}</p>
+        <h2 class="st-launch__title">{{ text.ste_launch_title }}</h2>
+        <p class="st-quiet st-launch__description">{{ text.ste_launch_desc }}</p>
+        <div class="st-row">
+            <button class="btn btn-primary"
+                    type="button"
+                    data-writes="PATCH {{ api }}"
+                    data-body='{"published": true}'
+                    data-says="{{ text.ste_site_online_toast }}"
+                    data-tells-why
+                    {% if launch.refusal %}disabled title="{{ launch.refusal }}"{% endif %}>
+                {{ <icon name="globe" size={16} /> }}{{ text.ste_launch_publish }}
+            </button>
+            {% if launch.preview_url %}
+                <a class="btn btn-secondary"
+                   href="{{ launch.preview_url }}"
+                   target="_blank"
+                   rel="noopener">{{ <icon name="external-link" size={16} /> }}{{ text.ste_launch_preview }}</a>
+            {% endif %}
+        </div>
+        {% if launch.needs_plan %}<p class="st-small">{{ text.ste_launch_needs_plan }}</p>{% endif %}
+    </section>
+{% endif %}
+<section class="section-card st-address">
+    <div class="st-address__text">
+        <p class="st-small">{{ text.ste_site_address }}</p>
+        <a class="st-address__url"
+           href="{{ overview.url }}"
+           target="_blank"
+           rel="noopener">{{ overview.url }}</a>
+        <p class="st-quiet">
+            {% if overview.is_published %}
+                {{ text.ste_site_online_desc }}
+            {% else %}
+                {{ text.ste_site_offline_desc }}
+            {% endif %}
+        </p>
+    </div>
+    <div class="st-address__side">
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                data-copies="{{ overview.url }}">
+            {{ <icon name="copy" size={15} /> }}{{ text.ste_copy_link }}
+        </button>
+        {% if overview.may_manage %}
+            {% if overview.is_published %}
+                <button class="toggle"
+                        type="button"
+                        role="switch"
+                        aria-checked="true"
+                        aria-label="{{ text.ste_site_online_label }}"
+                        data-writes="PATCH {{ api }}"
+                        data-body='{"published": false}'
+                        data-says="{{ text.ste_site_offline_toast }}"
+                        data-tells-why
+                        {% if overview.is_suspended %}disabled{% endif %}></button>
+                <span class="st-address__state">{{ text.ste_site_online }}</span>
+            {% else %}
+                <button class="toggle"
+                        type="button"
+                        role="switch"
+                        aria-checked="false"
+                        aria-label="{{ text.ste_site_online_label }}"
+                        data-writes="PATCH {{ api }}"
+                        data-body='{"published": true}'
+                        data-says="{{ text.ste_site_online_toast }}"
+                        data-tells-why
+                        {% if overview.is_suspended %}disabled{% endif %}></button>
+                <span class="st-address__state">{{ text.ste_site_offline }}</span>
+            {% endif %}
+        {% endif %}
+    </div>
+</section>
+{% <section_card title={text.ste_overview_content} icon="file-text"> %}
+<ul class="st-counts">
+    {% for count in overview.counts %}
+        <li>
+            <strong>{{ count.value }}</strong><span>{{ count.label }}</span>
+        </li>
+    {% endfor %}
+</ul>
+{% </section_card> %}
+{% if overview.resumed %}
+    {% <section_card title={text.ste_overview_resume} description={text.ste_overview_resume_desc} icon="pencil"> %}
+    <ul class="st-resumed">
+        {% for page in overview.resumed %}
+            <li>
+                <a href="{{ page.href }}"><span class="st-resumed__title">{{ page.title }}</span><span class="st-small">{{ page.said }}</span></a>
+            </li>
+        {% endfor %}
+    </ul>
+    {% </section_card> %}
+{% endif %}
+{% if overview.profile %}
+    {% <section_card title={text.ste_profile_title} description={text.ste_profile_desc} icon="user"> %}
+    <form class="st-profile"
+          data-writes="PUT {{ api }}/staff-profile"
+          data-says="{{ text.ste_profile_saved }}"
+          data-tells-why>
+        {% <field
+            id="st-bio"
+            label={text.ste_profile_bio}
+            hint={text.ste_profile_bio_hint}
+        > %}<textarea class="input" id="st-bio" name="bio" rows="3" maxlength="400" aria-describedby="st-bio-help">{{ overview.profile.bio }}</textarea>{% </field> %}
+        <label class="st-profile__hidden">
+            {{ <toggle name="hidden" label={text.ste_profile_hidden} checked={overview.profile.is_hidden} /> }}{{ text.ste_profile_hidden }}
+        </label>
+        <div class="st-end">
+            <button class="btn btn-primary btn-sm" type="submit">{{ text.common_save }}</button>
+        </div>
+    </form>
+    {% </section_card> %}
+{% endif %}
+{# ── Traffic, without cookies ────────────────────────────────────────────── #}
+{% if overview.traffic %}
+    {% set traffic = overview.traffic %}
+    <div class="st-end">
+        {{ <filters label={text.ste_period} filters={traffic.periods} /> }}
+    </div>
+    {{ <site_funnel_card
+        title={text.ste_funnel_title}
+        description={text.ste_funnel_desc}
+        notice={traffic.funnel.notice}
+        steps={traffic.funnel.steps}
+        sources_title={text.ste_funnel_sources}
+        sources={traffic.funnel.sources}
+    /> }}
+    {{ <metric_tabs label={text.ste_traffic} metrics={traffic.metrics} /> }}
+    <section class="section-card st-chart">
+        {{ <series_chart chart={traffic.chart} /> }}
+    </section>
+    <div class="st-three">
+        {% <section_card title={text.ste_top_pages} icon="file-text"> %}
+        <div class="st-bars">
+            {{ <bar_list items={traffic.pages} color="var(--series-1) " empty={text.ste_no_data} /> }}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.ste_referrers} icon="link"> %}
+        <div class="st-bars">
+            {{ <bar_list items={traffic.referrers} color="var(--series-3) " empty={text.ste_no_data} /> }}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.ste_devices} icon="monitor"> %}
+        <div class="st-bars">
+            {{ <bar_list items={traffic.devices} color="var(--series-4) " empty={text.ste_no_data} /> }}
+        </div>
+        {% </section_card> %}
+    </div>
+{% endif %}
+{% endcomponent site_overview %}

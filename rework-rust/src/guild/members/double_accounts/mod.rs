@@ -16,11 +16,11 @@ pub use self::{
     links::{decide, read, remove},
     pairing::{link_member, unlink_member},
 };
+use crate::common::response::Failure;
 use crate::guild::{
     access::InGuild,
     features::sections::{self, Sections},
 };
-use crate::common::response::Failure;
 
 /// The module the links and the detections belong to, and its section.
 const DOUBLE_ACCOUNTS: &str = "double_accounts";

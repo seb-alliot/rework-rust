@@ -1,0 +1,59 @@
+{# Where the journal and the interviews of the recruitment go, and what each
+   role may do in it. `settings`: a `Settings` of
+   `pages/dashboard/staff/recruitment/settings.rs`. Needs `search_select.js`,
+   and `repeated_rows.js` for the rights. #}
+{% component recruitment_settings(settings, text) %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary" type="submit" form="rc-config-form">{{ text.common_save }}</button>
+{%- endset %}
+{% <modal
+    id="rc-config"
+    title={text.recruit_config_modal_title}
+    description={text.recruit_config_modal_desc}
+    size="lg"
+    close_label={text.common_close}
+    footer={footer}
+> %}
+<div class="stack">
+    <form class="stack"
+          id="rc-config-form"
+          data-writes="{{ settings.writes }}"
+          data-nulls="recruitmentCategoryId recruitmentLogChannelId"
+          data-says="{{ text.recruit_config_saved }}"
+          data-tells-why>
+        {% <field
+            id="rc-journal"
+            label={text.recruit_field_log_channel}
+        > %}{{ <searchable_select
+            id="rc-journal"
+            name="recruitmentLogChannelId"
+            options={settings.channels}
+            value={settings.journal}
+            placeholder={text.recruit_select_channel}
+            no_results={text.member_search_no_results}
+            clear_label={text.member_search_clear}
+        /> }}{% </field> %}
+        {% <field
+            id="rc-category"
+            label={text.recruit_field_category}
+            hint={text.recruit_field_category_hint}
+        > %}{{ <searchable_select
+            id="rc-category"
+            name="recruitmentCategoryId"
+            options={settings.categories}
+            value={settings.category}
+            placeholder={text.recruit_select_category}
+            described_by="rc-category-help"
+            no_results={text.member_search_no_results}
+            clear_label={text.member_search_clear}
+        /> }}{% </field> %}
+    </form>
+    {% if settings.rights %}
+        <div class="rc__rights">
+            {{ <role_rights rights={settings.rights} /> }}
+        </div>
+    {% endif %}
+</div>
+{% </modal> %}
+{% endcomponent recruitment_settings %}

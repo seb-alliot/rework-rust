@@ -2,14 +2,21 @@
    the selected value with a form. `options`: `{value, label, icon, title}`.
    `unsent`: it only changes what the form shows. #}
 {% component segmented(name: string, label: string, options, value: string, stretch: bool = false, disabled: bool = false, unsent: bool = false) %}
-<fieldset class="segmented{% if stretch %} segmented--stretch{% endif %}"{% if disabled %} disabled{% endif %}>
-  <legend class="segmented__legend">{{ label }}</legend>
-  {% for option in options %}
-  <label class="segmented__option">
-    <input class="segmented__input" type="radio" name="{{ name }}" value="{{ option.value }}"{% if option.value == value %} checked{% endif %}{% if unsent %} data-unsent{% endif %}{% if option.title %} title="{{ option.title }}"{% endif %}>
-    {% if option.icon %}{{ <icon name={option.icon} size={13} /> }}{% endif %}
-    <span>{{ option.label }}</span>
-  </label>
-  {% endfor %}
+<fieldset class="segmented{% if stretch %} segmented--stretch{% endif %}"
+          {% if disabled %}disabled{% endif %}>
+    <legend class="segmented__legend">{{ label }}</legend>
+    {% for option in options %}
+        <label class="segmented__option">
+            <input class="segmented__input"
+                   type="radio"
+                   name="{{ name }}"
+                   value="{{ option.value }}"
+                   {% if option.value == value %}checked{% endif %}
+                   {% if unsent %}data-unsent{% endif %}
+                   {% if option.title %}title="{{ option.title }}"{% endif %}>
+            {% if option.icon %}{{ <icon name={option.icon} size={13} /> }}{% endif %}
+            <span>{{ option.label }}</span>
+        </label>
+    {% endfor %}
 </fieldset>
 {% endcomponent segmented %}

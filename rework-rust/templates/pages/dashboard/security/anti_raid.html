@@ -1,80 +1,130 @@
 {# `raid`: an `AntiRaidPage` of `pages/dashboard/security/anti_raid/mod.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ raid.text.nav_security_antiraid }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ raid.text.nav_security_antiraid }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet" href='{% static "components/security/settings_cards.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/security/anti_raid.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/security/settings_cards.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/security/anti_raid.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = raid.text %}
-{% set content = raid.content %}
-{% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/raid-protection" %}
-{% <page_header title={text.nav_security_antiraid} description={text.arx_page_desc}> %}
-{% if content and not content.may_manage %}<span class="raid-readonly" title="{{ text.spx_admin_only }}">{{ <icon name="eye" size={13} /> }}{{ text.eco_readonly }}</span>{% endif %}
-<a class="btn btn-ghost btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_refresh }}</a>
-{% </page_header> %}
-<div class="stack">
-{{ <page_tabs label={text.nav_security_antiraid} tabs={raid.tabs} /> }}
-
-{% if raid.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={raid.modules} /> }}
-{% elif not content %}{% <section_card> %}{% <empty_state title={text.arx_config_unavailable} icon="alert-triangle"> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
-{% else %}
-
-{% if content.shield %}{{ <raid_shield shield={content.shield} emergency={content.emergency} api={api} text={text} may_manage={content.may_manage} /> }}{% endif %}
-
-{% if content.cards %}
-<form class="stack" data-writes="PATCH {{ api }}" data-says="{{ text.ba_config_saved }}" data-tells-why data-guards>
-<fieldset class="stack settings-form"{% if not content.may_manage %} disabled{% endif %}>
-  {% for card in content.cards %}
-  {% if raid.tab == "scams" and loop.first %}
-  {% set simulate %}<a class="btn btn-ghost btn-sm" href="{{ content.simulator }}">{{ <icon name="history" size={15} /> }}{{ text.arx_scam_simulate }}</a>{% endset %}
-  {{ <settings_card card={card} actions={simulate} /> }}
-  {% elif raid.tab == "jail" %}
-  {% set provision %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ api }}/jail/provision" data-body="{{ content.jail_body }}" data-says="{{ content.jail_says }}" data-tells-why>{{ <icon name="wrench" size={15} /> }}{{ content.jail_button }}</button>{% endset %}
-  {{ <settings_card card={card} actions={provision} /> }}
-  {% else %}{{ <settings_card card={card} /> }}{% endif %}
-  {% endfor %}
-</fieldset>
-{{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_manage} /> }}
-</form>
-{% endif %}
-
-{% if raid.tab == "jail" %}
-{% <section_card title={text.arx_jailed_title} description={text.arx_jailed_desc} icon="users"> %}
-{% if content.jailed %}
-<ul class="raid-jailed">
-  {% for jail in content.jailed %}<li><div><p class="raid-jailed__name">{{ jail.name }}</p><p class="raid-jailed__why">{{ jail.why }}</p></div><span>{{ jail.until }}</span></li>{% endfor %}
-</ul>
-{% else %}{{ <empty_state title={text.arx_jailed_empty} icon="check-circle" /> }}{% endif %}
-{% </section_card> %}
-{% endif %}
-
-{% if raid.tab == "vision" %}
-{% if content.vision %}{{ <raid_vision panel={content.vision} api={api} text={text} may_manage={content.may_manage} upload_batch={content.upload_batch} /> }}
-{% elif content.vision_failed %}{% <section_card> %}{{ <empty_state title={text.vis_load_error} icon="image-off" /> }}{% </section_card> %}{% endif %}
-{% endif %}
-
-{% if content.queues %}{{ <raid_queues queues={content.queues} api={api} text={text} here={raid.here} may_manage={content.may_manage} /> }}{% endif %}
-
-{% endif %}
-</div>
+    {% set text = raid.text %}
+    {% set content = raid.content %}
+    {% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/raid-protection" %}
+    {% <page_header title={text.nav_security_antiraid} description={text.arx_page_desc}> %}
+    {% if content and not content.may_manage %}
+        <span class="raid-readonly" title="{{ text.spx_admin_only }}">{{ <icon name="eye" size={13} /> }}{{ text.eco_readonly }}</span>
+    {% endif %}
+    <a class="btn btn-ghost btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_refresh }}</a>
+    {% </page_header> %}
+    <div class="stack">
+        {{ <page_tabs label={text.nav_security_antiraid} tabs={raid.tabs} /> }}
+        {% if raid.is_off %}
+            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={raid.modules} /> }}
+        {% elif not content %}
+            {% <section_card> %}{% <empty_state
+                title={text.arx_config_unavailable}
+                icon="alert-triangle"
+            > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+                name="refresh-cw"
+                size={15}
+            /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
+        {% else %}
+            {% if content.shield %}
+                {{ <raid_shield shield={content.shield} emergency={content.emergency} api={api} text={text} may_manage={content.may_manage} /> }}
+            {% endif %}
+            {% if content.cards %}
+                <form class="stack"
+                      data-writes="PATCH {{ api }}"
+                      data-says="{{ text.ba_config_saved }}"
+                      data-tells-why
+                      data-guards>
+                    <fieldset class="stack settings-form"
+                              {% if not content.may_manage %}disabled{% endif %}>
+                        {% for card in content.cards %}
+                            {% if raid.tab == "scams" and loop.first %}
+                                {% set simulate -%}
+                                    <a class="btn btn-ghost btn-sm" href="{{ content.simulator }}">{{ <icon
+                                        name="history"
+                                        size={15}
+                                    /> }}{{ text.arx_scam_simulate }}</a>
+                                {%- endset %}
+                                {{ <settings_card card={card} actions={simulate} /> }}
+                            {% elif raid.tab == "jail" %}
+                                {% set provision -%}
+                                    <button class="btn btn-secondary btn-sm"
+                                            type="button"
+                                            data-writes="POST {{ api }}/jail/provision"
+                                            data-body="{{ content.jail_body }}"
+                                            data-says="{{ content.jail_says }}"
+                                            data-tells-why>
+                                        {{ <icon name="wrench" size={15} /> }}{{ content.jail_button }}
+                                    </button>
+                                {%- endset %}
+                                {{ <settings_card card={card} actions={provision} /> }}
+                            {% else %}
+                                {{ <settings_card card={card} /> }}
+                            {% endif %}
+                        {% endfor %}
+                    </fieldset>
+                    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_manage} /> }}
+                </form>
+            {% endif %}
+            {% if raid.tab == "jail" %}
+                {% <section_card title={text.arx_jailed_title} description={text.arx_jailed_desc} icon="users"> %}
+                {% if content.jailed %}
+                    <ul class="raid-jailed">
+                        {% for jail in content.jailed %}
+                            <li>
+                                <div>
+                                    <p class="raid-jailed__name">{{ jail.name }}</p>
+                                    <p class="raid-jailed__why">{{ jail.why }}</p>
+                                </div>
+                                <span>{{ jail.until }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    {{ <empty_state title={text.arx_jailed_empty} icon="check-circle" /> }}
+                {% endif %}
+                {% </section_card> %}
+            {% endif %}
+            {% if raid.tab == "vision" %}
+                {% if content.vision %}
+                    {{ <raid_vision panel={content.vision} api={api} text={text} may_manage={content.may_manage} upload_batch={content.upload_batch} /> }}
+                {% elif content.vision_failed %}
+                    {% <section_card> %}{{ <empty_state title={text.vis_load_error} icon="image-off" /> }}{% </section_card> %}
+                {% endif %}
+            {% endif %}
+            {% if content.queues %}
+                {{ <raid_queues queues={content.queues} api={api} text={text} here={raid.here} may_manage={content.may_manage} /> }}
+            {% endif %}
+        {% endif %}
+    </div>
 {% endblock content %}
-
 {% block scripts %}
     {% if raid.content %}
-    <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/security/settings_cards.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/security/anti_raid.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/dependent_fields.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/security/settings_cards.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/security/anti_raid.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

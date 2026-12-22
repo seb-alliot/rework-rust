@@ -1,30 +1,81 @@
 {# The form as it is answered, drawn by `form_builder/preview.js`. The names
    `pf-…` are those the CSS of the servers writes to. #}
 {% component form_preview(may_manage: bool, forms: string, text) %}
-<div class="form-preview pf-root" id="form-preview"{% if may_manage %} hidden{% endif %}>
-  <header class="form-preview__bar"><b>{{ text.fb_preview_title }}</b>{% if may_manage %}<button class="btn btn-primary btn-sm" type="button" data-does="edit">{{ <icon name="pencil" size={16} /> }}{{ text.fb_back_to_edit }}</button>{% else %}<a class="btn btn-secondary btn-sm" href="{{ forms }}">{{ <icon name="arrow-left" size={16} /> }}{{ text.fb_back }}</a>{% endif %}</header>
-  <div class="pf-scope">
-    <div class="pf-banner" hidden><img alt="{{ text.fb_banner_alt }}"></div>
-    <div class="pf-card">
-      <i></i>
-      <div><img class="pf-logo" alt="" hidden><h1></h1><p data-description></p><p data-welcome></p></div>
+<div class="form-preview pf-root"
+     id="form-preview"
+     {% if may_manage %}hidden{% endif %}>
+    <header class="form-preview__bar">
+        <b>{{ text.fb_preview_title }}</b>
+        {% if may_manage %}
+            <button class="btn btn-primary btn-sm" type="button" data-does="edit">
+                {{ <icon name="pencil" size={16} /> }}{{ text.fb_back_to_edit }}
+            </button>
+        {% else %}
+            <a class="btn btn-secondary btn-sm" href="{{ forms }}">{{ <icon name="arrow-left" size={16} /> }}{{ text.fb_back }}</a>
+        {% endif %}
+    </header>
+    <div class="pf-scope">
+        <div class="pf-banner" hidden>
+            <img alt="{{ text.fb_banner_alt }}">
+        </div>
+        <div class="pf-card">
+            <i></i>
+            <div>
+                <img class="pf-logo" alt="" hidden>
+                <h1></h1>
+                <p data-description></p>
+                <p data-welcome></p>
+            </div>
+        </div>
+        <div class="form-preview__questions"></div>
+        <div class="form-preview__end">
+            <button type="button">{{ text.fb_submit }}</button>
+        </div>
     </div>
-    <div class="form-preview__questions"></div>
-    <div class="form-preview__end"><button type="button">{{ text.fb_submit }}</button></div>
-  </div>
 </div>
-<template id="preview-section"><section class="preview-section"><i></i><h2></h2><p></p></section></template>
-<template id="preview-heading"><section class="preview-heading"><h3></h3><p></p></section></template>
+<template id="preview-section">
+    <section class="preview-section">
+        <i></i>
+        <h2></h2>
+        <p></p>
+    </section>
+</template>
+<template id="preview-heading">
+    <section class="preview-heading">
+        <h3></h3>
+        <p></p>
+    </section>
+</template>
 <template id="preview-question">
-  <section class="preview-question">
-    <b><span></span><i hidden>*</i></b><p></p>
-    <input data-for="short_text" type="text"><input data-for="email" type="email"><input data-for="number" type="number">
-    <textarea data-for="paragraph" rows="4"></textarea>
-    <input data-for="date" type="date"><input data-for="time" type="time">
-    <select data-for="dropdown"><option value="">{{ text.fb_select_placeholder }}</option></select>
-    <div class="preview-choices" data-for="multiple_choice checkboxes"></div>
-    <div class="preview-scale" data-for="linear_scale"><small></small><div></div><small></small></div>
-    <div class="preview-grid" data-for="multiple_choice_grid checkbox_grid"><table><thead><tr><td></td></tr></thead><tbody></tbody></table></div>
-  </section>
+    <section class="preview-question">
+        <b><span></span><i hidden>*</i></b>
+        <p></p>
+        <input data-for="short_text" type="text">
+        <input data-for="email" type="email">
+        <input data-for="number" type="number">
+        <textarea data-for="paragraph" rows="4"></textarea>
+        <input data-for="date" type="date">
+        <input data-for="time" type="time">
+        <select data-for="dropdown">
+            <option value="">{{ text.fb_select_placeholder }}</option>
+        </select>
+        <div class="preview-choices" data-for="multiple_choice checkboxes"></div>
+        <div class="preview-scale" data-for="linear_scale">
+            <small></small>
+            <div></div>
+            <small></small>
+        </div>
+        <div class="preview-grid" data-for="multiple_choice_grid checkbox_grid">
+            <table>
+                <thead>
+                    <tr>
+                        <td></td>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </template>
 {% endcomponent form_preview %}

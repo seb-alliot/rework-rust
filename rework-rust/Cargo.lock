@@ -1422,13 +1422,27 @@ dependencies = [
 [[package]]
 name = "derive_form"
 version = "4.1.0-preview"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#bcee5929e6701d9d4328ae06c66082f5711c3536"
 dependencies = [
  "dotenvy",
  "proc-macro2",
  "quote",
- "runique_dsl",
- "runique_i18n",
+ "runique_dsl 0.2.0",
+ "runique_i18n 0.1.0",
+ "serde",
+ "serde_json",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "derive_form"
+version = "4.1.0-preview"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#f987e89bb1b4607fe54d9e48fe5cd3c85b5b592b"
+dependencies = [
+ "dotenvy",
+ "proc-macro2",
+ "quote",
+ "runique_dsl 0.2.0 (git+https://github.com/seb-alliot/runique.git?branch=main)",
+ "runique_i18n 0.1.0 (git+https://github.com/seb-alliot/runique.git?branch=main)",
  "serde",
  "serde_json",
  "syn 3.0.10",
@@ -3038,7 +3052,7 @@ name = "migration"
 version = "0.1.0"
 dependencies = [
  "async-trait",
- "runique",
+ "runique 4.1.0-preview (git+https://github.com/seb-alliot/runique.git?branch=main)",
  "runique-cli",
  "sea-orm-migration",
  "tokio",
@@ -4157,7 +4171,7 @@ dependencies = [
  "getrandom 0.4.4",
  "redis",
  "reqwest",
- "runique",
+ "runique 4.1.0-preview",
  "sea-orm",
  "serde",
  "unicode-normalization",
@@ -4187,7 +4201,6 @@ dependencies = [
 [[package]]
 name = "runique"
 version = "4.1.0-preview"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#bcee5929e6701d9d4328ae06c66082f5711c3536"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -4201,7 +4214,7 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "country",
- "derive_form",
+ "derive_form 4.1.0-preview",
  "dotenvy",
  "dyn-clone",
  "fancy-regex",
@@ -4225,9 +4238,9 @@ dependencies = [
  "pulldown-cmark",
  "rand 0.10.5",
  "regex",
- "runique_atomic",
- "runique_dsl",
- "runique_i18n",
+ "runique_atomic 0.1.0",
+ "runique_dsl 0.2.0",
+ "runique_i18n 0.1.0",
  "rust_decimal",
  "scrypt",
  "sea-orm",
@@ -4260,9 +4273,81 @@ dependencies = [
 ]
 
 [[package]]
+name = "runique"
+version = "4.1.0-preview"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#f987e89bb1b4607fe54d9e48fe5cd3c85b5b592b"
+dependencies = [
+ "ammonia",
+ "anyhow",
+ "argon2",
+ "async-trait",
+ "axum",
+ "base64 0.23.1",
+ "bcrypt",
+ "byte",
+ "chacha20poly1305",
+ "chrono",
+ "chrono-tz",
+ "country",
+ "derive_form 4.1.0-preview (git+https://github.com/seb-alliot/runique.git?branch=main)",
+ "dotenvy",
+ "dyn-clone",
+ "fancy-regex",
+ "form_urlencoded",
+ "futures-util",
+ "glob",
+ "hex",
+ "hmac",
+ "html-escape",
+ "http-body-util",
+ "image",
+ "imagesize",
+ "indexmap",
+ "lettre",
+ "libc",
+ "password-hash",
+ "phone_number",
+ "postal-code",
+ "pulldown-cmark",
+ "rand 0.10.5",
+ "regex",
+ "runique_atomic 0.1.0 (git+https://github.com/seb-alliot/runique.git?branch=main)",
+ "runique_dsl 0.2.0 (git+https://github.com/seb-alliot/runique.git?branch=main)",
+ "runique_i18n 0.1.0 (git+https://github.com/seb-alliot/runique.git?branch=main)",
+ "rust_decimal",
+ "scrypt",
+ "sea-orm",
+ "sea-orm-migration",
+ "sea-query",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "sha2",
+ "subtle",
+ "tera",
+ "tera-contrib",
+ "thiserror",
+ "time",
+ "tokio",
+ "toml",
+ "tower",
+ "tower-http 0.7.1",
+ "tower-sessions",
+ "tracing",
+ "tracing-appender",
+ "tracing-futures",
+ "tracing-subscriber",
+ "url",
+ "urlencoding",
+ "uuid",
+ "validator",
+ "walkdir",
+]
+
+[[package]]
 name = "runique-cli"
 version = "0.1.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#bcee5929e6701d9d4328ae06c66082f5711c3536"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#f987e89bb1b4607fe54d9e48fe5cd3c85b5b592b"
 dependencies = [
  "anyhow",
  "argon2",
@@ -4277,9 +4362,9 @@ dependencies = [
  "proc-macro2",
  "quote",
  "rand 0.10.5",
- "runique_atomic",
- "runique_dsl",
- "runique_i18n",
+ "runique_atomic 0.1.0 (git+https://github.com/seb-alliot/runique.git?branch=main)",
+ "runique_dsl 0.2.0 (git+https://github.com/seb-alliot/runique.git?branch=main)",
+ "runique_i18n 0.1.0 (git+https://github.com/seb-alliot/runique.git?branch=main)",
  "scrypt",
  "sea-orm",
  "sea-orm-migration",
@@ -4299,10 +4384,20 @@ dependencies = [
 [[package]]
 name = "runique_atomic"
 version = "0.1.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#bcee5929e6701d9d4328ae06c66082f5711c3536"
 dependencies = [
  "indexmap",
- "runique_i18n",
+ "runique_i18n 0.1.0",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "runique_atomic"
+version = "0.1.0"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#f987e89bb1b4607fe54d9e48fe5cd3c85b5b592b"
+dependencies = [
+ "indexmap",
+ "runique_i18n 0.1.0 (git+https://github.com/seb-alliot/runique.git?branch=main)",
  "serde",
  "serde_json",
 ]
@@ -4310,17 +4405,35 @@ dependencies = [
 [[package]]
 name = "runique_dsl"
 version = "0.2.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#bcee5929e6701d9d4328ae06c66082f5711c3536"
 dependencies = [
  "proc-macro2",
- "runique_i18n",
+ "runique_i18n 0.1.0",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "runique_dsl"
+version = "0.2.0"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#f987e89bb1b4607fe54d9e48fe5cd3c85b5b592b"
+dependencies = [
+ "proc-macro2",
+ "runique_i18n 0.1.0 (git+https://github.com/seb-alliot/runique.git?branch=main)",
  "syn 3.0.10",
 ]
 
 [[package]]
 name = "runique_i18n"
 version = "0.1.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#bcee5929e6701d9d4328ae06c66082f5711c3536"
+dependencies = [
+ "dotenvy",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "runique_i18n"
+version = "0.1.0"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#f987e89bb1b4607fe54d9e48fe5cd3c85b5b592b"
 dependencies = [
  "dotenvy",
  "serde_json",
@@ -4361,15 +4474,15 @@ dependencies = [
 
 [[package]]
 name = "rustix"
-version = "1.1.6"
+version = "1.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
+checksum = "78fc28619c8989d5a51b5e9d2aa50debdfbb0ede0659b117f31a1bf800072f51"
 dependencies = [
  "bitflags",
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

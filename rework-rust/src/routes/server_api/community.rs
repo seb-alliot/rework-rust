@@ -1,9 +1,9 @@
-//! `/api/dashboard/guilds/{guild_id}/events`, `…/leveling`, `…/giveaways` and `…/fun`: what
-//! a community does together.
+//! `/api/dashboard/guilds/{guild_id}/events`, `…/custom-forms`, `…/leveling`,
+//! `…/giveaways` and `…/fun`: what a community does together.
 use crate::{
     bot::relay::forward_to_bot,
     guild::{
-        events, fun, giveaways,
+        custom_forms, events, fun, giveaways,
         leveling::{role_rewards, seasons},
     },
 };
@@ -15,6 +15,10 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/events/{event_id}" => get(events::reading::read_one).patch(forward_to_bot).delete(forward_to_bot), name = "event",
         "/api/dashboard/guilds/{guild_id}/events/{event_id}/stats" => get(events::statistics::read), name = "event_stats",
         "/api/dashboard/guilds/{guild_id}/events/{event_id}/registrations/{user_id}" => delete(events::registrations::remove), name = "event_registration",
+        "/api/dashboard/guilds/{guild_id}/custom-forms" => get(custom_forms::read).post(custom_forms::create), name = "custom_forms",
+        // Changing or removing a form redraws the recruitment panels on Discord.
+        "/api/dashboard/guilds/{guild_id}/custom-forms/{form_id}" => get(custom_forms::read_one).patch(forward_to_bot).delete(forward_to_bot), name = "custom_form",
+        "/api/dashboard/guilds/{guild_id}/custom-forms/{form_id}/duplicate" => post(custom_forms::duplicate), name = "custom_form_copy",
         "/api/dashboard/guilds/{guild_id}/leveling/rewards" => post(role_rewards::add), name = "level_rewards",
         "/api/dashboard/guilds/{guild_id}/leveling/rewards/{reward_id}" => delete(role_rewards::remove), name = "level_reward",
         // Changing the games posts in their channels: the bot keeps it.

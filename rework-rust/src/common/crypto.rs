@@ -1,4 +1,6 @@
 //! Random values and digests.
+use std::fmt::Write;
+
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use runique::{prelude::Sha256, sha2::Digest};
 
@@ -19,5 +21,10 @@ pub fn sha256_hex(text: &str) -> String {
 }
 
 pub fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+    let mut text = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        // Writing to a `String` never fails.
+        let _ = write!(text, "{byte:02x}");
+    }
+    text
 }

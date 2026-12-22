@@ -57,9 +57,16 @@ impl Settings {
             visit.ask_bot::<Answer>("/notifications/features"),
             form_choices::roles(visit),
         );
-        let feature = answer?.features.into_iter().find(|feature| feature.feature_key == "double_accounts")?;
+        let feature = answer?
+            .features
+            .into_iter()
+            .find(|feature| feature.feature_key == "double_accounts")?;
         let metadata = feature.metadata.unwrap_or_default();
-        let saved = [&metadata.validation_role_id, &metadata.sanction_role_id, &metadata.ds_role_id];
+        let saved = [
+            &metadata.validation_role_id,
+            &metadata.sanction_role_id,
+            &metadata.ds_role_id,
+        ];
         let kept = json!({
             "channelId": feature.channel_id,
             "secondaryChannelId": feature.secondary_channel_id,

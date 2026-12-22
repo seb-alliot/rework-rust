@@ -1,51 +1,111 @@
 {# What the players craft. `recipes`: a `RecipesTab` of
    `pages/dashboard/economy/rpg/recipes.rs`. #}
 {% component rpg_recipes(recipes, address: string, text) %}
-{% set actions %}{{ <button label={text.eco_recipe_new} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" disabled={not recipes.may_add} /> }}{% endset %}
+{% set actions -%}
+    {{ <button label={text.eco_recipe_new} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" disabled={not recipes.may_add} /> }}
+{%- endset %}
 {% <section_card title={text.eco_recipes_title} description={text.eco_recipes_desc} icon="wrench" actions={actions}> %}
 <div class="stack">
-  {% if not recipes.recipes %}{{ <empty_state title={text.eco_recipes_empty} icon="wrench" /> }}
-  {% else %}
-  <ul class="rpg-lines">
-    {% for recipe in recipes.recipes %}
-    <li>
-      <div><h3>{{ <emoji_text segments={recipe.emoji} /> }}{{ recipe.name }}{% if recipe.is_shipped %}{{ <badge label={text.eco_recipe_shipped} /> }}{% endif %}</h3><p>{{ recipe.materials }}</p><small>{{ recipe.details }}</small></div>
-      {% if recipe.own %}<span class="rpg-actions">{{ <button label={text.eco_btn_edit} href={recipe.own.edit} variant="ghost" size="sm" icon="edit-3" /> }}<button class="btn btn-ghost btn-sm" type="button" data-writes="{{ recipe.own.delete }}" data-confirms="{{ recipe.own.question }}" data-tells-why>{{ <icon name="trash-2" size={15} /> }}{{ text.eco_btn_delete }}</button></span>{% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-  <p class="field__hint">{{ text.eco_recipe_shipped_hint }}</p>
+    {% if not recipes.recipes %}
+        {{ <empty_state title={text.eco_recipes_empty} icon="wrench" /> }}
+    {% else %}
+        <ul class="rpg-lines">
+            {% for recipe in recipes.recipes %}
+                <li>
+                    <div>
+                        <h3>
+                            {{ <emoji_text segments={recipe.emoji} /> }}{{ recipe.name }}
+                            {% if recipe.is_shipped %}{{ <badge label={text.eco_recipe_shipped} /> }}{% endif %}
+                        </h3>
+                        <p>{{ recipe.materials }}</p>
+                        <small>{{ recipe.details }}</small>
+                    </div>
+                    {% if recipe.own %}
+                        <span class="rpg-actions">{{ <button label={text.eco_btn_edit} href={recipe.own.edit} variant="ghost" size="sm" icon="edit-3" /> }}
+                            <button class="btn btn-ghost btn-sm"
+                                    type="button"
+                                    data-writes="{{ recipe.own.delete }}"
+                                    data-confirms="{{ recipe.own.question }}"
+                                    data-tells-why>
+                                {{ <icon name="trash-2" size={15} /> }}{{ text.eco_btn_delete }}
+                            </button>
+                        </span>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <p class="field__hint">{{ text.eco_recipe_shipped_hint }}</p>
 </div>
 {% </section_card> %}
 {% endcomponent rpg_recipes %}
-
 {% component rpg_recipe_form(form, address: string, text) %}
-<form class="stack" data-writes="{{ form.writes }}" data-body="{{ form.kept }}" data-goes-to="{{ address }}" data-tells-why data-guards data-live-errors>
-  {% <section_card title={form.title} icon="wrench"> %}
-  <div class="stack">
-    {% <field id="recipe-made" label={text.eco_recipe_result} required={true}> %}<select class="input" id="recipe-made" name="resultItemId" required data-refused="{{ text.eco_recipe_result_required }}">{% for item in form.items %}<option value="{{ item.id }}"{% if item.id == form.made %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>{% </field> %}
-    <div class="stack" data-rows data-least="1" data-most="{{ form.most_materials }}">
-      <h3>{{ text.eco_recipe_materials }}</h3>
-      {% for material in form.materials %}{{ <rpg_material form={form} text={text} name={material.name} quantity={material.quantity} /> }}{% endfor %}
-      {% if not form.materials %}{{ <rpg_material form={form} text={text} /> }}{% endif %}
-      <template>{{ <rpg_material form={form} text={text} /> }}</template>
-      <p><button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={14} /> }}{{ text.eco_recipe_add_material }}</button></p>
+<form class="stack"
+      data-writes="{{ form.writes }}"
+      data-body="{{ form.kept }}"
+      data-goes-to="{{ address }}"
+      data-tells-why
+      data-guards
+      data-live-errors>
+    {% <section_card title={form.title} icon="wrench"> %}
+    <div class="stack">
+        {% <field id="recipe-made" label={text.eco_recipe_result} required={true}> %}
+        <select class="input"
+                id="recipe-made"
+                name="resultItemId"
+                required
+                data-refused="{{ text.eco_recipe_result_required }}">
+            {% for item in form.items %}
+                <option value="{{ item.id }}"
+                        {% if item.id == form.made %}selected{% endif %}>{{ item.name }}</option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+        <div class="stack"
+             data-rows
+             data-least="1"
+             data-most="{{ form.most_materials }}">
+            <h3>{{ text.eco_recipe_materials }}</h3>
+            {% for material in form.materials %}
+                {{ <rpg_material form={form} text={text} name={material.name} quantity={material.quantity} /> }}
+            {% endfor %}
+            {% if not form.materials %}{{ <rpg_material form={form} text={text} /> }}{% endif %}
+            <template>{{ <rpg_material form={form} text={text} /> }}</template>
+            <p>
+                <button class="btn btn-secondary btn-sm" type="button" data-adds>
+                    {{ <icon name="plus" size={14} /> }}{{ text.eco_recipe_add_material }}
+                </button>
+            </p>
+        </div>
+        <div class="field-pair">
+            {{ <rpg_number id="recipe-cost" name="coinCost" label={text.eco_recipe_coin_cost} value={form.cost} /> }}
+            {{ <rpg_number id="recipe-level" name="levelRequired" label={text.eco_recipe_level} value={form.level} min={1} max={100} /> }}
+        </div>
     </div>
-    <div class="field-pair">
-      {{ <rpg_number id="recipe-cost" name="coinCost" label={text.eco_recipe_coin_cost} value={form.cost} /> }}
-      {{ <rpg_number id="recipe-level" name="levelRequired" label={text.eco_recipe_level} value={form.level} min={1} max={100} /> }}
-    </div>
-  </div>
-  {% </section_card> %}
-  {{ <rpg_form_end address={address} text={text} /> }}
+    {% </section_card> %}
+    {{ <rpg_form_end address={address} text={text} /> }}
 </form>
 {% endcomponent rpg_recipe_form %}
-
 {% component rpg_material(form, text, name: string = "", quantity: integer = 1) %}
 <fieldset class="rpg-row rpg-row--material" data-row data-item="ingredients">
-  {{ <rpg_item name="itemName" label={text.eco_recipe_material_select} empty={text.eco_recipe_material_select} items={form.offered} value={name} required={true} refused={text.eco_recipe_material_required} /> }}
-  <input class="input" type="number" name="quantity" data-number required min="1" max="999" value="{{ quantity }}" aria-label="{{ text.eco_inventory_quantity }}">
-  {{ <rpg_removes label={text.eco_btn_delete} /> }}
+    {{ <rpg_item
+        name="itemName"
+        label={text.eco_recipe_material_select}
+        empty={text.eco_recipe_material_select}
+        items={form.offered}
+        value={name}
+        required={true}
+        refused={text.eco_recipe_material_required}
+    /> }}
+    <input class="input"
+           type="number"
+           name="quantity"
+           data-number
+           required
+           min="1"
+           max="999"
+           value="{{ quantity }}"
+           aria-label="{{ text.eco_inventory_quantity }}">
+    {{ <rpg_removes label={text.eco_btn_delete} /> }}
 </fieldset>
 {% endcomponent rpg_material %}

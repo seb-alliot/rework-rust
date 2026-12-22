@@ -4,99 +4,209 @@
 {% component raid_vision(panel, api: string, text, may_manage: bool, upload_batch: integer) %}
 {% set vision = api ~ "/vision" %}
 <div class="vision-stats">
-  {% for stat in panel.stats %}<div><small>{{ stat.label }}</small><b>{{ stat.value }}</b></div>{% endfor %}
+    {% for stat in panel.stats %}
+        <div>
+            <small>{{ stat.label }}</small><b>{{ stat.value }}</b>
+        </div>
+    {% endfor %}
 </div>
-
 {% <section_card title={text.vis_history_title} description={text.vis_history_desc} icon="image"> %}
 {% if panel.blocks %}
-<ul class="vision-blocks">
-  {% for block in panel.blocks %}<li><code>{{ block.author }}</code><span>{{ block.channel }}</span><span class="vision-blocks__sanction">{{ block.sanction }}</span><span>{{ block.found }}</span><span class="vision-blocks__when">{{ block.when }}</span></li>{% endfor %}
-</ul>
-{% else %}<p class="raid-item__text">{{ text.vis_history_empty }}</p>{% endif %}
+    <ul class="vision-blocks">
+        {% for block in panel.blocks %}
+            <li>
+                <code>{{ block.author }}</code><span>{{ block.channel }}</span><span class="vision-blocks__sanction">{{ block.sanction }}</span><span>{{ block.found }}</span><span class="vision-blocks__when">{{ block.when }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="raid-item__text">{{ text.vis_history_empty }}</p>
+{% endif %}
 {% </section_card> %}
-
 {% <section_card title={text.vis_review_title} description={text.vis_review_desc} icon="eye"> %}
 {% if panel.reviews %}
-<div class="vision-reviews">
-  {% for review in panel.reviews %}
-  <div class="vision-review">
-    {% if review.thumb %}<img src="{{ review.thumb }}" alt="{{ text.vis_review_alt }}">{% endif %}
-    <div class="vision-review__body">
-      <p>{{ text.vis_close_to }} <strong>{{ review.score }}</strong> {{ review.list }}</p>
-      <p class="raid-item__small">{{ text.vis_author }} <code>{{ review.author }}</code> · {{ review.place }}</p>
-      <div class="vision-review__actions">
-        <button class="btn btn-danger btn-sm" type="button" data-writes="POST {{ vision }}/reviews/{{ review.id }}" data-body='{"decision": "confirm"}' data-says-if="sanction" data-says="{{ text.vis_image_banned_sanctioned }}" data-warns-if="!sanction" data-warning="{{ text.vis_image_banned }}" data-tells-why{% if not may_manage %} disabled{% endif %}>{{ text.vis_confirm }}</button>
-        <button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ vision }}/reviews/{{ review.id }}" data-body='{"decision": "dismiss"}' data-says="{{ text.vis_image_dismissed }}" data-tells-why{% if not may_manage %} disabled{% endif %}>{{ text.vis_dismiss }}</button>
-      </div>
+    <div class="vision-reviews">
+        {% for review in panel.reviews %}
+            <div class="vision-review">
+                {% if review.thumb %}<img src="{{ review.thumb }}" alt="{{ text.vis_review_alt }}">{% endif %}
+                <div class="vision-review__body">
+                    <p>
+                        {{ text.vis_close_to }} <strong>{{ review.score }}</strong> {{ review.list }}
+                    </p>
+                    <p class="raid-item__small">
+                        {{ text.vis_author }} <code>{{ review.author }}</code> · {{ review.place }}
+                    </p>
+                    <div class="vision-review__actions">
+                        <button class="btn btn-danger btn-sm"
+                                type="button"
+                                data-writes="POST {{ vision }}/reviews/{{ review.id }}"
+                                data-body='{"decision": "confirm"}'
+                                data-says-if="sanction"
+                                data-says="{{ text.vis_image_banned_sanctioned }}"
+                                data-warns-if="!sanction"
+                                data-warning="{{ text.vis_image_banned }}"
+                                data-tells-why
+                                {% if not may_manage %}disabled{% endif %}>{{ text.vis_confirm }}</button>
+                        <button class="btn btn-secondary btn-sm"
+                                type="button"
+                                data-writes="POST {{ vision }}/reviews/{{ review.id }}"
+                                data-body='{"decision": "dismiss"}'
+                                data-says="{{ text.vis_image_dismissed }}"
+                                data-tells-why
+                                {% if not may_manage %}disabled{% endif %}>{{ text.vis_dismiss }}</button>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
     </div>
-  </div>
-  {% endfor %}
-</div>
-{% else %}{{ <empty_state title={text.vis_review_empty} description={text.vis_review_empty_desc} icon="check-circle" /> }}{% endif %}
+{% else %}
+    {{ <empty_state title={text.vis_review_empty} description={text.vis_review_empty_desc} icon="check-circle" /> }}
+{% endif %}
 {% </section_card> %}
-
 {% <section_card title={text.vis_stat_lists} description={text.vis_lists_desc} icon="image-off"> %}
 <div class="vision-lists">
-  <a class="vision-list vision-list--link{% if panel.catalog.is_open %} is-open{% endif %}" href="{{ panel.catalog.href }}">
-    <span><b>{{ text.vis_server_catalog }}</b><small>{{ text.vis_server_catalog_desc }}</small></span>
-    <span class="vision-list__count">{{ panel.catalog.count }}</span>
-  </a>
-  {% for list in panel.lists %}
-  <div class="vision-list{% if list.is_open %} is-open{% endif %}">
-    <div class="vision-list__head">
-      <a class="vision-list__name" href="{{ list.href }}"><b>{{ list.name }}</b><small>{{ list.details }}</small></a>
-      <form class="vision-list__tools" data-writes="PATCH {{ vision }}/lists/{{ list.id }}" data-submits-on-change data-tells-why>
-        {{ <toggle name="enabled" label={text.vis_enable_list} checked={list.enabled} disabled={not may_manage} /> }}
-        <button class="btn btn-ghost btn-sm" type="button" data-writes="DELETE {{ vision }}/lists/{{ list.id }}" data-confirms="{{ list.delete_confirm }}" data-says="{{ text.vis_list_deleted }}" data-tells-why{% if not may_manage %} disabled{% endif %}>{{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}</button>
-      </form>
-    </div>
-    {% if list.is_open %}
-    <form data-writes="PATCH {{ vision }}/lists/{{ list.id }}" data-submits-on-change data-tells-why>
-      <fieldset class="sc-fields sc-fields--3 vision-list__settings"{% if not may_manage %} disabled{% endif %}>
-        {% <field id="list-channel" label={text.arx_vision_review_channel}> %}<select class="input" id="list-channel" name="reviewChannelId" data-or-null>{% for option in list.channels %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% </field> %}
-        {% <field id="list-sanction" label={text.arx_vision_sanction}> %}<select class="input" id="list-sanction" name="sanction" data-or-null>{% for option in list.sanctions %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% </field> %}
-        <fieldset class="sc-part" data-when="sanction" data-is="TIMEOUT BAN JAIL"{% if not list.shows_duration %} hidden disabled{% endif %}>
-        {% <field id="list-duration" label={text.arx_vision_duration}> %}<select class="input" id="list-duration" name="durationMin" data-number>{% for option in list.durations %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}{% if option.when %} data-when="{{ option.when.field }}" data-is="{{ option.when.is }}"{% if not option.when.shown %} hidden{% endif %}{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% </field> %}
-        </fieldset>
-      </fieldset>
-    </form>
-    {% endif %}
-  </div>
-  {% endfor %}
-  <form class="vision-create" data-writes="POST {{ vision }}/lists" data-says="{{ panel.created }}" data-goes-to="?list={list.id}" data-tells-why>
-    <input class="input" name="name" maxlength="60" required placeholder="{{ panel.create_placeholder }}" aria-label="{{ text.vis_new_list_ph }}"{% if not panel.can_create or not may_manage %} disabled{% endif %}>
-    <button class="btn btn-primary btn-sm"{% if not panel.can_create or not may_manage %} disabled{% endif %}>{{ <icon name="plus" size={15} /> }}{{ text.vis_create }}</button>
-  </form>
-</div>
-{% </section_card> %}
-
-{% if panel.opened %}
-{% set opened = panel.opened %}
-{% <section_card title={opened.title} description={text.vis_images_desc} icon="image"> %}
-<div class="stack">
-  <label class="vision-drop" data-vision-drop="{{ vision }}/images" data-list="{{ opened.list_id }}" data-batch="{{ upload_batch }}" data-uploading="{{ text.vis_uploading }}" data-summary="{{ text.vis_import_summary }}" data-unreadable="{{ text.vis_unreadable }}">
-    <input class="sr-only" type="file" accept="image/*" multiple{% if not may_manage %} disabled{% endif %}>
-    <span class="vision-drop__title">{{ text.vis_drop }}</span>
-    <span class="raid-item__small">{{ opened.drop_hint }}</span>
-  </label>
-  {% if opened.images %}
-  <div class="vision-images">
-    {% for image in opened.images %}
-    <div class="vision-image{% if image.is_allowed %} is-allowed{% endif %}">
-      {% if image.thumb %}<img src="{{ image.thumb }}" alt="{{ image.name }}">{% else %}<div class="vision-image__none">{{ text.vis_no_preview }}</div>{% endif %}
-      <div class="vision-image__body">
-        <p class="vision-image__name" title="{{ image.name }}">{{ image.name }}</p>
-        <p class="raid-item__small">{{ image.origin }}</p>
-        <div class="vision-image__actions">
-          <button class="btn btn-ghost btn-sm" type="button" data-writes="PATCH {{ vision }}/images/{{ image.id }}" data-body="{{ image.flip }}" data-tells-why{% if not may_manage %} disabled{% endif %}>{{ image.flip_label }}</button>
-          <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ vision }}/images/{{ image.id }}" aria-label="{{ text.vis_delete_image }}" title="{{ text.vis_delete_image }}" data-tells-why{% if not may_manage %} disabled{% endif %}>{{ <icon name="trash-2" size={15} /> }}</button>
+    <a class="vision-list vision-list--link{% if panel.catalog.is_open %} is-open{% endif %}"
+       href="{{ panel.catalog.href }}">
+        <span><b>{{ text.vis_server_catalog }}</b><small>{{ text.vis_server_catalog_desc }}</small></span>
+        <span class="vision-list__count">{{ panel.catalog.count }}</span>
+    </a>
+    {% for list in panel.lists %}
+        <div class="vision-list{% if list.is_open %} is-open{% endif %}">
+            <div class="vision-list__head">
+                <a class="vision-list__name" href="{{ list.href }}"><b>{{ list.name }}</b><small>{{ list.details }}</small></a>
+                <form class="vision-list__tools"
+                      data-writes="PATCH {{ vision }}/lists/{{ list.id }}"
+                      data-submits-on-change
+                      data-tells-why>
+                    {{ <toggle name="enabled" label={text.vis_enable_list} checked={list.enabled} disabled={not may_manage} /> }}
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-writes="DELETE {{ vision }}/lists/{{ list.id }}"
+                            data-confirms="{{ list.delete_confirm }}"
+                            data-says="{{ text.vis_list_deleted }}"
+                            data-tells-why
+                            {% if not may_manage %}disabled{% endif %}>
+                        {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
+                    </button>
+                </form>
+            </div>
+            {% if list.is_open %}
+                <form data-writes="PATCH {{ vision }}/lists/{{ list.id }}"
+                      data-submits-on-change
+                      data-tells-why>
+                    <fieldset class="sc-fields sc-fields--3 vision-list__settings"
+                              {% if not may_manage %}disabled{% endif %}>
+                        {% <field id="list-channel" label={text.arx_vision_review_channel}> %}
+                        <select class="input" id="list-channel" name="reviewChannelId" data-or-null>
+                            {% for option in list.channels %}
+                                <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+                            {% endfor %}
+                        </select>
+                        {% </field> %}
+                        {% <field id="list-sanction" label={text.arx_vision_sanction}> %}
+                        <select class="input" id="list-sanction" name="sanction" data-or-null>
+                            {% for option in list.sanctions %}
+                                <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+                            {% endfor %}
+                        </select>
+                        {% </field> %}
+                        <fieldset class="sc-part"
+                                  data-when="sanction"
+                                  data-is="TIMEOUT BAN JAIL"
+                                  {% if not list.shows_duration %}hidden disabled{% endif %}>
+                            {% <field id="list-duration" label={text.arx_vision_duration}> %}
+                            <select class="input" id="list-duration" name="durationMin" data-number>
+                                {% for option in list.durations %}
+                                    <option value="{{ option.value }}"
+                                            {% if option.picked %}selected{% endif %}
+                                            {% if option.when %} data-when="{{ option.when.field }}" data-is="{{ option.when.is }}"{% if not option.when.shown %} hidden{% endif %}
+                                            {% endif %}>{{ option.label }}</option>
+                                {% endfor %}
+                            </select>
+                            {% </field> %}
+                        </fieldset>
+                    </fieldset>
+                </form>
+            {% endif %}
         </div>
-      </div>
-    </div>
     {% endfor %}
-  </div>
-  {% else %}{{ <empty_state title={text.vis_no_images} description={text.vis_no_images_desc} icon="image" /> }}{% endif %}
+    <form class="vision-create"
+          data-writes="POST {{ vision }}/lists"
+          data-says="{{ panel.created }}"
+          data-goes-to="?list={list.id}"
+          data-tells-why>
+        <input class="input"
+               name="name"
+               maxlength="60"
+               required
+               placeholder="{{ panel.create_placeholder }}"
+               aria-label="{{ text.vis_new_list_ph }}"
+               {% if not panel.can_create or not may_manage %}disabled{% endif %}>
+        <button class="btn btn-primary btn-sm"
+                {% if not panel.can_create or not may_manage %}disabled{% endif %}>
+            {{ <icon name="plus" size={15} /> }}{{ text.vis_create }}
+        </button>
+    </form>
 </div>
 {% </section_card> %}
-{% else %}{{ <callout text={text.vis_open_hint} /> }}{% endif %}
+{% if panel.opened %}
+    {% set opened = panel.opened %}
+    {% <section_card title={opened.title} description={text.vis_images_desc} icon="image"> %}
+    <div class="stack">
+        <label class="vision-drop"
+               data-vision-drop="{{ vision }}/images"
+               data-list="{{ opened.list_id }}"
+               data-batch="{{ upload_batch }}"
+               data-uploading="{{ text.vis_uploading }}"
+               data-summary="{{ text.vis_import_summary }}"
+               data-unreadable="{{ text.vis_unreadable }}">
+            <input class="sr-only"
+                   type="file"
+                   accept="image/*"
+                   multiple
+                   {% if not may_manage %}disabled{% endif %}>
+            <span class="vision-drop__title">{{ text.vis_drop }}</span>
+            <span class="raid-item__small">{{ opened.drop_hint }}</span>
+        </label>
+        {% if opened.images %}
+            <div class="vision-images">
+                {% for image in opened.images %}
+                    <div class="vision-image{% if image.is_allowed %} is-allowed{% endif %}">
+                        {% if image.thumb %}
+                            <img src="{{ image.thumb }}" alt="{{ image.name }}">
+                        {% else %}
+                            <div class="vision-image__none">{{ text.vis_no_preview }}</div>
+                        {% endif %}
+                        <div class="vision-image__body">
+                            <p class="vision-image__name" title="{{ image.name }}">{{ image.name }}</p>
+                            <p class="raid-item__small">{{ image.origin }}</p>
+                            <div class="vision-image__actions">
+                                <button class="btn btn-ghost btn-sm"
+                                        type="button"
+                                        data-writes="PATCH {{ vision }}/images/{{ image.id }}"
+                                        data-body="{{ image.flip }}"
+                                        data-tells-why
+                                        {% if not may_manage %}disabled{% endif %}>{{ image.flip_label }}</button>
+                                <button class="btn btn-ghost btn-sm btn-icon"
+                                        type="button"
+                                        data-writes="DELETE {{ vision }}/images/{{ image.id }}"
+                                        aria-label="{{ text.vis_delete_image }}"
+                                        title="{{ text.vis_delete_image }}"
+                                        data-tells-why
+                                        {% if not may_manage %}disabled{% endif %}>
+                                    {{ <icon name="trash-2" size={15} /> }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            {{ <empty_state title={text.vis_no_images} description={text.vis_no_images_desc} icon="image" /> }}
+        {% endif %}
+    </div>
+    {% </section_card> %}
+{% else %}
+    {{ <callout text={text.vis_open_hint} /> }}
+{% endif %}
 {% endcomponent raid_vision %}

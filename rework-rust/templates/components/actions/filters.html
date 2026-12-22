@@ -2,8 +2,12 @@
    `{label, href, count, active}`, the links coming built; `count` optional. #}
 {% component filters(label: string, filters) %}
 <nav class="filters" aria-label="{{ label }}">
-  {% for filter in filters %}
-  <a class="filters__link" href="{{ filter.href }}"{% if filter.active %} aria-current="true"{% endif %}>{{ filter.label }}{% if filter.count is defined %}<span class="filters__count">{{ filter.count }}</span>{% endif %}</a>
-  {% endfor %}
+    {% for filter in filters %}
+        <a class="filters__link"
+           href="{{ filter.href }}"
+           {% if filter.active %}aria-current="true"{% endif %}>{{ filter.label }}
+            {% if filter.count is defined %}<span class="filters__count">{{ filter.count }}</span>{% endif %}
+        </a>
+    {% endfor %}
 </nav>
 {% endcomponent filters %}

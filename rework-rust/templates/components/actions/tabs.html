@@ -3,10 +3,18 @@
    `hidden` on all but the `active` one. #}
 {% component tabs(label: string, tabs, active: string) %}
 <div class="tabs" role="tablist" aria-label="{{ label }}">
-  {% for tab in tabs %}
-  <button class="tabs__tab" type="button" role="tab" id="tab-{{ tab.id }}" aria-controls="panel-{{ tab.id }}" aria-selected="{{ tab.id == active }}"{% if tab.id != active %} tabindex="-1"{% endif %}>
-    {% if tab.icon %}{{ <icon name={tab.icon} size={14} /> }}{% endif %}{{ tab.label }}{% if tab.count %}<span class="tabs__count">{{ tab.count }}</span>{% endif %}
-  </button>
-  {% endfor %}
+    {% for tab in tabs %}
+        <button class="tabs__tab"
+                type="button"
+                role="tab"
+                id="tab-{{ tab.id }}"
+                aria-controls="panel-{{ tab.id }}"
+                aria-selected="{{ tab.id == active }}"
+                {% if tab.id != active %}tabindex="-1"{% endif %}>
+            {% if tab.icon %}{{ <icon name={tab.icon} size={14} /> }}{% endif %}
+            {{ tab.label }}
+            {% if tab.count %}<span class="tabs__count">{{ tab.count }}</span>{% endif %}
+        </button>
+    {% endfor %}
 </div>
 {% endcomponent tabs %}

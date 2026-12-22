@@ -1,13 +1,25 @@
 {# Threshold positions, merged labels and marker are clamped/prepared upstream. #}
 {% component aegis_scale(review_width: number, auto_width: number, marker: number = -1, labels, zone_labels, aria_label: string) %}
 <div class="aegis-scale" role="img" aria-label="{{ aria_label }}">
-  <div class="aegis-scale__track">
-    <span class="aegis-scale__none" data-style="width: {{ review_width }}%;"></span>
-    <span class="aegis-scale__review" data-style="width: {{ auto_width - review_width }}%;"></span>
-    <span class="aegis-scale__auto" data-style="width: {{ 100 - auto_width }}%;"></span>
-    {% if marker >= 0 %}<span class="aegis-scale__marker" data-style="left: {{ marker }}%;"></span>{% endif %}
-  </div>
-  <div class="aegis-scale__labels" aria-hidden="true">{% for label in labels %}<span data-style="left: {{ label.position }}%; transform: translateX(-{{ label.position }}%);">{{ label.text }}</span>{% endfor %}</div>
-  <div class="aegis-scale__legend" aria-hidden="true">{% for label in zone_labels %}<span><i class="aegis-scale__dot aegis-scale__dot--{{ loop.index0 }}"></i>{{ label }}</span>{% endfor %}</div>
+    <div class="aegis-scale__track">
+        <span class="aegis-scale__none" data-style="width: {{ review_width }}%;"></span>
+        <span class="aegis-scale__review"
+              data-style="width: {{ auto_width - review_width }}%;"></span>
+        <span class="aegis-scale__auto"
+              data-style="width: {{ 100 - auto_width }}%;"></span>
+        {% if marker >= 0 %}
+            <span class="aegis-scale__marker" data-style="left: {{ marker }}%;"></span>
+        {% endif %}
+    </div>
+    <div class="aegis-scale__labels" aria-hidden="true">
+        {% for label in labels %}
+            <span data-style="left: {{ label.position }}%; transform: translateX(-{{ label.position }}%);">{{ label.text }}</span>
+        {% endfor %}
+    </div>
+    <div class="aegis-scale__legend" aria-hidden="true">
+        {% for label in zone_labels %}
+            <span><i class="aegis-scale__dot aegis-scale__dot--{{ loop.index0 }}"></i>{{ label }}</span>
+        {% endfor %}
+    </div>
 </div>
 {% endcomponent aegis_scale %}

@@ -1,13 +1,26 @@
 {% component site_funnel_card(title: string, description: string, notice: string = "", steps, sources_title: string = "", sources = []) %}
 {% <section_card title={title} description={description} icon="trending-up"> %}
-  <div class="site-funnel-card">
+<div class="site-funnel-card">
     {% if notice %}{{ <callout text={notice} level="info" /> }}{% endif %}
-    <ol>{% for step in steps %}<li>
-      <div><span>{{ step.label }}</span><strong>{{ step.count_label }}{% if step.rate_label %}<small>{{ step.rate_label }}</small>{% endif %}</strong></div>
-      <span class="site-funnel-card__track"><i data-style="width: {{ step.width }}%; background: {{ step.color }};"></i></span>
-      {% if step.hint %}<small>{{ step.hint }}</small>{% endif %}
-    </li>{% endfor %}</ol>
-    {% if sources %}<div><p class="site-funnel-card__sources-title">{{ sources_title }}</p>{{ <bar_list items={sources} /> }}</div>{% endif %}
-  </div>
+    <ol>
+        {% for step in steps %}
+            <li>
+                <div>
+                    <span>{{ step.label }}</span><strong>{{ step.count_label }}
+                        {% if step.rate_label %}<small>{{ step.rate_label }}</small>{% endif %}
+                    </strong>
+                </div>
+                <span class="site-funnel-card__track"><i data-style="width: {{ step.width }}%; background: {{ step.color }};"></i></span>
+                {% if step.hint %}<small>{{ step.hint }}</small>{% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+    {% if sources %}
+        <div>
+            <p class="site-funnel-card__sources-title">{{ sources_title }}</p>
+            {{ <bar_list items={sources} /> }}
+        </div>
+    {% endif %}
+</div>
 {% </section_card> %}
 {% endcomponent site_funnel_card %}

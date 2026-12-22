@@ -2,6 +2,7 @@
 pub mod background;
 pub mod bot_cache;
 pub mod cipher;
+pub mod cors;
 pub mod crypto;
 pub mod db;
 pub mod format;

@@ -1,49 +1,160 @@
 {# `access`: an `AccessRequests`. #}
 {% component access_requests(access, api: string, may_manage: bool, text) %}
 {% set request = access.request %}
-<form class="stack" data-writes="PATCH {{ api }}" data-nulls="tempVoiceAccessRequest.notifyChannelId tempVoiceModPermissions.reservationFallbackChannelId" data-tells-why data-guards>
-<fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
-  {% <section_card> %}
-  <div class="stack">
-    {% <settings_row label={text.cm_ar_title} description={text.cm_ar_desc}> %}{{ <toggle name="tempVoiceAccessRequest.enabled" label={text.cm_ar_title} checked={request.enabled} /> }}{% </settings_row> %}
-    <fieldset class="stack settings-form" data-when="tempVoiceAccessRequest.enabled" data-is="*" data-stays-sent{% if not request.enabled %} hidden{% endif %}>
-      {{ <options id="responders" name="tempVoiceAccessRequest.responders" label={text.cm_ar_responders_label} options={access.responders} /> }}
-      {{ <choice_cards name="tempVoiceAccessRequest.notifyVia" label={text.cm_ar_notify_label} options={access.notified} value={request.notify_via} hint={text.cm_ar_notify_fallback_hint} /> }}
-      <fieldset class="settings-form" data-when="tempVoiceAccessRequest.notifyVia" data-is="CHANNEL" data-stays-sent{% if request.notify_via != "CHANNEL" %} hidden{% endif %}>
-        {% <field id="request-channel" label={text.cm_ar_dedicated_channel_label}> %}{{ <searchable_select id="request-channel" name="tempVoiceAccessRequest.notifyChannelId" options={access.channels} value={request.notify_channel_id or ""} placeholder={text.cm_select_channel_placeholder} show_id={false} /> }}{% </field> %}
-      </fieldset>
-      <div class="field-pair">
-        {% <field id="request-expiry" label={text.cm_ar_expiry_label} hint={text.cm_ar_expiry_hint}> %}<input class="input" id="request-expiry" type="number" name="tempVoiceAccessRequest.requestExpiresMinutes" min="1" max="1440" value="{{ request.request_expires_minutes }}" data-number aria-describedby="request-expiry-help">{% </field> %}
-        {% <field id="request-cooldown" label={text.cm_ar_cooldown_label} hint={text.cm_ar_cooldown_hint}> %}<input class="input" id="request-cooldown" type="number" name="tempVoiceAccessRequest.denyCooldownMinutes" min="1" max="1440" value="{{ request.deny_cooldown_minutes }}" data-number aria-describedby="request-cooldown-help">{% </field> %}
-      </div>
+<form class="stack"
+      data-writes="PATCH {{ api }}"
+      data-nulls="tempVoiceAccessRequest.notifyChannelId tempVoiceModPermissions.reservationFallbackChannelId"
+      data-tells-why
+      data-guards>
+    <fieldset class="stack settings-form"
+              {% if not may_manage %}disabled{% endif %}>
+        {% <section_card> %}
+        <div class="stack">
+            {% <settings_row
+                label={text.cm_ar_title}
+                description={text.cm_ar_desc}
+            > %}{{ <toggle
+                name="tempVoiceAccessRequest.enabled"
+                label={text.cm_ar_title}
+                checked={request.enabled}
+            /> }}{% </settings_row> %}
+            <fieldset class="stack settings-form"
+                      data-when="tempVoiceAccessRequest.enabled"
+                      data-is="*"
+                      data-stays-sent
+                      {% if not request.enabled %}hidden{% endif %}>
+                {{ <options id="responders" name="tempVoiceAccessRequest.responders" label={text.cm_ar_responders_label} options={access.responders} /> }}
+                {{ <choice_cards
+                    name="tempVoiceAccessRequest.notifyVia"
+                    label={text.cm_ar_notify_label}
+                    options={access.notified}
+                    value={request.notify_via}
+                    hint={text.cm_ar_notify_fallback_hint}
+                /> }}
+                <fieldset class="settings-form"
+                          data-when="tempVoiceAccessRequest.notifyVia"
+                          data-is="CHANNEL"
+                          data-stays-sent
+                          {% if request.notify_via != "CHANNEL" %}hidden{% endif %}>
+                    {% <field
+                        id="request-channel"
+                        label={text.cm_ar_dedicated_channel_label}
+                    > %}{{ <searchable_select
+                        id="request-channel"
+                        name="tempVoiceAccessRequest.notifyChannelId"
+                        options={access.channels}
+                        value={request.notify_channel_id or ""}
+                        placeholder={text.cm_select_channel_placeholder}
+                        show_id={false}
+                    /> }}{% </field> %}
+                </fieldset>
+                <div class="field-pair">
+                    {% <field id="request-expiry" label={text.cm_ar_expiry_label} hint={text.cm_ar_expiry_hint}> %}
+                    <input class="input"
+                           id="request-expiry"
+                           type="number"
+                           name="tempVoiceAccessRequest.requestExpiresMinutes"
+                           min="1"
+                           max="1440"
+                           value="{{ request.request_expires_minutes }}"
+                           data-number
+                           aria-describedby="request-expiry-help">
+                    {% </field> %}
+                    {% <field id="request-cooldown" label={text.cm_ar_cooldown_label} hint={text.cm_ar_cooldown_hint}> %}
+                    <input class="input"
+                           id="request-cooldown"
+                           type="number"
+                           name="tempVoiceAccessRequest.denyCooldownMinutes"
+                           min="1"
+                           max="1440"
+                           value="{{ request.deny_cooldown_minutes }}"
+                           data-number
+                           aria-describedby="request-cooldown-help">
+                    {% </field> %}
+                </div>
+            </fieldset>
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.cm_ar_admin_title} description={text.cm_ar_admin_desc} icon="shield"> %}
+        <div class="stack">
+            <div class="staff-permissions">
+                {% for permission in access.permissions %}
+                    <label>
+                        <span>{{ permission.label }}</span>
+                        <select class="input"
+                                name="tempVoiceModPermissions.{{ permission.name }}"
+                                data-json>
+                            {% for option in permission.options %}
+                                <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                {% endfor %}
+            </div>
+            <p class="field__hint">{{ text.cm_ar_admin_footer }}</p>
+            {% <settings_row
+                label={text.cm_ar_admin_panel_compact_title}
+                description={text.cm_ar_admin_panel_compact_desc}
+            > %}{{ <toggle
+                name="tempVoiceModPermissions.panelCompactMode"
+                label={text.cm_ar_admin_panel_compact_title}
+                checked={access.is_compact}
+            /> }}{% </settings_row> %}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.cm_ar_reservation_title} description={text.cm_ar_reservation_desc} icon="lock"> %}
+        <div class="stack">
+            {% <field
+                id="reservable-roles"
+                label={text.cm_ar_reservation_roles_label}
+                hint={text.cm_ar_reservation_roles_hint}
+            > %}{{ <multi_select
+                id="reservable-roles"
+                name="tempVoiceModPermissions.reservableRoleIds"
+                options={access.roles}
+                values={access.reservable}
+                placeholder={text.cm_ar_reservation_roles_placeholder}
+                described_by="reservable-roles-help"
+                most={access.most_roles}
+                full={access.roles_full}
+            /> }}{% </field> %}
+            <div class="field-pair">
+                {{ <options
+                    id="overflow"
+                    name="tempVoiceModPermissions.reservationOverflow"
+                    label={text.cm_ar_reservation_overflow_label}
+                    options={access.overflows}
+                /> }}
+                <fieldset class="settings-form"
+                          data-when="tempVoiceModPermissions.reservationOverflow"
+                          data-is="MOVE"
+                          data-stays-sent
+                          {% if access.overflow != "MOVE" %}hidden{% endif %}>
+                    {% <field
+                        id="fallback-channel"
+                        label={text.cm_ar_reservation_fallback_label}
+                        hint={text.cm_ar_reservation_fallback_hint}
+                    > %}{{ <searchable_select
+                        id="fallback-channel"
+                        name="tempVoiceModPermissions.reservationFallbackChannelId"
+                        options={access.voices}
+                        value={access.fallback_channel or ""}
+                        placeholder={text.cm_select_channel_placeholder}
+                        described_by="fallback-channel-help"
+                        show_id={false}
+                    /> }}{% </field> %}
+                </fieldset>
+                {{ <options
+                    id="reservation-fallback"
+                    name="tempVoiceModPermissions.reservationFallbackMode"
+                    label={text.cm_tv_panel_reservation_fallback_label}
+                    options={access.fallbacks}
+                    hint={text.cm_tv_panel_reservation_fallback_hint}
+                /> }}
+            </div>
+        </div>
+        {% </section_card> %}
     </fieldset>
-  </div>
-  {% </section_card> %}
-
-  {% <section_card title={text.cm_ar_admin_title} description={text.cm_ar_admin_desc} icon="shield"> %}
-  <div class="stack">
-    <div class="staff-permissions">
-      {% for permission in access.permissions %}<label><span>{{ permission.label }}</span><select class="input" name="tempVoiceModPermissions.{{ permission.name }}" data-json>{% for option in permission.options %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></label>
-      {% endfor %}
-    </div>
-    <p class="field__hint">{{ text.cm_ar_admin_footer }}</p>
-    {% <settings_row label={text.cm_ar_admin_panel_compact_title} description={text.cm_ar_admin_panel_compact_desc}> %}{{ <toggle name="tempVoiceModPermissions.panelCompactMode" label={text.cm_ar_admin_panel_compact_title} checked={access.is_compact} /> }}{% </settings_row> %}
-  </div>
-  {% </section_card> %}
-
-  {% <section_card title={text.cm_ar_reservation_title} description={text.cm_ar_reservation_desc} icon="lock"> %}
-  <div class="stack">
-    {% <field id="reservable-roles" label={text.cm_ar_reservation_roles_label} hint={text.cm_ar_reservation_roles_hint}> %}{{ <multi_select id="reservable-roles" name="tempVoiceModPermissions.reservableRoleIds" options={access.roles} values={access.reservable} placeholder={text.cm_ar_reservation_roles_placeholder} described_by="reservable-roles-help" most={access.most_roles} full={access.roles_full} /> }}{% </field> %}
-    <div class="field-pair">
-      {{ <options id="overflow" name="tempVoiceModPermissions.reservationOverflow" label={text.cm_ar_reservation_overflow_label} options={access.overflows} /> }}
-      <fieldset class="settings-form" data-when="tempVoiceModPermissions.reservationOverflow" data-is="MOVE" data-stays-sent{% if access.overflow != "MOVE" %} hidden{% endif %}>
-        {% <field id="fallback-channel" label={text.cm_ar_reservation_fallback_label} hint={text.cm_ar_reservation_fallback_hint}> %}{{ <searchable_select id="fallback-channel" name="tempVoiceModPermissions.reservationFallbackChannelId" options={access.voices} value={access.fallback_channel or ""} placeholder={text.cm_select_channel_placeholder} described_by="fallback-channel-help" show_id={false} /> }}{% </field> %}
-      </fieldset>
-      {{ <options id="reservation-fallback" name="tempVoiceModPermissions.reservationFallbackMode" label={text.cm_tv_panel_reservation_fallback_label} options={access.fallbacks} hint={text.cm_tv_panel_reservation_fallback_hint} /> }}
-    </div>
-  </div>
-  {% </section_card> %}
-</fieldset>
-{{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
 </form>
 {% endcomponent access_requests %}

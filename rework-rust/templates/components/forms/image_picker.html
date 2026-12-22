@@ -1,0 +1,65 @@
+{# An image taken from the computer, dropped or picked, or pasted as an https
+   link: `name` is sent with a `data:` address or the link, empty without one.
+   `shape`: `avatar` or `banner`. `text`: `imgp_import`, `imgp_link`,
+   `imgp_remove`, `imgp_hint`, `imgp_too_large`, `imgp_unsupported`,
+   `imgp_unreadable`; `link_label` already says which image. `form`: the id of
+   the form it belongs to, when it is outside it. `image_picker.js` reads the file. #}
+{% component image_picker(id: string, name: string, label: string, link_label: string, text, value: string = "", shape: string = "avatar", hint: string = "", form: string = "") %}
+<div class="image-picker"
+     data-image-picker
+     data-shape="{{ shape }}"
+     data-too-large="{{ text.imgp_too_large }}"
+     data-unsupported="{{ text.imgp_unsupported }}"
+     data-unreadable="{{ text.imgp_unreadable }}">
+    <span class="image-picker__label" id="{{ id }}-label">{{ label }}</span>
+    <input type="hidden"
+           name="{{ name }}"
+           value="{{ value }}"
+           {% if form %}form="{{ form }}"{% endif %}
+           data-picked>
+    <div class="image-picker__drop"
+         role="group"
+         aria-labelledby="{{ id }}-label">
+        <span class="image-picker__frame image-picker__frame--{{ shape }}">
+            <img alt=""{% if value %} src="{{ value }}"{% else %} hidden{% endif %}>
+            <span class="image-picker__empty"{% if value %} hidden{% endif %}>{{ <icon name="image" size={18} /> }}</span></span>
+            <div class="image-picker__buttons">
+                <button class="btn btn-secondary btn-sm" type="button" data-picks>
+                    {{ <icon name="upload" size={14} /> }}{{ text.imgp_import }}
+                </button>
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        aria-expanded="false"
+                        data-shows-link>
+                    {{ <icon name="link" size={14} /> }}{{ text.imgp_link }}
+                </button>
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        data-removes
+                        {% if not value %}hidden{% endif %}>
+                    {{ <icon name="x" size={14} /> }}{{ text.imgp_remove }}
+                </button>
+            </div>
+            <input class="sr-only"
+                   type="file"
+                   accept="image/png,image/jpeg,image/gif,image/webp"
+                   tabindex="-1"
+                   aria-hidden="true"
+                   data-unsent>
+        </div>
+        <input class="input"
+               type="url"
+               placeholder="https://"
+               aria-label="{{ link_label }}"
+               data-unsent
+               data-link
+               hidden>
+        <p class="image-picker__hint">
+            {% if hint %}
+                {{ hint }}
+            {% else %}
+                {{ text.imgp_hint }}
+            {% endif %}
+        </p>
+    </div>
+{% endcomponent image_picker %}

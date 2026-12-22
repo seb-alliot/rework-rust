@@ -1,0 +1,52 @@
+{# The advanced figures of the activity. `activity`: an `AdvancedActivity` of
+   `pages/dashboard/general/server_analytics/advanced.rs`; `text`: the texts of
+   the page. #}
+{% component advanced_activity(activity, text) %}
+<div class="anx-stack">
+    <div class="advanced__stats">
+        {% for stat in activity.stats %}{{ <kpi_tile label={stat.label} value={stat.value} /> }}{% endfor %}
+    </div>
+    <div class="anx-tops">
+        {% <section_card title={text.an_adv_comparison_title} icon="calendar"> %}
+        <dl class="advanced__rows">
+            {% for row in activity.comparison %}
+                <div>
+                    <dt>{{ row.label }}</dt>
+                    <dd>
+                        <strong>{{ row.value }}</strong><span class="advanced__badge advanced__badge--{{ row.tone }}">{{ row.change }}</span>
+                    </dd>
+                </div>
+            {% endfor %}
+        </dl>
+        {% </section_card> %}
+        <div class="anx-stack">
+            {% <section_card title={text.an_adv_records_title} icon="flame"> %}
+            <dl class="advanced__rows">
+                {% for record in activity.records %}
+                    <div>
+                        <dt>{{ record.label }}</dt>
+                        <dd>
+                            {% if record.value %}
+                                <strong>{{ record.value }}</strong><span class="advanced__date">{{ record.date }}</span>
+                            {% else %}
+                                <span class="advanced__none">-</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                {% endfor %}
+            </dl>
+            {% </section_card> %}
+            {% <section_card title={text.an_adv_engagement_title} icon="messages-square"> %}
+            <div class="advanced__pair">
+                <div>
+                    <strong>{{ activity.per_active }}</strong><span>{{ text.an_adv_messages_per_active }}</span>
+                </div>
+                <div>
+                    <strong>{{ activity.voice_share }}</strong><span>{{ text.an_adv_voice_share }}</span>
+                </div>
+            </div>
+            {% </section_card> %}
+        </div>
+    </div>
+</div>
+{% endcomponent advanced_activity %}

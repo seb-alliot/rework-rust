@@ -1,9 +1,11 @@
 {# A titled group of rows. Child rows are separated by an inset line; `footer`
    is optional help text below the card. #}
 {% component list_group(title: string = "", footer: string = "", id: string = "") %}
-<section class="list-group"{% if id %} id="{{ id }}"{% endif %}{% if title %} aria-label="{{ title }}"{% endif %}>
-  {% if title %}<h2 class="list-group__title">{{ title }}</h2>{% endif %}
-  <div class="section-card section-card--flush list-group__rows">{{ body }}</div>
-  {% if footer %}<p class="list-group__footer">{{ footer }}</p>{% endif %}
+<section class="list-group"
+         {% if id %}id="{{ id }}"{% endif %}
+         {% if title %}aria-label="{{ title }}"{% endif %}>
+    {% if title %}<h2 class="list-group__title">{{ title }}</h2>{% endif %}
+    <div class="section-card section-card--flush list-group__rows">{{ body }}</div>
+    {% if footer %}<p class="list-group__footer">{{ footer }}</p>{% endif %}
 </section>
 {% endcomponent list_group %}

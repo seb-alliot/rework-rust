@@ -2,17 +2,35 @@
    word is written first. `reset`: a `Reset` of
    `pages/dashboard/economy/server_economy/settings.rs`. #}
 {% component economy_reset(reset) %}
-<button class="economy-reset" type="button" data-opens="reset-{{ reset.id }}" aria-haspopup="dialog"><b>{{ <icon name={reset.icon} size={14} /> }}{{ reset.label }}</b><span>{{ reset.description }}</span></button>
+<button class="economy-reset"
+        type="button"
+        data-opens="reset-{{ reset.id }}"
+        aria-haspopup="dialog">
+    <b>{{ <icon name={reset.icon} size={14} /> }}{{ reset.label }}</b><span>{{ reset.description }}</span>
+</button>
 {% endcomponent economy_reset %}
-
 {% component economy_reset_dialog(reset, api: string, text) %}
 {% set sent = {"component": reset.id} %}
 {% set field = "reset-word-" ~ reset.id %}
 {% <modal id={"reset-" ~ reset.id} title={text.eco_reset_modal_title} close_label={text.common_close} size="sm"> %}
-<form class="stack" data-writes="POST {{ api }}/reset" data-body="{{ sent | json_encode }}" data-tells-why>
-  <p>{{ reset.question }}</p>
-  {% <field id={field} label={reset.word_label}> %}<input class="input" id="{{ field }}" data-unsent required pattern="{{ reset.pattern }}" placeholder="{{ reset.word }}" autocomplete="off">{% </field> %}
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.eco_btn_cancel }}</button>{{ <button label={reset.label} kind="submit" variant="danger" /> }}</div>
+<form class="stack"
+      data-writes="POST {{ api }}/reset"
+      data-body="{{ sent | json_encode }}"
+      data-tells-why>
+    <p>{{ reset.question }}</p>
+    {% <field id={field} label={reset.word_label}> %}
+    <input class="input"
+           id="{{ field }}"
+           data-unsent
+           required
+           pattern="{{ reset.pattern }}"
+           placeholder="{{ reset.word }}"
+           autocomplete="off">
+    {% </field> %}
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.eco_btn_cancel }}</button>
+        {{ <button label={reset.label} kind="submit" variant="danger" /> }}
+    </div>
 </form>
 {% </modal> %}
 {% endcomponent economy_reset_dialog %}

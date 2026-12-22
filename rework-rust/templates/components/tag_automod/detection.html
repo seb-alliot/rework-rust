@@ -2,32 +2,61 @@
    `tag_detection`: a detection, its own form saved as it changes; its body
    shows while its switch `name` is on. `unsent`: the switch only shows it. #}
 {% component tag_detection(api: string, title: string, description: string, icon: string, name: string, on: bool, locked: bool = false, unsent: bool = false) %}
-<form class="tam-detection" data-writes="PATCH {{ api }}" data-submits-on-change data-tells-why>
-<fieldset class="tam-detection__inner"{% if locked %} disabled{% endif %}>
-  <div class="tam-detection__head">
-    <span class="tam-detection__icon">{{ <icon name={icon} size={18} /> }}</span>
-    <div class="tam-detection__text"><p class="tam-detection__title">{{ title }}</p><p class="tam-hint">{{ description }}</p></div>
-    <input class="toggle" type="checkbox" role="switch" name="{{ name }}" aria-label="{{ title }}"{% if on %} checked{% endif %}{% if unsent %} data-unsent{% endif %}>
-  </div>
-  <fieldset class="tam-part tam-detection__body" data-when="{{ name }}" data-is="on"{% if not on %} hidden disabled{% endif %}>{{ body }}</fieldset>
-</fieldset>
+<form class="tam-detection"
+      data-writes="PATCH {{ api }}"
+      data-submits-on-change
+      data-tells-why>
+    <fieldset class="tam-detection__inner"{% if locked %} disabled{% endif %}>
+        <div class="tam-detection__head">
+            <span class="tam-detection__icon">{{ <icon name={icon} size={18} /> }}</span>
+            <div class="tam-detection__text">
+                <p class="tam-detection__title">{{ title }}</p>
+                <p class="tam-hint">{{ description }}</p>
+            </div>
+            <input class="toggle"
+                   type="checkbox"
+                   role="switch"
+                   name="{{ name }}"
+                   aria-label="{{ title }}"
+                   {% if on %}checked{% endif %}
+                   {% if unsent %}data-unsent{% endif %}>
+        </div>
+        <fieldset class="tam-part tam-detection__body"
+                  data-when="{{ name }}"
+                  data-is="on"
+                  {% if not on %}hidden disabled{% endif %}>
+            {{ body }}
+        </fieldset>
+    </fieldset>
 </form>
 {% endcomponent tag_detection %}
-
 {# An action among `actions`, and how long it lasts when it does. #}
 {% component tag_action_fields(name: string, value: string, actions, label: string, duration_name: string = "", duration = none, duration_label: string = "", permanent: string = "") %}
 <div class="tam-row">
-  <div class="field">
-    <label class="field__label" for="{{ name }}">{{ label }}</label>
-    <select class="input" id="{{ name }}" name="{{ name }}">
-      {% for action in actions %}<option value="{{ action.value }}"{% if action.value == value %} selected{% endif %}>{{ action.label }}</option>{% endfor %}
-    </select>
-  </div>
-  {% if duration_name %}
-  <fieldset class="field tam-part" data-when="{{ name }}" data-is="TIMEOUT JAIL BAN"{% if value != "TIMEOUT" and value != "JAIL" and value != "BAN" %} hidden disabled{% endif %}>
-    <label class="field__label" for="{{ duration_name }}">{{ duration_label }}</label>
-    <input class="input" id="{{ duration_name }}" type="number" name="{{ duration_name }}" min="1" value="{% if duration is not none %}{{ duration }}{% endif %}" placeholder="{{ permanent }}" data-number>
-  </fieldset>
-  {% endif %}
+    <div class="field">
+        <label class="field__label" for="{{ name }}">{{ label }}</label>
+        <select class="input" id="{{ name }}" name="{{ name }}">
+            {% for action in actions %}
+                <option value="{{ action.value }}"
+                        {% if action.value == value %}selected{% endif %}>{{ action.label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% if duration_name %}
+        <fieldset class="field tam-part"
+                  data-when="{{ name }}"
+                  data-is="TIMEOUT JAIL BAN"
+                  {% if value != "TIMEOUT" and value != "JAIL" and value != "BAN" %}hidden disabled{% endif %}>
+            <label class="field__label" for="{{ duration_name }}">{{ duration_label }}</label>
+            <input class="input"
+                   id="{{ duration_name }}"
+                   type="number"
+                   name="{{ duration_name }}"
+                   min="1"
+                   value="{% if duration is not none %}{{ duration }}{% endif %}"
+                   placeholder="{{ permanent }}"
+                   data-number>
+        </fieldset>
+    {% endif %}
 </div>
 {% endcomponent tag_action_fields %}

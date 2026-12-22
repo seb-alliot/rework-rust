@@ -3,19 +3,70 @@
    `href` lead to their detail. #}
 {% component series_chart(chart) %}
 <figure class="chart" data-style="--chart-color: {{ chart.color }};">
-  <div class="chart__plot">
-    <span class="chart__top" aria-hidden="true">{{ chart.highest }}</span>
-    {% for mark in chart.marks %}<span class="chart__mark chart__mark--{{ mark.tone }}" data-style="left: {{ mark.at }}%;" title="{{ mark.title }}"></span>{% endfor %}
-    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="group" aria-label="{{ chart.label }}">
-      {% if chart.range %}<polygon class="chart__range" points="{{ chart.range }}"></polygon>{% endif %}
-      {% for curve in chart.curves %}{% if curve.points %}<polyline class="chart__curve chart__curve--{{ curve.kind }}" points="{{ curve.points }}"></polyline>{% endif %}{% endfor %}
-      {% for slot in chart.slots %}
-      {% if slot.bar %}<rect class="chart__bar" x="{{ slot.bar.x }}" y="{{ slot.bar.y }}" width="{{ slot.bar.width }}" height="{{ slot.bar.height }}"></rect>{% endif %}
-      {% if slot.href %}<a href="{{ slot.href }}" aria-label="{{ slot.title }}"{% if slot.is_picked %} aria-current="true"{% endif %}>{% endif %}<rect class="chart__slot" x="{{ slot.x }}" y="0" width="{{ slot.width }}" height="100"><title>{{ slot.title }}</title></rect>{% if slot.href %}</a>{% endif %}
-      {% endfor %}
-    </svg>
-  </div>
-  <div class="chart__names" aria-hidden="true">{% for name in chart.names %}<span data-style="left: {{ name.at }}%;">{{ name.text }}</span>{% endfor %}</div>
-  {% if chart.curves | length > 1 %}<figcaption>{% for curve in chart.curves %}<span class="chart__key chart__key--{{ curve.kind }}">{{ curve.label }}</span>{% endfor %}</figcaption>{% endif %}
+    <div class="chart__plot">
+        <span class="chart__top" aria-hidden="true">{{ chart.highest }}</span>
+        {% for mark in chart.marks %}
+            <span class="chart__mark chart__mark--{{ mark.tone }}"
+                  data-style="left: {{ mark.at }}%;"
+                  title="{{ mark.title }}"></span>
+        {% endfor %}
+        <svg viewBox="0 0 1000 100"
+             preserveAspectRatio="none"
+             role="group"
+             aria-label="{{ chart.label }}">
+            {% for area in chart.areas %}
+                <polygon class="chart__area" points="{{ area.points }}" data-style="--area-color: {{ area.color }};"><title>{{ area.label }}</title></polygon>
+            {% endfor %}
+            {% for line in chart.lines %}
+                <polyline class="chart__line" points="{{ line.points }}" data-style="--line-color: {{ line.color }};"><title>{{ line.label }}</title></polyline>
+            {% endfor %}
+            {% if chart.range %}<polygon class="chart__range" points="{{ chart.range }}"></polygon>{% endif %}
+            {% for curve in chart.curves %}
+                {% if curve.points %}
+                    <polyline class="chart__curve chart__curve--{{ curve.kind }}" points="{{ curve.points }}"></polyline>
+                {% endif %}
+            {% endfor %}
+            {% for slot in chart.slots %}
+                {% if slot.bar %}
+                    <rect class="chart__bar" x="{{ slot.bar.x }}" y="{{ slot.bar.y }}" width="{{ slot.bar.width }}" height="{{ slot.bar.height }}"></rect>
+                {% endif %}
+                {% if slot.href %}
+                    <a href="{{ slot.href }}"
+                       aria-label="{{ slot.title }}"
+                       {% if slot.is_picked %}aria-current="true"{% endif %}>
+                    {% endif %}
+                    <rect class="chart__slot" x="{{ slot.x }}" y="0" width="{{ slot.width }}" height="100"><title>{{ slot.title }}</title></rect>
+                    {% if slot.href %}</a>{% endif %}
+            {% endfor %}
+        </svg>
+    </div>
+    <div class="chart__names" aria-hidden="true">
+        {% for name in chart.names %}
+            <span data-style="left: {{ name.at }}%;">{{ name.text }}</span>
+        {% endfor %}
+    </div>
+    {% if chart.areas %}
+        <figcaption>
+            {% for area in chart.areas %}
+                <span class="chart__key chart__key--area"
+                      data-style="--chart-color: {{ area.color }};">{{ area.label }}</span>
+            {% endfor %}
+        </figcaption>
+    {% endif %}
+    {% if chart.lines %}
+        <figcaption>
+            {% for line in chart.lines %}
+                <span class="chart__key chart__key--line"
+                      data-style="--chart-color: {{ line.color }};">{{ line.label }}</span>
+            {% endfor %}
+        </figcaption>
+    {% endif %}
+    {% if chart.curves | length > 1 %}
+        <figcaption>
+            {% for curve in chart.curves %}
+                <span class="chart__key chart__key--{{ curve.kind }}">{{ curve.label }}</span>
+            {% endfor %}
+        </figcaption>
+    {% endif %}
 </figure>
 {% endcomponent series_chart %}

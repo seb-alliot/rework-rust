@@ -10,7 +10,7 @@ pub mod google_script;
 mod templates;
 
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::TransactionTrait;
+use sea_orm::{ConnectionTrait, TransactionTrait};
 use serde_json::{Value, json};
 
 pub use self::answers::read as read_answers;
@@ -37,7 +37,9 @@ const RECRUITMENT: &str = "recruitment";
 const FOR_GOOGLE: &str = "google";
 /// The recruitment forms of a server on the free plan, custom forms marked as
 /// recruitment included.
-const MOST_ON_FREE_PLAN: u64 = 1;
+pub(in crate::guild) const MOST_ON_FREE_PLAN: u64 = 1;
+/// How the free plan's refusal names them.
+pub(in crate::guild) const NAMED_ON_FREE_PLAN: &str = "bot.x10_freequota_label_recruitment_forms";
 
 /// What the member is about to do.
 #[derive(Clone, Copy)]
@@ -219,19 +221,9 @@ pub async fn create(
         .into_tuple::<String>()
         .one(&transaction)
         .await?;
-    if on_free_plan {
-        let custom = custom_form::Entity::find()
-            .filter(custom_form::Column::GuildId.eq(data_id.as_str()))
-            .filter(custom_form::Column::IsRecruitment.eq(true))
-            .count(&transaction)
-            .await?;
-        let dedicated = form::Entity::find()
-            .filter(form::Column::GuildId.eq(data_id.as_str()))
-            .count(&transaction)
-            .await?;
-        if custom + dedicated >= MOST_ON_FREE_PLAN {
-            return Err(over_free_plan(db, &member.guild_id).await);
-        }
+    if on_free_plan && how_many(&transaction, &data_id).await? >= MOST_ON_FREE_PLAN {
+        let limit = (NAMED_ON_FREE_PLAN, MOST_ON_FREE_PLAN);
+        return Err(over_free_plan(db, &member.guild_id, limit).await);
     }
     // The key and its form are written together: no key is left without a form.
     let key = if structure["type"] == FOR_GOOGLE {
@@ -355,8 +347,31 @@ fn structure_in(body: &Value) -> Option<Value> {
     Some(structure)
 }
 
+/// The recruitment forms of the server whose data is `data_id`: its own, and
+/// the custom forms marked as recruitment.
+pub(in crate::guild) async fn how_many<C: ConnectionTrait>(
+    db: &C,
+    data_id: &str,
+) -> Result<u64, DbErr> {
+    let custom = custom_form::Entity::find()
+        .filter(custom_form::Column::GuildId.eq(data_id))
+        .filter(custom_form::Column::IsRecruitment.eq(true))
+        .count(db)
+        .await?;
+    let dedicated = form::Entity::find()
+        .filter(form::Column::GuildId.eq(data_id))
+        .count(db)
+        .await?;
+    Ok(custom + dedicated)
+}
+
 /// The refusal of one form more on the free plan, in the server's language.
-async fn over_free_plan(db: &ADb, guild_id: &str) -> Failure {
+/// `limit` is how the forms are named, and how many the plan allows.
+pub(in crate::guild) async fn over_free_plan(
+    db: &ADb,
+    guild_id: &str,
+    (named, most): (&str, u64),
+) -> Failure {
     let chosen = guild::Entity::find_by_id(guild_id)
         .select_only()
         .column(guild::Column::Language)
@@ -365,10 +380,10 @@ async fn over_free_plan(db: &ADb, guild_id: &str) -> Failure {
         .await;
     let chosen = chosen.ok().flatten().flatten();
     let lang = language::spoken(guild_id, chosen.as_deref()).await;
-    let label = lang.get("bot.x10_freequota_label_recruitment_forms");
+    let label = lang.get(named);
     let why = lang
         .get("bot.x10_freequota_limit")
-        .replace("{limit}", &MOST_ON_FREE_PLAN.to_string())
+        .replace("{limit}", &most.to_string())
         .replace("{label}", &label);
     Failure::refused(StatusCode::FORBIDDEN, &why)
 }

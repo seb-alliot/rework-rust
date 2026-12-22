@@ -2,124 +2,313 @@
    `pages/dashboard/shared/discord_conversation.rs`; `text` holds the `dui_*` texts.
    Its texts are read as Markdown by `conversation.js`. #}
 {% component discord_conversation(messages, text, label: string = "") %}
-<ol class="discord-conversation"{% if label %} aria-label="{{ label }}"{% endif %}>
-  {% for message in messages %}
-  <li class="discord-conversation__item" data-day="{{ message.day }}" data-searched="{{ message.searched }}">
-    {% if message.day_label %}<div class="discord-conversation__day"{% if not message.is_new_day %} hidden{% endif %}><time datetime="{{ message.day }}">{{ message.day_label }}</time></div>{% endif %}
-    <article class="discord-message">
-      {% if message.reply %}
-      <div class="discord-message__reply" aria-label="{% if message.reply.kind == "command" %}{{ text.dui_interaction_used }}{% else %}{{ text.dui_reply }}{% endif %}">
-        <span class="discord-message__connector" aria-hidden="true"></span>
-        {% if message.reply.kind == "gone" %}<span class="discord-message__quoted">{{ text.dui_reply_unavailable }}</span>
-        {% else %}
-        {{ <discord_avatar author={message.reply.author} /> }}{{ <discord_author author={message.reply.author} /> }}
-        {% if message.reply.kind == "command" %}<span class="discord-message__used">{{ text.dui_interaction_used }}</span><span class="discord-message__command">{{ message.reply.command }}</span>
-        {% else %}<span class="discord-message__quoted">{{ message.reply.content }}</span>{% endif %}
+<ol class="discord-conversation"
+    {% if label %}aria-label="{{ label }}"{% endif %}>
+    {% for message in messages %}
+        <li class="discord-conversation__item"
+            data-day="{{ message.day }}"
+            data-searched="{{ message.searched }}">
+            {% if message.day_label %}
+                <div class="discord-conversation__day"
+                     {% if not message.is_new_day %}hidden{% endif %}>
+                    <time datetime="{{ message.day }}">{{ message.day_label }}</time>
+                </div>
+            {% endif %}
+            <article class="discord-message">
+                {% if message.reply %}
+                    <div class="discord-message__reply"
+                         aria-label="{% if message.reply.kind == "command" %}{{ text.dui_interaction_used }}{% else %}{{ text.dui_reply }}{% endif %}">
+                        <span class="discord-message__connector" aria-hidden="true"></span>
+                        {% if message.reply.kind == "gone" %}
+                            <span class="discord-message__quoted">{{ text.dui_reply_unavailable }}</span>
+                        {% else %}
+                            {{ <discord_avatar author={message.reply.author} /> }}{{ <discord_author author={message.reply.author} /> }}
+                            {% if message.reply.kind == "command" %}
+                                <span class="discord-message__used">{{ text.dui_interaction_used }}</span><span class="discord-message__command">{{ message.reply.command }}</span>
+                            {% else %}
+                                <span class="discord-message__quoted">{{ message.reply.content }}</span>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                {% endif %}
+                {{ <discord_avatar author={message.author} /> }}
+                <div class="discord-message__main">
+                    <header class="discord-message__header">
+                        {{ <discord_author author={message.author} /> }}
+                        {% if message.time %}
+                            <time class="discord-message__time"
+                                  datetime="{{ message.iso }}"
+                                  title="{{ message.time }}">{{ message.time }}</time>
+                        {% endif %}
+                        {% if message.is_edited %}<span class="discord-message__edited">{{ text.dui_edited }}</span>{% endif %}
+                    </header>
+                    <div class="discord-message__body">
+                        {% if message.text %}{{ <discord_text pieces={message.text} /> }}{% endif %}
+                        {% for part in message.parts %}
+                            {% if part.kind == "container" %}
+                                <div class="discord-message__container{% if part.accent %} discord-message__container--accented{% endif %}"
+                                     {% if part.accent %}data-style="--accent: {{ part.accent }};"{% endif %}>
+                                    {% for child in part.parts %}{{ <discord_part part={child} text={text} /> }}{% endfor %}
+                                </div>
+                            {% else %}
+                                {{ <discord_part part={part} text={text} /> }}
+                            {% endif %}
+                        {% endfor %}
+                        {% if message.media %}{{ <discord_gallery media={message.media} text={text} /> }}{% endif %}
+                        {% for file in message.files %}{{ <discord_file file={file} text={text} /> }}{% endfor %}
+                        {% for sticker in message.stickers %}
+                            <img class="discord-message__sticker"
+                                 src="{{ sticker.url }}"
+                                 alt="{{ sticker.name }}"
+                                 title="{{ sticker.name }}"
+                                 loading="lazy"
+                                 crossorigin="anonymous">
+                        {% endfor %}
+                        {% for embed in message.embeds %}
+                            <section class="discord-message__embed"
+                                     {% if embed.color %}data-style="--embed-color: {{ embed.color }};"{% endif %}>
+                                <div class="discord-message__embed-main">
+                                    {% if embed.author %}
+                                        <div class="discord-message__embed-author">
+                                            {% if embed.author.icon %}
+                                                <img src="{{ embed.author.icon }}"
+                                                     alt=""
+                                                     loading="lazy"
+                                                     crossorigin="anonymous">
+                                            {% endif %}
+                                            {% if embed.author.url %}
+                                                <a href="{{ embed.author.url }}"
+                                                   target="_blank"
+                                                   rel="noreferrer noopener">{{ embed.author.name }}</a>
+                                            {% else %}
+                                                {{ embed.author.name }}
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                                    {% if embed.title %}
+                                        <div class="discord-message__embed-title">
+                                            {% if embed.url %}
+                                                <a href="{{ embed.url }}" target="_blank" rel="noreferrer noopener">{{ <discord_text pieces={embed.title} /> }}</a>
+                                            {% else %}
+                                                {{ <discord_text pieces={embed.title} /> }}
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                                    {% if embed.description %}{{ <discord_text pieces={embed.description} /> }}{% endif %}
+                                    {% if embed.fields %}
+                                        <div class="discord-message__embed-fields">
+                                            {% for field in embed.fields %}
+                                                <div class="discord-message__embed-field{% if field.is_inline %} discord-message__embed-field--inline{% endif %}">
+                                                    <strong>{{ <discord_text pieces={field.name} /> }}</strong>{{ <discord_text pieces={field.value} /> }}
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    {% if embed.thumbnail %}
+                                        <img class="discord-message__embed-thumbnail"
+                                             src="{{ embed.thumbnail }}"
+                                             alt=""
+                                             loading="lazy"
+                                             crossorigin="anonymous">
+                                    {% endif %}
+                                    {% if embed.image %}
+                                        <img class="discord-message__embed-image"
+                                             src="{{ embed.image }}"
+                                             alt=""
+                                             loading="lazy"
+                                             crossorigin="anonymous">
+                                    {% endif %}
+                                    {% if embed.footer or embed.time %}
+                                        <footer class="discord-message__embed-footer">
+                                            {% if embed.footer_icon %}
+                                                <img src="{{ embed.footer_icon }}"
+                                                     alt=""
+                                                     loading="lazy"
+                                                     crossorigin="anonymous">
+                                            {% endif %}
+                                            {{ embed.footer }}
+                                            {% if embed.footer and embed.time %}•{% endif %}
+                                            {{ embed.time }}
+                                        </footer>
+                                    {% endif %}
+                                </section>
+                            {% endfor %}
+                            {% for row in message.rows %}{{ <discord_part part={row} text={text} /> }}{% endfor %}
+                            {% if message.reactions %}
+                                <div class="discord-message__reactions"
+                                     role="group"
+                                     aria-label="{{ text.dui_reactions }}">
+                                    {% for reaction in message.reactions %}
+                                        <span class="discord-message__reaction"
+                                              aria-label="{{ reaction.name }}: {{ reaction.count }}">
+                                            {% if reaction.image %}
+                                                <img src="{{ reaction.image }}"
+                                                     alt="{{ reaction.name }}"
+                                                     loading="lazy"
+                                                     crossorigin="anonymous">
+                                            {% else %}
+                                                {{ reaction.name }}
+                                            {% endif %}
+                                            <span>{{ reaction.count }}</span></span>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </article>
+                </li>
+            {% endfor %}
+        </ol>
+    {% endcomponent discord_conversation %}
+    {# `author`: a `ShownAuthor`. Its letter stays under an image that fails. #}
+    {% component discord_avatar(author) %}
+    <span class="discord-message__avatar"
+          aria-hidden="true"
+          data-style="background: {{ author.background }};">{{ author.initial }}
+        {% if author.avatar_url %}
+            <img src="{{ author.avatar_url }}"
+                 alt=""
+                 loading="lazy"
+                 crossorigin="anonymous">
         {% endif %}
-      </div>
-      {% endif %}
-      {{ <discord_avatar author={message.author} /> }}
-      <div class="discord-message__main">
-        <header class="discord-message__header">
-          {{ <discord_author author={message.author} /> }}
-          {% if message.time %}<time class="discord-message__time" datetime="{{ message.iso }}" title="{{ message.time }}">{{ message.time }}</time>{% endif %}
-          {% if message.is_edited %}<span class="discord-message__edited">{{ text.dui_edited }}</span>{% endif %}
-        </header>
-        <div class="discord-message__body">
-          {% if message.text %}{{ <discord_text pieces={message.text} /> }}{% endif %}
-          {% for part in message.parts %}
-          {% if part.kind == "container" %}
-          <div class="discord-message__container{% if part.accent %} discord-message__container--accented{% endif %}"{% if part.accent %} data-style="--accent: {{ part.accent }};"{% endif %}>
-            {% for child in part.parts %}{{ <discord_part part={child} text={text} /> }}{% endfor %}
-          </div>
-          {% else %}{{ <discord_part part={part} text={text} /> }}{% endif %}
-          {% endfor %}
-          {% if message.media %}{{ <discord_gallery media={message.media} text={text} /> }}{% endif %}
-          {% for file in message.files %}{{ <discord_file file={file} text={text} /> }}{% endfor %}
-          {% for sticker in message.stickers %}<img class="discord-message__sticker" src="{{ sticker.url }}" alt="{{ sticker.name }}" title="{{ sticker.name }}" loading="lazy" crossorigin="anonymous">{% endfor %}
-          {% for embed in message.embeds %}
-          <section class="discord-message__embed"{% if embed.color %} data-style="--embed-color: {{ embed.color }};"{% endif %}>
-            <div class="discord-message__embed-main">
-              {% if embed.author %}<div class="discord-message__embed-author">{% if embed.author.icon %}<img src="{{ embed.author.icon }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}{% if embed.author.url %}<a href="{{ embed.author.url }}" target="_blank" rel="noreferrer noopener">{{ embed.author.name }}</a>{% else %}{{ embed.author.name }}{% endif %}</div>{% endif %}
-              {% if embed.title %}<div class="discord-message__embed-title">{% if embed.url %}<a href="{{ embed.url }}" target="_blank" rel="noreferrer noopener">{{ <discord_text pieces={embed.title} /> }}</a>{% else %}{{ <discord_text pieces={embed.title} /> }}{% endif %}</div>{% endif %}
-              {% if embed.description %}{{ <discord_text pieces={embed.description} /> }}{% endif %}
-              {% if embed.fields %}
-              <div class="discord-message__embed-fields">
-                {% for field in embed.fields %}<div class="discord-message__embed-field{% if field.is_inline %} discord-message__embed-field--inline{% endif %}"><strong>{{ <discord_text pieces={field.name} /> }}</strong>{{ <discord_text pieces={field.value} /> }}</div>{% endfor %}
-              </div>
-              {% endif %}
-            </div>
-            {% if embed.thumbnail %}<img class="discord-message__embed-thumbnail" src="{{ embed.thumbnail }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}
-            {% if embed.image %}<img class="discord-message__embed-image" src="{{ embed.image }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}
-            {% if embed.footer or embed.time %}<footer class="discord-message__embed-footer">{% if embed.footer_icon %}<img src="{{ embed.footer_icon }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}{{ embed.footer }}{% if embed.footer and embed.time %} • {% endif %}{{ embed.time }}</footer>{% endif %}
-          </section>
-          {% endfor %}
-          {% for row in message.rows %}{{ <discord_part part={row} text={text} /> }}{% endfor %}
-          {% if message.reactions %}
-          <div class="discord-message__reactions" role="group" aria-label="{{ text.dui_reactions }}">
-            {% for reaction in message.reactions %}<span class="discord-message__reaction" aria-label="{{ reaction.name }}: {{ reaction.count }}">{% if reaction.image %}<img src="{{ reaction.image }}" alt="{{ reaction.name }}" loading="lazy" crossorigin="anonymous">{% else %}{{ reaction.name }}{% endif %}<span>{{ reaction.count }}</span></span>{% endfor %}
-          </div>
-          {% endif %}
-        </div>
-      </div>
-    </article>
-  </li>
-  {% endfor %}
-</ol>
-{% endcomponent discord_conversation %}
-
-{# `author`: a `ShownAuthor`. Its letter stays under an image that fails. #}
-{% component discord_avatar(author) %}
-<span class="discord-message__avatar" aria-hidden="true" data-style="background: {{ author.background }};">{{ author.initial }}{% if author.avatar_url %}<img src="{{ author.avatar_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}</span>
+    </span>
 {% endcomponent discord_avatar %}
-
 {% component discord_author(author) %}
-<span class="discord-message__author"><span{% if author.color %} data-style="color: {{ author.color }};"{% endif %}>{{ author.name }}</span>{% if author.is_bot %}<span class="discord-message__bot">{% if author.is_verified %}✓ APP{% else %}APP{% endif %}</span>{% endif %}</span>
+<span class="discord-message__author"><span {% if author.color %}data-style="color: {{ author.color }};"{% endif %}>{{ author.name }}</span>
+{% if author.is_bot %}
+    <span class="discord-message__bot">
+        {% if author.is_verified %}
+            ✓ APP
+        {% else %}
+            APP
+        {% endif %}
+    </span>
+{% endif %}
+</span>
 {% endcomponent discord_author %}
-
 {# `pieces`: the `Piece`s of `pages/dashboard/shared/discord_text.rs`. #}
 {% component discord_text(pieces) %}
-<div class="discord-message__text" data-discord-markdown><span>{% for piece in pieces %}{% if piece.type == "emoji" %}<img class="discord-message__emoji" src="{{ piece.url }}" alt=":{{ piece.name }}:" title=":{{ piece.name }}:" loading="lazy" crossorigin="anonymous">{% elif piece.type == "mention" %}<span class="discord-message__mention">{{ piece.value }}</span>{% else %}{{ piece.value }}{% endif %}{% endfor %}</span></div>
+<div class="discord-message__text" data-discord-markdown>
+    <span>
+        {% for piece in pieces %}
+            {% if piece.type == "emoji" %}
+                <img class="discord-message__emoji"
+                     src="{{ piece.url }}"
+                     alt=":{{ piece.name }}:"
+                     title=":{{ piece.name }}:"
+                     loading="lazy"
+                     crossorigin="anonymous">
+            {% elif piece.type == "mention" %}
+                <span class="discord-message__mention">{{ piece.value }}</span>
+            {% else %}
+                {{ piece.value }}
+            {% endif %}
+        {% endfor %}
+    </span>
+</div>
 {% endcomponent discord_text %}
-
 {% component discord_gallery(media, text) %}
 <div class="discord-message__gallery">
-  {% for item in media %}
-  <figure class="discord-message__media{% if item.is_spoiler %} discord-message__media--spoiler{% endif %}"{% if item.is_spoiler %} title="{{ text.dui_spoiler }}"{% endif %}>
-    {% if item.is_video %}<video src="{{ item.url }}" controls preload="metadata" aria-label="{{ item.alt }}"></video>
-    {% else %}<a href="{{ item.url }}" target="_blank" rel="noreferrer noopener"><img src="{{ item.url }}" alt="{{ item.alt }}" loading="lazy" crossorigin="anonymous"></a>{% endif %}
-  </figure>
-  {% endfor %}
+    {% for item in media %}
+        <figure class="discord-message__media{% if item.is_spoiler %} discord-message__media--spoiler{% endif %}"
+                {% if item.is_spoiler %}title="{{ text.dui_spoiler }}"{% endif %}>
+            {% if item.is_video %}
+                <video src="{{ item.url }}"
+                       controls
+                       preload="metadata"
+                       aria-label="{{ item.alt }}">
+                </video>
+            {% else %}
+                <a href="{{ item.url }}" target="_blank" rel="noreferrer noopener">
+                    <img src="{{ item.url }}"
+                         alt="{{ item.alt }}"
+                         loading="lazy"
+                         crossorigin="anonymous">
+                </a>
+            {% endif %}
+        </figure>
+    {% endfor %}
 </div>
 {% endcomponent discord_gallery %}
-
 {% component discord_file(file, text) %}
 <div class="discord-message__file">
-  {{ <icon name="file" size={28} /> }}
-  <span><a href="{{ file.url }}" target="_blank" rel="noreferrer noopener" aria-label="{{ file.label }}">{{ file.name }}</a>{% if file.size %}<small>{{ file.size }}</small>{% endif %}</span>
-  {% if file.is_audio %}<audio src="{{ file.url }}" controls preload="none"></audio>{% endif %}
+    {{ <icon name="file" size={28} /> }}
+<span><a href="{{ file.url }}"
+   target="_blank"
+   rel="noreferrer noopener"
+   aria-label="{{ file.label }}">{{ file.name }}</a>
+{% if file.size %}<small>{{ file.size }}</small>{% endif %}
+</span>
+{% if file.is_audio %}<audio src="{{ file.url }}" controls preload="none"></audio>{% endif %}
 </div>
 {% endcomponent discord_file %}
-
 {# A component of a message, but a container: `part`, a `Part`. #}
 {% component discord_part(part, text) %}
-{% if part.kind == "text" %}{{ <discord_text pieces={part.text} /> }}
-{% elif part.kind == "separator" %}<hr class="discord-message__separator{% if part.is_large %} discord-message__separator--large{% endif %}{% if not part.has_divider %} discord-message__separator--blank{% endif %}">
+{% if part.kind == "text" %}
+    {{ <discord_text pieces={part.text} /> }}
+{% elif part.kind == "separator" %}
+    <hr class="discord-message__separator{% if part.is_large %} discord-message__separator--large{% endif %}{% if not part.has_divider %} discord-message__separator--blank{% endif %}">
 {% elif part.kind == "section" %}
-<div class="discord-message__section">
-  <div>{% for one in part.texts %}{{ <discord_text pieces={one} /> }}{% endfor %}</div>
-  {% if part.thumbnail %}<img class="discord-message__thumbnail" src="{{ part.thumbnail.url }}" alt="{{ part.thumbnail.alt }}" loading="lazy" crossorigin="anonymous">
-  {% elif part.button %}{{ <discord_button button={part.button} /> }}{% endif %}
-</div>
-{% elif part.kind == "gallery" %}{{ <discord_gallery media={part.media} text={text} /> }}
-{% elif part.kind == "file" %}{{ <discord_file file={part.file} text={text} /> }}
-{% elif part.kind == "buttons" %}<div class="discord-message__buttons">{% for button in part.buttons %}{{ <discord_button button={button} /> }}{% endfor %}</div>
-{% elif part.kind == "select" %}<div class="discord-message__select" aria-hidden="true"><span>{{ part.placeholder }}</span>{{ <icon name="chevron-down" size={16} /> }}</div>
-{% endif %}
+    <div class="discord-message__section">
+        <div>
+            {% for one in part.texts %}{{ <discord_text pieces={one} /> }}{% endfor %}
+        </div>
+        {% if part.thumbnail %}
+            <img class="discord-message__thumbnail"
+                 src="{{ part.thumbnail.url }}"
+                 alt="{{ part.thumbnail.alt }}"
+                 loading="lazy"
+                 crossorigin="anonymous">
+        {% elif part.button %}
+            {{ <discord_button button={part.button} /> }}
+        {% endif %}
+    </div>
+{% elif part.kind == "gallery" %}
+    {{ <discord_gallery media={part.media} text={text} /> }}
+{% elif part.kind == "file" %}
+    {{ <discord_file file={part.file} text={text} /> }}
+{% elif part.kind == "buttons" %}
+    <div class="discord-message__buttons">
+        {% for button in part.buttons %}{{ <discord_button button={button} /> }}{% endfor %}
+    </div>
+{% elif part.kind == "select" %}
+    <div class="discord-message__select" aria-hidden="true">
+        <span>{{ part.placeholder }}</span>{{ <icon name="chevron-down" size={16} /> }}
+        </div>
+    {% endif %}
 {% endcomponent discord_part %}
-
 {# Drawn only: what it does is Discord's. #}
 {% component discord_button(button) %}
-{% if button.url %}<a class="discord-message__button discord-message__button--link" href="{{ button.url }}" target="_blank" rel="noreferrer noopener">{% if button.emoji %}{% if button.emoji.image %}<img src="{{ button.emoji.image }}" alt="{{ button.emoji.name }}" loading="lazy" crossorigin="anonymous">{% else %}<span>{{ button.emoji.name }}</span>{% endif %}{% endif %}{{ button.label }}{{ <icon name="external-link" size={14} /> }}</a>
-{% else %}<span class="discord-message__button discord-message__button--{{ button.style }}"{% if button.is_disabled %} aria-disabled="true"{% endif %}>{% if button.emoji %}{% if button.emoji.image %}<img src="{{ button.emoji.image }}" alt="{{ button.emoji.name }}" loading="lazy" crossorigin="anonymous">{% else %}<span>{{ button.emoji.name }}</span>{% endif %}{% endif %}{{ button.label }}</span>{% endif %}
+{% if button.url %}
+    <a class="discord-message__button discord-message__button--link"
+       href="{{ button.url }}"
+       target="_blank"
+       rel="noreferrer noopener">
+        {% if button.emoji %}
+            {% if button.emoji.image %}
+                <img src="{{ button.emoji.image }}"
+                     alt="{{ button.emoji.name }}"
+                     loading="lazy"
+                     crossorigin="anonymous">
+            {% else %}
+                <span>{{ button.emoji.name }}</span>
+            {% endif %}
+        {% endif %}
+    {{ button.label }}{{ <icon name="external-link" size={14} /> }}</a>
+{% else %}
+    <span class="discord-message__button discord-message__button--{{ button.style }}"
+          {% if button.is_disabled %}aria-disabled="true"{% endif %}>
+        {% if button.emoji %}
+            {% if button.emoji.image %}
+                <img src="{{ button.emoji.image }}"
+                     alt="{{ button.emoji.name }}"
+                     loading="lazy"
+                     crossorigin="anonymous">
+            {% else %}
+                <span>{{ button.emoji.name }}</span>
+            {% endif %}
+        {% endif %}
+    {{ button.label }}</span>
+{% endif %}
 {% endcomponent discord_button %}

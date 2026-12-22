@@ -1,13 +1,18 @@
 {# UTC grid is converted to local time and peak metadata before rendering. #}
 {% component admin_heatmap(days, hours, unit: string, aria_label: string, peak_text: string = "") %}
 <div>
-  <div class="admin-heatmap" role="img" aria-label="{{ aria_label }}">
-    {% for day in days %}
-    <span class="admin-heatmap__day">{{ day.label }}</span>
-    {% for cell in day.cells %}<span class="admin-heatmap__cell" data-style="--level: {{ cell.level }};" title="{{ cell.title }}"></span>{% endfor %}
-    {% endfor %}
-    <span></span>{% for hour in hours %}<span class="admin-heatmap__hour">{{ hour }}</span>{% endfor %}
-  </div>
-  {% if peak_text %}<p class="admin-heatmap__peak">{{ peak_text }}</p>{% endif %}
+    <div class="admin-heatmap" role="img" aria-label="{{ aria_label }}">
+        {% for day in days %}
+            <span class="admin-heatmap__day">{{ day.label }}</span>
+            {% for cell in day.cells %}
+                <span class="admin-heatmap__cell"
+                      data-style="--level: {{ cell.level }};"
+                      title="{{ cell.title }}"></span>
+            {% endfor %}
+        {% endfor %}
+        <span></span>
+        {% for hour in hours %}<span class="admin-heatmap__hour">{{ hour }}</span>{% endfor %}
+    </div>
+    {% if peak_text %}<p class="admin-heatmap__peak">{{ peak_text }}</p>{% endif %}
 </div>
 {% endcomponent admin_heatmap %}

@@ -1,11 +1,20 @@
 {# `figures`: a list of `Figure` of `pages/dashboard/general/home/key_figures.rs`. #}
 {% component figures_row(figures) %}
 <dl class="figures">
-  {% for figure in figures %}
-  <div class="figures__item{% if figure.href %} figures__item--opens{% endif %}">
-    <dt>{{ <icon name={figure.icon} size={14} /> }}{% if figure.href %}<a class="figures__link" href="{{ figure.href }}">{{ figure.label }}{{ <icon name="chevron-right" size={12} /> }}</a>{% else %}{{ figure.label }}{% endif %}</dt>
-    <dd><span class="figures__value{% if figure.falls %} figures__value--falls{% endif %}">{{ figure.value }}</span><span class="figures__note">{{ figure.note }}</span></dd>
-  </div>
-  {% endfor %}
+    {% for figure in figures %}
+        <div class="figures__item{% if figure.href %} figures__item--opens{% endif %}">
+            <dt>
+                {{ <icon name={figure.icon} size={14} /> }}
+                {% if figure.href %}
+                    <a class="figures__link" href="{{ figure.href }}">{{ figure.label }}{{ <icon name="chevron-right" size={12} /> }}</a>
+                {% else %}
+                    {{ figure.label }}
+                {% endif %}
+            </dt>
+            <dd>
+                <span class="figures__value{% if figure.falls %} figures__value--falls{% endif %}">{{ figure.value }}</span><span class="figures__note">{{ figure.note }}</span>
+            </dd>
+        </div>
+    {% endfor %}
 </dl>
 {% endcomponent figures_row %}

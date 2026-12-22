@@ -1,15 +1,15 @@
 {% component quick_setup_hub(title: string, description: string, items) %}
 {% if items %}
-{% <section_card title={title} description={description} icon="layers" flush={true}> %}
-  <div class="quick-setup-hub">
-    {% for item in items %}
-    <a class="quick-setup-hub__item" href="{{ item.href }}">
-      <span class="quick-setup-hub__icon">{{ <icon name={item.icon} size={17} /> }}</span>
-      <span class="quick-setup-hub__text"><strong>{{ item.title }}</strong><small>{{ item.description }}</small></span>
-      {{ <icon name="arrow-right" size={14} /> }}
-    </a>
-    {% endfor %}
-  </div>
-{% </section_card> %}
+    {% <section_card title={title} description={description} icon="layers" flush={true}> %}
+    <div class="quick-setup-hub">
+        {% for item in items %}
+            <a class="quick-setup-hub__item" href="{{ item.href }}">
+                <span class="quick-setup-hub__icon">{{ <icon name={item.icon} size={17} /> }}</span>
+                <span class="quick-setup-hub__text"><strong>{{ item.title }}</strong><small>{{ item.description }}</small></span>
+                {{ <icon name="arrow-right" size={14} /> }}
+            </a>
+        {% endfor %}
+    </div>
+    {% </section_card> %}
 {% endif %}
 {% endcomponent quick_setup_hub %}

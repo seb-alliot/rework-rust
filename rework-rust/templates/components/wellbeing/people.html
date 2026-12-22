@@ -1,0 +1,87 @@
+{# The people the cell follows: who has a file of notes, cases, or both.
+   `people`: a `People` of `pages/dashboard/staff/wellbeing/profiles.rs`.
+   `profiles.js` reads the file of the one picked into `#wb-person`. #}
+{% component wb_person(person) %}
+<li>
+    <button class="wb-person"
+            type="button"
+            data-person="{{ person.id }}"
+            data-tags="{{ person.tag_ids }}">
+        <span class="wb-person__name"><strong data-person-name>{{ person.name }}</strong><span data-person-tags>
+            {% for tag in person.tags %}<span class="wb-tag">{{ tag.label }}</span>{% endfor %}
+        </span></span>
+        <span class="wb-note"><span data-person-notes>{{ person.notes }}</span> · <span>{{ person.cases }}</span><span data-person-expiry{% if not person.expiry %} hidden{% endif %}> · <span>{{ person.expiry }}</span></span>
+        {% if person.left %}· {{ person.left }}{% endif %}
+    </span>
+</button>
+</li>
+{% endcomponent wb_person %}
+{% component wb_people(people, text) %}
+<div class="wb-people"
+     id="wb-people"
+     data-load-failed="{{ text.toast_wb_load_failed }}"
+     data-update-failed="{{ text.toast_wb_update_failed }}"
+     data-deletes="{{ text.wb_profiles_delete_q }} {{ text.wb_profiles_delete_warn }}"
+     data-title="{{ text.wb_profiles_title }}"
+     {% if people.asked %}data-asked="{{ people.asked }}"{% endif %}>
+    <section class="wb-people__list stack wb-tight"
+             aria-labelledby="wb-profiles-title">
+        <div class="wb-people__head">
+            <h2 class="wb-heading" id="wb-profiles-title">
+                {{ <icon name="sticky-note" size={15} /> }}<span data-people-title>{{ people.title }}</span>
+            </h2>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-does="person-new"
+                    aria-expanded="false">
+                {{ <icon name="user-plus" size={15} /> }}{{ text.wb_profiles_new }}
+            </button>
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    data-does="person-new-leave"
+                    hidden>
+                {{ <icon name="x" size={15} /> }}{{ text.common_cancel }}
+            </button>
+        </div>
+        <p class="wb-note">{{ text.wb_profiles_desc }}</p>
+        <div class="wb-people__new" data-person-picked hidden>
+            <label class="wb-label" for="wb-profile-pick">{{ text.wb_profiles_open }}</label>
+            {{ <member_search id="wb-profile-pick" name="subject" text={text} placeholder={text.wb_profiles_open_ph} unsent={true} /> }}
+            <p class="wb-note">{{ text.wb_profiles_open_hint }}</p>
+        </div>
+        <div class="stack wb-tight"
+             data-people-tools
+             {% if not people.people %}hidden{% endif %}>
+            <label class="wb-label" for="wb-profile-search">{{ text.wb_profiles_search }}</label>
+            <input class="input"
+                   id="wb-profile-search"
+                   type="search"
+                   placeholder="{{ text.wb_profiles_search_ph }}">
+            {% if people.tags %}
+                <select class="input" data-people-tag aria-label="{{ text.wb_tag_filter }}">
+                    <option value="">{{ text.wb_tag_filter_all }}</option>
+                    {% for tag in people.tags %}<option value="{{ tag.id }}">{{ tag.label }}</option>{% endfor %}
+                </select>
+            {% endif %}
+        </div>
+        <ul class="wb-people__people" id="wb-people-list">
+            {% for person in people.people %}{{ <wb_person person={person} /> }}{% endfor %}
+        </ul>
+        <template data-person-new-line>{{ <wb_person person={people.blank} /> }}</template>
+    </section>
+    <section class="wb-person-file" id="wb-person" aria-live="polite">
+        <div data-when="none">
+            {{ <empty_state title={text.wb_profiles_empty_title} description={text.wb_profiles_empty_desc} icon="sticky-note" /> }}
+        </div>
+        <p class="wb-note" data-when="waits" hidden>{{ text.wb_profiles_loading }}</p>
+        <div class="stack" data-when="open" hidden></div>
+    </section>
+    <template data-person-case>
+        <li class="stack wb-tight">
+            <button class="wb-person-case" type="button" aria-expanded="false">
+                <strong></strong><span class="wb-person-case__marks"><span data-marks></span>{{ <icon name="chevron-down" size={14} /> }}</span>
+            </button>
+        </li>
+    </template>
+</div>
+{% endcomponent wb_people %}

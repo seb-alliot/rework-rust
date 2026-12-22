@@ -1,0 +1,49 @@
+{# The emergency accesses that wait for a second person. `requests`: the
+   `AccessRequest`s of `pages/dashboard/staff/wellbeing/access_requests.rs`.
+   `api`: the address of the cell on the server. #}
+{% component wb_access_requests(requests, api: string, text) %}
+{% for request in requests %}
+    {% set decides = "POST " ~ api ~ "/break-glass/" ~ request.id ~ "/decide" %}
+    {% set ends = "POST " ~ api ~ "/break-glass/" ~ request.id ~ "/end" %}
+    {% set ending = text.wb_bg_end_q ~ " " ~ text.wb_bg_end_desc %}
+    {% <callout text={request.reason} level="warning" title={request.title}> %}
+    <div class="wb-request">
+        {% if request.subject %}
+            <p class="wb-request__scope">
+                {{ text.wb_pending_scope }} {{ <linked_user member={request.subject} /> }}
+            </p>
+        {% endif %}
+        {% if request.is_own %}
+            <p class="wb-request__own">{{ text.wb_pending_own }}</p>
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    data-writes="{{ ends }}"
+                    data-confirms="{{ ending }}"
+                    data-says="{{ text.toast_wb_bg_ended }}"
+                    data-tells-why>
+                {{ <icon name="x" size={15} /> }}{{ text.wb_bg_cancel_request }}
+            </button>
+        {% else %}
+            <div class="wb-request__answers">
+                <button class="btn btn-primary btn-sm"
+                        type="button"
+                        data-writes="{{ decides }}"
+                        data-body='{"approve": true}'
+                        data-says="{{ text.toast_wb_decided }}"
+                        data-tells-why>
+                    {{ <icon name="check" size={15} /> }}{{ text.wb_pending_approve }}
+                </button>
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        data-writes="{{ decides }}"
+                        data-body='{"approve": false}'
+                        data-says="{{ text.toast_wb_decided }}"
+                        data-tells-why>
+                    {{ <icon name="x" size={15} /> }}{{ text.wb_pending_reject }}
+                </button>
+            </div>
+        {% endif %}
+    </div>
+    {% </callout> %}
+{% endfor %}
+{% endcomponent wb_access_requests %}

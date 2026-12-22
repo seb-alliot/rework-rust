@@ -4,29 +4,109 @@
 {% set edits = list.is_own and may_manage %}
 {% <section_card title={text.nm_banned_words} icon="list"> %}
 <div class="stack">
-  <p class="nickname-intro">{{ text.nm_banned_words_desc_1 }} <strong>{{ text.nm_banned_words_global }}</strong> {{ text.nm_banned_words_desc_2 }} <strong>{{ text.nm_banned_words_custom }}</strong> {{ text.nm_banned_words_desc_3 }}</p>
-  {{ <page_tabs label={text.nm_banned_words} tabs={list.tabs} /> }}
-  {% if list.off_switch %}{% <callout title={text.nm_inactive} text={list.off_text} level="warning"> %}{% if may_manage %}<button class="btn btn-secondary btn-sm" type="button" data-writes="PATCH {{ server }}/nickname-moderation" data-body='{"{{ list.off_switch }}": true}' data-tells-why>{{ text.nm_enable_it }}</button>{% endif %}{% </callout> %}{% endif %}
-  {% if edits %}
-  <form class="nickname-adder" data-writes="POST {{ server }}/banned-words" data-tells-why>
-    <input class="input" id="banned-word" name="word" required maxlength="100" autocomplete="off" placeholder="{{ text.nm_word_placeholder }}" aria-label="{{ text.nm_word_placeholder }}" data-not-among="#nickname-words [data-word]" data-already="{{ text.nm_word_exists }}">
-    <select class="input" name="category" aria-label="{{ text.nm_col_category }}">{% for category in list.categories %}<option value="{{ category.value }}"{% if category.picked %} selected{% endif %}>{{ category.label }}</option>{% endfor %}</select>
-    {{ <button label={text.nm_add} variant="primary" kind="submit" icon="plus" /> }}
-  </form>
-  {% endif %}
-  {% if list.words %}
-  {% if not list.is_own %}<p class="nickname-readonly">{{ <icon name="lock" size={12} /> }}{{ text.nm_global_readonly }}</p>{% endif %}
-  <div class="table-scroll nickname-table" tabindex="0" role="region" aria-label="{{ text.nm_banned_words }}">
-    <table class="table">
-      <thead><tr><th scope="col">{{ text.nm_col_word }}</th><th scope="col">{{ text.nm_col_category }}</th><th scope="col">{{ text.nm_col_active }}</th>{% if edits %}<td></td>{% endif %}</tr></thead>
-      <tbody>{% for word in list.words %}<tr{% if not word.is_on %} class="is-off"{% endif %}><th scope="row" data-word="{{ word.word }}">{{ word.word }}</th><td>{{ <badge label={word.category} tone={word.tone} /> }}</td>
-        <td>{% if edits %}<button class="toggle" type="button" role="switch" aria-checked="{{ word.is_on }}" aria-label="{{ word.word }}" data-writes="PATCH {{ server }}/banned-words/{{ word.id }}" data-body='{"enabled": {{ not word.is_on }}}' data-tells-why></button>{% elif word.is_on %}{{ <badge label={text.nm_active} tone="success" /> }}{% else %}{{ <badge label={text.nm_inactive} /> }}{% endif %}</td>
-        {% if edits %}<td><button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ server }}/banned-words/{{ word.id }}" data-undo="{{ word.removed }}" data-tells-why aria-label="{{ word.remove }}">{{ <icon name="trash-2" size={15} /> }}</button></td>{% endif %}</tr>{% endfor %}</tbody>
-    </table>
-  </div>
-  <p class="field__hint nickname-count">{{ list.count }}</p>
-  {% elif list.is_own %}{{ <empty_state title={text.nm_no_custom_word} description={text.nm_global_still_active} icon="filter" /> }}
-  {% else %}{{ <empty_state title={text.nm_no_global_word} icon="filter" /> }}{% endif %}
+    <p class="nickname-intro">
+        {{ text.nm_banned_words_desc_1 }} <strong>{{ text.nm_banned_words_global }}</strong> {{ text.nm_banned_words_desc_2 }} <strong>{{ text.nm_banned_words_custom }}</strong> {{ text.nm_banned_words_desc_3 }}
+    </p>
+    {{ <page_tabs label={text.nm_banned_words} tabs={list.tabs} /> }}
+    {% if list.off_switch %}
+        {% <callout title={text.nm_inactive} text={list.off_text} level="warning"> %}
+        {% if may_manage %}
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-writes="PATCH {{ server }}/nickname-moderation"
+                    data-body='{"{{ list.off_switch }}": true}'
+                    data-tells-why>{{ text.nm_enable_it }}</button>
+        {% endif %}
+        {% </callout> %}
+    {% endif %}
+    {% if edits %}
+        <form class="nickname-adder"
+              data-writes="POST {{ server }}/banned-words"
+              data-tells-why>
+            <input class="input"
+                   id="banned-word"
+                   name="word"
+                   required
+                   maxlength="100"
+                   autocomplete="off"
+                   placeholder="{{ text.nm_word_placeholder }}"
+                   aria-label="{{ text.nm_word_placeholder }}"
+                   data-not-among="#nickname-words [data-word]"
+                   data-already="{{ text.nm_word_exists }}">
+            <select class="input" name="category" aria-label="{{ text.nm_col_category }}">
+                {% for category in list.categories %}
+                    <option value="{{ category.value }}"
+                            {% if category.picked %}selected{% endif %}>{{ category.label }}</option>
+                {% endfor %}
+            </select>
+            {{ <button label={text.nm_add} variant="primary" kind="submit" icon="plus" /> }}
+        </form>
+    {% endif %}
+    {% if list.words %}
+        {% if not list.is_own %}
+            <p class="nickname-readonly">
+                {{ <icon name="lock" size={12} /> }}{{ text.nm_global_readonly }}
+            </p>
+        {% endif %}
+        <div class="table-scroll nickname-table"
+             tabindex="0"
+             role="region"
+             aria-label="{{ text.nm_banned_words }}">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ text.nm_col_word }}</th>
+                        <th scope="col">{{ text.nm_col_category }}</th>
+                        <th scope="col">{{ text.nm_col_active }}</th>
+                        {% if edits %}<td></td>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for word in list.words %}
+                        <tr {% if not word.is_on %}class="is-off"{% endif %}>
+                            <th scope="row" data-word="{{ word.word }}">{{ word.word }}</th>
+                            <td>
+                                {{ <badge label={word.category} tone={word.tone} /> }}
+                            </td>
+                            <td>
+                                {% if edits %}
+                                    <button class="toggle"
+                                            type="button"
+                                            role="switch"
+                                            aria-checked="{{ word.is_on }}"
+                                            aria-label="{{ word.word }}"
+                                            data-writes="PATCH {{ server }}/banned-words/{{ word.id }}"
+                                            data-body='{"enabled": {{ not word.is_on }}}'
+                                            data-tells-why></button>
+                                {% elif word.is_on %}
+                                    {{ <badge label={text.nm_active} tone="success" /> }}
+                                {% else %}
+                                    {{ <badge label={text.nm_inactive} /> }}
+                                {% endif %}
+                            </td>
+                            {% if edits %}
+                                <td>
+                                    <button class="btn btn-ghost btn-sm btn-icon"
+                                            type="button"
+                                            data-writes="DELETE {{ server }}/banned-words/{{ word.id }}"
+                                            data-undo="{{ word.removed }}"
+                                            data-tells-why
+                                            aria-label="{{ word.remove }}">
+                                        {{ <icon name="trash-2" size={15} /> }}
+                                    </button>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="field__hint nickname-count">{{ list.count }}</p>
+    {% elif list.is_own %}
+        {{ <empty_state title={text.nm_no_custom_word} description={text.nm_global_still_active} icon="filter" /> }}
+    {% else %}
+        {{ <empty_state title={text.nm_no_global_word} icon="filter" /> }}
+    {% endif %}
 </div>
 {% </section_card> %}
 {% endcomponent nickname_words %}

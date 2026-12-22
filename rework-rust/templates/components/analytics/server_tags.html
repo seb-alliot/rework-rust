@@ -1,0 +1,82 @@
+{# Server tags. `tags`: a `ServerTags` of
+   `pages/dashboard/general/server_analytics/server_tags.rs`; `text`: the texts
+   of the page. The members are searched and narrowed to a server by
+   `filtered_list.js`. #}
+{% component server_tags(tags, text) %}
+<div class="anx-stack">
+    {{ <figures figures={tags.figures} /> }}
+    {% <section_card title={text.anx_tags_share_title} description={text.anx_tags_share_desc}> %}
+    {{ <share_bar segments={tags.shares.segments} total_value={tags.shares.total} columns={3} show_counts={true} /> }}
+    {% </section_card> %}
+    <div class="anx-grid">
+        <div class="anx-span-6">
+            {% <section_card title={text.anx_tags_servers_title} description={text.anx_tags_servers_desc}> %}
+            {% if tags.servers %}
+                <ul class="content-bars">
+                    {% for server in tags.servers %}
+                        <li class="content-bars__row">
+                            <span class="tags__icon">
+                                {% if server.icon %}
+                                    <img src="{{ server.icon }}" alt="" loading="lazy" crossorigin="anonymous">
+                                {% else %}
+                                    <span aria-hidden="true">{{ server.initials }}</span>
+                                {% endif %}
+                            </span>
+                            <div class="content-bars__body">
+                                <div class="content-bars__head">
+                                    <span class="content-bars__label">{{ server.label }}</span>
+                                    <span class="content-bars__sub">{{ server.sub }}</span>
+                                </div>
+                                <span class="analytics-bar-list__track"><span class="analytics-bar-list__fill"
+      data-style="width: {{ server.percent }}%; background: {{ server.color }};"></span></span>
+                            </div>
+                            <span class="content-bars__value">{{ server.value }}</span>
+                            {% if server.tag %}{{ <server_tag tag={server.tag} badge_url={server.badge} /> }}{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="analytics-bar-list__empty">{{ text.anx_tags_servers_empty }}</p>
+            {% endif %}
+            {% </section_card> %}
+        </div>
+        <div class="anx-span-6">
+            {% <section_card title={text.anx_tags_members_title} description={tags.members_description} flush={true}> %}
+            <div data-filtered-list>
+                <div class="tags__filters">
+                    <label class="tags__search">
+                        <span class="tags__search-icon">{{ <icon name="search" size={14} /> }}</span>
+                        <input class="input"
+                               type="search"
+                               data-list-search
+                               placeholder="{{ text.anx_tags_members_search }}"
+                               aria-label="{{ text.anx_tags_members_search }}">
+                    </label>
+                    <select class="input tags__server"
+                            data-list-group
+                            aria-label="{{ text.anx_tags_members_all_servers }}">
+                        <option value="">{{ text.anx_tags_members_all_servers }}</option>
+                        {% for choice in tags.choices %}<option value="{{ choice.id }}">{{ choice.label }}</option>{% endfor %}
+                    </select>
+                </div>
+                <ul class="tags__members">
+                    {% for wearer in tags.members %}
+                        <li class="tags__member"
+                            data-name="{{ wearer.searched }}"
+                            data-group="{{ wearer.server_id }}">
+                            <span class="tags__who">{{ <linked_user member={wearer.member} detail={wearer.server} size="md" /> }}</span>
+                            {{ <server_tag tag={wearer.tag} badge_url={wearer.badge} /> }}
+                        </li>
+                    {% endfor %}
+                </ul>
+                <div class="tags__empty"
+                     data-list-empty
+                     {% if tags.members %}hidden{% endif %}>
+                    {{ <empty_state title={text.anx_tags_members_empty} icon="tag" /> }}
+                </div>
+            </div>
+            {% </section_card> %}
+        </div>
+    </div>
+</div>
+{% endcomponent server_tags %}

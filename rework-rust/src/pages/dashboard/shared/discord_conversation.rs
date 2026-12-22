@@ -376,12 +376,19 @@ impl Conversation {
     /// The author of a message, as they were then when the bot kept it.
     pub fn author_of(&self, message: &ApiMessage) -> ShownAuthor {
         let mut author = author_of(&message.author);
-        if let Some(nick) = message.member.as_ref().and_then(|member| member.nick.clone()) {
+        if let Some(nick) = message
+            .member
+            .as_ref()
+            .and_then(|member| member.nick.clone())
+        {
             author.name = nick;
         }
         if let (Some(guild), Some(hash)) = (
             &message.guild_id,
-            message.member.as_ref().and_then(|member| member.avatar.as_ref()),
+            message
+                .member
+                .as_ref()
+                .and_then(|member| member.avatar.as_ref()),
         ) {
             author.avatar_url = format!(
                 "{CDN}/guilds/{guild}/users/{}/avatars/{hash}.{}",
@@ -457,15 +464,26 @@ impl Conversation {
         }
         ShownMessage {
             id: message.id.clone(),
-            day: local.map(|time| time.format("%Y-%m-%d").to_string()).unwrap_or_default(),
-            day_label: local.map(|time| long_date(time.date_naive())).unwrap_or_default(),
+            day: local
+                .map(|time| time.format("%Y-%m-%d").to_string())
+                .unwrap_or_default(),
+            day_label: local
+                .map(|time| long_date(time.date_naive()))
+                .unwrap_or_default(),
             is_new_day: false,
             author: self.author_of(message),
             time: local.map(|time| moment(&time)).unwrap_or_default(),
-            iso: message.timestamp.map(|time| time.to_rfc3339()).unwrap_or_default(),
+            iso: message
+                .timestamp
+                .map(|time| time.to_rfc3339())
+                .unwrap_or_default(),
             is_edited: message.edited_timestamp.is_some(),
             reply: self.reply_of(message),
-            text: if is_v2 { Vec::new() } else { text(&message.content) },
+            text: if is_v2 {
+                Vec::new()
+            } else {
+                text(&message.content)
+            },
             parts: if is_v2 {
                 message
                     .components
@@ -477,7 +495,11 @@ impl Conversation {
             },
             media,
             files,
-            stickers: message.sticker_items.iter().filter_map(sticker_of).collect(),
+            stickers: message
+                .sticker_items
+                .iter()
+                .filter_map(sticker_of)
+                .collect(),
             embeds,
             rows: if is_v2 {
                 Vec::new()
@@ -584,15 +606,18 @@ fn avatar_of(user: &ApiUser) -> String {
 }
 
 fn image_format(hash: &str) -> &'static str {
-    if hash.starts_with("a_") { "gif" } else { "webp" }
+    if hash.starts_with("a_") {
+        "gif"
+    } else {
+        "webp"
+    }
 }
 
 /// As @arcscord picks the colour of an avatar without its image.
 fn avatar_hash(id: &str) -> usize {
-    id.chars()
-        .fold(0u32, |hash, character| {
-            hash.wrapping_mul(31).wrapping_add(character as u32)
-        }) as usize
+    id.chars().fold(0u32, |hash, character| {
+        hash.wrapping_mul(31).wrapping_add(character as u32)
+    }) as usize
 }
 
 fn initial(name: &str) -> String {
@@ -606,9 +631,19 @@ fn initial(name: &str) -> String {
 fn moment(time: &DateTime<Tz>) -> String {
     let day = time.date_naive();
     if current_lang().code() == "fr" {
-        format!("{} {}, {}", short_day(day), day.year(), time.format("%H:%M"))
+        format!(
+            "{} {}, {}",
+            short_day(day),
+            day.year(),
+            time.format("%H:%M")
+        )
     } else {
-        format!("{}, {}, {}", short_day(day), day.year(), time.format("%-I:%M %p"))
+        format!(
+            "{}, {}, {}",
+            short_day(day),
+            day.year(),
+            time.format("%-I:%M %p")
+        )
     }
 }
 
@@ -679,10 +714,15 @@ fn attachment_key(url: &str) -> &str {
     ["https://cdn.discordapp.com", "https://media.discordapp.net"]
         .iter()
         .find_map(|host| url.strip_prefix(host))
-        .filter(|path| path.starts_with("/attachments/") || path.starts_with("/ephemeral-attachments/"))
+        .filter(|path| {
+            path.starts_with("/attachments/") || path.starts_with("/ephemeral-attachments/")
+        })
         .map_or(url, |path| {
             // `/attachments/{channel}/{id}/`, without the file's name.
-            let end = path.match_indices('/').nth(3).map_or(path.len(), |(at, _)| at);
+            let end = path
+                .match_indices('/')
+                .nth(3)
+                .map_or(path.len(), |(at, _)| at);
             &path[..end]
         })
 }
@@ -713,7 +753,10 @@ fn file_of(attachment: &ApiAttachment, is_audio: bool) -> ShownFile {
         label: download_label(&attachment.filename),
         name: attachment.filename.clone(),
         url: attachment.url.clone(),
-        size: attachment.size.map(|size| format!("{size} B")).unwrap_or_default(),
+        size: attachment
+            .size
+            .map(|size| format!("{size} B"))
+            .unwrap_or_default(),
         is_audio,
     }
 }
@@ -786,7 +829,12 @@ fn part_of(
             let accessory = &component["accessory"];
             let (thumbnail, button) = match kind(accessory) {
                 11 => (
-                    Some(media_of(&accessory["media"], attachments, &accessory["description"], &accessory["spoiler"])?),
+                    Some(media_of(
+                        &accessory["media"],
+                        attachments,
+                        &accessory["description"],
+                        &accessory["spoiler"],
+                    )?),
                     None,
                 ),
                 2 => (None, Some(button_of(accessory)?)),
@@ -813,7 +861,14 @@ fn part_of(
             let media: Vec<Media> = component["items"]
                 .as_array()?
                 .iter()
-                .filter_map(|item| media_of(&item["media"], attachments, &item["description"], &item["spoiler"]))
+                .filter_map(|item| {
+                    media_of(
+                        &item["media"],
+                        attachments,
+                        &item["description"],
+                        &item["spoiler"],
+                    )
+                })
                 .collect();
             if media.is_empty() {
                 return None;
@@ -909,7 +964,10 @@ fn button_of(button: &Value) -> Option<Button> {
             string(&button["label"])
         },
         style,
-        url: button["url"].as_str().filter(|url| is_link(url)).map(str::to_string),
+        url: button["url"]
+            .as_str()
+            .filter(|url| is_link(url))
+            .map(str::to_string),
         emoji: serde_json::from_value::<ApiEmoji>(button["emoji"].clone())
             .ok()
             .and_then(|emoji| emoji_of(&emoji)),
@@ -928,7 +986,11 @@ fn resolved<'a>(
         .as_str()
         .and_then(|id| attachments.iter().find(|attachment| attachment.id == id))
         .or_else(|| {
-            filename.and_then(|name| attachments.iter().find(|attachment| attachment.filename == name))
+            filename.and_then(|name| {
+                attachments
+                    .iter()
+                    .find(|attachment| attachment.filename == name)
+            })
         });
     let address = attachment
         .map(|attachment| attachment.url.clone())

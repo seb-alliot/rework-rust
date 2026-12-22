@@ -3,6 +3,7 @@
 use crate::{
     bot::relay::forward_to_bot,
     guild::{
+        drops,
         economy::{
             adventure_events, bestiary_export, gambling, inventories, items, quests as game_quests,
             recipes, rpg_channels, settings as game_settings, shop,
@@ -21,6 +22,8 @@ pub fn routes() -> Routes {
         // `lotteries/overview`, which the bot answers, has the shape of a lottery's address.
         "/api/dashboard/guilds/{guild_id}/lotteries/{lottery_id}" => delete(lotteries::remove).get(forward_to_bot).put(forward_to_bot), name = "lottery",
         "/api/dashboard/guilds/{guild_id}/lotteries/{lottery_id}/winners/{winner_id}/delivered" => post(lotteries::deliver), name = "lottery_prize_delivered",
+        // The winners of a drop are named by Discord: the bot keeps `drops/history/{drop_id}`.
+        "/api/dashboard/guilds/{guild_id}/drops/history" => get(drops::history::read), name = "drop_history",
         "/api/dashboard/guilds/{guild_id}/economy/rpg-channels" => get(rpg_channels::read).put(rpg_channels::write), name = "economy_rpg_channels",
         "/api/dashboard/guilds/{guild_id}/economy/gambling" => get(gambling::read).put(gambling::write), name = "economy_gambling",
         // The bot keeps writing the game: it checks it with the rules of its commands.

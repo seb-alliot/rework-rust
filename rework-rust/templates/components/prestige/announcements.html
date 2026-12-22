@@ -1,0 +1,117 @@
+{# `announced`: an `Announcements` of
+   `pages/dashboard/leveling/prestige/announcements.rs`. The channel and the
+   switches are written at once by `instant_settings.js`; the texts wait for
+   their form to be saved. #}
+{% component prestige_announcements(announced, api: string, may_manage: bool, retiered: string, text) %}
+<div id="announce-place"
+     data-live-part
+     data-api="{{ api }}"
+     data-failed="{{ text.prg_save_error }}">
+    {% <section_card title={text.prg_section_announce} description={text.prg_section_announce_hint} icon="bell"> %}
+    <div class="stack">
+        <div class="prestige-channel">
+            {% <field id="announce-channel" label={text.prg_field_announce_channel}> %}
+            <select class="input"
+                    id="announce-channel"
+                    data-patches="announceChannelId"
+                    {% if not may_manage %}disabled{% endif %}>
+                <option value="">{{ text.prg_announce_channel_none }}</option>
+                {% for channel in announced.channels %}
+                    <option value="{{ channel.id }}"
+                            {% if channel.id == announced.channel_id %}selected{% endif %}>{{ channel.name }}</option>
+                {% endfor %}
+            </select>
+            {% </field> %}
+            {% if may_manage and announced.may_create %}
+                <button class="btn btn-primary"
+                        type="button"
+                        data-writes="POST {{ api }}/announce-channel"
+                        data-says="{{ text.prg_announce_created }}"
+                        data-tells-why>
+                    {{ <icon name="sparkles" size={16} /> }}{{ text.prg_announce_create }}
+                </button>
+            {% endif %}
+        </div>
+        <p class="field__hint">{{ announced.said }}</p>
+        <div class="prestige-switches">
+            <label class="prestige-switch">
+                <span>{{ text.prg_field_announce_promotions }}</span>
+                <input class="toggle"
+                       type="checkbox"
+                       role="switch"
+                       data-patches="announcePromotions"
+                       {% if announced.says_promotions %}checked{% endif %}
+                       {% if not may_manage %}disabled{% endif %}>
+            </label>
+            <label class="prestige-switch">
+                <span>{{ text.prg_field_announce_demotions }}</span>
+                <input class="toggle"
+                       type="checkbox"
+                       role="switch"
+                       data-patches="announceDemotions"
+                       {% if announced.says_demotions %}checked{% endif %}
+                       {% if not may_manage %}disabled{% endif %}>
+            </label>
+            <label class="prestige-switch">
+                <span>{{ text.prg_field_global }}</span>
+                <input class="toggle"
+                       type="checkbox"
+                       role="switch"
+                       data-patches="globalLeaderboard"
+                       {% if announced.is_in_global %}checked{% endif %}
+                       {% if not may_manage %}disabled{% endif %}>
+            </label>
+        </div>
+    </div>
+    {% </section_card> %}
+</div>
+<form class="stack"
+      id="prestige-messages"
+      data-writes="PATCH {{ api }}/config"
+      data-saved="{{ announced.saved | json_encode }}"
+      data-nulls="announcePromotionMessage announceDemotionMessage"
+      data-says-if="retiered"
+      data-says="{{ retiered }}"
+      data-tells-why
+      data-guards
+      data-sample="{{ announced.sample | json_encode }}">
+    <fieldset class="stack settings-form"
+              {% if not may_manage %}disabled{% endif %}>
+        {% <section_card title={text.prg_section_messages} description={text.prg_section_messages_hint} icon="pencil"> %}
+        <div class="stack">
+            <p class="prestige-variables">
+                <code>{user}</code><code>{tier}</code><code>{from}</code><code>{rp}</code><span>{{ text.prg_messages_variables_hint }}</span>
+            </p>
+            <div class="field-pair">
+                <div class="field">
+                    <label class="field__label" for="promotion-message">{{ text.prg_field_promotion_message }}</label>
+                    <textarea class="input level-code"
+                              id="promotion-message"
+                              name="announcePromotionMessage"
+                              rows="3"
+                              maxlength="1800"
+                              placeholder="{{ text.prg_message_default_promotion }}">{{ announced.promotion }}</textarea>
+                    <p class="level-said"
+                       data-previews="promotion-message"
+                       data-usual="{{ text.prg_message_default_promotion }}"></p>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="demotion-message">{{ text.prg_field_demotion_message }}</label>
+                    <textarea class="input level-code"
+                              id="demotion-message"
+                              name="announceDemotionMessage"
+                              rows="3"
+                              maxlength="1800"
+                              placeholder="{{ text.prg_message_default_demotion }}">{{ announced.demotion }}</textarea>
+                    <p class="level-said"
+                       data-previews="demotion-message"
+                       data-usual="{{ text.prg_message_default_demotion }}"></p>
+                </div>
+            </div>
+            <p class="field__hint">{{ text.prg_messages_empty_hint }}</p>
+        </div>
+        {% </section_card> %}
+    </fieldset>
+    {{ <prestige_save may_manage={may_manage} text={text} /> }}
+</form>
+{% endcomponent prestige_announcements %}

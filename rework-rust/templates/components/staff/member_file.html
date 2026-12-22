@@ -3,84 +3,204 @@
 {% component staff_member_file(file, server: string, text) %}
 {% set person = file.person %}
 {% <modal id="member-file" title={person.name} description={person.handle} close_label={text.common_close} size="xl" closes_to={file.closes_to}> %}
-<div class="stack" data-member="{{ person.id }}" data-name="{{ person.name }}" data-grade="{{ person.grade }}">
-  <section class="staff-file__card staff-file__head">
-    <div class="staff-file__state">
-      <span class="staff-file__chip" data-style="--chip: {{ person.color or "var(--primary-color)" }};">{{ <icon name="shield" size={13} /> }}{{ person.grade }}</span>
-      {% if person.is_tutor %}{{ <badge label={text.sm_tutor_badge} tone="primary" icon="user-check" /> }}{% endif %}
-      {% if person.suspended %}{{ <badge label={person.suspended} tone="warning" icon="pause" /> }}{% endif %}
-      <dl>{% if person.joined %}<div><dt>{{ text.sx_fact_joined }}</dt><dd>{{ person.joined }}</dd></div>{% endif %}{% if file.grade_since %}<div><dt>{{ text.sx_fact_grade_since }}</dt><dd>{{ file.grade_since }}</dd></div>{% endif %}</dl>
-    </div>
-    <div class="staff-file__actions">
-      {% if file.whole_file %}{{ <button label={text.planning_peek_open} href={file.whole_file} size="sm" icon="user" /> }}{% endif %}
-      {{ <staff_moves person={person} server={server} text={text} is_named={true} /> }}
-      {{ <staff_menu person={person} id="member-file-menu" /> }}
-    </div>
-  </section>
-  <div class="staff-file">
-    <div class="staff-file__side">
-      <section class="staff-file__card">
-        <h3>{{ text.mp_brief }}</h3>
-        <dl class="staff-file__facts">{% for fact in file.facts %}<div><dt>{{ fact.label }}</dt><dd{% if fact.is_warning %} class="is-warning"{% endif %}>{{ fact.value }}{% if fact.note %}<small>{{ fact.note }}</small>{% endif %}</dd></div>{% endfor %}</dl>
-      </section>
-      <section class="staff-file__card">
-        <h3>{{ text.sx_col_hierarchies }}{% if file.edit_poles %}{{ <button label={text.sx_action_edit} href={file.edit_poles} variant="ghost" size="sm" /> }}{% endif %}</h3>
-        {% if person.poles %}<ul class="staff-held">{% for held in person.poles %}<li>{{ <staff_held_grade held={held} /> }}</li>{% endfor %}</ul>
-        {% else %}<p class="staff-file__none">{{ text.sm_no_secondary_hierarchy }}</p>{% endif %}
-      </section>
-      {{ <staff_clearances clearances={file.clearances} member_id={person.id} server={server} text={text} /> }}
-    </div>
-    <section class="staff-file__card">
-      <h3>{{ text.sx_section_timeline }}</h3>
-      {% if file.path_note %}<p class="staff-file__note">{{ file.path_note }}</p>{% endif %}
-      <ol class="staff-path">{% for step in file.path %}<li class="staff-path__step staff-path__step--{{ step.tone }}"><i>{{ <icon name={step.icon} size={12} /> }}</i><div><p><b>{{ step.title }}</b><time title="{{ step.date }}">{{ step.ago }}</time></p>{% if step.detail %}<small>{{ step.detail }}</small>{% endif %}</div></li>{% endfor %}</ol>
+<div class="stack"
+     data-member="{{ person.id }}"
+     data-name="{{ person.name }}"
+     data-grade="{{ person.grade }}">
+    <section class="staff-file__card staff-file__head">
+        <div class="staff-file__state">
+            <span class="staff-file__chip"
+                  data-style="--chip: {{ person.color or "var(--primary-color) " }};">{{ <icon name="shield" size={13} /> }}{{ person.grade }}</span>
+            {% if person.is_tutor %}{{ <badge label={text.sm_tutor_badge} tone="primary" icon="user-check" /> }}{% endif %}
+            {% if person.suspended %}{{ <badge label={person.suspended} tone="warning" icon="pause" /> }}{% endif %}
+            <dl>
+                {% if person.joined %}
+                    <div>
+                        <dt>{{ text.sx_fact_joined }}</dt>
+                        <dd>
+                            {{ person.joined }}
+                        </dd>
+                    </div>
+                {% endif %}
+                {% if file.grade_since %}
+                    <div>
+                        <dt>{{ text.sx_fact_grade_since }}</dt>
+                        <dd>
+                            {{ file.grade_since }}
+                        </dd>
+                    </div>
+                {% endif %}
+            </dl>
+        </div>
+        <div class="staff-file__actions">
+            {% if file.whole_file %}
+                {{ <button label={text.planning_peek_open} href={file.whole_file} size="sm" icon="user" /> }}
+            {% endif %}
+            {{ <staff_moves person={person} server={server} text={text} is_named={true} /> }}
+            {{ <staff_menu person={person} id="member-file-menu" /> }}
+        </div>
     </section>
-    <section class="staff-file__card staff-file__discipline">
-      <h3>{{ text.sx_section_discipline }}</h3>
-      <div class="staff-file__content">
-        {{ <warn_meter count_label={person.meter.count_label} title={person.meter.title} tone={person.meter.tone} steps={person.meter.steps} /> }}
-        <p class="staff-file__hint">{{ file.threshold }}</p>
-        {% if file.warnings %}<ul class="staff-file__warnings">{% for warning in file.warnings %}<li>{{ warning.reason }}{% if warning.expires %}<small>{{ warning.expires }}</small>{% endif %}</li>{% endfor %}</ul>{% endif %}
-        {% if file.warns %}{{ <button label={text.sx_action_warn} size="sm" icon="alert-triangle" opens="warn-member" full={true} /> }}{% endif %}
-      </div>
-    </section>
-  </div>
+    <div class="staff-file">
+        <div class="staff-file__side">
+            <section class="staff-file__card">
+                <h3>{{ text.mp_brief }}</h3>
+                <dl class="staff-file__facts">
+                    {% for fact in file.facts %}
+                        <div>
+                            <dt>{{ fact.label }}</dt>
+                            <dd {% if fact.is_warning %}class="is-warning"{% endif %}>
+                                {{ fact.value }}
+                                {% if fact.note %}<small>{{ fact.note }}</small>{% endif %}
+                            </dd>
+                        </div>
+                    {% endfor %}
+                </dl>
+            </section>
+            <section class="staff-file__card">
+                <h3>
+                    {{ text.sx_col_hierarchies }}
+                    {% if file.edit_poles %}
+                        {{ <button label={text.sx_action_edit} href={file.edit_poles} variant="ghost" size="sm" /> }}
+                    {% endif %}
+                </h3>
+                {% if person.poles %}
+                    <ul class="staff-held">
+                        {% for held in person.poles %}
+                            <li>
+                                {{ <staff_held_grade held={held} /> }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="staff-file__none">{{ text.sm_no_secondary_hierarchy }}</p>
+                {% endif %}
+            </section>
+            {{ <staff_clearances clearances={file.clearances} member_id={person.id} server={server} text={text} /> }}
+        </div>
+        <section class="staff-file__card">
+            <h3>{{ text.sx_section_timeline }}</h3>
+            {% if file.path_note %}<p class="staff-file__note">{{ file.path_note }}</p>{% endif %}
+            <ol class="staff-path">
+                {% for step in file.path %}
+                    <li class="staff-path__step staff-path__step--{{ step.tone }}">
+                        <i>{{ <icon name={step.icon} size={12} /> }}</i>
+                        <div>
+                            <p>
+                                <b>{{ step.title }}</b><time title="{{ step.date }}">{{ step.ago }}</time>
+                            </p>
+                            {% if step.detail %}<small>{{ step.detail }}</small>{% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+        <section class="staff-file__card staff-file__discipline">
+            <h3>{{ text.sx_section_discipline }}</h3>
+            <div class="staff-file__content">
+                {{ <warn_meter count_label={person.meter.count_label} title={person.meter.title} tone={person.meter.tone} steps={person.meter.steps} /> }}
+                <p class="staff-file__hint">{{ file.threshold }}</p>
+                {% if file.warnings %}
+                    <ul class="staff-file__warnings">
+                        {% for warning in file.warnings %}
+                            <li>
+                                {{ warning.reason }}
+                                {% if warning.expires %}<small>{{ warning.expires }}</small>{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {% if file.warns %}
+                    {{ <button label={text.sx_action_warn} size="sm" icon="alert-triangle" opens="warn-member" full={true} /> }}
+                {% endif %}
+            </div>
+        </section>
+    </div>
 </div>
 {% </modal> %}
 {% endcomponent staff_member_file %}
-
 {# `held`: a `HeldGrade`. #}
 {% component staff_held_grade(held) %}
-{% if held.pole %}{{ <hierarchy_icon icon={held.pole.icon} icon_is_name={held.pole.icon_is_name} color={held.pole.color} size={28} icon_size={14} /> }}{% endif %}<span><b>{% if held.pole %}{{ held.pole.name }}{% endif %}</b><small>{{ held.grade }}</small></span>
+{% if held.pole %}
+    {{ <hierarchy_icon icon={held.pole.icon} icon_is_name={held.pole.icon_is_name} color={held.pole.color} size={28} icon_size={14} /> }}
+{% endif %}
+<span><b>
+    {% if held.pole %}{{ held.pole.name }}{% endif %}
+</b><small>{{ held.grade }}</small></span>
 {% endcomponent staff_held_grade %}
-
 {# `clearances`: a `Clearances`, or none. The poles left out are written too:
    `member_dialogs.js` shows the one that is added. #}
 {% component staff_clearances(clearances, member_id: string, server: string, text) %}
 <section class="staff-file__card">
-  {% if not clearances %}<h3>{{ text.sx_clr_card_title }}</h3><p class="staff-file__none">{{ text.sx_clr_no_levels }}</p>
-  {% else %}
-  <form data-writes="PATCH {{ server }}/{{ member_id }}/clearances" data-body='{"poleClearances": {}}' data-nulls="generalClearanceId" data-tells-why>
-    <h3>{{ text.sx_clr_card_title }}{% if clearances.writes %}{{ <button label={text.common_save} kind="submit" variant="ghost" size="sm" /> }}{% endif %}</h3>
-    <div class="staff-file__content">
-      <label class="staff-access"><span>{{ text.sx_clr_general }}</span>{{ <staff_level_choice name="generalClearanceId" levels={clearances.levels} usual={clearances.usual} value={clearances.general} is_off={not clearances.writes} /> }}</label>
-      {% for access in clearances.poles %}<label class="staff-access"><span>{{ access.pole }}<small>{{ access.source }}</small></span>{{ <staff_level_choice name={"poleClearances." ~ access.pole_id} levels={clearances.levels} usual={access.usual} value={access.level} is_off={not clearances.writes} /> }}</label>{% endfor %}
-      {% if not clearances.poles %}<p class="staff-file__hint" data-no-access>{{ text.sx_clr_no_poles }}</p>{% endif %}
-      {% if clearances.writes and clearances.others %}
-      {% for access in clearances.others %}<label class="staff-access" data-access="{{ access.pole_id }}" hidden><span>{{ access.pole }}<small>{{ access.source }}</small></span>{{ <staff_level_choice name={"poleClearances." ~ access.pole_id} levels={clearances.levels} usual={access.usual} is_off={true} /> }}</label>{% endfor %}
-      <div class="staff-access__add" data-adds-access>
-        <select class="input" aria-label="{{ text.sx_clr_pick_pole }}"><option value="">{{ text.sx_clr_pick_pole }}</option>{% for access in clearances.others %}<option value="{{ access.pole_id }}">{{ access.pole }}</option>{% endfor %}</select>
-        <select class="input" aria-label="{{ text.sx_clr_pick_level }}"><option value="">{{ text.sx_clr_pick_level }}</option>{% for level in clearances.levels %}<option value="{{ level.id }}">{{ level.name }}</option>{% endfor %}</select>
-        <button class="btn btn-secondary btn-sm" type="button" disabled>{{ <icon name="plus" size={15} /> }}{{ text.sx_clr_add_access }}</button>
-      </div>
-      {% endif %}
-      <p class="staff-file__hint">{{ text.sx_clr_override_hint }}</p>
-    </div>
-  </form>
-  {% endif %}
-</section>
-{% endcomponent staff_clearances %}
-
-{% component staff_level_choice(name: string, levels, usual: string, value: string = "", is_off: bool = false) %}
-<select class="input" name="{{ name }}"{% if is_off %} disabled{% endif %}><option value="">{{ usual }}</option>{% for level in levels %}<option value="{{ level.id }}"{% if level.id == value %} selected{% endif %}>{{ level.name }}</option>{% endfor %}</select>
-{% endcomponent staff_level_choice %}
+    {% if not clearances %}
+        <h3>{{ text.sx_clr_card_title }}</h3>
+        <p class="staff-file__none">{{ text.sx_clr_no_levels }}</p>
+    {% else %}
+        <form data-writes="PATCH {{ server }}/{{ member_id }}/clearances"
+              data-body='{"poleClearances": {}}'
+              data-nulls="generalClearanceId"
+              data-tells-why>
+            <h3>
+                {{ text.sx_clr_card_title }}
+                {% if clearances.writes %}{{ <button label={text.common_save} kind="submit" variant="ghost" size="sm" /> }}{% endif %}
+            </h3>
+            <div class="staff-file__content">
+                <label class="staff-access">
+                    <span>{{ text.sx_clr_general }}</span>{{ <staff_level_choice
+                        name="generalClearanceId"
+                        levels={clearances.levels}
+                        usual={clearances.usual}
+                        value={clearances.general}
+                        is_off={not clearances.writes}
+                    /> }}
+                    </label>
+                    {% for access in clearances.poles %}
+                        <label class="staff-access">
+                            <span>{{ access.pole }}<small>{{ access.source }}</small></span>{{ <staff_level_choice
+                                name={"poleClearances." ~ access.pole_id}
+                                levels={clearances.levels}
+                                usual={access.usual}
+                                value={access.level}
+                                is_off={not clearances.writes}
+                            /> }}
+                            </label>
+                        {% endfor %}
+                        {% if not clearances.poles %}<p class="staff-file__hint" data-no-access>{{ text.sx_clr_no_poles }}</p>{% endif %}
+                        {% if clearances.writes and clearances.others %}
+                            {% for access in clearances.others %}
+                                <label class="staff-access" data-access="{{ access.pole_id }}" hidden>
+                                    <span>{{ access.pole }}<small>{{ access.source }}</small></span>{{ <staff_level_choice
+                                        name={"poleClearances." ~ access.pole_id}
+                                        levels={clearances.levels}
+                                        usual={access.usual}
+                                        is_off={true}
+                                    /> }}
+                                    </label>
+                                {% endfor %}
+                                <div class="staff-access__add" data-adds-access>
+                                    <select class="input" aria-label="{{ text.sx_clr_pick_pole }}">
+                                        <option value="">{{ text.sx_clr_pick_pole }}</option>
+                                        {% for access in clearances.others %}<option value="{{ access.pole_id }}">{{ access.pole }}</option>{% endfor %}
+                                    </select>
+                                    <select class="input" aria-label="{{ text.sx_clr_pick_level }}">
+                                        <option value="">{{ text.sx_clr_pick_level }}</option>
+                                        {% for level in clearances.levels %}<option value="{{ level.id }}">{{ level.name }}</option>{% endfor %}
+                                    </select>
+                                    <button class="btn btn-secondary btn-sm" type="button" disabled>
+                                        {{ <icon name="plus" size={15} /> }}{{ text.sx_clr_add_access }}
+                                    </button>
+                                </div>
+                            {% endif %}
+                            <p class="staff-file__hint">{{ text.sx_clr_override_hint }}</p>
+                        </div>
+                    </form>
+                {% endif %}
+            </section>
+        {% endcomponent staff_clearances %}
+        {% component staff_level_choice(name: string, levels, usual: string, value: string = "", is_off: bool = false) %}
+        <select class="input" name="{{ name }}"{% if is_off %} disabled{% endif %}>
+            <option value="">{{ usual }}</option>
+            {% for level in levels %}
+                <option value="{{ level.id }}"{% if level.id == value %} selected{% endif %}>{{ level.name }}</option>
+            {% endfor %}
+        </select>
+    {% endcomponent staff_level_choice %}

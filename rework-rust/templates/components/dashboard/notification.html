@@ -3,24 +3,83 @@
    buttons are declared for `js/shared/declared_actions.js`. #}
 {% component notification(notification, text) %}
 {% set address = "/api/dashboard/notifications/" ~ notification.id %}
-<li class="notification{% if notification.is_read %} notification--read{% endif %}" data-notification="{{ notification.id }}">
-  <span class="notification__icon notification__icon--{{ notification.tone }}">{{ <icon name={notification.icon} size={15} /> }}</span>
-  <div class="notification__text">
-    <h2 class="notification__title">{{ notification.title }}{% if notification.grouped %} <span class="notification__grouped">{{ notification.grouped }}</span>{% endif %}</h2>
-    <p class="notification__source">{{ <icon name={notification.family_icon} size={11} /> }}{{ notification.family }} · {{ notification.guild }} · <time datetime="{{ notification.date }}">{{ notification.age }}</time></p>
-    <p class="notification__message">{{ notification.message }}</p>
-  </div>
-  <div class="notification__actions">
-    {% if notification.decision %}
-    <button class="btn btn-primary btn-sm" type="button" data-writes="PATCH {{ notification.decision.url }}" data-body='{"{{ notification.decision.field }}": "APPROVED"}' data-then="PATCH {{ address }}" data-then-body='{"archived": true}'>{{ <icon name="check" size={15} /> }}{{ text.ntf_qa_approve }}</button>
-    <button class="btn btn-secondary btn-sm" type="button" data-writes="PATCH {{ notification.decision.url }}" data-body='{"{{ notification.decision.field }}": "REJECTED"}' data-then="PATCH {{ address }}" data-then-body='{"archived": true}'>{{ <icon name="x" size={15} /> }}{{ text.ntf_qa_reject }}</button>
-    {% endif %}
-    {% if notification.href %}<a class="btn btn-secondary btn-sm" href="{{ notification.href }}"{% if not notification.is_read %} data-opens-notification{% endif %}>{{ <icon name="external-link" size={15} /> }}{{ text.ntf_open }}</a>{% endif %}
-    {% if notification.is_read %}{% set read_label = text.ntf_mark_unread %}{% else %}{% set read_label = text.ntf_mark_read %}{% endif %}
-    {% if notification.is_archived %}{% set archive_label = text.ntf_unarchive %}{% else %}{% set archive_label = text.ntf_archive %}{% endif %}
-    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="PATCH {{ address }}" data-body='{"read": {{ not notification.is_read }}}' title="{{ read_label }}" aria-label="{{ read_label }}">{% if notification.is_read %}{{ <icon name="mail" size={15} /> }}{% else %}{{ <icon name="check" size={15} /> }}{% endif %}</button>
-    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="PATCH {{ address }}" data-body='{"archived": {{ not notification.is_archived }}}' title="{{ archive_label }}" aria-label="{{ archive_label }}">{{ <icon name="archive" size={15} /> }}</button>
-    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ address }}" title="{{ text.ntf_delete }}" aria-label="{{ text.ntf_delete }}">{{ <icon name="trash-2" size={15} /> }}</button>
-  </div>
+<li class="notification{% if notification.is_read %} notification--read{% endif %}"
+    data-notification="{{ notification.id }}">
+    <span class="notification__icon notification__icon--{{ notification.tone }}">{{ <icon name={notification.icon} size={15} /> }}</span>
+    <div class="notification__text">
+        <h2 class="notification__title">
+            {{ notification.title }}
+            {% if notification.grouped %}<span class="notification__grouped">{{ notification.grouped }}</span>{% endif %}
+        </h2>
+        <p class="notification__source">
+            {{ <icon
+                name={notification.family_icon}
+                size={11}
+            /> }}{{ notification.family }} · {{ notification.guild }} · <time datetime="{{ notification.date }}">{{ notification.age }}</time>
+        </p>
+        <p class="notification__message">{{ notification.message }}</p>
+    </div>
+    <div class="notification__actions">
+        {% if notification.decision %}
+            <button class="btn btn-primary btn-sm"
+                    type="button"
+                    data-writes="PATCH {{ notification.decision.url }}"
+                    data-body='{"{{ notification.decision.field }}": "APPROVED"}'
+                    data-then="PATCH {{ address }}"
+                    data-then-body='{"archived": true}'>
+                {{ <icon name="check" size={15} /> }}{{ text.ntf_qa_approve }}
+            </button>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-writes="PATCH {{ notification.decision.url }}"
+                    data-body='{"{{ notification.decision.field }}": "REJECTED"}'
+                    data-then="PATCH {{ address }}"
+                    data-then-body='{"archived": true}'>
+                {{ <icon name="x" size={15} /> }}{{ text.ntf_qa_reject }}
+            </button>
+        {% endif %}
+        {% if notification.href %}
+            <a class="btn btn-secondary btn-sm"
+               href="{{ notification.href }}"
+               {% if not notification.is_read %}data-opens-notification{% endif %}>{{ <icon name="external-link" size={15} /> }}{{ text.ntf_open }}</a>
+        {% endif %}
+        {% if notification.is_read %}
+            {% set read_label = text.ntf_mark_unread %}
+        {% else %}
+            {% set read_label = text.ntf_mark_read %}
+        {% endif %}
+        {% if notification.is_archived %}
+            {% set archive_label = text.ntf_unarchive %}
+        {% else %}
+            {% set archive_label = text.ntf_archive %}
+        {% endif %}
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-writes="PATCH {{ address }}"
+                data-body='{"read": {{ not notification.is_read }}}'
+                title="{{ read_label }}"
+                aria-label="{{ read_label }}">
+            {% if notification.is_read %}
+                {{ <icon name="mail" size={15} /> }}
+            {% else %}
+                {{ <icon name="check" size={15} /> }}
+            {% endif %}
+        </button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-writes="PATCH {{ address }}"
+                data-body='{"archived": {{ not notification.is_archived }}}'
+                title="{{ archive_label }}"
+                aria-label="{{ archive_label }}">
+            {{ <icon name="archive" size={15} /> }}
+        </button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-writes="DELETE {{ address }}"
+                title="{{ text.ntf_delete }}"
+                aria-label="{{ text.ntf_delete }}">
+            {{ <icon name="trash-2" size={15} /> }}
+        </button>
+    </div>
 </li>
 {% endcomponent notification %}

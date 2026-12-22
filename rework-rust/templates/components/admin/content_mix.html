@@ -1,15 +1,28 @@
 {# The page prepares sorted type rows, percentages, and formatted counts. #}
 {% component admin_content_mix(empty_text: string, type_title: string, habits_title: string, types = [], habits = [], empty: bool = false) %}
-{% if empty %}<p class="admin-content-mix__empty">{{ empty_text }}</p>{% else %}
-<div class="admin-content-mix">
-  <div><p class="admin-content-mix__title">{{ type_title }}</p>
-    {% for item in types %}
-    <div class="admin-content-mix__type"><span>{{ item.label }}</span><span class="admin-content-mix__track"><i data-style="width: {{ item.percent }}%;"></i></span><b>{{ item.percent_label }}</b></div>
-    {% endfor %}
-  </div>
-  <dl><p class="admin-content-mix__title">{{ habits_title }}</p>
-    {% for item in habits %}<div class="admin-content-mix__habit"><dt>{{ item.label }}</dt><dd><strong>{{ item.percent_label }}</strong><small> · {{ item.value_label }}</small></dd></div>{% endfor %}
-  </dl>
-</div>
+{% if empty %}
+    <p class="admin-content-mix__empty">{{ empty_text }}</p>
+{% else %}
+    <div class="admin-content-mix">
+        <div>
+            <p class="admin-content-mix__title">{{ type_title }}</p>
+            {% for item in types %}
+                <div class="admin-content-mix__type">
+                    <span>{{ item.label }}</span><span class="admin-content-mix__track"><i data-style="width: {{ item.percent }}%;"></i></span><b>{{ item.percent_label }}</b>
+                </div>
+            {% endfor %}
+        </div>
+        <dl>
+            <p class="admin-content-mix__title">{{ habits_title }}</p>
+            {% for item in habits %}
+                <div class="admin-content-mix__habit">
+                    <dt>{{ item.label }}</dt>
+                    <dd>
+                        <strong>{{ item.percent_label }}</strong><small>· {{ item.value_label }}</small>
+                    </dd>
+                </div>
+            {% endfor %}
+        </dl>
+    </div>
 {% endif %}
 {% endcomponent admin_content_mix %}

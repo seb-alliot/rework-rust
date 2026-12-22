@@ -1,0 +1,189 @@
+{# A case opened. `file`: a `CaseFile` of
+   `pages/dashboard/staff/wellbeing/case_file.rs`. What it holds waits in
+   `template`s: `open_case.js` shows it unless the page is kept discreet. #}
+{% component wb_case_choices(label: string, sets: string, choices, may_write: bool) %}
+<div class="wb-choices">
+    <p class="wb-label">{{ label }}</p>
+    <div class="wb-choices__group" role="group" aria-label="{{ label }}">
+        {% for choice in choices %}
+            <button class="wb-choice wb-choice--{{ choice.tone }}"
+                    type="button"
+                    data-sets="{{ sets }}"
+                    data-code="{{ choice.code }}"
+                    aria-pressed="{{ choice.is_picked }}"
+                    {% if not may_write %}disabled{% endif %}>
+                {% if choice.is_picked %}{{ <icon name="check" size={12} /> }}{% endif %}
+                {{ choice.label }}
+            </button>
+        {% endfor %}
+    </div>
+</div>
+{% endcomponent wb_case_choices %}
+{% component wb_case_file(file, text) %}
+<article class="wb-file__case stack"
+         data-file="{{ file.id }}"
+         data-status="{{ file.status.code }}"
+         data-severity="{{ file.severity.code }}"
+         data-printed-under="{{ file.printed_under }}">
+    <header class="wb-file__head">
+        <div class="wb-file__titles">
+            <div class="wb-file__title">
+                <h2>{{ file.title }}</h2>
+                {{ <badge label={file.status.label} tone={file.status.tone} /> }}
+                {{ <badge label={file.severity.label} tone={file.severity.tone} /> }}
+                {% if file.closed_for %}{{ <badge label={file.closed_for} /> }}{% endif %}
+            </div>
+            <p class="wb-file__about">
+                <span>{{ <icon name="user" size={12} /> }}{{ file.subject }}</span>
+                <span>{{ <icon name="tag" size={12} /> }}{{ file.category }}</span>
+                <span>{{ <icon name="calendar" size={12} /> }}{{ file.created }}</span>
+                {% if file.is_report %}
+                    <span>{{ <icon name="message-square" size={12} /> }}{{ text.wb_source_report }}</span>
+                {% endif %}
+                {% if file.integrity == "ok" %}
+                    <span class="wb-file__whole" title="{{ text.wb_integrity_ok_hint }}">{{ <icon
+                        name="shield-check"
+                        size={12}
+                    /> }}{{ text.wb_integrity_ok }}</span>
+                {% elif file.integrity == "partial" %}
+                    <span class="wb-file__whole" title="{{ text.wb_integrity_partial_hint }}">{{ <icon
+                        name="shield-check"
+                        size={12}
+                    /> }}{{ text.wb_integrity_partial }}</span>
+                {% endif %}
+            </p>
+        </div>
+        <div class="wb-file__actions">
+            <label class="wb-discreet">
+                <input class="toggle"
+                       type="checkbox"
+                       role="switch"
+                       data-discreet
+                       aria-label="{{ text.wb_discreet_label }}">
+                {{ text.wb_discreet_label }}
+            </label>
+            {% if file.sends_resources %}
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-does="send-resources"
+                        data-says="{{ text.toast_wb_resources_sent }}"
+                        data-failed="{{ text.toast_wb_resources_send_failed }}">
+                    {{ <icon name="heart" size={15} /> }}{{ text.wb_send_resources }}
+                </button>
+            {% endif %}
+            {% if file.menu %}
+                {% set actions = text.wb_case_actions | replace(from="{name}", to=file.title) %}{{ <menu
+                    id="wb-case-menu"
+                    label={actions}
+                    items={file.menu}
+                /> }}
+            {% endif %}
+        </div>
+    </header>
+    <div class="wb-tags">
+        <p class="wb-label">
+            {{ <icon name="tag" size={12} /> }}{{ text.wb_tags_label }}
+        </p>
+        {% if not file.tags %}
+            <p class="wb-note">
+                {% if file.may_write %}
+                    {{ text.wb_tags_none }}
+                {% else %}
+                    -
+                {% endif %}
+            </p>
+        {% else %}
+            <div class="wb-tags__group"
+                 role="group"
+                 aria-label="{{ text.wb_tags_label }}">
+                {% for tag in file.tags %}
+                    {% if file.may_write %}
+                        <button class="wb-tag wb-tag--choice"
+                                type="button"
+                                data-tag="{{ tag.id }}"
+                                aria-pressed="{{ tag.is_picked }}">{{ tag.label }}</button>
+                    {% else %}
+                        <span class="wb-tag">{{ tag.label }}</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+    {% if file.integrity == "broken" %}
+        {{ <callout text={text.wb_integrity_broken_desc} level="danger" title={text.wb_integrity_broken_title} /> }}
+    {% endif %}
+    <div data-if-subject-in-cell hidden>
+        {{ <callout text={text.wb_conflict_desc} title={text.wb_conflict_title} /> }}
+    </div>
+    {% if not file.may_write %}{{ <callout text={text.wb_read_only_emergency} /> }}{% endif %}
+    {% if file.erased %}
+        {% set level = "info" %}
+        {% if file.erased.is_soon %}
+            {% set level = "warning" %}
+        {% endif %}
+        {% <callout text={text.wb_purge_date_desc} level={level} title={file.erased.title}> %}
+        {% if file.may_write %}
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-does="extend"
+                    data-says="{{ text.toast_wb_case_extended }}">
+                {{ <icon name="clock" size={15} /> }}{{ text.wb_extend }}
+            </button>
+        {% endif %}
+        {% </callout> %}
+    {% endif %}
+    <div class="wb-file__choices">
+        {{ <wb_case_choices label={text.wb_status_label} sets="status" choices={file.statuses} may_write={file.may_write} /> }}
+        {{ <wb_case_choices label={text.wb_severity_label} sets="severity" choices={file.severities} may_write={file.may_write} /> }}
+    </div>
+    {% if file.stages %}
+        <div class="wb-stage">
+            <label class="wb-label" for="wb-case-stage">{{ text.wb_stage_label }}</label>
+            <select class="input" id="wb-case-stage" data-stage>
+                <option value="">{{ text.wb_stage_none }}</option>
+                {% for stage in file.stages %}
+                    <option value="{{ stage.id }}"{% if stage.is_picked %} selected{% endif %}>{{ stage.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    {% endif %}
+    {% if file.absence %}
+        {% if file.absence.backup %}
+            {% <callout
+                text={text.wb_absent_backup}
+                level="warning"
+                title={file.absence.title}
+            > %}{{ <linked_user member={file.absence.backup} /> }}{% </callout> %}
+        {% else %}
+            {{ <callout text={text.wb_absent_no_backup} level="warning" title={file.absence.title} /> }}
+        {% endif %}
+    {% endif %}
+    {{ <wb_case_followed file={file} text={text} /> }}
+    <div class="wb-linked"
+         data-linked
+         data-title="{{ text.wb_linked_title }}"
+         hidden>
+        <h3 class="wb-label">
+            {{ <icon name="link" size={13} /> }}<span data-linked-title></span>
+        </h3>
+        <div class="wb-linked__cases" data-linked-cases></div>
+    </div>
+    <div class="wb-held" data-held>
+        <div class="wb-held__hidden" data-kept-hidden>
+            <p>
+                {{ <icon name="eye-off" size={16} /> }}{{ text.wb_discreet_hidden }}
+            </p>
+            <button class="btn btn-secondary btn-sm" type="button" data-does="reveal">
+                {{ <icon name="eye" size={15} /> }}{{ text.wb_discreet_reveal }}
+            </button>
+        </div>
+        <template>
+            <div class="wb-summary">
+                <h3 class="wb-label">{{ text.wb_summary }}</h3>
+                <p>{{ file.summary }}</p>
+            </div>
+        </template>
+    </div>
+    {{ <wb_case_content file={file} text={text} /> }}
+</article>
+{% endcomponent wb_case_file %}

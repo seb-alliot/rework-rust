@@ -1,0 +1,80 @@
+{# Lifecycle of the members. `lifecycle`: a `Lifecycle` of
+   `pages/dashboard/general/server_analytics/lifecycle.rs`; `text`: the texts of
+   the page. #}
+{% component lifecycle(lifecycle, text) %}
+<div class="anx-stack">
+    {% if lifecycle.channel_ignored %}{{ <callout text={text.anx_channel_filter_ignored} /> }}{% endif %}
+    {% <section_card title={text.anx_seg_title} description={lifecycle.description}> %}
+    <div class="lifecycle__bar"
+         role="img"
+         aria-label="{{ lifecycle.bar_label }}">
+        {% for part in lifecycle.parts %}
+            <span class="lifecycle__part"
+                  data-style="flex: {{ part.grow }} 1 0; background: {{ part.color }};"
+                  title="{{ part.title }}"></span>
+        {% endfor %}
+    </div>
+    <ul class="lifecycle__tiles">
+        {% for tile in lifecycle.tiles %}
+            <li class="lifecycle__tile" title="{{ tile.hint }}">
+                <span class="lifecycle__label"><span class="lifecycle__dot" data-style="background: {{ tile.color }};"></span>{{ tile.label }}</span>
+                <span class="lifecycle__value">{{ tile.value }}</span>
+                <span class="lifecycle__sub">{{ tile.share }}
+                    {% if tile.change %}
+                        · <span class="lifecycle__change--{% if tile.change.is_good %}good{% else %}bad{% endif %}">{{ tile.change.text }}</span>
+                    {% endif %}
+                </span>
+            </li>
+        {% endfor %}
+    </ul>
+    {% </section_card> %}
+    <div class="lifecycle__grid">
+        {% <section_card title={text.anx_seg_members_title} description={lifecycle.list_description}> %}
+        <div class="lifecycle__list">
+            <nav class="anx-pills" aria-label="{{ text.anx_seg_members_title }}">
+                {% for pill in lifecycle.pills %}
+                    <a class="anx-pill"
+                       href="{{ pill.href }}"
+                       {% if pill.active %}aria-current="true"{% endif %}>{{ pill.label }} <span class="lifecycle__count">{{ pill.count }}</span></a>
+                {% endfor %}
+            </nav>
+            {% if lifecycle.members %}
+                <ul class="lifecycle__members">
+                    {% for row in lifecycle.members %}
+                        <li class="lifecycle__member">
+                            <span class="lifecycle__who">{{ <linked_user member={row.member} /> }}
+                                {% if row.tag %}{{ <server_tag tag={row.tag.text} badge_url={row.tag.badge_url} /> }}{% endif %}
+                            </span>
+                            <span class="lifecycle__meta">{{ row.meta }}</span>
+                            {% if not lifecycle.is_new_list %}
+                                <span class="lifecycle__days" title="{{ text.anx_seg_days_hint }}">{{ row.days }}</span>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="lifecycle__empty">{{ text.anx_seg_members_empty }}</p>
+            {% endif %}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.anx_seg_transitions_title} description={lifecycle.transitions_description}> %}
+        {% if lifecycle.transitions %}
+            <ul class="lifecycle__steps">
+                {% for step in lifecycle.transitions %}
+                    <li class="lifecycle__step">
+                        <span class="lifecycle__segment"><span class="lifecycle__dot"
+      data-style="background: {{ step.from_color }};"></span>{{ step.from }}</span>
+                        <span class="lifecycle__arrow" aria-hidden="true">→</span>
+                        <span class="sr-only">{{ text.anx_seg_to }}</span>
+                        <span class="lifecycle__segment"><span class="lifecycle__dot" data-style="background: {{ step.to_color }};"></span>{{ step.to }}</span>
+                        <span class="lifecycle__step-count">{{ step.count }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="lifecycle__empty">{{ text.anx_seg_transitions_empty }}</p>
+        {% endif %}
+        {% </section_card> %}
+    </div>
+</div>
+{% endcomponent lifecycle %}

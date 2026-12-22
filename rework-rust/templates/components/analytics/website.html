@@ -1,0 +1,55 @@
+{# The traffic of the server's site. `website`: a `Website` of
+   `pages/dashboard/general/server_analytics/website.rs`; `text`: the texts of
+   the page. #}
+{% component website(website, text) %}
+{% if website.create %}
+    {% <empty_state title={text.ste_err_site_missing} description={text.ste_create_desc} icon="globe"> %}
+    <a class="btn btn-primary btn-sm" href="{{ website.create }}">{{ text.ste_create_title }}</a>
+    {% </empty_state> %}
+{% elif website.traffic %}
+    {% set traffic = website.traffic %}
+    <div class="anx-stack">
+        <div class="website__end">
+            {{ <filters label={text.ste_period} filters={traffic.periods} /> }}
+        </div>
+        {{ <site_funnel_card
+            title={text.ste_funnel_title}
+            description={text.ste_funnel_desc}
+            notice={traffic.funnel.notice}
+            steps={traffic.funnel.steps}
+            sources_title={text.ste_funnel_sources}
+            sources={traffic.funnel.sources}
+        /> }}
+        {{ <metric_tabs label={text.ste_traffic} metrics={traffic.metrics} /> }}
+        <section class="section-card website__chart">
+            {{ <series_chart chart={traffic.chart} /> }}
+        </section>
+        <div class="website__thirds">
+            {% <section_card
+                title={text.ste_top_pages}
+                icon="file-text"
+            > %}{{ <bar_list
+                items={traffic.pages}
+                color="var(--series-1) "
+                empty={text.ste_no_data}
+            /> }}{% </section_card> %}
+            {% <section_card
+                title={text.ste_referrers}
+                icon="link"
+            > %}{{ <bar_list
+                items={traffic.referrers}
+                color="var(--series-3) "
+                empty={text.ste_no_data}
+            /> }}{% </section_card> %}
+            {% <section_card
+                title={text.ste_devices}
+                icon="monitor"
+            > %}{{ <bar_list
+                items={traffic.devices}
+                color="var(--series-4) "
+                empty={text.ste_no_data}
+            /> }}{% </section_card> %}
+        </div>
+    </div>
+{% endif %}
+{% endcomponent website %}

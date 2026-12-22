@@ -1,4 +1,13 @@
 {# A role with its color, or an MCP key. #}
 {% component management_holder(holder, name: string, key_badge: string = "") %}
-<span class="management-holder">{% if holder.is_key %}{{ <icon name="lock" size={12} /> }}{% else %}<span class="management-dot"{% if holder.color %} data-style="background: {{ holder.color }}"{% endif %}></span>{% endif %}<span>{{ name }}</span>{% if holder.is_key and key_badge %}<small>{{ key_badge }}</small>{% endif %}</span>
+<span class="management-holder">
+    {% if holder.is_key %}
+        {{ <icon name="lock" size={12} /> }}
+    {% else %}
+        <span class="management-dot"
+              {% if holder.color %}data-style="background: {{ holder.color }}"{% endif %}></span>
+    {% endif %}
+    <span>{{ name }}</span>
+    {% if holder.is_key and key_badge %}<small>{{ key_badge }}</small>{% endif %}
+</span>
 {% endcomponent management_holder %}

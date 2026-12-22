@@ -1,4 +1,4 @@
-// A spreadsheet of one sheet, written in the browser: an `.xlsx` is a zip of a
+// A spreadsheet, written in the browser: an `.xlsx` is a zip of a
 // few XML files, kept here uncompressed. `rows`: objects whose keys are the
 // columns, in the order of the first one.
 
@@ -27,7 +27,12 @@ const column = (index) => {
 
 function sheet(rows) {
   const titles = Object.keys(rows[0] ?? {});
-  const line = (cells, at) => `<row r="${at}">${cells.map((cell, index) => `<c r="${column(index)}${at}" t="inlineStr"><is><t xml:space="preserve">${escaped(cell ?? '')}</t></is></c>`).join('')}</row>`;
+  // A number stays a number and a boolean a boolean, to be summed and sorted;
+  // anything else is a text.
+  const written = (cell, place) => (typeof cell === 'number' && Number.isFinite(cell) ? `<c r="${place}"><v>${cell}</v></c>`
+    : typeof cell === 'boolean' ? `<c r="${place}" t="b"><v>${cell ? 1 : 0}</v></c>`
+    : `<c r="${place}" t="inlineStr"><is><t xml:space="preserve">${escaped(cell ?? '')}</t></is></c>`);
+  const line = (cells, at) => `<row r="${at}">${cells.map((cell, index) => written(cell, `${column(index)}${at}`)).join('')}</row>`;
   const lines = [line(titles, 1), ...rows.map((row, index) => line(titles.map((title) => row[title]), index + 2))];
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${lines.join('')}</sheetData></worksheet>`;
 }
@@ -73,15 +78,24 @@ function zip(files) {
   return new Blob([...parts, ...directory, end], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 
-/** Downloads `rows` as `<file>.xlsx`, in a sheet named `name`. */
-export function downloadSheet(file, name, rows) {
+/** Downloads `sheets`, each `{ name, rows }`, as `<file>.xlsx`. */
+export function downloadSheets(file, sheets) {
   const main = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const types = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+  // Two names alike once cut are numbered: Excel refuses twins.
+  const names = [];
+  for (const { name } of sheets) {
+    let own = sheetName(name);
+    for (let n = 2; names.includes(own); n += 1) own = `${sheetName(name).slice(0, 25)}_${n}`;
+    names.push(own);
+  }
+  const each = (write) => sheets.map((_, index) => write(index + 1)).join('');
   const blob = zip([
-    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${types}.sheet.main+xml"/>${each((n) => `<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="${types}.worksheet+xml"/>`)}</Types>`],
     ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${main}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${main}"><sheets><sheet name="${escaped(sheetName(name))}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
-    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${main}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],
-    ['xl/worksheets/sheet1.xml', sheet(rows)],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${main}"><sheets>${each((n) => `<sheet name="${escaped(names[n - 1])}" sheetId="${n}" r:id="rId${n}"/>`)}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${each((n) => `<Relationship Id="rId${n}" Type="${main}/worksheet" Target="worksheets/sheet${n}.xml"/>`)}</Relationships>`],
+    ...sheets.map(({ rows }, index) => [`xl/worksheets/sheet${index + 1}.xml`, sheet(rows)]),
   ]);
   const link = Object.assign(document.createElement('a'), {
     href: URL.createObjectURL(blob),
@@ -89,4 +103,9 @@ export function downloadSheet(file, name, rows) {
   });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+/** Downloads `rows` as `<file>.xlsx`, in a sheet named `name`. */
+export function downloadSheet(file, name, rows) {
+  downloadSheets(file, [{ name, rows }]);
 }

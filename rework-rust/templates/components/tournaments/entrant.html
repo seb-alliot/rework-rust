@@ -1,4 +1,11 @@
 {# `who`: a `Label` of `community/tournaments/phase_board.rs`. #}
 {% component tournament_entrant(who, withdrawn_label: string = "") %}
-{{ <tournament_entrant_label label={who.label} empty={who.is_empty} avatar_url={who.avatar_url} initial={who.initial} withdrawn={who.withdrawn} withdrawn_label={withdrawn_label} /> }}
+{{ <tournament_entrant_label
+    label={who.label}
+    empty={who.is_empty}
+    avatar_url={who.avatar_url}
+    initial={who.initial}
+    withdrawn={who.withdrawn}
+    withdrawn_label={withdrawn_label}
+/> }}
 {% endcomponent tournament_entrant %}

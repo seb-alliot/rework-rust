@@ -116,7 +116,13 @@ struct Reader {
     confirm: String,
 }
 
-pub async fn load(visit: &Visit, rights: &Rights, files: &MemberFiles<'_>, zone: &Tz, asked: Asked) -> Transcripts {
+pub async fn load(
+    visit: &Visit,
+    rights: &Rights,
+    files: &MemberFiles<'_>,
+    zone: &Tz,
+    asked: Asked,
+) -> Transcripts {
     let query = asked.q.trim().to_string();
     let is_content_search = query.chars().count() >= CONTENT_SEARCH_MIN;
     let list_path = format!(
@@ -138,11 +144,17 @@ pub async fn load(visit: &Visit, rights: &Rights, files: &MemberFiles<'_>, zone:
         }
     });
     let guild = visit.guild_id();
-    let list = link_to(guild, &format!("{PATH}/transcripts{}", query_of(&[("q", &query)])));
+    let list = link_to(
+        guild,
+        &format!("{PATH}/transcripts{}", query_of(&[("q", &query)])),
+    );
     let opens = |id: &str| {
         link_to(
             guild,
-            &format!("{PATH}/transcripts{}", query_of(&[("q", query.as_str()), ("transcript", id)])),
+            &format!(
+                "{PATH}/transcripts{}",
+                query_of(&[("q", query.as_str()), ("transcript", id)])
+            ),
         )
     };
     let more = answer
@@ -152,7 +164,10 @@ pub async fn load(visit: &Visit, rights: &Rights, files: &MemberFiles<'_>, zone:
             let next = (asked.offset + PAGE_SIZE).to_string();
             link_to(
                 guild,
-                &format!("{PATH}/transcripts{}", query_of(&[("q", &query), ("offset", &next)])),
+                &format!(
+                    "{PATH}/transcripts{}",
+                    query_of(&[("q", &query), ("offset", &next)])
+                ),
             )
         });
     let rows = answer.map(|answer| {
@@ -183,7 +198,11 @@ pub async fn load(visit: &Visit, rights: &Rights, files: &MemberFiles<'_>, zone:
                 text_with(
                     "tkr2_reader_sub",
                     &[
-                        ("period", &period_of(summary, zone).unwrap_or_else(|| text("e1_tickets_period_all"))),
+                        (
+                            "period",
+                            &period_of(summary, zone)
+                                .unwrap_or_else(|| text("e1_tickets_period_all")),
+                        ),
                         ("date", &short_date(&summary.created_at, zone)),
                     ],
                 )
@@ -196,11 +215,22 @@ pub async fn load(visit: &Visit, rights: &Rights, files: &MemberFiles<'_>, zone:
                 "tkr2_reader_count",
                 &[(
                     "count",
-                    &number(answer.as_ref().map_or(0, |answer| answer.conversation.messages.len()) as i64),
+                    &number(
+                        answer
+                            .as_ref()
+                            .map_or(0, |answer| answer.conversation.messages.len())
+                            as i64,
+                    ),
                 )],
             ),
-            messages: answer.as_ref().map(|answer| answer.conversation.shown(zone)),
-            search: if is_content_search { query.clone() } else { String::new() },
+            messages: answer
+                .as_ref()
+                .map(|answer| answer.conversation.shown(zone)),
+            search: if is_content_search {
+                query.clone()
+            } else {
+                String::new()
+            },
             public_page: format!("{}/transcripts/{id}", SETTINGS.dashboard_url),
             closes_to: list.clone(),
             confirm: shown.map(confirm_of).unwrap_or_default(),
@@ -238,13 +268,20 @@ fn short_date(date: &DateTime<Utc>, zone: &Tz) -> String {
 /// `01/12/2026 → 21/12/2026`; `None` for the whole channel.
 fn period_of(summary: &Summary, zone: &Tz) -> Option<String> {
     let (start, end) = summary.start_time.zip(summary.end_time)?;
-    Some(format!("{} → {}", short_date(&start, zone), short_date(&end, zone)))
+    Some(format!(
+        "{} → {}",
+        short_date(&start, zone),
+        short_date(&end, zone)
+    ))
 }
 
 fn confirm_of(summary: &Summary) -> String {
     format!(
         "{}\n\n{}",
-        text_with("e1_tickets_transcript_delete_title", &[("channel", &summary.channel_name)]),
+        text_with(
+            "e1_tickets_transcript_delete_title",
+            &[("channel", &summary.channel_name)]
+        ),
         text("e1_tickets_transcript_delete_desc")
     )
 }

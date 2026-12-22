@@ -101,7 +101,13 @@ struct Row {
 
 impl AutomodTriggers {
     pub async fn ask(visit: &Visit, asked: &Asked, zone: &Tz) -> Option<Self> {
-        Self::ask_at(visit, asked, zone, link_to(visit.guild_id(), Tab::Automod.path())).await
+        Self::ask_at(
+            visit,
+            asked,
+            zone,
+            link_to(visit.guild_id(), Tab::Automod.path()),
+        )
+        .await
     }
 
     /// The same, on the page at `page`: Security > Multi-accounts shows it too.
@@ -115,12 +121,14 @@ impl AutomodTriggers {
                 "/automod/discord-events?days={days}&limit={MOST_EVENTS}"
             ))
             .await?;
+        // The address of Analytics already carries its period and filters.
+        let joined = if page.contains('?') { '&' } else { '?' };
         Some(Self {
             periods: PERIODS
                 .into_iter()
                 .map(|(each, label)| Period {
                     label: text(label),
-                    href: format!("{page}?days={each}"),
+                    href: format!("{page}{joined}days={each}"),
                     active: each == days,
                 })
                 .collect(),

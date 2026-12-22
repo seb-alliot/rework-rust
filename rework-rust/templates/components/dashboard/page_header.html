@@ -1,10 +1,10 @@
 {# The title of a dashboard page. Its buttons go between its tags. #}
 {% component page_header(title: string, description: string = "") %}
 <header class="page-header">
-  <div>
-    <h1>{{ title }}</h1>
-    {% if description %}<p>{{ description }}</p>{% endif %}
-  </div>
-  {% if body %}<div class="page-header__actions">{{ body }}</div>{% endif %}
+    <div>
+        <h1>{{ title }}</h1>
+        {% if description %}<p>{{ description }}</p>{% endif %}
+    </div>
+    {% if body %}<div class="page-header__actions">{{ body }}</div>{% endif %}
 </header>
 {% endcomponent page_header %}

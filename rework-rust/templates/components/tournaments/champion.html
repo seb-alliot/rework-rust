@@ -1,8 +1,8 @@
 {# The caller supplies the localized champion text and optional avatar URL. #}
 {% component tournament_champion(name: string, avatar_url: string = "") %}
 <p class="tournament-champion">
-  {{ <icon name="crown" size={16} /> }}
-  {% if avatar_url %}<img src="{{ avatar_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}
-  <span>{{ name }}</span>
+    {{ <icon name="crown" size={16} /> }}
+    {% if avatar_url %}<img src="{{ avatar_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}
+    <span>{{ name }}</span>
 </p>
 {% endcomponent tournament_champion %}

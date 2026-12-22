@@ -12,8 +12,8 @@ pub mod settings;
 
 use std::ops::RangeInclusive;
 
-use runique::utils::aliases::ADb;
 use crate::serde_json::Value;
+use runique::utils::aliases::ADb;
 
 use crate::{
     bot::after_write::{self, tell_bot},

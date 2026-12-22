@@ -1,14 +1,16 @@
 {# Button groups and embed field values are prepared by the caller. #}
 {% component discord_button_message_preview(title: string = "", description: string = "", color: string = "#5865f2", image_url: string = "", fields = [], button_rows = [], compact: bool = false) %}
 {% set classes = "discord-button-message-preview" %}
-{% if compact %}{% set classes = classes ~ " discord-button-message-preview--compact" %}{% endif %}
+{% if compact %}
+    {% set classes = classes ~ " discord-button-message-preview--compact" %}
+{% endif %}
 {% <discord_embed_preview title={title} body_text={description} color={color} image_url={image_url} fields={fields} class_name={classes}> %}
-  {% for row in button_rows %}
-  <div class="discord-button-message-preview__row">
-    {% for button in row %}
-    <span class="discord-button-message-preview__button discord-button-message-preview__button--{{ button.style }}{% if button.disabled %} discord-button-message-preview__button--disabled{% endif %}">{{ button.label }}</span>
-    {% endfor %}
-  </div>
-  {% endfor %}
+{% for row in button_rows %}
+    <div class="discord-button-message-preview__row">
+        {% for button in row %}
+            <span class="discord-button-message-preview__button discord-button-message-preview__button--{{ button.style }}{% if button.disabled %} discord-button-message-preview__button--disabled{% endif %}">{{ button.label }}</span>
+        {% endfor %}
+    </div>
+{% endfor %}
 {% </discord_embed_preview> %}
 {% endcomponent discord_button_message_preview %}

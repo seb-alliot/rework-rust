@@ -2,24 +2,46 @@
    `community/tournaments/studio/mod.rs`. #}
 {% component tournament_phase_editor(editor, is_started: bool, text) %}
 <div class="tournament-editor">
-  {% <section_card title={editor.kind_title}> %}
-  <div class="tournament-kinds" role="group" aria-label="{{ text.trn_field_kind }}">
-    {% for kind in editor.kinds %}
-    <button class="tournament-option tournament-option--kind" type="button" id="kind-{{ kind.id }}" data-does="kind.{{ editor.index }}.{{ kind.id }}" aria-pressed="{{ kind.is_picked }}"{% if is_started %} disabled{% endif %}><span class="tournament-option__icon">{{ <icon name={kind.icon} size={16} /> }}</span><span><b>{{ kind.label }}</b><small>{{ kind.hint }}</small></span></button>
-    {% endfor %}
-  </div>
-  {% </section_card> %}
-  {% <section_card title={editor.title}> %}
-  <div class="stack">
-    {{ <tournament_setting setting={editor.name} /> }}
-    <fieldset class="tournament-choices tournament-choices--boxed">
-      <legend>{{ text.trn_studio_source_heading }}</legend>
-      <div class="tournament-source">{% for setting in editor.source %}{{ <tournament_setting setting={setting} /> }}{% endfor %}</div>
-      <p class="tournament-quiet">{{ editor.source_hint }}</p>
-    </fieldset>
-    {% for setting in editor.settings %}{{ <tournament_setting setting={setting} /> }}{% endfor %}
-    {% if editor.remove %}<p><button class="btn btn-ghost btn-sm" type="button" data-does="remove.{{ editor.index }}">{{ <icon name="trash" size={15} /> }}{{ editor.remove }}</button></p>{% endif %}
-  </div>
-  {% </section_card> %}
+    {% <section_card title={editor.kind_title}> %}
+    <div class="tournament-kinds"
+         role="group"
+         aria-label="{{ text.trn_field_kind }}">
+        {% for kind in editor.kinds %}
+            <button class="tournament-option tournament-option--kind"
+                    type="button"
+                    id="kind-{{ kind.id }}"
+                    data-does="kind.{{ editor.index }}.{{ kind.id }}"
+                    aria-pressed="{{ kind.is_picked }}"
+                    {% if is_started %}disabled{% endif %}>
+                <span class="tournament-option__icon">{{ <icon
+                    name={kind.icon}
+                    size={16}
+                /> }}</span><span><b>{{ kind.label }}</b><small>{{ kind.hint }}</small></span>
+            </button>
+        {% endfor %}
+    </div>
+    {% </section_card> %}
+    {% <section_card title={editor.title}> %}
+    <div class="stack">
+        {{ <tournament_setting setting={editor.name} /> }}
+        <fieldset class="tournament-choices tournament-choices--boxed">
+            <legend>{{ text.trn_studio_source_heading }}</legend>
+            <div class="tournament-source">
+                {% for setting in editor.source %}{{ <tournament_setting setting={setting} /> }}{% endfor %}
+            </div>
+            <p class="tournament-quiet">{{ editor.source_hint }}</p>
+        </fieldset>
+        {% for setting in editor.settings %}{{ <tournament_setting setting={setting} /> }}{% endfor %}
+        {% if editor.remove %}
+            <p>
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        data-does="remove.{{ editor.index }}">
+                    {{ <icon name="trash" size={15} /> }}{{ editor.remove }}
+                </button>
+            </p>
+        {% endif %}
+    </div>
+    {% </section_card> %}
 </div>
 {% endcomponent tournament_phase_editor %}

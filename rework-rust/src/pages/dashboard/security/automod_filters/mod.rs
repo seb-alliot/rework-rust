@@ -84,8 +84,17 @@ pub async fn automod_filters<PathRejection>(
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
     let content = answer.map(|answer| {
         let config = answer.config;
-        let saved = |name: &str| config.get(name).and_then(|value| value.as_str()).map(str::to_string);
-        let channels = keeping(channels.unwrap_or_default(), &[&saved("adminLockNotifyChannelId")], "");
+        let saved = |name: &str| {
+            config
+                .get(name)
+                .and_then(|value| value.as_str())
+                .map(str::to_string)
+        };
+        let channels = keeping(
+            channels.unwrap_or_default(),
+            &[&saved("adminLockNotifyChannelId")],
+            "",
+        );
         let offered = Offered {
             channels: &channels,
             places: places.as_deref().unwrap_or_default(),
@@ -104,7 +113,10 @@ pub async fn automod_filters<PathRejection>(
         for column in shown.cards() {
             settings_cards::settle(column, &config);
         }
-        Content { may_manage, tab: shown }
+        Content {
+            may_manage,
+            tab: shown,
+        }
     });
     let page = FiltersPage {
         is_off: state.is_off(MODULE),

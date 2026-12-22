@@ -1,0 +1,107 @@
+{# The staff member's own API keys. `keys`: an `ApiKeys` of
+   `pages/dashboard/general/profile/api_keys.rs`. `profile.js` opens the form,
+   refuses a key without a right and shows the new key, once. #}
+{% component profile_api_keys(keys, text) %}
+<div class="pf-keys" data-changes-parts>
+    {% set opener -%}
+        <button class="btn btn-primary btn-sm"
+                type="button"
+                id="pf-key-open"
+                data-open="{{ text.pf_create_key }}"
+                data-close="{{ text.common_cancel }}">{{ text.pf_create_key }}</button>
+    {%- endset %}
+    {% <section_card title={text.pf_personal_api_keys} actions={opener}> %}
+    <div class="callout callout--success pf-new-key"
+         id="pf-new-key"
+         role="status"
+         hidden>
+        <div class="callout__body">
+            <p class="callout__title">{{ text.pf_key_generated }}</p>
+            <div class="pf-new-key__row">
+                <code id="pf-new-key-value"></code>
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        data-copies="pf-new-key-value"
+                        data-copied="{{ text.pf_copied }}"
+                        title="{{ text.pf_copied }}"
+                        aria-label="{{ text.pf_copied }}">
+                    {{ <icon name="copy" size={15} /> }}
+                </button>
+            </div>
+            <p class="pf-new-key__warning">{{ text.pf_copy_key_warning }}</p>
+        </div>
+    </div>
+    <form class="pf-key-form"
+          id="pf-key-form"
+          data-writes="{{ keys.creates }}"
+          data-says="{{ text.pf_key_created }}"
+          data-needs-right="{{ text.pf_select_permission }}"
+          data-usual-name="{{ text.pf_my_api_key }}"
+          hidden>
+        {% <field id="key-name" label={text.pf_key_name_label}> %}
+        <input class="input"
+               id="key-name"
+               name="name"
+               value="{{ text.pf_my_api_key }}"
+               placeholder="{{ text.pf_key_name_ph }}"
+               autocomplete="off">
+        {% </field> %}
+        <fieldset class="pf-rights">
+            <legend class="field__label">{{ text.pf_key_permissions }}</legend>
+            <label class="pf-right">
+                <input type="checkbox"
+                       name="permissions"
+                       value="{{ keys.right }}"
+                       data-listed>
+                <span><span class="pf-right__label">{{ text.pfx_perm_recruitment }}</span><span class="pf-quiet">{{ text.pfx_perm_recruitment_desc }}</span></span>
+            </label>
+        </fieldset>
+        <div class="pf-key-form__buttons">
+            <button class="btn btn-primary" type="submit">
+                {{ <icon name="check" size={16} /> }}{{ text.pf_confirm_creation }}
+            </button>
+        </div>
+    </form>
+    <div id="pf-keys" data-live-part>
+        {% if keys.rows %}
+            <ul class="pf-lines">
+                {% for key in keys.rows %}
+                    <li class="pf-key">
+                        <div>
+                            <p class="pf-key__name">
+                                <strong>{{ key.name }}</strong>
+                                {% for right in key.rights %}<span class="pf-chip pf-chip--square">{{ right }}</span>{% endfor %}
+                            </p>
+                            <p class="pf-key__use">
+                                <code>{{ key.shown }}</code><span class="pf-quiet">{{ key.used }}</span>
+                            </p>
+                        </div>
+                        <button class="btn btn-ghost btn-sm"
+                                type="button"
+                                data-writes="{{ key.revokes }}"
+                                data-confirms="{{ text.pf_revoke_key_q }}"
+                                data-says="{{ text.pf_key_revoked }}"
+                                data-tells-why
+                                title="{{ text.pf_revoke }}"
+                                aria-label="{{ text.pf_revoke }}">
+                            {{ <icon name="trash" size={15} /> }}
+                        </button>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="pf-none pf-none--tall">
+                <p class="pf-none__title">{{ text.pf_no_active_keys }}</p>
+                <p>{{ text.pf_generate_key_hint }}</p>
+            </div>
+        {% endif %}
+    </div>
+    {% </section_card> %}
+    {% <section_card title={text.pf_api_key_security}> %}
+    <ul class="pf-advice">
+        <li>{{ text.pf_revoke_hint }}</li>
+        <li>{{ text.pf_no_share_keys }}</li>
+    </ul>
+    {% </section_card> %}
+</div>
+{% endcomponent profile_api_keys %}

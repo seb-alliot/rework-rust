@@ -1,0 +1,310 @@
+{# Interactions. `interactions`: an `Interactions` of
+   `pages/dashboard/general/server_analytics/interactions.rs`; `text`: the texts
+   of the page. The graph is laid out and drawn by `interaction_graph.js`, from
+   `data-graph`. #}
+{% component interactions(interactions, text) %}
+{% if interactions.graph %}
+    {% set graph = interactions.graph %}
+    <div class="anx-stack">
+        <div class="igraph"
+             data-interaction-graph
+             data-graph="{{ graph.data | json_encode }}"
+             data-count-text="{{ text.d6_gig_interactions_short }}"
+             data-fallback="{{ text.d6_gig_member_fallback }}">
+            <div class="igraph__side">
+                <div class="igraph__card igraph__card--padded" data-graph-summary>
+                    <div class="igraph__title">
+                        <span class="igraph__title-icon">{{ <icon name="users" size={20} /> }}</span>
+                        <div>
+                            <h3 class="igraph__name">{{ text.d6_gig_title }}</h3>
+                            <p class="igraph__subtitle">{{ text.d6_gig_subtitle }}</p>
+                        </div>
+                    </div>
+                    <dl class="igraph__totals">
+                        <div>
+                            <dt>{{ text.d6_gig_members_analyzed }}</dt>
+                            <dd>
+                                {{ graph.members }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>{{ text.d6_gig_links }}</dt>
+                            <dd>
+                                {{ graph.links }}
+                            </dd>
+                        </div>
+                        {% if graph.hidden %}
+                            <div>
+                                <dt>{{ text.d6_gig_hidden_members }}</dt>
+                                <dd class="igraph__muted">
+                                    {{ graph.hidden }}
+                                </dd>
+                            </div>
+                        {% endif %}
+                    </dl>
+                    <div class="igraph__list">
+                        <span class="igraph__list-title">{{ text.d6_gig_top_connectors }}</span>
+                        {% for connector in graph.connectors %}
+                            <button class="igraph__connector"
+                                    type="button"
+                                    data-graph-focuses="{{ connector.id }}">
+                                <span class="igraph__rank">
+                                    {% if connector.rank == 1 %}
+                                        {{ <icon name="crown" size={13} /> }}
+                                    {% else %}
+                                        #{{ connector.rank }}
+                                    {% endif %}
+                                </span>
+                                <span class="igraph__face igraph__face--md">
+                                    {% if connector.avatar %}
+                                        <img src="{{ connector.avatar }}"
+                                             alt=""
+                                             loading="lazy"
+                                             crossorigin="anonymous">
+                                    {% else %}
+                                        <span aria-hidden="true">{{ connector.initials }}</span>
+                                    {% endif %}
+                                    <span class="igraph__dot igraph__dot--{{ connector.status }}"></span>
+                                </span>
+                                <span class="igraph__connector-text">
+                                    <span class="igraph__connector-name">{{ connector.label }}</span>
+                                    <span class="igraph__connector-sub">{{ connector.actions }}</span>
+                                </span>
+                            </button>
+                        {% endfor %}
+                    </div>
+                    <p class="igraph__hint">
+                        {{ <icon name="info" size={14} /> }}<span>{{ text.d6_gig_hint }}</span>
+                    </p>
+                </div>
+                <div class="igraph__card" data-graph-profile hidden>
+                    <div class="igraph__cover">
+                        <button class="igraph__close"
+                                type="button"
+                                data-graph-unselects
+                                aria-label="{{ text.common_close }}">
+                            {{ <icon name="x" size={14} /> }}
+                        </button>
+                    </div>
+                    <div class="igraph__profile">
+                        <div class="igraph__portrait">
+                            <img data-graph-avatar
+                                 alt="{{ text.mcm_avatar_alt }}"
+                                 crossorigin="anonymous"
+                                 hidden>
+                            <span class="igraph__portrait-letters"
+                                  data-graph-initials
+                                  aria-hidden="true"></span>
+                            <span class="igraph__dot igraph__dot--big" data-graph-status-dot></span>
+                        </div>
+                        <div class="igraph__identity">
+                            <div class="igraph__identity-name">
+                                <span data-graph-name></span>
+                                <span class="igraph__hub"
+                                      data-graph-hub
+                                      title="{{ text.d6_gig_hub }}"
+                                      hidden>{{ <icon name="check" size={10} /> }}</span>
+                            </div>
+                            <span class="igraph__presence"><span class="igraph__dot igraph__dot--inline" data-graph-status-dot></span><span data-graph-status></span></span>
+                        </div>
+                        <div class="igraph__stats">
+                            <div class="igraph__stat igraph__stat--mention">
+                                {{ <icon
+                                    name="at-sign"
+                                    size={16}
+                                /> }}<span class="igraph__stat-label">{{ text.d6_it_mentions }}</span><span class="igraph__stat-value" data-graph-count="mention"></span>
+                            </div>
+                            <div class="igraph__stat igraph__stat--reply">
+                                {{ <icon
+                                    name="message-square"
+                                    size={16}
+                                /> }}<span class="igraph__stat-label">{{ text.d6_it_replies }}</span><span class="igraph__stat-value" data-graph-count="reply"></span>
+                            </div>
+                            <div class="igraph__stat igraph__stat--reaction">
+                                {{ <icon
+                                    name="thumbs-up"
+                                    size={16}
+                                /> }}<span class="igraph__stat-label">{{ text.d6_it_reactions }}</span><span class="igraph__stat-value" data-graph-count="reaction"></span>
+                            </div>
+                        </div>
+                        <div class="igraph__total">
+                            <span>{{ text.d6_gig_total_interactions }}</span><span class="igraph__total-value" data-graph-count="total"></span>
+                        </div>
+                        <a class="igraph__open" data-graph-file hidden>{{ <icon name="compass" size={16} /> }}{{ text.d6_gig_view_activity }}</a>
+                        <div class="igraph__list">
+                            <span class="igraph__list-title">{{ text.d6_gig_top_interlocutors }}</span>
+                            <div class="igraph__nobody" data-graph-nobody hidden>
+                                {{ <icon name="shield-alert" size={16} /> }}{{ text.d6_gig_no_direct_interaction }}
+                            </div>
+                            <div class="igraph__interlocutors" data-graph-interlocutors></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="igraph__stage">
+                <div class="igraph__toolbar">
+                    <div class="igraph__filters" role="group">
+                        <button class="igraph__filter igraph__filter--all"
+                                type="button"
+                                data-graph-filter="all"
+                                aria-pressed="true">{{ text.d6_gig_filter_all }}</button>
+                        <button class="igraph__filter igraph__filter--mention"
+                                type="button"
+                                data-graph-filter="mention"
+                                aria-pressed="false">
+                            <span class="igraph__key"></span> {{ text.d6_it_mentions }}
+                        </button>
+                        <button class="igraph__filter igraph__filter--reply"
+                                type="button"
+                                data-graph-filter="reply"
+                                aria-pressed="false">
+                            <span class="igraph__key"></span> {{ text.d6_it_replies }}
+                        </button>
+                        <button class="igraph__filter igraph__filter--reaction"
+                                type="button"
+                                data-graph-filter="reaction"
+                                aria-pressed="false">
+                            <span class="igraph__key"></span> {{ text.d6_it_reactions }}
+                        </button>
+                    </div>
+                    <div class="igraph__search">
+                        <span class="igraph__search-icon">{{ <icon name="search" size={16} /> }}</span>
+                        <input type="text"
+                               data-graph-search
+                               aria-label="{{ text.d6_gig_search_placeholder }}"
+                               placeholder="{{ text.d6_gig_search_placeholder }}"
+                               autocomplete="off">
+                        <div class="igraph__results" data-graph-results hidden></div>
+                    </div>
+                </div>
+                <div class="igraph__zoom">
+                    <button type="button"
+                            data-graph-zoom="in"
+                            title="{{ text.d6_gig_zoom_in }}"
+                            aria-label="{{ text.d6_gig_zoom_in }}">
+                        {{ <icon name="plus" size={16} /> }}
+                    </button>
+                    <button type="button"
+                            data-graph-zoom="out"
+                            title="{{ text.d6_gig_zoom_out }}"
+                            aria-label="{{ text.d6_gig_zoom_out }}">
+                        {{ <icon name="minus" size={16} /> }}
+                    </button>
+                    <button class="igraph__recenter"
+                            type="button"
+                            data-graph-zoom="reset"
+                            title="{{ text.d6_gig_recenter }}"
+                            aria-label="{{ text.d6_gig_recenter }}">
+                        {{ <icon name="rotate-ccw" size={16} /> }}
+                    </button>
+                </div>
+                <div class="igraph__canvas" data-graph-canvas>
+                    <svg viewBox="0 0 1400 850"
+                         role="img"
+                         aria-label="{{ text.d6_gig_title }}">
+                        <defs>
+                        <radialGradient id="igraph-node" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#5865f2"></stop><stop offset="100%" stop-color="#3d49c2"></stop></radialGradient>
+                        <radialGradient id="igraph-hub" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#00c6ff"></stop><stop offset="100%" stop-color="#0072ff"></stop></radialGradient>
+                        <clipPath id="igraph-clip" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5"></circle></clipPath>
+                        <filter id="igraph-glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.0" result="blur"></feGaussianBlur><feComposite in="SourceGraphic" in2="blur" operator="over"></feComposite></filter>
+                        </defs>
+                        <g data-graph-view>
+                        <g data-graph-edges>
+                        </g>
+                        <g data-graph-nodes>
+                        </g>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+        </div>
+        {% if not interactions.network %}
+            {{ <callout text={text.an_error_generic} level="danger" /> }}
+        {% elif interactions.network.is_empty %}
+            {{ <callout title={text.anx_net_empty_title} text={text.anx_net_empty_desc} /> }}
+        {% else %}
+            {% set network = interactions.network %}
+            <div class="metric-tabs net__tiles"
+                 role="group"
+                 aria-label="{{ text.anx_net_title }}">
+                {% for tile in network.tiles %}
+                    <div class="metric-tab"
+                         data-style="--metric-color: var(--series-1);"
+                         {% if tile.hint %}title="{{ tile.hint }}"{% endif %}>
+                        <span class="metric-tab__label">{{ tile.label }}</span>
+                        <span class="metric-tab__row"><span class="metric-tab__value">{{ tile.value }}</span></span>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="net__grid">
+                {% <section_card title={text.anx_net_groups} description={text.anx_net_groups_desc}> %}
+                {% if network.groups %}
+                    <ul class="net__list">
+                        {% for group in network.groups %}
+                            <li class="net__group">
+                                <span class="net__group-title">{{ group.title }}</span>
+                                <span class="net__leaders">
+                                    {% for leader in group.leaders %}<span class="net__chip">{{ <linked_user member={leader} /> }}</span>{% endfor %}
+                                </span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="net__empty">{{ text.anx_net_groups_empty }}</p>
+                {% endif %}
+                {% </section_card> %}
+                {% <section_card title={text.anx_net_bridges} description={text.anx_net_bridges_desc}> %}
+                {% if network.bridges %}
+                    <ul class="net__list">
+                        {% for bridge in network.bridges %}
+                            <li class="net__row">
+                                <span class="net__who">{{ <linked_user member={bridge.member} /> }}</span><span class="net__meta">{{ bridge.meta }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="net__empty">{{ text.anx_net_bridges_empty }}</p>
+                {% endif %}
+                {% </section_card> %}
+                {% <section_card title={text.anx_net_pairs} description={text.anx_net_pairs_desc}> %}
+                <ul class="net__list">
+                    {% for pair in network.pairs %}
+                        <li class="net__pair">
+                            <span class="net__chip">{{ <linked_user member={pair.a} /> }}</span>
+                            <span class="net__direction"
+                                  aria-label="{{ pair.direction }}"
+                                  title="{{ pair.direction }}">
+                                {% if pair.reciprocal %}
+                                    ⇄
+                                {% else %}
+                                    →
+                                {% endif %}
+                            </span>
+                            <span class="net__chip">{{ <linked_user member={pair.b} /> }}</span>
+                            <span class="net__pair-count">{{ pair.counts }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% </section_card> %}
+                {% <section_card title={text.anx_net_isolated_title} description={text.anx_net_isolated_desc}> %}
+                {% if network.isolated %}
+                    <ul class="net__list">
+                        {% for line in network.isolated %}
+                            <li class="net__row">
+                                <span class="net__who">{{ <linked_user member={line.member} /> }}</span><span class="net__meta">{{ line.meta }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="net__empty">{{ text.anx_net_isolated_empty }}</p>
+                {% endif %}
+                {% </section_card> %}
+            </div>
+        {% endif %}
+    </div>
+{% else %}
+    {% <callout title={text.an_network_error} text={text.an_error_interactions} level="danger"> %}
+    {{ <button label={text.an_retry} href={interactions.retry} size="sm" /> }}
+    {% </callout> %}
+{% endif %}
+{% endcomponent interactions %}

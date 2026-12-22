@@ -3,20 +3,41 @@
    `tournament_hand_layout.js` fills the lists, the same for each. #}
 {% component tournament_hand_layout(layout, text) %}
 {% <modal id="hand-layout" title={text.trn_layout_title} description={layout.phase} close_label={text.common_close} size="lg" closes_to={layout.close}> %}
-<form class="stack" data-writes="{{ layout.writes }}" data-goes-to="{{ layout.close }}" data-tells-why data-layout="{{ layout.kind }}" data-index="{{ layout.index }}" data-missing="{{ text.trn_layout_missing }}" data-full="{{ text.trn_layout_pair_full }}" data-alone="{{ text.trn_layout_group_alone }}">
-  <p class="tournament-quiet">{{ layout.description }}</p>
-  <template>{% for room in layout.boxes %}<option value="{{ loop.index0 }}">{{ room }}</option>{% endfor %}</template>
-  <input type="hidden" name="phases" value="{{ layout.phases }}" data-json>
-  <ul class="tournament-layout">
-    {% for entrant in layout.entrants %}<li><span>{{ entrant.seed }}</span><b>{{ entrant.name }}</b><select class="input" data-entrant-id="{{ entrant.id }}" data-room="{{ entrant.room }}" aria-label="{{ entrant.label }}"></select></li>
-    {% endfor %}
-  </ul>
-  <p class="field__error" role="alert" hidden></p>
-  <div class="form-buttons">
-    <button class="btn btn-ghost tournament-first" type="button"{% if layout.reset %} data-writes="{{ layout.writes }}" data-body="{{ layout.reset }}" data-goes-to="{{ layout.close }}" data-tells-why{% else %} disabled{% endif %}>{{ <icon name="sparkles" size={15} /> }}{{ text.trn_layout_reset }}</button>
-    <button class="btn btn-ghost" type="button" data-closes>{{ text.trn_btn_close }}</button>
-    {{ <button label={text.trn_btn_save} kind="submit" variant="primary" icon="check" /> }}
-  </div>
+<form class="stack"
+      data-writes="{{ layout.writes }}"
+      data-goes-to="{{ layout.close }}"
+      data-tells-why
+      data-layout="{{ layout.kind }}"
+      data-index="{{ layout.index }}"
+      data-missing="{{ text.trn_layout_missing }}"
+      data-full="{{ text.trn_layout_pair_full }}"
+      data-alone="{{ text.trn_layout_group_alone }}">
+    <p class="tournament-quiet">{{ layout.description }}</p>
+    <template>
+        {% for room in layout.boxes %}<option value="{{ loop.index0 }}">{{ room }}</option>{% endfor %}
+    </template>
+    <input type="hidden" name="phases" value="{{ layout.phases }}" data-json>
+    <ul class="tournament-layout">
+        {% for entrant in layout.entrants %}
+            <li>
+                <span>{{ entrant.seed }}</span><b>{{ entrant.name }}</b>
+                <select class="input"
+                        data-entrant-id="{{ entrant.id }}"
+                        data-room="{{ entrant.room }}"
+                        aria-label="{{ entrant.label }}"></select>
+            </li>
+        {% endfor %}
+    </ul>
+    <p class="field__error" role="alert" hidden></p>
+    <div class="form-buttons">
+        <button class="btn btn-ghost tournament-first"
+                type="button"
+                {% if layout.reset %} data-writes="{{ layout.writes }}" data-body="{{ layout.reset }}" data-goes-to="{{ layout.close }}" data-tells-why{% else %} disabled{% endif %}>
+            {{ <icon name="sparkles" size={15} /> }}{{ text.trn_layout_reset }}
+        </button>
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.trn_btn_close }}</button>
+        {{ <button label={text.trn_btn_save} kind="submit" variant="primary" icon="check" /> }}
+    </div>
 </form>
 {% </modal> %}
 {% endcomponent tournament_hand_layout %}

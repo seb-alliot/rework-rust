@@ -1,5 +1,5 @@
 //! Who may open a server's dashboard, and what they may do there.
-mod activity;
+pub(in crate::guild) mod activity;
 mod gate;
 
 use runique::{prelude::*, utils::aliases::ADb};
@@ -43,7 +43,11 @@ impl Access {
 
 /// The member's access to a server's dashboard; `None` when it is closed to
 /// them.
-async fn resolve(db: &ADb, guild_id: &str, user_id: &str) -> Result<Option<Access>, Failure> {
+pub(in crate::guild) async fn resolve(
+    db: &ADb,
+    guild_id: &str,
+    user_id: &str,
+) -> Result<Option<Access>, Failure> {
     let (is_bot_admin, access) = tokio::join!(
         member_access::is_bot_admin(db, user_id),
         of_member(db, guild_id, user_id),

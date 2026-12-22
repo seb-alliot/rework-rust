@@ -1,0 +1,29 @@
+{# The distress signals the cell hasn't looked at. `waiting`: the `Signals` of
+   `pages/dashboard/staff/wellbeing/distress_signals.rs`. `api`: the address of
+   the cell on the server. `distress_signals.js` takes away the one set aside. #}
+{% component wb_signals(waiting, api: string, text) %}
+<section class="wb-waiting wb-waiting--warning" id="wb-signals" aria-labelledby="wb-signals-title" data-title="{{ waiting.title_of }}">
+  <div>
+    <h2 id="wb-signals-title">{{ <icon name="alert-triangle" size={15} /> }}<span>{{ waiting.title }}</span></h2>
+    <p class="wb-note">{{ text.wb_signals_desc }}</p>
+  </div>
+  <ul>
+    {% for signal in waiting.signals %}
+    <li class="wb-waiting__row" data-signal="{{ signal.id }}">
+      <span><strong>{{ signal.name }}</strong><small> · {{ signal.seen }}</small></span>
+      <span class="wb-waiting__does">
+        <a href="{{ signal.url }}" target="_blank" rel="noopener noreferrer">{{ text.wb_signals_view }}</a>
+        <button class="btn btn-primary btn-sm" type="button" data-new-case data-subject="{{ signal.user_id }}" data-name="{{ signal.name }}" data-severity="HIGH" data-from-signal="{{ signal.id }}">{{ <icon
+            name="plus"
+            size={15}
+        /> }}{{ text.wb_signals_open_case }}</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-writes="POST {{ api }}/signals/{{ signal.id }}/dismiss" data-says="{{ text.toast_wb_signal_dismissed }}" data-tells-why data-stays>{{ <icon
+            name="x"
+            size={15}
+        /> }}{{ text.wb_signals_dismiss }}</button>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endcomponent wb_signals %}

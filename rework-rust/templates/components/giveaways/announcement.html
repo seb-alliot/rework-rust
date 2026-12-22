@@ -1,0 +1,42 @@
+{# The announcement of a contest as Discord will show it. Empty here:
+   `announcement_preview.js` draws it from the fields around it. `compact`:
+   without its heading nor its legend, to fit in a line or a window. #}
+{% component giveaway_announcement(text, compact: bool = false) %}
+<div class="giveaway-preview" data-announcement>
+    {% if not compact %}
+        <header class="giveaway-preview__header">
+            <span>{{ text.giv_preview_title }}</span><span>{{ text.giv_preview_sample_badge }}</span>
+            <label class="giveaway-preview__rewards">
+                <input type="checkbox" data-with-rewards>
+                {{ text.giv_preview_show_rewards }}
+            </label>
+        </header>
+    {% endif %}
+    {% <discord_scope class_name="giveaway-preview__discord"> %}
+    <article class="giveaway-preview__container">
+        <div class="giveaway-preview__title-row">
+            <h3 class="discord-markdown" data-part="title"></h3>
+            <img data-part="thumbnail"
+                 alt=""
+                 loading="lazy"
+                 crossorigin="anonymous"
+                 hidden>
+        </div>
+        <div class="giveaway-preview__description discord-markdown"
+             data-part="body"></div>
+        <img class="giveaway-preview__image"
+             data-part="image"
+             alt=""
+             loading="lazy"
+             crossorigin="anonymous"
+             hidden>
+        <hr data-part="rule">
+        <div class="giveaway-preview__footer discord-markdown" data-part="footer"></div>
+    </article>
+    <div class="giveaway-preview__actions">
+        <span class="giveaway-preview__button" data-part="button"></span>
+    </div>
+    {% </discord_scope> %}
+    {% if not compact %}<p class="giveaway-preview__hint">{{ text.giv_preview_hint }}</p>{% endif %}
+</div>
+{% endcomponent giveaway_announcement %}

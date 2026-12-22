@@ -71,7 +71,10 @@ impl Shield {
                             format!("{}\n\n{}", with_level("shd_confirm_title"), text(confirm))
                         },
                         says: with_level("shc_level_applied"),
-                        partial: format!("{}\n{{warnings}}", with_level("shc_level_applied_partial")),
+                        partial: format!(
+                            "{}\n{{warnings}}",
+                            with_level("shc_level_applied_partial")
+                        ),
                     }
                 })
                 .collect(),
@@ -79,7 +82,10 @@ impl Shield {
             panel: if panel.is_empty() {
                 text("shd_panel_desc")
             } else {
-                text_with("shd_panel_published", &[("channel", &channel_name(&panel, channels))])
+                text_with(
+                    "shd_panel_published",
+                    &[("channel", &channel_name(&panel, channels))],
+                )
             },
             has_status: !written(config, "shieldStatusChannelId").is_empty(),
             channels: channels.to_vec(),
@@ -136,21 +142,52 @@ impl Emergency {
         let help = |active: bool, on: &str, off: &str| text(if active { on } else { off });
         Self {
             controls: vec![
-                Control::of("raidmode", "arx_raid_mode", raid, raid_help, "arx_raid_confirm"),
-                Control::of("joinlock", "arx_join_lock", join, help(join, "arx_join_lock_on", "arx_join_lock_off"), "arx_join_lock_confirm"),
-                Control::of("dmlock", "arx_dm_lock", dm, help(dm, "arx_dm_lock_on", "arx_dm_lock_off"), ""),
+                Control::of(
+                    "raidmode",
+                    "arx_raid_mode",
+                    raid,
+                    raid_help,
+                    "arx_raid_confirm",
+                ),
+                Control::of(
+                    "joinlock",
+                    "arx_join_lock",
+                    join,
+                    help(join, "arx_join_lock_on", "arx_join_lock_off"),
+                    "arx_join_lock_confirm",
+                ),
+                Control::of(
+                    "dmlock",
+                    "arx_dm_lock",
+                    dm,
+                    help(dm, "arx_dm_lock_on", "arx_dm_lock_off"),
+                    "",
+                ),
                 Control::of(
                     "invite-emergency",
                     "arx_invite_emergency",
                     invite,
-                    help(invite, "arx_invite_emergency_on", "arx_invite_emergency_off"),
+                    help(
+                        invite,
+                        "arx_invite_emergency_on",
+                        "arx_invite_emergency_off",
+                    ),
                     "arx_invite_emergency_confirm",
                 ),
             ],
             stats: vec![
-                Stat { value: waiting.reports, label: text("arx_stat_pending_reports") },
-                Stat { value: waiting.invites, label: text("arx_stat_pending_invites") },
-                Stat { value: waiting.scam_images, label: text("arx_stat_scam_hashes") },
+                Stat {
+                    value: waiting.reports,
+                    label: text("arx_stat_pending_reports"),
+                },
+                Stat {
+                    value: waiting.invites,
+                    label: text("arx_stat_pending_invites"),
+                },
+                Stat {
+                    value: waiting.scam_images,
+                    label: text("arx_stat_scam_hashes"),
+                },
             ],
         }
     }
@@ -158,7 +195,13 @@ impl Emergency {
 
 impl Control {
     /// `confirm`: what to ask before turning it on.
-    fn of(address: &'static str, label: &str, is_active: bool, help: String, confirm: &str) -> Self {
+    fn of(
+        address: &'static str,
+        label: &str,
+        is_active: bool,
+        help: String,
+        confirm: &str,
+    ) -> Self {
         let label = text(label);
         Self {
             address,
@@ -166,10 +209,18 @@ impl Control {
             confirm: if is_active || confirm.is_empty() {
                 String::new()
             } else {
-                format!("{}\n\n{}", text("arx_emergency_confirm_title"), text(confirm))
+                format!(
+                    "{}\n\n{}",
+                    text("arx_emergency_confirm_title"),
+                    text(confirm)
+                )
             },
             says: text_with(
-                if is_active { "arx_control_off" } else { "arx_control_on" },
+                if is_active {
+                    "arx_control_off"
+                } else {
+                    "arx_control_on"
+                },
                 &[("label", &label)],
             ),
             label,

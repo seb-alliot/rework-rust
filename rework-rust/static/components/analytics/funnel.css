@@ -1,0 +1,20 @@
+/* The funnel of the arrivals, and the same by invitation source. */
+.funnel { display: flex; flex-direction: column; gap: 0.875rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.funnel__step { display: flex; flex-direction: column; gap: 0.3125rem; }
+.funnel__head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.funnel__label { font-size: 0.875rem; color: var(--on-surface); }
+.funnel__value { font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--on-surface); }
+.funnel__rate { margin-left: 0.375rem; font-weight: 500; color: var(--on-surface-variant); }
+.funnel__track { height: 0.625rem; border-radius: 999px; background: var(--surface-container); overflow: hidden; }
+.funnel__fill { display: block; height: 100%; border-radius: 999px; background: var(--series-1); }
+.funnel__hint { font-size: 0.75rem; color: var(--on-surface-variant); }
+.funnel__empty { padding: 2rem 0; text-align: center; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.funnel-facts { display: flex; gap: 2rem; margin: 1rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--outline-variant); }
+.funnel-facts dt { font-size: 0.75rem; color: var(--on-surface-variant); }
+.funnel-facts dd { margin: 0; font-size: 1rem; font-weight: 600; color: var(--on-surface); }
+.funnel__wrap { overflow-x: auto; }
+.funnel__table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+.funnel__table th, .funnel__table td { padding: 0.5rem 1rem; text-align: left; border-bottom: 1px solid var(--outline-variant); white-space: nowrap; }
+.funnel__table thead th { font-weight: 500; color: var(--on-surface-variant); }
+.funnel__table .funnel__source { max-width: 16rem; overflow: hidden; font-weight: 500; color: var(--on-surface); text-overflow: ellipsis; }
+.funnel__table .funnel__num { text-align: right; font-variant-numeric: tabular-nums; }

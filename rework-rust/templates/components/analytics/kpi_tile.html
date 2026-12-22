@@ -1,14 +1,18 @@
 {# The page formats the delta and supplies direction/verdict; the tile only presents them. #}
 {% component kpi_tile(label: string, value: string, hint: string = "", compare: bool = false, delta_label: string = "", direction: string = "flat", verdict: string = "flat", compared_to: string = "Variation par rapport à la période précédente") %}
 <div class="kpi-tile"{% if hint %} title="{{ hint }}"{% endif %}>
-  <span class="kpi-tile__label">{{ label }}</span>
-  <span class="kpi-tile__value">{{ value }}</span>
-  {% if compare %}
-  <span class="kpi-tile__delta{% if verdict == "up" %} kpi-tile__delta--up{% elif verdict == "down" %} kpi-tile__delta--down{% endif %}">
-    {% if direction == "up" %}{{ <icon name="trending-up" size={12} /> }}{% elif direction == "down" %}{{ <icon name="trending-down" size={12} /> }}{% endif %}
-    {{ delta_label }}
-    <span class="sr-only">{{ compared_to }}</span>
-  </span>
-  {% endif %}
+    <span class="kpi-tile__label">{{ label }}</span>
+    <span class="kpi-tile__value">{{ value }}</span>
+    {% if compare %}
+        <span class="kpi-tile__delta{% if verdict == "up" %} kpi-tile__delta--up{% elif verdict == "down" %} kpi-tile__delta--down{% endif %}">
+            {% if direction == "up" %}
+                {{ <icon name="trending-up" size={12} /> }}
+            {% elif direction == "down" %}
+                {{ <icon name="trending-down" size={12} /> }}
+            {% endif %}
+            {{ delta_label }}
+            <span class="sr-only">{{ compared_to }}</span>
+        </span>
+    {% endif %}
 </div>
 {% endcomponent kpi_tile %}

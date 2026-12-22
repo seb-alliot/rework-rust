@@ -1,0 +1,68 @@
+{# The funnel of the arrivals. `funnel`: a `Funnel` of
+   `pages/dashboard/general/server_analytics/funnel.rs`; `text`: the texts of
+   the page. #}
+{% component funnel(funnel, text) %}
+<div class="anx-stack">
+    {% if funnel.channel_ignored %}{{ <callout text={text.anx_channel_filter_ignored} /> }}{% endif %}
+    {% if funnel.is_empty %}
+        {% <section_card> %}
+        <p class="funnel__empty">{{ text.anx_funnel_empty }}</p>
+        {% </section_card> %}
+    {% else %}
+        {% <section_card title={text.anx_funnel_title} description={text.anx_funnel_desc}> %}
+        <ol class="funnel">
+            {% for step in funnel.steps %}
+                <li class="funnel__step">
+                    <div class="funnel__head">
+                        <span class="funnel__label">{{ step.label }}</span>
+                        <span class="funnel__value">{{ step.count }} <span class="funnel__rate">{{ step.rate }}</span></span>
+                    </div>
+                    <div class="funnel__track" aria-hidden="true">
+                        <span class="funnel__fill" data-style="width: {{ step.width }}%;"></span>
+                    </div>
+                    {% if step.hint %}<span class="funnel__hint">{{ step.hint }}</span>{% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+        <dl class="funnel-facts">
+            <div>
+                <dt>{{ text.anx_funnel_median_first }}</dt>
+                <dd>
+                    {{ funnel.median }}
+                </dd>
+            </div>
+        </dl>
+        {% </section_card> %}
+        {% <section_card title={text.anx_funnel_sources_title} description={text.anx_funnel_sources_desc} flush={true}> %}
+        <div class="funnel__wrap">
+            <table class="funnel__table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ text.anx_funnel_source }}</th>
+                        <th scope="col" class="funnel__num">{{ text.anx_funnel_joined }}</th>
+                        <th scope="col" class="funnel__num">{{ text.anx_funnel_stayed }}</th>
+                        <th scope="col" class="funnel__num">{{ text.anx_funnel_first }}</th>
+                        <th scope="col" class="funnel__num">{{ text.anx_funnel_active7 }}</th>
+                        <th scope="col" class="funnel__num">{{ text.anx_funnel_active30 }}</th>
+                        <th scope="col" class="funnel__num">{{ text.anx_funnel_median_short }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in funnel.sources %}
+                        <tr>
+                            <th scope="row" class="funnel__source">{{ row.label }}</th>
+                            <td class="funnel__num">{{ row.joined }}</td>
+                            <td class="funnel__num">{{ row.stayed }}</td>
+                            <td class="funnel__num">{{ row.first }}</td>
+                            <td class="funnel__num">{{ row.active7 }}</td>
+                            <td class="funnel__num">{{ row.active30 }}</td>
+                            <td class="funnel__num">{{ row.median }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% </section_card> %}
+    {% endif %}
+</div>
+{% endcomponent funnel %}

@@ -542,7 +542,11 @@ pub async fn load(visit: &Visit, reader: Reader<'_>, zone: &Tz, asked: Asked) ->
         .into_iter()
         .find(|each| *each == asked.view)
         .unwrap_or("open");
-    let sort = if asked.sort == "oldest" { "oldest" } else { "newest" };
+    let sort = if asked.sort == "oldest" {
+        "oldest"
+    } else {
+        "newest"
+    };
     let query = asked.q.trim().to_string();
     let wanted = if is_id(&asked.ticket) {
         asked.ticket.clone()
@@ -616,7 +620,11 @@ pub async fn load(visit: &Visit, reader: Reader<'_>, zone: &Tz, asked: Asked) ->
                 entry("open", "th_view_open", count_of("open")),
                 entry("unassigned", "th_view_unassigned", count_of("unassigned")),
                 entry("mine", "th_view_mine", count_of("mine")),
-                entry("waiting_staff", "th_view_waiting", count_of("waiting_staff")),
+                entry(
+                    "waiting_staff",
+                    "th_view_waiting",
+                    count_of("waiting_staff"),
+                ),
             ],
         ),
         ("tkt2_group_watch", watch),
@@ -821,10 +829,10 @@ async fn open(
     });
     let overclaims = status == "CLAIMED"
         && ticket.claimed_by_id.as_deref() != Some(me.user_id.as_str())
-        && config.and_then(|config| config.ticket_allow_overclaim).unwrap_or(true)
         && config
-            .and_then(|config| config.ticket_overclaim_permission.as_deref())
-            != Some("NONE");
+            .and_then(|config| config.ticket_allow_overclaim)
+            .unwrap_or(true)
+        && config.and_then(|config| config.ticket_overclaim_permission.as_deref()) != Some("NONE");
     let mode = detail
         .mode
         .as_deref()
@@ -836,19 +844,22 @@ async fn open(
                 "e1_tickets_mode_thread"
             })
         });
-    let title = [ticket.reason.as_deref(), ticket.ticket_type_label.as_deref()]
-        .into_iter()
-        .flatten()
-        .find(|part| !part.is_empty())
-        .map(str::to_string)
-        .unwrap_or_else(|| {
-            let name = if ticket.username.is_empty() {
-                text("e1_tickets_user_fallback")
-            } else {
-                ticket.username.clone()
-            };
-            format!("@{name}")
-        });
+    let title = [
+        ticket.reason.as_deref(),
+        ticket.ticket_type_label.as_deref(),
+    ]
+    .into_iter()
+    .flatten()
+    .find(|part| !part.is_empty())
+    .map(str::to_string)
+    .unwrap_or_else(|| {
+        let name = if ticket.username.is_empty() {
+            text("e1_tickets_user_fallback")
+        } else {
+            ticket.username.clone()
+        };
+        format!("@{name}")
+    });
     let restore_max = detail.reopen_max;
     let restore = (ticket.transcript_id.is_some() && is_done).then(|| {
         let left = restore_max.map(|max| max - detail.restore_count);
@@ -863,7 +874,10 @@ async fn open(
             is_off: left.is_some_and(|left| left <= 0),
             reason: restore_max
                 .map(|max| {
-                    text_with("e1_tickets_restore_limit_tooltip", &[("max", &max.to_string())])
+                    text_with(
+                        "e1_tickets_restore_limit_tooltip",
+                        &[("max", &max.to_string())],
+                    )
                 })
                 .unwrap_or_default(),
             limits: restore_max.map(|max| {
@@ -1057,14 +1071,16 @@ async fn side_of(
     let profile = case.as_ref().and_then(|case| case.profile.as_ref());
     let shown_name = profile
         .and_then(|profile| {
-            [profile.display_name.as_deref(), profile.global_name.as_deref()]
-                .into_iter()
-                .flatten()
-                .find(|name| !name.is_empty())
+            [
+                profile.display_name.as_deref(),
+                profile.global_name.as_deref(),
+            ]
+            .into_iter()
+            .flatten()
+            .find(|name| !name.is_empty())
         })
         .map(str::to_string);
-    let name = shown_name
-        .unwrap_or_else(|| ticket.username.clone());
+    let name = shown_name.unwrap_or_else(|| ticket.username.clone());
     let since = profile
         .and_then(|profile| profile.guild_joined_at)
         .map(|at| month_and_year(&at, zone));
@@ -1102,7 +1118,10 @@ async fn side_of(
         let load = if agent.open_tickets > 0 {
             format!(
                 " · {}",
-                text_with("th_agent_load", &[("count", &agent.open_tickets.to_string())])
+                text_with(
+                    "th_agent_load",
+                    &[("count", &agent.open_tickets.to_string())]
+                )
             )
         } else {
             String::new()
@@ -1117,8 +1136,14 @@ async fn side_of(
     let tags = &ticket.tags;
     let sla = row.and_then(|row| row.sla.as_ref());
     let deadlines = [
-        ("th_sla_first", sla.and_then(|sla| sla.first_response.as_ref())),
-        ("th_sla_resolution", sla.and_then(|sla| sla.resolution.as_ref())),
+        (
+            "th_sla_first",
+            sla.and_then(|sla| sla.first_response.as_ref()),
+        ),
+        (
+            "th_sla_resolution",
+            sla.and_then(|sla| sla.resolution.as_ref()),
+        ),
     ]
     .into_iter()
     .filter_map(|(label, clock)| {
@@ -1170,8 +1195,9 @@ async fn side_of(
             .map(|tag| Tag {
                 tag: tag.clone(),
                 label: text_with("th_remove_tag", &[("tag", tag)]),
-                body: json!({ "tags": tags.iter().filter(|each| *each != tag).collect::<Vec<_>>() })
-                    .to_string(),
+                body:
+                    json!({ "tags": tags.iter().filter(|each| *each != tag).collect::<Vec<_>>() })
+                        .to_string(),
             })
             .collect(),
         tags_json: serde_json::to_string(tags).unwrap_or_else(|_| "[]".into()),
@@ -1181,7 +1207,10 @@ async fn side_of(
             .collect(),
         opened: ticket.created_at.map(|at| {
             (
-                text_with("tkt2_ago", &[("time", &span((Utc::now() - at).num_milliseconds()))]),
+                text_with(
+                    "tkt2_ago",
+                    &[("time", &span((Utc::now() - at).num_milliseconds()))],
+                ),
                 date_and_time(&at, zone),
             )
         }),
@@ -1190,10 +1219,7 @@ async fn side_of(
             .ticket_type_label
             .clone()
             .filter(|label| !label.is_empty()),
-        channel: detail
-            .channel_name
-            .clone()
-            .filter(|name| !name.is_empty()),
+        channel: detail.channel_name.clone().filter(|name| !name.is_empty()),
         mode: detail
             .mode
             .as_deref()
@@ -1263,7 +1289,8 @@ fn member_of(
         .and_then(|profile| profile.accent_color)
         .map(|color| format!("#{color:06x}"))
         .unwrap_or_else(|| "var(--primary-color)".to_string());
-    let day_of = |at: Option<DateTime<Utc>>| at.map_or_else(|| "—".to_string(), |at| full_day(&at, zone));
+    let day_of =
+        |at: Option<DateTime<Utc>>| at.map_or_else(|| "—".to_string(), |at| full_day(&at, zone));
     let sanctions: Vec<&Sanction> = case
         .sanctions
         .iter()
@@ -1452,7 +1479,11 @@ fn describe(clock: &Clock) -> (String, &'static str) {
     if left < 0 {
         return (text_with("th_sla_overdue", &[("time", &span(left))]), "bad");
     }
-    let tone = if clock.status == "at_risk" { "warn" } else { "" };
+    let tone = if clock.status == "at_risk" {
+        "warn"
+    } else {
+        ""
+    };
     (text_with("th_sla_left", &[("time", &span(left))]), tone)
 }
 
@@ -1499,10 +1530,7 @@ fn age(at: Option<DateTime<Utc>>) -> String {
 }
 
 fn is_breached(row: &Row) -> bool {
-    row.sla
-        .as_ref()
-        .and_then(|sla| sla.worst.as_deref())
-        == Some("breached")
+    row.sla.as_ref().and_then(|sla| sla.worst.as_deref()) == Some("breached")
 }
 
 fn counted_tickets(count: usize) -> String {
@@ -1563,7 +1591,11 @@ fn is_id(id: &str) -> bool {
 fn full_day(at: &DateTime<Utc>, zone: &Tz) -> String {
     let date = at.with_timezone(zone).date_naive();
     let shown = short_day(date);
-    if shown.chars().next().is_some_and(|first| first.is_ascii_digit()) {
+    if shown
+        .chars()
+        .next()
+        .is_some_and(|first| first.is_ascii_digit())
+    {
         format!("{shown} {}", date.format("%Y"))
     } else {
         format!("{shown}, {}", date.format("%Y"))
@@ -1574,10 +1606,18 @@ fn full_day(at: &DateTime<Utc>, zone: &Tz) -> String {
 fn month_and_year(at: &DateTime<Utc>, zone: &Tz) -> String {
     let date = at.with_timezone(zone).date_naive();
     let shown = short_day(date);
-    let month = if shown.chars().next().is_some_and(|first| first.is_ascii_digit()) {
-        shown.split_once(' ').map_or(shown.as_str(), |(_, month)| month)
+    let month = if shown
+        .chars()
+        .next()
+        .is_some_and(|first| first.is_ascii_digit())
+    {
+        shown
+            .split_once(' ')
+            .map_or(shown.as_str(), |(_, month)| month)
     } else {
-        shown.split_once(' ').map_or(shown.as_str(), |(month, _)| month)
+        shown
+            .split_once(' ')
+            .map_or(shown.as_str(), |(month, _)| month)
     };
     format!("{month} {}", date.format("%Y"))
 }

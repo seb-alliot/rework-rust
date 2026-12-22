@@ -1,0 +1,103 @@
+{# Who may join a contest, condition by condition. `conditions.js` writes its
+   rows from the template, each showing only the fields of its kind.
+   `choices`: the `Choices` of `pages/dashboard/community/giveaways/form_choices.rs`.
+   `roles`: `{id, name}`. #}
+{% component giveaway_conditions(choices, roles, text) %}
+<div class="giveaway-conditions" data-conditions>
+    <div>
+        <h3 class="giveaway-conditions__title">{{ text.giv_cond_title }}</h3>
+        <p class="field__hint">{{ text.giv_cond_help }}</p>
+    </div>
+    <p class="giveaway-conditions__none" data-none>{{ text.giv_cond_empty }}</p>
+    <div class="giveaway-conditions__rows" data-rows-of-conditions></div>
+    <template>
+        <div class="giveaway-condition" data-condition>
+            <div class="giveaway-condition__kind">
+                {% <field id="gw-cond-type-NEW" label={text.giv_cond_type}> %}
+                <select class="input" id="gw-cond-type-NEW" data-field="type">
+                    {% for kind in choices.condition_types %}<option value="{{ kind.id }}">{{ kind.label }}</option>{% endfor %}
+                </select>
+                {% </field> %}
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        type="button"
+                        data-removes-condition
+                        aria-label="{{ text.giv_cond_remove }}"
+                        title="{{ text.giv_cond_remove }}">
+                    {{ <icon name="trash" size={16} /> }}
+                </button>
+            </div>
+            <div class="field" data-for="roles">
+                <label class="field__label" for="gw-cond-roles-NEW">{{ text.giv_cond_roles }}</label>
+                {{ <multi_select id="gw-cond-roles-NEW" name="" options={roles} values={[]} /> }}
+            </div>
+            <div data-for="days">
+                {% <field id="gw-cond-days-NEW" label={text.giv_cond_days}> %}
+                <input class="input"
+                       id="gw-cond-days-NEW"
+                       type="number"
+                       min="1"
+                       max="3650"
+                       data-field="days">
+                {% </field> %}
+            </div>
+            <div class="field-pair" data-for="min">
+                {% <field id="gw-cond-min-NEW" label={text.giv_cond_min}> %}
+                <input class="input"
+                       id="gw-cond-min-NEW"
+                       type="number"
+                       min="1"
+                       data-field="min">
+                {% </field> %}
+                <div data-for="period">
+                    {% <field id="gw-cond-period-NEW" label={text.giv_cond_period}> %}
+                    <select class="input" id="gw-cond-period-NEW" data-field="period">
+                        {% for period in choices.periods %}<option value="{{ period.id }}">{{ period.label }}</option>{% endfor %}
+                    </select>
+                    {% </field> %}
+                </div>
+            </div>
+            <div data-for="mode">
+                {% <field id="gw-cond-mode-NEW" label={text.giv_cond_mode}> %}
+                <select class="input" id="gw-cond-mode-NEW" data-field="mode">
+                    <option value="required">{{ text.giv_cond_mode_required }}</option>
+                    <option value="excluded">{{ text.giv_cond_mode_excluded }}</option>
+                </select>
+                {% </field> %}
+            </div>
+            <div data-for="text">
+                {% <field id="gw-cond-text-NEW" label={text.giv_cond_text}> %}
+                <input class="input"
+                       id="gw-cond-text-NEW"
+                       type="text"
+                       maxlength="64"
+                       data-field="text">
+                {% </field> %}
+            </div>
+            <div data-for="guild">
+                {% <field id="gw-cond-guild-NEW" label={text.giv_cond_guild_id} hint={text.giv_cond_guild_hint}> %}
+                <input class="input"
+                       id="gw-cond-guild-NEW"
+                       type="text"
+                       inputmode="numeric"
+                       data-field="guildId"
+                       aria-describedby="gw-cond-guild-NEW-help">
+                {% </field> %}
+            </div>
+            {% <field id="gw-cond-group-NEW" label={text.giv_cond_group}> %}
+            <input class="input"
+                   id="gw-cond-group-NEW"
+                   type="text"
+                   maxlength="64"
+                   placeholder="{{ text.giv_cond_group_ph }}"
+                   data-field="group">
+            {% </field> %}
+            <p class="field__error" data-incomplete hidden>{{ text.giv_cond_incomplete }}</p>
+        </div>
+    </template>
+    <div>
+        <button class="btn btn-ghost btn-sm" type="button" data-adds-condition>
+            {{ <icon name="plus" size={16} /> }}{{ text.giv_cond_add }}
+        </button>
+    </div>
+</div>
+{% endcomponent giveaway_conditions %}

@@ -3,17 +3,28 @@
    its member. #}
 {% component season_standings(entries) %}
 <ol class="season-standings">
-  {% for entry in entries %}
-  <li>
-    <a href="{{ entry.href }}" title="{{ entry.title }}">
-      <span class="season-standings__rank">{% if entry.rank == 1 %}{{ <icon name="crown" size={13} /> }}<span class="sr-only">1</span>{% else %}{{ entry.rank }}{% endif %}</span>
-      {{ <user name={entry.name} avatar_url={entry.avatar_url or ""} size="sm" /> }}
-      {% if entry.division %}<b class="season-standings__division" data-style="color: {{ entry.division.color }};">{{ entry.division.name }}</b>{% endif %}
-      {% if entry.share is not none %}<span class="season-standings__bar" aria-hidden="true"><span data-style="width: {{ entry.share }}%;"></span></span>{% endif %}
-      {% if entry.detail %}<span class="season-standings__detail">{{ entry.detail }}</span>{% endif %}
-      <strong>{{ entry.score }}</strong>
-    </a>
-  </li>
-  {% endfor %}
+    {% for entry in entries %}
+        <li>
+            <a href="{{ entry.href }}" title="{{ entry.title }}">
+                <span class="season-standings__rank">
+                    {% if entry.rank == 1 %}
+                        {{ <icon name="crown" size={13} /> }}<span class="sr-only">1</span>
+                    {% else %}
+                        {{ entry.rank }}
+                    {% endif %}
+                </span>
+                {{ <user name={entry.name} avatar_url={entry.avatar_url or ""} size="sm" /> }}
+                {% if entry.division %}
+                    <b class="season-standings__division"
+                       data-style="color: {{ entry.division.color }};">{{ entry.division.name }}</b>
+                {% endif %}
+                {% if entry.share is not none %}
+                    <span class="season-standings__bar" aria-hidden="true"><span data-style="width: {{ entry.share }}%;"></span></span>
+                {% endif %}
+                {% if entry.detail %}<span class="season-standings__detail">{{ entry.detail }}</span>{% endif %}
+                <strong>{{ entry.score }}</strong>
+            </a>
+        </li>
+    {% endfor %}
 </ol>
 {% endcomponent season_standings %}

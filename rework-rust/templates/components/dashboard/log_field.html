@@ -2,6 +2,26 @@
    `pages/dashboard/moderation/journal_table/details.rs`, its text cut around the channels.
    `long`: on its own lines, under its key or `title`. #}
 {% component log_field(field, title: string = "", long: bool = false) %}
-{% if long %}<cite>{{ field.key or title }}</cite><span class="log__text">{% for piece in field.value %}{% if piece.href %}<a href="{{ piece.href }}" target="_blank" rel="noopener noreferrer">{{ piece.text }}</a>{% else %}{{ piece.text }}{% endif %}{% endfor %}</span>
-{% else %}<span class="log__field">{% if field.key %}<b>{{ field.key }}</b> {% endif %}{% for piece in field.value %}{% if piece.href %}<a href="{{ piece.href }}" target="_blank" rel="noopener noreferrer">{{ piece.text }}</a>{% else %}{{ piece.text }}{% endif %}{% endfor %}</span>{% endif %}
+{% if long %}
+    <cite>{{ field.key or title }}</cite><span class="log__text">
+        {% for piece in field.value %}
+            {% if piece.href %}
+                <a href="{{ piece.href }}" target="_blank" rel="noopener noreferrer">{{ piece.text }}</a>
+            {% else %}
+                {{ piece.text }}
+            {% endif %}
+        {% endfor %}
+    </span>
+{% else %}
+    <span class="log__field">
+        {% if field.key %}<b>{{ field.key }}</b>{% endif %}
+        {% for piece in field.value %}
+            {% if piece.href %}
+                <a href="{{ piece.href }}" target="_blank" rel="noopener noreferrer">{{ piece.text }}</a>
+            {% else %}
+                {{ piece.text }}
+            {% endif %}
+        {% endfor %}
+    </span>
+{% endif %}
 {% endcomponent log_field %}

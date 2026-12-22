@@ -6,9 +6,9 @@ use runique::prelude::*;
 use serde_json::json;
 
 use super::{
-    Badge, Card, Choice, PATH, Targets, day_of, mentor_text,
+    Badge, Card, Choice, PATH, Targets,
     answer::{Candidates, Detail, ObjectiveState, PeriodAnswer, ReportKind, Role, Status},
-    status_badge,
+    day_of, mentor_text, status_badge,
 };
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
@@ -180,7 +180,10 @@ fn shown(
     let is_ongoing = summary.status == Status::Ongoing;
     let coaches = matches!(role, Role::Manager | Role::Mentor) && is_ongoing;
     let name = summary.apprentice.name();
-    let api = format!("/api/dashboard/guilds/{guild}/tutoring/periods/{}", summary.id);
+    let api = format!(
+        "/api/dashboard/guilds/{guild}/tutoring/periods/{}",
+        summary.id
+    );
     let back = link_to(guild, PATH);
     let menu = if is_manager {
         vec![
@@ -216,13 +219,19 @@ fn shown(
         let row = ObjectiveRow {
             id: objective.id.clone(),
             title: objective.title.clone(),
-            description: objective.description.clone().filter(|text| !text.is_empty()),
+            description: objective
+                .description
+                .clone()
+                .filter(|text| !text.is_empty()),
             state,
             label: text(label),
             tone,
             is_acquired: objective.state == ObjectiveState::Acquired,
         };
-        match objectives.iter_mut().find(|(step, _)| *step == objective.category) {
+        match objectives
+            .iter_mut()
+            .find(|(step, _)| *step == objective.category)
+        {
             Some((_, rows)) => rows.push(row),
             None => objectives.push((objective.category.clone(), vec![row])),
         }
@@ -319,7 +328,11 @@ fn shown(
                     label: text(label),
                     tone,
                 },
-                by: format!("{} · {}", report.author.name(), day_of(&report.created_at, zone)),
+                by: format!(
+                    "{} · {}",
+                    report.author.name(),
+                    day_of(&report.created_at, zone)
+                ),
                 content: report.content.clone(),
             }
         })
@@ -381,7 +394,11 @@ fn shown(
     });
     Shown {
         id: summary.id.clone(),
-        description: match summary.target_grade.as_deref().filter(|grade| !grade.is_empty()) {
+        description: match summary
+            .target_grade
+            .as_deref()
+            .filter(|grade| !grade.is_empty())
+        {
             Some(grade) => text_with("tu_detail_desc_grade", &[("grade", grade)]),
             None => text("tu_detail_desc"),
         },

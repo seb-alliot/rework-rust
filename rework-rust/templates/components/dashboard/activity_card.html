@@ -2,16 +2,20 @@
    and the period are links: the page reloads with the curve asked for. #}
 {% component activity_card(activity, text) %}
 <div class="activity" id="activity">
-  {{ <filters label={text.anx_period_facts_title} filters={activity.periods} /> }}
-  <nav class="activity__measures" aria-label="{{ text.anx_metrics_label }}">
-    {% for measure in activity.measures %}
-    <a class="activity__measure" href="{{ measure.href }}"{% if measure.active %} aria-current="true"{% endif %}>
-      <span class="activity__label">{{ measure.label }}</span>
-      <span class="activity__value">{{ measure.value }}</span>
-      {% if measure.change %}<span class="activity__change{% if not measure.rises %} activity__change--falls{% endif %}">{{ measure.change }}</span>{% endif %}
-    </a>
-    {% endfor %}
-  </nav>
-  {{ <series_chart chart={activity.chart} /> }}
+    {{ <filters label={text.anx_period_facts_title} filters={activity.periods} /> }}
+    <nav class="activity__measures" aria-label="{{ text.anx_metrics_label }}">
+        {% for measure in activity.measures %}
+            <a class="activity__measure"
+               href="{{ measure.href }}"
+               {% if measure.active %}aria-current="true"{% endif %}>
+                <span class="activity__label">{{ measure.label }}</span>
+                <span class="activity__value">{{ measure.value }}</span>
+                {% if measure.change %}
+                    <span class="activity__change{% if not measure.rises %} activity__change--falls{% endif %}">{{ measure.change }}</span>
+                {% endif %}
+            </a>
+        {% endfor %}
+    </nav>
+    {{ <series_chart chart={activity.chart} /> }}
 </div>
 {% endcomponent activity_card %}

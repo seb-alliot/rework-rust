@@ -1,15 +1,15 @@
 {# A group of settings with an optional heading and actions. #}
 {% component settings_group(title: string = "", description: string = "", actions = "") %}
 <section class="settings-group">
-  {% if title or actions %}
-  <header class="settings-group__header">
-    <div class="settings-group__lead">
-      {% if title %}<h3 class="settings-group__title">{{ title }}</h3>{% endif %}
-      {% if description %}<p class="settings-group__description">{{ description }}</p>{% endif %}
-    </div>
-    {% if actions %}<div class="settings-group__actions">{{ actions }}</div>{% endif %}
-  </header>
-  {% endif %}
-  {{ body }}
+    {% if title or actions %}
+        <header class="settings-group__header">
+            <div class="settings-group__lead">
+                {% if title %}<h3 class="settings-group__title">{{ title }}</h3>{% endif %}
+                {% if description %}<p class="settings-group__description">{{ description }}</p>{% endif %}
+            </div>
+            {% if actions %}<div class="settings-group__actions">{{ actions }}</div>{% endif %}
+        </header>
+    {% endif %}
+    {{ body }}
 </section>
 {% endcomponent settings_group %}

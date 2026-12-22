@@ -1,33 +1,96 @@
 {# `card`: a `Card` of `pages/dashboard/community/suggestions/cards.rs`. #}
 {% component suggestion_card(card, api: string, text) %}
 <li class="suggestion{% if card.is_stale %} suggestion--stale{% endif %}">
-  <div class="suggestion__head">
-    {{ <linked_user member={card.author} detail={card.date} /> }}
-    <div class="suggestion__badges">
-      {% if card.has_enough_votes %}{{ <badge label={text.suggestions_threshold_badge} tone="success" icon="trending-up" /> }}{% endif %}
-      {% if card.is_stale %}{{ <badge label={text.suggestions_stale_badge} tone="warning" /> }}{% endif %}
-      {{ <badge label={card.status} tone={card.tone} /> }}
+    <div class="suggestion__head">
+        {{ <linked_user member={card.author} detail={card.date} /> }}
+        <div class="suggestion__badges">
+            {% if card.has_enough_votes %}
+                {{ <badge label={text.suggestions_threshold_badge} tone="success" icon="trending-up" /> }}
+            {% endif %}
+            {% if card.is_stale %}{{ <badge label={text.suggestions_stale_badge} tone="warning" /> }}{% endif %}
+            {{ <badge label={card.status} tone={card.tone} /> }}
+        </div>
     </div>
-  </div>
-  {% if card.category or card.title %}<div class="suggestion__subject">{% if card.category %}{{ <badge label={card.category} icon="tag" /> }}{% endif %}{% if card.title %}<b>{{ card.title }}</b>{% endif %}</div>{% endif %}
-  <p class="suggestion__text">{{ card.content }}</p>
-  {% if card.response %}<div class="suggestion__response"><b>{{ <icon name="message-square" size={12} /> }}{{ card.response.by }}</b><p class="suggestion__text">{{ card.response.text }}</p></div>{% endif %}
-  <div class="suggestion__foot">
-    <div class="suggestion__facts">
-      <b class="suggestion__score suggestion__score--{{ card.trend }}" title="{{ text.suggestions_score_title }}">{{ card.score }}</b>
-      <span>{{ <icon name="thumbs-up" size={12} /> }}{{ card.upvotes }}</span>
-      <span>{{ <icon name="thumbs-down" size={12} /> }}{{ card.downvotes }}</span>
-      {% if card.message %}<a href="{{ card.message }}" target="_blank" rel="noopener noreferrer">{{ <icon name="external-link" size={11} /> }}{{ text.suggestions_open_message }}</a>{% endif %}
-      {% if card.thread %}<a href="{{ card.thread }}" target="_blank" rel="noopener noreferrer">{{ <icon name="message-square" size={11} /> }}{{ text.suggestions_open_thread }}</a>{% endif %}
-      {% if card.rewarded %}<span class="suggestion__reward" title="{{ text.suggestions_rewarded_title }}">{{ <icon name="gift" size={11} /> }}{{ card.rewarded }}</span>{% endif %}
+    {% if card.category or card.title %}
+        <div class="suggestion__subject">
+            {% if card.category %}{{ <badge label={card.category} icon="tag" /> }}{% endif %}
+            {% if card.title %}<b>{{ card.title }}</b>{% endif %}
+        </div>
+    {% endif %}
+    <p class="suggestion__text">{{ card.content }}</p>
+    {% if card.response %}
+        <div class="suggestion__response">
+            <b>{{ <icon name="message-square" size={12} /> }}{{ card.response.by }}</b>
+            <p class="suggestion__text">{{ card.response.text }}</p>
+        </div>
+    {% endif %}
+    <div class="suggestion__foot">
+        <div class="suggestion__facts">
+            <b class="suggestion__score suggestion__score--{{ card.trend }}"
+               title="{{ text.suggestions_score_title }}">{{ card.score }}</b>
+            <span>{{ <icon name="thumbs-up" size={12} /> }}{{ card.upvotes }}</span>
+            <span>{{ <icon name="thumbs-down" size={12} /> }}{{ card.downvotes }}</span>
+            {% if card.message %}
+                <a href="{{ card.message }}" target="_blank" rel="noopener noreferrer">{{ <icon
+                    name="external-link"
+                    size={11}
+                /> }}{{ text.suggestions_open_message }}</a>
+            {% endif %}
+            {% if card.thread %}
+                <a href="{{ card.thread }}" target="_blank" rel="noopener noreferrer">{{ <icon
+                    name="message-square"
+                    size={11}
+                /> }}{{ text.suggestions_open_thread }}</a>
+            {% endif %}
+            {% if card.rewarded %}
+                <span class="suggestion__reward"
+                      title="{{ text.suggestions_rewarded_title }}">{{ <icon name="gift" size={11} /> }}{{ card.rewarded }}</span>
+            {% endif %}
+        </div>
+        <div class="suggestion__buttons">
+            <a class="btn btn-ghost btn-sm btn-icon"
+               href="{{ card.history }}"
+               aria-label="{{ card.history_label }}"
+               title="{{ card.history_label }}">{{ <icon name="user" size={15} /> }}</a>
+            {% if card.voters_of %}
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        type="button"
+                        data-shows-voters="{{ api }}/{{ card.id }}/voters"
+                        data-of="{{ card.voters_of }}"
+                        aria-haspopup="dialog"
+                        aria-label="{{ text.suggestions_voters_title }}"
+                        title="{{ text.suggestions_voters_title }}">
+                    {{ <icon name="users" size={15} /> }}
+                </button>
+            {% endif %}
+            {% if card.pins %}
+                {{ <menu id={"pins-" ~ card.id} label={text.dl_pin_label} items={card.pins.items} icon="list-checks" /> }}
+                {% if card.pins.count %}<small>{{ card.pins.count }}</small>{% endif %}
+            {% endif %}
+            {% if card.deletion %}
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        type="button"
+                        data-writes="DELETE {{ api }}/{{ card.id }}"
+                        data-tells-why
+                        data-confirms="{{ card.deletion }}"
+                        aria-label="{{ text.suggestions_delete_title }}"
+                        title="{{ text.suggestions_delete_title }}">
+                    {{ <icon name="trash-2" size={15} /> }}
+                </button>
+            {% endif %}
+            {% if card.decision %}
+                <button class="btn btn-{% if card.is_pending %}primary{% else %}secondary{% endif %} btn-sm"
+                        type="button"
+                        data-decides="{{ card.decision }}"
+                        aria-haspopup="dialog">
+                    {% if card.is_pending %}
+                        {{ <icon name="gavel" size={15} /> }}{{ text.suggestions_btn_decide }}
+                    {% else %}
+                        {{ <icon name="pencil" size={15} /> }}{{ text.suggestions_btn_revise }}
+                    {% endif %}
+                </button>
+            {% endif %}
+        </div>
     </div>
-    <div class="suggestion__buttons">
-      <a class="btn btn-ghost btn-sm btn-icon" href="{{ card.history }}" aria-label="{{ card.history_label }}" title="{{ card.history_label }}">{{ <icon name="user" size={15} /> }}</a>
-      {% if card.voters_of %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-shows-voters="{{ api }}/{{ card.id }}/voters" data-of="{{ card.voters_of }}" aria-haspopup="dialog" aria-label="{{ text.suggestions_voters_title }}" title="{{ text.suggestions_voters_title }}">{{ <icon name="users" size={15} /> }}</button>{% endif %}
-      {% if card.pins %}{{ <menu id={"pins-" ~ card.id} label={text.dl_pin_label} items={card.pins.items} icon="list-checks" /> }}{% if card.pins.count %}<small>{{ card.pins.count }}</small>{% endif %}{% endif %}
-      {% if card.deletion %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ api }}/{{ card.id }}" data-tells-why data-confirms="{{ card.deletion }}" aria-label="{{ text.suggestions_delete_title }}" title="{{ text.suggestions_delete_title }}">{{ <icon name="trash-2" size={15} /> }}</button>{% endif %}
-      {% if card.decision %}<button class="btn btn-{% if card.is_pending %}primary{% else %}secondary{% endif %} btn-sm" type="button" data-decides="{{ card.decision }}" aria-haspopup="dialog">{% if card.is_pending %}{{ <icon name="gavel" size={15} /> }}{{ text.suggestions_btn_decide }}{% else %}{{ <icon name="pencil" size={15} /> }}{{ text.suggestions_btn_revise }}{% endif %}</button>{% endif %}
-    </div>
-  </div>
 </li>
 {% endcomponent suggestion_card %}

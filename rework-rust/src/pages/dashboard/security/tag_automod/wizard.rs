@@ -8,10 +8,7 @@ use super::{
     Rule,
     labels::{Action, ESCALATIONS, actions, lasts},
 };
-use crate::pages::dashboard::shared::{
-    form_choices::Choice,
-    translated_texts::text,
-};
+use crate::pages::dashboard::shared::{form_choices::Choice, translated_texts::text};
 
 #[derive(Serialize)]
 pub struct Wizard {
@@ -47,21 +44,36 @@ pub struct Wizard {
 }
 
 impl Wizard {
-    pub fn of(editing: Option<Rule>, template: Option<&str>, jail_configured: bool, roles: &[Choice], here: &str, guild_id: &str) -> Self {
+    pub fn of(
+        editing: Option<Rule>,
+        template: Option<&str>,
+        jail_configured: bool,
+        roles: &[Choice],
+        here: &str,
+        guild_id: &str,
+    ) -> Self {
         let blank = json!({
             "name": "", "effect": "BLOCK", "targetType": "SERVER", "targetGuildId": null, "targetName": null, "targetIcon": null,
             "pattern": "", "matchMode": "EXACT", "action": "TICKET", "durationMin": 60, "roleId": null, "message": "",
             "escalateAfterMin": null, "escalateAction": null, "escalateDurationMin": null,
         });
         let filled = match template {
-            Some("soft") => json!({ "effect": "BLOCK", "targetType": "SERVER", "action": "TICKET", "escalateAfterMin": 1440, "escalateAction": "KICK" }),
-            Some("ban") => json!({ "effect": "BLOCK", "targetType": "SERVER", "action": "BAN", "durationMin": null }),
-            Some("text") => json!({ "effect": "BLOCK", "targetType": "TEXT", "matchMode": "CONTAINS", "action": "JAIL", "durationMin": null }),
+            Some("soft") => {
+                json!({ "effect": "BLOCK", "targetType": "SERVER", "action": "TICKET", "escalateAfterMin": 1440, "escalateAction": "KICK" })
+            }
+            Some("ban") => {
+                json!({ "effect": "BLOCK", "targetType": "SERVER", "action": "BAN", "durationMin": null })
+            }
+            Some("text") => {
+                json!({ "effect": "BLOCK", "targetType": "TEXT", "matchMode": "CONTAINS", "action": "JAIL", "durationMin": null })
+            }
             Some("friends") => json!({ "effect": "ALLOW", "targetType": "SERVER" }),
             _ => json!({}),
         };
         let is_edit = editing.is_some();
-        let from_template = !is_edit && template.is_some_and(|template| ["soft", "ban", "text", "friends"].contains(&template));
+        let from_template = !is_edit
+            && template
+                .is_some_and(|template| ["soft", "ban", "text", "friends"].contains(&template));
         let mut draft = blank;
         if let (Value::Object(draft), Value::Object(filled)) = (&mut draft, filled) {
             draft.extend(filled);
@@ -76,7 +88,15 @@ impl Wizard {
             });
         }
         if let Value::Object(fields) = &mut draft {
-            let source = if from_template || editing.as_ref().is_some_and(|rule| rule.source == "TEMPLATE") { "TEMPLATE" } else { "MANUAL" };
+            let source = if from_template
+                || editing
+                    .as_ref()
+                    .is_some_and(|rule| rule.source == "TEMPLATE")
+            {
+                "TEMPLATE"
+            } else {
+                "MANUAL"
+            };
             fields.insert("source".to_string(), Value::String(source.to_string()));
         }
         let read = |name: &str| match &draft[name] {
@@ -87,14 +107,25 @@ impl Wizard {
         let effect = read("effect");
         let aimed = !read("targetGuildId").is_empty() || !read("pattern").is_empty();
         let step = if is_edit || (from_template && aimed) {
-            if effect == "ALLOW" { "preview" } else { "response" }
+            if effect == "ALLOW" {
+                "preview"
+            } else {
+                "response"
+            }
         } else {
             "target"
         };
         let action = read("action");
         Self {
-            title: text(if is_edit { "tam_wiz_title_edit" } else { "tam_wiz_title" }),
-            writes: editing.as_ref().map_or_else(|| "POST /rules".to_string(), |rule| format!("PATCH /rules/{}", rule.id)),
+            title: text(if is_edit {
+                "tam_wiz_title_edit"
+            } else {
+                "tam_wiz_title"
+            }),
+            writes: editing.as_ref().map_or_else(
+                || "POST /rules".to_string(),
+                |rule| format!("PATCH /rules/{}", rule.id),
+            ),
             is_edit,
             step,
             closes_to: here.to_string(),

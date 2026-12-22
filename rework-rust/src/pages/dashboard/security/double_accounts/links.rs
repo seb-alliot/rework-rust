@@ -76,9 +76,19 @@ struct ShownLink {
 
 impl Links {
     /// `None` when the bot doesn't answer.
-    pub async fn ask(visit: &Visit, members: &MemberFiles<'_>, status: Option<&str>, here: &str, zone: &Tz) -> Option<Self> {
+    pub async fn ask(
+        visit: &Visit,
+        members: &MemberFiles<'_>,
+        status: Option<&str>,
+        here: &str,
+        zone: &Tz,
+    ) -> Option<Self> {
         let answer = visit.ask_bot::<Answer>("/linked-accounts").await?;
-        let status = STATUSES.iter().map(|(value, ..)| *value).find(|value| Some(*value) == status).unwrap_or("ALL");
+        let status = STATUSES
+            .iter()
+            .map(|(value, ..)| *value)
+            .find(|value| Some(*value) == status)
+            .unwrap_or("ALL");
         let shown = |account: &Account, id: &str| {
             let tag = account.tag.as_deref().unwrap_or(id);
             members.show(id, Some(&format!("@{tag}")), account.avatar.as_deref())
@@ -88,9 +98,13 @@ impl Links {
                 .iter()
                 .map(|(value, label, tone)| Filter {
                     label: text(label),
-                    href: if *value == "ALL" { here.to_string() } else { format!("{here}?status={value}") },
+                    href: if *value == "ALL" {
+                        here.to_string()
+                    } else {
+                        format!("{here}?status={value}")
+                    },
                     active: *value == status,
-                    tone: *tone,
+                    tone,
                 })
                 .collect(),
             empty: if status == "ALL" {

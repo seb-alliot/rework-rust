@@ -1,4 +1,6 @@
 {# `tone`: `neutral`, `primary`, `success`, `warning` or `danger`. #}
 {% component badge(label: string, tone: string = "neutral", icon: string = "") %}
-<span class="badge badge--{{ tone }}">{% if icon %}{{ <icon name={icon} size={12} /> }}{% endif %}{{ label }}</span>
+<span class="badge badge--{{ tone }}">
+    {% if icon %}{{ <icon name={icon} size={12} /> }}{% endif %}
+{{ label }}</span>
 {% endcomponent badge %}

@@ -1,0 +1,545 @@
+{# `analytics`: an `AnalyticsPage` of `pages/dashboard/general/server_analytics/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ analytics.text.anx_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/chart_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/live_panel.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/top_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/sparkline.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/heatmap.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/commands.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/compare.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/advanced.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/share_bar.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/content.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/words.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/channel_tree.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/responses.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/channel_health.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/reaction_roles.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/tag_joins_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/members.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/lifecycle.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/social.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/interactions.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/server_tags.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/boosts.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/ghosts.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/growth.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/funnel.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/cohorts.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/moderation.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/climate.css" %}'>
+    <link rel="stylesheet" href='{% static "components/analytics/staff.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/website.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/site/funnel_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/detail_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/automation.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/saved_views.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/export.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/questions.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/trend_chart.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/moderation/discord_logs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/server_tag.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/general/server_analytics.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = analytics.text %}
+    {% set bar = analytics.bar %}
+    {% set panels = analytics.panels %}
+    <div class="anx">
+        <h1 class="sr-only">{{ text.anx_page_title }}</h1>
+        <div class="anx-bar">
+            <nav class="anx-bar__nav" aria-label="{{ text.anx_nav_label }}">
+                {% for category in bar.tabs %}
+                    <a class="anx-bar__tab{% if category.is_wide %} anx-wide{% endif %}"
+                       href="{{ category.href }}"
+                       {% if category.active %}aria-current="page"{% endif %}>{{ category.label }}</a>
+                {% endfor %}
+                <button class="anx-bar__tab anx-bar__more{% if bar.more_active %} anx-bar__more--on{% endif %}{% if bar.more_active_phone %} anx-bar__more--on-phone{% endif %}"
+                        type="button"
+                        popovertarget="anx-more">
+                    <span class="anx-wide-inline">{{ bar.more_label }}</span><span class="anx-phone-inline">{{ bar.more_label_phone }}</span>{{ <icon
+                        name="chevron-down"
+                        size={14}
+                    /> }}
+                    </button>
+                    <nav class="menu anx-pop"
+                         id="anx-more"
+                         popover
+                         aria-label="{{ text.anx_nav_label }}">
+                        {% for category in bar.more %}
+                            <a class="menu__item{% if category.is_wide %} anx-phone{% endif %}"
+                               href="{{ category.href }}"
+                               {% if category.active %}aria-current="page"{% endif %}>
+                                <span>{{ category.label }}</span>
+                                {% if category.locked %}
+                                    <span class="anx-pop__lock" title="{{ text.anx_plus_plan }}">{{ <icon name="lock" size={14} /> }}</span>
+                                {% endif %}
+                            </a>
+                        {% endfor %}
+                        <span class="anx-pop__elsewhere">{{ text.anx_nav_elsewhere }}</span>
+                        {% for link in bar.elsewhere %}
+                            <a class="menu__item" href="{{ link.href }}"><span>{{ link.label }}</span></a>
+                        {% endfor %}
+                    </nav>
+                </nav>
+                <div class="anx-bar__controls">
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            popovertarget="anx-period">
+                        {{ <icon name="calendar" size={15} /> }}{{ panels.period_label }}{{ <icon name="chevron-down" size={14} /> }}
+                    </button>
+                    <div class="menu anx-pop anx-filters" id="anx-period" popover>
+                        <div class="anx-filters__row">
+                            <nav class="anx-pills" aria-label="{{ text.anx_filter_period_label }}">
+                                {% for pill in panels.periods %}
+                                    <a class="anx-pill"
+                                       href="{{ pill.href }}"
+                                       {% if pill.active %}aria-current="true"{% endif %}>{{ pill.label }}</a>
+                                {% endfor %}
+                            </nav>
+                            <a class="btn btn-sm {% if panels.compare.active %}btn-primary{% else %}btn-secondary{% endif %}"
+                               href="{{ panels.compare.href }}"
+                               aria-pressed="{{ panels.compare.active }}">{{ <icon name="git-compare" size={15} /> }}{{ panels.compare.label }}</a>
+                        </div>
+                        {% if panels.custom %}
+                            <form class="anx-filters__custom"
+                                  method="get"
+                                  action="{{ panels.custom.action }}">
+                                {% for field in panels.custom.kept %}
+                                    <input type="hidden" name="{{ field.name }}" value="{{ field.value }}">
+                                {% endfor %}
+                                <input type="hidden" name="period" value="custom">
+                                <label>
+                                    {{ text.anx_filter_from }}
+                                    <input class="input"
+                                           type="datetime-local"
+                                           name="from"
+                                           value="{{ panels.custom.from }}"
+                                           required>
+                                </label>
+                                <label>
+                                    {{ text.anx_filter_to }}
+                                    <input class="input"
+                                           type="datetime-local"
+                                           name="to"
+                                           value="{{ panels.custom.to }}"
+                                           required>
+                                </label>
+                                <button class="btn btn-primary btn-sm" type="submit">{{ text.an_apply }}</button>
+                            </form>
+                        {% endif %}
+                        {% if panels.limit %}
+                            <p class="anx-filters__limit">
+                                {{ panels.limit.text }} <a href="{{ panels.limit.offers }}">{{ text.anx_unlock_plus }}</a>
+                            </p>
+                        {% endif %}
+                    </div>
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            popovertarget="anx-scope">
+                        {{ <icon name="list-filter" size={15} /> }}{{ panels.filters_label }}{{ <icon name="chevron-down" size={14} /> }}
+                    </button>
+                    <div class="menu anx-pop anx-filters" id="anx-scope" popover>
+                        {% if panels.limit %}
+                            <p class="anx-filters__limit">
+                                {{ panels.limit.text }} <a href="{{ panels.limit.offers }}">{{ text.anx_unlock_plus }}</a>
+                            </p>
+                        {% else %}
+                            {% set scope = panels.scope %}
+                            <form class="anx-filters__scope"
+                                  method="get"
+                                  action="{{ scope.action }}"
+                                  data-submits-on-change>
+                                {% for field in scope.kept %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+                                {{ <searchable_select
+                                    id="anx-channel"
+                                    name="channel"
+                                    options={scope.channels}
+                                    value={scope.channel}
+                                    placeholder={text.anx_filter_channel_all}
+                                    show_id={false}
+                                /> }}
+                                {{ <searchable_select
+                                    id="anx-role"
+                                    name="role"
+                                    options={scope.roles}
+                                    value={scope.role}
+                                    placeholder={text.anx_filter_role_all}
+                                    show_id={false}
+                                /> }}
+                                {% for choice in scope.choices %}
+                                    <div class="anx-filters__choice"
+                                         role="group"
+                                         aria-label="{{ choice.label }}">
+                                        <span>{{ choice.label }}</span>
+                                        <div class="anx-pills">
+                                            {% for pill in choice.pills %}
+                                                <a class="anx-pill"
+                                                   href="{{ pill.href }}"
+                                                   {% if pill.active %}aria-current="true"{% endif %}>{{ pill.label }}</a>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                                <label class="anx-filters__check">
+                                    <input type="checkbox"
+                                           name="nostaff"
+                                           value="1"
+                                           {% if scope.exclude_staff %}checked{% endif %}>
+                                    {{ text.anx_filter_exclude_staff }}
+                                </label>
+                                <label class="anx-filters__check" title="{{ text.anx_filter_bots_hint }}">
+                                    <input type="checkbox"
+                                           name="bots"
+                                           value="1"
+                                           {% if scope.include_bots %}checked{% endif %}>
+                                    {{ text.anx_filter_include_bots }}
+                                </label>
+                                {% if scope.clear %}
+                                    <a class="btn btn-ghost btn-sm" href="{{ scope.clear }}">{{ <icon name="x" size={15} /> }}{{ text.anx_filter_clear }}</a>
+                                {% endif %}
+                            </form>
+                        {% endif %}
+                    </div>
+                    {% if analytics.questions %}{{ <analytics_questions questions={analytics.questions} text={text} /> }}{% endif %}
+                    {% if analytics.saved_views %}{{ <saved_views saved={analytics.saved_views} text={text} /> }}{% endif %}
+                    {% if analytics.export %}
+                        <button class="btn btn-primary btn-sm"
+                                type="button"
+                                data-opens="anx-export"
+                                aria-haspopup="dialog">
+                            {{ <icon name="download" size={15} /> }}<span class="anx-export-label">{{ text.anx_exp_button }}</span>
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+            {% if analytics.export %}
+                {% set print_styles = "components/analytics/export_print.css" | static %}
+                {{ <analytics_export export={analytics.export} print_styles={print_styles} text={text} /> }}
+            {% endif %}
+            <div class="anx-page">
+                {% if analytics.current %}
+                    <section class="anx-block" aria-label="{{ analytics.section_label }}">
+                        <header class="anx-block__head">
+                            {% if analytics.tabs %}
+                                <div class="anx-wide">
+                                    {{ <page_tabs label={analytics.section_label} tabs={analytics.tabs} /> }}
+                                </div>
+                                <label class="anx-phone anx-picker">
+                                    <span class="sr-only">{{ analytics.section_label }}</span>
+                                    <select class="input" data-goes-to-option>
+                                        {% for tab in analytics.tabs %}
+                                            <option value="{{ tab.href }}"{% if tab.active %} selected{% endif %}>{{ tab.label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </label>
+                            {% elif analytics.heading %}
+                                <h2 class="anx-block__title">{{ analytics.heading }}</h2>
+                            {% endif %}
+                            {% if analytics.scope_note %}<p class="anx-block__note">{{ analytics.scope_note }}</p>{% endif %}
+                        </header>
+                        {% if analytics.is_unavailable %}
+                            {{ <callout text={text.an_error_generic} level="danger" /> }}
+                        {% elif analytics.overview %}
+                            {% set overview = analytics.overview %}
+                            <div class="anx-stack">
+                                {{ <live_panel guild_id={analytics.guild_id} text={text} compact={true} /> }}
+                                {% if overview.card %}{{ <chart_card card={overview.card} text={text} /> }}{% endif %}
+                                {% if overview.live or overview.totals %}
+                                    <div class="anx-grid">
+                                        {% if overview.live %}
+                                            <div class="anx-span-5">
+                                                {% <section_card title={text.anx_live_title} description={text.anx_live_desc}> %}
+                                                <dl class="anx-facts">
+                                                    {% for fact in overview.live %}
+                                                        <div>
+                                                            <dt>{{ fact.label }}</dt>
+                                                            <dd {% if fact.tone %}class="anx-tone--{{ fact.tone }}"{% endif %}>
+                                                                {{ fact.value }}
+                                                            </dd>
+                                                        </div>
+                                                    {% endfor %}
+                                                </dl>
+                                                {% </section_card> %}
+                                            </div>
+                                        {% endif %}
+                                        {% if overview.totals %}
+                                            <div class="{% if overview.totals_alone %}anx-span-12{% else %}anx-span-7{% endif %}">
+                                                {% <section_card title={text.anx_period_facts_title} description={text.anx_period_only_note}> %}
+                                                <dl class="anx-facts anx-facts--4">
+                                                    {% for fact in overview.totals %}
+                                                        <div>
+                                                            <dt>{{ fact.label }}</dt>
+                                                            <dd {% if fact.tone %}class="anx-tone--{{ fact.tone }}"{% endif %}>
+                                                                {% if fact.href %}
+                                                                    <a class="anx-facts__link" href="{{ fact.href }}">{{ fact.value }}</a>
+                                                                {% else %}
+                                                                    {{ fact.value }}
+                                                                {% endif %}
+                                                            </dd>
+                                                            {% if fact.sub %}
+                                                                <dd class="anx-facts__sub">
+                                                                    {{ fact.sub }}
+                                                                </dd>
+                                                            {% endif %}
+                                                        </div>
+                                                    {% endfor %}
+                                                </dl>
+                                                {% </section_card> %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                                <div class="anx-grid">
+                                    {% for highlight in overview.highlights %}
+                                        <div class="anx-span-4">
+                                            {% <section_card> %}
+                                            <div class="anx-highlight">
+                                                <span class="anx-highlight__label">{{ highlight.label }}</span>
+                                                <span class="anx-highlight__title">
+                                                    {% if highlight.image %}<img src="{{ highlight.image }}" alt="" width="28" height="28">{% endif %}
+                                                    <span>{{ highlight.title }}</span></span>
+                                                    {% if highlight.description %}<span class="anx-highlight__label">{{ highlight.description }}</span>{% endif %}
+                                                    <a class="btn btn-ghost btn-sm" href="{{ highlight.href }}">{{ highlight.cta }}{{ <icon
+                                                        name="arrow-right"
+                                                        size={15}
+                                                    /> }}</a>
+                                                </div>
+                                                {% </section_card> %}
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% elif analytics.traffic %}
+                                {% set traffic = analytics.traffic %}
+                                {% if traffic.voice_unavailable %}
+                                    {{ <callout text={text.anx_voice_unavailable} level="info" /> }}
+                                {% else %}
+                                    <div class="anx-stack">
+                                        {% if traffic.card %}{{ <chart_card card={traffic.card} text={text} /> }}{% endif %}
+                                        {% if traffic.voice_tiles %}
+                                            <div class="anx-tiles">
+                                                {% for tile in traffic.voice_tiles %}
+                                                    {{ <kpi_tile label={tile.label} value={tile.value} hint={tile.hint} /> }}
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                        {% if traffic.tops %}
+                                            <div class="anx-tops">
+                                                {% for top in traffic.tops %}{{ <top_list list={top} text={text} /> }}{% endfor %}
+                                            </div>
+                                        {% endif %}
+                                        {% if analytics.current == "members" %}
+                                            {% if analytics.members %}
+                                                {{ <member_overview members={analytics.members} text={text} /> }}
+                                            {% else %}
+                                                {{ <callout title={text.an_error_generic} text={text.an_error_generic} level="danger" /> }}
+                                            {% endif %}
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            {% elif analytics.current == "live" %}
+                                {{ <live_panel guild_id={analytics.guild_id} text={text} /> }}
+                            {% elif analytics.heatmap %}
+                                {{ <heatmap heatmap={analytics.heatmap} text={text} /> }}
+                            {% elif analytics.weekly %}
+                                {{ <weekly weekly={analytics.weekly} text={text} /> }}
+                            {% elif analytics.commands %}
+                                {{ <commands commands={analytics.commands} text={text} /> }}
+                            {% elif analytics.compare %}
+                                {{ <compare compare={analytics.compare} text={text} /> }}
+                            {% elif analytics.pulse %}
+                                {{ <advanced_activity activity={analytics.pulse} text={text} /> }}
+                            {% elif analytics.content %}
+                                {{ <content content={analytics.content} text={text} /> }}
+                            {% elif analytics.words %}
+                                {{ <words words={analytics.words} text={text} /> }}
+                            {% elif analytics.channels %}
+                                {{ <channel_tree tree={analytics.channels} text={text} /> }}
+                            {% elif analytics.responses %}
+                                {{ <responses responses={analytics.responses} text={text} /> }}
+                            {% elif analytics.health %}
+                                {{ <channel_health health={analytics.health} text={text} /> }}
+                            {% elif analytics.concentration %}
+                                {{ <concentration concentration={analytics.concentration} text={text} /> }}
+                            {% elif analytics.reaction_roles %}
+                                {{ <reaction_roles roles={analytics.reaction_roles} text={text} /> }}
+                            {% elif analytics.engagement %}
+                                {{ <engagement engagement={analytics.engagement} text={text} /> }}
+                            {% elif analytics.lifecycle %}
+                                {{ <lifecycle lifecycle={analytics.lifecycle} text={text} /> }}
+                            {% elif analytics.social %}
+                                {{ <social social={analytics.social} text={text} /> }}
+                            {% elif analytics.interactions %}
+                                {{ <interactions interactions={analytics.interactions} text={text} /> }}
+                            {% elif analytics.server_tags %}
+                                {{ <server_tags tags={analytics.server_tags} text={text} /> }}
+                            {% elif analytics.boosts %}
+                                {{ <boosts boosts={analytics.boosts} text={text} /> }}
+                            {% elif analytics.ghosts %}
+                                {{ <ghosts ghosts={analytics.ghosts} text={text} /> }}
+                            {% elif analytics.growth %}
+                                {{ <growth growth={analytics.growth} text={text} /> }}
+                            {% elif analytics.funnel %}
+                                {{ <funnel funnel={analytics.funnel} text={text} /> }}
+                            {% elif analytics.cohorts %}
+                                {{ <cohorts cohorts={analytics.cohorts} text={text} /> }}
+                            {% elif analytics.churn %}
+                                {{ <churn churn={analytics.churn} text={text} /> }}
+                            {% elif analytics.moderation %}
+                                {{ <moderation moderation={analytics.moderation} text={text} /> }}
+                            {% elif analytics.climate %}
+                                {{ <climate climate={analytics.climate} text={text} /> }}
+                            {% elif analytics.staff_directory %}
+                                {{ <analytics_staff_directory directory={analytics.staff_directory} text={text} /> }}
+                            {% elif analytics.staff_performance %}
+                                {{ <analytics_staff_performance performance={analytics.staff_performance} text={text} /> }}
+                            {% elif analytics.staff_tickets %}
+                                {{ <analytics_staff_tickets desk={analytics.staff_tickets} text={text} /> }}
+                            {% elif analytics.website %}
+                                {{ <website website={analytics.website} text={text} /> }}
+                            {% elif analytics.alerts %}
+                                {{ <analytics_alerts alerts={analytics.alerts} text={text} /> }}
+                            {% elif analytics.reports %}
+                                {{ <analytics_reports reports={analytics.reports} text={text} /> }}
+                            {% elif analytics.moderation_advanced %}
+                                {{ <moderation_advanced moderation={analytics.moderation_advanced} text={text} /> }}
+                            {% endif %}
+                        </section>
+                    {% endif %}
+                    {% if analytics.locked %}
+                        {% <callout text={analytics.locked.text} title={analytics.locked.title}> %}
+                        {{ <button label={text.mpx_demo} href={analytics.locked.example} icon="eye" size="sm" /> }}
+                        {{ <button label={text.anx_unlock_plus} href={analytics.locked.offers} variant="primary" size="sm" /> }}
+                        {% </callout> %}
+                    {% endif %}
+                </div>
+            </div>
+        {% endblock content %}
+        {% block scripts %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/shared_options.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/dependent_fields.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/search_select.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/live_panel.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/top_list.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/layout/modal.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/heatmap.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/searched_table.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/channel_tree.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/multi_select.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/interaction_graph.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/filtered_list.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/boosts.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/ghosts.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/detail_list.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/alert_rules.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/export.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/questions/ask.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/general/server_analytics.js" %}'></script>
+        {% endblock scripts %}

@@ -1,0 +1,23 @@
+{# Concentration de l'activité. `concentration`: a `Concentration` of
+   `pages/dashboard/general/server_analytics/concentration.rs`; `text`: the
+   texts of the page. #}
+{% component concentration(concentration, text) %}
+<div class="anx-stack">
+    <nav class="anx-pills" aria-label="{{ text.anx_conc_metric }}">
+        {% for metric in concentration.metrics %}
+            <a class="anx-pill"
+               href="{{ metric.href }}"
+               {% if metric.active %}aria-current="true"{% endif %}>{{ metric.label }}</a>
+        {% endfor %}
+    </nav>
+    {% if concentration.is_unavailable %}
+        {{ <callout text={text.anx_top_unavailable} /> }}
+    {% elif concentration.figures %}
+        {{ <figures figures={concentration.figures} compared_to={text.anx_delta_title} /> }}
+        {% <section_card title={text.anx_conc_lorenz} description={concentration.lorenz_description}> %}
+        {% if concentration.chart %}{{ <series_chart chart={concentration.chart} /> }}{% endif %}
+        {% </section_card> %}
+        {{ <callout text={concentration.verdict} /> }}
+    {% endif %}
+</div>
+{% endcomponent concentration %}

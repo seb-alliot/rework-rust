@@ -1,4 +1,8 @@
 {% component step_message_preview(channel: string, sanitized_content_html: string = "", embed_title: string = "", embed_description: string = "", embed_color: string = "#5865f2") %}
-{% set embed_html %}{% if embed_title or embed_description %}{{ <discord_embed_preview title={embed_title} body_text={embed_description} color={embed_color} /> }}{% endif %}{% endset %}
+{% set embed_html -%}
+    {% if embed_title or embed_description %}
+        {{ <discord_embed_preview title={embed_title} body_text={embed_description} color={embed_color} /> }}
+    {% endif %}
+{%- endset %}
 {{ <discord_message_preview channel={channel} sanitized_content_html={sanitized_content_html} sanitized_extra_html={embed_html} /> }}
 {% endcomponent step_message_preview %}

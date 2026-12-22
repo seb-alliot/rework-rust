@@ -1,0 +1,116 @@
+{# The channel each category is announced in. `linked`: a `CategoryChannels` of
+   `pages/dashboard/communication/news/category_channels.rs`. `news.js` refuses
+   a link without a category or a channel. #}
+{% component news_category_channels(linked, categories, text) %}
+<section class="section-card nw-links">
+    <header class="nw-links__head">
+        <div>
+            <p class="nw-links__badge">
+                {{ <icon name="rss" size={18} /> }}{{ text.news_config_badge }}
+            </p>
+            <h3>{{ text.news_config_title }}</h3>
+            <p>{{ text.news_config_desc }}</p>
+        </div>
+        <div class="nw-links__counts">
+            <span class="nw-chip nw-chip--quiet">{{ linked.links_count }}</span><span class="nw-chip">{{ linked.channels_count }}</span>
+        </div>
+    </header>
+    <div class="nw-links__body">
+        <section class="nw-links__new">
+            <h4>
+                <span>{{ <icon name="plus" size={18} /> }}</span>{{ text.news_config_new_title }}
+            </h4>
+            <p>{{ text.news_config_new_desc }}</p>
+            <form class="stack"
+                  id="nw-link-form"
+                  data-writes="{{ linked.writes }}"
+                  data-omits="subcategory"
+                  data-says="{{ text.news_toast_config_saved }}"
+                  data-needs-both="{{ text.news_err_category_channel_req }}"
+                  data-tells-why>
+                {% <field id="nw-link-category" label={text.news_config_rubric_label}> %}
+                <input class="input"
+                       id="nw-link-category"
+                       name="category"
+                       list="nw-link-categories"
+                       placeholder="{{ text.news_config_rubric_ph }}"
+                       autocomplete="off">
+                {% </field> %}
+                <datalist id="nw-link-categories">
+                    {% for category in categories %}<option value="{{ category }}"></option>{% endfor %}
+                </datalist>
+                {% <field id="nw-link-subcategory" label={text.news_config_subrubric_label}> %}
+                <input class="input"
+                       id="nw-link-subcategory"
+                       name="subcategory"
+                       placeholder="{{ text.news_config_subrubric_ph }}"
+                       autocomplete="off">
+                {% </field> %}
+                {% <field
+                    id="nw-link-channel"
+                    label={text.news_config_channel_label}
+                > %}{{ <searchable_select
+                    id="nw-link-channel"
+                    name="channelId"
+                    options={linked.channels}
+                    placeholder={text.news_config_channel_ph}
+                    no_results={text.member_search_no_results}
+                    clear_label={text.member_search_clear}
+                /> }}{% </field> %}
+                <button class="btn btn-primary btn-full" type="submit">{{ text.news_config_save_btn }}</button>
+            </form>
+        </section>
+        <section class="nw-links__list">
+            <div class="nw-links__index">
+                <div>
+                    <h4>{{ text.news_config_index_title }}</h4>
+                    <p>{{ text.news_config_index_desc }}</p>
+                </div>
+                <span>{{ text.news_config_public_badge }}</span>
+            </div>
+            {% if linked.rows %}
+                {% for row in linked.rows %}
+                    <article class="nw-link">
+                        <div class="nw-link__top">
+                            <div>
+                                <p class="nw-link__chips">
+                                    <span class="nw-chip">{{ row.category }}</span>
+                                    {% if row.subcategory %}<span class="nw-chip nw-chip--second">{{ row.subcategory }}</span>{% endif %}
+                                </p>
+                                <h5>{{ row.channel }}</h5>
+                                <p class="nw-link__quiet">{{ text.news_config_discord_linked }}</p>
+                            </div>
+                            <div class="nw-link__side">
+                                <span class="nw-chip nw-chip--quiet">{{ text.news_config_dedicated_rss }}</span>
+                                {% if linked.may_edit %}
+                                    <button class="btn btn-ghost btn-sm"
+                                            type="button"
+                                            data-writes="{{ row.delete }}"
+                                            data-confirms="{{ text.news_confirm_delete_config }}"
+                                            data-says="{{ text.news_toast_config_deleted }}"
+                                            data-tells-why
+                                            title="{{ text.reaction_roles_delete_tooltip }}">
+                                        {{ <icon name="trash" size={14} /> }}{{ text.reaction_roles_delete_tooltip }}
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="nw-link__feed">
+                            <p class="nw-link__label">{{ text.news_config_public_feed_label }}</p>
+                            <div>
+                                <code>{{ row.feed }}</code><span>{{ text.news_config_rss_ready }}</span>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            {% else %}
+                <div class="nw-none">
+                    <span class="nw-none__icon">{{ <icon name="rss" size={32} /> }}</span>
+                    <h4>{{ text.news_config_empty_title }}</h4>
+                    <p>{{ text.news_config_empty_desc }}</p>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</section>
+{% endcomponent news_category_channels %}

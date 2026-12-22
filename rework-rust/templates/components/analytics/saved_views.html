@@ -1,0 +1,57 @@
+{# The saved views of Analytics, under their button of the bar: each one is a
+   link that puts its tab, its period and its filters back; the form saves those
+   of the moment (`declared_actions.js`). #}
+{% component saved_views(saved, text) %}
+<button class="btn btn-secondary btn-sm"
+        type="button"
+        popovertarget="anx-views">
+    {{ <icon name="bookmark" size={15} /> }}{{ text.anx_views_button }}
+    {% if saved.count %}<span class="saved-views__count">{{ saved.count }}</span>{% endif %}
+</button>
+<div class="menu anx-pop saved-views"
+     id="anx-views"
+     popover
+     aria-label="{{ text.anx_views_title }}">
+    <p class="saved-views__title">{{ text.anx_views_title }}</p>
+    {% if not saved.views %}
+        <p class="saved-views__empty">{{ text.anx_views_empty }}</p>
+    {% else %}
+        <ul class="saved-views__list">
+            {% for view in saved.views %}
+                <li class="saved-views__item">
+                <a class="saved-views__apply" href="{{ view.href }}"><span class="saved-views__name">{{ view.name }}</span>
+                {% if view.badge %}<span class="saved-views__badge">{{ view.badge }}</span>{% endif %}
+            </a>
+            {% if view.removes %}
+                <button class="saved-views__remove"
+                        type="button"
+                        data-writes="{{ view.removes }}"
+                        data-tells-why
+                        aria-label="{{ view.remove_label }}"
+                        title="{{ view.remove_label }}">
+                    {{ <icon name="x" size={14} /> }}
+                </button>
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>
+{% endif %}
+<form class="saved-views__form"
+      data-writes="{{ saved.writes }}"
+      data-body="{{ saved.body }}"
+      data-tells-why>
+    <label class="sr-only" for="saved-view-name">{{ text.anx_views_name }}</label>
+    <input class="input"
+           id="saved-view-name"
+           name="name"
+           maxlength="60"
+           placeholder="{{ text.anx_views_name_placeholder }}"
+           required>
+    <label class="saved-views__share">
+        <input type="checkbox" name="shared">
+        {{ text.anx_views_share }}
+    </label>
+    <button class="btn btn-primary btn-sm" type="submit">{{ text.anx_views_save }}</button>
+</form>
+</div>
+{% endcomponent saved_views %}

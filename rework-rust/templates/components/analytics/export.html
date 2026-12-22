@@ -1,0 +1,81 @@
+{# The export of Analytics, in its dialog: what to take, in which format, and
+   the download. `export.js` reads the data at the addresses of
+   `data-sources`, writes the file in the browser (a PDF is a document printed
+   with the stylesheet at `print_styles`), and keeps in the visit the
+   addresses of the views opened (`data-shown`). The alerts and the reports
+   are a link away. #}
+{% component analytics_export(export, print_styles: string, text) %}
+{% <modal id="anx-export" title={text.anx_exp_title} description={text.anx_exp_subtitle} close_label={text.common_close} size="xl"> %}
+<form class="export"
+      data-export
+      data-category="{{ export.category }}"
+      data-sources="{{ export.sources }}"
+      data-shown="{{ export.shown }}"
+      data-print-styles="{{ print_styles }}"
+      data-member="{{ text.an_member_fallback }}"
+      data-no-data="{{ text.an_export_no_data }}"
+      data-csv-done="{{ text.an_export_csv_done }}"
+      data-xlsx-done="{{ text.an_export_xlsx_done }}"
+      data-partial="{{ text.anx_exp_partial }}"
+      data-no-chart="{{ text.an_export_no_visible_chart }}"
+      data-images-failed="{{ text.an_export_images_failed }}"
+      data-images-done="{{ text.an_export_images_done }}">
+    <nav class="tabs export__tabs" aria-label="{{ text.anx_exp_title }}">
+        {% for tab in export.tabs %}
+            {% if tab.href %}
+                <a class="tabs__tab" href="{{ tab.href }}">{{ tab.label }}</a>
+            {% else %}
+                <a class="tabs__tab" aria-current="page">{{ tab.label }}</a>
+            {% endif %}
+        {% endfor %}
+    </nav>
+    <div class="export__halves">
+        <fieldset class="export__what" data-export-what>
+            <legend class="export__legend">{{ text.anx_exp_what }}</legend>
+            <div class="export__list">
+                {% for lot in export.lots %}
+                    <label class="export__row">
+                        <input type="radio"
+                               name="lot"
+                               value="{{ lot.id }}"
+                               data-takes="{{ lot.takes }}"
+                               {% if lot.is_picked %}checked{% endif %}>
+                        <span class="export__about"><span class="export__name">{{ lot.label }}</span><span class="export__hint">{{ lot.description }}</span></span>
+                    </label>
+                {% endfor %}
+            </div>
+            <div class="export__pills" data-export-custom hidden>
+                {% for category in export.categories %}
+                    <label class="export__pill">
+                        <input type="checkbox" name="category" value="{{ category.id }}">
+                        {{ category.label }}
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <div class="export__how">
+            <p class="export__legend">{{ text.anx_exp_format }}</p>
+            {{ <segmented name="format" label={text.anx_exp_format} options={export.formats} value="xlsx" /> }}
+            <p class="export__hint" data-export-images hidden>{{ text.anx_exp_images_desc }}</p>
+            <div class="export__sheets" data-export-sheets>
+                <div class="export__list">
+                    <label class="export__row export__row--apart">
+                        <span class="export__about"><span class="export__name">{{ text.anx_exp_mask }}</span><span class="export__hint">{{ text.anx_exp_mask_desc }}</span></span>
+                        {{ <toggle name="masked" label={text.anx_exp_mask} /> }}
+                    </label>
+                </div>
+                <p class="export__hint">{{ text.anx_exp_filters_note }}</p>
+                <p class="export__hint" data-export-pdf hidden>{{ text.anx_exp_pdf_note }}</p>
+            </div>
+        </div>
+    </div>
+    <p class="export__said" role="status" data-export-said hidden></p>
+    <div class="export__end">
+        <span class="export__file" data-export-file></span>
+        <button class="btn btn-primary btn-md" type="submit">
+            {{ <icon name="download" size={15} /> }}{{ text.anx_exp_download }}
+        </button>
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent analytics_export %}

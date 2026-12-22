@@ -10,13 +10,13 @@ mod vision;
 
 use runique::{axum::extract::rejection::PathRejection, prelude::*};
 
-use super::settings_cards::{self, Card, Config};
 use self::{
     queues::{InviteRequests, Jailed, Jails, LineageAnswer, Queues, Reports},
     settings::Places,
     shield::{Emergency, Shield, Waiting},
     vision::{Blocks, Images, Panel, UPLOAD_BATCH},
 };
+use super::settings_cards::{self, Card, Config};
 use crate::common::{format::is_discord_id, response::Failure};
 use crate::pages::dashboard::{
     layout::page_frame,
@@ -113,7 +113,10 @@ pub async fn anti_raid(
     Query(asked): Query<Asked>,
     visit: Visit,
 ) -> Result<Response, Failure> {
-    let asked_tab = in_path.ok().and_then(|Path(InPath { tab })| tab).unwrap_or_default();
+    let asked_tab = in_path
+        .ok()
+        .and_then(|Path(InPath { tab })| tab)
+        .unwrap_or_default();
     let tab = TABS
         .iter()
         .map(|(tab, ..)| *tab)
@@ -124,9 +127,12 @@ pub async fn anti_raid(
         .map(|user| user.trim().to_string())
         .filter(|user| is_discord_id(user))
         .unwrap_or_default();
-    let list = asked
-        .list
-        .filter(|list| list == "server" || list.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
+    let list = asked.list.filter(|list| {
+        list == "server"
+            || list
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    });
     let lineage_path = format!("/raid-protection/lineage/{user}");
     let images_path = list
         .as_ref()
@@ -153,14 +159,18 @@ pub async fn anti_raid(
         },
         async {
             if is_vision {
-                visit.ask_bot::<vision::Overview>("/raid-protection/vision").await
+                visit
+                    .ask_bot::<vision::Overview>("/raid-protection/vision")
+                    .await
             } else {
                 None
             }
         },
         async {
             if is_vision {
-                visit.ask_bot::<Blocks>("/raid-protection/vision/blocks").await
+                visit
+                    .ask_bot::<Blocks>("/raid-protection/vision/blocks")
+                    .await
             } else {
                 None
             }
@@ -197,7 +207,12 @@ pub async fn anti_raid(
 
     let content = answer.map(|answer| {
         let config = answer.config;
-        let saved = |name: &str| config.get(name).and_then(|value| value.as_str()).map(str::to_string);
+        let saved = |name: &str| {
+            config
+                .get(name)
+                .and_then(|value| value.as_str())
+                .map(str::to_string)
+        };
         let channel_ids: Vec<Option<String>> = [
             "antiRaidAlertChannelId",
             "accountAgeAlertChannelId",
@@ -212,17 +227,29 @@ pub async fn anti_raid(
         .into_iter()
         .map(saved)
         .collect();
-        let role_ids: Vec<Option<String>> = ["captchaUnverifiedRoleId", "captchaVerifiedRoleId", "jailRoleId"]
-            .into_iter()
-            .map(saved)
-            .collect();
-        let channels = keeping(places.clone().unwrap_or_default(), &channel_ids.iter().collect::<Vec<_>>(), "");
+        let role_ids: Vec<Option<String>> = [
+            "captchaUnverifiedRoleId",
+            "captchaVerifiedRoleId",
+            "jailRoleId",
+        ]
+        .into_iter()
+        .map(saved)
+        .collect();
+        let channels = keeping(
+            places.clone().unwrap_or_default(),
+            &channel_ids.iter().collect::<Vec<_>>(),
+            "",
+        );
         let voice = keeping(
             voice_channels.clone().unwrap_or_default(),
             &[&saved("captchaVoiceChannelId")],
             "",
         );
-        let roles = keeping(roles.clone().unwrap_or_default(), &role_ids.iter().collect::<Vec<_>>(), "");
+        let roles = keeping(
+            roles.clone().unwrap_or_default(),
+            &role_ids.iter().collect::<Vec<_>>(),
+            "",
+        );
         let places = Places {
             channels: &channels,
             voice_channels: &voice,
@@ -267,7 +294,11 @@ pub async fn anti_raid(
             upload_batch: UPLOAD_BATCH,
             jailed: Vec::new(),
             jail_body: serde_json::json!({ "createChannel": !has_jail_channel }).to_string(),
-            jail_button: text(if has_jail_role { "arx_jail_repair" } else { "arx_jail_create" }),
+            jail_button: text(if has_jail_role {
+                "arx_jail_repair"
+            } else {
+                "arx_jail_create"
+            }),
             jail_says: text_with("ar_jail_role_ready", &[("count", "{channelsUpdated}")]),
             simulator: format!("{}?rule=scam", link_to(id, "/security/filters/simulator")),
         }
@@ -277,9 +308,10 @@ pub async fn anti_raid(
             content.jailed = jails
                 .into_iter()
                 .map(|jail| {
-                    let name = names
-                        .get(&jail.user_id)
-                        .map_or_else(|| jail.user_id.clone(), |member| member.display_name.clone());
+                    let name = names.get(&jail.user_id).map_or_else(
+                        || jail.user_id.clone(),
+                        |member| member.display_name.clone(),
+                    );
                     Jailed::of(jail, name, &zone)
                 })
                 .collect();
@@ -313,7 +345,11 @@ pub async fn anti_raid(
                 active: name == tab,
                 count: match name {
                     "jail" if jailed_count > 0 => Some(jailed_count.to_string()),
-                    "queues" if waiting > 0 => Some(if waiting > 99 { "99+".to_string() } else { waiting.to_string() }),
+                    "queues" if waiting > 0 => Some(if waiting > 99 {
+                        "99+".to_string()
+                    } else {
+                        waiting.to_string()
+                    }),
                     _ => None,
                 },
             })

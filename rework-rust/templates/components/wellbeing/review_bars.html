@@ -1,0 +1,19 @@
+{# Counts side by side, each bar in percent of the longest. `bars`: `Bar`s of
+   `pages/dashboard/staff/wellbeing/cell_review.rs`. #}
+{% component wb_bars(title: string, icon: string, bars, tone: string = "primary") %}
+<section class="wb-review__card">
+    <h3>
+        {{ <icon name={icon} size={16} /> }}{{ title }}
+    </h3>
+    <ul class="wb-bars">
+        {% for bar in bars %}
+            <li>
+                <span class="wb-bars__label">{{ bar.label }}</span>
+                <span class="wb-bars__value">{{ bar.value }}</span>
+                <span class="wb-bars__track" aria-hidden="true"><span class="wb-bars__fill wb-bars__fill--{{ tone }}"
+      data-style="width: {{ bar.width }}%;"></span></span>
+            </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endcomponent wb_bars %}

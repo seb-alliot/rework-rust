@@ -1,0 +1,66 @@
+{# What the migration read again, shown before it is written, folded:
+   `content` is a `Recovered` of `pages/dashboard/configuration/bot_migration/mod.rs`,
+   `user` and `server` the texts that follow `{user}` and `{server}`. #}
+{% component recovered_content(content, user: string = "", server: string = "") %}
+<details class="recovered">
+    <summary class="recovered__summary">
+        {{ <icon name="chevron-right" size={12} /> }}{{ content.summary }}
+    </summary>
+    <div class="recovered__body">
+        {% if content.kind == "welcome" %}
+            <p class="recovered__message">{{ content.message }}</p>
+            <p class="recovered__hint">
+                <code>{user}</code> {{ user }} <code>{server}</code> {{ server }}
+            </p>
+        {% elif content.kind == "rules" %}
+            <ol class="recovered__articles">
+                {% for article in content.articles %}
+                    <li>
+                        <span class="recovered__number">{{ loop.index }}.</span>
+                        <div>
+                            <p class="recovered__title">
+                                {% if article.emoji %}<span class="recovered__emoji">{{ <emoji_text segments={article.emoji} /> }}</span>{% endif %}
+                                {{ <emoji_text segments={article.title} /> }}
+                            </p>
+                            {% if article.description %}
+                                <p class="recovered__text">
+                                    {{ <emoji_text segments={article.description} /> }}
+                                </p>
+                            {% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% elif content.kind == "ticketPanel" %}
+            <div class="recovered__panel">
+                <span class="recovered__stripe"
+                      data-style="background: {{ content.color }}"></span>
+                <div>
+                    <p class="recovered__title">{{ content.title }}</p>
+                    <p class="recovered__text">{{ content.description }}</p>
+                </div>
+            </div>
+            {% if content.types %}
+                <ul class="recovered__topics">
+                    {% for type in content.types %}
+                        <li {% if type.description %}title="{{ type.description }}"{% endif %}>
+                            {{ <emoji_text segments={type.emoji} /> }} {{ type.label }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="recovered__hint">{{ content.no_topics }}</p>
+            {% endif %}
+        {% elif content.kind == "reactionRoles" %}
+            <p class="recovered__title">{{ content.title }}</p>
+            <ul class="recovered__roles">
+                {% for option in content.options %}
+                    <li>
+                        <span class="recovered__role-emoji">{{ <emoji_text segments={option.emoji} /> }}</span><span aria-hidden="true">→</span><span class="recovered__role">{{ option.label }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+</details>
+{% endcomponent recovered_content %}

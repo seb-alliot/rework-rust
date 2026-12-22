@@ -111,6 +111,22 @@ pub async fn writable_channels(visit: &Visit) -> Option<Vec<Choice>> {
     Some(named(&channels::writable(server), "#").collect())
 }
 
+/// A channel of Discord with the sign of its kind before its name.
+pub fn with_sign(channel: &Value) -> Choice {
+    let sign = match channel["type"].as_str() {
+        Some("voice") => "🔊",
+        Some("forum") => "💬",
+        Some("media") => "📷",
+        Some("thread") => "🧵",
+        Some("announcement") => "📢",
+        _ => "#",
+    };
+    Choice {
+        id: channel["id"].as_str().unwrap_or_default().to_string(),
+        name: format!("{sign} {}", channel["name"].as_str().unwrap_or_default()),
+    }
+}
+
 /// The channels a thread or a message of the bot can be pinned in: written ones,
 /// announcements included; `None` when Discord doesn't answer.
 pub async fn text_channels(visit: &Visit) -> Option<Vec<Choice>> {

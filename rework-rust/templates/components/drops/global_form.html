@@ -1,0 +1,210 @@
+{# The settings all the kinds share. `form`: a `GlobalForm` of
+   `pages/dashboard/leveling/drops/global_form.rs`. #}
+{% component drop_global_form(form, may_manage: bool, text) %}
+{% set jackpot = form.jackpot %}
+{% set rules = form.rules %}
+<fieldset class="stack settings-form"
+          {% if not may_manage %}disabled{% endif %}>
+    {% <section_card title={text.drop_global_heading} description={text.drop_global_desc} icon="settings"> %}
+    <div class="stack">
+        <div class="field-pair">
+            {% <field
+                id="drop-default-channel"
+                label={text.drop_default_channel_label}
+                hint={text.drop_default_channel_desc}
+            > %}{{ <searchable_select
+                id="drop-default-channel"
+                name="dropChannelId"
+                options={form.channels}
+                value={form.channel_id}
+                placeholder={text.drop_option_none}
+                described_by="drop-default-channel-help"
+                show_id={false}
+                disabled={not may_manage}
+            /> }}{% </field> %}
+            <div class="stack drops-tight">
+                {% <field
+                    id="drop-mention-role"
+                    label={text.drop_mention_role_label}
+                    hint={text.drop_mention_role_desc}
+                > %}{{ <searchable_select
+                    id="drop-mention-role"
+                    name="dropMentionRoleId"
+                    options={form.roles}
+                    value={form.mention_role_id}
+                    placeholder={text.drop_option_none}
+                    described_by="drop-mention-role-help"
+                    show_id={false}
+                    disabled={not may_manage}
+                /> }}{% </field> %}
+                <fieldset class="settings-form stack drops-tight"
+                          data-when="dropMentionRoleId"
+                          data-is="*"
+                          data-stays-sent
+                          {% if not form.mention_role_id %}hidden{% endif %}>
+                    <label class="drops-check">
+                        <input type="checkbox"
+                               name="dropMentionJackpotOnly"
+                               {% if form.mentions_jackpot_only %}checked{% endif %}>
+                        {{ text.drop_mention_jackpot_only_label }}
+                    </label>
+                    <p class="drops-warning" data-never-mentioned hidden>{{ text.drop_mention_jackpot_only_off_hint }}</p>
+                </fieldset>
+            </div>
+            {% <field id="drop-lifetime" label={text.drop_lifetime_label} hint={text.drop_lifetime_desc}> %}
+            <input class="input"
+                   id="drop-lifetime"
+                   type="number"
+                   name="dropLifetimeMinutes"
+                   min="{{ form.lifetime_range.min }}"
+                   max="{{ form.lifetime_range.max }}"
+                   value="{{ form.lifetime }}"
+                   data-number
+                   aria-describedby="drop-lifetime-help">
+            {{ <duration_presets name="dropLifetimeMinutes" presets={form.lifetime_presets} label={text.drop_duration_presets_label} /> }}{% </field> %}
+            {% <field id="drop-delete-after" label={text.drop_delete_after_label} hint={text.drop_delete_after_desc}> %}
+            <select class="input"
+                    id="drop-delete-after"
+                    name="dropDeleteAfterMinutes"
+                    data-number
+                    aria-describedby="drop-delete-after-help">
+                {% for option in form.delete_after %}
+                    <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+                {% endfor %}
+            </select>
+            {% </field> %}
+        </div>
+        <div class="drops-box">
+            <div class="drops-box__head">
+                <div>
+                    <h3>
+                        {{ <icon name="sparkles" size={15} /> }}{{ text.drop_jackpot_title }}
+                    </h3>
+                    <p>{{ text.drop_jackpot_desc }}</p>
+                </div>
+                {{ <toggle name="dropJackpotEnabled" label={text.drop_jackpot_title} checked={jackpot.is_on} /> }}
+            </div>
+            <fieldset class="settings-form stack"
+                      data-when="dropJackpotEnabled"
+                      data-is="*"
+                      data-stays-sent
+                      {% if not jackpot.is_on %}hidden{% endif %}>
+                <div class="drops-modes">
+                    {{ <mode_switch name="jackpot-mode" remembers="kotbo_drops_jackpot_mode" text={text} /> }}
+                </div>
+                <fieldset class="settings-form stack drops-tight"
+                          data-when="jackpot-mode"
+                          data-is="simple"
+                          data-stays-sent>
+                    {{ <step_slider
+                        id="drop-jackpot-step"
+                        label={text.drop_jackpot_step_label}
+                        slider={jackpot.slider}
+                        compares="dropJackpotChance"
+                        only_if="dropJackpotEnabled"
+                    /> }}
+                    <p class="drops-figure"
+                       data-text="{{ text.drop_jackpot_step_value }}"
+                       data-reads="chance:dropJackpotChance multiplier:dropJackpotMultiplier"></p>
+                    <div data-off-grid hidden>
+                        {{ <simple_mode_notice message={text.drop_jackpot_off_grid} /> }}
+                    </div>
+                </fieldset>
+                <fieldset class="settings-form field-pair"
+                          data-when="jackpot-mode"
+                          data-is="advanced"
+                          data-stays-sent
+                          hidden>
+                    {% <field id="drop-jackpot-chance" label={text.drop_jackpot_chance_label}> %}
+                    <select class="input"
+                            id="drop-jackpot-chance"
+                            name="dropJackpotChance"
+                            data-number>
+                        {% for option in jackpot.chances %}
+                            <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% </field> %}
+                    {% <field id="drop-jackpot-multiplier" label={text.drop_jackpot_multiplier_label}> %}
+                    <select class="input"
+                            id="drop-jackpot-multiplier"
+                            name="dropJackpotMultiplier"
+                            data-number>
+                        {% for option in jackpot.multipliers %}
+                            <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% </field> %}
+                </fieldset>
+                <p class="field__hint">{{ text.drop_jackpot_items_hint }}</p>
+            </fieldset>
+        </div>
+        <details class="drops-box drops-fold"
+                 id="drop-claim-rules"
+                 data-missing-role="{% if rules.is_role_missing %}{{ rules.role_id }}{% endif %}">
+            <summary>
+                <span class="drops-fold__text">
+                    <span class="drops-fold__title">{{ <icon
+                        name="shield-check"
+                        size={15}
+                    /> }}{{ text.drop_claim_rules_title }}<span class="badge badge--primary"
+      data-rules-active
+      {% if not rules.is_active %}hidden{% endif %}>{{ text.drop_claim_rules_active }}</span><span class="badge badge--warning"
+      data-role-missing
+      {% if not rules.is_role_missing %}hidden{% endif %}>{{ text.drop_claim_required_role_missing_badge }}</span></span>
+                    <span class="drops-fold__hint">{{ text.drop_claim_rules_desc }}</span>
+                </span>
+                {{ <icon name="chevron-down" size={16} /> }}
+            </summary>
+            <div class="drops-rules">
+                {% <field id="drop-claim-daily-limit" label={text.drop_claim_daily_limit_label} hint={text.drop_claim_daily_limit_desc}> %}
+                <input class="input"
+                       id="drop-claim-daily-limit"
+                       type="number"
+                       name="dropClaimRules.dailyLimit"
+                       min="0"
+                       max="{{ rules.daily_most }}"
+                       value="{{ rules.daily_limit }}"
+                       placeholder="{{ text.drop_claim_daily_limit_off }}"
+                       data-number
+                       aria-describedby="drop-claim-daily-limit-help">
+                {% </field> %}
+                {% <field id="drop-claim-min-days" label={text.drop_claim_min_days_label} hint={text.drop_claim_min_days_desc}> %}
+                <input class="input"
+                       id="drop-claim-min-days"
+                       type="number"
+                       name="dropClaimRules.minMemberDays"
+                       min="0"
+                       max="{{ rules.member_days_most }}"
+                       value="{{ rules.min_member_days }}"
+                       placeholder="{{ text.drop_claim_min_days_off }}"
+                       data-number
+                       aria-describedby="drop-claim-min-days-help">
+                {% </field> %}
+                <div>
+                    {% <field
+                        id="drop-claim-required-role"
+                        label={text.drop_claim_required_role_label}
+                        hint={text.drop_claim_required_role_desc}
+                    > %}{{ <searchable_select
+                        id="drop-claim-required-role"
+                        name="dropClaimRules.requiredRoleId"
+                        options={form.roles}
+                        value={rules.role_id}
+                        placeholder={text.drop_option_none}
+                        described_by="drop-claim-required-role-help"
+                        show_id={false}
+                        disabled={not may_manage}
+                    /> }}{% </field> %}
+                    <p class="drops-warning"
+                       data-role-missing
+                       {% if not rules.is_role_missing %}hidden{% endif %}>
+                        {{ text.drop_claim_required_role_missing }}
+                    </p>
+                </div>
+            </div>
+        </details>
+    </div>
+    {% </section_card> %}
+</fieldset>
+{% endcomponent drop_global_form %}

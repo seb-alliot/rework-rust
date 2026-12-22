@@ -1,72 +1,143 @@
 {# `suggestions`: a `SuggestionsPage` of
    `pages/dashboard/community/suggestions/mod.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ suggestions.text.suggestions_page_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ suggestions.text.suggestions_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
-    <link rel="stylesheet" href='{% static "components/analytics/kpi_tile.css" %}'>
-    <link rel="stylesheet" href='{% static "components/birthdays/status_panel.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/birthdays/status_panel.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
-    <link rel="stylesheet" href='{% static "components/discord/embed_preview.css" %}'>
-    <link rel="stylesheet" href='{% static "components/discord/button_message_preview.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/discord/embed_preview.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/discord/button_message_preview.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/folded_guards.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/folded_guards.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/multi_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/text_list.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/beside.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/community/suggestions.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/community/suggestions.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = suggestions.text %}
-{% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/suggestions" %}
-{{ <page_header title={text.suggestions_page_title} description={text.suggestions_page_desc} /> }}
-{% if suggestions.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={suggestions.modules} /> }}
-{% elif not suggestions.status %}{% <section_card flush={true}> %}{% <empty_state title={text.suggestions_load_error} icon="thumbs-up"> %}{{ <button label={text.suggestions_retry} href="?" size="sm" icon="refresh-cw" /> }}{% </empty_state> %}{% </section_card> %}
-{% else %}
-<div class="stack">
-<div id="suggestion-tabs" data-live-part="suggestions_updated">{{ <page_tabs label={text.suggestions_tabs_label} tabs={suggestions.tabs} /> }}</div>
-<div class="beside">
-  <div class="stack">
-  {% if suggestions.queue %}<div class="stack" id="suggestion-list" data-live-part="suggestions_updated">{{ <suggestion_queue queue={suggestions.queue} api={api} text={text} /> }}</div>
-  {% elif suggestions.history %}<div class="stack" id="suggestion-list" data-live-part="suggestions_updated">{{ <suggestion_history history={suggestions.history} api={api} text={text} /> }}</div>
-  {% elif suggestions.settings %}{{ <suggestion_settings settings={suggestions.settings} api={api} may_manage={suggestions.may_manage} text={text} /> }}{% endif %}
-  </div>
-  <aside id="suggestion-status" data-live-part="suggestions_updated" aria-label="{{ text.suggestions_status_title }}">{% <section_card title={text.suggestions_status_title} icon="list"> %}{{ <birthday_status_panel rows={suggestions.status} /> }}{% </section_card> %}</aside>
-</div>
-</div>
-{% if suggestions.decision %}{{ <suggestion_decision decision={suggestions.decision} api={api} text={text} /> }}{% endif %}
-{% if suggestions.voters %}{{ <suggestion_voters files={suggestions.voters.files} text={text} /> }}{% endif %}
-{% endif %}
+    {% set text = suggestions.text %}
+    {% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/suggestions" %}
+    {{ <page_header title={text.suggestions_page_title} description={text.suggestions_page_desc} /> }}
+    {% if suggestions.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={suggestions.modules} /> }}
+    {% elif not suggestions.status %}
+        {% <section_card flush={true}> %}{% <empty_state
+            title={text.suggestions_load_error}
+            icon="thumbs-up"
+        > %}{{ <button
+            label={text.suggestions_retry}
+            href="?"
+            size="sm"
+            icon="refresh-cw"
+        /> }}{% </empty_state> %}{% </section_card> %}
+    {% else %}
+        <div class="stack">
+            <div id="suggestion-tabs" data-live-part="suggestions_updated">
+                {{ <page_tabs label={text.suggestions_tabs_label} tabs={suggestions.tabs} /> }}
+            </div>
+            <div class="beside">
+                <div class="stack">
+                    {% if suggestions.queue %}
+                        <div class="stack"
+                             id="suggestion-list"
+                             data-live-part="suggestions_updated">
+                            {{ <suggestion_queue queue={suggestions.queue} api={api} text={text} /> }}
+                        </div>
+                    {% elif suggestions.history %}
+                        <div class="stack"
+                             id="suggestion-list"
+                             data-live-part="suggestions_updated">
+                            {{ <suggestion_history history={suggestions.history} api={api} text={text} /> }}
+                        </div>
+                    {% elif suggestions.settings %}
+                        {{ <suggestion_settings settings={suggestions.settings} api={api} may_manage={suggestions.may_manage} text={text} /> }}
+                    {% endif %}
+                </div>
+                <aside id="suggestion-status"
+                       data-live-part="suggestions_updated"
+                       aria-label="{{ text.suggestions_status_title }}">
+                    {% <section_card
+                        title={text.suggestions_status_title}
+                        icon="list"
+                    > %}{{ <birthday_status_panel rows={suggestions.status} /> }}{% </section_card> %}
+                </aside>
+            </div>
+        </div>
+        {% if suggestions.decision %}
+            {{ <suggestion_decision decision={suggestions.decision} api={api} text={text} /> }}
+        {% endif %}
+        {% if suggestions.voters %}{{ <suggestion_voters files={suggestions.voters.files} text={text} /> }}{% endif %}
+    {% endif %}
 {% endblock content %}
-
 {% block scripts %}
     {% if suggestions.status %}
-    <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
-    {% if suggestions.settings %}
-    <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/text_list.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/folded_guards.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/live_errors.js" %}'></script>
-    {% if suggestions.settings.preview %}<script {% csp %} type="module" src='{% static "js/pages/dashboard/community/suggestions/message_preview.js" %}'></script>{% endif %}
-    {% endif %}
-    {% if suggestions.decision or suggestions.voters %}<script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>{% endif %}
-    {% if suggestions.decision %}<script {% csp %} type="module" src='{% static "js/pages/dashboard/community/suggestions/decision.js" %}'></script>{% endif %}
-    {% if suggestions.voters %}<script {% csp %} type="module" src='{% static "js/pages/dashboard/community/suggestions/voters.js" %}'></script>{% endif %}
+        <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
+        {% if suggestions.settings %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/dependent_fields.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/search_select.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/multi_select.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/text_list.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/folded_guards.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/live_errors.js" %}'></script>
+            {% if suggestions.settings.preview %}
+                <script {% csp %}
+                        type="module"
+                        src='{% static "js/pages/dashboard/community/suggestions/message_preview.js" %}'></script>
+            {% endif %}
+        {% endif %}
+        {% if suggestions.decision or suggestions.voters %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/layout/modal.js" %}'></script>
+        {% endif %}
+        {% if suggestions.decision %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/community/suggestions/decision.js" %}'></script>
+        {% endif %}
+        {% if suggestions.voters %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/community/suggestions/voters.js" %}'></script>
+        {% endif %}
     {% endif %}
 {% endblock scripts %}

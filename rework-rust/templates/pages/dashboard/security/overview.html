@@ -1,121 +1,245 @@
 {# `overview`: an `OverviewPage` of `pages/dashboard/security/overview.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ overview.text.sax_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ overview.text.sax_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/security/overview.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/security/overview.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = overview.text %}
-{% set shown = overview.shown %}
-{% <page_header title={text.sax_title} description={text.sax_desc}> %}
-{% if shown and shown.safe_fixes %}{{ <button label={text.sax_enable_all} variant="primary" size="sm" icon="sparkles" opens="sax-bulk" /> }}{% endif %}
-<a class="btn btn-ghost btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_refresh }}</a>
-{% </page_header> %}
-
-{% if overview.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={overview.modules} /> }}
-{% elif not shown %}{% <section_card> %}{% <empty_state title={text.sax_unavailable} icon="alert-triangle"> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
-{% else %}
-<div class="stack">
-  <div class="sax-top">
-    {% <section_card> %}
-    <div class="sax-score">
-      <div class="sax-ring is-{{ shown.score_tone }}">
-        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="sax-ring__track"/><circle cx="60" cy="60" r="52" class="sax-ring__value" stroke-dasharray="{{ shown.ring }}" stroke-dashoffset="{{ shown.ring_offset }}"/></svg>
-        <div class="sax-ring__text"><b>{{ shown.score }}</b><small>{{ shown.grade }}</small></div>
-      </div>
-      <div class="sax-counts">
-        <div class="is-bad"><b>{{ shown.counts[0] }}</b><small>{{ text.sax_stat_critical }}</small></div>
-        <div class="is-warn"><b>{{ shown.counts[1] }}</b><small>{{ text.sax_stat_warning }}</small></div>
-        <div class="is-info"><b>{{ shown.counts[2] }}</b><small>{{ text.sax_stat_info }}</small></div>
-        <div class="is-ok"><b>{{ shown.counts[3] }}</b><small>{{ text.sax_stat_ok }}</small></div>
-      </div>
-      {% if shown.safe_fixes %}<button class="sax-all" type="button" data-opens="sax-bulk"><span>{{ <icon name="sparkles" size={14} /> }}{{ text.sax_enable_all }}</span><small>{{ shown.safe_summary }}</small></button>{% endif %}
-      {% if shown.risky %}<p class="sax-small">{{ shown.risky }}</p>{% endif %}
-      <p class="sax-small">{{ shown.done_in }}</p>
-    </div>
-    {% </section_card> %}
-
-    {% <section_card title={text.sax_by_category} description={text.sax_by_category_desc}> %}
-    <div class="sax-categories">
-      {% for category in shown.categories %}
-      <a class="sax-category{% if category.is_on %} is-on{% endif %}" href="{{ category.href }}">
-        <span class="sax-category__icon">{{ <icon name={category.icon} size={14} /> }}</span>
-        <span class="sax-category__body">
-          <span class="sax-category__line"><span>{{ category.label }}</span><b class="is-{{ category.tone }}">{{ category.score }}%</b></span>
-          <span class="sax-bar"><span class="is-{{ category.tone }}" data-style="width: {{ category.score }}%;"></span></span>
-        </span>
-        {% if category.critical > 0 %}<small class="sax-crit">{{ category.critical }} crit.</small>{% endif %}
-      </a>
-      {% endfor %}
-    </div>
-    <div class="sax-stats">
-      <div><b>{{ shown.stats[0] }}</b><small>{{ text.sax_members }}</small></div>
-      <div><b>{{ shown.stats[1] }}</b><small>{{ text.sax_admins }}</small></div>
-      <div><b>{{ shown.stats[2] }}</b><small>{{ text.sax_bots }}</small></div>
-      <div><b>{{ shown.stats[3] }}</b><small>{{ text.sax_webhooks }}</small></div>
-    </div>
-    {% </section_card> %}
-  </div>
-
-  {% if shown.degraded %}
-  <div class="sax-degraded">{{ <icon name="alert-triangle" size={16} /> }}<div><p><b>{{ text.sax_degraded }}</b></p><ul>{% for item in shown.degraded %}<li>• {{ item }}</li>{% endfor %}</ul><p>{{ text.sax_degraded_desc }}</p></div></div>
-  {% endif %}
-
-  {% set resolved_toggle %}<a class="sax-resolved{% if shown.resolved.is_on %} is-on{% endif %}" href="{{ shown.resolved.href }}" role="checkbox" aria-checked="{% if shown.resolved.is_on %}true{% else %}false{% endif %}"><span class="sax-resolved__box">{% if shown.resolved.is_on %}{{ <icon name="check" size={11} /> }}{% endif %}</span>{{ shown.resolved.label }}</a>{% endset %}
-  {% <section_card title={text.sax_findings} description={shown.findings_desc} actions={resolved_toggle}> %}
-  <nav class="sax-pills" aria-label="{{ text.sax_findings }}">
-    {% for pill in shown.severities %}<a class="sax-pill{% if pill.is_on %} is-on{% endif %}{% if pill.tone %} is-{{ pill.tone }}{% endif %}" href="{{ pill.href }}"{% if pill.is_on %} aria-current="true"{% endif %}>{% if pill.icon %}{{ <icon name={pill.icon} size={12} /> }}{% endif %}{{ pill.label }}</a>{% endfor %}
-    {% if shown.category %}<a class="sax-pill is-on" href="{{ shown.category.href }}">{{ shown.category.label }}{{ <icon name="x" size={11} /> }}</a>{% endif %}
-  </nav>
-  {% if shown.findings %}
-  <div class="sax-findings">
-    {% for finding in shown.findings %}
-    <article class="sax-finding is-{{ finding.tone }}{% if finding.is_wide %} is-wide{% endif %}">
-      <div class="sax-finding__head">
-        <span class="sax-finding__icon">{{ <icon name={finding.icon} size={14} /> }}</span>
-        <div><h3>{{ finding.title }}</h3><p>{% if finding.weight > 0 %}<b>-{{ finding.weight }} pts</b>{% endif %}<span class="sax-chip">{{ finding.category }}</span></p></div>
-      </div>
-      <p class="sax-finding__detail">{% for part in finding.detail %}{% if part[0] == "strong" %}<strong>{{ part[1] }}</strong>{% elif part[0] == "code" %}<code>{{ part[1] }}</code>{% else %}{{ part[1] }}{% endif %}{% endfor %}</p>
-      {% if finding.entities %}<p class="sax-entities">{% for entity in finding.entities %}<span class="sax-chip" title="{{ entity.title }}">{{ entity.name }}</span>{% endfor %}{% if finding.more > 0 %}<span class="sax-more">+{{ finding.more }}</span>{% endif %}</p>{% endif %}
-      {% if finding.recommendation %}<p class="sax-finding__advice">{{ finding.recommendation }}</p>{% endif %}
-      {% if finding.fix or finding.link %}
-      <div class="sax-finding__actions">
-        {% if finding.fix %}<button class="sax-fix" type="button" data-writes="POST {{ overview.audit }}/fix" data-body="{{ finding.fix.body }}"{% if finding.fix.confirms %} data-confirms="{{ finding.fix.confirms }}"{% endif %} data-says="{message}" data-tells-why>{{ <icon name="wrench" size={13} /> }}{{ finding.fix.label }}{% if finding.fix.confirms %}<small>· {{ text.sax_confirmation }}</small>{% endif %}</button>{% endif %}
-        {% if finding.link %}<a class="sax-link" href="{{ finding.link[0] }}">{{ <icon name="arrow-right" size={13} /> }}{{ finding.link[1] }}</a>{% endif %}
-      </div>
-      {% endif %}
-    </article>
-    {% endfor %}
-  </div>
-  {% else %}
-  {% <empty_state title={text.sax_empty_filter} description={text.sax_empty_filter_desc} icon="shield-check"> %}<a class="btn btn-secondary btn-sm" href="{{ shown.reset }}">{{ <icon name="eraser" size={15} /> }}{{ text.sax_show_all }}</a>{% </empty_state> %}
-  {% endif %}
-  {% </section_card> %}
-</div>
-
-{% if shown.safe_fixes %}
-{% <modal id="sax-bulk" title={text.sax_bulk_title} description={shown.safe_summary} size="lg" close_label={text.common_close}> %}
-<div class="stack">
-  <p class="sax-small sax-left">{{ text.sax_bulk_desc }}{% if shown.bulk_risky %} {{ shown.bulk_risky }}{% endif %}</p>
-  <ul class="sax-bulk">
-    {% for fix in shown.safe_fixes %}<li class="is-{{ fix.tone }}">{{ <icon name={fix.icon} size={13} /> }}<div><p>{{ fix.title }}</p><small>{{ fix.label }}</small></div>{% if fix.weight > 0 %}<b>+{{ fix.weight }}</b>{% endif %}</li>{% endfor %}
-  </ul>
-  <div class="form-buttons">
-    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
-    <button class="btn btn-primary" type="button" data-writes="POST {{ overview.audit }}/fix-all" data-says-if="!failed.title" data-says="{{ shown.bulk_says }}" data-warns-if="failed.title" data-warning="{{ text.sax_bulk_result }} : {failed.title}" data-tells-why>{{ <icon name="sparkles" size={15} /> }}{{ shown.bulk_run }}</button>
-  </div>
-</div>
-{% </modal> %}
-{% endif %}
-{% endif %}
+    {% set text = overview.text %}
+    {% set shown = overview.shown %}
+    {% <page_header title={text.sax_title} description={text.sax_desc}> %}
+    {% if shown and shown.safe_fixes %}
+        {{ <button label={text.sax_enable_all} variant="primary" size="sm" icon="sparkles" opens="sax-bulk" /> }}
+    {% endif %}
+    <a class="btn btn-ghost btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_refresh }}</a>
+    {% </page_header> %}
+    {% if overview.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={overview.modules} /> }}
+    {% elif not shown %}
+        {% <section_card> %}{% <empty_state
+            title={text.sax_unavailable}
+            icon="alert-triangle"
+        > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+            name="refresh-cw"
+            size={15}
+        /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
+    {% else %}
+        <div class="stack">
+            <div class="sax-top">
+                {% <section_card> %}
+                <div class="sax-score">
+                    <div class="sax-ring is-{{ shown.score_tone }}">
+                        <svg viewBox="0 0 120 120" aria-hidden="true">
+                            <circle cx="60" cy="60" r="52" class="sax-ring__track" /><circle cx="60" cy="60" r="52" class="sax-ring__value" stroke-dasharray="{{ shown.ring }}" stroke-dashoffset="{{ shown.ring_offset }}" />
+                        </svg>
+                        <div class="sax-ring__text">
+                            <b>{{ shown.score }}</b><small>{{ shown.grade }}</small>
+                        </div>
+                    </div>
+                    <div class="sax-counts">
+                        <div class="is-bad">
+                            <b>{{ shown.counts[0] }}</b><small>{{ text.sax_stat_critical }}</small>
+                        </div>
+                        <div class="is-warn">
+                            <b>{{ shown.counts[1] }}</b><small>{{ text.sax_stat_warning }}</small>
+                        </div>
+                        <div class="is-info">
+                            <b>{{ shown.counts[2] }}</b><small>{{ text.sax_stat_info }}</small>
+                        </div>
+                        <div class="is-ok">
+                            <b>{{ shown.counts[3] }}</b><small>{{ text.sax_stat_ok }}</small>
+                        </div>
+                    </div>
+                    {% if shown.safe_fixes %}
+                        <button class="sax-all" type="button" data-opens="sax-bulk">
+                            <span>{{ <icon name="sparkles" size={14} /> }}{{ text.sax_enable_all }}</span><small>{{ shown.safe_summary }}</small>
+                        </button>
+                    {% endif %}
+                    {% if shown.risky %}<p class="sax-small">{{ shown.risky }}</p>{% endif %}
+                    <p class="sax-small">{{ shown.done_in }}</p>
+                </div>
+                {% </section_card> %}
+                {% <section_card title={text.sax_by_category} description={text.sax_by_category_desc}> %}
+                <div class="sax-categories">
+                    {% for category in shown.categories %}
+                        <a class="sax-category{% if category.is_on %} is-on{% endif %}"
+                           href="{{ category.href }}">
+                            <span class="sax-category__icon">{{ <icon name={category.icon} size={14} /> }}</span>
+                            <span class="sax-category__body">
+                                <span class="sax-category__line"><span>{{ category.label }}</span><b class="is-{{ category.tone }}">{{ category.score }}%</b></span>
+                                <span class="sax-bar"><span class="is-{{ category.tone }}"
+      data-style="width: {{ category.score }}%;"></span></span>
+                            </span>
+                            {% if category.critical > 0 %}<small class="sax-crit">{{ category.critical }} crit.</small>{% endif %}
+                        </a>
+                    {% endfor %}
+                </div>
+                <div class="sax-stats">
+                    <div>
+                        <b>{{ shown.stats[0] }}</b><small>{{ text.sax_members }}</small>
+                    </div>
+                    <div>
+                        <b>{{ shown.stats[1] }}</b><small>{{ text.sax_admins }}</small>
+                    </div>
+                    <div>
+                        <b>{{ shown.stats[2] }}</b><small>{{ text.sax_bots }}</small>
+                    </div>
+                    <div>
+                        <b>{{ shown.stats[3] }}</b><small>{{ text.sax_webhooks }}</small>
+                    </div>
+                </div>
+                {% </section_card> %}
+            </div>
+            {% if shown.degraded %}
+                <div class="sax-degraded">
+                    {{ <icon name="alert-triangle" size={16} /> }}
+                    <div>
+                        <p>
+                            <b>{{ text.sax_degraded }}</b>
+                        </p>
+                        <ul>
+                            {% for item in shown.degraded %}<li>• {{ item }}</li>{% endfor %}
+                        </ul>
+                        <p>{{ text.sax_degraded_desc }}</p>
+                    </div>
+                </div>
+            {% endif %}
+            {% set resolved_toggle -%}
+                <a class="sax-resolved{% if shown.resolved.is_on %} is-on{% endif %}"
+                   href="{{ shown.resolved.href }}"
+                   role="checkbox"
+                   aria-checked="{% if shown.resolved.is_on %}true{% else %}false{% endif %}"><span class="sax-resolved__box">
+                    {% if shown.resolved.is_on %}{{ <icon name="check" size={11} /> }}{% endif %}
+                </span>{{ shown.resolved.label }}</a>
+            {%- endset %}
+            {% <section_card title={text.sax_findings} description={shown.findings_desc} actions={resolved_toggle}> %}
+            <nav class="sax-pills" aria-label="{{ text.sax_findings }}">
+                {% for pill in shown.severities %}
+                    <a class="sax-pill{% if pill.is_on %} is-on{% endif %}{% if pill.tone %} is-{{ pill.tone }}{% endif %}"
+                       href="{{ pill.href }}"
+                       {% if pill.is_on %}aria-current="true"{% endif %}>
+                        {% if pill.icon %}{{ <icon name={pill.icon} size={12} /> }}{% endif %}
+                    {{ pill.label }}</a>
+                {% endfor %}
+                {% if shown.category %}
+                    <a class="sax-pill is-on" href="{{ shown.category.href }}">{{ shown.category.label }}{{ <icon name="x" size={11} /> }}</a>
+                {% endif %}
+            </nav>
+            {% if shown.findings %}
+                <div class="sax-findings">
+                    {% for finding in shown.findings %}
+                        <article class="sax-finding is-{{ finding.tone }}{% if finding.is_wide %} is-wide{% endif %}">
+                            <div class="sax-finding__head">
+                                <span class="sax-finding__icon">{{ <icon name={finding.icon} size={14} /> }}</span>
+                                <div>
+                                    <h3>{{ finding.title }}</h3>
+                                    <p>
+                                        {% if finding.weight > 0 %}<b>-{{ finding.weight }} pts</b>{% endif %}
+                                        <span class="sax-chip">{{ finding.category }}</span>
+                                    </p>
+                                </div>
+                            </div>
+                            <p class="sax-finding__detail">
+                                {% for part in finding.detail %}
+                                    {% if part[0] == "strong" %}
+                                        <strong>{{ part[1] }}</strong>
+                                    {% elif part[0] == "code" %}
+                                        <code>{{ part[1] }}</code>
+                                    {% else %}
+                                        {{ part[1] }}
+                                    {% endif %}
+                                {% endfor %}
+                            </p>
+                            {% if finding.entities %}
+                                <p class="sax-entities">
+                                    {% for entity in finding.entities %}
+                                        <span class="sax-chip" title="{{ entity.title }}">{{ entity.name }}</span>
+                                    {% endfor %}
+                                    {% if finding.more > 0 %}<span class="sax-more">+{{ finding.more }}</span>{% endif %}
+                                </p>
+                            {% endif %}
+                            {% if finding.recommendation %}<p class="sax-finding__advice">{{ finding.recommendation }}</p>{% endif %}
+                            {% if finding.fix or finding.link %}
+                                <div class="sax-finding__actions">
+                                    {% if finding.fix %}
+                                        <button class="sax-fix"
+                                                type="button"
+                                                data-writes="POST {{ overview.audit }}/fix"
+                                                data-body="{{ finding.fix.body }}"
+                                                {% if finding.fix.confirms %}data-confirms="{{ finding.fix.confirms }}"{% endif %}
+                                                data-says="{message}"
+                                                data-tells-why>
+                                            {{ <icon name="wrench" size={13} /> }}{{ finding.fix.label }}
+                                            {% if finding.fix.confirms %}<small>· {{ text.sax_confirmation }}</small>{% endif %}
+                                        </button>
+                                    {% endif %}
+                                    {% if finding.link %}
+                                        <a class="sax-link" href="{{ finding.link[0] }}">{{ <icon name="arrow-right" size={13} /> }}{{ finding.link[1] }}</a>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                {% <empty_state
+                    title={text.sax_empty_filter}
+                    description={text.sax_empty_filter_desc}
+                    icon="shield-check"
+                > %}<a class="btn btn-secondary btn-sm" href="{{ shown.reset }}">{{ <icon
+                    name="eraser"
+                    size={15}
+                /> }}{{ text.sax_show_all }}</a>{% </empty_state> %}
+            {% endif %}
+            {% </section_card> %}
+        </div>
+        {% if shown.safe_fixes %}
+            {% <modal id="sax-bulk" title={text.sax_bulk_title} description={shown.safe_summary} size="lg" close_label={text.common_close}> %}
+            <div class="stack">
+                <p class="sax-small sax-left">
+                    {{ text.sax_bulk_desc }}
+                    {% if shown.bulk_risky %}{{ shown.bulk_risky }}{% endif %}
+                </p>
+                <ul class="sax-bulk">
+                    {% for fix in shown.safe_fixes %}
+                        <li class="is-{{ fix.tone }}">
+                            {{ <icon name={fix.icon} size={13} /> }}
+                            <div>
+                                <p>{{ fix.title }}</p>
+                                <small>{{ fix.label }}</small>
+                            </div>
+                            {% if fix.weight > 0 %}<b>+{{ fix.weight }}</b>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+                <div class="form-buttons">
+                    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+                    <button class="btn btn-primary"
+                            type="button"
+                            data-writes="POST {{ overview.audit }}/fix-all"
+                            data-says-if="!failed.title"
+                            data-says="{{ shown.bulk_says }}"
+                            data-warns-if="failed.title"
+                            data-warning="{{ text.sax_bulk_result }} : {failed.title}"
+                            data-tells-why>
+                        {{ <icon name="sparkles" size={15} /> }}{{ shown.bulk_run }}
+                    </button>
+                </div>
+            </div>
+            {% </modal> %}
+        {% endif %}
+    {% endif %}
 {% endblock content %}
-
 {% block scripts %}
-    <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
 {% endblock scripts %}

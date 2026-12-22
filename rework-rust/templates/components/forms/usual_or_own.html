@@ -3,7 +3,13 @@
    `dependent_fields.js` keeps that field, `name`, equal to the pick. #}
 {% component usual_or_own(id: string, name: string, label: string, options, is_own: bool = false) %}
 <div class="field-pair">
-  {% <field id={id} label={label}> %}<select class="input" id="{{ id }}" data-fills="{{ name }}">{% for option in options %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% </field> %}
-  <div data-own-value{% if not is_own %} hidden{% endif %}>{{ body }}</div>
+    {% <field id={id} label={label}> %}
+    <select class="input" id="{{ id }}" data-fills="{{ name }}">
+        {% for option in options %}
+            <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+    </select>
+    {% </field> %}
+    <div data-own-value{% if not is_own %} hidden{% endif %}>{{ body }}</div>
 </div>
 {% endcomponent usual_or_own %}

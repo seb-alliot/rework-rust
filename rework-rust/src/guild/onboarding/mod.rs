@@ -1,6 +1,7 @@
 //! `/api/dashboard/guilds/{guild_id}/onboarding`: the setup of a server, kept to
 //! resume it on another device, and its end.
 mod acquisition;
+pub mod landing_funnel;
 mod screens;
 
 use runique::translation::t;

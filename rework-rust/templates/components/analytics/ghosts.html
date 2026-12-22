@@ -1,0 +1,293 @@
+{# Silent members. `ghosts`: a `Ghosts` of
+   `pages/dashboard/general/server_analytics/ghosts.rs`; `text`: the texts of the
+   page. The new count and the cleanup in two steps are led by `ghosts.js`. #}
+{% component ghosts(ghosts, text) %}
+<div class="ghosts"
+     data-ghosts
+     data-api="{{ ghosts.api }}"
+     data-failed="{{ text.ghost_error }}"
+     data-recomputed="{{ text.ghost_recompute_done }}">
+    <div class="ghosts__head">
+        <div>
+            <h2 class="ghosts__title">
+                {{ <icon name="ghost" size={22} /> }}{{ text.ghost_title }}
+            </h2>
+            <p class="ghosts__subtitle">{{ text.ghost_subtitle }}</p>
+            <p class="ghosts__computed">{{ ghosts.computed }}</p>
+        </div>
+        {% if ghosts.may_manage %}
+            <div class="ghosts__actions">
+                <button class="ghosts__button"
+                        type="button"
+                        data-ghost-recomputes
+                        data-busy="{{ text.ghost_recomputing }}">
+                    {{ <icon name="refresh-cw" size={14} /> }}<span>{{ text.ghost_recompute }}</span>
+                </button>
+                <button class="ghosts__button ghosts__button--danger"
+                        type="button"
+                        data-opens="ghost-prune"
+                        aria-haspopup="dialog">
+                    {{ <icon name="trash" size={14} /> }}{{ text.ghost_prune_open }}
+                </button>
+            </div>
+        {% endif %}
+    </div>
+    <div class="ghosts__tiles">
+        {% for tile in ghosts.tiles %}
+            <a class="ghosts__tile"
+               href="{{ tile.href }}"
+               {% if tile.active %}aria-current="true"{% endif %}
+               data-style="--ghost-color: {{ tile.color }};">
+                <span class="ghosts__tile-top">
+                    <span class="ghosts__tile-icon">{{ <icon name={tile.icon} size={16} /> }}</span>
+                    <span class="ghosts__tile-share">{{ tile.share }} %</span>
+                </span>
+                <span class="ghosts__tile-count">{{ tile.count }}</span>
+                <span class="ghosts__tile-label">{{ tile.label }}</span>
+                <span class="ghosts__tile-desc">{{ tile.description }}</span>
+                <span class="ghosts__tile-track"><span data-style="width: {{ tile.share }}%;"></span></span>
+            </a>
+        {% endfor %}
+    </div>
+    {% if ghosts.settings %}
+        {% set form = ghosts.settings %}
+        <form class="ghosts__card ghosts__settings"
+              data-writes="PATCH {{ ghosts.api }}/config"
+              data-numbers="inactiveDays spectatorWindowDays gracePeriodDays maxPruneBatch"
+              data-tells-why
+              data-says="{{ text.ghost_saved }}">
+            <h3 class="ghosts__card-title">
+                {{ <icon name="settings" size={16} /> }}{{ text.ghost_config_title }}
+            </h3>
+            <label class="ghosts__check">
+                <input type="checkbox"
+                       name="enabled"
+                       {% if form.enabled %}checked{% endif %}>
+                <span>{{ text.ghost_config_enabled }}</span>
+            </label>
+            <div class="ghosts__numbers">
+                {% for field in form.numbers %}
+                    <div class="ghosts__field">
+                        <label for="ghost-{{ field.name }}">{{ field.label }}</label>
+                        <input class="input"
+                               id="ghost-{{ field.name }}"
+                               type="number"
+                               name="{{ field.name }}"
+                               min="{{ field.min }}"
+                               max="{{ field.max }}"
+                               value="{{ field.value }}"
+                               required>
+                        <p>{{ field.help }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="ghosts__guards">
+                <div class="ghosts__checks">
+                    <label class="ghosts__check">
+                        <input type="checkbox"
+                               name="protectStaff"
+                               {% if form.protect_staff %}checked{% endif %}>
+                        <span>{{ text.ghost_protect_staff }}</span>
+                    </label>
+                    <label class="ghosts__check">
+                        <input type="checkbox"
+                               name="protectBoosters"
+                               {% if form.protect_boosters %}checked{% endif %}>
+                        <span>{{ text.ghost_protect_boosters }}</span>
+                    </label>
+                </div>
+                <div class="ghosts__field">
+                    <label for="ghost-protected-roles">{{ text.ghost_protected_roles }}</label>
+                    {{ <multi_select
+                        id="ghost-protected-roles"
+                        name="protectedRoleIds"
+                        options={form.roles}
+                        values={form.protected_roles}
+                        accent="success"
+                    /> }}
+                    <p>{{ text.ghost_protected_roles_help }}</p>
+                </div>
+            </div>
+            <div class="ghosts__field">
+                <label for="ghost-prune-reason">{{ text.ghost_prune_reason }}</label>
+                <input class="input"
+                       id="ghost-prune-reason"
+                       type="text"
+                       name="pruneReason"
+                       maxlength="400"
+                       value="{{ ghosts.prune_reason }}">
+            </div>
+            <div class="ghosts__end">
+                <button class="btn btn-primary btn-sm" type="submit">
+                    {{ <icon name="check" size={14} /> }}{{ text.ghost_save }}
+                </button>
+            </div>
+        </form>
+    {% endif %}
+    <section class="ghosts__card ghosts__card--flush">
+        <div class="ghosts__table-head">
+            <h3 class="ghosts__card-title">
+                {{ text.ghost_table_title }} <span class="ghosts__quiet">({{ ghosts.members_count }})</span>
+            </h3>
+            <div class="ghosts__filters">
+                {% for filter in ghosts.filters %}
+                    <a class="ghosts__filter"
+                       href="{{ filter.href }}"
+                       {% if filter.active %}aria-current="true"{% endif %}
+                       {% if filter.color %}data-style="--ghost-color: {{ filter.color }};"{% endif %}>{{ filter.label }}</a>
+                {% endfor %}
+                <form method="get" action="{{ ghosts.search.action }}" data-ghost-search>
+                    {% for field in ghosts.search.kept %}
+                        <input type="hidden" name="{{ field.name }}" value="{{ field.value }}">
+                    {% endfor %}
+                    {% if ghosts.search.status %}<input type="hidden" name="status" value="{{ ghosts.search.status }}">{% endif %}
+                    <input class="ghosts__search"
+                           type="search"
+                           name="q"
+                           value="{{ ghosts.search.value }}"
+                           placeholder="{{ text.ghost_search_placeholder }}"
+                           aria-label="{{ text.ghost_search_placeholder }}"
+                           {% if ghosts.search.value %}autofocus{% endif %}>
+                </form>
+            </div>
+        </div>
+        {% if ghosts.rows %}
+            <div class="table-scroll">
+                <table class="ghosts__table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.ghost_table_member }}</th>
+                            <th scope="col">{{ text.ghost_table_status }}</th>
+                            <th scope="col">{{ text.ghost_table_last_message }}</th>
+                            <th scope="col">{{ text.ghost_table_last_silent }}</th>
+                            <th scope="col" class="ghosts__number">{{ text.ghost_table_messages }}</th>
+                            <th scope="col" class="ghosts__number">{{ text.ghost_table_voice }}</th>
+                            <th scope="col">{{ text.ghost_table_protections }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in ghosts.rows %}
+                            <tr>
+                                <td>
+                                    {{ <linked_user member={row.member} detail={row.member.id} /> }}
+                                </td>
+                                <td>
+                                    <span class="ghosts__status" data-style="--ghost-color: {{ row.color }};">{{ row.status }}</span>
+                                </td>
+                                <td class="ghosts__date">{{ row.last_message }}</td>
+                                <td class="ghosts__date">{{ row.last_silent }}</td>
+                                <td class="ghosts__number">{{ row.messages }}</td>
+                                <td class="ghosts__number">{{ row.voice }}</td>
+                                <td>
+                                    <span class="ghosts__protections">
+                                        {% for protection in row.protections %}<span class="ghosts__protection">{{ protection }}</span>{% endfor %}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="ghosts__pages">
+                <span>{{ ghosts.page_of }}</span>
+                <div>
+                    {% if ghosts.previous %}
+                        <a class="ghosts__page" href="{{ ghosts.previous }}">{{ text.ghost_previous }}</a>
+                    {% else %}
+                        <span class="ghosts__page" aria-disabled="true">{{ text.ghost_previous }}</span>
+                    {% endif %}
+                    {% if ghosts.next %}
+                        <a class="ghosts__page" href="{{ ghosts.next }}">{{ text.ghost_next }}</a>
+                    {% else %}
+                        <span class="ghosts__page" aria-disabled="true">{{ text.ghost_next }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <p class="ghosts__nothing">{{ text.ghost_no_members }}</p>
+        {% endif %}
+    </section>
+    <section class="ghosts__card">
+        <h3 class="ghosts__card-title">
+            {{ <icon name="history" size={16} /> }}{{ text.ghost_history_title }}
+        </h3>
+        {% if ghosts.runs %}
+            <ul class="ghosts__runs">
+                {% for run in ghosts.runs %}
+                    <li class="ghosts__run">
+                        <span class="ghosts__run-what"><span class="ghosts__run-status ghosts__run-status--{{ run.tone }}">{{ run.status }}</span><span>{{ run.entry }}</span></span>
+                        <span class="ghosts__run-by">{{ run.by }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="ghosts__history-empty">{{ text.ghost_history_empty }}</p>
+        {% endif %}
+    </section>
+    {% if ghosts.may_manage %}
+        {% set prune_footer -%}
+            <button class="ghosts__button" type="button" data-closes>{{ text.ghost_prune_cancel }}</button>
+            <button class="ghosts__button ghosts__button--kick"
+                    type="button"
+                    data-ghost-prunes
+                    data-label="{{ text.ghost_prune_execute }}"
+                    data-busy="{{ text.ghost_prune_executing }}"
+                    data-unconfirmed="{{ text.common_reason_confirm }}">
+                {{ <icon name="trash" size={14} /> }}<span></span>
+            </button>
+        {%- endset %}
+        {% <modal id="ghost-prune" title={text.ghost_prune_title} close_label={text.common_close} size="lg" footer={prune_footer}> %}
+        <div class="ghosts__prune"
+             data-ghost-prune
+             data-reason="{{ ghosts.prune_reason }}"
+             data-summary="{{ text.ghost_prune_summary }}"
+             data-never="{{ text.ghost_never }}"
+             data-done="{{ text.ghost_prune_done }}"
+             data-partial="{{ text.ghost_prune_partial }}"
+             data-none-done="{{ text.ghost_prune_failed }}"
+             data-pick-one="{{ text.common_reason_select_one }}">
+            <div class="ghosts__targets">
+                <span>{{ text.ghost_prune_target }}</span>
+                <div>
+                    {% for target in ghosts.targets %}
+                        <button class="ghosts__target"
+                                type="button"
+                                data-ghost-target="{{ target.id }}"
+                                aria-pressed="{{ target.picked }}"
+                                data-style="--ghost-color: {{ target.color }};">{{ target.label }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+            <button class="ghosts__button ghosts__button--wide"
+                    type="button"
+                    data-ghost-previews
+                    data-busy="{{ text.ghost_prune_previewing }}">
+                {{ <icon name="search" size={14} /> }}<span>{{ text.ghost_prune_preview }}</span>
+            </button>
+            <div class="ghosts__preview" data-ghost-preview hidden>
+                <div class="ghosts__summary">
+                    <span data-ghost-summary></span>
+                    <p data-ghost-truncated hidden>{{ text.ghost_prune_truncated }}</p>
+                </div>
+                <p class="ghosts__safe" data-ghost-safe hidden>{{ text.ghost_prune_empty }}</p>
+                <div data-ghost-found hidden>
+                    <div class="ghosts__candidates" data-ghost-candidates></div>
+                    <div class="ghosts__confirm">
+                        <label for="ghost-confirm">
+                            {{ text.ghost_prune_confirm_label }} <strong data-ghost-count></strong>
+                        </label>
+                        <input class="input"
+                               id="ghost-confirm"
+                               type="text"
+                               inputmode="numeric"
+                               autocomplete="off"
+                               data-ghost-confirm>
+                        <p data-ghost-mismatch hidden>{{ text.ghost_prune_confirm_mismatch }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% </modal> %}
+    {% endif %}
+</div>
+{% endcomponent ghosts %}

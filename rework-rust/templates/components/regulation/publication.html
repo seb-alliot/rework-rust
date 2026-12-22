@@ -2,16 +2,48 @@
    of `pages/dashboard/communication/regulation/articles.rs`. The list of the
    channels stays out of what is read again: its search would be lost. #}
 {% component regulation_publication(rules, server: string, may_manage: bool, text) %}
-<section class="regulation-publication" aria-label="{{ text.regulation_pub_channel_label }}">
-  <div class="regulation-publication__state" id="regulation-state" data-live-part>
-    <p class="regulation-publication__status{% if rules.is_published %} is-published{% endif %}">{{ rules.status }}</p>
-    <p class="field__hint">{{ text.regulation_staff_notice_hint }}</p>
-  </div>
-  {% if may_manage %}
-  <form class="regulation-publication__channel" data-writes="PATCH {{ server }}/settings" data-nulls="regulationChannelId" data-submits-on-change data-tells-why>
-    {% <field id="regulation-channel" label={text.regulation_pub_channel_label}> %}{{ <searchable_select id="regulation-channel" name="regulationChannelId" options={rules.channels} value={rules.channel_id} placeholder={text.regulation_channel_default_ph} show_id={false} no_results={text.member_search_no_results} clear_label={text.member_search_clear} /> }}{% </field> %}
-  </form>
-  <div id="regulation-publish" data-live-part><button class="btn btn-primary" type="button" data-writes="POST {{ server }}/regulation/publish" data-tells-why data-says="{% if rules.is_published %}{{ text.regulation_republished }}{% else %}{{ text.regulation_published }}{% endif %}"{% if rules.unready %} disabled title="{{ rules.unready }}"{% endif %}>{% if rules.is_published %}{{ <icon name="refresh-cw" size={15} /> }}{{ text.regulation_btn_republish }}{% else %}{{ <icon name="megaphone" size={15} /> }}{{ text.regulation_btn_publish }}{% endif %}</button></div>
-  {% endif %}
+<section class="regulation-publication"
+         aria-label="{{ text.regulation_pub_channel_label }}">
+    <div class="regulation-publication__state"
+         id="regulation-state"
+         data-live-part>
+        <p class="regulation-publication__status{% if rules.is_published %} is-published{% endif %}">{{ rules.status }}</p>
+        <p class="field__hint">{{ text.regulation_staff_notice_hint }}</p>
+    </div>
+    {% if may_manage %}
+        <form class="regulation-publication__channel"
+              data-writes="PATCH {{ server }}/settings"
+              data-nulls="regulationChannelId"
+              data-submits-on-change
+              data-tells-why>
+            {% <field
+                id="regulation-channel"
+                label={text.regulation_pub_channel_label}
+            > %}{{ <searchable_select
+                id="regulation-channel"
+                name="regulationChannelId"
+                options={rules.channels}
+                value={rules.channel_id}
+                placeholder={text.regulation_channel_default_ph}
+                show_id={false}
+                no_results={text.member_search_no_results}
+                clear_label={text.member_search_clear}
+            /> }}{% </field> %}
+        </form>
+        <div id="regulation-publish" data-live-part>
+            <button class="btn btn-primary"
+                    type="button"
+                    data-writes="POST {{ server }}/regulation/publish"
+                    data-tells-why
+                    data-says="{% if rules.is_published %}{{ text.regulation_republished }}{% else %}{{ text.regulation_published }}{% endif %}"
+                    {% if rules.unready %}disabled title="{{ rules.unready }}"{% endif %}>
+                {% if rules.is_published %}
+                    {{ <icon name="refresh-cw" size={15} /> }}{{ text.regulation_btn_republish }}
+                {% else %}
+                    {{ <icon name="megaphone" size={15} /> }}{{ text.regulation_btn_publish }}
+                {% endif %}
+            </button>
+        </div>
+    {% endif %}
 </section>
 {% endcomponent regulation_publication %}

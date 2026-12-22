@@ -1,0 +1,38 @@
+{# The direction asks for an emergency access: why, and for which member only if
+   it is for one. `api`: the address of the cell on the server.
+   `needs_second_key`: someone else approves it before it opens anything. #}
+{% component wb_emergency_access(api: string, needs_second_key: bool, text) %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary" type="submit" form="wb-emergency-form">{{ text.wb_bg_confirm }}</button>
+{%- endset %}
+{% <modal id="wb-emergency" title={text.wb_bg_modal_title} close_label={text.common_close} size="sm" footer={footer}> %}
+<form class="stack"
+      id="wb-emergency-form"
+      data-writes="POST {{ api }}/break-glass"
+      data-omits="subjectUserId"
+      data-says-if="pending"
+      data-says="{{ text.toast_wb_break_glass_pending }}"
+      data-warns-if="!pending"
+      data-warning="{{ text.toast_wb_break_glass_on }}"
+      data-tells-why>
+    {{ <callout text={text.wb_bg_modal_desc} level="warning" /> }}
+    {% <field
+        id="wb-emergency-reason"
+        label={text.wb_bg_reason}
+        required={true}
+    > %}<textarea class="input" id="wb-emergency-reason" name="reason" rows="3" required minlength="8" placeholder="{{ text.wb_bg_reason_ph }}"></textarea>{% </field> %}
+    {% <field
+        id="wb-emergency-member"
+        label={text.wb_bg_scope}
+        hint={text.wb_bg_scope_hint}
+    > %}{{ <member_search
+        id="wb-emergency-member"
+        name="subjectUserId"
+        text={text}
+        placeholder={text.wb_member_ph}
+    /> }}{% </field> %}
+    {% if needs_second_key %}<p class="field__hint">{{ text.wb_bg_approval_hint }}</p>{% endif %}
+</form>
+{% </modal> %}
+{% endcomponent wb_emergency_access %}

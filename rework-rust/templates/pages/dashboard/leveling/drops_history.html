@@ -1,0 +1,6 @@
+{# The history of the drops alone, asked by `live_parts.js` for the older ones
+   (`?before=…&part=history`): a `HistoryPart` of
+   `pages/dashboard/leveling/drops/mod.rs`. #}
+<div id="drops-history" data-live-part="drops_updated">
+    {% if part.history %}{{ <drop_history history={part.history} text={part.text} /> }}{% endif %}
+</div>

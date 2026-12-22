@@ -2,9 +2,13 @@
    `pages/dashboard/shared/form_choices.rs`. #}
 {% component choice(select, hint: string = "") %}
 {% <field id={select.name} label={select.label} hint={hint}> %}
-<select class="input" id="{{ select.name }}" name="{{ select.name }}"{% if hint %} aria-describedby="{{ select.name }}-help"{% endif %}>
-  {% for option in select.options %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
-  {% endfor %}
+<select class="input"
+        id="{{ select.name }}"
+        name="{{ select.name }}"
+        {% if hint %}aria-describedby="{{ select.name }}-help"{% endif %}>
+    {% for option in select.options %}
+        <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+    {% endfor %}
 </select>
 {% </field> %}
 {% endcomponent choice %}

@@ -115,7 +115,10 @@ pub async fn load(visit: &Visit, asked: &Asked) -> Option<Programs> {
                 MenuItem {
                     label: text("common_delete"),
                     icon: "trash",
-                    writes: format!("DELETE /api/dashboard/guilds/{id}/tutoring/items/{}", item.id),
+                    writes: format!(
+                        "DELETE /api/dashboard/guilds/{id}/tutoring/items/{}",
+                        item.id
+                    ),
                     confirms: format!(
                         "{}\n\n{}",
                         text_with("tu_item_delete_title", &[("title", &item.title)]),
@@ -165,7 +168,9 @@ pub async fn load(visit: &Visit, asked: &Asked) -> Option<Programs> {
             hierarchy: editing
                 .and_then(|item| item.hierarchy_id.clone())
                 .unwrap_or_default(),
-            grade: editing.and_then(|item| item.grade.clone()).unwrap_or_default(),
+            grade: editing
+                .and_then(|item| item.grade.clone())
+                .unwrap_or_default(),
             role_ids: editing
                 .map(|item| item.grant_role_ids.clone())
                 .unwrap_or_default(),
@@ -207,5 +212,9 @@ fn target_of(item: &Item, candidates: &Candidates) -> String {
     if hierarchy.is_none() && grade.is_none() {
         return text("tu_target_all");
     }
-    [hierarchy, grade].into_iter().flatten().collect::<Vec<_>>().join(" · ")
+    [hierarchy, grade]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ")
 }

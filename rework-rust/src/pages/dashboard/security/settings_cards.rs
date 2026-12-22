@@ -66,7 +66,11 @@ impl Card {
     pub fn new(title: String, description: &str, icon: &'static str, rows: Vec<Row>) -> Self {
         Self {
             title,
-            description: if description.is_empty() { String::new() } else { text(description) },
+            description: if description.is_empty() {
+                String::new()
+            } else {
+                text(description)
+            },
             icon,
             rows,
             when_on: Vec::new(),
@@ -78,7 +82,10 @@ impl Card {
 
     /// Turned on by `name`, in its header; `rows` are shown while it is.
     pub fn switched(mut self, config: &Config, name: &'static str, rows: Vec<Row>) -> Self {
-        self.switch = Some(HeaderSwitch { name, on: is_on(config, name) });
+        self.switch = Some(HeaderSwitch {
+            name,
+            on: is_on(config, name),
+        });
         self.when_on = rows;
         self
     }
@@ -105,7 +112,11 @@ pub struct When {
 }
 
 pub const fn when(field: &'static str, is: &'static str) -> Option<When> {
-    Some(When { field, is, shown: true })
+    Some(When {
+        field,
+        is,
+        shown: true,
+    })
 }
 
 impl When {
@@ -137,12 +148,21 @@ pub fn settle(cards: &mut [Card], config: &Config) {
                 settle(when);
                 for field in fields {
                     match field {
-                        Field::Choice { options, helps, when, .. } => {
+                        Field::Choice {
+                            options,
+                            helps,
+                            when,
+                            ..
+                        } => {
                             settle(when);
-                            options.iter_mut().for_each(|option| settle(&mut option.when));
+                            options
+                                .iter_mut()
+                                .for_each(|option| settle(&mut option.when));
                             helps.iter_mut().for_each(|help| settle(&mut help.when));
                         }
-                        Field::Range { helps, .. } => helps.iter_mut().for_each(|help| settle(&mut help.when)),
+                        Field::Range { helps, .. } => {
+                            helps.iter_mut().for_each(|help| settle(&mut help.when))
+                        }
                         _ => {}
                     }
                 }
@@ -152,7 +172,12 @@ pub fn settle(cards: &mut [Card], config: &Config) {
             | Row::Switch { when, .. }
             | Row::Boxes { when, .. }
             | Row::Link { when, .. } => settle(when),
-            Row::Chips { labels, warning, when, .. } => {
+            Row::Chips {
+                labels,
+                warning,
+                when,
+                ..
+            } => {
                 settle(when);
                 labels.iter_mut().for_each(|label| settle(&mut label.when));
                 if let Some(warning) = warning {
@@ -348,7 +373,11 @@ pub fn switch(config: &Config, name: &'static str, label: &str, help: &str) -> R
     Row::Switch {
         name,
         label: label_of(label),
-        help: if help.is_empty() { String::new() } else { text(help) },
+        help: if help.is_empty() {
+            String::new()
+        } else {
+            text(help)
+        },
         on: is_on(config, name),
         badge: String::new(),
         when: None,
@@ -356,24 +385,45 @@ pub fn switch(config: &Config, name: &'static str, label: &str, help: &str) -> R
 }
 
 /// Ids, among `options`, as the config saves them.
-pub fn many(config: &Config, name: &'static str, label: &str, options: &[Choice], placeholder: &str, help: &str) -> Field {
+pub fn many(
+    config: &Config,
+    name: &'static str,
+    label: &str,
+    options: &[Choice],
+    placeholder: &str,
+    help: &str,
+) -> Field {
     Field::Many {
         name,
         label: text(label),
         options: options.to_vec(),
         values: listed(config, name),
         placeholder: text(placeholder),
-        help: if help.is_empty() { String::new() } else { text(help) },
+        help: if help.is_empty() {
+            String::new()
+        } else {
+            text(help)
+        },
     }
 }
 
-pub fn ids(config: &Config, name: &'static str, label: &str, placeholder: &str, help: &str) -> Field {
+pub fn ids(
+    config: &Config,
+    name: &'static str,
+    label: &str,
+    placeholder: &str,
+    help: &str,
+) -> Field {
     Field::Ids {
         name,
         label: text(label),
         values: listed(config, name),
         placeholder: label_of(placeholder),
-        help: if help.is_empty() { String::new() } else { text(help) },
+        help: if help.is_empty() {
+            String::new()
+        } else {
+            text(help)
+        },
         add: text("common_add"),
         removes: text("common_delete"),
     }
@@ -397,19 +447,36 @@ pub fn note(label: &str, level: &'static str, when: Option<When>) -> Row {
     }
 }
 
-pub fn number(config: &Config, name: &'static str, label: &str, min: i64, max: i64, help: &str) -> Field {
+pub fn number(
+    config: &Config,
+    name: &'static str,
+    label: &str,
+    min: i64,
+    max: i64,
+    help: &str,
+) -> Field {
     Field::Number {
         name,
         label: text(label),
         value: whole(config, name),
         min,
         max,
-        help: if help.is_empty() { String::new() } else { text(help) },
+        help: if help.is_empty() {
+            String::new()
+        } else {
+            text(help)
+        },
     }
 }
 
 /// A choice among `values`; an unknown saved value stays picked.
-pub fn choice(config: &Config, name: &'static str, label: &str, values: Labels, help: &str) -> Field {
+pub fn choice(
+    config: &Config,
+    name: &'static str,
+    label: &str,
+    values: Labels,
+    help: &str,
+) -> Field {
     let saved = written(config, name);
     let mut options: Vec<Pick> = values
         .iter()
@@ -421,13 +488,25 @@ pub fn choice(config: &Config, name: &'static str, label: &str, values: Labels, 
         })
         .collect();
     if !saved.is_empty() && !options.iter().any(|option| option.picked) {
-        options.insert(0, Pick { label: saved.clone(), value: saved.clone(), picked: true, when: None });
+        options.insert(
+            0,
+            Pick {
+                label: saved.clone(),
+                value: saved.clone(),
+                picked: true,
+                when: None,
+            },
+        );
     }
     Field::Choice {
         name,
         label: text(label),
         options,
-        help: if help.is_empty() { String::new() } else { text(help) },
+        help: if help.is_empty() {
+            String::new()
+        } else {
+            text(help)
+        },
         helps: Vec::new(),
         sent: "text",
         when: None,
@@ -435,7 +514,13 @@ pub fn choice(config: &Config, name: &'static str, label: &str, values: Labels, 
 }
 
 /// A channel or a role, or none.
-pub fn place(config: &Config, name: &'static str, label: &str, list: &[Choice], help: &str) -> Field {
+pub fn place(
+    config: &Config,
+    name: &'static str,
+    label: &str,
+    list: &[Choice],
+    help: &str,
+) -> Field {
     let saved = written(config, name);
     let mut options = vec![Pick {
         value: String::new(),
@@ -450,13 +535,22 @@ pub fn place(config: &Config, name: &'static str, label: &str, list: &[Choice], 
         when: None,
     }));
     if !saved.is_empty() && !list.iter().any(|item| item.id == saved) {
-        options.push(Pick { label: saved.clone(), value: saved.clone(), picked: true, when: None });
+        options.push(Pick {
+            label: saved.clone(),
+            value: saved.clone(),
+            picked: true,
+            when: None,
+        });
     }
     Field::Choice {
         name,
         label: text(label),
         options,
-        help: if help.is_empty() { String::new() } else { text(help) },
+        help: if help.is_empty() {
+            String::new()
+        } else {
+            text(help)
+        },
         helps: Vec::new(),
         sent: "or_null",
         when: None,
@@ -468,24 +562,44 @@ pub fn message(config: &Config, name: &'static str, label: &str, help: &str) -> 
         name,
         label: text(label),
         value: written(config, name),
-        help: if help.is_empty() { String::new() } else { text(help) },
+        help: if help.is_empty() {
+            String::new()
+        } else {
+            text(help)
+        },
     }
 }
 
 /// `placeholder`: a text, or what is written the same in every language.
-pub fn lines(config: &Config, name: &'static str, label: &str, placeholder: &str, help: &str) -> Field {
+pub fn lines(
+    config: &Config,
+    name: &'static str,
+    label: &str,
+    placeholder: &str,
+    help: &str,
+) -> Field {
     Field::Lines {
         name,
         label: text(label),
         value: listed(config, name).join("\n"),
         placeholder: label_of(placeholder),
-        help: if help.is_empty() { String::new() } else { text(help) },
+        help: if help.is_empty() {
+            String::new()
+        } else {
+            text(help)
+        },
         lowercase: false,
     }
 }
 
 /// The same, written in small letters as the bot compares them.
-pub fn lowercase_lines(config: &Config, name: &'static str, label: &str, placeholder: &str, help: &str) -> Field {
+pub fn lowercase_lines(
+    config: &Config,
+    name: &'static str,
+    label: &str,
+    placeholder: &str,
+    help: &str,
+) -> Field {
     let mut field = lines(config, name, label, placeholder, help);
     if let Field::Lines { lowercase, .. } = &mut field {
         *lowercase = true;

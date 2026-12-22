@@ -71,10 +71,11 @@ async fn enter<S: Send + Sync>(
     };
     // Before any question to the database or to Discord.
     let is_read = matches!(parts.method, Method::GET | Method::HEAD);
-    if is_read && !READS.is_allowed(&format!("{}:{guild_id}", session.user_id)) {
+    let key = format!("{}:{guild_id}", session.user_id);
+    if is_read && !READS.is_allowed(&key) {
         return Err(too_many());
     }
-    let Some(engine) = parts.extensions.get::<AEngine>().cloned() else {
+    let Some(engine) = parts.extensions.get::<AEngine>() else {
         return Err(StatusCode::INTERNAL_SERVER_ERROR.into_response());
     };
 
@@ -87,11 +88,11 @@ async fn enter<S: Send + Sync>(
         guild_id,
         access,
     };
-    if VISITS.is_allowed(&member.rate_limit_key()) {
+    if VISITS.is_allowed(&key) {
         activity::visited(engine.db.clone(), &member);
     }
     if !is_read {
-        if let Some(refusal) = member.refuse_write(parts, may_write) {
+        if let Some(refusal) = member.refuse_write(parts, may_write, &key) {
             return Err(refusal);
         }
         if access == Access::BotAdmin {
@@ -110,16 +111,14 @@ fn too_many() -> Response {
 }
 
 impl InGuild {
-    fn rate_limit_key(&self) -> String {
-        format!("{}:{}", self.session.user_id, self.guild_id)
-    }
-
     /// Why the write is refused, if it is. The page's origin is checked for the
-    /// forms, which the CSRF middleware lets through without their token.
+    /// forms, which the CSRF middleware lets through without their token. `key`
+    /// names the member on the server, for the limit on writes.
     fn refuse_write(
         &self,
         parts: &http::request::Parts,
         may_write: fn(Access) -> bool,
+        key: &str,
     ) -> Option<Response> {
         if !is_from_dashboard(&parts.headers) {
             return Some(json_error(
@@ -130,7 +129,7 @@ impl InGuild {
         if !may_write(self.access) {
             return Some(json_error(StatusCode::FORBIDDEN, &t("api.admins_only")));
         }
-        (!WRITES.is_allowed(&self.rate_limit_key()))
+        (!WRITES.is_allowed(key))
             .then(|| json_error(StatusCode::TOO_MANY_REQUESTS, &t("api.too_many_changes")))
     }
 }

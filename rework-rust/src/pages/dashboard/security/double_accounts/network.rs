@@ -62,7 +62,8 @@ impl Network {
                     });
                 }
                 let exists = links.iter().any(|link| {
-                    (link.source == d.id && link.target == alt.user_id) || (link.source == alt.user_id && link.target == d.id)
+                    (link.source == d.id && link.target == alt.user_id)
+                        || (link.source == alt.user_id && link.target == d.id)
                 });
                 if !exists {
                     links.push(Link {
@@ -72,7 +73,9 @@ impl Network {
                             .evidence
                             .iter()
                             .flat_map(|evidence| &evidence.reasons)
-                            .filter(|reason| reason.matched_user_id.as_deref() == Some(alt.user_id.as_str()))
+                            .filter(|reason| {
+                                reason.matched_user_id.as_deref() == Some(alt.user_id.as_str())
+                            })
                             .map(|reason| LinkReason {
                                 label: reason.label.clone(),
                                 score: reason.score,

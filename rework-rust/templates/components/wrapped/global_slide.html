@@ -1,19 +1,26 @@
 {# All localized copy and archetype metadata are prepared by the application. #}
 {% component wrapped_global_slide(kind: string, lead: string, value: string = "", unit: string = "", mode: string = "", after_text: string = "", rows = [], cards = [], art_url: string = "", art_alt: string = "", phrase: string = "") %}
 <div class="wrapped-global-slide">
-  {% <wrapped_lead> %}{{ lead }}{% </wrapped_lead> %}
-  {% if kind == "servers" %}
-    {{ <wrapped_hero value={value} unit={unit} delay={1} /> }}
-    {{ <wrapped_fill rows={rows} delay={2} /> }}
-  {% elif kind == "totals" %}
-    {{ <wrapped_stack cards={cards} delay={1} /> }}
-  {% elif kind == "topServer" %}
-    {{ <wrapped_hero value={value} mode={mode} delay={1} /> }}
-    {% <wrapped_lead delay={3}> %}{{ after_text }}{% </wrapped_lead> %}
-  {% elif kind == "personality" %}
-    {% if art_url %}<div class="wrapped-global-slide__art"><img src="{{ art_url }}" alt="{{ art_alt }}" loading="lazy" crossorigin="anonymous"></div>{% endif %}
-    {{ <wrapped_hero value={value} mode="w" delay={2} /> }}
-    {% if phrase %}<p class="wrapped-global-slide__phrase">{{ phrase }}</p>{% endif %}
-  {% endif %}
+    {% <wrapped_lead> %}{{ lead }}{% </wrapped_lead> %}
+    {% if kind == "servers" %}
+        {{ <wrapped_hero value={value} unit={unit} delay={1} /> }}
+        {{ <wrapped_fill rows={rows} delay={2} /> }}
+    {% elif kind == "totals" %}
+        {{ <wrapped_stack cards={cards} delay={1} /> }}
+    {% elif kind == "topServer" %}
+        {{ <wrapped_hero value={value} mode={mode} delay={1} /> }}
+        {% <wrapped_lead delay={3}> %}{{ after_text }}{% </wrapped_lead> %}
+    {% elif kind == "personality" %}
+        {% if art_url %}
+            <div class="wrapped-global-slide__art">
+                <img src="{{ art_url }}"
+                     alt="{{ art_alt }}"
+                     loading="lazy"
+                     crossorigin="anonymous">
+            </div>
+        {% endif %}
+        {{ <wrapped_hero value={value} mode="w" delay={2} /> }}
+        {% if phrase %}<p class="wrapped-global-slide__phrase">{{ phrase }}</p>{% endif %}
+    {% endif %}
 </div>
 {% endcomponent wrapped_global_slide %}

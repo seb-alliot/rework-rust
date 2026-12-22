@@ -1,0 +1,223 @@
+{# The window a contest is launched from, and the same fields kept under a name
+   as a template: only the first field and the last button differ.
+   `contest_form.js` opens it from `data-launches`, `data-new-template` and
+   `data-edits-template`. `known`: the `Known` of
+   `pages/dashboard/community/giveaways/known.rs`; `choices`: its `Choices`. #}
+{% component giveaway_form(known, choices, emojis, text) %}
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.giv_btn_cancel }}</button>
+    <button class="btn btn-primary"
+            type="submit"
+            form="giveaway-form"
+            data-launch="{{ text.giv_btn_submit_discord }}"
+            data-saves="{{ text.giv_tpl_btn_save }}"
+            data-updates="{{ text.giv_tpl_btn_update }}">{{ text.giv_btn_submit_discord }}</button>
+{%- endset %}
+{% <modal
+    id="giveaway-window"
+    title={text.giv_modal_title}
+    description={text.giv_modal_subtitle}
+    close_label={text.giv_modal_close_title}
+    size="lg"
+    footer={footer}
+> %}
+<form class="stack"
+      id="giveaway-form"
+      data-launch-title="{{ text.giv_modal_title }}"
+      data-launch-subtitle="{{ text.giv_modal_subtitle }}"
+      data-template-title="{{ text.giv_tpl_modal_title }}"
+      data-template-subtitle="{{ text.giv_tpl_modal_subtitle }}">
+    <p class="field__error" data-refused role="alert" hidden></p>
+    <div data-only="template">
+        {% <field id="gw-name" label={text.giv_tpl_name_label} hint={text.giv_tpl_name_help}> %}
+        <input class="input"
+               id="gw-name"
+               name="name"
+               type="text"
+               aria-describedby="gw-name-help">
+        {% </field> %}
+    </div>
+    {% if known.templates %}
+        <div data-only="launch">
+            {% <field id="gw-template" label={text.giv_tpl_apply_label} hint={text.giv_tpl_apply_help}> %}
+            <select class="input"
+                    id="gw-template"
+                    name="template"
+                    aria-describedby="gw-template-help">
+                <option value="">{{ text.giv_tpl_none }}</option>
+                {% for template in known.templates %}<option value="{{ template.id }}">{{ template.name }}</option>{% endfor %}
+            </select>
+            {% </field> %}
+        </div>
+    {% endif %}
+    {% <field id="gw-prize" label={text.giv_field_prize_label}> %}
+    <input class="input"
+           id="gw-prize"
+           name="prize"
+           type="text"
+           required
+           placeholder="{{ text.giv_field_prize_placeholder }}">
+    {% </field> %}
+    {% <field
+        id="gw-description"
+        label={text.giv_field_desc_label}
+    > %}<textarea class="input" id="gw-description" name="description" rows="3" placeholder="{{ text.giv_field_desc_placeholder }}"></textarea>{% </field> %}
+    <div class="field-pair">
+        {% <field id="gw-winners" label={text.giv_field_winners_label}> %}
+        <input class="input"
+               id="gw-winners"
+               name="winnerCount"
+               type="number"
+               min="1"
+               max="20"
+               required>
+        {% </field> %}
+        <div class="field">
+            <span class="field__label"
+                  data-end-label
+                  data-duration="{{ text.giv_field_duration_label }}"
+                  data-date="{{ text.giv_field_end_at_label }}">{{ text.giv_field_duration_label }}</span>
+            <div class="giveaway-choices"
+                 role="group"
+                 aria-label="{{ text.giv_field_duration_label }}">
+                <button class="giveaway-choice"
+                        type="button"
+                        data-end-mode="duration"
+                        aria-pressed="true">{{ text.giv_field_end_mode_duration }}</button>
+                <button class="giveaway-choice"
+                        type="button"
+                        data-end-mode="date"
+                        aria-pressed="false">{{ text.giv_field_end_mode_date }}</button>
+            </div>
+            <div class="giveaway-duration" data-end="duration">
+                <input class="input"
+                       name="durationValue"
+                       type="number"
+                       min="1"
+                       required
+                       aria-label="{{ text.giv_field_duration_label }}">
+                <select class="input"
+                        name="durationUnit"
+                        aria-label="{{ text.giv_field_duration_label }}">
+                    <option value="minutes">{{ text.giv_unit_minutes }}</option>
+                    <option value="hours">{{ text.giv_unit_hours }}</option>
+                    <option value="days">{{ text.giv_unit_days }}</option>
+                </select>
+            </div>
+            <div data-end="date" hidden>
+                <input class="input"
+                       name="endsAt"
+                       type="datetime-local"
+                       aria-label="{{ text.giv_field_end_at_label }}">
+                <p class="field__hint" data-end-hint>{{ text.giv_field_end_at_help }}</p>
+                <p class="field__error" data-end-invalid hidden>{{ text.giv_field_end_at_invalid }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="field" data-end="duration">
+        <span class="field__label">{{ text.giv_field_presets_label }}</span>
+        <div class="giveaway-choices"
+             role="group"
+             aria-label="{{ text.giv_field_presets_label }}">
+            {% for quick in choices.quick %}
+                <button class="giveaway-choice"
+                        type="button"
+                        data-quick="{{ quick.value }}"
+                        data-unit="{{ quick.unit }}"
+                        aria-pressed="false">{{ quick.label }}</button>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="field">
+        <label class="field__label" for="gw-channel">{{ text.giv_field_channel_label }}</label>
+        {{ <searchable_select id="gw-channel" name="channelId" options={known.channels} placeholder={text.giv_select_channel_placeholder} /> }}
+        <p class="field__hint" data-only="template">{{ text.giv_tpl_channel_help }}</p>
+    </div>
+    <div class="giveaway-form__part">
+        <p class="giveaway-form__heading">{{ text.giv_preview_title }}</p>
+        {{ <giveaway_announcement text={text} compact={true} /> }}
+    </div>
+    <div class="giveaway-form__part">
+        {{ <giveaway_conditions choices={choices} roles={known.roles} text={text} /> }}
+    </div>
+    <details class="giveaway-form__part giveaway-extras">
+        <summary>
+            {{ <icon name="chevron-right" size={16} /> }}{{ text.giv_form_extras_toggle }}
+        </summary>
+        <p class="field__hint">{{ text.giv_form_extras_help }}</p>
+        <div class="stack">
+            <label class="giveaway-check">
+                <input type="checkbox" name="needValidation">
+                <span>{{ text.giv_tpl_validation_label }}</span>
+            </label>
+            <label class="giveaway-check">
+                <input type="checkbox" name="createDiscordEvent">
+                <span>{{ text.giv_field_event }}<small>{{ text.giv_field_event_help }}</small></span>
+            </label>
+            <label class="giveaway-check">
+                <input type="checkbox" name="ignoreBonuses">
+                <span>{{ text.giv_field_ignore_bonuses }}<small>{{ text.giv_field_ignore_bonuses_help }}</small></span>
+            </label>
+            <div class="giveaway-form__part stack">
+                <label class="giveaway-check">
+                    <input type="checkbox" name="useRewards">
+                    <span>{{ text.giv_form_rewards_toggle }}<small>{{ text.giv_form_rewards_help }}</small></span>
+                </label>
+                <div class="field-pair" data-rewards hidden>
+                    {% <field id="gw-xp" label={text.giv_tpl_xp_label}> %}
+                    <input class="input" id="gw-xp" name="rpgXp" type="number" min="0">
+                    {% </field> %}
+                    {% <field id="gw-coins" label={text.giv_tpl_coins_label}> %}
+                    <input class="input" id="gw-coins" name="rpgCoins" type="number" min="0">
+                    {% </field> %}
+                    <div class="field">
+                        <label class="field__label" for="gw-item">{{ text.giv_tpl_item_label }}</label>
+                        {{ <searchable_select
+                            id="gw-item"
+                            name="rpgItemId"
+                            options={known.items}
+                            placeholder={text.giv_tpl_item_placeholder}
+                            show_id={false}
+                        /> }}
+                    </div>
+                </div>
+            </div>
+            <div class="giveaway-form__part stack">
+                <div class="field">
+                    <span class="field__label">{{ text.giv_form_style_source }}</span>
+                    <div class="giveaway-choices"
+                         role="group"
+                         aria-label="{{ text.giv_form_style_source }}">
+                        <button class="giveaway-choice"
+                                type="button"
+                                data-look-from="plain"
+                                data-help="{{ text.giv_form_style_plain_help }}"
+                                aria-pressed="true">{{ text.giv_form_style_plain }}</button>
+                        <button class="giveaway-choice"
+                                type="button"
+                                data-look-from="server"
+                                data-help="{{ text.giv_form_style_server_help }}"
+                                aria-pressed="false">{{ text.giv_form_style_server }}</button>
+                        <button class="giveaway-choice"
+                                type="button"
+                                data-look-from="custom"
+                                data-help="{{ text.giv_form_style_custom_help }}"
+                                aria-pressed="false">{{ text.giv_form_style_custom }}</button>
+                    </div>
+                    <p class="field__hint" data-look-help>{{ text.giv_form_style_plain_help }}</p>
+                </div>
+                <fieldset class="settings-form stack" data-look hidden>
+                    <div class="giveaway-form__resets">
+                        <button class="btn btn-ghost btn-sm" type="button" data-plain-look>
+                            {{ <icon name="refresh-cw" size={14} /> }}{{ text.giv_form_style_reset }}
+                        </button>
+                    </div>
+                    {{ <giveaway_look prefix="gw-style" marks={choices.marks} text={text} body_rows={5} /> }}
+                    {{ <giveaway_join_button prefix="gw-style" styles={choices.button_styles} emojis={emojis} text={text} /> }}
+                </fieldset>
+            </div>
+        </div>
+    </details>
+</form>
+{% </modal> %}
+{% endcomponent giveaway_form %}

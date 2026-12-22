@@ -142,7 +142,11 @@ pub async fn aegis(
                 None => "settings",
             };
             let mut config = settings::defaults();
-            config.extend(std::mem::take(&mut answer.config).into_iter().filter(|(name, value)| !value.is_null() || name == "trainingConsent"));
+            config.extend(
+                std::mem::take(&mut answer.config)
+                    .into_iter()
+                    .filter(|(name, value)| !value.is_null() || name == "trainingConsent"),
+            );
             let shown = match sub {
                 "settings" => {
                     let (channels, places, roles) = tokio::join!(
@@ -150,12 +154,12 @@ pub async fn aegis(
                         form_choices::categories_and_channels(&visit),
                         form_choices::roles(&visit),
                     );
-                    Shown::Settings(Settings::of(
+                    Shown::Settings(Box::new(Settings::of(
                         &config,
                         &channels.unwrap_or_default(),
                         &places.unwrap_or_default(),
                         &roles.unwrap_or_default(),
-                    ))
+                    )))
                 }
                 "review" => {
                     let zone = visit.timezone(&engine).await?;
@@ -173,7 +177,9 @@ pub async fn aegis(
                     )
                 }
                 _ => {
-                    let channels = form_choices::text_channels(&visit).await.unwrap_or_default();
+                    let channels = form_choices::text_channels(&visit)
+                        .await
+                        .unwrap_or_default();
                     Shown::Modules(modules(&config, &channels))
                 }
             };
@@ -192,7 +198,7 @@ pub async fn aegis(
 }
 
 enum Shown {
-    Settings(Settings),
+    Settings(Box<Settings>),
     Review(Review),
     Modules(Vec<Card>),
 }
@@ -204,20 +210,34 @@ fn content(config: &Config, answer: &Answer, sub: &'static str, shown: Shown, id
         ("off", text("aegis_status_off"))
     } else if api.circuit == "open" {
         let now = chrono::Utc::now().timestamp_millis();
-        let seconds = ((api.open_until.unwrap_or(now) - now) as f64 / 1000.0).ceil().max(1.0);
-        ("open", text_with("aegis_status_open", &[("seconds", &seconds.to_string())]))
+        let seconds = ((api.open_until.unwrap_or(now) - now) as f64 / 1000.0)
+            .ceil()
+            .max(1.0);
+        (
+            "open",
+            text_with("aegis_status_open", &[("seconds", &seconds.to_string())]),
+        )
     } else {
         ("ok", text("aegis_status_ok"))
     };
     if api_tone == "ok"
         && let Some(latency) = api.latency_p50_ms
     {
-        api_label = format!("{api_label} · {}", text_with("aegis_status_latency", &[("ms", &latency.round().to_string())]));
+        api_label = format!(
+            "{api_label} · {}",
+            text_with(
+                "aegis_status_latency",
+                &[("ms", &latency.round().to_string())]
+            )
+        );
     }
     let queue = match (&answer.status.queue, enabled) {
         (Some(queue), true) => text_with(
             "aegis_queue",
-            &[("depth", &queue.depth.to_string()), ("concurrency", &queue.concurrency.to_string())],
+            &[
+                ("depth", &queue.depth.to_string()),
+                ("concurrency", &queue.concurrency.to_string()),
+            ],
         ),
         _ => String::new(),
     };
@@ -230,7 +250,7 @@ fn content(config: &Config, answer: &Answer, sub: &'static str, shown: Shown, id
     };
     let pending = (answer.pending_count > 0).then(|| answer.pending_count.to_string());
     let (settings, review, modules) = match shown {
-        Shown::Settings(settings) => (Some(settings), None, Vec::new()),
+        Shown::Settings(settings) => (Some(*settings), None, Vec::new()),
         Shown::Review(review) => (None, Some(review), Vec::new()),
         Shown::Modules(modules) => (None, None, modules),
     };
@@ -284,22 +304,41 @@ const MIN_GAP: i64 = 8;
 impl Scale {
     pub fn of(review: i64, auto: i64) -> Self {
         let (r, a) = (review.clamp(0, 100), auto.clamp(0, 100));
-        let mut labels = vec![ScaleLabel { position: 0.0, text: "0".into() }];
+        let mut labels = vec![ScaleLabel {
+            position: 0.0,
+            text: "0".into(),
+        }];
         if a - r < MIN_GAP {
-            labels.push(ScaleLabel { position: (r + a) as f64 / 2.0, text: format!("{review}–{auto}") });
+            labels.push(ScaleLabel {
+                position: (r + a) as f64 / 2.0,
+                text: format!("{review}–{auto}"),
+            });
         } else {
-            labels.push(ScaleLabel { position: r as f64, text: review.to_string() });
-            labels.push(ScaleLabel { position: a as f64, text: auto.to_string() });
+            labels.push(ScaleLabel {
+                position: r as f64,
+                text: review.to_string(),
+            });
+            labels.push(ScaleLabel {
+                position: a as f64,
+                text: auto.to_string(),
+            });
         }
         if 100 - a >= MIN_GAP {
-            labels.push(ScaleLabel { position: 100.0, text: "100".into() });
+            labels.push(ScaleLabel {
+                position: 100.0,
+                text: "100".into(),
+            });
         }
         Self {
             review_width: r,
             auto_width: a,
             marker: -1,
             labels,
-            zone_labels: vec![text("aegis_zone_none"), text("aegis_zone_review"), text("aegis_zone_auto")],
+            zone_labels: vec![
+                text("aegis_zone_none"),
+                text("aegis_zone_review"),
+                text("aegis_zone_auto"),
+            ],
             aria_label: format!(
                 "{} : {} {review}, {} {auto}",
                 text("aegis_scale_label"),
@@ -329,7 +368,9 @@ pub fn points(score: f64) -> i64 {
 /// The label of an emotion the bot names.
 pub fn emotion_label(emotion: &str) -> String {
     match emotion {
-        "joy" | "sad" | "anger" | "fear" | "surprise" | "neutral" => text(&format!("aegis_emotion_{emotion}")),
+        "joy" | "sad" | "anger" | "fear" | "surprise" | "neutral" => {
+            text(&format!("aegis_emotion_{emotion}"))
+        }
         _ => "—".into(),
     }
 }

@@ -1,141 +1,419 @@
 {# The chart tab of the staff: `pages/dashboard/staff/staff_management/chart.rs`
-   and `canvas.rs`. #}
-
+and `canvas.rs`. #}
 {# `tab`: a `ChartTab` of `mod.rs`. #}
 {% component staff_org_tab(tab, text) %}
 <div class="stack">
-  <div class="org-modes"><span>{{ text.sm_org_mode_label }}</span><nav class="filters" aria-label="{{ text.sm_org_mode_label }}">{% for mode in tab.modes %}<a class="filters__link" href="{{ mode.href }}"{% if mode.active %} aria-current="page"{% endif %}>{{ mode.label }}</a>{% endfor %}</nav></div>
-  {% if tab.chart %}{{ <staff_org_chart chart={tab.chart} text={text} /> }}
-  {% elif tab.board %}{{ <staff_org_canvas board={tab.board} text={text} /> }}
-  {% else %}{% <section_card flush={true}> %}{% <empty_state title={text.sea_load_error} icon="git-branch"> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}{% endif %}
+    <div class="org-modes">
+        <span>{{ text.sm_org_mode_label }}</span>
+        <nav class="filters" aria-label="{{ text.sm_org_mode_label }}">
+            {% for mode in tab.modes %}
+                <a class="filters__link"
+                   href="{{ mode.href }}"
+                   {% if mode.active %}aria-current="page"{% endif %}>{{ mode.label }}</a>
+            {% endfor %}
+        </nav>
+    </div>
+    {% if tab.chart %}
+        {{ <staff_org_chart chart={tab.chart} text={text} /> }}
+    {% elif tab.board %}
+        {{ <staff_org_canvas board={tab.board} text={text} /> }}
+    {% else %}
+        {% <section_card flush={true}> %}{% <empty_state
+            title={text.sea_load_error}
+            icon="git-branch"
+        > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+            name="refresh-cw"
+            size={15}
+        /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}
+    {% endif %}
 </div>
 {% endcomponent staff_org_tab %}
-
 {# `chart`: a `Chart`. `org_chart.js` shows the organisation and the layout
    remembered, and moves what is dragged. #}
 {% component staff_org_chart(chart, text) %}
 {% if chart.is_empty %}
-{% <section_card flush={true}> %}{{ <empty_state title={text.staff_orgchart_empty_title} description={text.staff_orgchart_empty_desc} icon="git-branch" /> }}{% </section_card> %}
+    {% <section_card flush={true}> %}{{ <empty_state
+        title={text.staff_orgchart_empty_title}
+        description={text.staff_orgchart_empty_desc}
+        icon="git-branch"
+    /> }}{% </section_card> %}
 {% else %}
-<div class="stack org-chart" data-org-chart data-poles="{{ chart.poles }}" data-order="{{ chart.order }}" data-server="{{ chart.server }}" data-rows="{{ chart.rows }}" data-moves-grades="{{ chart.moves_grades }}" data-moves-members="{{ chart.moves_members }}" data-title-text="{{ text.sm_org_dialog_title }}" data-top-text="{{ text.sm_org_dialog_top }}" data-pole-text="{{ text.sm_org_dialog_field_pole }}" data-target-text="{{ text.sm_org_dialog_field_target_pole }}" data-grade-text="{{ text.sm_org_dialog_field_grade }}" data-confirm-move-text="{{ text.sm_org_confirm_move_title }}" data-impact-roles-text="{{ text.sm_org_impact_roles }}" data-impact-poles-text="{{ text.sm_org_impact_other_poles }}" data-failed-text="{{ text.sm_err_reorder }}" data-export-failed-text="{{ text.sm_org_export_error }}" data-no-member-text="{{ text.staff_orgchart_no_member }}">
-  <div class="org-chart__bar">
-    <div class="org-chart__choice"><span>{{ text.sm_org_type_label }}</span><div class="filters" role="group" aria-label="{{ text.sm_org_type_label }}"><button class="filters__link" type="button" data-type="hierarchy" aria-current="true">{{ text.sm_org_type_hierarchy }}</button><button class="filters__link" type="button" data-type="teams">{{ text.sm_org_type_teams }}</button><button class="filters__link" type="button" data-type="grades">{{ text.sm_org_type_grades }}</button></div></div>
-    <div class="org-chart__choice"><span>{{ text.sm_org_layout_label }}</span><div class="filters" role="group" aria-label="{{ text.sm_org_layout_label }}"><button class="filters__link" type="button" data-layout="tree" aria-current="true">{{ text.sm_org_layout_tree }}</button><button class="filters__link" type="button" data-layout="horizontal">{{ text.sm_org_layout_horizontal }}</button><button class="filters__link" type="button" data-layout="outline">{{ text.sm_org_layout_outline }}</button></div></div>
-    <div class="org-chart__end">
-      {% if chart.moves_grades or chart.moves_members %}<button class="btn btn-secondary btn-sm" type="button" data-edits title="{{ text.sm_org_edit_unavailable }}"><span data-off>{{ <icon name="git-branch" size={15} /> }}{{ text.sm_org_edit }}</span><span data-on hidden>{{ <icon name="check" size={15} /> }}{{ text.sm_org_edit_done }}</span></button>{% endif %}
-      <button class="btn btn-ghost btn-sm" type="button" popovertarget="org-export">{{ <icon name="download" size={15} /> }}{{ text.sm_org_export_short }}</button>
-      <nav class="menu" id="org-export" popover aria-label="{{ text.sm_org_export }}">
-        <button class="menu__item" type="button" data-exports="png">{{ <icon name="image" size={15} /> }}<span>{{ text.sm_org_export_png }}<span class="menu__description">{{ text.sm_org_export_png_desc }}</span></span></button>
-        <button class="menu__item" type="button" data-exports="svg">{{ <icon name="file" size={15} /> }}<span>{{ text.sm_org_export_svg }}<span class="menu__description">{{ text.sm_org_export_svg_desc }}</span></span></button>
-        <button class="menu__item" type="button" data-exports="xlsx">{{ <icon name="table" size={15} /> }}<span>{{ text.sm_org_export_xlsx }}<span class="menu__description">{{ text.sm_org_export_xlsx_desc }}</span></span></button>
-      </nav>
-    </div>
-  </div>
-  <p class="org-chart__help" data-help hidden><span data-for="hierarchy">{{ text.sm_org_edit_help_hierarchy }}</span><span data-for="teams" hidden>{{ text.sm_org_edit_help_teams }}</span><span data-for="grades" hidden>{{ text.sm_org_edit_help_grades }}</span></p>
-  <div class="org-canvas section-card section-card--flush">
-    {% for tree in chart.trees %}
-    <ul class="org-tree org-tree--tree" data-tree="{{ tree.kind }}"{% if not loop.first %} hidden{% endif %}>
-      {% for node in tree.nodes %}
-      <li class="org-branch">
-        <article class="org-card" data-card="{{ node.kind }}" data-id="{{ node.pole or node.id }}" data-color="{{ node.color }}" aria-label="{{ node.title }}">
-          <header class="org-card__head">
-            {% if node.look %}{{ <hierarchy_icon icon={node.look.icon} icon_is_name={node.look.icon_is_name} color={node.look.color} size={32} /> }}{% endif %}
-            <div class="org-card__titles"><h3>{{ node.title }}</h3>{% if node.description %}<p>{{ node.description }}</p>{% endif %}</div>
-            {% if node.count is not none %}<span class="org-card__count" title="{{ node.count_label }}">{{ node.count }}</span>{% endif %}
-            {% if node.menu %}<span class="org-edit-only">{{ <menu id={"org-" ~ tree.kind ~ "-" ~ node.id} label={node.menu_label} items={node.menu} /> }}</span>{% endif %}
-          </header>
-          {% if node.responsable %}<p class="org-card__lead">{{ text.staff_orgchart_resp_badge }} : <b>{{ node.responsable }}</b></p>{% endif %}
-          {% if node.sections %}
-          <div class="org-card__sections">
-            {% for section in node.sections %}
-            <section class="org-section" data-section="{{ section.id }}" data-grade="{{ section.grade or '' }}" data-pole="{{ section.pole }}" data-color="{{ section.color }}" aria-label="{{ section.title }}">
-              <div class="org-section__head"><span class="org-section__dot" data-style="background: {{ section.color or 'var(--outline-variant)' }}" aria-hidden="true"></span><h4>{{ section.title }}</h4>{% if section.is_lead %}<span class="org-section__lead">{{ text.staff_orgchart_chef_badge }}</span>{% endif %}<span class="org-section__count">{{ section.members | length }}</span>{% if section.menu %}<span class="org-edit-only">{{ <menu id={"org-" ~ tree.kind ~ "-" ~ node.id ~ "-" ~ section.id} label={section.menu_label} items={section.menu} /> }}</span>{% endif %}</div>
-              {% if section.members %}
-              <ul class="org-members">
-                {% for member in section.members %}
-                <li data-member="{{ member.id }}" data-name="{{ member.name }}">
-                  {% set initial = member.initial %}
-                  {% if member.file %}<a class="org-member" href="{{ member.file }}" aria-label="{{ member.open_label }}">{{ <staff_avatar name={member.name} avatar_url={member.avatar_url or ""} initials={initial} size={22} /> }}<span>{{ member.name }}</span></a>{% else %}<span class="org-member">{{ <staff_avatar name={member.name} avatar_url={member.avatar_url or ""} initials={initial} size={22} /> }}<span>{{ member.name }}</span></span>{% endif %}
-                  {% if member.menu %}<span class="org-edit-only">{{ <menu id={"org-" ~ tree.kind ~ "-" ~ section.id ~ "-" ~ member.id} label={member.menu_label} items={member.menu} /> }}</span>{% endif %}
-                </li>
+    <div class="stack org-chart"
+         data-org-chart
+         data-poles="{{ chart.poles }}"
+         data-order="{{ chart.order }}"
+         data-server="{{ chart.server }}"
+         data-rows="{{ chart.rows }}"
+         data-moves-grades="{{ chart.moves_grades }}"
+         data-moves-members="{{ chart.moves_members }}"
+         data-title-text="{{ text.sm_org_dialog_title }}"
+         data-top-text="{{ text.sm_org_dialog_top }}"
+         data-pole-text="{{ text.sm_org_dialog_field_pole }}"
+         data-target-text="{{ text.sm_org_dialog_field_target_pole }}"
+         data-grade-text="{{ text.sm_org_dialog_field_grade }}"
+         data-confirm-move-text="{{ text.sm_org_confirm_move_title }}"
+         data-impact-roles-text="{{ text.sm_org_impact_roles }}"
+         data-impact-poles-text="{{ text.sm_org_impact_other_poles }}"
+         data-failed-text="{{ text.sm_err_reorder }}"
+         data-export-failed-text="{{ text.sm_org_export_error }}"
+         data-no-member-text="{{ text.staff_orgchart_no_member }}">
+        <div class="org-chart__bar">
+            <div class="org-chart__choice">
+                <span>{{ text.sm_org_type_label }}</span>
+                <div class="filters"
+                     role="group"
+                     aria-label="{{ text.sm_org_type_label }}">
+                    <button class="filters__link"
+                            type="button"
+                            data-type="hierarchy"
+                            aria-current="true">{{ text.sm_org_type_hierarchy }}</button>
+                    <button class="filters__link" type="button" data-type="teams">{{ text.sm_org_type_teams }}</button>
+                    <button class="filters__link" type="button" data-type="grades">{{ text.sm_org_type_grades }}</button>
+                </div>
+            </div>
+            <div class="org-chart__choice">
+                <span>{{ text.sm_org_layout_label }}</span>
+                <div class="filters"
+                     role="group"
+                     aria-label="{{ text.sm_org_layout_label }}">
+                    <button class="filters__link"
+                            type="button"
+                            data-layout="tree"
+                            aria-current="true">{{ text.sm_org_layout_tree }}</button>
+                    <button class="filters__link" type="button" data-layout="horizontal">{{ text.sm_org_layout_horizontal }}</button>
+                    <button class="filters__link" type="button" data-layout="outline">{{ text.sm_org_layout_outline }}</button>
+                </div>
+            </div>
+            <div class="org-chart__end">
+                {% if chart.moves_grades or chart.moves_members %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-edits
+                            title="{{ text.sm_org_edit_unavailable }}">
+                        <span data-off>{{ <icon
+                            name="git-branch"
+                            size={15}
+                        /> }}{{ text.sm_org_edit }}</span><span data-on hidden>{{ <icon
+                            name="check"
+                            size={15}
+                        /> }}{{ text.sm_org_edit_done }}</span>
+                    </button>
+                {% endif %}
+                <button class="btn btn-ghost btn-sm" type="button" popovertarget="org-export">
+                    {{ <icon name="download" size={15} /> }}{{ text.sm_org_export_short }}
+                </button>
+                <nav class="menu"
+                     id="org-export"
+                     popover
+                     aria-label="{{ text.sm_org_export }}">
+                    <button class="menu__item" type="button" data-exports="png">
+                        {{ <icon
+                            name="image"
+                            size={15}
+                        /> }}<span>{{ text.sm_org_export_png }}<span class="menu__description">{{ text.sm_org_export_png_desc }}</span></span>
+                    </button>
+                    <button class="menu__item" type="button" data-exports="svg">
+                        {{ <icon
+                            name="file"
+                            size={15}
+                        /> }}<span>{{ text.sm_org_export_svg }}<span class="menu__description">{{ text.sm_org_export_svg_desc }}</span></span>
+                    </button>
+                    <button class="menu__item" type="button" data-exports="xlsx">
+                        {{ <icon
+                            name="table"
+                            size={15}
+                        /> }}<span>{{ text.sm_org_export_xlsx }}<span class="menu__description">{{ text.sm_org_export_xlsx_desc }}</span></span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+        <p class="org-chart__help" data-help hidden>
+            <span data-for="hierarchy">{{ text.sm_org_edit_help_hierarchy }}</span><span data-for="teams" hidden>{{ text.sm_org_edit_help_teams }}</span><span data-for="grades" hidden>{{ text.sm_org_edit_help_grades }}</span>
+        </p>
+        <div class="org-canvas section-card section-card--flush">
+            {% for tree in chart.trees %}
+                <ul class="org-tree org-tree--tree"
+                    data-tree="{{ tree.kind }}"
+                    {% if not loop.first %}hidden{% endif %}>
+                    {% for node in tree.nodes %}
+                        <li class="org-branch">
+                            <article class="org-card"
+                                     data-card="{{ node.kind }}"
+                                     data-id="{{ node.pole or node.id }}"
+                                     data-color="{{ node.color }}"
+                                     aria-label="{{ node.title }}">
+                                <header class="org-card__head">
+                                    {% if node.look %}
+                                        {{ <hierarchy_icon icon={node.look.icon} icon_is_name={node.look.icon_is_name} color={node.look.color} size={32} /> }}
+                                    {% endif %}
+                                    <div class="org-card__titles">
+                                        <h3>{{ node.title }}</h3>
+                                        {% if node.description %}<p>{{ node.description }}</p>{% endif %}
+                                    </div>
+                                    {% if node.count is not none %}
+                                        <span class="org-card__count" title="{{ node.count_label }}">{{ node.count }}</span>
+                                    {% endif %}
+                                    {% if node.menu %}
+                                        <span class="org-edit-only">{{ <menu
+                                            id={"org-" ~ tree.kind ~ "-" ~ node.id}
+                                            label={node.menu_label}
+                                            items={node.menu}
+                                        /> }}</span>
+                                    {% endif %}
+                                </header>
+                                {% if node.responsable %}
+                                    <p class="org-card__lead">
+                                        {{ text.staff_orgchart_resp_badge }} : <b>{{ node.responsable }}</b>
+                                    </p>
+                                {% endif %}
+                                {% if node.sections %}
+                                    <div class="org-card__sections">
+                                        {% for section in node.sections %}
+                                            <section class="org-section"
+                                                     data-section="{{ section.id }}"
+                                                     data-grade="{{ section.grade or '' }}"
+                                                     data-pole="{{ section.pole }}"
+                                                     data-color="{{ section.color }}"
+                                                     aria-label="{{ section.title }}">
+                                                <div class="org-section__head">
+                                                    <span class="org-section__dot"
+                                                          data-style="background: {{ section.color or 'var(--outline-variant) ' }}"
+                                                          aria-hidden="true"></span>
+                                                    <h4>{{ section.title }}</h4>
+                                                    {% if section.is_lead %}<span class="org-section__lead">{{ text.staff_orgchart_chef_badge }}</span>{% endif %}
+                                                    <span class="org-section__count">{{ section.members | length }}</span>
+                                                    {% if section.menu %}
+                                                        <span class="org-edit-only">{{ <menu
+                                                            id={"org-" ~ tree.kind ~ "-" ~ node.id ~ "-" ~ section.id}
+                                                            label={section.menu_label}
+                                                            items={section.menu}
+                                                        /> }}</span>
+                                                    {% endif %}
+                                                </div>
+                                                {% if section.members %}
+                                                    <ul class="org-members">
+                                                        {% for member in section.members %}
+                                                            <li data-member="{{ member.id }}" data-name="{{ member.name }}">
+                                                                {% set initial = member.initial %}
+                                                                {% if member.file %}
+                                                                    <a class="org-member"
+                                                                       href="{{ member.file }}"
+                                                                       aria-label="{{ member.open_label }}">{{ <staff_avatar
+                                                                           name={member.name}
+                                                                           avatar_url={member.avatar_url or ""}
+                                                                           initials={initial}
+                                                                           size={22}
+                                                                       /> }}<span>{{ member.name }}</span></a>
+                                                                {% else %}
+                                                                    <span class="org-member">{{ <staff_avatar
+                                                                        name={member.name}
+                                                                        avatar_url={member.avatar_url or ""}
+                                                                        initials={initial}
+                                                                        size={22}
+                                                                    /> }}<span>{{ member.name }}</span></span>
+                                                                {% endif %}
+                                                                {% if member.menu %}
+                                                                    <span class="org-edit-only">{{ <menu
+                                                                        id={"org-" ~ tree.kind ~ "-" ~ section.id ~ "-" ~ member.id}
+                                                                        label={member.menu_label}
+                                                                        items={member.menu}
+                                                                    /> }}</span>
+                                                                {% endif %}
+                                                            </li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                {% else %}
+                                                    <p class="org-section__none">{{ text.staff_orgchart_no_member }}</p>
+                                                {% endif %}
+                                            </section>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </article>
+                            {% if node.opens %}
+                                <ul class="org-children">
+                                {% else %}
+                                </li>
+                            {% endif %}
+                            {% for end in range(end=node.ends) %}
+                            </ul>
+                        </li>
+                    {% endfor %}
                 {% endfor %}
-              </ul>
-              {% else %}<p class="org-section__none">{{ text.staff_orgchart_no_member }}</p>{% endif %}
-            </section>
-            {% endfor %}
-          </div>
-          {% endif %}
-        </article>
-      {% if node.opens %}<ul class="org-children">{% else %}</li>{% endif %}
-      {% for end in range(end=node.ends) %}</ul></li>{% endfor %}
-      {% endfor %}
-    </ul>
-    {% endfor %}
-  </div>
+            </ul>
+        {% endfor %}
+    </div>
 </div>
 {% <modal id="org-move" title="" close_label={text.common_close}> %}
 <form class="stack" data-org-move>
-  {% <field id="org-move-target" label=""> %}<select class="input" id="org-move-target" required></select>{% </field> %}
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button><button class="btn btn-primary" type="submit">{{ text.sm_org_dialog_confirm }}</button></div>
+    {% <field id="org-move-target" label=""> %}
+    <select class="input" id="org-move-target" required></select>
+    {% </field> %}
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-primary" type="submit">{{ text.sm_org_dialog_confirm }}</button>
+    </div>
 </form>
 {% </modal> %}
 {% endif %}
 {% endcomponent staff_org_chart %}
-
 {# `board`: a `Board`. `org_canvas.js` moves its cards and frames, and links them. #}
 {% component staff_org_canvas(board, text) %}
-<div class="stack org-board" data-org-board data-saved="{{ board.saved }}" data-parents="{{ board.parents }}" data-server="{{ board.server }}" data-edits="{{ board.edits }}" data-save-failed-text="{{ text.sm_canvas_save_error }}" data-failed-text="{{ text.sm_err_reorder }}" data-from-text="{{ text.sm_canvas_link_pick_from }}" data-to-text="{{ text.sm_canvas_link_pick_to }}" data-frame-text="{{ text.sm_canvas_frame_placeholder }}" data-name-text="{{ text.sm_canvas_name_placeholder }}">
-  <p class="org-board__help">{% if board.edits %}{{ text.sm_canvas_help }}{% else %}{{ text.sm_canvas_readonly }}{% endif %}</p>
-  {% if board.edits %}
-  <div class="org-board__tools">
-    <button class="btn btn-secondary btn-sm" type="button" data-creates="pole">{{ <icon name="plus" size={15} /> }}{{ text.sm_canvas_add_pole }}</button>
-    <button class="btn btn-secondary btn-sm" type="button" data-creates="frame">{{ <icon name="square" size={15} /> }}{{ text.sm_canvas_add_frame }}</button>
-    <button class="btn btn-secondary btn-sm" type="button" data-links><span data-off>{{ <icon name="git-branch" size={15} /> }}{{ text.sm_canvas_link }}</span><span data-on hidden>{{ <icon name="git-branch" size={15} /> }}{{ text.sm_canvas_link_cancel }}</span></button>
-    <span class="org-board__status" data-status role="status"></span>
-  </div>
-  <form class="org-board__create" data-create hidden>
-    <input class="input" name="name" maxlength="60" required autocomplete="off">
-    <button class="btn btn-primary btn-sm" type="submit">{{ text.sm_canvas_create }}</button>
-    <button class="btn btn-secondary btn-sm" type="button" data-cancels>{{ text.sm_canvas_link_cancel }}</button>
-  </form>
-  <div class="section-card org-board__styles" role="group" aria-label="{{ text.sm_canvas_link }}" data-styles hidden>
-    <button class="btn btn-secondary btn-sm" type="button" data-style-choice="parent">{{ text.sm_canvas_style_parent }}</button>
-    <button class="btn btn-secondary btn-sm" type="button" data-style-choice="dashed">{{ text.sm_canvas_style_dashed }}</button>
-    <button class="btn btn-secondary btn-sm" type="button" data-style-choice="ochre">{{ text.sm_canvas_style_ochre }}</button>
-    <button class="btn btn-secondary btn-sm" type="button" data-cancels>{{ text.sm_canvas_link_cancel }}</button>
-  </div>
-  {% endif %}
-  <div class="section-card org-board__scroll">
-    <div class="org-board__stage{% if board.edits %} is-editable{% endif %}" data-stage data-style="width: {{ board.width }}px; height: {{ board.height }}px;">
-      {% for frame in board.frames %}
-      <div class="org-frame{% if frame.dashed %} is-dashed{% endif %}" data-frame="{{ frame.id }}" data-style="--x: {{ frame.x }}px; --y: {{ frame.y }}px; --w: {{ frame.w }}px; --h: {{ frame.h }}px; --tint: {{ frame.tint }};">
-        <div class="org-frame__head" data-grabs><span>{{ frame.label }}</span>{% if board.edits %}<span class="org-frame__tools"><button type="button" data-dashes title="{{ text.sm_canvas_frame_dashed }}" aria-label="{{ text.sm_canvas_frame_dashed }}">┄</button><button type="button" data-removes title="{{ text.sm_canvas_remove_frame }}" aria-label="{{ text.sm_canvas_remove_frame }}">✕</button></span>{% endif %}</div>
-        {% if board.edits %}<div class="org-frame__resize" data-resizes title="{{ text.sm_canvas_resize }}"></div>{% endif %}
-      </div>
-      {% endfor %}
-      <svg class="org-board__lines" width="{{ board.width }}" height="{{ board.height }}" aria-hidden="true" data-lines>
-        {% for edge in board.edges %}
-        <g data-edge="{{ edge.key }}" data-from="{{ edge.from }}" data-to="{{ edge.to }}"{% if edge.link %} data-link="{{ edge.link }}"{% endif %}>
-          <path d="{{ edge.path }}" fill="none" stroke="{{ edge.color }}" stroke-width="2"{% if edge.dash %} stroke-dasharray="{{ edge.dash }}"{% endif %} stroke-linejoin="round"></path>
-          {% if board.edits %}<path class="org-board__hit" d="{{ edge.path }}" fill="none" stroke="transparent" stroke-width="14"><title>{{ edge.title }}</title></path>{% endif %}
-        </g>
-        {% endfor %}
-      </svg>
-      {% for card in board.cards %}
-      <div class="org-node" data-node="{{ card.id }}" data-style="--x: {{ card.x }}px; --y: {{ card.y }}px; --accent: {{ card.accent }};" role="group" aria-label="{{ card.name }}"{% if board.edits %} tabindex="0"{% endif %}>
-        <div class="org-node__name">{% if card.look.icon_is_name %}{{ <icon name={card.look.icon} size={16} /> }}{% elif card.look.icon %}<span aria-hidden="true">{{ card.look.icon }}</span>{% endif %}<b>{{ card.name }}</b></div>
-        {% if card.description %}<small>{{ card.description }}</small>{% endif %}
-        <small>{{ card.members }}</small>
-        {% if board.edits %}<button class="org-node__add" type="button" data-adds-under title="{{ text.sm_canvas_add_subpole }}" aria-label="{{ card.adds_label }}">+</button>{% endif %}
-      </div>
-      {% endfor %}
+<div class="stack org-board"
+     data-org-board
+     data-saved="{{ board.saved }}"
+     data-parents="{{ board.parents }}"
+     data-server="{{ board.server }}"
+     data-edits="{{ board.edits }}"
+     data-save-failed-text="{{ text.sm_canvas_save_error }}"
+     data-failed-text="{{ text.sm_err_reorder }}"
+     data-from-text="{{ text.sm_canvas_link_pick_from }}"
+     data-to-text="{{ text.sm_canvas_link_pick_to }}"
+     data-frame-text="{{ text.sm_canvas_frame_placeholder }}"
+     data-name-text="{{ text.sm_canvas_name_placeholder }}">
+    <p class="org-board__help">
+        {% if board.edits %}
+            {{ text.sm_canvas_help }}
+        {% else %}
+            {{ text.sm_canvas_readonly }}
+        {% endif %}
+    </p>
+    {% if board.edits %}
+        <div class="org-board__tools">
+            <button class="btn btn-secondary btn-sm" type="button" data-creates="pole">
+                {{ <icon name="plus" size={15} /> }}{{ text.sm_canvas_add_pole }}
+            </button>
+            <button class="btn btn-secondary btn-sm" type="button" data-creates="frame">
+                {{ <icon name="square" size={15} /> }}{{ text.sm_canvas_add_frame }}
+            </button>
+            <button class="btn btn-secondary btn-sm" type="button" data-links>
+                <span data-off>{{ <icon
+                    name="git-branch"
+                    size={15}
+                /> }}{{ text.sm_canvas_link }}</span><span data-on hidden>{{ <icon
+                    name="git-branch"
+                    size={15}
+                /> }}{{ text.sm_canvas_link_cancel }}</span>
+            </button>
+            <span class="org-board__status" data-status role="status"></span>
+        </div>
+        <form class="org-board__create" data-create hidden>
+            <input class="input" name="name" maxlength="60" required autocomplete="off">
+            <button class="btn btn-primary btn-sm" type="submit">{{ text.sm_canvas_create }}</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-cancels>{{ text.sm_canvas_link_cancel }}</button>
+        </form>
+        <div class="section-card org-board__styles"
+             role="group"
+             aria-label="{{ text.sm_canvas_link }}"
+             data-styles
+             hidden>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-style-choice="parent">{{ text.sm_canvas_style_parent }}</button>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-style-choice="dashed">{{ text.sm_canvas_style_dashed }}</button>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-style-choice="ochre">{{ text.sm_canvas_style_ochre }}</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-cancels>{{ text.sm_canvas_link_cancel }}</button>
+        </div>
+    {% endif %}
+    <div class="section-card org-board__scroll">
+        <div class="org-board__stage{% if board.edits %} is-editable{% endif %}"
+             data-stage
+             data-style="width: {{ board.width }}px; height: {{ board.height }}px;">
+            {% for frame in board.frames %}
+                <div class="org-frame{% if frame.dashed %} is-dashed{% endif %}"
+                     data-frame="{{ frame.id }}"
+                     data-style="--x: {{ frame.x }}px; --y: {{ frame.y }}px; --w: {{ frame.w }}px; --h: {{ frame.h }}px; --tint: {{ frame.tint }};">
+                    <div class="org-frame__head" data-grabs>
+                        <span>{{ frame.label }}</span>
+                        {% if board.edits %}
+                            <span class="org-frame__tools">
+                                <button type="button"
+                                        data-dashes
+                                        title="{{ text.sm_canvas_frame_dashed }}"
+                                        aria-label="{{ text.sm_canvas_frame_dashed }}">┄</button>
+                                <button type="button"
+                                        data-removes
+                                        title="{{ text.sm_canvas_remove_frame }}"
+                                        aria-label="{{ text.sm_canvas_remove_frame }}">✕</button>
+                            </span>
+                        {% endif %}
+                    </div>
+                    {% if board.edits %}
+                        <div class="org-frame__resize"
+                             data-resizes
+                             title="{{ text.sm_canvas_resize }}"></div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <svg class="org-board__lines"
+                 width="{{ board.width }}"
+                 height="{{ board.height }}"
+                 aria-hidden="true"
+                 data-lines>
+                {% for edge in board.edges %}
+                    <g data-edge="{{ edge.key }}" data-from="{{ edge.from }}" data-to="{{ edge.to }}"
+                    {% if edge.link %}data-link="{{ edge.link }}"{% endif %}
+                    >
+                    <path d="{{ edge.path }}" fill="none" stroke="{{ edge.color }}" stroke-width="2"
+                    {% if edge.dash %}stroke-dasharray="{{ edge.dash }}"{% endif %}
+                    stroke-linejoin="round"></path>
+                    {% if board.edits %}
+                        <path class="org-board__hit" d="{{ edge.path }}" fill="none" stroke="transparent" stroke-width="14">
+                        <title>{{ edge.title }}</title>
+                        </path>
+                    {% endif %}
+                    </g>
+                {% endfor %}
+            </svg>
+            {% for card in board.cards %}
+                <div class="org-node"
+                     data-node="{{ card.id }}"
+                     data-style="--x: {{ card.x }}px; --y: {{ card.y }}px; --accent: {{ card.accent }};"
+                     role="group"
+                     aria-label="{{ card.name }}"
+                     {% if board.edits %}tabindex="0"{% endif %}>
+                    <div class="org-node__name">
+                        {% if card.look.icon_is_name %}
+                            {{ <icon name={card.look.icon} size={16} /> }}
+                        {% elif card.look.icon %}
+                            <span aria-hidden="true">{{ card.look.icon }}</span>
+                        {% endif %}
+                        <b>{{ card.name }}</b>
+                    </div>
+                    {% if card.description %}<small>{{ card.description }}</small>{% endif %}
+                    <small>{{ card.members }}</small>
+                    {% if board.edits %}
+                        <button class="org-node__add"
+                                type="button"
+                                data-adds-under
+                                title="{{ text.sm_canvas_add_subpole }}"
+                                aria-label="{{ card.adds_label }}">+</button>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
     </div>
-  </div>
-  <div class="section-card org-board__legend">
-    <b>{{ text.sm_canvas_legend }}</b>
-    <span><svg width="32" height="6" aria-hidden="true"><line x1="0" y1="3" x2="32" y2="3" stroke="var(--primary-color)" stroke-width="2"></line></svg>{{ text.sm_canvas_legend_parent }}</span>
-    <span><svg width="32" height="6" aria-hidden="true"><line x1="0" y1="3" x2="32" y2="3" stroke="var(--on-surface-variant)" stroke-width="2" stroke-dasharray="6 6"></line></svg>{{ text.sm_canvas_legend_dashed }}</span>
-    <span><svg width="32" height="6" aria-hidden="true"><line x1="0" y1="3" x2="32" y2="3" stroke="#c9a227" stroke-width="2"></line></svg>{{ text.sm_canvas_legend_ochre }}</span>
-  </div>
+    <div class="section-card org-board__legend">
+        <b>{{ text.sm_canvas_legend }}</b>
+        <span>
+            <svg width="32" height="6" aria-hidden="true">
+                <line x1="0" y1="3" x2="32" y2="3" stroke="var(--primary-color)" stroke-width="2"></line>
+            </svg>
+        {{ text.sm_canvas_legend_parent }}</span>
+        <span>
+            <svg width="32" height="6" aria-hidden="true">
+                <line x1="0" y1="3" x2="32" y2="3" stroke="var(--on-surface-variant)" stroke-width="2" stroke-dasharray="6 6"></line>
+            </svg>
+        {{ text.sm_canvas_legend_dashed }}</span>
+        <span>
+            <svg width="32" height="6" aria-hidden="true">
+                <line x1="0" y1="3" x2="32" y2="3" stroke="#c9a227" stroke-width="2"></line>
+            </svg>
+        {{ text.sm_canvas_legend_ochre }}</span>
+    </div>
 </div>
 {% endcomponent staff_org_canvas %}

@@ -1,17 +1,29 @@
 {# A member of the server. `member`: a `Card` of `pages/dashboard/moderation/member_list.rs`. #}
 {% component member_card(member, text) %}
-<a class="member-card{% if member.has_left %} member-card--left{% endif %}" href="{{ member.href }}">
-  <span class="member-card__avatar member-card__avatar--{{ member.status }}">
-    {% if member.avatar_url %}<img src="{{ member.avatar_url }}" alt="" width="44" height="44" loading="lazy" crossorigin="anonymous">{% else %}<span aria-hidden="true">{{ member.name[:1] | upper }}</span>{% endif %}
-  </span>
-  <span class="member-card__names">
-    <strong>{{ member.name }}{% if member.is_bot %}{{ <icon name="bot" size={13} /> }}{% endif %}</strong>
-    <small>@{{ member.username }}</small>
-  </span>
-  {{ <icon name="chevron-right" size={16} /> }}
-  <span class="member-card__facts">
-    <span><small>{{ text.mb_col_activity }}</small>{{ member.last_seen }}</span>
-    <span><small>{{ text.mb_col_messages }}</small>{{ member.messages }}</span>
-  </span>
+<a class="member-card{% if member.has_left %} member-card--left{% endif %}"
+   href="{{ member.href }}">
+    <span class="member-card__avatar member-card__avatar--{{ member.status }}">
+        {% if member.avatar_url %}
+            <img src="{{ member.avatar_url }}"
+                 alt=""
+                 width="44"
+                 height="44"
+                 loading="lazy"
+                 crossorigin="anonymous">
+        {% else %}
+            <span aria-hidden="true">{{ member.name[:1] | upper }}</span>
+        {% endif %}
+    </span>
+    <span class="member-card__names">
+        <strong>{{ member.name }}
+            {% if member.is_bot %}{{ <icon name="bot" size={13} /> }}{% endif %}
+        </strong>
+        <small>@{{ member.username }}</small>
+    </span>
+    {{ <icon name="chevron-right" size={16} /> }}
+    <span class="member-card__facts">
+        <span><small>{{ text.mb_col_activity }}</small>{{ member.last_seen }}</span>
+        <span><small>{{ text.mb_col_messages }}</small>{{ member.messages }}</span>
+    </span>
 </a>
 {% endcomponent member_card %}

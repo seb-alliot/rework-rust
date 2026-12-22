@@ -5,7 +5,8 @@ use serde_json::{Value, json};
 use super::Scale;
 use crate::pages::dashboard::{
     security::settings_cards::{
-        self, Card, Config, Field, HeaderSwitch, Row, choice, fields, many, number, place, switch, when,
+        self, Card, Config, Field, HeaderSwitch, Row, choice, fields, many, number, place, switch,
+        when,
     },
     shared::{
         form_choices::{Choice, keeping},
@@ -57,7 +58,11 @@ pub fn defaults() -> Config {
 }
 
 /// The presets of sensitivity (`aegisFormat.ts`): review, then automatic.
-const PRESETS: [(&str, i64, i64); 3] = [("tolerant", 88, 97), ("balanced", 80, 95), ("strict", 70, 90)];
+const PRESETS: [(&str, i64, i64); 3] = [
+    ("tolerant", 88, 97),
+    ("balanced", 80, 95),
+    ("strict", 70, 90),
+];
 
 #[derive(Serialize)]
 pub struct Settings {
@@ -102,11 +107,31 @@ impl Settings {
                 auto,
             })
             .collect();
-        presets.push(Preset { value: "custom", label: text("aegis_preset_custom"), icon: "", title: "", review: -1, auto: -1 });
-        let mut cards = [action(config, channels), scope(config), exempt(config, places, roles)];
+        presets.push(Preset {
+            value: "custom",
+            label: text("aegis_preset_custom"),
+            icon: "",
+            title: "",
+            review: -1,
+            auto: -1,
+        });
+        let mut cards = [
+            action(config, channels),
+            scope(config),
+            exempt(config, places, roles),
+        ];
         settings_cards::settle(&mut cards, config);
         let [action, scope, exempt] = cards;
-        Self { presets, preset, review, auto, scale: Scale::of(review, auto), action, scope, exempt }
+        Self {
+            presets,
+            preset,
+            review,
+            auto,
+            scale: Scale::of(review, auto),
+            action,
+            scope,
+            exempt,
+        }
     }
 }
 
@@ -121,13 +146,22 @@ fn action(config: &Config, channels: &[Choice]) -> Card {
         config,
         "warnWeight",
         "aegis_warn_weight",
-        &[("0", "da_automod_warn_weight_0"), ("1", "aegis_weight_1"), ("2", "aegis_weight_2"), ("3", "aegis_weight_3")],
+        &[
+            ("0", "da_automod_warn_weight_0"),
+            ("1", "aegis_weight_1"),
+            ("2", "aegis_weight_2"),
+            ("3", "aegis_weight_3"),
+        ],
         "aegis_warn_weight_hint",
     );
     if let Field::Choice { sent, options, .. } = &mut weight {
         *sent = "number";
-        let saved = settings_cards::whole(config, "warnWeight").unwrap_or(2).to_string();
-        options.iter_mut().for_each(|option| option.picked = option.value == saved);
+        let saved = settings_cards::whole(config, "warnWeight")
+            .unwrap_or(2)
+            .to_string();
+        options
+            .iter_mut()
+            .for_each(|option| option.picked = option.value == saved);
     }
     let mut review_channel = place(
         config,
@@ -160,15 +194,33 @@ fn action(config: &Config, channels: &[Choice]) -> Card {
                     "",
                 )],
             ),
-            Row::Fields { columns: 1, boxed: false, with_any: "", when: when("autoAction", "DELETE_AND_WARN"), fields: vec![weight] },
+            Row::Fields {
+                columns: 1,
+                boxed: false,
+                with_any: "",
+                when: when("autoAction", "DELETE_AND_WARN"),
+                fields: vec![weight],
+            },
             Row::Fields {
                 columns: 1,
                 boxed: false,
                 with_any: "",
                 when: when("autoAction", "DELETE_AND_TIMEOUT"),
-                fields: vec![number(config, "timeoutMinutes", "aegis_timeout_minutes", 1, 40320, "")],
+                fields: vec![number(
+                    config,
+                    "timeoutMinutes",
+                    "aegis_timeout_minutes",
+                    1,
+                    40320,
+                    "",
+                )],
             },
-            switch(config, "notifyMember", "aegis_notify_member", "aegis_notify_member_desc"),
+            switch(
+                config,
+                "notifyMember",
+                "aegis_notify_member",
+                "aegis_notify_member_desc",
+            ),
             fields(1, vec![review_channel]),
         ],
     )
@@ -187,14 +239,38 @@ fn scope(config: &Config) -> Card {
         "aegis_scope_desc",
         "search",
         vec![
-            switch(config, "analyzeMessages", "aegis_messages", "aegis_messages_desc"),
+            switch(
+                config,
+                "analyzeMessages",
+                "aegis_messages",
+                "aegis_messages_desc",
+            ),
             while_on("analyzeThreads", "aegis_threads", "analyzeMessages"),
             while_on("analyzeVoiceChats", "aegis_voice_chats", "analyzeMessages"),
-            switch(config, "analyzeExempt", "aegis_exempt_scope", "aegis_exempt_scope_desc"),
+            switch(
+                config,
+                "analyzeExempt",
+                "aegis_exempt_scope",
+                "aegis_exempt_scope_desc",
+            ),
             switch(config, "analyzeEdits", "aegis_edits", "aegis_edits_desc"),
-            switch(config, "analyzeNicknames", "aegis_nicknames", "aegis_nicknames_desc"),
-            switch(config, "analyzeTickets", "aegis_tickets", "aegis_tickets_desc"),
-            while_on("ticketPriorityBoost", "aegis_ticket_boost", "analyzeTickets"),
+            switch(
+                config,
+                "analyzeNicknames",
+                "aegis_nicknames",
+                "aegis_nicknames_desc",
+            ),
+            switch(
+                config,
+                "analyzeTickets",
+                "aegis_tickets",
+                "aegis_tickets_desc",
+            ),
+            while_on(
+                "ticketPriorityBoost",
+                "aegis_ticket_boost",
+                "analyzeTickets",
+            ),
         ],
     )
 }
@@ -207,17 +283,45 @@ fn exempt(config: &Config, places: &[Choice], roles: &[Choice]) -> Card {
         vec![fields(
             1,
             vec![
-                many(config, "exemptChannelIds", "aegis_exempt_channels", places, "aegis_exempt_channels_placeholder", ""),
-                many(config, "exemptRoleIds", "aegis_exempt_roles", roles, "aegis_exempt_roles_placeholder", ""),
+                many(
+                    config,
+                    "exemptChannelIds",
+                    "aegis_exempt_channels",
+                    places,
+                    "aegis_exempt_channels_placeholder",
+                    "",
+                ),
+                many(
+                    config,
+                    "exemptRoleIds",
+                    "aegis_exempt_roles",
+                    roles,
+                    "aegis_exempt_roles_placeholder",
+                    "",
+                ),
             ],
         )],
     )
 }
 
 /// A card turned on in its header; its fields stay shown, dimmed while off.
-fn module(config: &Config, name: &'static str, title: &str, icon: &'static str, rows: Vec<Row>) -> Card {
-    let mut card = Card::new(text(title), &format!("{}_desc", title.trim_end_matches("_title")), icon, rows);
-    card.switch = Some(HeaderSwitch { name, on: settings_cards::is_on(config, name) });
+fn module(
+    config: &Config,
+    name: &'static str,
+    title: &str,
+    icon: &'static str,
+    rows: Vec<Row>,
+) -> Card {
+    let mut card = Card::new(
+        text(title),
+        &format!("{}_desc", title.trim_end_matches("_title")),
+        icon,
+        rows,
+    );
+    card.switch = Some(HeaderSwitch {
+        name,
+        on: settings_cards::is_on(config, name),
+    });
     card
 }
 
@@ -243,10 +347,38 @@ pub fn modules(config: &Config, channels: &[Choice]) -> Vec<Card> {
             vec![fields(
                 2,
                 vec![
-                    number(config, "conflictMessageThreshold", "aegis_conflict_threshold", 2, 30, ""),
-                    number(config, "conflictWindowSec", "aegis_conflict_window", 30, 900, ""),
-                    number(config, "conflictSlowmodeSec", "aegis_conflict_slowmode", 1, 21600, ""),
-                    number(config, "conflictDurationMin", "aegis_conflict_duration", 1, 240, ""),
+                    number(
+                        config,
+                        "conflictMessageThreshold",
+                        "aegis_conflict_threshold",
+                        2,
+                        30,
+                        "",
+                    ),
+                    number(
+                        config,
+                        "conflictWindowSec",
+                        "aegis_conflict_window",
+                        30,
+                        900,
+                        "",
+                    ),
+                    number(
+                        config,
+                        "conflictSlowmodeSec",
+                        "aegis_conflict_slowmode",
+                        1,
+                        21600,
+                        "",
+                    ),
+                    number(
+                        config,
+                        "conflictDurationMin",
+                        "aegis_conflict_duration",
+                        1,
+                        240,
+                        "",
+                    ),
                 ],
             )],
         ),
@@ -258,13 +390,30 @@ pub fn modules(config: &Config, channels: &[Choice]) -> Vec<Card> {
             vec![fields(
                 2,
                 vec![
-                    number(config, "harassmentThreshold", "aegis_harassment_threshold", 2, 20, ""),
-                    number(config, "harassmentWindowMin", "aegis_harassment_window", 5, 1440, ""),
+                    number(
+                        config,
+                        "harassmentThreshold",
+                        "aegis_harassment_threshold",
+                        2,
+                        20,
+                        "",
+                    ),
+                    number(
+                        config,
+                        "harassmentWindowMin",
+                        "aegis_harassment_window",
+                        5,
+                        1440,
+                        "",
+                    ),
                     choice(
                         config,
                         "harassmentAction",
                         "aegis_harassment_action",
-                        &[("ALERT", "aegis_harassment_alert"), ("TIMEOUT", "aegis_harassment_timeout")],
+                        &[
+                            ("ALERT", "aegis_harassment_alert"),
+                            ("TIMEOUT", "aegis_harassment_timeout"),
+                        ],
                         "",
                     ),
                     number(
@@ -275,7 +424,14 @@ pub fn modules(config: &Config, channels: &[Choice]) -> Vec<Card> {
                         100,
                         "aegis_harassment_long_hint",
                     ),
-                    number(config, "harassmentLongDays", "aegis_harassment_long_days", 1, 180, ""),
+                    number(
+                        config,
+                        "harassmentLongDays",
+                        "aegis_harassment_long_days",
+                        1,
+                        180,
+                        "",
+                    ),
                 ],
             )],
         ),
@@ -288,12 +444,30 @@ pub fn modules(config: &Config, channels: &[Choice]) -> Vec<Card> {
                 fields(
                     1,
                     vec![
-                        number(config, "distressThreshold", "aegis_distress_threshold", 50, 100, ""),
+                        number(
+                            config,
+                            "distressThreshold",
+                            "aegis_distress_threshold",
+                            50,
+                            100,
+                            "",
+                        ),
                         distress_channel,
-                        number(config, "distressCooldownHours", "aegis_distress_cooldown", 1, 168, ""),
+                        number(
+                            config,
+                            "distressCooldownHours",
+                            "aegis_distress_cooldown",
+                            1,
+                            168,
+                            "",
+                        ),
                     ],
                 ),
-                Row::Callout { text: text("aegis_distress_note"), level: "info", when: None },
+                Row::Callout {
+                    text: text("aegis_distress_note"),
+                    level: "info",
+                    when: None,
+                },
             ],
         ),
     ]

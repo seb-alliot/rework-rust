@@ -1,0 +1,187 @@
+{# `builder`: an `EmbedBuilderPage` of
+   `pages/dashboard/communication/embed_builder/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+
+{% block title %}{{ builder.text.embed_builder_title }} · {{ shell.guild.name }}{% endblock title %}
+
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/message_preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/embed_preview.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/dashboard/communication/embed_builder.css" %}'>
+{% endblock styles %}
+
+{% block content %}
+{% set text = builder.text %}
+{% set locked = not builder.may_manage %}
+{{ <page_header title={text.embed_builder_title} description={text.embed_builder_desc} /> }}
+{% if builder.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={builder.modules} /> }}
+{% else %}
+<div class="eb" data-embed-builder data-guild="{{ builder.guild_id }}" data-mentioned="{{ builder.mentioned }}" data-most-fields="{{ builder.most_fields }}" data-most-models="{{ builder.most_models }}"
+  data-model-name="{{ text.embed_builder_default_template_name }}" data-model-saved="{{ text.embed_builder_template_saved_toast }}" data-model-loaded="{{ text.embed_builder_template_loaded_toast }}" data-model-deleted="{{ text.embed_builder_template_deleted_toast }}" data-model-delete="{{ text.reaction_roles_delete_tooltip }}"
+  data-empty-field="{{ text.embed_builder_err_empty_field }}" data-no-content="{{ text.embed_builder_err_no_content }}" data-sent="{{ text.embed_builder_send_success }}" data-edited="{{ text.embed_builder_edit_success }}"
+  data-publish="{{ text.embed_builder_publish_btn }}" data-edit="{{ text.embed_builder_edit_btn }}" data-fields-count="{{ text.embed_builder_fields_header }}" data-pick-channel="{{ text.common_reason_pick_channel }}">
+  <section class="eb__editor">
+    <div class="eb__models">
+      <h3 class="eb__heading">{{ text.embed_builder_templates_title }}</h3>
+      {% if builder.may_manage %}
+      <div class="eb__models-new">
+        <input class="input" type="text" aria-label="{{ text.embed_builder_template_name_ph }}" placeholder="{{ text.embed_builder_template_name_ph }}" data-model-new>
+        <button class="btn btn-secondary btn-sm" type="button" data-saves-model>{{ text.embed_builder_save_template_btn }}</button>
+      </div>
+      {% endif %}
+      <p class="eb__quiet" data-no-model>{{ text.embed_builder_no_templates }}</p>
+      <ul class="eb__models-list" hidden data-models{% if builder.may_manage %} data-may-delete{% endif %}></ul>
+      <p class="eb__quiet" role="status" data-model-said></p>
+    </div>
+
+    <h3 class="eb__title">{{ <icon name="pencil" size={20} /> }}{{ text.embed_builder_editor_title }}</h3>
+
+    <form class="eb__form" novalidate data-embed-form data-writes="POST {{ builder.api }}" data-stays data-tells-why>
+      <div class="eb__pair">
+        {% <field
+            id="targetChan"
+            label={text.embed_builder_channel_label}
+        > %}{{ <searchable_select
+            id="targetChan"
+            name="channelId"
+            options={builder.channels}
+            placeholder={text.embed_builder_channel_ph}
+            disabled={locked}
+        /> }}{% </field> %}
+        {% <field
+            id="msgId"
+            label={text.embed_builder_msg_id_label}
+        > %}<input class="input" id="msgId" type="text" name="messageId" placeholder="{{ text.embed_builder_msg_id_ph }}"{% if locked %} disabled{% endif %}>{% </field> %}
+      </div>
+
+      <div class="eb__group">
+        <h4 class="eb__heading">{{ text.embed_builder_msg_text_header }}</h4>
+        {% <field
+            id="msgContent"
+            label={text.embed_builder_content_label}
+        > %}<textarea class="input" id="msgContent" name="content" rows="3" placeholder="{{ text.embed_builder_content_ph }}"{% if locked %} disabled{% endif %}></textarea>{% </field> %}
+      </div>
+
+      <div class="eb__group">
+        <h4 class="eb__heading">{{ text.embed_builder_author_header }}</h4>
+        <div class="eb__pair">
+          {% <field
+              id="authorName"
+              label={text.embed_builder_author_name_label}
+          > %}<input class="input" id="authorName" type="text" name="authorName" placeholder="{{ text.embed_builder_author_name_ph }}"{% if locked %} disabled{% endif %}>{% </field> %}
+          {% <field
+              id="authorIcon"
+              label={text.embed_builder_author_icon_label}
+          > %}<input class="input" id="authorIcon" type="url" name="authorIconUrl" placeholder="https://example.com/icon.png"{% if locked %} disabled{% endif %}>{% </field> %}
+          <div class="eb__wide">{% <field
+              id="authorUrl"
+              label={text.embed_builder_author_url_label}
+          > %}<input class="input" id="authorUrl" type="url" name="authorUrl" placeholder="https://example.com/author"{% if locked %} disabled{% endif %}>{% </field> %}</div>
+        </div>
+      </div>
+
+      <div class="eb__group">
+        <h4 class="eb__heading">{{ text.embed_builder_main_content_header }}</h4>
+        {% <field
+            id="embedTitle"
+            label={text.embed_builder_embed_title_label}
+        > %}<input class="input" id="embedTitle" type="text" name="title" placeholder="{{ text.embed_builder_embed_title_ph }}"{% if locked %} disabled{% endif %}>{% </field> %}
+        {% <field
+            id="embedUrl"
+            label={text.embed_builder_embed_url_label}
+        > %}<input class="input" id="embedUrl" type="url" name="url" placeholder="https://example.com/details"{% if locked %} disabled{% endif %}>{% </field> %}
+        {% <field
+            id="embedDesc"
+            label={text.embed_builder_desc_label}
+        > %}<textarea class="input" id="embedDesc" name="description" rows="4" placeholder="{{ text.embed_builder_desc_ph }}"{% if locked %} disabled{% endif %}></textarea>{% </field> %}
+        <div class="eb__pair">
+          {% <field id="embedColor" label={text.embed_builder_color_label}> %}
+          <div class="eb__color">
+            <input id="embedColor" type="color" value="#5865f2" data-color-picker{% if locked %} disabled{% endif %}>
+            <input class="input eb__code" type="text" name="color" value="#5865F2" placeholder="#5865F2" aria-label="{{ text.a11y_hex_color }}"{% if locked %} disabled{% endif %}>
+          </div>
+          {% </field> %}
+          {% <field
+              id="embedThumbnail"
+              label={text.embed_builder_thumbnail_label}
+          > %}<input class="input" id="embedThumbnail" type="url" name="thumbnailUrl" placeholder="https://example.com/thumbnail.png"{% if locked %} disabled{% endif %}>{% </field> %}
+        </div>
+        {% <field
+            id="embedImage"
+            label={text.embed_builder_image_label}
+        > %}<input class="input" id="embedImage" type="url" name="imageUrl" placeholder="https://example.com/banner.png"{% if locked %} disabled{% endif %}>{% </field> %}
+      </div>
+
+      <div class="eb__group">
+        <div class="eb__fields-head">
+          <h4 class="eb__heading" data-fields-heading></h4>
+          <button class="btn btn-ghost btn-sm" type="button" data-adds-field{% if locked %} disabled title="{{ text.common_reason_no_permission }}"{% endif %}>{{ <icon
+              name="plus"
+              size={14}
+          /> }}{{ text.embed_builder_add_field_btn }}</button>
+        </div>
+        <div class="eb__fields" data-fields></div>
+        <template data-field-blank>
+          <div class="eb__field" data-field>
+            <div class="eb__field-head">
+              <div class="field"><label class="field__label">{{ text.embed_builder_field_title_label }}</label><input class="input" type="text" placeholder="{{ text.embed_builder_field_title_ph }}" required data-field-name{% if locked %} disabled{% endif %}></div>
+              {% if builder.may_manage %}<button class="btn btn-ghost btn-sm btn-icon eb__remove" type="button" title="{{ text.reaction_roles_remove_button_title }}" aria-label="{{ text.reaction_roles_remove_button_title }}" data-removes-field>{{ <icon
+                  name="minus"
+                  size={14}
+              /> }}</button>{% endif %}
+            </div>
+            <div class="field"><label class="field__label">{{ text.embed_builder_field_val_label }}</label><textarea class="input" rows="2" placeholder="{{ text.embed_builder_field_val_ph }}" required data-field-value{% if locked %} disabled{% endif %}></textarea></div>
+            <label class="eb__check"><input type="checkbox" data-field-inline{% if locked %} disabled{% endif %}><span>{{ text.embed_builder_field_inline_label }}</span></label>
+          </div>
+        </template>
+      </div>
+
+      <div class="eb__group">
+        <h4 class="eb__heading">{{ text.embed_builder_footer_header }}</h4>
+        <div class="eb__pair">
+          {% <field
+              id="footerText"
+              label={text.embed_builder_footer_text_label}
+          > %}<input class="input" id="footerText" type="text" name="footerText" placeholder="Kotbo Bot © 2026"{% if locked %} disabled{% endif %}>{% </field> %}
+          {% <field
+              id="footerIcon"
+              label={text.embed_builder_footer_icon_label}
+          > %}<input class="input" id="footerIcon" type="url" name="footerIconUrl" placeholder="https://example.com/footer.png"{% if locked %} disabled{% endif %}>{% </field> %}
+          <label class="eb__check eb__wide"><input id="embedTimestamp" type="checkbox" name="timestamp"{% if locked %} disabled{% endif %}><span>{{ text.embed_builder_timestamp_label }}</span></label>
+        </div>
+      </div>
+
+      {% if builder.may_manage %}
+      <div class="eb__send"><button class="btn btn-primary" type="submit" disabled title="{{ text.common_reason_pick_channel }}" data-sends>{{ text.embed_builder_publish_btn }}</button></div>
+      {% endif %}
+    </form>
+  </section>
+
+  <section class="eb__shown">
+    <h3 class="eb__title">{{ <icon name="camera" size={20} /> }}{{ text.embed_builder_live_preview }}</h3>
+    {% <discord_scope class_name="eb__preview"> %}
+    <div class="discord-message-preview__channel" data-shown-channel># general</div>
+    <div class="discord-message-preview__message">
+      <img src="/favicon.svg" alt="">
+      <div class="eb__message">
+        <p><strong>Kotbo</strong><span class="discord-message-preview__bot">BOT</span></p>
+        <div class="discord-message-preview__content discord-markdown" hidden data-shown-content></div>
+        <div data-shown-embed></div>
+        <p class="eb__nothing" data-shown-nothing>{{ text.embed_builder_preview_empty_hint }}</p>
+      </div>
+    </div>
+    {% </discord_scope> %}
+  </section>
+</div>
+{% endif %}
+{% endblock content %}
+
+{% block scripts %}
+    {% if not builder.is_off %}
+    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/embed_builder.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

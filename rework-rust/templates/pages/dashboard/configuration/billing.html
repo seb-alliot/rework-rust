@@ -1,0 +1,280 @@
+{# `billing`: a `BillingPage` of `pages/dashboard/configuration/billing/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ billing.text.bill_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/configuration/billing.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = billing.text %}
+    {{ <page_header title={text.bill_title} description={text.bill_desc} /> }}
+    <div class="stack bl-page"
+         data-billing
+         data-interval="month"
+         data-api="{{ billing.api }}"
+         data-here="{{ billing.here }}"
+         {% if billing.checkout %}data-checkout="{{ billing.checkout }}"{% endif %}
+         data-opening="{{ text.bill_opening }}"
+         data-no-portal="{{ text.bill_err_portal }}"
+         data-no-checkout="{{ text.bill_err_checkout }}"
+         data-cancelled="{{ text.bill_cancelled }}"
+         data-copied="{{ text.bill_referral_copied }}"
+         data-transfer-question="{{ billing.transfer_question }}"
+         data-transfer-done="{{ billing.transfer_done }}"
+         data-transfer-failed="{{ text.bill_transfer_err }}">
+        {% if billing.grown %}
+            {% <callout text={billing.grown.body} level="info" title={text.bill_grown_title}> %}
+            <button class="btn btn-primary btn-sm" type="button" data-opens-portal>
+                {{ billing.grown.button }}{{ <icon name="arrow-right" size={14} /> }}
+            </button>
+            {% </callout> %}
+        {% endif %}
+        {% if billing.thanks %}
+            {% <callout
+                text={billing.thanks.body}
+                level="success"
+                title={billing.thanks.title}
+            > %}<a class="btn btn-primary btn-sm" href="{{ billing.modules }}">{{ text.bill_see_modules }}{{ <icon
+                name="arrow-right"
+                size={14}
+            /> }}</a>{% </callout> %}
+        {% endif %}
+        {# ── Every server the member pays for ────────────────────────────────────── #}
+        {% if billing.paid_failed %}
+            <p class="bl-failed">{{ text.bill_all_err }}</p>
+        {% elif billing.paid %}
+            {% set paid = billing.paid %}
+            <section class="section-card bl-paid">
+                <div class="bl-paid__head">
+                    <div>
+                        <h2 class="bl-title">{{ text.bill_all_title }}</h2>
+                        <p class="bl-quiet">{{ paid.description }}</p>
+                    </div>
+                    <div class="bl-paid__total">
+                        <strong>{{ paid.total }}</strong><span class="bl-small">{{ text.bill_all_per_month }}</span>
+                    </div>
+                </div>
+                <div class="bl-paid__rows">
+                    {% for row in paid.rows %}
+                        <div class="bl-paid__row">
+                            <div class="bl-paid__who">
+                                {% if row.icon_url %}<img class="bl-paid__icon" src="{{ row.icon_url }}" alt="" loading="lazy">{% endif %}
+                                <div class="bl-paid__text">
+                                    <div class="bl-paid__names">
+                                        <span class="bl-paid__name">{{ row.name }}</span>
+                                        {{ <badge label={row.plan_name} /> }}
+                                        {% if row.status %}{{ <badge label={row.status.label} tone={row.status.tone} /> }}{% endif %}
+                                        {% if row.network %}{{ <badge label={row.network} tone="primary" /> }}{% endif %}
+                                    </div>
+                                    {% if row.is_unreachable %}<p class="bl-small">{{ text.bill_all_unreachable }}</p>{% endif %}
+                                    {% if row.period %}<p class="bl-small">{{ row.period }}</p>{% endif %}
+                                </div>
+                            </div>
+                            <div class="bl-paid__side">
+                                {% if row.amount %}
+                                    <span class="bl-paid__amount">{{ row.amount }} <span class="bl-small">{{ row.per }}</span></span>
+                                {% endif %}
+                                {% if row.action == "current" %}
+                                    <span class="bl-small">{{ text.bill_all_current }}</span>
+                                {% elif row.action == "open" %}
+                                    <a class="btn btn-secondary btn-sm" href="{{ row.href }}">{{ text.bill_all_manage }}</a>
+                                {% elif row.action == "portal" %}
+                                    <button class="btn btn-secondary btn-sm"
+                                            type="button"
+                                            data-opens-portal-of="{{ row.guild_id }}">
+                                        {{ text.bill_all_manage }}
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+        {% if billing.state == "missing" %}
+            <section class="section-card">
+                <p class="bl-quiet">{{ text.bill_err_load }}</p>
+            </section>
+        {% elif billing.state == "disabled" %}
+            <section class="section-card bl-disabled">
+                <h2 class="bl-title">{{ text.bill_disabled_title }}</h2>
+                <p class="bl-quiet">{{ text.bill_disabled_desc }}</p>
+            </section>
+        {% else %}
+            {% set current = billing.current %}
+            {# ── The plan of the server ──────────────────────────────────────────────── #}
+            <section class="section-card bl-current">
+                <div class="bl-current__head">
+                    <div class="bl-current__plan">
+                        <span class="bl-small bl-small--strong">{{ text.bill_current_plan }}</span>
+                        <div class="bl-current__name">
+                            <h2>{{ current.plan_name }}</h2>
+                            {% if current.status %}{{ <badge label={current.status.label} tone={current.status.tone} /> }}{% endif %}
+                        </div>
+                        {% if current.period %}<p class="bl-quiet">{{ current.period }}</p>{% endif %}
+                    </div>
+                    {% if current.has_subscription %}
+                        <button class="btn btn-secondary btn-sm bl-manage"
+                                type="button"
+                                data-opens-portal>
+                            {{ <icon name="settings" size={16} /> }}<span>{{ text.bill_manage }}</span>
+                        </button>
+                    {% endif %}
+                </div>
+                {% if current.targets %}
+                    <div class="bl-transfer">
+                        <button class="bl-transfer__toggle"
+                                type="button"
+                                aria-expanded="false"
+                                aria-controls="bl-transfer-form"
+                                data-shows-transfer>
+                            {{ <icon name="arrow-right" size={16} /> }}{{ text.bill_transfer_button }}
+                        </button>
+                        <div class="bl-transfer__form" id="bl-transfer-form" hidden>
+                            <label class="bl-transfer__field">
+                                <span>{{ text.bill_transfer_target }}</span>
+                                <select class="input input--sm" data-transfer-target>
+                                    <option value="">{{ text.bill_transfer_pick }}</option>
+                                    {% for target in current.targets %}
+                                        <option value="{{ target.id }}" data-href="{{ target.href }}">{{ target.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <button class="btn btn-primary btn-sm" type="button" data-transfers disabled>
+                                {{ text.bill_transfer_confirm_btn }}
+                            </button>
+                        </div>
+                    </div>
+                {% endif %}
+            </section>
+            {# ── The referral code: the only way to the trial ────────────────────────── #}
+            {% if billing.trial %}
+                <div class="bl-trial">
+                    <span class="bl-trial__icon">{{ <icon name="gift" size={16} /> }}</span>
+                    <div class="bl-trial__body">
+                        <h2 class="bl-title">{{ text.bill_trial_title }}</h2>
+                        <p class="bl-quiet">{{ billing.trial }}</p>
+                        <input class="input input--sm bl-trial__code"
+                               type="text"
+                               autocomplete="off"
+                               aria-label="{{ text.bill_trial_title }}"
+                               placeholder="{{ text.bill_referral_placeholder }}"
+                               data-referral-code>
+                    </div>
+                </div>
+            {% elif billing.trial_refused %}
+                <p class="bl-note">{{ billing.trial_refused }}</p>
+            {% endif %}
+            {# ── By the month or by the year ─────────────────────────────────────────── #}
+            <div class="bl-intervals" role="group">
+                <button class="bl-interval is-on"
+                        type="button"
+                        aria-pressed="true"
+                        data-picks-interval="month">{{ text.bill_monthly }}</button>
+                <button class="bl-interval"
+                        type="button"
+                        aria-pressed="false"
+                        data-picks-interval="year">
+                    {{ text.bill_yearly }}
+                    {% if billing.yearly_saving %}<span class="bl-saving">{{ billing.yearly_saving }}</span>{% endif %}
+                </button>
+            </div>
+            {# ── The plans ───────────────────────────────────────────────────────────── #}
+            <section class="bl-offers">
+                {% for offer in billing.offers %}
+                    <article class="bl-offer{% if offer.is_current %} is-current{% endif %}">
+                        <div class="bl-offer__head">
+                            <div class="bl-offer__name">
+                                <h3>{{ offer.name }}</h3>
+                                {% if offer.is_current %}<span class="bl-offer__current">{{ text.bill_current }}</span>{% endif %}
+                            </div>
+                            <p class="bl-quiet">{{ offer.tagline }}</p>
+                        </div>
+                        <div class="bl-offer__price">
+                            {% if offer.month %}
+                                <div class="bl-price bl-by-month">
+                                    <strong>{{ offer.month }}</strong><span class="bl-small">/{{ text.bill_per_month }}</span>
+                                </div>
+                                <div class="bl-price bl-by-year">
+                                    <strong>{{ offer.year }}</strong><span class="bl-small">/{{ text.bill_per_year }}</span>
+                                </div>
+                                <p class="bl-small">
+                                    {{ text.bill_price_note }}
+                                    {% if offer.is_purchasable %}<span class="bl-with-code">&nbsp;- {{ text.bill_after_trial }}</span>{% endif %}
+                                </p>
+                            {% elif offer.is_free %}
+                                <div class="bl-price">
+                                    <strong>{{ text.bill_free }}</strong>
+                                </div>
+                            {% else %}
+                                <div class="bl-price bl-price--quote">
+                                    <strong>{{ text.bill_on_quote }}</strong>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <p class="bl-offer__description">{{ offer.description }}</p>
+                        <p class="bl-offer__members">
+                            {{ <icon name="layout-grid" size={14} /> }}<span>{{ offer.members }}</span>
+                        </p>
+                        {% if offer.action == "contact" %}
+                            <a class="btn btn-secondary bl-offer__action"
+                               href="https://kotbo.fr/contact"
+                               target="_blank"
+                               rel="noopener noreferrer">{{ offer.label }}</a>
+                        {% elif offer.action == "portal" %}
+                            <button class="btn btn-secondary bl-offer__action"
+                                    type="button"
+                                    data-opens-portal>
+                                <span>{{ offer.label }}</span>
+                            </button>
+                        {% elif offer.action == "buy" %}
+                            <button class="btn btn-primary bl-offer__action"
+                                    type="button"
+                                    data-buys="{{ offer.key }}">
+                                <span class="bl-without-code">{{ offer.label }}</span><span class="bl-with-code">{{ offer.with_code }}</span>
+                            </button>
+                        {% else %}
+                            <button class="btn bl-offer__action bl-offer__action--none"
+                                    type="button"
+                                    disabled>{{ offer.label }}</button>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </section>
+            <p class="bl-note bl-note--wide">
+                {{ text.bill_footer }}<span class="bl-with-code">{{ text.bill_footer_trial }}</span>
+            </p>
+            {# ── The member's own code, to share ─────────────────────────────────────── #}
+            {% if billing.own_code %}
+                {% set own = billing.own_code %}
+                <section class="section-card bl-own-code">
+                    <div class="bl-own-code__text">
+                        <h2 class="bl-title">{{ text.bill_referral_own_title }}</h2>
+                        <p class="bl-quiet">{{ own.description }}</p>
+                        {% if own.used %}<p class="bl-small">{{ own.used }}</p>{% endif %}
+                    </div>
+                    <div class="bl-own-code__copy">
+                        <code>{{ own.code }}</code>
+                        <button class="btn btn-secondary btn-sm"
+                                type="button"
+                                data-copies-code="{{ own.code }}">
+                            {{ <icon name="copy" size={14} /> }}<span>{{ text.bill_referral_copy }}</span>
+                        </button>
+                    </div>
+                </section>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/configuration/billing.js" %}'></script>
+{% endblock scripts %}

@@ -2,57 +2,104 @@
    menus. #}
 {% component topbar(shell, lang: string) %}
 <header class="topbar">
-  <button class="btn btn-ghost btn-sm btn-icon topbar__menu" type="button" data-opens-sidebar aria-controls="sidebar" aria-expanded="false" aria-label="{{ shell.text.nbx_open_nav }}">{{ <icon name="menu" size={18} /> }}</button>
-
-  <button class="topbar__pill" type="button" popovertarget="server-menu" title="{{ shell.text.nav_switch_server }}">
-    {{ <server_icon name={shell.guild.name} icon_url={shell.guild.icon_url or ""} /> }}
-    <span class="topbar__name">{{ shell.guild.name }}</span>
-    {{ <icon name="chevron-down" size={12} /> }}
-  </button>
-  <nav class="menu server-menu" id="server-menu" popover aria-label="{{ shell.text.nav_switch_server }}">
-    {% for guild in shell.guilds %}
-    <a class="menu__item" href="{{ guild.href }}"{% if guild.current %} aria-current="true"{% endif %}>
-      {{ <server_icon name={guild.name} icon_url={guild.icon_url or ""} /> }}
-      <span class="topbar__name">{{ guild.name }}</span>
-      {% if guild.current %}{{ <icon name="check" size={14} /> }}{% endif %}
+    <button class="btn btn-ghost btn-sm btn-icon topbar__menu"
+            type="button"
+            data-opens-sidebar
+            aria-controls="sidebar"
+            aria-expanded="false"
+            aria-label="{{ shell.text.nbx_open_nav }}">
+        {{ <icon name="menu" size={18} /> }}
+    </button>
+    <button class="topbar__pill"
+            type="button"
+            popovertarget="server-menu"
+            title="{{ shell.text.nav_switch_server }}">
+        {{ <server_icon name={shell.guild.name} icon_url={shell.guild.icon_url or ""} /> }}
+        <span class="topbar__name">{{ shell.guild.name }}</span>
+        {{ <icon name="chevron-down" size={12} /> }}
+    </button>
+    <nav class="menu server-menu"
+         id="server-menu"
+         popover
+         aria-label="{{ shell.text.nav_switch_server }}">
+        {% for guild in shell.guilds %}
+            <a class="menu__item"
+               href="{{ guild.href }}"
+               {% if guild.current %}aria-current="true"{% endif %}>
+                {{ <server_icon name={guild.name} icon_url={guild.icon_url or ""} /> }}
+                <span class="topbar__name">{{ guild.name }}</span>
+                {% if guild.current %}{{ <icon name="check" size={14} /> }}{% endif %}
+            </a>
+        {% endfor %}
+    </nav>
+    {% if shell.paired %}
+        <a class="topbar__paired"
+           href="{{ shell.paired.href }}"
+           title="{{ shell.paired.title }}">{{ <icon name="arrow-right" size={13} /> }}<span>{{ shell.paired.label }}</span></a>
+    {% endif %}
+    <span class="topbar__space"></span>
+    <a class="btn btn-ghost btn-sm btn-icon topbar__inbox"
+       href="{{ shell.inbox.href }}"
+       aria-label="{{ shell.inbox.label }}">
+        {{ <icon name="bell" size={17} /> }}
+        {% if shell.inbox.count %}<span class="topbar__unread" aria-hidden="true">{{ shell.inbox.count }}</span>{% endif %}
     </a>
-    {% endfor %}
-  </nav>
-  {% if shell.paired %}<a class="topbar__paired" href="{{ shell.paired.href }}" title="{{ shell.paired.title }}">{{ <icon name="arrow-right" size={13} /> }}<span>{{ shell.paired.label }}</span></a>{% endif %}
-
-  <span class="topbar__space"></span>
-
-  <a class="btn btn-ghost btn-sm btn-icon topbar__inbox" href="{{ shell.inbox.href }}" aria-label="{{ shell.inbox.label }}">
-    {{ <icon name="bell" size={17} /> }}{% if shell.inbox.count %}<span class="topbar__unread" aria-hidden="true">{{ shell.inbox.count }}</span>{% endif %}
-  </a>
-
-  <button class="topbar__pill" type="button" popovertarget="account-menu" aria-label="{{ shell.account.menu_label }}">
-    {{ <server_icon name={shell.account.name} icon_url={shell.account.avatar_url or ""} /> }}
-    <span class="topbar__name topbar__name--account">{{ shell.account.name }}</span>
-    {{ <icon name="chevron-down" size={12} /> }}
-  </button>
-  <div class="menu account-menu" id="account-menu" popover role="group" aria-label="{{ shell.text.nav_account }}">
-    <a class="menu__item account-menu__profile" href="{{ shell.account.profile }}">
-      <span>{{ shell.account.name }}<span class="menu__description">{{ shell.account.detail }}</span></span>
-    </a>
-    <a class="menu__item" href="{{ shell.account.space }}">{{ <icon name="pencil" size={15} /> }}{{ shell.text.me_title }}</a>
-    <a class="menu__item" href="{{ shell.account.settings }}">{{ <icon name="settings" size={15} /> }}{{ shell.text.navbar_settings }}</a>
-    <a class="menu__item" href="https://docs.kotbo.fr/" target="_blank" rel="noopener noreferrer">{{ <icon name="book" size={15} /> }}{{ shell.text.navbar_documentation }}</a>
-    <div class="account-menu__choice">
-      <span>{{ shell.text.nav_theme }}</span>
-      <span class="account-menu__options">
-        <button class="menu__item" type="button" data-theme-choice="light">{{ <icon name="sun" size={13} /> }}{{ shell.text.nav_theme_light_short }}</button>
-        <button class="menu__item" type="button" data-theme-choice="dark">{{ <icon name="moon" size={13} /> }}{{ shell.text.nav_theme_dark_short }}</button>
-      </span>
+    <button class="topbar__pill"
+            type="button"
+            popovertarget="account-menu"
+            aria-label="{{ shell.account.menu_label }}">
+        {{ <server_icon name={shell.account.name} icon_url={shell.account.avatar_url or ""} /> }}
+        <span class="topbar__name topbar__name--account">{{ shell.account.name }}</span>
+        {{ <icon name="chevron-down" size={12} /> }}
+    </button>
+    <div class="menu account-menu"
+         id="account-menu"
+         popover
+         role="group"
+         aria-label="{{ shell.text.nav_account }}">
+        <a class="menu__item account-menu__profile"
+           href="{{ shell.account.profile }}">
+            <span>{{ shell.account.name }}<span class="menu__description">{{ shell.account.detail }}</span></span>
+        </a>
+        <a class="menu__item" href="{{ shell.account.space }}">{{ <icon name="pencil" size={15} /> }}{{ shell.text.me_title }}</a>
+        <a class="menu__item" href="{{ shell.account.settings }}">{{ <icon name="settings" size={15} /> }}{{ shell.text.navbar_settings }}</a>
+        <a class="menu__item"
+           href="https://docs.kotbo.fr/"
+           target="_blank"
+           rel="noopener noreferrer">{{ <icon name="book" size={15} /> }}{{ shell.text.navbar_documentation }}</a>
+        <div class="account-menu__choice">
+            <span>{{ shell.text.nav_theme }}</span>
+            <span class="account-menu__options">
+                <button class="menu__item" type="button" data-theme-choice="light">
+                    {{ <icon name="sun" size={13} /> }}{{ shell.text.nav_theme_light_short }}
+                </button>
+                <button class="menu__item" type="button" data-theme-choice="dark">
+                    {{ <icon name="moon" size={13} /> }}{{ shell.text.nav_theme_dark_short }}
+                </button>
+            </span>
+        </div>
+        <div class="account-menu__choice">
+            <span>{{ shell.text.nav_language }}</span>
+            <span class="account-menu__options">
+                <button class="menu__item"
+                        type="button"
+                        lang="fr"
+                        title="Français"
+                        data-language-choice="fr"
+                        aria-pressed="{{ lang == "fr" }}">FR</button>
+                <button class="menu__item"
+                        type="button"
+                        lang="en"
+                        title="English"
+                        data-language-choice="en"
+                        aria-pressed="{{ lang == "en" }}">EN</button>
+            </span>
+        </div>
+        <button class="menu__item account-menu__sign-out"
+                type="button"
+                data-signs-out>
+            {{ <icon name="log-out" size={15} /> }}{{ shell.text.navbar_logout }}
+        </button>
     </div>
-    <div class="account-menu__choice">
-      <span>{{ shell.text.nav_language }}</span>
-      <span class="account-menu__options">
-        <button class="menu__item" type="button" lang="fr" title="Français" data-language-choice="fr" aria-pressed="{{ lang == "fr" }}">FR</button>
-        <button class="menu__item" type="button" lang="en" title="English" data-language-choice="en" aria-pressed="{{ lang == "en" }}">EN</button>
-      </span>
-    </div>
-    <button class="menu__item account-menu__sign-out" type="button" data-signs-out>{{ <icon name="log-out" size={15} /> }}{{ shell.text.navbar_logout }}</button>
-  </div>
 </header>
 {% endcomponent topbar %}

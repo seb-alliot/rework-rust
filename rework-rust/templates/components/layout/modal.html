@@ -3,15 +3,27 @@
    `closes_to`: it opens with the page, whose address becomes this one once it is
    closed. #}
 {% component modal(id: string, title: string, close_label: string, description: string = "", size: string = "md", footer = "", closes_to: string = "") %}
-<dialog class="modal modal--{{ size }}" id="{{ id }}" aria-labelledby="{{ id }}-title"{% if closes_to %} data-closes-to="{{ closes_to }}"{% endif %}>
-  <header class="modal__header">
-    <div class="modal__titles">
-      <h2 class="modal__title" id="{{ id }}-title">{{ title }}</h2>
-      {% if description %}<p class="modal__description">{{ description }}</p>{% endif %}
-    </div>
-    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-closes aria-label="{{ close_label }}">{{ <icon name="x" size={14} /> }}</button>
-  </header>
-  <div class="modal__body">{{ body }}</div>
-  {% if footer %}<footer class="modal__footer">{{ footer }}</footer>{% endif %}
+<dialog class="modal modal--{{ size }}"
+        id="{{ id }}"
+        aria-labelledby="{{ id }}-title"
+        {% if closes_to %}data-closes-to="{{ closes_to }}"{% endif %}>
+    <header class="modal__header">
+        <div class="modal__titles">
+            <h2 class="modal__title" id="{{ id }}-title">{{ title }}</h2>
+            {% if description %}<p class="modal__description">{{ description }}</p>{% endif %}
+        </div>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-closes
+                aria-label="{{ close_label }}">
+            {{ <icon name="x" size={14} /> }}
+        </button>
+    </header>
+    <div class="modal__body">{{ body }}</div>
+    {% if footer %}
+        <footer class="modal__footer">
+            {{ footer }}
+        </footer>
+    {% endif %}
 </dialog>
 {% endcomponent modal %}

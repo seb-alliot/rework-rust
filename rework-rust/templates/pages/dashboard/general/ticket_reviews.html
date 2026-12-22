@@ -1,23 +1,25 @@
 {# `reviews`: a `ReviewsPage` of `pages/dashboard/general/ticket_reviews.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ reviews.text.nav_ticket_reviews }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ reviews.text.nav_ticket_reviews }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet" href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/analytics/ring.css" %}'>
-    <link rel="stylesheet" href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/score.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/general/ticket_reviews.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/general/ticket_reviews.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = reviews.text %}
-{{ <page_header title={text.nav_ticket_reviews} description={text.tks2_intro} /> }}
-
-{{ <ticket_reviews reviews={reviews} text={text} /> }}
+    {% set text = reviews.text %}
+    {{ <page_header title={text.nav_ticket_reviews} description={text.tks2_intro} /> }}
+    {{ <ticket_reviews reviews={reviews} text={text} /> }}
 {% endblock content %}

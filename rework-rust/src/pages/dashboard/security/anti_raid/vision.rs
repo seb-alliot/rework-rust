@@ -4,8 +4,8 @@
 use runique::prelude::*;
 use serde_json::json;
 
-use crate::pages::dashboard::security::settings_cards::{Pick, label_of};
 use super::settings::{VISION_SANCTIONS, durations};
+use crate::pages::dashboard::security::settings_cards::{Pick, label_of};
 use crate::pages::dashboard::shared::{
     form_choices::{Choice, channel_name},
     translated_texts::{ago, text, text_with},
@@ -191,9 +191,18 @@ impl Panel {
         let percent = |value: f64| format!("{} %", (value * 100.0).round());
         Self {
             stats: vec![
-                Stat { label: text("vis_stat_blocked"), value: overview.blocked_total.to_string() },
-                Stat { label: text("vis_stat_global"), value: overview.global_catalog_count.to_string() },
-                Stat { label: text("vis_server_catalog"), value: overview.guild_catalog_count.to_string() },
+                Stat {
+                    label: text("vis_stat_blocked"),
+                    value: overview.blocked_total.to_string(),
+                },
+                Stat {
+                    label: text("vis_stat_global"),
+                    value: overview.global_catalog_count.to_string(),
+                },
+                Stat {
+                    label: text("vis_server_catalog"),
+                    value: overview.guild_catalog_count.to_string(),
+                },
                 Stat {
                     label: text("vis_stat_lists"),
                     value: format!("{} / {}", overview.lists.len(), overview.max_lists),
@@ -209,7 +218,11 @@ impl Panel {
                     found: if block.kind == "OCR" {
                         text("vis_history_ocr")
                     } else {
-                        format!("{} · {}", text("vis_history_catalog"), percent(block.similarity.unwrap_or(0.0)))
+                        format!(
+                            "{} · {}",
+                            text("vis_history_catalog"),
+                            percent(block.similarity.unwrap_or(0.0))
+                        )
                     },
                     when: ago(&block.created_at),
                     author: block.author_id,
@@ -226,12 +239,19 @@ impl Panel {
                         .map(|name| text_with("vis_from_list", &[("name", &name)]))
                         .unwrap_or_default(),
                     author: review.author_id.clone(),
-                    place: format!("{} · {}", channel(&review.channel_id), ago(&review.created_at)),
+                    place: format!(
+                        "{} · {}",
+                        channel(&review.channel_id),
+                        ago(&review.created_at)
+                    ),
                 })
                 .collect(),
             catalog: CatalogRow {
                 href: format!("{page}?list=server"),
-                count: text_with("vis_image_count", &[("count", &overview.guild_catalog_count.to_string())]),
+                count: text_with(
+                    "vis_image_count",
+                    &[("count", &overview.guild_catalog_count.to_string())],
+                ),
                 is_open: opened_id.as_deref() == Some("server"),
             },
             can_create: overview.lists.len() < overview.max_lists,
@@ -247,7 +267,11 @@ impl Panel {
                 .map(|list| ListRow::of(list, page, opened_id.as_deref(), channels))
                 .collect(),
             opened: opened.map(|(id, images)| {
-                let name = overview.lists.iter().find(|list| list.id == id).map(|list| list.name.clone());
+                let name = overview
+                    .lists
+                    .iter()
+                    .find(|list| list.id == id)
+                    .map(|list| list.name.clone());
                 Opened {
                     title: name.map_or_else(
                         || text("vis_catalog_images"),
@@ -260,7 +284,11 @@ impl Panel {
                         .into_iter()
                         .map(ImageCard::of)
                         .collect(),
-                    list_id: if id == "server" { "null".to_string() } else { json!(id).to_string() },
+                    list_id: if id == "server" {
+                        "null".to_string()
+                    } else {
+                        json!(id).to_string()
+                    },
                 }
             }),
         }
@@ -271,7 +299,12 @@ impl ListRow {
     fn of(list: &List, page: &str, opened: Option<&str>, channels: &[Choice]) -> Self {
         let review = list.review_channel_id.as_deref().unwrap_or_default();
         let sanction = list.sanction.as_deref().unwrap_or_default();
-        let none = |label: &str, picked: bool| Pick { value: String::new(), label: text(label), picked, when: None };
+        let none = |label: &str, picked: bool| Pick {
+            value: String::new(),
+            label: text(label),
+            picked,
+            when: None,
+        };
         let mut channel_picks = vec![none("common_none", review.is_empty())];
         channel_picks.extend(channels.iter().map(|channel| Pick {
             value: channel.id.clone(),
@@ -286,7 +319,10 @@ impl ListRow {
             picked: *value == sanction,
             when: None,
         }));
-        let saved = list.duration_min.map(|minutes| minutes.to_string()).unwrap_or_default();
+        let saved = list
+            .duration_min
+            .map(|minutes| minutes.to_string())
+            .unwrap_or_default();
         let mut durations = durations(&saved, "sanction");
         for option in &mut durations {
             if let Some(when) = option.when.as_mut() {
@@ -297,11 +333,17 @@ impl ListRow {
             href: format!("{page}?list={}", list.id),
             details: format!(
                 "{} · {}",
-                text_with("vis_image_count", &[("count", &list.image_count.to_string())]),
+                text_with(
+                    "vis_image_count",
+                    &[("count", &list.image_count.to_string())]
+                ),
                 if review.is_empty() {
                     text("vis_review_none")
                 } else {
-                    text_with("vis_review_in", &[("channel", &channel_name(review, channels))])
+                    text_with(
+                        "vis_review_in",
+                        &[("channel", &channel_name(review, channels))],
+                    )
                 }
             ),
             enabled: list.enabled,
@@ -309,7 +351,10 @@ impl ListRow {
             delete_confirm: format!(
                 "{}\n\n{}",
                 text_with("vis_delete_list_title", &[("name", &list.name)]),
-                text_with("vis_delete_list_desc", &[("count", &list.image_count.to_string())])
+                text_with(
+                    "vis_delete_list_desc",
+                    &[("count", &list.image_count.to_string())]
+                )
             ),
             channels: channel_picks,
             sanctions,
@@ -335,7 +380,10 @@ impl ImageCard {
             }
         };
         Self {
-            origin: format!("{origin} · {}", text_with("vis_hits", &[("count", &image.hits.to_string())])),
+            origin: format!(
+                "{origin} · {}",
+                text_with("vis_hits", &[("count", &image.hits.to_string())])
+            ),
             name: image.filename.unwrap_or_else(|| text("vis_unnamed")),
             thumb: image.thumb.unwrap_or_default(),
             flip: json!({ "status": if is_allowed { "BLOCKED" } else { "ALLOWED" } }).to_string(),

@@ -1,0 +1,250 @@
+{# The open candidature, and the dialogs that decide about it. `file`: a `File`
+   of `pages/dashboard/staff/recruitment/candidate_file.rs`. It is inside a part
+   of the page read again after each decision: the dialogs go with it.
+   `recruitment.js` saves the notes and shapes what the dialogs send. #}
+{% component recruitment_file(file, text) %}
+{% set deciding = file.deciding %}
+<section class="section-card rc-file" aria-label="{{ file.name }}">
+    <header class="rc-file__head">
+        <a class="btn btn-ghost btn-sm btn-icon rc-file__back"
+           href="{{ file.back }}"
+           aria-label="{{ text.recruit_back_to_list }}">{{ <icon name="chevron-left" size={15} /> }}</a>
+        <span class="rc-avatar rc-avatar--lg" aria-hidden="true">{{ file.initial }}</span>
+        <div class="rc-file__who">
+            <h2>{{ file.name }}</h2>
+            <div class="rc-file__about">
+                {{ <badge label={file.status.label} tone={file.status.tone} /> }}
+                {% if file.form %}<span>{{ file.form }}</span>{% endif %}
+                <span title="{{ file.sent_on }}">{{ file.sent }}</span>
+                {% if file.discord_id %}
+                <span class="rc-file__id"><code id="rc-discord-id">{{ file.discord_id }}</code>
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        type="button"
+                        data-copies="rc-discord-id"
+                        data-copied="{{ text.recruit_id_copied }}"
+                        aria-label="{{ text.recruit_copy_id }}"
+                        title="{{ text.recruit_copy_id }}">
+                    {{ <icon name="copy" size={11} /> }}
+                </button>
+            </span>
+        {% endif %}
+    </div>
+</div>
+{% if file.menu %}{{ <menu id="rc-file-menu" label={file.menu_label} items={file.menu} /> }}{% endif %}
+</header>
+{% if deciding %}
+    <div class="rc-file__actions">
+        {% if deciding.stands == "pending" %}
+            {{ <button label={text.recruit_action_to_oral} variant="primary" icon="check-circle" opens="rc-validate" /> }}
+            {{ <button label={text.recruit_action_reject} variant="danger" icon="x-circle" opens="rc-reject" /> }}
+        {% elif deciding.stands == "auto_rejected" %}
+            {{ <button label={text.recruit_action_accept_anyway} variant="primary" icon="check-circle" opens="rc-validate" /> }}
+        {% else %}
+            {% if deciding.accepting %}
+                {{ <button label={deciding.pass_label} variant="primary" icon="user-check" opens="rc-accept" /> }}
+            {% else %}
+                <button class="btn btn-primary btn-md"
+                        type="button"
+                        data-writes="{{ file.writes }}"
+                        data-body='{"action": "oral_pass"}'
+                        data-tells-why>
+                    {{ <icon name="user-check" size={15} /> }}{{ deciding.pass_label }}
+                </button>
+            {% endif %}
+            {% if deciding.step %}<span class="rc-file__step">{{ deciding.step }}</span>{% endif %}
+            {{ <button label={text.recruit_action_oral_fail} variant="danger" icon="thumbs-down" opens="rc-fail" /> }}
+        {% endif %}
+    </div>
+{% endif %}
+{% if file.auto_reject_reason %}
+    {{ <callout text={file.auto_reject_reason} level="danger" title={text.recruit_auto_reject_reason} /> }}
+{% endif %}
+{% if file.rejection_reason %}
+    {{ <callout text={file.rejection_reason} title={text.recruit_rejection_reason} /> }}
+{% endif %}
+{% if file.oral_notes %}{{ <callout text={file.oral_notes} title={text.recruit_interview_notes_label} /> }}{% endif %}
+{% if file.has_ticket %}
+    <p class="rc-file__line">
+        {{ <icon name="message-circle" size={14} /> }}{{ text.recruit_ticket_created }}
+    </p>
+{% endif %}
+{% if file.reapply %}
+    <p class="rc-file__line">
+        {{ <icon name="clock" size={14} /> }}{{ file.reapply }}
+    </p>
+{% endif %}
+<div>
+    <h3 class="rc-file__title">{{ text.recruit_answers_title }}</h3>
+    {% if file.answers %}
+        <dl class="rc-answers">
+            {% for one in file.answers %}
+                <div>
+                    <dt>{{ one.question }}</dt>
+                    <dd>
+                        {{ one.answer }}
+                    </dd>
+                </div>
+            {% endfor %}
+        </dl>
+    {% else %}
+        <p class="rc-file__quiet">{{ text.recruit_no_answers }}</p>
+    {% endif %}
+</div>
+{% <field id="rc-notes" label={text.recruit_notes_label} hint={text.recruit_notes_hint}> %}<textarea class="input rc-file__notes"
+          id="rc-notes"
+          aria-describedby="rc-notes-help"
+          placeholder="{{ text.recruit_notes_ph }}"
+          data-notes="{{ file.writes }}"
+          data-status="{{ file.saved_status }}"
+          data-saving="{{ text.recruit_saving }}"
+          data-saved="{{ text.recruit_notes_saved }}"
+          data-hint="{{ text.recruit_notes_hint }}"
+          {% if not file.may_moderate %} readonly{% endif %}>{{ file.notes }}</textarea>{% </field> %}
+</section>
+{% if deciding and deciding.stands != "oral" %}
+    {% set footer -%}
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-primary" type="submit" form="rc-validate-form">{{ text.recruit_validate_submit }}</button>
+    {%- endset %}
+    {% <modal
+        id="rc-validate"
+        title={text.recruit_validate_modal_title}
+        description={text.recruit_validate_modal_desc}
+        close_label={text.common_close}
+        footer={footer}
+    > %}
+    <form id="rc-validate-form"
+          data-writes="{{ file.writes }}"
+          data-body='{"action": "approve"}'
+          data-tells-why>
+        {% <field id="rc-validate-id" label={text.recruit_validate_field_id} hint={text.recruit_validate_field_hint} required={true}> %}
+        <input class="input rc-code"
+               id="rc-validate-id"
+               name="discordUserId"
+               {% if file.discord_id %}value="{{ file.discord_id }}"{% endif %}
+               required
+               pattern=".*\S.*"
+               title="{{ text.common_reason_fill_field }}"
+               placeholder="{{ text.recruit_field_category_ph }}"
+               aria-describedby="rc-validate-id-help"
+               autocomplete="off"
+               data-trimmed>
+        {% </field> %}
+    </form>
+    {% </modal> %}
+{% endif %}
+{% if deciding and deciding.stands == "pending" %}
+    {% set footer -%}
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-danger" type="submit" form="rc-reject-form">{{ text.recruit_reject_submit }}</button>
+    {%- endset %}
+    {% <modal
+        id="rc-reject"
+        title={text.recruit_reject_modal_title}
+        description={text.recruit_reject_modal_desc}
+        close_label={text.common_close}
+        footer={footer}
+    > %}
+    <form id="rc-reject-form"
+          data-writes="{{ file.writes }}"
+          data-body='{"action": "reject"}'
+          data-tells-why>
+        {% <field
+            id="rc-reject-reason"
+            label={text.recruit_reason_label}
+        > %}<textarea class="input" id="rc-reject-reason" name="reason" rows="5" placeholder="{{ text.recruit_reject_reason_ph }}"></textarea>{% </field> %}
+    </form>
+    {% </modal> %}
+{% endif %}
+{% if deciding and deciding.stands == "oral" %}
+    {% if deciding.accepting %}
+        {% set accepting = deciding.accepting %}
+        {% set footer -%}
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+            <button class="btn btn-primary" type="submit" form="rc-accept-form">{{ text.recruit_oral_pass_submit }}</button>
+        {%- endset %}
+        {% <modal
+            id="rc-accept"
+            title={text.recruit_oral_pass_title}
+            description={text.recruit_oral_pass_desc}
+            close_label={text.common_close}
+            footer={footer}
+        > %}
+        <form class="stack"
+              id="rc-accept-form"
+              data-writes="{{ file.writes }}"
+              data-body='{"action": "oral_pass"}'
+              data-omits="hierarchyId hierarchyGrade"
+              data-tells-why>
+            {% if accepting.tutors %}
+                {% <field
+                    id="rc-tutor"
+                    label={text.recruit_assign_tutor_label}
+                > %}{{ <searchable_select
+                    id="rc-tutor"
+                    name="tutorUserId"
+                    options={accepting.tutors}
+                    placeholder={text.recruit_select_tutor}
+                    show_id={false}
+                    no_results={text.member_search_no_results}
+                    clear_label={text.member_search_clear}
+                /> }}{% </field> %}
+            {% else %}
+                {% <field
+                    id="rc-tutor"
+                    label={text.recruit_assign_tutor_label}
+                    error={text.recruit_no_tutor_found}
+                > %}{{ <searchable_select
+                    id="rc-tutor"
+                    name="tutorUserId"
+                    options={accepting.tutors}
+                    placeholder={text.recruit_select_tutor}
+                    show_id={false}
+                    described_by="rc-tutor-help"
+                    no_results={text.member_search_no_results}
+                    clear_label={text.member_search_clear}
+                /> }}{% </field> %}
+            {% endif %}
+            {% <field id="rc-hierarchy" label={text.recruit_hierarchy_label}> %}
+            <select class="input"
+                    id="rc-hierarchy"
+                    name="hierarchyId"
+                    data-grades="{{ accepting.grades }}">
+                <option value="">{{ text.recruit_hierarchy_none }}</option>
+                {% for hierarchy in accepting.hierarchies %}
+                    <option value="{{ hierarchy.id }}">{{ hierarchy.name }}</option>
+                {% endfor %}
+            </select>
+            {% </field> %}
+            <div id="rc-grade-field" hidden>
+                {% <field id="rc-grade" label={text.recruit_hierarchy_grade_label}> %}
+                <select class="input" id="rc-grade" name="hierarchyGrade" disabled>
+                    <option value="">{{ text.recruit_hierarchy_grade_none }}</option>
+                </select>
+                {% </field> %}
+            </div>
+            {% <field id="rc-accept-notes" label={text.recruit_interview_notes_label}> %}<textarea class="input"
+          id="rc-accept-notes"
+          name="reason"
+          rows="4"
+          placeholder="{{ text.recruit_interview_notes_ph }}"></textarea>{% </field> %}
+        </form>
+        {% </modal> %}
+    {% endif %}
+    {% set footer -%}
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-danger" type="submit" form="rc-fail-form">{{ text.recruit_oral_fail_submit }}</button>
+    {%- endset %}
+    {% <modal id="rc-fail" title={text.recruit_oral_fail_title} description={text.recruit_oral_fail_desc} close_label={text.common_close} footer={footer}> %}
+    <form id="rc-fail-form"
+          data-writes="{{ file.writes }}"
+          data-body='{"action": "oral_fail"}'
+          data-tells-why>
+        {% <field
+            id="rc-fail-reason"
+            label={text.recruit_reason_label}
+        > %}<textarea class="input" id="rc-fail-reason" name="reason" rows="5" placeholder="{{ text.recruit_oral_fail_reason_ph }}"></textarea>{% </field> %}
+    </form>
+    {% </modal> %}
+{% endif %}
+{% endcomponent recruitment_file %}

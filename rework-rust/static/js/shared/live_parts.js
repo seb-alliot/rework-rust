@@ -9,7 +9,8 @@
 //                                     `[data-items]`, and leaves the address alone
 //   <form data-version="…">           settings: the page opens again when their
 //                                     version changed, unless they are under edit
-// `kotbo:replaced` is sent from each new part.
+// `kotbo:replaced`, then `kotbo:added`, are sent from each new part: the
+// fields in it are dressed as those of a row added.
 import { isEdited } from 'kotbo/actions';
 import { followChanges } from 'kotbo/live';
 import { applyComputedStyles } from 'kotbo/styles';
@@ -44,6 +45,7 @@ function put(content) {
     applyComputedStyles(fresh);
     if (id) document.getElementById(id)?.focus();
     fresh.dispatchEvent(new Event('kotbo:replaced', { bubbles: true }));
+    fresh.dispatchEvent(new Event('kotbo:added', { bubbles: true }));
   }
 }
 

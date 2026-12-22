@@ -1,0 +1,17 @@
+{# Parts of a whole, each a bar as long as its share. `parts`: a list of
+   `Tenure` of `pages/dashboard/general/server_analytics/churn.rs`. #}
+{% component advanced_meters(parts) %}
+<ul class="advanced__meters">
+    {% for part in parts %}
+        <li>
+            <div class="advanced__meter-head">
+                <span>{{ part.label }}</span><strong>{{ part.value }}</strong>
+            </div>
+            <div class="advanced__meter-track">
+                <span class="advanced__meter-fill advanced__meter-fill--{{ part.level }}"
+                      data-style="width: {{ part.percent }}%;"></span>
+            </div>
+        </li>
+    {% endfor %}
+</ul>
+{% endcomponent advanced_meters %}

@@ -1,8 +1,18 @@
 {# `kind`: the `type` of the input. Several lines with `rows`. #}
 {% component text_field(name: string, label: string, value: string = "", kind: string = "text", rows: integer = 0, placeholder: string = "", hint: string = "", error: string = "", required: bool = false, max_length: integer = 0) %}
-{% set shared %} class="input" id="{{ name }}" name="{{ name }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if max_length %} maxlength="{{ max_length }}"{% endif %}{% if required %} required{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if hint or error %} aria-describedby="{{ name }}-help"{% endif %}{% endset %}
+{% set shared -%}
+    class="input" id="{{ name }}" name="{{ name }}"
+    {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+    {% if max_length %}maxlength="{{ max_length }}"{% endif %}
+    {% if required %}required{% endif %}
+    {% if error %}aria-invalid="true"{% endif %}
+    {% if hint or error %}aria-describedby="{{ name }}-help"{% endif %}
+{%- endset %}
 {% <field id={name} label={label} hint={hint} error={error} required={required}> %}
-{% if rows %}<textarea{{ shared }} rows="{{ rows }}">{{ value }}</textarea>
-{% else %}<input{{ shared }} type="{{ kind }}" value="{{ value }}">{% endif %}
+{% if rows %}
+    <textarea {{ shared }} rows="{{ rows }}">{{ value }}</textarea>
+{% else %}
+    <input {{ shared }} type="{{ kind }}" value="{{ value }}">
+{% endif %}
 {% </field> %}
 {% endcomponent text_field %}

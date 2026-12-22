@@ -1,21 +1,42 @@
 {# A button opening a list of links and buttons. `id`: unique in the page.
    `items`: a list of `{label, href, icon, description}`, the last two optional.
    Without `href`, an item is a button: `opens`, the id of a `modal`; `writes`
-   with `body`, `confirms` and `goes_to`, as `declared_actions.js` reads them; or
+   with `body`, `confirms`, `says` and `goes_to`, as `declared_actions.js` reads them; or
    `step`, for the script of the page. `text`: written on the button too. The browser opens and closes the menu
    (`popover`); `menu.js` places it. #}
 {% component menu(id: string, label: string, items, icon: string = "ellipsis", text: string = "") %}
-<button class="btn btn-ghost btn-sm{% if not text %} btn-icon{% endif %}" type="button" popovertarget="{{ id }}"{% if not text %} aria-label="{{ label }}"{% endif %}>{{ <icon name={icon} size={15} /> }}{{ text }}</button>
+<button class="btn btn-ghost btn-sm{% if not text %} btn-icon{% endif %}"
+        type="button"
+        popovertarget="{{ id }}"
+        {% if not text %}aria-label="{{ label }}"{% endif %}>
+    {{ <icon name={icon} size={15} /> }}{{ text }}
+</button>
 <nav class="menu" id="{{ id }}" popover aria-label="{{ label }}">
-  {% for item in items %}
-  {% set content %}
-    {% if item.icon %}{{ <icon name={item.icon} size={15} /> }}{% endif %}
-    <span>{{ item.label }}{% if item.description %}<span class="menu__description">{{ item.description }}</span>{% endif %}</span>
-  {% endset %}
-  {% if item.href %}<a class="menu__item" href="{{ item.href }}"{% if item.opens_new %} target="_blank" rel="noopener"{% endif %}>{{ content }}</a>
-  {% elif item.writes %}<button class="menu__item" type="button" data-writes="{{ item.writes }}" data-body="{{ item.body or "{}" }}"{% if item.confirms %} data-confirms="{{ item.confirms }}"{% endif %}{% if item.goes_to %} data-goes-to="{{ item.goes_to }}"{% endif %} data-tells-why>{{ content }}</button>
-  {% elif item.opens %}<button class="menu__item" type="button" data-opens="{{ item.opens }}" aria-haspopup="dialog">{{ content }}</button>
-  {% elif item.step %}<button class="menu__item" type="button" data-does="{{ item.step }}">{{ content }}</button>{% endif %}
-  {% endfor %}
+    {% for item in items %}
+        {% set content -%}
+            {% if item.icon %}{{ <icon name={item.icon} size={15} /> }}{% endif %}
+            <span>{{ item.label }}
+                {% if item.description %}<span class="menu__description">{{ item.description }}</span>{% endif %}
+            </span>
+        {%- endset %}
+        {% if item.href %}
+            <a class="menu__item"
+               href="{{ item.href }}"
+               {% if item.opens_new %}target="_blank" rel="noopener"{% endif %}>{{ content }}</a>
+        {% elif item.writes %}
+            <button class="menu__item{% if item.danger %} menu__item--danger{% endif %}" type="button" data-writes="{{ item.writes }}" data-body="{{ item.body or "{}" }}"
+                {% if item.confirms %}data-confirms="{{ item.confirms }}"{% endif %}
+                {% if item.says %}data-says="{{ item.says }}"{% endif %}
+                {% if item.goes_to %}data-goes-to="{{ item.goes_to }}"{% endif %}
+                data-tells-why>{{ content }}</button>
+        {% elif item.opens %}
+            <button class="menu__item"
+                    type="button"
+                    data-opens="{{ item.opens }}"
+                    aria-haspopup="dialog">{{ content }}</button>
+        {% elif item.step %}
+            <button class="menu__item" type="button" data-does="{{ item.step }}">{{ content }}</button>
+        {% endif %}
+    {% endfor %}
 </nav>
 {% endcomponent menu %}

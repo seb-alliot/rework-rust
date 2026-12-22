@@ -7,8 +7,9 @@ use crate::{
     guild::{
         absences, doing_lists, planning_reminders, recruitment, recruitment_forms, simulation,
         staff::{
-            api_keys, calls, clearance_levels, list_panels, meetings, organisation_chart, poles,
-            polls, resignations, roles as grades, settings as staff_settings, tasks,
+            activity_alerts, api_keys, calls, clearance_levels, list_panels, manager_notes,
+            meetings, member_sheet, organisation_chart, poles, polls, resignations,
+            roles as grades, settings as staff_settings, tasks, weekly_scorecard,
         },
         staff_server, tutoring,
     },
@@ -65,6 +66,11 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/staff/polls" => get(polls::read).post(forward_to_bot), name = "staff_polls",
         "/api/dashboard/guilds/{guild_id}/staff/polls/vote" => post(polls::cast_vote), name = "staff_poll_vote",
         "/api/dashboard/guilds/{guild_id}/staff/polls/{poll_id}/close" => patch(polls::close), name = "staff_poll_close",
+        // Changing a member, and writing a note about one, tell Discord: the bot keeps them.
+        "/api/dashboard/guilds/{guild_id}/staff/alerts" => get(activity_alerts::read), name = "staff_activity_alerts",
+        "/api/dashboard/guilds/{guild_id}/staff/members/{user_id}" => get(member_sheet::read).patch(forward_to_bot), name = "staff_member_sheet",
+        "/api/dashboard/guilds/{guild_id}/staff/members/{user_id}/scorecard" => get(weekly_scorecard::read), name = "staff_weekly_scorecard",
+        "/api/dashboard/guilds/{guild_id}/staff/{staff_user_id}/notes" => get(manager_notes::read).post(forward_to_bot), name = "staff_manager_notes",
         "/api/dashboard/guilds/{guild_id}/staff/resignations" => get(resignations::read).post(forward_to_bot), name = "staff_resignations",
 
         // The tutorings themselves grant roles and write to boards: the bot keeps them.

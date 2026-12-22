@@ -1,0 +1,12 @@
+/* Temps de réponse: how the delays fall beside the table of the channels. */
+.responses__grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1rem; }
+@media (min-width: 1024px) { .responses__grid { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+.responses__delays { display: flex; flex-direction: column; gap: 0.625rem; margin: 0; padding: 0; list-style: none; }
+.responses__delays li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 3rem; align-items: center; gap: 0.75rem; font-size: 0.8125rem; }
+.responses__delay-label { color: var(--on-surface-variant); }
+.responses__track { display: block; height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--surface-container); }
+.responses__fill { display: block; height: 100%; border-radius: inherit; background: var(--series-1); }
+.responses__fill--none { background: var(--on-surface-variant); }
+.responses__delay-value { color: var(--on-surface); font-variant-numeric: tabular-nums; text-align: right; }
+.responses__sort { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+[aria-sort] > .responses__sort { color: var(--on-surface); font-weight: 600; }

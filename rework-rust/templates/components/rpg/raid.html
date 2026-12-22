@@ -2,123 +2,393 @@
    `pages/dashboard/economy/rpg/raid/mod.rs`. #}
 {% component rpg_raid(raid, address: string, api: string, may_manage: bool, text) %}
 <div class="stack">
-  {{ <rpg_raid_settings form={raid.settings} api={api} may_manage={may_manage} text={text} /> }}
-  {% if raid.live %}{% <section_card title={raid.live.title} icon="swords"> %}{{ <rpg_raid_teams teams={raid.live.teams} empty={text.eco_raid_live_no_team} /> }}{% </section_card> %}
-  {% elif raid.next %}{{ <callout text={raid.next} /> }}{% endif %}
-  {% if raid.recap %}
-  {% <section_card title={raid.recap.title} description={raid.recap.closed} icon="trophy"> %}
-  <div class="rpg-recap">
-    <section><h3>{{ text.eco_raid_recap_teams }}</h3>{{ <rpg_raid_teams teams={raid.recap.teams} empty={text.eco_raid_live_no_team} /> }}</section>
-    {% if raid.recap.strikers %}<section><h3>{{ text.eco_raid_recap_strikers }}</h3><ol class="rpg-ranks">{% for striker in raid.recap.strikers %}<li><b>{{ striker.name }}</b><span>{{ striker.damage }}</span></li>{% endfor %}</ol></section>{% endif %}
-  </div>
-  {% </section_card> %}
-  {% endif %}
-  {% if raid.history %}{% <section_card title={text.eco_raid_history_title} icon="clock"> %}<ul class="rpg-ranks">{% for past in raid.history %}<li><b>{{ <emoji_text segments={past.emoji} /> }}{{ past.boss }}</b><span>{{ past.outcome }}</span></li>{% endfor %}</ul>{% </section_card> %}{% endif %}
-  {% set actions %}{% if may_manage %}{{ <button label={text.eco_raid_boss_create} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}<button class="btn btn-ghost btn-sm" type="button" title="{{ text.eco_raid_restore_hint }}" data-writes="{{ raid.restores }}" data-says-if="!restored" data-says="{{ text.eco_raid_restore_none }}" data-warns-if="restored" data-warning="{{ text.eco_raid_toast_restored }}" data-tells-why>{{ <icon name="refresh-cw" size={15} /> }}{{ text.eco_raid_restore }}</button>{% endif %}{% endset %}
-  {% <section_card title={text.eco_raid_bosses_title} description={text.eco_raid_bosses_desc} icon="crown" actions={actions}> %}
-  {% if not raid.bosses %}{{ <empty_state title={text.eco_raid_no_boss} icon="crown" /> }}{% endif %}
-  <ul class="rpg-cards">
-    {% for boss in raid.bosses %}
-    <li{% if not boss.is_on %} class="rpg-card--off"{% endif %}>
-      <header>{{ <emoji_text segments={boss.emoji} class_name="rpg-card__emoji" /> }}<div><h3>{{ boss.name }}</h3><p class="rpg-badges">{{ <badge label={boss.level} tone="primary" /> }}{% if not boss.is_on %}{{ <badge label={text.eco_bestiary_badge_disabled} tone="danger" /> }}{% endif %}</p></div></header>
-      <p>{{ boss.description }}</p>
-      <p class="rpg-stats rpg-stats--three">{% for stat in boss.stats %}<span>{{ <icon name={stat[0]} size={12} /> }}{{ stat[1] }}</span>{% endfor %}</p>
-      <section class="rpg-loot">
-        <h4>{{ text.eco_raid_spells_label }}</h4>
-        {% if boss.spells %}<ul class="rpg-facts">{% for spell in boss.spells %}<li>{{ <icon name={spell.icon} size={12} /> }}{{ spell.name }}</li>{% endfor %}</ul>{% else %}<p>{{ text.eco_raid_no_spell }}</p>{% endif %}
-      </section>
-      {% if may_manage %}
-      <footer>
-        {{ <button label={text.eco_bestiary_btn_customize} href={boss.edit} variant="ghost" size="sm" icon="edit-3" /> }}
-        <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ boss.delete }}" data-confirms="{{ boss.question }}" data-tells-why aria-label="{{ text.eco_btn_delete }}" title="{{ text.eco_btn_delete }}">{{ <icon name="trash-2" size={15} /> }}</button>
-      </footer>
-      {% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-  {% </section_card> %}
+    {{ <rpg_raid_settings form={raid.settings} api={api} may_manage={may_manage} text={text} /> }}
+    {% if raid.live %}
+        {% <section_card
+            title={raid.live.title}
+            icon="swords"
+        > %}{{ <rpg_raid_teams
+            teams={raid.live.teams}
+            empty={text.eco_raid_live_no_team}
+        /> }}{% </section_card> %}
+    {% elif raid.next %}
+        {{ <callout text={raid.next} /> }}
+    {% endif %}
+    {% if raid.recap %}
+        {% <section_card title={raid.recap.title} description={raid.recap.closed} icon="trophy"> %}
+        <div class="rpg-recap">
+            <section>
+                <h3>{{ text.eco_raid_recap_teams }}</h3>
+                {{ <rpg_raid_teams teams={raid.recap.teams} empty={text.eco_raid_live_no_team} /> }}
+            </section>
+            {% if raid.recap.strikers %}
+                <section>
+                    <h3>{{ text.eco_raid_recap_strikers }}</h3>
+                    <ol class="rpg-ranks">
+                        {% for striker in raid.recap.strikers %}
+                            <li>
+                                <b>{{ striker.name }}</b><span>{{ striker.damage }}</span>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                </section>
+            {% endif %}
+        </div>
+        {% </section_card> %}
+    {% endif %}
+    {% if raid.history %}
+        {% <section_card title={text.eco_raid_history_title} icon="clock"> %}
+        <ul class="rpg-ranks">
+            {% for past in raid.history %}
+                <li>
+                    <b>{{ <emoji_text segments={past.emoji} /> }}{{ past.boss }}</b><span>{{ past.outcome }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+        {% </section_card> %}
+    {% endif %}
+    {% set actions -%}
+        {% if may_manage %}
+            {{ <button label={text.eco_raid_boss_create} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    title="{{ text.eco_raid_restore_hint }}"
+                    data-writes="{{ raid.restores }}"
+                    data-says-if="!restored"
+                    data-says="{{ text.eco_raid_restore_none }}"
+                    data-warns-if="restored"
+                    data-warning="{{ text.eco_raid_toast_restored }}"
+                    data-tells-why>
+                {{ <icon name="refresh-cw" size={15} /> }}{{ text.eco_raid_restore }}
+            </button>
+        {% endif %}
+    {%- endset %}
+    {% <section_card title={text.eco_raid_bosses_title} description={text.eco_raid_bosses_desc} icon="crown" actions={actions}> %}
+    {% if not raid.bosses %}{{ <empty_state title={text.eco_raid_no_boss} icon="crown" /> }}{% endif %}
+    <ul class="rpg-cards">
+        {% for boss in raid.bosses %}
+            <li {% if not boss.is_on %}class="rpg-card--off"{% endif %}>
+                <header>
+                    {{ <emoji_text segments={boss.emoji} class_name="rpg-card__emoji" /> }}
+                    <div>
+                        <h3>{{ boss.name }}</h3>
+                        <p class="rpg-badges">
+                            {{ <badge label={boss.level} tone="primary" /> }}
+                            {% if not boss.is_on %}{{ <badge label={text.eco_bestiary_badge_disabled} tone="danger" /> }}{% endif %}
+                        </p>
+                    </div>
+                </header>
+                <p>{{ boss.description }}</p>
+                <p class="rpg-stats rpg-stats--three">
+                    {% for stat in boss.stats %}<span>{{ <icon name={stat[0]} size={12} /> }}{{ stat[1] }}</span>{% endfor %}
+                </p>
+                <section class="rpg-loot">
+                    <h4>{{ text.eco_raid_spells_label }}</h4>
+                    {% if boss.spells %}
+                        <ul class="rpg-facts">
+                            {% for spell in boss.spells %}
+                                <li>
+                                    {{ <icon name={spell.icon} size={12} /> }}{{ spell.name }}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>{{ text.eco_raid_no_spell }}</p>
+                    {% endif %}
+                </section>
+                {% if may_manage %}
+                    <footer>
+                        {{ <button label={text.eco_bestiary_btn_customize} href={boss.edit} variant="ghost" size="sm" icon="edit-3" /> }}
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="button"
+                                data-writes="{{ boss.delete }}"
+                                data-confirms="{{ boss.question }}"
+                                data-tells-why
+                                aria-label="{{ text.eco_btn_delete }}"
+                                title="{{ text.eco_btn_delete }}">
+                            {{ <icon name="trash-2" size={15} /> }}
+                        </button>
+                    </footer>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    {% </section_card> %}
 </div>
 {% endcomponent rpg_raid %}
-
 {% component rpg_raid_teams(teams, empty: string) %}
-{% if teams %}<ul class="rpg-ranks">{% for team in teams %}<li><b>{% if team.has_won %}{{ <icon name="trophy" size={13} /> }}{% else %}{{ <icon name="shield" size={13} /> }}{% endif %}{{ team.name }}</b><span>{{ team.health }}</span></li>{% endfor %}</ul>{% else %}<p class="field__hint">{{ empty }}</p>{% endif %}
+{% if teams %}
+    <ul class="rpg-ranks">
+        {% for team in teams %}
+            <li>
+                <b>
+                    {% if team.has_won %}
+                        {{ <icon name="trophy" size={13} /> }}
+                    {% else %}
+                        {{ <icon name="shield" size={13} /> }}
+                    {% endif %}
+                    {{ team.name }}</b><span>{{ team.health }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="field__hint">{{ empty }}</p>
+    {% endif %}
 {% endcomponent rpg_raid_teams %}
-
 {# `form`: a `SettingsForm` of `pages/dashboard/economy/rpg/raid/settings.rs`. A raid
    that is on needs teams, and a place to be fought in. #}
 {% component rpg_raid_settings(form, api: string, may_manage: bool, text) %}
-<form class="stack" data-writes="PATCH {{ api }}/config" data-tells-why data-guards data-live-errors data-raid-form>
-  <fieldset class="settings-form stack"{% if not may_manage %} disabled{% endif %}>
-    {% <section_card title={text.eco_raid_title} description={text.eco_raid_desc} icon="crown"> %}
-    <div class="stack">
-      {% <settings_row label={text.eco_raid_toggle_title} description={text.eco_raid_toggle_desc}> %}{{ <toggle name="raidEnabled" label={text.eco_raid_toggle_title} checked={form.is_on} /> }}{% </settings_row> %}
-      <div class="rpg-heading"><h3>{{ text.eco_raid_team_mode_title }}</h3></div>
-      <div class="rpg-scopes">{% for mode in form.modes %}<label><input type="radio" name="raidTeamMode" value="{{ mode.id }}"{% if mode.is_picked %} checked{% endif %}{% if mode.off %} disabled{% endif %}><b>{{ mode.name }}{% if mode.is_advised %} {{ <badge label={text.eco_raid_mode_recommended} tone="primary" /> }}{% endif %}</b><span>{{ mode.description }}</span>{% if mode.off %}<span class="rpg-warning">{{ mode.off }}</span>{% endif %}</label>{% endfor %}</div>
-    </div>
-    {% </section_card> %}
-    <fieldset class="settings-form stack rpg-dims" data-when="raidEnabled" data-is="*" data-stays-shown data-needs-one="raidTeamMode" data-needs-one-text="{{ text.eco_toast_raid_team_mode_off }}"{% if not form.is_on %} disabled{% endif %}>
-      {% <section_card title={text.eco_raid_window_title} icon="clock"> %}
-      <div class="stack">
-        {% <settings_row label={text.eco_raid_auto_title} description={text.eco_raid_auto_desc}> %}{{ <toggle name="raidAutoSchedule" label={text.eco_raid_auto_title} checked={form.is_auto} /> }}{% </settings_row> %}
-        <fieldset class="settings-form" data-when="raidAutoSchedule" data-is=""{% if form.is_auto %} hidden disabled{% endif %}>
-          <button class="btn btn-primary btn-sm" type="button" data-raid-start data-writes="{{ form.start.writes }}" data-confirms="{{ form.start.question }}" data-tells-why{% if not form.start.is_ready %} disabled{% endif %}>{{ <icon name="sparkles" size={15} /> }}{{ form.start.label }}</button>
-          <p class="field__hint" data-unsaved="{{ text.eco_raid_start_unsaved }}">{{ form.start.hint }}</p>
+<form class="stack"
+      data-writes="PATCH {{ api }}/config"
+      data-tells-why
+      data-guards
+      data-live-errors
+      data-raid-form>
+    <fieldset class="settings-form stack"
+              {% if not may_manage %}disabled{% endif %}>
+        {% <section_card title={text.eco_raid_title} description={text.eco_raid_desc} icon="crown"> %}
+        <div class="stack">
+            {% <settings_row
+                label={text.eco_raid_toggle_title}
+                description={text.eco_raid_toggle_desc}
+            > %}{{ <toggle
+                name="raidEnabled"
+                label={text.eco_raid_toggle_title}
+                checked={form.is_on}
+            /> }}{% </settings_row> %}
+            <div class="rpg-heading">
+                <h3>{{ text.eco_raid_team_mode_title }}</h3>
+            </div>
+            <div class="rpg-scopes">
+                {% for mode in form.modes %}
+                    <label>
+                        <input type="radio"
+                               name="raidTeamMode"
+                               value="{{ mode.id }}"
+                               {% if mode.is_picked %}checked{% endif %}
+                               {% if mode.off %}disabled{% endif %}>
+                        <b>{{ mode.name }}
+                            {% if mode.is_advised %}{{ <badge label={text.eco_raid_mode_recommended} tone="primary" /> }}{% endif %}
+                            </b><span>{{ mode.description }}</span>
+                            {% if mode.off %}<span class="rpg-warning">{{ mode.off }}</span>{% endif %}
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% </section_card> %}
+            <fieldset class="settings-form stack rpg-dims"
+                      data-when="raidEnabled"
+                      data-is="*"
+                      data-stays-shown
+                      data-needs-one="raidTeamMode"
+                      data-needs-one-text="{{ text.eco_toast_raid_team_mode_off }}"
+                      {% if not form.is_on %}disabled{% endif %}>
+                {% <section_card title={text.eco_raid_window_title} icon="clock"> %}
+                <div class="stack">
+                    {% <settings_row
+                        label={text.eco_raid_auto_title}
+                        description={text.eco_raid_auto_desc}
+                    > %}{{ <toggle
+                        name="raidAutoSchedule"
+                        label={text.eco_raid_auto_title}
+                        checked={form.is_auto}
+                    /> }}{% </settings_row> %}
+                    <fieldset class="settings-form"
+                              data-when="raidAutoSchedule"
+                              data-is=""
+                              {% if form.is_auto %}hidden disabled{% endif %}>
+                        <button class="btn btn-primary btn-sm"
+                                type="button"
+                                data-raid-start
+                                data-writes="{{ form.start.writes }}"
+                                data-confirms="{{ form.start.question }}"
+                                data-tells-why
+                                {% if not form.start.is_ready %}disabled{% endif %}>
+                            {{ <icon name="sparkles" size={15} /> }}{{ form.start.label }}
+                        </button>
+                        <p class="field__hint" data-unsaved="{{ text.eco_raid_start_unsaved }}">{{ form.start.hint }}</p>
+                    </fieldset>
+                    <div class="field-pair">
+                        <fieldset class="settings-form rpg-dims"
+                                  data-when="raidAutoSchedule"
+                                  data-is="*"
+                                  data-stays-shown
+                                  {% if not form.is_auto %}disabled{% endif %}>
+                            <div class="field-pair">
+                                {{ <options id="raid-weekday" name="raidWeekday" label={text.eco_raid_weekday} options={form.weekdays} /> }}
+                                {{ <rpg_figures figures={form.hour} prefix="raid" /> }}
+                            </div>
+                        </fieldset>
+                        {{ <rpg_figures figures={form.duration} prefix="raid" /> }}
+                        {{ <options id="raid-boss" name="raidBossName" label={text.eco_raid_boss_choice} options={form.bosses} /> }}
+                    </div>
+                </div>
+                {% </section_card> %}
+                {% <section_card title={text.eco_raid_balance_title} icon="shield"> %}
+                <div class="stack">
+                    <div class="field-pair">
+                        {{ <rpg_figures figures={form.balance} prefix="raid" /> }}
+                    </div>
+                    <p class="rpg-preview"
+                       data-health-preview="{{ text.eco_raid_health_preview }}"
+                       aria-live="polite"></p>
+                </div>
+                {% </section_card> %}
+                {% <section_card title={text.eco_raid_rewards_title} description={text.eco_raid_rewards_hint} icon="gift"> %}
+                <div class="field-pair">
+                    {{ <rpg_figures figures={form.rewards} prefix="raid" /> }}
+                    <fieldset class="settings-form"
+                              data-when="raidTeamMode"
+                              data-is="CLAN"
+                              {% if form.is_by_guilds %}hidden disabled{% endif %}>
+                        {{ <rpg_points
+                            id="raid-points"
+                            name="raidClanPoints"
+                            label={text.eco_raid_reward_points}
+                            hint={text.eco_raid_reward_points_hint}
+                            value={form.points}
+                            is_on={form.are_clans_on}
+                        /> }}
+                    </fieldset>
+                    <fieldset class="settings-form"
+                              data-when="raidTeamMode"
+                              data-is="RPG_GUILD"
+                              {% if not form.is_by_guilds %}hidden disabled{% endif %}>
+                        {{ <rpg_points
+                            id="raid-guild-xp"
+                            name="raidClanPoints"
+                            label={text.eco_raid_reward_guild_xp}
+                            hint={text.eco_raid_reward_guild_xp_hint}
+                            value={form.points}
+                            is_on={form.are_guilds_on}
+                        /> }}
+                    </fieldset>
+                    {{ <rpg_figures figures={form.consolation} prefix="raid" /> }}
+                </div>
+                {% </section_card> %}
+                {% <section_card title={text.eco_raid_announce_title} description={text.eco_raid_announce_hint} icon="megaphone"> %}
+                <div class="field-pair">
+                    {% <field id="raid-announce" label={text.eco_bm_announce_mode}> %}
+                    <select class="input"
+                            id="raid-announce"
+                            name="raidAnnounce"
+                            required
+                            data-refused="{{ text.eco_toast_raid_announce_required }}">
+                        <option value="" disabled{% if not form.announce %} selected{% endif %}>{{ text.eco_raid_announce_none }}</option>
+                        <option value="CHANNEL"
+                                {% if form.announce == "CHANNEL" %}selected{% endif %}>
+                            {{ text.eco_bm_announce_channel }}
+                        </option>
+                        <option value="CHANNEL_ROLE"
+                                {% if form.announce == "CHANNEL_ROLE" %}selected{% endif %}>
+                            {{ text.eco_bm_announce_channel_role }}
+                        </option>
+                    </select>
+                    {% </field> %}
+                    <fieldset class="settings-form"
+                              data-when="raidAnnounce"
+                              data-is="*"
+                              data-needs-one="raidChannelId"
+                              data-needs-one-text="{{ text.eco_toast_raid_channel_required }}"
+                              {% if not form.announce %}hidden disabled{% endif %}>
+                        {% <field
+                            id="raid-channel"
+                            label={text.eco_bm_announce_channel_label}
+                        > %}{{ <searchable_select
+                            id="raid-channel"
+                            name="raidChannelId"
+                            options={form.channels}
+                            value={form.channel}
+                            placeholder={text.eco_bm_select_channel}
+                            show_id={false}
+                        /> }}{% </field> %}
+                    </fieldset>
+                    <fieldset class="settings-form"
+                              data-when="raidAnnounce"
+                              data-is="CHANNEL_ROLE"
+                              data-needs-one="raidRoleId"
+                              data-needs-one-text="{{ text.eco_toast_raid_role_required }}"
+                              {% if form.announce != "CHANNEL_ROLE" %}hidden disabled{% endif %}>
+                        {% <field
+                            id="raid-role"
+                            label={text.eco_bm_announce_role_label}
+                        > %}{{ <searchable_select
+                            id="raid-role"
+                            name="raidRoleId"
+                            options={form.roles}
+                            value={form.role}
+                            placeholder={text.eco_bm_select_role}
+                            show_id={false}
+                        /> }}{% </field> %}
+                    </fieldset>
+                </div>
+                {% </section_card> %}
+            </fieldset>
         </fieldset>
-        <div class="field-pair">
-          <fieldset class="settings-form rpg-dims" data-when="raidAutoSchedule" data-is="*" data-stays-shown{% if not form.is_auto %} disabled{% endif %}><div class="field-pair">
-            {{ <options id="raid-weekday" name="raidWeekday" label={text.eco_raid_weekday} options={form.weekdays} /> }}
-            {{ <rpg_figures figures={form.hour} prefix="raid" /> }}
-          </div></fieldset>
-          {{ <rpg_figures figures={form.duration} prefix="raid" /> }}
-          {{ <options id="raid-boss" name="raidBossName" label={text.eco_raid_boss_choice} options={form.bosses} /> }}
-        </div>
-      </div>
-      {% </section_card> %}
-      {% <section_card title={text.eco_raid_balance_title} icon="shield"> %}
-      <div class="stack">
-        <div class="field-pair">{{ <rpg_figures figures={form.balance} prefix="raid" /> }}</div>
-        <p class="rpg-preview" data-health-preview="{{ text.eco_raid_health_preview }}" aria-live="polite"></p>
-      </div>
-      {% </section_card> %}
-      {% <section_card title={text.eco_raid_rewards_title} description={text.eco_raid_rewards_hint} icon="gift"> %}
-      <div class="field-pair">
-        {{ <rpg_figures figures={form.rewards} prefix="raid" /> }}
-        <fieldset class="settings-form" data-when="raidTeamMode" data-is="CLAN"{% if form.is_by_guilds %} hidden disabled{% endif %}>{{ <rpg_points id="raid-points" name="raidClanPoints" label={text.eco_raid_reward_points} hint={text.eco_raid_reward_points_hint} value={form.points} is_on={form.are_clans_on} /> }}</fieldset>
-        <fieldset class="settings-form" data-when="raidTeamMode" data-is="RPG_GUILD"{% if not form.is_by_guilds %} hidden disabled{% endif %}>{{ <rpg_points id="raid-guild-xp" name="raidClanPoints" label={text.eco_raid_reward_guild_xp} hint={text.eco_raid_reward_guild_xp_hint} value={form.points} is_on={form.are_guilds_on} /> }}</fieldset>
-        {{ <rpg_figures figures={form.consolation} prefix="raid" /> }}
-      </div>
-      {% </section_card> %}
-      {% <section_card title={text.eco_raid_announce_title} description={text.eco_raid_announce_hint} icon="megaphone"> %}
-      <div class="field-pair">
-        {% <field id="raid-announce" label={text.eco_bm_announce_mode}> %}<select class="input" id="raid-announce" name="raidAnnounce" required data-refused="{{ text.eco_toast_raid_announce_required }}"><option value="" disabled{% if not form.announce %} selected{% endif %}>{{ text.eco_raid_announce_none }}</option><option value="CHANNEL"{% if form.announce == "CHANNEL" %} selected{% endif %}>{{ text.eco_bm_announce_channel }}</option><option value="CHANNEL_ROLE"{% if form.announce == "CHANNEL_ROLE" %} selected{% endif %}>{{ text.eco_bm_announce_channel_role }}</option></select>{% </field> %}
-        <fieldset class="settings-form" data-when="raidAnnounce" data-is="*" data-needs-one="raidChannelId" data-needs-one-text="{{ text.eco_toast_raid_channel_required }}"{% if not form.announce %} hidden disabled{% endif %}>{% <field id="raid-channel" label={text.eco_bm_announce_channel_label}> %}{{ <searchable_select id="raid-channel" name="raidChannelId" options={form.channels} value={form.channel} placeholder={text.eco_bm_select_channel} show_id={false} /> }}{% </field> %}</fieldset>
-        <fieldset class="settings-form" data-when="raidAnnounce" data-is="CHANNEL_ROLE" data-needs-one="raidRoleId" data-needs-one-text="{{ text.eco_toast_raid_role_required }}"{% if form.announce != "CHANNEL_ROLE" %} hidden disabled{% endif %}>{% <field id="raid-role" label={text.eco_bm_announce_role_label}> %}{{ <searchable_select id="raid-role" name="raidRoleId" options={form.roles} value={form.role} placeholder={text.eco_bm_select_role} show_id={false} /> }}{% </field> %}</fieldset>
-      </div>
-      {% </section_card> %}
-    </fieldset>
-  </fieldset>
-  {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
-</form>
+        {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+    </form>
 {% endcomponent rpg_raid_settings %}
-
 {# `form`: a `Form` of `pages/dashboard/economy/rpg/raid/boss.rs`. The spells are sent in
    the order they are shown: the page's script puts the picked ones first. #}
 {% component rpg_raid_boss_form(form, address: string, text) %}
-<form class="stack" data-writes="{{ form.writes }}" data-body="{{ form.kept }}" data-lists="spellIds" data-goes-to="{{ address }}" data-tells-why data-guards data-live-errors>
-  {% <section_card title={form.title} icon="crown"> %}
-  <div class="stack">
-    <div class="rpg-named">
-      <div class="field"><span class="field__label">{{ text.eco_bestiary_emoji }}</span>{{ <emoji_field name="emoji" emojis={form.emojis} value={form.emoji} /> }}</div>
-      {% <field id="boss-name" label={text.eco_bestiary_name} required={true}> %}<input class="input" id="boss-name" name="name" required pattern=".*\S.*" data-refused="{{ text.eco_toast_missing_fields }}" maxlength="60" value="{{ form.name }}">{% </field> %}
-    </div>
-    {% <field id="boss-text" label={text.eco_bestiary_desc_field} required={true}> %}<textarea class="input" id="boss-text" name="description" rows="2" required data-refused="{{ text.eco_toast_missing_fields }}" maxlength="400">{{ form.description }}</textarea>{% </field> %}
-    <div class="rpg-figures">{{ <rpg_figures figures={form.figures} prefix="boss" /> }}</div>
-    {% <settings_row label={text.eco_bestiary_enabled_title} description={text.eco_raid_enabled_desc}> %}{{ <toggle name="enabled" label={text.eco_bestiary_enabled_title} checked={form.is_on} /> }}{% </settings_row> %}
-  </div>
-  {% </section_card> %}
-  {% <section_card title={text.eco_raid_spells_title} description={text.eco_raid_spells_desc} icon="sparkles"> %}
-  <div class="rpg-scopes" data-spells>{% for spell in form.spells %}<label><input type="checkbox" name="spellIds" value="{{ spell.id }}"{% if spell.is_picked %} checked{% endif %}><b>{{ <icon name={spell.icon} size={14} /> }}{{ spell.name }}{% if spell.phase %} {{ <badge label={spell.phase} tone="warning" /> }}{% endif %}</b><span>{{ spell.description }}</span><span>{{ spell.wait }}</span></label>{% endfor %}</div>
-  {% </section_card> %}
-  {{ <rpg_form_end address={address} text={text} /> }}
-</form>
-{% endcomponent rpg_raid_boss_form %}
+<form class="stack"
+      data-writes="{{ form.writes }}"
+      data-body="{{ form.kept }}"
+      data-lists="spellIds"
+      data-goes-to="{{ address }}"
+      data-tells-why
+      data-guards
+      data-live-errors>
+    {% <section_card title={form.title} icon="crown"> %}
+    <div class="stack">
+        <div class="rpg-named">
+            <div class="field">
+                <span class="field__label">{{ text.eco_bestiary_emoji }}</span>{{ <emoji_field name="emoji" emojis={form.emojis} value={form.emoji} /> }}
+                </div>
+                {% <field id="boss-name" label={text.eco_bestiary_name} required={true}> %}
+                <input class="input"
+                       id="boss-name"
+                       name="name"
+                       required
+                       pattern=".*\S.*"
+                       data-refused="{{ text.eco_toast_missing_fields }}"
+                       maxlength="60"
+                       value="{{ form.name }}">
+                {% </field> %}
+            </div>
+            {% <field
+                id="boss-text"
+                label={text.eco_bestiary_desc_field}
+                required={true}
+            > %}<textarea class="input" id="boss-text" name="description" rows="2" required data-refused="{{ text.eco_toast_missing_fields }}" maxlength="400">{{ form.description }}</textarea>{% </field> %}
+            <div class="rpg-figures">
+                {{ <rpg_figures figures={form.figures} prefix="boss" /> }}
+            </div>
+            {% <settings_row
+                label={text.eco_bestiary_enabled_title}
+                description={text.eco_raid_enabled_desc}
+            > %}{{ <toggle
+                name="enabled"
+                label={text.eco_bestiary_enabled_title}
+                checked={form.is_on}
+            /> }}{% </settings_row> %}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.eco_raid_spells_title} description={text.eco_raid_spells_desc} icon="sparkles"> %}
+        <div class="rpg-scopes" data-spells>
+            {% for spell in form.spells %}
+                <label>
+                    <input type="checkbox"
+                           name="spellIds"
+                           value="{{ spell.id }}"
+                           {% if spell.is_picked %}checked{% endif %}>
+                    <b>{{ <icon name={spell.icon} size={14} /> }}{{ spell.name }}
+                        {% if spell.phase %}{{ <badge label={spell.phase} tone="warning" /> }}{% endif %}
+                        </b><span>{{ spell.description }}</span><span>{{ spell.wait }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+            {% </section_card> %}
+            {{ <rpg_form_end address={address} text={text} /> }}
+        </form>
+    {% endcomponent rpg_raid_boss_form %}

@@ -6,7 +6,7 @@ mod blacklist;
 mod canvas;
 mod chart;
 mod clearances;
-mod dates;
+pub mod dates;
 mod directory;
 mod figures;
 mod member_file;

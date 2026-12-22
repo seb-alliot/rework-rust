@@ -1,0 +1,15 @@
+/* Santé des salons: the statuses as pills, then a table that scrolls under
+   its sticky heading. */
+.channel-health__filters { padding: 1rem 1.25rem 0; }
+.channel-health__count { margin-left: 0.375rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.channel-health__filters + .table-scroll { max-height: 32rem; margin-top: 0.75rem; overflow: auto; }
+.channel-health__filters + .table-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-container-low); }
+.channel-health__sub { display: block; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; }
+.channel-health__status { display: inline-flex; padding: 0.0625rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+.channel-health__status--error { background: color-mix(in srgb, var(--error-color) 14%, transparent); color: var(--error-color); }
+.channel-health__status--warning { background: color-mix(in srgb, var(--warning-color) 16%, transparent); color: var(--warning-color); }
+.channel-health__status--success { background: color-mix(in srgb, var(--success-color) 14%, transparent); color: var(--success-color); }
+.channel-health__score { display: inline-flex; align-items: center; gap: 0.5rem; }
+.channel-health__track { display: block; width: 3.5rem; height: 0.375rem; overflow: hidden; border-radius: 999px; background: var(--surface-container); }
+.channel-health__track span { display: block; height: 100%; background: var(--series-1); }
+.channel-health__suggestion { min-width: 14rem; color: var(--on-surface-variant); white-space: normal; }

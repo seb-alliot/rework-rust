@@ -2,16 +2,23 @@
    With `meter`, its own score and what it counts for. #}
 {% component reason(reason, meter: bool = false) %}
 {% if meter %}
-<div class="reason-meter">
-  <p><a href="{{ reason.href }}">{{ reason.label }}</a><span class="score--{{ reason.tone }}">{{ reason.impact }}</span></p>
-  <div class="reason-meter__track score--{{ reason.score.tone }}" aria-hidden="true"><i data-style="width: {{ reason.score.value }}%;"></i></div>
-  <p class="reason-meter__note"><span>{{ reason.detail }}</span><span>{{ reason.weight }}</span></p>
-</div>
+    <div class="reason-meter">
+        <p>
+            <a href="{{ reason.href }}">{{ reason.label }}</a><span class="score--{{ reason.tone }}">{{ reason.impact }}</span>
+        </p>
+        <div class="reason-meter__track score--{{ reason.score.tone }}"
+             aria-hidden="true">
+            <i data-style="width: {{ reason.score.value }}%;"></i>
+        </div>
+        <p class="reason-meter__note">
+            <span>{{ reason.detail }}</span><span>{{ reason.weight }}</span>
+        </p>
+    </div>
 {% else %}
-<a class="reason" href="{{ reason.href }}">
-  <span class="reason__text"><b>{{ reason.label }}</b><small>{{ reason.detail }}</small></span>
-  <span class="reason__impact score--{{ reason.tone }}">{{ reason.impact }}</span>
-  {{ <icon name="chevron-right" size={14} /> }}
-</a>
+    <a class="reason" href="{{ reason.href }}">
+        <span class="reason__text"><b>{{ reason.label }}</b><small>{{ reason.detail }}</small></span>
+        <span class="reason__impact score--{{ reason.tone }}">{{ reason.impact }}</span>
+        {{ <icon name="chevron-right" size={14} /> }}
+    </a>
 {% endif %}
 {% endcomponent reason %}

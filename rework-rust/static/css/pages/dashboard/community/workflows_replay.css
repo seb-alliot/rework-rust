@@ -1,0 +1,82 @@
+/* Community > Automations: the replay of a run and the trial (`replay.js`). */
+.wf-replay { display: flex; flex-direction: column; gap: 0.75rem; }
+.wf-replay-quiet { color: var(--on-surface-variant); font-size: 0.6875rem; }
+
+/* What a trial says of itself. */
+.wf-replay-banner { display: flex; align-items: flex-start; gap: 0.625rem; padding: 0.75rem; border-radius: 1rem; color: var(--on-surface); font-size: 0.75rem; }
+.wf-replay-banner .icon { flex: none; margin-top: 0.125rem; }
+.wf-replay-banner--trial { border: 1px solid color-mix(in srgb, var(--primary-color) 20%, transparent); background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
+.wf-replay-banner--trial .icon { color: var(--primary-color); }
+.wf-replay-banner--warning { border: 1px solid color-mix(in srgb, var(--warning-color) 20%, transparent); background: color-mix(in srgb, var(--warning-color) 10%, transparent); color: var(--on-warning-container-color, var(--warning-color)); }
+
+/* The member the trial is played with. */
+.wf-replay-played-by { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.wf-replay-me { padding: 0.375rem 0.75rem; border: 0; border-radius: 0.75rem; background: var(--surface-container-highest); color: var(--on-surface-variant); font: inherit; font-weight: 500; cursor: pointer; }
+.wf-replay-me:hover { color: var(--on-surface); }
+.wf-replay-me:disabled { opacity: 0.4; cursor: progress; }
+.wf-replay-member { position: relative; width: 16rem; max-width: 100%; }
+.wf-replay-member input { width: 100%; padding-right: 2rem; }
+.wf-replay-member__clear { position: absolute; top: 50%; right: 0.625rem; display: inline-flex; padding: 0; border: 0; background: none; color: var(--on-surface-variant); transform: translateY(-50%); cursor: pointer; }
+.wf-replay-member__clear:hover { color: var(--error-color); }
+.wf-replay-member__results { position: absolute; z-index: 30; right: 0; left: 0; max-height: 16rem; margin-top: 0.5rem; padding: 0.375rem; overflow: auto; border: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent); border-radius: 0.5rem; background: var(--surface-container-high); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2); color: var(--on-surface); }
+.wf-replay-member__quiet { padding: 0.75rem 1rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.wf-replay-member__row { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.5rem 0.75rem; border: 0; border-radius: 0.5rem; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wf-replay-member__row.is-on { background: var(--surface-container-low); box-shadow: inset 0 0 0 1px var(--primary-color); }
+.wf-replay-member__face { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--surface-container-low); color: var(--on-surface-variant); font-size: 0.625rem; font-weight: 700; text-transform: uppercase; object-fit: cover; }
+.wf-replay-member__who { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.wf-replay-member__name { overflow: hidden; font-size: 0.875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.wf-replay-member__handle { overflow: hidden; color: var(--on-surface-variant); font-size: 0.625rem; text-overflow: ellipsis; white-space: nowrap; }
+.wf-replay-member__left { flex: none; padding: 0.125rem 0.375rem; border-radius: 0.25rem; background: var(--surface-container-low); color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+
+/* The transport: one step back or forth, or the cursor. */
+.wf-replay-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 50%, transparent); border-radius: 1rem; background: color-mix(in srgb, var(--surface-container-high) 50%, transparent); }
+.wf-replay-moves { display: flex; gap: 0.25rem; }
+.wf-replay-move { display: inline-flex; padding: 0.5rem; border: 0; border-radius: 0.75rem; background: var(--surface-container-highest); color: var(--on-surface); cursor: pointer; }
+.wf-replay-move:disabled { opacity: 0.3; cursor: default; }
+.wf-replay-position { color: var(--on-surface); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wf-replay-cursor { flex: 1; min-width: 10rem; accent-color: var(--primary-color); cursor: pointer; }
+.wf-replay-error { max-width: 18rem; padding: 0.25rem 0.625rem; overflow: hidden; border-radius: 0.5rem; background: color-mix(in srgb, var(--error-color) 10%, transparent); color: var(--error-color); font-size: 0.6875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The graph and, beside it, the step read in plain words. */
+.wf-replay-body { display: flex; flex-direction: column; gap: 0.75rem; }
+.wf-replay-canvas { flex: 1; min-width: 0; }
+.wf-replay-panel, .wf-replay-panel__current { display: flex; flex-direction: column; gap: 0.75rem; }
+.wf-replay-panel { flex: none; width: 100%; }
+@media (min-width: 64rem) {
+  .wf-replay-body { flex-direction: row; }
+  .wf-replay-panel { width: 20rem; }
+}
+.wf-replay-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 50%, transparent); border-radius: 1rem; background: color-mix(in srgb, var(--surface-container-high) 50%, transparent); }
+.wf-replay-card__title { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.wf-replay-card__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.wf-replay-card__name { overflow: hidden; color: var(--on-surface); font-size: 0.875rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The steps gone through. */
+.wf-replay-steps { display: flex; flex-direction: column; gap: 0.125rem; max-height: 14rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.wf-replay-step { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.25rem 0.5rem; border: 0; border-radius: 0.5rem; background: none; color: var(--on-surface-variant); font: inherit; font-size: 0.6875rem; text-align: left; cursor: pointer; }
+.wf-replay-step:hover { background: color-mix(in srgb, var(--surface-container-highest) 60%, transparent); }
+.wf-replay-step.is-on { background: color-mix(in srgb, var(--primary-color) 10%, transparent); color: var(--on-surface); font-weight: 600; }
+.wf-replay-step__rank { width: 1rem; opacity: 0.6; font-variant-numeric: tabular-nums; text-align: right; }
+.wf-replay-step__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wf-replay-dot { flex: none; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--outline-variant); }
+.wf-replay-dot--ok { background: var(--success-color); }
+.wf-replay-dot--error { background: var(--error-color); }
+
+/* The current step. */
+.wf-replay-status { flex: none; padding: 0.125rem 0.5rem; border-radius: 999px; background: var(--surface-container-highest); color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 700; }
+.wf-replay-status--ok { background: color-mix(in srgb, var(--success-color) 15%, transparent); color: var(--success-color); }
+.wf-replay-status--error { background: color-mix(in srgb, var(--error-color) 15%, transparent); color: var(--error-color); }
+.wf-replay-failure { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; padding: 0.5rem 0.625rem; border: 1px solid color-mix(in srgb, var(--error-color) 20%, transparent); border-radius: 0.5rem; background: color-mix(in srgb, var(--error-color) 10%, transparent); color: var(--error-color); font-size: 0.6875rem; overflow-wrap: anywhere; }
+.wf-replay-failure__hint { color: var(--on-surface); }
+.wf-replay-link { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0; border: 0; background: none; color: var(--primary-color); font: inherit; font-size: 0.6875rem; font-weight: 600; cursor: pointer; }
+.wf-replay-link:hover { text-decoration: underline; }
+.wf-replay-link--error { color: var(--error-color); }
+.wf-replay-effect { color: var(--on-surface); font-size: 0.75rem; line-height: 1.6; }
+
+/* Its values. */
+.wf-replay-values { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; font-size: 0.6875rem; }
+.wf-replay-values dt { color: var(--on-surface-variant); font-weight: 600; }
+.wf-replay-values dd { margin: 0.125rem 0 0; color: var(--on-surface); }
+.wf-replay-value { display: block; overflow-wrap: anywhere; white-space: pre-wrap; }
+.wf-replay-value.is-folded { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+.wf-replay-mention { display: inline-block; padding: 0.125rem 0.375rem; border-radius: 0.375rem; background: color-mix(in srgb, var(--primary-color) 10%, transparent); color: var(--primary-color); font-weight: 500; word-break: break-all; }

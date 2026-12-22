@@ -1,5 +1,5 @@
 {% component wrapped_foot(items, delay: integer = 6) %}
 <div class="wrapped-foot" data-style="--d: {{ delay }};">
-  {% for item in items %}<span><b>{{ item.value }}</b>{{ item.label }}</span>{% endfor %}
+    {% for item in items %}<span><b>{{ item.value }}</b>{{ item.label }}</span>{% endfor %}
 </div>
 {% endcomponent wrapped_foot %}

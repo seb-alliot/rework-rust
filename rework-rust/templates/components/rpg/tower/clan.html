@@ -1,55 +1,108 @@
 {# The tower of the clans: what `pages/dashboard/economy/rpg/tower/clan.rs` gives. #}
-
 {# What the last week paid: `last`, an `Awards`. #}
 {% component rpg_clan_tower_awards(last) %}
-{% if last %}{% <section_card title={last.title} icon="calendar"> %}{{ <rpg_tower_ranks lines={last.ranks} /> }}{% </section_card> %}{% endif %}
+{% if last %}
+    {% <section_card title={last.title} icon="calendar"> %}{{ <rpg_tower_ranks lines={last.ranks} /> }}{% </section_card> %}
+{% endif %}
 {% endcomponent rpg_clan_tower_awards %}
-
 {% component rpg_clan_tower_overview(overview) %}
 {{ <rpg_tower_tiles tiles={overview.figures} /> }}
 {{ <rpg_clan_tower_awards last={overview.last} /> }}
 {% endcomponent rpg_clan_tower_overview %}
-
 {% component rpg_clan_tower_board(board, text) %}
-{% <section_card title={text.eco_clan_tower_current_title} description={board.description} icon="crown"> %}{% if board.ranks %}{{ <rpg_tower_ranks lines={board.ranks} /> }}{% elif board.is_open %}<p class="field__hint">{{ text.eco_clan_tower_no_conquest }}</p>{% endif %}{% </section_card> %}
+{% <section_card title={text.eco_clan_tower_current_title} description={board.description} icon="crown"> %}
+{% if board.ranks %}
+    {{ <rpg_tower_ranks lines={board.ranks} /> }}
+{% elif board.is_open %}
+    <p class="field__hint">{{ text.eco_clan_tower_no_conquest }}</p>
+{% endif %}
+{% </section_card> %}
 {{ <rpg_clan_tower_awards last={board.last} /> }}
 {% endcomponent rpg_clan_tower_board %}
-
 {% component rpg_clan_tower_rules(rules, may_manage: bool, text) %}
-<form class="stack" data-writes="{{ rules.writes }}" data-numbers="weekday durationHours" data-nulls="announceChannelId" data-tells-why data-guards data-live-errors>
-  <fieldset class="settings-form stack"{% if not may_manage %} disabled{% endif %}>
-    {% <section_card title={text.eco_clan_tower_title} description={text.eco_clan_tower_desc} icon="calendar"> %}
-    <div class="field-pair">
-      {% <field id="clan-tower-name" label={text.eco_clan_tower_name}> %}<input class="input" id="clan-tower-name" name="name" maxlength="40" value="{{ rules.name }}">{% </field> %}
-      {% <field id="clan-tower-channel" label={text.eco_tower_announce_channel} hint={text.eco_clan_tower_announce_hint}> %}{{ <searchable_select id="clan-tower-channel" name="announceChannelId" options={rules.channels} value={rules.channel} placeholder={text.eco_tower_announce_none} show_id={false} described_by="clan-tower-channel-help" /> }}{% </field> %}
-      {{ <options id="clan-tower-day" name="weekday" label={text.eco_clan_tower_weekday} options={rules.days} /> }}
-      {{ <rpg_figures figures={rules.hour} prefix="clan-tower" /> }}
-      {{ <options id="clan-tower-duration" name="durationHours" label={text.eco_clan_tower_duration} hint={text.eco_clan_tower_duration_hint} options={rules.durations} /> }}
-    </div>
-    {% </section_card> %}
-    {% <section_card title={text.eco_tower_climb_title} icon="route"> %}
-    <div class="stack">
-      {{ <rpg_tower_ways name="floorsAfter" ways={rules.afters} /> }}
-      {% <settings_row label={text.eco_tower_generated_fog}> %}{{ <toggle name="generatedFog" label={text.eco_tower_generated_fog} checked={rules.is_fogged} /> }}{% </settings_row> %}
-    </div>
-    {% </section_card> %}
-  </fieldset>
-  {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+<form class="stack"
+      data-writes="{{ rules.writes }}"
+      data-numbers="weekday durationHours"
+      data-nulls="announceChannelId"
+      data-tells-why
+      data-guards
+      data-live-errors>
+    <fieldset class="settings-form stack"
+              {% if not may_manage %}disabled{% endif %}>
+        {% <section_card title={text.eco_clan_tower_title} description={text.eco_clan_tower_desc} icon="calendar"> %}
+        <div class="field-pair">
+            {% <field id="clan-tower-name" label={text.eco_clan_tower_name}> %}
+            <input class="input"
+                   id="clan-tower-name"
+                   name="name"
+                   maxlength="40"
+                   value="{{ rules.name }}">
+            {% </field> %}
+            {% <field
+                id="clan-tower-channel"
+                label={text.eco_tower_announce_channel}
+                hint={text.eco_clan_tower_announce_hint}
+            > %}{{ <searchable_select
+                id="clan-tower-channel"
+                name="announceChannelId"
+                options={rules.channels}
+                value={rules.channel}
+                placeholder={text.eco_tower_announce_none}
+                show_id={false}
+                described_by="clan-tower-channel-help"
+            /> }}{% </field> %}
+            {{ <options id="clan-tower-day" name="weekday" label={text.eco_clan_tower_weekday} options={rules.days} /> }}
+            {{ <rpg_figures figures={rules.hour} prefix="clan-tower" /> }}
+            {{ <options
+                id="clan-tower-duration"
+                name="durationHours"
+                label={text.eco_clan_tower_duration}
+                hint={text.eco_clan_tower_duration_hint}
+                options={rules.durations}
+            /> }}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.eco_tower_climb_title} icon="route"> %}
+        <div class="stack">
+            {{ <rpg_tower_ways name="floorsAfter" ways={rules.afters} /> }}
+            {% <settings_row label={text.eco_tower_generated_fog}> %}{{ <toggle
+                name="generatedFog"
+                label={text.eco_tower_generated_fog}
+                checked={rules.is_fogged}
+            /> }}{% </settings_row> %}
+        </div>
+        {% </section_card> %}
+    </fieldset>
+    {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
 </form>
 {% endcomponent rpg_clan_tower_rules %}
-
 {# The podium and the milestones are lists: a field for each of their numbers. #}
 {% component rpg_clan_tower_rewards(rewards, may_manage: bool, text) %}
-<form class="stack" data-writes="{{ rewards.writes }}" data-lists="podiumPoints milestones" data-tells-why data-guards data-live-errors>
-  <fieldset class="settings-form stack"{% if not may_manage %} disabled{% endif %}>
-    {% <section_card title={text.eco_clan_tower_points_title} description={text.eco_clan_tower_points_hint} icon="star"> %}<div class="rpg-figures">{{ <rpg_figures figures={rewards.per_floor} prefix="clan-tower" /> }}{{ <rpg_tower_numbers figures={rewards.podium} prefix="clan-podium" /> }}</div>{% </section_card> %}
-    {% <section_card title={text.eco_clan_tower_milestones_title} description={text.eco_clan_tower_milestones_hint} icon="bookmark"> %}<div class="rpg-figures">{{ <rpg_tower_numbers figures={rewards.milestones} prefix="clan-milestone" /> }}</div>{% </section_card> %}
-  </fieldset>
-  {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+<form class="stack"
+      data-writes="{{ rewards.writes }}"
+      data-lists="podiumPoints milestones"
+      data-tells-why
+      data-guards
+      data-live-errors>
+    <fieldset class="settings-form stack"
+              {% if not may_manage %}disabled{% endif %}>
+        {% <section_card title={text.eco_clan_tower_points_title} description={text.eco_clan_tower_points_hint} icon="star"> %}
+        <div class="rpg-figures">
+            {{ <rpg_figures figures={rewards.per_floor} prefix="clan-tower" /> }}{{ <rpg_tower_numbers figures={rewards.podium} prefix="clan-podium" /> }}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.eco_clan_tower_milestones_title} description={text.eco_clan_tower_milestones_hint} icon="bookmark"> %}
+        <div class="rpg-figures">
+            {{ <rpg_tower_numbers figures={rewards.milestones} prefix="clan-milestone" /> }}
+        </div>
+        {% </section_card> %}
+    </fieldset>
+    {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
 </form>
 {% endcomponent rpg_clan_tower_rewards %}
-
 {# Several numbers under one name. #}
 {% component rpg_tower_numbers(figures, prefix: string) %}
-{% for figure in figures %}{{ <rpg_number id={prefix ~ "-" ~ loop.index} name={figure.name} label={figure.label} value={figure.value} min={figure.min} max={figure.max} /> }}{% endfor %}
+{% for figure in figures %}
+    {{ <rpg_number id={prefix ~ "-" ~ loop.index} name={figure.name} label={figure.label} value={figure.value} min={figure.min} max={figure.max} /> }}
+{% endfor %}
 {% endcomponent rpg_tower_numbers %}

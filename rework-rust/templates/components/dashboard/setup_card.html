@@ -1,23 +1,32 @@
 {# `setup`: a `SetupCard` of `pages/dashboard/general/home/todo_list.rs`. #}
 {% component setup_card(setup, text) %}
-{% set actions %}<span class="setup__progress">{{ setup.progress }}</span>{% endset %}
+{% set actions -%}
+    <span class="setup__progress">{{ setup.progress }}</span>
+{%- endset %}
 {% <section_card title={text.home_setup_title} icon="settings" actions={actions}> %}
-  <progress class="setup__bar" value="{{ setup.done }}" max="{{ setup.total }}" aria-label="{{ setup.progress }}"></progress>
-  <ul class="setup__steps">
+<progress class="setup__bar"
+          value="{{ setup.done }}"
+          max="{{ setup.total }}"
+          aria-label="{{ setup.progress }}"></progress>
+<ul class="setup__steps">
     {% for step in setup.steps %}
-    <li><a class="setup__step" href="{{ step.href }}">
-      <span class="setup__text">
-        <span class="todo__title">{{ step.title }}</span>
-        {% if step.why %}<span class="setup__why">{{ step.why }}</span>{% endif %}
-        {% if step.missing %}<span class="setup__missing">{{ step.missing }}</span>{% endif %}
-      </span>
-      {{ <icon name="chevron-right" /> }}
-    </a></li>
+        <li>
+            <a class="setup__step" href="{{ step.href }}">
+                <span class="setup__text">
+                    <span class="todo__title">{{ step.title }}</span>
+                    {% if step.why %}<span class="setup__why">{{ step.why }}</span>{% endif %}
+                    {% if step.missing %}<span class="setup__missing">{{ step.missing }}</span>{% endif %}
+                </span>
+                {{ <icon name="chevron-right" /> }}
+            </a>
+        </li>
     {% endfor %}
-  </ul>
-  <div class="setup__end">
-    <span class="todo__note">{% if setup.more %}{{ setup.more }}{% endif %}</span>
+</ul>
+<div class="setup__end">
+    <span class="todo__note">
+        {% if setup.more %}{{ setup.more }}{% endif %}
+    </span>
     {{ <button label={text.home_setup_continue} href={setup.href} variant="ghost" size="sm" /> }}
-  </div>
+</div>
 {% </section_card> %}
 {% endcomponent setup_card %}

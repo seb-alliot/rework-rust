@@ -1,0 +1,248 @@
+{# The staff file. `file`: a `StaffOverview` of
+   `pages/dashboard/general/profile/staff_overview.rs`. `profile.js` opens the
+   resignation's form and refuses an empty note. #}
+{% component profile_staff_overview(file, text) %}
+<div class="pf-stack">
+    {{ <profile_figures figures={file.figures} /> }}
+    {% if file.restriction %}
+        {% <callout
+            text={file.restriction.reason}
+            level="danger"
+            title={text.pf_restricted_account}
+        > %}<span class="pf-quiet">{{ file.restriction.until }}</span>{% </callout> %}
+    {% endif %}
+    <div class="pf-pair">
+        {% <section_card title={text.pf_identity_seniority} description={text.pf_staff_career}> %}
+        <dl class="pf-career">
+            <div>
+                <dt>{{ text.pf_staff_since }}</dt>
+                <dd class="pf-career__value">
+                    {{ file.career.staff_for }}
+                </dd>
+                <dd class="pf-quiet">
+                    {{ file.career.staff_since }}
+                </dd>
+            </div>
+            <div>
+                <dt>{{ text.pf_current_grade_since }}</dt>
+                <dd class="pf-career__value">
+                    {{ file.career.grade_for }}
+                </dd>
+                <dd class="pf-quiet">
+                    {{ file.career.grade_since }}
+                </dd>
+            </div>
+            <div>
+                <dt>{{ text.pf_tutor_status }}</dt>
+                <dd>
+                    {% if file.career.is_tutor %}
+                        {{ <badge label={text.pf_active_tutor} tone="success" /> }}
+                    {% else %}
+                        {{ <badge label={text.pf_not_tutor} tone="neutral" /> }}
+                    {% endif %}
+                </dd>
+            </div>
+            <div>
+                <dt>{{ text.pf_unique_id }}</dt>
+                <dd class="pf-career__id">
+                    {{ file.career.line_id }}
+                </dd>
+            </div>
+        </dl>
+        {% </section_card> %}
+        {% <section_card title={text.pf_promotions_history}> %}
+        {% if file.grade_history %}
+            <ol class="pf-history">
+                {% for event in file.grade_history %}
+                    <li>
+                        <p>{{ event.details }}</p>
+                        <p class="pf-quiet">{{ event.said }}</p>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p class="pf-none">{{ text.pf_no_grade_history }}</p>
+        {% endif %}
+        {% </section_card> %}
+    </div>
+    {% if file.warnings is iterable or file.absences is iterable %}
+        <div class="pf-pair">
+            {% if file.warnings is iterable %}
+                {% <section_card title={text.pf_warnings_received}> %}
+                {% if file.warnings %}
+                    <ul class="pf-lines">
+                        {% for warning in file.warnings %}
+                            <li>
+                                <div class="pf-lines__top">
+                                    <span class="pf-state{% if warning.is_active %} pf-state--warning{% endif %}">
+                                        {% if warning.is_active %}
+                                            {{ text.pf_active }}
+                                        {% else %}
+                                            {{ text.pf_expired }}
+                                        {% endif %}
+                                    </span><span class="pf-quiet">{{ warning.date }}</span>
+                                </div>
+                                <p>{{ warning.reason }}</p>
+                                {% if warning.expires %}<p class="pf-quiet">{{ warning.expires }}</p>{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="pf-none">{{ text.pf_no_warnings }}</p>
+                {% endif %}
+                {% </section_card> %}
+            {% endif %}
+            {% if file.absences is iterable %}
+                {% <section_card title={text.pf_declared_absences}> %}
+                {% if file.absences %}
+                    <ul class="pf-lines pf-lines--scroll">
+                        {% for absence in file.absences %}
+                            <li>
+                                <div class="pf-lines__top">
+                                    <span class="pf-state pf-state--strong">{{ absence.kind }}</span>{{ <badge label={absence.status} tone={absence.tone} /> }}
+                                    </div>
+                                    <p>{{ absence.reason }}</p>
+                                    <p class="pf-quiet">{{ absence.said }}</p>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="pf-none">{{ text.pf_no_absences }}</p>
+                    {% endif %}
+                    {% </section_card> %}
+                {% endif %}
+            </div>
+        {% endif %}
+        {% if file.testing_periods %}
+            {% <section_card title={text.pf_testing_periods}> %}
+            <div class="pf-periods">
+                {% for period in file.testing_periods %}
+                    <article class="pf-period">
+                        <div class="pf-period__top">
+                            <div>
+                                <p class="pf-quiet">{{ text.pf_objective }}</p>
+                                <p class="pf-period__goal">{{ period.goal }}</p>
+                            </div>
+                            <div class="pf-period__state">
+                                {{ <badge label={period.status} tone={period.tone} /> }}
+                                <p class="pf-quiet">{{ period.started }}</p>
+                            </div>
+                        </div>
+                        {% if period.mentor %}
+                            <p class="pf-quiet">
+                                {{ text.pf_assigned_mentor }} <strong>@{{ period.mentor }}</strong>
+                            </p>
+                        {% endif %}
+                        {% if period.reports %}
+                            <div class="pf-reports">
+                                <p class="pf-quiet">{{ text.pf_mentor_reports }}</p>
+                                {% for report in period.reports %}
+                                    <div class="pf-report">
+                                        <div class="pf-lines__top">
+                                            <span class="pf-state pf-state--{{ report.tone }}">{{ report.kind }}</span><span class="pf-quiet">{{ report.date }}</span>
+                                        </div>
+                                        <p>{{ report.content }}</p>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+            {% </section_card> %}
+        {% endif %}
+        {% if file.notes %}
+            {% <section_card title={text.pf_manager_notes}> %}
+            <ul class="pf-lines pf-notes">
+                {% for note in file.notes.lines %}
+                    <li class="pf-note">
+                        <div>
+                            {% if note.heading %}
+                                <p class="pf-note__heading">
+                                    <span class="pf-chip">{{ note.heading.kind }}</span>{{ note.heading.title }}
+                                </p>
+                            {% endif %}
+                            <p>{{ note.content }}</p>
+                            <p class="pf-quiet">{{ note.said }}</p>
+                        </div>
+                        <button class="btn btn-ghost btn-sm"
+                                type="button"
+                                data-writes="{{ note.deletes }}"
+                                data-undo="{{ text.pf_note_deleted }}"
+                                data-tells-why
+                                title="{{ text.pf_delete_note_q }}"
+                                aria-label="{{ text.pf_delete_note_q }}">
+                            {{ <icon name="trash" size={15} /> }}
+                        </button>
+                    </li>
+                {% else %}
+                    <li class="pf-none">{{ text.pf_no_notes }}</li>
+                {% endfor %}
+            </ul>
+            <form class="pf-note-form"
+                  id="pf-note-form"
+                  data-writes="{{ file.notes.writes }}"
+                  data-says="{{ text.pf_note_added }}"
+                  data-tells-why>
+                <select class="input"
+                        name="category"
+                        aria-label="{{ text.pf_manager_notes }}">
+                    {% for kind in file.notes.kinds %}<option value="{{ kind.value }}">{{ kind.label }}</option>{% endfor %}
+                </select>
+                <input class="input pf-note-form__title"
+                       id="new-note-title"
+                       name="title"
+                       placeholder="{{ text.pf_report_title_ph }}"
+                       aria-label="{{ text.pf_report_title_ph }}"
+                       autocomplete="off">
+                <input class="input pf-note-form__content"
+                       id="new-note"
+                       name="content"
+                       placeholder="{{ text.pf_add_note_ph }}"
+                       aria-label="{{ text.pf_add_note_ph }}"
+                       autocomplete="off"
+                       required>
+                <button class="btn btn-primary" type="submit">{{ text.pf_add_note }}</button>
+            </form>
+            {% </section_card> %}
+        {% endif %}
+        {% if file.resignation %}
+            {% set leaving = file.resignation %}
+            {% if leaving.pending %}
+                {% <section_card title={text.pf_resignation}> %}
+                {{ <callout text={"« " ~ leaving.pending.reason ~ " »"} level="warning" title={text.pf_resignation_pending} /> }}
+                <p class="pf-quiet">{{ leaving.pending.said }}</p>
+                <p class="pf-resign__review">{{ text.pf_resignation_review }}</p>
+                {% </section_card> %}
+            {% else %}
+                {% <section_card title={text.pf_resignation} description={text.pf_resignation_info}> %}
+                <button class="btn btn-danger" type="button" id="btn-open-resignation">
+                    {{ <icon name="log-out" size={16} /> }}{{ text.pf_request_resignation }}
+                </button>
+                <form class="pf-resign"
+                      id="pf-resign"
+                      data-writes="{{ leaving.writes }}"
+                      data-says="{{ text.pf_resignation_submitted }}"
+                      data-tells-why
+                      hidden>
+                    <label class="field__label" for="resignation-reason">{{ text.pf_resignation_reason }}</label>
+                    <textarea class="input"
+                              id="resignation-reason"
+                              name="reason"
+                              rows="4"
+                              maxlength="500"
+                              placeholder="{{ text.pf_resignation_ph }}"
+                              required></textarea>
+                    <p class="pf-resign__count">
+                        <span id="pf-resign-count">0</span>/500
+                    </p>
+                    <div class="pf-resign__buttons">
+                        <button class="btn btn-ghost" type="button" id="pf-resign-cancel">{{ text.common_cancel }}</button>
+                        <button class="btn btn-danger" type="submit" id="btn-submit-resignation">{{ text.pf_submit_request }}</button>
+                    </div>
+                </form>
+                {% </section_card> %}
+            {% endif %}
+        {% endif %}
+    </div>
+{% endcomponent profile_staff_overview %}

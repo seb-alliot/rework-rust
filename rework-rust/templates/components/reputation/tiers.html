@@ -1,24 +1,57 @@
 {# `tiers`: a `Tiers` of `pages/dashboard/community/reputation/tiers.rs`. #}
 {% component reputation_tiers(tiers, api: string, may_manage: bool, text) %}
-{% if tiers.refused %}{{ <callout title={text.rep_tiers_unmanageable_title} text={tiers.refused} level="warning" /> }}{% endif %}
+{% if tiers.refused %}
+    {{ <callout title={text.rep_tiers_unmanageable_title} text={tiers.refused} level="warning" /> }}
+{% endif %}
 {% set version = {"tiers": tiers.tiers.rows, "channel": tiers.channel_id} %}
-<form class="stack" data-writes="PATCH {{ api }}/config" data-body='{"tiers": []}' data-nulls="announceChannelId" data-tells-why data-guards data-version="{{ version | json_encode }}">
-<fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
-  {% <section_card title={text.rep_tiers_heading} description={text.rep_tiers_desc} icon="award"> %}
-  {% <role_tiers tiers={tiers.tiers} may_manage={may_manage}> %}{{ <empty_state title={text.rep_tiers_empty_title} description={text.rep_tiers_empty_desc} icon="award" /> }}{% </role_tiers> %}
-  {% </section_card> %}
-  {% <section_card> %}
-  <div class="stack">
-    {% <field id="announce-channel" label={text.rep_announce_channel_label} hint={text.rep_announce_channel_hint}> %}{{ <searchable_select id="announce-channel" name="announceChannelId" options={tiers.channels} value={tiers.channel_id or ""} placeholder={text.rep_announce_channel_none} described_by="announce-channel-help" show_id={false} disabled={not may_manage} /> }}{% </field> %}
-    {% if tiers.preview %}
-    <div class="stack reputation-preview" data-tier-preview="{{ tiers.preview | json_encode }}" hidden>
-      <p>{{ <icon name="eye" size={13} /> }}{{ text.rep_announce_preview_heading }}</p>
-      {{ <discord_embed_preview title={tiers.preview.title} body_text={tiers.preview.body} /> }}
-    </div>
-    {% endif %}
-  </div>
-  {% </section_card> %}
-</fieldset>
-{{ <edits_bar may_save={may_manage} text={text} /> }}
+<form class="stack"
+      data-writes="PATCH {{ api }}/config"
+      data-body='{"tiers": []}'
+      data-nulls="announceChannelId"
+      data-tells-why
+      data-guards
+      data-version="{{ version | json_encode }}">
+    <fieldset class="stack settings-form"
+              {% if not may_manage %}disabled{% endif %}>
+        {% <section_card title={text.rep_tiers_heading} description={text.rep_tiers_desc} icon="award"> %}
+        {% <role_tiers
+            tiers={tiers.tiers}
+            may_manage={may_manage}
+        > %}{{ <empty_state
+            title={text.rep_tiers_empty_title}
+            description={text.rep_tiers_empty_desc}
+            icon="award"
+        /> }}{% </role_tiers> %}
+        {% </section_card> %}
+        {% <section_card> %}
+        <div class="stack">
+            {% <field
+                id="announce-channel"
+                label={text.rep_announce_channel_label}
+                hint={text.rep_announce_channel_hint}
+            > %}{{ <searchable_select
+                id="announce-channel"
+                name="announceChannelId"
+                options={tiers.channels}
+                value={tiers.channel_id or ""}
+                placeholder={text.rep_announce_channel_none}
+                described_by="announce-channel-help"
+                show_id={false}
+                disabled={not may_manage}
+            /> }}{% </field> %}
+            {% if tiers.preview %}
+                <div class="stack reputation-preview"
+                     data-tier-preview="{{ tiers.preview | json_encode }}"
+                     hidden>
+                    <p>
+                        {{ <icon name="eye" size={13} /> }}{{ text.rep_announce_preview_heading }}
+                    </p>
+                    {{ <discord_embed_preview title={tiers.preview.title} body_text={tiers.preview.body} /> }}
+                </div>
+            {% endif %}
+        </div>
+        {% </section_card> %}
+    </fieldset>
+    {{ <edits_bar may_save={may_manage} text={text} /> }}
 </form>
 {% endcomponent reputation_tiers %}

@@ -307,7 +307,14 @@ pub async fn load(visit: &Visit, rights: &Rights, asked: Asked) -> Option<Settin
     }
     for (name, usual) in NAMED {
         let saved = string(&config, name);
-        values.insert(name.into(), Value::from(if saved.is_empty() { usual.to_string() } else { saved }));
+        values.insert(
+            name.into(),
+            Value::from(if saved.is_empty() {
+                usual.to_string()
+            } else {
+                saved
+            }),
+        );
     }
     let embed_type = if string(&config, "ticketEmbedType") == "DROPDOWN" {
         "DROPDOWN"
@@ -359,7 +366,9 @@ pub async fn load(visit: &Visit, rights: &Rights, asked: Asked) -> Option<Settin
         name: staff.staff_guild_name.unwrap_or(staff_id),
         categories: staff.categories,
     });
-    let staff_categories = staff_server.as_ref().map(|server| server.categories.as_slice());
+    let staff_categories = staff_server
+        .as_ref()
+        .map(|server| server.categories.as_slice());
     let kinds = kinds_of(&config, &lists, staff_categories);
     let new_kind = Kind::of("NEW", &Map::new(), 0, &lists, staff_categories);
     let profiles = config
@@ -612,16 +621,26 @@ impl Kind {
         put(
             "label",
             Value::from(if label.is_empty() && !is_new {
-                text_with("e1_tickets_default_ticket_label", &[("index", &(at + 1).to_string())])
+                text_with(
+                    "e1_tickets_default_ticket_label",
+                    &[("index", &(at + 1).to_string())],
+                )
             } else {
                 cut(&label, 80)
             }),
         );
-        put("description", Value::from(cut(&trimmed("description"), 200)));
+        put(
+            "description",
+            Value::from(cut(&trimmed("description"), 200)),
+        );
         let emoji = trimmed("emoji");
         put(
             "emoji",
-            Value::from(if emoji.is_empty() { "📩".to_string() } else { cut(&emoji, 64) }),
+            Value::from(if emoji.is_empty() {
+                "📩".to_string()
+            } else {
+                cut(&emoji, 64)
+            }),
         );
         for name in [
             "welcomeTitle",
@@ -638,11 +657,13 @@ impl Kind {
         let style = own("buttonStyle");
         put(
             "buttonStyle",
-            Value::from(if ["SECONDARY", "SUCCESS", "DANGER"].contains(&style.as_str()) {
-                style
-            } else {
-                "PRIMARY".to_string()
-            }),
+            Value::from(
+                if ["SECONDARY", "SUCCESS", "DANGER"].contains(&style.as_str()) {
+                    style
+                } else {
+                    "PRIMARY".to_string()
+                },
+            ),
         );
         let mode = own("mode");
         put(
@@ -654,11 +675,19 @@ impl Kind {
             }),
         );
         for name in ["anonymous", "staffServerRelay", "staffServerChannel"] {
-            put(name, Value::from(saved.get(name) == Some(&Value::Bool(true))));
+            put(
+                name,
+                Value::from(saved.get(name) == Some(&Value::Bool(true))),
+            );
         }
         put(
             "formEnabled",
-            Value::from(saved.get("formEnabled").and_then(Value::as_bool).unwrap_or(true)),
+            Value::from(
+                saved
+                    .get("formEnabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true),
+            ),
         );
         // Read as JSON by the form: `null` follows the server.
         for name in ["lockUntilClaim", "requireApproval"] {
@@ -728,7 +757,11 @@ impl Kind {
                     },
                     label: string(field, "label"),
                     placeholder: string(field, "placeholder"),
-                    style: if style.is_empty() { "SHORT".to_string() } else { style },
+                    style: if style.is_empty() {
+                        "SHORT".to_string()
+                    } else {
+                        style
+                    },
                     required: field.get("required") != Some(&Value::Bool(false)),
                     choices: strings(field, "choices").join(", "),
                 }
@@ -747,8 +780,14 @@ impl Kind {
 /// What the script writes in the page, its `{…}` left for it to fill.
 fn script_texts() -> String {
     let left = |name: &str, keys: &[&str]| {
-        let values: Vec<(&str, String)> = keys.iter().map(|key| (*key, format!("{{{key}}}"))).collect();
-        let values: Vec<(&str, &str)> = values.iter().map(|(key, value)| (*key, value.as_str())).collect();
+        let values: Vec<(&str, String)> = keys
+            .iter()
+            .map(|key| (*key, format!("{{{key}}}")))
+            .collect();
+        let values: Vec<(&str, &str)> = values
+            .iter()
+            .map(|(key, value)| (*key, value.as_str()))
+            .collect();
         text_with(name, &values)
     };
     serde_json::json!({

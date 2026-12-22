@@ -1,0 +1,74 @@
+{# Rôles par réaction. `roles`: a `ReactionRoles` of
+   `pages/dashboard/general/server_analytics/reaction_roles.rs`; `text`: the
+   texts of the page. The table is searched and sorted by `searched_table.js`. #}
+{% component reaction_roles(roles, text) %}
+<div class="anx-stack">
+    {% if roles.is_empty %}
+        {{ <callout title={text.anx_rr_empty_title} text={text.anx_rr_empty_desc} /> }}
+    {% else %}
+        {% if roles.card %}{{ <chart_card card={roles.card} text={text} /> }}{% endif %}
+        {{ <figures figures={roles.figures} /> }}
+        {% <section_card title={text.anx_rr_table} description={text.anx_rr_table_desc} flush={true}> %}
+        <div class="reaction-roles" data-searched-table>
+            <label class="reaction-roles__search">
+                <span class="sr-only">{{ text.anx_top_search }}</span>
+                <input class="input"
+                       type="search"
+                       placeholder="{{ text.anx_rr_search }}"
+                       data-table-search>
+            </label>
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.anx_rr_role }}</th>
+                            <th scope="col" class="table__number" aria-sort="descending">
+                                <button class="reaction-roles__sort" type="button" data-table-sort="added">{{ text.anx_rr_added }}</button>
+                            </th>
+                            {% if roles.compare %}<th scope="col" class="table__number">{{ text.anx_table_delta }}</th>{% endif %}
+                            <th scope="col" class="table__number">
+                                <button class="reaction-roles__sort" type="button" data-table-sort="removed">{{ text.anx_rr_removed }}</button>
+                            </th>
+                            <th scope="col" class="table__number">
+                                <button class="reaction-roles__sort" type="button" data-table-sort="net">{{ text.anx_rr_net }}</button>
+                            </th>
+                            <th scope="col" class="table__number">
+                                <button class="reaction-roles__sort" type="button" data-table-sort="holders">{{ text.anx_rr_holders }}</button>
+                            </th>
+                            <th scope="col">
+                                <span class="sr-only">{{ text.anx_rr_trend }}</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in roles.rows %}
+                            <tr data-name="{{ row.name }}"
+                                data-added="{{ row.sort.added }}"
+                                data-removed="{{ row.sort.removed }}"
+                                data-net="{{ row.sort.net }}"
+                                data-holders="{{ row.sort.holders }}">
+                                <th scope="row">
+                                    <span class="reaction-roles__role"><span class="reaction-roles__dot"
+      aria-hidden="true"
+      data-style="background: {{ row.color }};"></span>{{ row.role }}</span>
+                                    <span class="reaction-roles__menu">{{ row.menu }}</span>
+                                    <span class="reaction-roles__bar" aria-hidden="true"><span data-style="width: {{ row.fill }}%;"></span></span>
+                                </th>
+                                <td class="table__number">{{ row.added }}</td>
+                                {% if roles.compare %}<td class="table__number">{{ row.change }}</td>{% endif %}
+                                <td class="table__number">{{ row.removed }}</td>
+                                <td class="table__number{% if row.is_negative %} reaction-roles__negative{% endif %}">{{ row.net }}</td>
+                                <td class="table__number">{{ row.holders }}</td>
+                                <td>
+                                    {% if row.spark %}{{ <sparkline id={"rr-" ~ loop.index} points={row.spark} fill={false} /> }}{% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% </section_card> %}
+    {% endif %}
+</div>
+{% endcomponent reaction_roles %}

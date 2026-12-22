@@ -1,68 +1,107 @@
 {# `setup`: a `SetupPage` of `pages/dashboard/general/server_setup.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ setup.text.setup_page_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ setup.text.setup_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/todo.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/general/server_setup.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/general/server_setup.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{{ <page_header title={setup.text.setup_page_title} description={setup.text.setup_page_desc} /> }}
-<div class="setup-page">
-  <div class="setup-page__progress">
-    <progress class="setup__bar" value="{{ setup.done }}" max="{{ setup.total }}" aria-label="{{ setup.text.setup_progress }}"></progress>
-    <p>{% if setup.next %}{{ setup.progress }}{% else %}{{ setup.text.setup_all_done }}{% endif %}</p>
-  </div>
-
-  {% if setup.next %}
-  <div class="setup-page__next">
-    {% for step in setup.next %}
-    <a class="section-card setup-page__action" href="{{ step.href }}">
-      <span class="setup-page__action-top">{{ <icon name="arrow-right" size={15} /> }}{% if loop.first %}{{ <badge label={setup.text.setup_do_now} tone="primary" /> }}{% endif %}</span>
-      <strong>{{ step.title }}</strong>
-      {% if step.why %}<span class="setup__why">{{ step.why }}</span>{% endif %}
-      {% if step.detail %}<span>{{ <badge label={step.detail} tone="danger" /> }}</span>{% endif %}
-    </a>
-    {% endfor %}
-  </div>
-  {% endif %}
-
-  {% set open_structure %}{{ <button label={setup.text.st_title} href={setup.structure} size="sm" /> }}{% endset %}
-  {% <section_card title={setup.text.st_title} description={setup.text.st_description} icon="layers" actions={open_structure} flush={true}> %}{% </section_card> %}
-
-  <div class="setup-page__groups">
-    {% for group in setup.groups %}
-    {% set count %}{% if group.is_done %}{{ <badge label={group.count} tone="success" /> }}{% else %}{{ <badge label={group.count} /> }}{% endif %}{% endset %}
-    {% <section_card title={group.title} description={group.description} icon={group.icon} actions={count} flush={true}> %}
-      <ul class="setup-page__steps">
-        {% for step in group.steps %}
-        <li><a class="setup-page__step{% if step.is_done %} setup-page__step--done{% endif %}" href="{{ step.href }}">
-          <span class="setup-page__state">{% if step.is_done %}{{ <icon name="check" size={13} /> }}{% else %}{{ <icon name="arrow-right" size={13} /> }}{% endif %}</span>
-          <span>
-            <strong>{{ step.title }}</strong>
-            {% if step.detail %}{% if step.is_done %}{{ <badge label={step.detail} /> }}{% else %}{{ <badge label={step.detail} tone="danger" /> }}{% endif %}{% endif %}
-            {% if step.why %}<span class="setup__why">{{ step.why }}</span>{% endif %}
-          </span>
-        </a></li>
-        {% endfor %}
-      </ul>
-    {% </section_card> %}
-    {% endfor %}
-    {% if setup.presets %}
-    {% <section_card title={setup.text.qsh_title} description={setup.text.qsh_desc} icon="layers" flush={true}> %}
-      <ul class="setup-page__steps">
-        {% for preset in setup.presets %}
-        <li><a class="setup-page__step" href="{{ preset.href }}">
-          <span class="setup-page__state">{{ <icon name={preset.icon} size={13} /> }}</span>
-          <span><strong>{{ preset.title }}</strong><span class="setup__why">{{ preset.description }}</span></span>
-        </a></li>
-        {% endfor %}
-      </ul>
-    {% </section_card> %}
-    {% endif %}
-  </div>
-</div>
+    {{ <page_header title={setup.text.setup_page_title} description={setup.text.setup_page_desc} /> }}
+    <div class="setup-page">
+        <div class="setup-page__progress">
+            <progress class="setup__bar"
+                      value="{{ setup.done }}"
+                      max="{{ setup.total }}"
+                      aria-label="{{ setup.text.setup_progress }}"></progress>
+            <p>
+                {% if setup.next %}
+                    {{ setup.progress }}
+                {% else %}
+                    {{ setup.text.setup_all_done }}
+                {% endif %}
+            </p>
+        </div>
+        {% if setup.next %}
+            <div class="setup-page__next">
+                {% for step in setup.next %}
+                    <a class="section-card setup-page__action" href="{{ step.href }}">
+                        <span class="setup-page__action-top">{{ <icon name="arrow-right" size={15} /> }}
+                            {% if loop.first %}{{ <badge label={setup.text.setup_do_now} tone="primary" /> }}{% endif %}
+                        </span>
+                        <strong>{{ step.title }}</strong>
+                        {% if step.why %}<span class="setup__why">{{ step.why }}</span>{% endif %}
+                        {% if step.detail %}<span>{{ <badge label={step.detail} tone="danger" /> }}</span>{% endif %}
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% set open_structure -%}
+            {{ <button label={setup.text.st_title} href={setup.structure} size="sm" /> }}
+        {%- endset %}
+        {% <section_card
+            title={setup.text.st_title}
+            description={setup.text.st_description}
+            icon="layers"
+            actions={open_structure}
+            flush={true}
+        > %}{% </section_card> %}
+        <div class="setup-page__groups">
+            {% for group in setup.groups %}
+                {% set count -%}
+                    {% if group.is_done %}
+                        {{ <badge label={group.count} tone="success" /> }}
+                    {% else %}
+                        {{ <badge label={group.count} /> }}
+                    {% endif %}
+                {%- endset %}
+                {% <section_card title={group.title} description={group.description} icon={group.icon} actions={count} flush={true}> %}
+                <ul class="setup-page__steps">
+                    {% for step in group.steps %}
+                        <li>
+                            <a class="setup-page__step{% if step.is_done %} setup-page__step--done{% endif %}"
+                               href="{{ step.href }}">
+                                <span class="setup-page__state">
+                                    {% if step.is_done %}
+                                        {{ <icon name="check" size={13} /> }}
+                                    {% else %}
+                                        {{ <icon name="arrow-right" size={13} /> }}
+                                    {% endif %}
+                                </span>
+                                <span>
+                                    <strong>{{ step.title }}</strong>
+                                    {% if step.detail %}
+                                        {% if step.is_done %}
+                                            {{ <badge label={step.detail} /> }}
+                                        {% else %}
+                                            {{ <badge label={step.detail} tone="danger" /> }}
+                                        {% endif %}
+                                    {% endif %}
+                                    {% if step.why %}<span class="setup__why">{{ step.why }}</span>{% endif %}
+                                </span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% </section_card> %}
+            {% endfor %}
+            {% if setup.presets %}
+                {% <section_card title={setup.text.qsh_title} description={setup.text.qsh_desc} icon="layers" flush={true}> %}
+                <ul class="setup-page__steps">
+                    {% for preset in setup.presets %}
+                        <li>
+                            <a class="setup-page__step" href="{{ preset.href }}">
+                                <span class="setup-page__state">{{ <icon name={preset.icon} size={13} /> }}</span>
+                                <span><strong>{{ preset.title }}</strong><span class="setup__why">{{ preset.description }}</span></span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% </section_card> %}
+            {% endif %}
+        </div>
+    </div>
 {% endblock content %}

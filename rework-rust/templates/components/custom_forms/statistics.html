@@ -3,21 +3,45 @@
 {% component form_statistics(statistics, text) %}
 {% if statistics.warning %}{{ <callout text={statistics.warning} level="warning" /> }}{% endif %}
 <div class="statistics">
-  {% for question in statistics.questions %}
-  <section class="statistics__question">
-    <header><h2>{{ question.label }}</h2><span>{{ question.count }}</span></header>
-    {% if question.options %}
-    <ul class="statistics__options">
-      {% for option in question.options %}
-      <li><span>{{ option.name }}</span><i class="is-{{ option.color }}" data-style="width: {{ option.width }}%"></i><b>{{ option.count }}</b></li>
-      {% endfor %}
-    </ul>
-    {% elif question.figures %}
-    <dl class="statistics__figures">{% for figure in question.figures %}<div><dt>{{ figure.label }}</dt><dd>{{ figure.value }}</dd></div>{% endfor %}</dl>
-    {% elif question.written %}
-    <ul class="statistics__written" tabindex="0" aria-label="{{ question.label }}">{% for answer in question.written %}<li><span>{{ answer }}</span></li>{% endfor %}</ul>
-    {% else %}<p class="statistics__none">{{ text.cfr_empty_answer }}</p>{% endif %}
-  </section>
-  {% endfor %}
+    {% for question in statistics.questions %}
+        <section class="statistics__question">
+            <header>
+                <h2>{{ question.label }}</h2>
+                <span>{{ question.count }}</span>
+            </header>
+            {% if question.options %}
+                <ul class="statistics__options">
+                    {% for option in question.options %}
+                        <li>
+                            <span>{{ option.name }}</span><i class="is-{{ option.color }}" data-style="width: {{ option.width }}%"></i><b>{{ option.count }}</b>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% elif question.figures %}
+                <dl class="statistics__figures">
+                    {% for figure in question.figures %}
+                        <div>
+                            <dt>{{ figure.label }}</dt>
+                            <dd>
+                                {{ figure.value }}
+                            </dd>
+                        </div>
+                    {% endfor %}
+                </dl>
+            {% elif question.written %}
+                <ul class="statistics__written"
+                    tabindex="0"
+                    aria-label="{{ question.label }}">
+                    {% for answer in question.written %}
+                        <li>
+                            <span>{{ answer }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="statistics__none">{{ text.cfr_empty_answer }}</p>
+            {% endif %}
+        </section>
+    {% endfor %}
 </div>
 {% endcomponent form_statistics %}

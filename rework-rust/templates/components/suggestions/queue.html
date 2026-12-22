@@ -1,23 +1,63 @@
 {# `queue`: a `Queue` of `pages/dashboard/community/suggestions/queue.rs`. #}
 {% component suggestion_queue(queue, api: string, text) %}
-<div class="kpi-tiles">{% for figure in queue.figures %}{{ <kpi_tile label={figure.label} value={figure.value} /> }}{% endfor %}</div>
-{% if not queue.has_channel %}{% <callout title={text.suggestions_advice_channel_title} text={text.suggestions_advice_channel_desc}> %}{{ <button label={text.suggestions_advice_channel_action} href={queue.settings} icon="settings" size="sm" /> }}{% </callout> %}{% endif %}
-{% if queue.stale %}{% <callout title={queue.stale.title} text={queue.stale.text} level="warning"> %}{{ <button label={text.suggestions_advice_stale_action} href={queue.stale.oldest_first} icon="arrow-down" size="sm" /> }}{% </callout> %}{% endif %}
+<div class="kpi-tiles">
+    {% for figure in queue.figures %}{{ <kpi_tile label={figure.label} value={figure.value} /> }}{% endfor %}
+</div>
+{% if not queue.has_channel %}
+    {% <callout
+        title={text.suggestions_advice_channel_title}
+        text={text.suggestions_advice_channel_desc}
+    > %}{{ <button
+        label={text.suggestions_advice_channel_action}
+        href={queue.settings}
+        icon="settings"
+        size="sm"
+    /> }}{% </callout> %}
+{% endif %}
+{% if queue.stale %}
+    {% <callout
+        title={queue.stale.title}
+        text={queue.stale.text}
+        level="warning"
+    > %}{{ <button
+        label={text.suggestions_advice_stale_action}
+        href={queue.stale.oldest_first}
+        icon="arrow-down"
+        size="sm"
+    /> }}{% </callout> %}
+{% endif %}
 {% if queue.quiet %}{{ <callout title={text.suggestions_advice_quiet_title} text={queue.quiet} /> }}{% endif %}
-{% set sorts %}{{ <filters label={text.suggestions_sort_label} filters={queue.sorts} /> }}{% endset %}
+{% set sorts -%}
+    {{ <filters label={text.suggestions_sort_label} filters={queue.sorts} /> }}
+{%- endset %}
 {% <section_card title={text.suggestions_queue_title} icon="inbox" actions={sorts}> %}
 {% if queue.cards %}
-<ul class="suggestions">{% for card in queue.cards %}{{ <suggestion_card card={card} api={api} text={text} /> }}{% endfor %}</ul>
-{% if queue.is_cut %}<p class="suggestions__cut">{{ queue.is_cut }}</p>{% endif %}
-{% else %}{{ <empty_state title={text.suggestions_queue_empty_title} description={queue.none} icon="thumbs-up" /> }}{% endif %}
+    <ul class="suggestions">
+        {% for card in queue.cards %}{{ <suggestion_card card={card} api={api} text={text} /> }}{% endfor %}
+    </ul>
+    {% if queue.is_cut %}<p class="suggestions__cut">{{ queue.is_cut }}</p>{% endif %}
+{% else %}
+    {{ <empty_state title={text.suggestions_queue_empty_title} description={queue.none} icon="thumbs-up" /> }}
+{% endif %}
 {% </section_card> %}
 {% if queue.categories %}
-{% <section_card title={text.suggestions_categories_stats_title} icon="tag"> %}
-<ul class="suggestion-categories">
-  {% for category in queue.categories %}
-  <li><div><p><b>{{ category.name }}</b><small>{{ category.line }}</small></p><span class="suggestion-categories__bar" aria-hidden="true"><i data-style="width: {{ category.accepted }}%;"></i><i data-style="width: {{ category.pending }}%;"></i></span></div><a class="btn btn-ghost btn-sm btn-icon" href="{{ category.href }}" aria-label="{{ category.label }}" title="{{ category.label }}">{{ <icon name="list" size={15} /> }}</a></li>
-  {% endfor %}
-</ul>
-{% </section_card> %}
+    {% <section_card title={text.suggestions_categories_stats_title} icon="tag"> %}
+    <ul class="suggestion-categories">
+        {% for category in queue.categories %}
+            <li>
+                <div>
+                    <p>
+                        <b>{{ category.name }}</b><small>{{ category.line }}</small>
+                    </p>
+                    <span class="suggestion-categories__bar" aria-hidden="true"><i data-style="width: {{ category.accepted }}%;"></i><i data-style="width: {{ category.pending }}%;"></i></span>
+                </div>
+                <a class="btn btn-ghost btn-sm btn-icon"
+                   href="{{ category.href }}"
+                   aria-label="{{ category.label }}"
+                   title="{{ category.label }}">{{ <icon name="list" size={15} /> }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+    {% </section_card> %}
 {% endif %}
 {% endcomponent suggestion_queue %}

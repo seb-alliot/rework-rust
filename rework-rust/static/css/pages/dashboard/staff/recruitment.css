@@ -1,0 +1,122 @@
+/* The page of the recruitment: the candidatures on the left, the open one on
+   the right; under 1024px, one or the other. */
+
+.rc__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.rc__search { position: relative; flex: 1 1 14rem; min-width: 0; }
+.rc__search svg { position: absolute; top: 50%; left: 0.75rem; color: var(--on-surface-variant); transform: translateY(-50%); pointer-events: none; }
+.rc__search .input { width: 100%; padding-left: 2.25rem; }
+.rc__choice { width: auto; max-width: 100%; }
+
+.rc__board { display: grid; grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.rc__board[aria-busy="true"] { opacity: 0.7; }
+.rc__none { grid-column: 1 / -1; }
+.rc__keys { padding: 0.5rem 1rem; border-top: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: 0.6875rem; }
+
+.rc-list { max-height: 70vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.rc-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-left: 2px solid transparent;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.rc-row:hover, .rc-row[aria-current] { background: var(--surface-container); }
+.rc-row[aria-current] { border-left-color: var(--primary-color); }
+.rc-row:focus-visible { outline-offset: -2px; }
+.rc-row__who { flex: 1; min-width: 0; }
+.rc-row__name { display: flex; align-items: center; gap: 0.375rem; color: var(--on-surface); font-size: 0.8125rem; font-weight: 500; }
+.rc-row__name > span, .rc-row__about { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-row__name svg { flex: none; color: var(--on-surface-variant); }
+.rc-row__about { display: block; color: var(--on-surface-variant); font-size: 0.6875rem; }
+
+.rc-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--surface-container-high, var(--surface-container));
+  color: var(--primary-color);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.rc-avatar--lg { width: 2.75rem; height: 2.75rem; font-size: 1.125rem; }
+
+.rc-file { display: grid; gap: 1.25rem; min-width: 0; padding: 1.25rem; position: sticky; top: 1rem; }
+.rc-file > * { min-width: 0; }
+.rc-file__head { display: flex; align-items: flex-start; gap: 0.75rem; }
+.rc-file__back { display: none; }
+.rc-file__who { flex: 1; min-width: 0; }
+.rc-file__who h2 { margin: 0; overflow: hidden; font-size: 1rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.rc-file__about { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.rc-file__id { display: inline-flex; align-items: center; gap: 0.25rem; }
+.rc-file__id code, .rc-code { font-family: ui-monospace, monospace; }
+.rc-file__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.rc-file__step, .rc-file__line, .rc-file__quiet { color: var(--on-surface-variant); font-size: 0.8125rem; }
+.rc-file__line { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.rc-file__title { margin: 0 0 0.25rem; font-size: 0.8125rem; font-weight: 600; }
+.rc-file__quiet { margin: 0; }
+.rc-file__notes { min-height: 7rem; }
+
+.rc-answers { margin: 0; }
+.rc-answers > div { padding: 0.75rem 0; }
+.rc-answers > div + div { border-top: 1px solid var(--outline-variant); }
+.rc-answers dt { color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 500; }
+.rc-answers dd { margin: 0.25rem 0 0; font-size: 0.8125rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.rc__rights { padding-top: 1.25rem; border-top: 1px solid var(--outline-variant); }
+
+.rc-forms { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; }
+.rc-form { display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: 1.25rem; }
+.rc-form__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.rc-form__head > div { min-width: 0; }
+.rc-form__head h3 { margin: 0; overflow: hidden; font-size: 1rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.rc-form__head p { display: -webkit-box; margin: 0.25rem 0 0; overflow: hidden; color: var(--on-surface-variant); font-size: 0.8125rem; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.rc-form__facts { display: grid; gap: 0.5rem; margin: 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.rc-form__facts > div { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.rc-form__facts dd { margin: 0; }
+.rc-form__facts code { font-family: ui-monospace, monospace; font-size: 0.6875rem; }
+.rc-form__key { padding: 0.125rem 0.5rem; border-radius: 0.25rem; background: var(--surface-container); }
+.rc-form__link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-form__buttons { display: flex; align-items: center; gap: 0.5rem; margin-top: auto; }
+.rc-form__script { flex: 1; }
+
+.rc-script__steps { display: grid; gap: 0.25rem; margin: 0.25rem 0 0; padding-left: 1.25rem; font-size: 0.8125rem; }
+.rc-script__code {
+  max-height: 40vh;
+  margin: 0;
+  padding: 1rem;
+  overflow: auto;
+  border-radius: 0.5rem;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font-family: ui-monospace, monospace;
+  font-size: 0.6875rem;
+  white-space: pre-wrap;
+}
+.rc-key { display: flex; align-items: center; gap: 0.5rem; }
+.rc-key code {
+  flex: 1;
+  min-width: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--surface-container);
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+@media (max-width: 1023px) {
+  .rc__board { grid-template-columns: minmax(0, 1fr); }
+  .rc__keys { display: none; }
+  .rc-file { position: static; }
+  .rc-file__back { display: inline-flex; }
+  /* The list until a candidature is picked, then the candidature alone. */
+  .rc__board[data-picked="usual"] .rc-file, .rc__board[data-picked="asked"] .rc__list { display: none; }
+}

@@ -2,18 +2,53 @@
 {% component starboard_entries(entries, api: string, text) %}
 {% <section_card title={text.starboard_entries_title} icon="list"> %}
 <div class="stack">
-<div class="starboard-filters">
-  <form action="{{ entries.address }}" data-in-place data-submits-on-change>{% for kept in entries.kept %}<input type="hidden" name="{{ kept[0] }}" value="{{ kept[1] }}">{% endfor %}{{ <filter_select select={entries.channels} /> }}</form>
-  {{ <filters label={text.starboard_period_label} filters={entries.periods} /> }}
-  {{ <filters label={text.starboard_sort_label} filters={entries.sorts} /> }}
-</div>
-{% if entries.member %}<p class="starboard-member">{{ entries.member.label }}<a class="btn btn-ghost btn-sm" href="{{ entries.member.everyone }}">{{ <icon name="x" size={14} /> }}{{ text.starboard_member_filter_clear }}</a></p>{% endif %}
-{% if entries.cards %}
-<ul class="starreds" data-items>{% for card in entries.cards %}{{ <starboard_card card={card} api={api} text={text} /> }}{% endfor %}</ul>
-{% if entries.more %}<a class="btn btn-secondary btn-sm starboard-more" href="{{ entries.more }}" data-more>{{ <icon name="chevron-down" size={15} /> }}{{ text.starboard_load_more }}</a>{% endif %}
-{% elif entries.cards is none %}{% <empty_state title={text.starboard_load_error} icon="star"> %}{{ <button label={text.starboard_retry} href={entries.address} size="sm" icon="refresh-cw" /> }}{% </empty_state> %}
-{% elif entries.none %}{{ <empty_state title={text.starboard_entries_empty_title} description={entries.none} icon="star" /> }}
-{% else %}{% <empty_state title={text.starboard_entries_empty_title} icon="star"> %}{{ <button label={text.starboard_filters_clear} href={entries.address} size="sm" /> }}{% </empty_state> %}{% endif %}
+    <div class="starboard-filters">
+        <form action="{{ entries.address }}" data-in-place data-submits-on-change>
+            {% for kept in entries.kept %}<input type="hidden" name="{{ kept[0] }}" value="{{ kept[1] }}">{% endfor %}
+            {{ <filter_select select={entries.channels} /> }}
+        </form>
+        {{ <filters label={text.starboard_period_label} filters={entries.periods} /> }}
+        {{ <filters label={text.starboard_sort_label} filters={entries.sorts} /> }}
+    </div>
+    {% if entries.member %}
+        <p class="starboard-member">
+            {{ entries.member.label }}<a class="btn btn-ghost btn-sm" href="{{ entries.member.everyone }}">{{ <icon
+                name="x"
+                size={14}
+            /> }}{{ text.starboard_member_filter_clear }}</a>
+        </p>
+    {% endif %}
+    {% if entries.cards %}
+        <ul class="starreds" data-items>
+            {% for card in entries.cards %}{{ <starboard_card card={card} api={api} text={text} /> }}{% endfor %}
+        </ul>
+        {% if entries.more %}
+            <a class="btn btn-secondary btn-sm starboard-more"
+               href="{{ entries.more }}"
+               data-more>{{ <icon name="chevron-down" size={15} /> }}{{ text.starboard_load_more }}</a>
+        {% endif %}
+    {% elif entries.cards is none %}
+        {% <empty_state
+            title={text.starboard_load_error}
+            icon="star"
+        > %}{{ <button
+            label={text.starboard_retry}
+            href={entries.address}
+            size="sm"
+            icon="refresh-cw"
+        /> }}{% </empty_state> %}
+    {% elif entries.none %}
+        {{ <empty_state title={text.starboard_entries_empty_title} description={entries.none} icon="star" /> }}
+    {% else %}
+        {% <empty_state
+            title={text.starboard_entries_empty_title}
+            icon="star"
+        > %}{{ <button
+            label={text.starboard_filters_clear}
+            href={entries.address}
+            size="sm"
+        /> }}{% </empty_state> %}
+    {% endif %}
 </div>
 {% </section_card> %}
 {% endcomponent starboard_entries %}

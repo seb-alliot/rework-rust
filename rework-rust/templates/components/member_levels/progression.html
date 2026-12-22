@@ -3,101 +3,312 @@
    draws the curve as it is set. #}
 {% component level_progression(progression, api: string, clans_api: string, may_manage: bool, text) %}
 <div class="level-progression">
-<form class="stack" id="progression" data-writes="PATCH {{ api }}" data-tells-why data-guards data-impact="{{ api }}/curve-impact" data-drawn="{{ progression.drawn | json_encode }}">
-<fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
-  {% set modes %}{{ <mode_switch name="curve-mode" remembers="kotbo_leveling_curve_mode" text={text} /> }}{% if may_manage %}<button class="btn btn-ghost btn-sm" type="button" data-resets="{{ progression.usual | json_encode }}">{{ text.lv_curve_reset }}</button>{% endif %}{% endset %}
-  {% <section_card title={text.lv_curve_title} icon="graduation-cap" actions={modes}> %}
-  <div class="stack">
-    <fieldset class="settings-form stack" data-when="curve-mode" data-is="simple" data-stays-sent>
-      <p class="field__hint">{{ text.lv_curve_simple_desc }}</p>
-      {{ <step_slider id="curve-pace" label={text.lv_curve_pace_label} slider={progression.pace} compares="curveBaseXp" /> }}
-      {{ <step_slider id="curve-steep" label={text.lv_curve_steep_label} slider={progression.steepness} compares="curveExponent" /> }}
-      <div data-off-grid hidden>{{ <simple_mode_notice message={text.lv_curve_off_grid} /> }}</div>
-    </fieldset>
-    <fieldset class="settings-form stack" data-when="curve-mode" data-is="advanced" data-stays-sent hidden>
-      <p class="field__hint">{{ text.lv_curve_desc }}</p>
-      <div class="field-pair">
-        {{ <level_number id="curve-base" name="curveBaseXp" label={text.lv_curve_base} value={progression.base_xp | str} hint={text.lv_curve_base_hint} min="1" max="10000" /> }}
-        {{ <level_number id="curve-linear" name="curveLinearXp" label={text.lv_curve_linear} value={progression.linear_xp | str} hint={text.lv_curve_linear_hint} max="10000" /> }}
-        {% <field id="curve-exponent" label={text.lv_curve_exponent} hint={text.lv_curve_exponent_hint}> %}<input class="input" id="curve-exponent" type="number" name="curveExponent" min="1" max="4" step="{{ progression.exponent_step }}" required value="{{ progression.exponent }}" data-number aria-describedby="curve-exponent-help">{% </field> %}
-      </div>
-    </fieldset>
-    {{ <level_number id="max-level" name="maxLevel" label={text.lv_curve_max_level} value={progression.max_level | str} hint={text.lv_curve_max_level_hint} max="1000" /> }}
-
-    <div class="level-chart">
-      <h3>{{ text.lv_curve_preview_title }}</h3><p class="field__hint">{{ text.lv_curve_preview_desc }}</p>
-      <p class="level-chart__legend" data-legend hidden><span>{{ text.lv_curve_legend_edited }}</span><span>{{ text.lv_curve_legend_saved }}</span></p>
-      <div class="level-bars" data-curve-bars></div><div class="level-axis" data-curve-axis aria-hidden="true"></div>
+    <form class="stack"
+          id="progression"
+          data-writes="PATCH {{ api }}"
+          data-tells-why
+          data-guards
+          data-impact="{{ api }}/curve-impact"
+          data-drawn="{{ progression.drawn | json_encode }}">
+        <fieldset class="stack settings-form"
+                  {% if not may_manage %}disabled{% endif %}>
+            {% set modes -%}
+                {{ <mode_switch name="curve-mode" remembers="kotbo_leveling_curve_mode" text={text} /> }}
+                {% if may_manage %}
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-resets="{{ progression.usual | json_encode }}">{{ text.lv_curve_reset }}</button>
+                {% endif %}
+            {%- endset %}
+            {% <section_card title={text.lv_curve_title} icon="graduation-cap" actions={modes}> %}
+            <div class="stack">
+                <fieldset class="settings-form stack"
+                          data-when="curve-mode"
+                          data-is="simple"
+                          data-stays-sent>
+                    <p class="field__hint">{{ text.lv_curve_simple_desc }}</p>
+                    {{ <step_slider id="curve-pace" label={text.lv_curve_pace_label} slider={progression.pace} compares="curveBaseXp" /> }}
+                    {{ <step_slider id="curve-steep" label={text.lv_curve_steep_label} slider={progression.steepness} compares="curveExponent" /> }}
+                    <div data-off-grid hidden>
+                        {{ <simple_mode_notice message={text.lv_curve_off_grid} /> }}
+                    </div>
+                </fieldset>
+                <fieldset class="settings-form stack"
+                          data-when="curve-mode"
+                          data-is="advanced"
+                          data-stays-sent
+                          hidden>
+                    <p class="field__hint">{{ text.lv_curve_desc }}</p>
+                    <div class="field-pair">
+                        {{ <level_number
+                            id="curve-base"
+                            name="curveBaseXp"
+                            label={text.lv_curve_base}
+                            value={progression.base_xp | str}
+                            hint={text.lv_curve_base_hint}
+                            min="1"
+                            max="10000"
+                        /> }}
+                        {{ <level_number
+                            id="curve-linear"
+                            name="curveLinearXp"
+                            label={text.lv_curve_linear}
+                            value={progression.linear_xp | str}
+                            hint={text.lv_curve_linear_hint}
+                            max="10000"
+                        /> }}
+                        {% <field id="curve-exponent" label={text.lv_curve_exponent} hint={text.lv_curve_exponent_hint}> %}
+                        <input class="input"
+                               id="curve-exponent"
+                               type="number"
+                               name="curveExponent"
+                               min="1"
+                               max="4"
+                               step="{{ progression.exponent_step }}"
+                               required
+                               value="{{ progression.exponent }}"
+                               data-number
+                               aria-describedby="curve-exponent-help">
+                        {% </field> %}
+                    </div>
+                </fieldset>
+                {{ <level_number
+                    id="max-level"
+                    name="maxLevel"
+                    label={text.lv_curve_max_level}
+                    value={progression.max_level | str}
+                    hint={text.lv_curve_max_level_hint}
+                    max="1000"
+                /> }}
+                <div class="level-chart">
+                    <h3>{{ text.lv_curve_preview_title }}</h3>
+                    <p class="field__hint">{{ text.lv_curve_preview_desc }}</p>
+                    <p class="level-chart__legend" data-legend hidden>
+                        <span>{{ text.lv_curve_legend_edited }}</span><span>{{ text.lv_curve_legend_saved }}</span>
+                    </p>
+                    <div class="level-bars" data-curve-bars></div>
+                    <div class="level-axis" data-curve-axis aria-hidden="true"></div>
+                </div>
+                <div class="level-chart" data-population hidden>
+                    <h3>{{ text.lv_curve_population_title }}</h3>
+                    <p class="field__hint">{{ text.lv_curve_population_desc }}</p>
+                    <div class="level-bars level-bars--members" data-population-bars></div>
+                    <div class="level-axis" data-population-axis aria-hidden="true"></div>
+                    <p class="field__hint" data-beyond hidden></p>
+                </div>
+                <div class="level-estimate">
+                    <p>{{ text.lv_estimate_intro }}</p>
+                    {{ <segmented
+                        name="activity"
+                        label={text.lv_estimate_intro}
+                        options={progression.activities}
+                        value={progression.activity}
+                        unsent={true}
+                    /> }}
+                </div>
+                <div class="level-tiles" data-milestones></div>
+                <div class="level-warning">
+                    {{ <icon name="alert-triangle" size={13} /> }}
+                    <div>
+                        <p data-impact-said hidden></p>
+                        <p>{{ text.lv_curve_warning }}</p>
+                        <div data-role-moves hidden>
+                            <p>{{ text.lv_reward_impact_title }}</p>
+                            <ul>
+                            </ul>
+                            <p>{{ text.lv_reward_impact_desc }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% </section_card> %}
+            {% set resync = progression.resync %}
+            <section class="level-resync"
+                     data-resync="{{ resync | json_encode }}"
+                     data-asks="{{ api }}/role-resync"
+                     data-title="{{ text.lv_role_resync_title }}"
+                     data-progress="{{ text.lv_role_resync_progress }}"
+                     hidden>
+                <div>
+                    <b data-resync-title></b>
+                    <p>{{ text.lv_role_resync_desc }}</p>
+                </div>
+                <span data-resync-progress hidden></span>
+                {% if may_manage %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-resync-stops
+                            data-writes="POST {{ api }}/role-resync"
+                            data-body='{"stop": true}'
+                            data-tells-why
+                            hidden>{{ text.lv_role_resync_stop }}</button>
+                    <button class="btn btn-primary btn-sm"
+                            type="button"
+                            data-resync-starts
+                            data-writes="POST {{ api }}/role-resync"
+                            data-tells-why
+                            hidden>{{ text.lv_role_resync_start }}</button>
+                {% endif %}
+            </section>
+            {% if progression.boost %}
+                {% set boost = progression.boost %}
+                {% <section_card title={text.lv_clan_boost_title} icon="award"> %}
+                {% if not boost.is_open %}
+                    <div class="level-locked">
+                        <span aria-hidden="true">🔒</span>
+                        <div>
+                            <b>{{ text.lv_clans_disabled_title }}</b>
+                            <p>{{ text.lv_clans_disabled_desc }}</p>
+                        </div>
+                    </div>
+                {% else %}
+                    <fieldset class="settings-form stack" data-also-writes="PATCH {{ clans_api }}">
+                        <div class="settings-list">
+                            {% <settings_row
+                                label={text.lv_clan_boost_enable}
+                                description={text.lv_clan_boost_desc}
+                            > %}{{ <toggle
+                                name="clanRewardXpBoost"
+                                label={text.lv_clan_boost_enable}
+                                checked={boost.is_on}
+                            /> }}{% </settings_row> %}
+                        </div>
+                        <fieldset class="settings-form field-pair"
+                                  data-when="clanRewardXpBoost"
+                                  data-is="*"
+                                  data-stays-sent
+                                  {% if not boost.is_on %}hidden{% endif %}>
+                            <div class="field">
+                                <span class="field__label">{{ text.lv_clan_target_role }}</span>
+                                <p class="level-clan">
+                                    {{ <icon name="crown" size={15} /> }}{{ boost.winners }}
+                                </p>
+                            </div>
+                            {% <field id="clan-rate" label={text.lv_clan_boost_rate}> %}
+                            <input class="input"
+                                   id="clan-rate"
+                                   type="number"
+                                   name="clanRewardXpBoostRate"
+                                   min="1"
+                                   max="10"
+                                   step="{% if boost.rate_step == "any" %}any{% else %}0.05{% endif %}"
+                                   required
+                                   value="{{ boost.rate }}"
+                                   data-number>
+                            {% </field> %}
+                        </fieldset>
+                    </fieldset>
+                {% endif %}
+                {% </section_card> %}
+            {% endif %}
+        </fieldset>
+        {{ <level_save may_manage={may_manage} text={text} /> }}
+    </form>
+    {% <section_card title={text.lv_rewards_title} icon="award"> %}
+    <div class="stack" data-rewards data-api="{{ api }}/rewards">
+        <div class="settings-list">
+            {% <settings_row label={text.lv_stack_title} description={text.lv_stack_desc}> %}
+            <input class="toggle"
+                   type="checkbox"
+                   role="switch"
+                   form="progression"
+                   name="stackRewards"
+                   aria-label="{{ text.lv_stack_title }}"
+                   {% if progression.stacks_rewards %}checked{% endif %}
+                   {% if not may_manage %}disabled{% endif %}>
+            {% </settings_row> %}
+        </div>
+        {% if may_manage %}
+            <form class="stack" data-writes="POST {{ api }}/rewards" data-tells-why>
+                <div class="field-pair">
+                    {% <field id="reward-level" label={text.lv_reward_level}> %}
+                    <input class="input"
+                           id="reward-level"
+                           type="number"
+                           name="level"
+                           min="1"
+                           required
+                           placeholder="5"
+                           data-number>
+                    {% </field> %}
+                    {% <field
+                        id="reward-role"
+                        label={text.lv_reward_role}
+                    > %}{{ <searchable_select
+                        id="reward-role"
+                        name="roleId"
+                        options={progression.roles}
+                        placeholder={text.lv_choose_role}
+                        show_id={false}
+                    /> }}{% </field> %}
+                </div>
+                <button class="btn btn-secondary"
+                        type="submit"
+                        disabled
+                        data-needs-level="{{ text.common_reason_fill_field }}"
+                        data-needs-role="{{ text.common_reason_pick_role }}">
+                    {{ <icon name="plus" size={15} /> }}{{ text.lv_add_reward }}
+                </button>
+            </form>
+        {% endif %}
+        <div class="table-scroll">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ text.lv_level }}</th>
+                        <th scope="col">{{ text.lv_role }}</th>
+                        {% if may_manage %}
+                            <th scope="col">
+                                <span class="sr-only">{{ text.lv_actions }}</span>
+                            </th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reward in progression.rewards %}
+                        <tr data-level="{{ reward.level }}">
+                            <td>
+                                Lvl <span>{{ reward.level }}</span> <small class="level-unreachable" hidden>{{ text.lv_reward_unreachable }}</small>
+                            </td>
+                            <td {% if reward.is_gone %}class="is-gone" title="{{ text.lv_missing_ref_hint }}"{% endif %}>{{ reward.role }}</td>
+                            {% if may_manage %}
+                                <td>
+                                    <button class="btn btn-ghost btn-sm btn-icon"
+                                            type="button"
+                                            data-writes="DELETE {{ api }}/rewards/{{ reward.id }}"
+                                            data-tells-why
+                                            aria-label="{{ text.lv_delete_reward }}"
+                                            title="{{ text.lv_delete_reward }}">
+                                        {{ <icon name="trash-2" size={14} /> }}
+                                    </button>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                    <tr class="level-none">
+                        <td colspan="3">{{ text.lv_no_reward }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <template>
+            <tr>
+                <td>
+                    Lvl <span></span> <small class="level-unreachable" hidden>{{ text.lv_reward_unreachable }}</small>
+                </td>
+                <td></td>
+                <td>
+                    <button class="btn btn-ghost btn-sm btn-icon"
+                            type="button"
+                            data-tells-why
+                            aria-label="{{ text.lv_delete_reward }}"
+                            title="{{ text.lv_delete_reward }}">
+                        {{ <icon name="trash-2" size={14} /> }}
+                    </button>
+                </td>
+            </tr>
+        </template>
     </div>
-    <div class="level-chart" data-population hidden>
-      <h3>{{ text.lv_curve_population_title }}</h3><p class="field__hint">{{ text.lv_curve_population_desc }}</p>
-      <div class="level-bars level-bars--members" data-population-bars></div><div class="level-axis" data-population-axis aria-hidden="true"></div>
-      <p class="field__hint" data-beyond hidden></p>
-    </div>
-    <div class="level-estimate"><p>{{ text.lv_estimate_intro }}</p>{{ <segmented name="activity" label={text.lv_estimate_intro} options={progression.activities} value={progression.activity} unsent={true} /> }}</div>
-    <div class="level-tiles" data-milestones></div>
-    <div class="level-warning">
-      {{ <icon name="alert-triangle" size={13} /> }}
-      <div>
-        <p data-impact-said hidden></p>
-        <p>{{ text.lv_curve_warning }}</p>
-        <div data-role-moves hidden><p>{{ text.lv_reward_impact_title }}</p><ul></ul><p>{{ text.lv_reward_impact_desc }}</p></div>
-      </div>
-    </div>
-  </div>
-  {% </section_card> %}
-
-  {% set resync = progression.resync %}
-  <section class="level-resync" data-resync="{{ resync | json_encode }}" data-asks="{{ api }}/role-resync" data-title="{{ text.lv_role_resync_title }}" data-progress="{{ text.lv_role_resync_progress }}" hidden>
-    <div><b data-resync-title></b><p>{{ text.lv_role_resync_desc }}</p></div>
-    <span data-resync-progress hidden></span>
-    {% if may_manage %}<button class="btn btn-secondary btn-sm" type="button" data-resync-stops data-writes="POST {{ api }}/role-resync" data-body='{"stop": true}' data-tells-why hidden>{{ text.lv_role_resync_stop }}</button>
-    <button class="btn btn-primary btn-sm" type="button" data-resync-starts data-writes="POST {{ api }}/role-resync" data-tells-why hidden>{{ text.lv_role_resync_start }}</button>{% endif %}
-  </section>
-
-  {% if progression.boost %}
-  {% set boost = progression.boost %}
-  {% <section_card title={text.lv_clan_boost_title} icon="award"> %}
-  {% if not boost.is_open %}<div class="level-locked"><span aria-hidden="true">🔒</span><div><b>{{ text.lv_clans_disabled_title }}</b><p>{{ text.lv_clans_disabled_desc }}</p></div></div>
-  {% else %}
-  <fieldset class="settings-form stack" data-also-writes="PATCH {{ clans_api }}">
-    <div class="settings-list">{% <settings_row label={text.lv_clan_boost_enable} description={text.lv_clan_boost_desc}> %}{{ <toggle name="clanRewardXpBoost" label={text.lv_clan_boost_enable} checked={boost.is_on} /> }}{% </settings_row> %}</div>
-    <fieldset class="settings-form field-pair" data-when="clanRewardXpBoost" data-is="*" data-stays-sent{% if not boost.is_on %} hidden{% endif %}>
-      <div class="field"><span class="field__label">{{ text.lv_clan_target_role }}</span><p class="level-clan">{{ <icon name="crown" size={15} /> }}{{ boost.winners }}</p></div>
-      {% <field id="clan-rate" label={text.lv_clan_boost_rate}> %}<input class="input" id="clan-rate" type="number" name="clanRewardXpBoostRate" min="1" max="10" step="{% if boost.rate_step == "any" %}any{% else %}0.05{% endif %}" required value="{{ boost.rate }}" data-number>{% </field> %}
-    </fieldset>
-  </fieldset>
-  {% endif %}
-  {% </section_card> %}
-  {% endif %}
-</fieldset>
-{{ <level_save may_manage={may_manage} text={text} /> }}
-</form>
-
-{% <section_card title={text.lv_rewards_title} icon="award"> %}
-<div class="stack" data-rewards data-api="{{ api }}/rewards">
-  <div class="settings-list">{% <settings_row label={text.lv_stack_title} description={text.lv_stack_desc}> %}<input class="toggle" type="checkbox" role="switch" form="progression" name="stackRewards" aria-label="{{ text.lv_stack_title }}"{% if progression.stacks_rewards %} checked{% endif %}{% if not may_manage %} disabled{% endif %}>{% </settings_row> %}</div>
-  {% if may_manage %}
-  <form class="stack" data-writes="POST {{ api }}/rewards" data-tells-why>
-    <div class="field-pair">
-      {% <field id="reward-level" label={text.lv_reward_level}> %}<input class="input" id="reward-level" type="number" name="level" min="1" required placeholder="5" data-number>{% </field> %}
-      {% <field id="reward-role" label={text.lv_reward_role}> %}{{ <searchable_select id="reward-role" name="roleId" options={progression.roles} placeholder={text.lv_choose_role} show_id={false} /> }}{% </field> %}
-    </div>
-    <button class="btn btn-secondary" type="submit" disabled data-needs-level="{{ text.common_reason_fill_field }}" data-needs-role="{{ text.common_reason_pick_role }}">{{ <icon name="plus" size={15} /> }}{{ text.lv_add_reward }}</button>
-  </form>
-  {% endif %}
-  <div class="table-scroll">
-  <table class="table">
-    <thead><tr><th scope="col">{{ text.lv_level }}</th><th scope="col">{{ text.lv_role }}</th>{% if may_manage %}<th scope="col"><span class="sr-only">{{ text.lv_actions }}</span></th>{% endif %}</tr></thead>
-    <tbody>
-      {% for reward in progression.rewards %}<tr data-level="{{ reward.level }}"><td>Lvl <span>{{ reward.level }}</span> <small class="level-unreachable" hidden>{{ text.lv_reward_unreachable }}</small></td><td{% if reward.is_gone %} class="is-gone" title="{{ text.lv_missing_ref_hint }}"{% endif %}>{{ reward.role }}</td>{% if may_manage %}<td><button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ api }}/rewards/{{ reward.id }}" data-tells-why aria-label="{{ text.lv_delete_reward }}" title="{{ text.lv_delete_reward }}">{{ <icon name="trash-2" size={14} /> }}</button></td>{% endif %}</tr>
-      {% endfor %}
-      <tr class="level-none"><td colspan="3">{{ text.lv_no_reward }}</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <template><tr><td>Lvl <span></span> <small class="level-unreachable" hidden>{{ text.lv_reward_unreachable }}</small></td><td></td><td><button class="btn btn-ghost btn-sm btn-icon" type="button" data-tells-why aria-label="{{ text.lv_delete_reward }}" title="{{ text.lv_delete_reward }}">{{ <icon name="trash-2" size={14} /> }}</button></td></tr></template>
-</div>
-{% </section_card> %}
+    {% </section_card> %}
 </div>
 {% endcomponent level_progression %}

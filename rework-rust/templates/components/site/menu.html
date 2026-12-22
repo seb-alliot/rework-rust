@@ -1,0 +1,138 @@
+{# The menu of a community site. `menu`: a `Menu` of
+   `pages/dashboard/community/site/appearance.rs`; `api`: the site's API.
+`site/menu.js` adds, moves and removes its entries, and shapes what is sent. #}
+{# The fields of one entry. `nested`: it sits under another. #}
+{% component site_menu_row(entry, nested: bool, menu, text) %}
+<div class="st-menu__row">
+    <input type="hidden" name="id" value="{{ entry.id }}">
+    <input class="input st-menu__label"
+           name="label"
+           maxlength="{{ menu.longest_label }}"
+           value="{{ entry.label }}"
+           placeholder="{{ text.ste_nav_label }}"
+           aria-label="{{ text.ste_nav_label }}">
+    <select class="input st-menu__kind"
+            name="kind"
+            aria-label="{{ text.ste_nav_target }}">
+        <option value="page"{% if entry.kind == "page" %} selected{% endif %}>{{ text.ste_nav_target_page }}</option>
+        <option value="section"{% if entry.kind == "section" %} selected{% endif %}>{{ text.ste_nav_target_section }}</option>
+        <option value="url"{% if entry.kind == "url" %} selected{% endif %}>{{ text.ste_nav_target_url }}</option>
+        {% if not nested or entry.kind == "none" %}
+            <option value="none"{% if entry.kind == "none" %} selected{% endif %}>{{ text.ste_nav_target_none }}</option>
+        {% endif %}
+    </select>
+    <select class="input st-menu__target"
+            name="pageId"
+            aria-label="{{ text.ste_nav_target_page }}"
+            data-for="page"
+            {% if entry.kind != "page" %}hidden disabled{% endif %}>
+        {% if entry.page_is_gone %}<option value="{{ entry.page_id }}" selected>—</option>{% endif %}
+        {% for page in menu.pages %}
+            <option value="{{ page.id }}"
+                    {% if page.id == entry.page_id %}selected{% endif %}>{{ page.title }}</option>
+        {% endfor %}
+    </select>
+    <select class="input st-menu__target"
+            name="section"
+            aria-label="{{ text.ste_nav_target_section }}"
+            data-for="section"
+            {% if entry.kind != "section" %}hidden disabled{% endif %}>
+        {% for section in menu.sections %}
+            <option value="{{ section.value }}"
+                    {% if section.value == entry.section %}selected{% endif %}>{{ section.label }}</option>
+        {% endfor %}
+    </select>
+    <input class="input st-menu__target"
+           type="url"
+           name="href"
+           value="{{ entry.href }}"
+           aria-label="{{ text.ste_nav_target_url }}"
+           data-for="url"
+           {% if entry.kind != "url" %}hidden disabled{% endif %}>
+    <span class="st-small st-menu__target"
+          data-for="none"
+          {% if entry.kind != "none" %}hidden{% endif %}>{{ text.ste_nav_dropdown_hint }}</span>
+    <div class="st-menu__tools">
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                aria-label="{{ text.ste_move_up }}"
+                data-moves="-1">
+            {{ <icon name="arrow-up" size={15} /> }}
+        </button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                aria-label="{{ text.ste_move_down }}"
+                data-moves="1">
+            {{ <icon name="arrow-down" size={15} /> }}
+        </button>
+        {% if not nested %}
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    aria-label="{{ text.ste_nav_add_child }}"
+                    title="{{ text.ste_nav_add_child }}"
+                    data-adds-under>
+                {{ <icon name="plus" size={15} /> }}
+            </button>
+        {% endif %}
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                aria-label="{{ text.common_delete }}"
+                data-removes>
+            {{ <icon name="trash-2" size={15} /> }}
+        </button>
+    </div>
+</div>
+{% endcomponent site_menu_row %}
+{% component site_menu(menu, api: string, text) %}
+{% <section_card title={text.ste_nav_title} description={text.ste_nav_desc} icon="menu"> %}
+<form class="st-menu"
+      novalidate
+      data-menu
+      data-writes="PATCH {{ api }}"
+      data-says="{{ text.ste_nav_saved }}"
+      data-tells-why
+      data-guards
+      data-most="{{ menu.most_entries }}"
+      data-most-under="{{ menu.most_under_one }}"
+      data-full="{{ menu.full }}">
+    <div data-menu-empty{% if menu.entries %} hidden{% endif %}>
+        {% <empty_state title={text.ste_nav_empty} description={text.ste_nav_empty_desc} icon="menu"> %}
+        <button class="btn btn-secondary btn-sm" type="button" data-adds>{{ text.ste_nav_add }}</button>
+        {% </empty_state> %}
+    </div>
+    <div class="st-menu__entries" data-entries>
+        {% for entry in menu.entries %}
+            <fieldset class="st-menu__entry" data-item="navigation">
+                {{ <site_menu_row entry={entry} nested={false} menu={menu} text={text} /> }}
+                <div class="st-menu__under" data-under>
+                    {% for under in entry.under %}
+                        <fieldset class="st-menu__entry st-menu__entry--under" data-item="children">
+                            {{ <site_menu_row entry={under} nested={true} menu={menu} text={text} /> }}
+                        </fieldset>
+                    {% endfor %}
+                </div>
+            </fieldset>
+        {% endfor %}
+    </div>
+    <div class="st-menu__end">
+        <button class="btn btn-secondary btn-sm" type="button" data-adds>
+            {{ <icon name="plus" size={15} /> }}{{ text.ste_nav_add }}
+        </button>
+        <button class="btn btn-primary" type="submit" data-needs-edits>
+            {{ <icon name="check" size={15} /> }}{{ text.common_save }}
+        </button>
+    </div>
+    <template data-entry-template>
+        <fieldset class="st-menu__entry" data-item="navigation">
+            {{ <site_menu_row entry={menu.blank} nested={false} menu={menu} text={text} /> }}
+            <div class="st-menu__under" data-under></div>
+        </fieldset>
+    </template>
+    <template data-under-template>
+        <fieldset class="st-menu__entry st-menu__entry--under" data-item="children">
+            {{ <site_menu_row entry={menu.blank} nested={true} menu={menu} text={text} /> }}
+        </fieldset>
+    </template>
+</form>
+{% </section_card> %}
+{% endcomponent site_menu %}

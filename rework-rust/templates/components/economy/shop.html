@@ -2,128 +2,315 @@
    `pages/dashboard/economy/server_economy/shop.rs`. #}
 {% component economy_shop(shop, text) %}
 <div class="stack" data-reasons="{{ shop.reasons }}">
-  {% if shop.pending %}
-  {% <section_card title={shop.pending_title} description={text.ste_shop_pending_desc} icon="inbox" flush={true}> %}
-  <ul class="shop-list">
-    {% for order in shop.pending %}
-    <li>
-      <div><b>{{ order.title }}</b><p>{{ order.people }}</p>{% if order.note %}<blockquote>{{ order.note }}</blockquote>{% endif %}</div>
-      <span class="shop-actions"><button class="btn btn-primary btn-sm" type="button" data-writes="{{ order.decide }}" data-body='{"approve": true, "reason": ""}' data-tells-why>{{ text.ste_shop_approve }}</button>{{ <button label={text.ste_shop_refuse} variant="ghost" size="sm" opens={"refuse-" ~ order.id} /> }}</span>
-    </li>
-    {% endfor %}
-  </ul>
-  {% </section_card> %}
-  {% for order in shop.pending %}
-  {% <modal id={"refuse-" ~ order.id} title={text.ste_shop_refuse_title} close_label={text.common_close} size="sm"> %}
-  <form class="stack" data-writes="{{ order.decide }}" data-body='{"approve": false}' data-tells-why>
-    <p>{{ order.refund }}</p>
-    {% <field id={"reason-" ~ order.id} label={text.ste_shop_refuse_reason}> %}<textarea class="input" id="reason-{{ order.id }}" name="reason" rows="3" maxlength="300"></textarea>{% </field> %}
-    <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>{{ <button label={text.ste_shop_refuse} kind="submit" variant="danger" /> }}</div>
-  </form>
-  {% </modal> %}
-  {% endfor %}
-  {% endif %}
-
-  {% set add_offer %}{{ <button label={text.ste_shop_offer_add} href={shop.new_offer} size="sm" icon="plus" /> }}{% endset %}
-  {% <section_card title={text.ste_shop_offers_title} description={text.ste_shop_offers_desc} icon="shopping-bag" actions={add_offer} flush={true}> %}
-  {% if not shop.offers %}{% <empty_state title={text.ste_shop_offers_empty} description={text.ste_shop_offers_empty_desc} icon="shopping-bag"> %}{{ <button label={text.ste_shop_offers_empty_cta} href={shop.new_offer} variant="primary" size="sm" /> }}{% </empty_state> %}
-  {% else %}
-  <ul class="shop-list">
-    {% for offer in shop.offers %}
-    <li{% if not offer.is_on %} class="shop-list__off"{% endif %}>
-      <div>
-        <b>{{ offer.name }}{% if offer.category %} {{ <badge label={offer.category} /> }}{% endif %}</b>
-        <p>{{ offer.summary }}</p>
-        <p>{{ offer.sales }}</p>
-        {% if offer.is_role_out_of_reach %}<p class="economy-warning">{{ <icon name="alert-triangle" size={13} /> }}{{ text.ste_shop_role_unassignable }}</p>{% endif %}
-      </div>
-      <span class="shop-actions">
-        {{ <shop_switch writes={offer.writes} is_on={offer.is_on} label={text.ste_shop_offer_enabled} /> }}
-        {{ <shop_mover writes={offer.reorder} order={offer.up or ""} label={text.ste_move_up} icon="arrow-up" /> }}
-        {{ <shop_mover writes={offer.reorder} order={offer.down or ""} label={text.ste_move_down} icon="arrow-down" /> }}
-        {{ <button label={text.ste_shop_offer_edit} href={offer.edit} variant="ghost" size="sm" icon="edit-3" icon_only={true} /> }}
-        <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ offer.delete }}" data-confirms="{{ offer.delete_question }}" data-says-if="result=disabled" data-says="{{ text.ste_shop_offer_disabled_instead }}" data-tells-why aria-label="{{ text.common_delete }}" title="{{ text.common_delete }}">{{ <icon name="trash-2" size={15} /> }}</button>
-      </span>
-    </li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-  {% </section_card> %}
-
-  {% set add_code %}{{ <button label={text.ste_shop_code_add} href={shop.new_code} size="sm" icon="plus" /> }}{% endset %}
-  {% <section_card title={text.ste_shop_codes_title} description={text.ste_shop_codes_desc} icon="tag" actions={add_code} flush={true}> %}
-  {% if not shop.codes %}<p class="shop-none">{{ text.ste_shop_codes_empty }}</p>
-  {% else %}
-  <ul class="shop-list">
-    {% for code in shop.codes %}
-    <li{% if not code.is_on %} class="shop-list__off"{% endif %}>
-      <div><b><code>{{ code.code }}</code></b><p>{{ code.details }}</p></div>
-      <span class="shop-actions">
-        {{ <shop_switch writes={code.writes} is_on={code.is_on} label={text.ste_shop_offer_enabled} /> }}
-        {{ <button label={text.ste_shop_code_edit} href={code.edit} variant="ghost" size="sm" icon="edit-3" icon_only={true} /> }}
-        <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ code.delete }}" data-confirms="{{ code.delete_question }}" data-tells-why aria-label="{{ text.common_delete }}" title="{{ text.common_delete }}">{{ <icon name="trash-2" size={15} /> }}</button>
-      </span>
-    </li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-  {% </section_card> %}
-
-  {{ <shop_settings settings={shop.settings} text={text} /> }}
-
-  {% <section_card title={text.ste_shop_recent_title} icon="clock" flush={true}> %}
-  {% if not shop.recent %}<p class="shop-none">{{ text.ste_shop_recent_empty }}</p>
-  {% else %}
-  <ul class="shop-list">
-    {% for order in shop.recent %}<li><div><b>{{ order.title }}{% if order.list_price %} <s>{{ order.list_price }}</s>{% endif %}</b><p>{{ order.details }}</p></div>{{ <badge label={order.status} tone={order.tone} /> }}</li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-  {% </section_card> %}
-
-  {% if shop.offer_form %}{% <modal id="shop-offer" title={shop.offer_form.title} close_label={text.common_close} size="lg" closes_to={shop.offer_form.closes_to}> %}{{ <shop_offer_form form={shop.offer_form} text={text} /> }}{% </modal> %}{% endif %}
-  {% if shop.code_form %}{% <modal id="shop-code" title={shop.code_form.title} close_label={text.common_close} closes_to={shop.code_form.closes_to}> %}{{ <shop_code_form form={shop.code_form} text={text} /> }}{% </modal> %}{% endif %}
+    {% if shop.pending %}
+        {% <section_card title={shop.pending_title} description={text.ste_shop_pending_desc} icon="inbox" flush={true}> %}
+        <ul class="shop-list">
+            {% for order in shop.pending %}
+                <li>
+                    <div>
+                        <b>{{ order.title }}</b>
+                        <p>{{ order.people }}</p>
+                        {% if order.note %}
+                            <blockquote>
+                                {{ order.note }}
+                            </blockquote>
+                        {% endif %}
+                    </div>
+                    <span class="shop-actions">
+                        <button class="btn btn-primary btn-sm"
+                                type="button"
+                                data-writes="{{ order.decide }}"
+                                data-body='{"approve": true, "reason": ""}'
+                                data-tells-why>{{ text.ste_shop_approve }}</button>
+                    {{ <button label={text.ste_shop_refuse} variant="ghost" size="sm" opens={"refuse-" ~ order.id} /> }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+        {% </section_card> %}
+        {% for order in shop.pending %}
+            {% <modal id={"refuse-" ~ order.id} title={text.ste_shop_refuse_title} close_label={text.common_close} size="sm"> %}
+            <form class="stack"
+                  data-writes="{{ order.decide }}"
+                  data-body='{"approve": false}'
+                  data-tells-why>
+                <p>{{ order.refund }}</p>
+                {% <field id={"reason-" ~ order.id} label={text.ste_shop_refuse_reason}> %}<textarea class="input"
+          id="reason-{{ order.id }}"
+          name="reason"
+          rows="3"
+          maxlength="300"></textarea>{% </field> %}
+                <div class="form-buttons">
+                    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+                    {{ <button label={text.ste_shop_refuse} kind="submit" variant="danger" /> }}
+                </div>
+            </form>
+            {% </modal> %}
+        {% endfor %}
+    {% endif %}
+    {% set add_offer -%}
+        {{ <button label={text.ste_shop_offer_add} href={shop.new_offer} size="sm" icon="plus" /> }}
+    {%- endset %}
+    {% <section_card title={text.ste_shop_offers_title} description={text.ste_shop_offers_desc} icon="shopping-bag" actions={add_offer} flush={true}> %}
+    {% if not shop.offers %}
+        {% <empty_state
+            title={text.ste_shop_offers_empty}
+            description={text.ste_shop_offers_empty_desc}
+            icon="shopping-bag"
+        > %}{{ <button
+            label={text.ste_shop_offers_empty_cta}
+            href={shop.new_offer}
+            variant="primary"
+            size="sm"
+        /> }}{% </empty_state> %}
+    {% else %}
+        <ul class="shop-list">
+            {% for offer in shop.offers %}
+                <li {% if not offer.is_on %}class="shop-list__off"{% endif %}>
+                    <div>
+                        <b>{{ offer.name }}
+                            {% if offer.category %}{{ <badge label={offer.category} /> }}{% endif %}
+                        </b>
+                        <p>{{ offer.summary }}</p>
+                        <p>{{ offer.sales }}</p>
+                        {% if offer.is_role_out_of_reach %}
+                            <p class="economy-warning">
+                                {{ <icon name="alert-triangle" size={13} /> }}{{ text.ste_shop_role_unassignable }}
+                            </p>
+                        {% endif %}
+                    </div>
+                    <span class="shop-actions">
+                        {{ <shop_switch writes={offer.writes} is_on={offer.is_on} label={text.ste_shop_offer_enabled} /> }}
+                        {{ <shop_mover writes={offer.reorder} order={offer.up or ""} label={text.ste_move_up} icon="arrow-up" /> }}
+                        {{ <shop_mover writes={offer.reorder} order={offer.down or ""} label={text.ste_move_down} icon="arrow-down" /> }}
+                        {{ <button label={text.ste_shop_offer_edit} href={offer.edit} variant="ghost" size="sm" icon="edit-3" icon_only={true} /> }}
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="button"
+                                data-writes="{{ offer.delete }}"
+                                data-confirms="{{ offer.delete_question }}"
+                                data-says-if="result=disabled"
+                                data-says="{{ text.ste_shop_offer_disabled_instead }}"
+                                data-tells-why
+                                aria-label="{{ text.common_delete }}"
+                                title="{{ text.common_delete }}">
+                            {{ <icon name="trash-2" size={15} /> }}
+                        </button>
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% </section_card> %}
+    {% set add_code -%}
+        {{ <button label={text.ste_shop_code_add} href={shop.new_code} size="sm" icon="plus" /> }}
+    {%- endset %}
+    {% <section_card title={text.ste_shop_codes_title} description={text.ste_shop_codes_desc} icon="tag" actions={add_code} flush={true}> %}
+    {% if not shop.codes %}
+        <p class="shop-none">{{ text.ste_shop_codes_empty }}</p>
+    {% else %}
+        <ul class="shop-list">
+            {% for code in shop.codes %}
+                <li {% if not code.is_on %}class="shop-list__off"{% endif %}>
+                    <div>
+                        <b><code>{{ code.code }}</code></b>
+                        <p>{{ code.details }}</p>
+                    </div>
+                    <span class="shop-actions">
+                        {{ <shop_switch writes={code.writes} is_on={code.is_on} label={text.ste_shop_offer_enabled} /> }}
+                        {{ <button label={text.ste_shop_code_edit} href={code.edit} variant="ghost" size="sm" icon="edit-3" icon_only={true} /> }}
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="button"
+                                data-writes="{{ code.delete }}"
+                                data-confirms="{{ code.delete_question }}"
+                                data-tells-why
+                                aria-label="{{ text.common_delete }}"
+                                title="{{ text.common_delete }}">
+                            {{ <icon name="trash-2" size={15} /> }}
+                        </button>
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% </section_card> %}
+    {{ <shop_settings settings={shop.settings} text={text} /> }}
+    {% <section_card title={text.ste_shop_recent_title} icon="clock" flush={true}> %}
+    {% if not shop.recent %}
+        <p class="shop-none">{{ text.ste_shop_recent_empty }}</p>
+    {% else %}
+        <ul class="shop-list">
+            {% for order in shop.recent %}
+                <li>
+                    <div>
+                        <b>{{ order.title }}
+                            {% if order.list_price %}<s>{{ order.list_price }}</s>{% endif %}
+                        </b>
+                        <p>{{ order.details }}</p>
+                    </div>
+                    {{ <badge label={order.status} tone={order.tone} /> }}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% </section_card> %}
+    {% if shop.offer_form %}
+        {% <modal
+            id="shop-offer"
+            title={shop.offer_form.title}
+            close_label={text.common_close}
+            size="lg"
+            closes_to={shop.offer_form.closes_to}
+        > %}{{ <shop_offer_form
+            form={shop.offer_form}
+            text={text}
+        /> }}{% </modal> %}
+    {% endif %}
+    {% if shop.code_form %}
+        {% <modal
+            id="shop-code"
+            title={shop.code_form.title}
+            close_label={text.common_close}
+            closes_to={shop.code_form.closes_to}
+        > %}{{ <shop_code_form
+            form={shop.code_form}
+            text={text}
+        /> }}{% </modal> %}
+    {% endif %}
 </div>
 {% endcomponent economy_shop %}
-
 {% component shop_switch(writes: string, is_on: bool, label: string) %}
-<button class="toggle" type="button" role="switch" aria-checked="{{ is_on }}" aria-label="{{ label }}" data-writes="{{ writes }}" data-body='{"enabled": {% if is_on %}false{% else %}true{% endif %}}' data-tells-why></button>
+<button class="toggle"
+        type="button"
+        role="switch"
+        aria-checked="{{ is_on }}"
+        aria-label="{{ label }}"
+        data-writes="{{ writes }}"
+        data-body='{"enabled": {% if is_on %}false{% else %}true{% endif %}}'
+        data-tells-why></button>
 {% endcomponent shop_switch %}
-
 {# `order`: what it sends, empty at the end of the list. #}
 {% component shop_mover(writes: string, order: string, label: string, icon: string) %}
-<button class="btn btn-ghost btn-sm btn-icon" type="button" aria-label="{{ label }}" title="{{ label }}"{% if order %} data-writes="{{ writes }}" data-body="{{ order }}" data-tells-why{% else %} disabled{% endif %}>{{ <icon name={icon} size={15} /> }}</button>
+<button class="btn btn-ghost btn-sm btn-icon"
+        type="button"
+        aria-label="{{ label }}"
+        title="{{ label }}"
+        {% if order %} data-writes="{{ writes }}" data-body="{{ order }}" data-tells-why{% else %} disabled{% endif %}>
+    {{ <icon name={icon} size={15} /> }}
+</button>
 {% endcomponent shop_mover %}
-
 {% component shop_settings(settings, text) %}
-<form class="stack" data-writes="{{ settings.writes }}" data-nulls="approvalChannelId logChannelId" data-tells-why data-guards>
-  {% <section_card title={text.ste_shop_settings_title} icon="settings"> %}
-  <div class="stack">
-    {% <settings_row label={text.ste_shop_open} description={text.ste_shop_open_desc}> %}{{ <toggle name="enabled" label={text.ste_shop_open} checked={settings.is_open} /> }}{% </settings_row> %}
-    <div class="field-pair">
-      {{ <options id="shop-approvals" name="approvalChannelId" label={text.ste_shop_approval_channel} options={settings.channels} hint={text.ste_shop_approval_channel_hint} /> }}
-      {{ <options id="shop-log" name="logChannelId" label={text.ste_shop_log_channel} options={settings.log_channels} hint={text.ste_shop_log_channel_hint} /> }}
-      {% <field id="shop-grace" label={text.ste_shop_grace_days} hint={text.ste_shop_grace_days_hint}> %}<input class="input" id="shop-grace" type="number" name="graceDays" data-number required min="0" max="14" value="{{ settings.grace_days }}" aria-describedby="shop-grace-help">{% </field> %}
-    </div>
-  </div>
-  {% </section_card> %}
-  {% <section_card title={text.ste_shop_web_title} description={text.ste_shop_web_desc} icon="globe"> %}
-  <div class="stack">
-    {% <settings_row label={text.ste_shop_web_enable} description={settings.page_hint}> %}{{ <toggle name="webShopEnabled" label={text.ste_shop_web_enable} checked={settings.has_page} /> }}{% </settings_row> %}
-    <fieldset class="settings-form" data-when="webShopEnabled" data-is="*"{% if not settings.has_page %} hidden disabled{% endif %}>
-      <div class="stack">
-        {% if settings.has_page %}<p class="shop-page"><code>{{ settings.page_address }}</code><a class="btn btn-secondary btn-sm" href="{{ settings.page_address }}" target="_blank" rel="noopener noreferrer">{{ <icon name="external-link" size={14} /> }}{{ text.ts_open }}</a></p>{% endif %}
+<form class="stack"
+      data-writes="{{ settings.writes }}"
+      data-nulls="approvalChannelId logChannelId"
+      data-tells-why
+      data-guards>
+    {% <section_card title={text.ste_shop_settings_title} icon="settings"> %}
+    <div class="stack">
+        {% <settings_row
+            label={text.ste_shop_open}
+            description={text.ste_shop_open_desc}
+        > %}{{ <toggle
+            name="enabled"
+            label={text.ste_shop_open}
+            checked={settings.is_open}
+        /> }}{% </settings_row> %}
         <div class="field-pair">
-          {% <field id="shop-title" label={text.ste_shop_web_name}> %}<input class="input" id="shop-title" name="webShopTitle" maxlength="100" value="{{ settings.title }}" placeholder="{{ text.ste_shop_web_name_ph }}">{% </field> %}
-          {% <field id="shop-color" label={text.ste_shop_web_accent}> %}<input class="color-input" id="shop-color" type="color" name="webShopAccentColor" data-if-changed value="{{ settings.color }}">{% </field> %}
+            {{ <options
+                id="shop-approvals"
+                name="approvalChannelId"
+                label={text.ste_shop_approval_channel}
+                options={settings.channels}
+                hint={text.ste_shop_approval_channel_hint}
+            /> }}
+            {{ <options
+                id="shop-log"
+                name="logChannelId"
+                label={text.ste_shop_log_channel}
+                options={settings.log_channels}
+                hint={text.ste_shop_log_channel_hint}
+            /> }}
+            {% <field id="shop-grace" label={text.ste_shop_grace_days} hint={text.ste_shop_grace_days_hint}> %}
+            <input class="input"
+                   id="shop-grace"
+                   type="number"
+                   name="graceDays"
+                   data-number
+                   required
+                   min="0"
+                   max="14"
+                   value="{{ settings.grace_days }}"
+                   aria-describedby="shop-grace-help">
+            {% </field> %}
         </div>
-        {% <field id="shop-text" label={text.da_description}> %}<input class="input" id="shop-text" name="webShopDescription" maxlength="400" value="{{ settings.description }}" placeholder="{{ text.ste_shop_web_description_ph }}">{% </field> %}
-        {% <field id="shop-banner" label={text.ste_shop_web_banner}> %}<input class="input" id="shop-banner" type="url" name="webShopBannerUrl" maxlength="300" pattern="https?://.+" value="{{ settings.banner }}" placeholder="https://">{% </field> %}
-        {% <field id="shop-css" label={text.ste_shop_web_css} hint={text.ste_shop_web_css_hint}> %}<textarea class="input" id="shop-css" name="webShopCustomCss" rows="3" maxlength="4000" placeholder=".shop-public-root { … }" aria-describedby="shop-css-help" spellcheck="false">{{ settings.css }}</textarea>{% </field> %}
-      </div>
-    </fieldset>
-  </div>
-  {% </section_card> %}
-  {{ <save_bar label={text.common_save} refused="" may_save={true} /> }}
+    </div>
+    {% </section_card> %}
+    {% <section_card title={text.ste_shop_web_title} description={text.ste_shop_web_desc} icon="globe"> %}
+    <div class="stack">
+        {% <settings_row
+            label={text.ste_shop_web_enable}
+            description={settings.page_hint}
+        > %}{{ <toggle
+            name="webShopEnabled"
+            label={text.ste_shop_web_enable}
+            checked={settings.has_page}
+        /> }}{% </settings_row> %}
+        <fieldset class="settings-form"
+                  data-when="webShopEnabled"
+                  data-is="*"
+                  {% if not settings.has_page %}hidden disabled{% endif %}>
+            <div class="stack">
+                {% if settings.has_page %}
+                    <p class="shop-page">
+                        <code>{{ settings.page_address }}</code><a class="btn btn-secondary btn-sm"
+   href="{{ settings.page_address }}"
+   target="_blank"
+   rel="noopener noreferrer">{{ <icon name="external-link" size={14} /> }}{{ text.ts_open }}</a>
+                    </p>
+                {% endif %}
+                <div class="field-pair">
+                    {% <field id="shop-title" label={text.ste_shop_web_name}> %}
+                    <input class="input"
+                           id="shop-title"
+                           name="webShopTitle"
+                           maxlength="100"
+                           value="{{ settings.title }}"
+                           placeholder="{{ text.ste_shop_web_name_ph }}">
+                    {% </field> %}
+                    {% <field id="shop-color" label={text.ste_shop_web_accent}> %}
+                    <input class="color-input"
+                           id="shop-color"
+                           type="color"
+                           name="webShopAccentColor"
+                           data-if-changed
+                           value="{{ settings.color }}">
+                    {% </field> %}
+                </div>
+                {% <field id="shop-text" label={text.da_description}> %}
+                <input class="input"
+                       id="shop-text"
+                       name="webShopDescription"
+                       maxlength="400"
+                       value="{{ settings.description }}"
+                       placeholder="{{ text.ste_shop_web_description_ph }}">
+                {% </field> %}
+                {% <field id="shop-banner" label={text.ste_shop_web_banner}> %}
+                <input class="input"
+                       id="shop-banner"
+                       type="url"
+                       name="webShopBannerUrl"
+                       maxlength="300"
+                       pattern="https?://.+"
+                       value="{{ settings.banner }}"
+                       placeholder="https://">
+                {% </field> %}
+                {% <field
+                    id="shop-css"
+                    label={text.ste_shop_web_css}
+                    hint={text.ste_shop_web_css_hint}
+                > %}<textarea class="input" id="shop-css" name="webShopCustomCss" rows="3" maxlength="4000" placeholder=".shop-public-root { … }" aria-describedby="shop-css-help" spellcheck="false">{{ settings.css }}</textarea>{% </field> %}
+            </div>
+        </fieldset>
+    </div>
+    {% </section_card> %}
+    {{ <save_bar label={text.common_save} refused="" may_save={true} /> }}
 </form>
 {% endcomponent shop_settings %}

@@ -1,146 +1,325 @@
 {# `fun`: a `FunPage` of `pages/dashboard/community/game_channels.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ fun.text.fun_page_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ fun.text.fun_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/stat.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/community/game_channels.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/community/game_channels.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = fun.text %}
-{{ <page_header title={text.fun_page_title} description={text.fun_page_desc} /> }}
-
-{% if fun.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={fun.modules} /> }}
-{% else %}
-<div class="stack">
-{{ <page_tabs label={text.fun_tabs_label} tabs={fun.tabs} /> }}
-{% if not fun.is_answered %}{% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="smile" /> }}{% </section_card> %}
-
-{% elif fun.overview %}
-{% set overview = fun.overview %}
-<div class="fun-figures">
-  {{ <stat label={text.fun_active_summary} value={overview.running} icon="gamepad-2" tone="primary" /> }}
-  {{ <stat label={text.fun_stat_counting} value={overview.counting} icon="binary" tone="warning" /> }}
-  {{ <stat label={text.fun_punitive_title} value={overview.punitive} icon="shield" /> }}
-</div>
-{% if overview.games %}
-{% set edit %}{{ <button label={text.fun_running_edit} href={fun.settings} variant="ghost" size="sm" icon="settings" /> }}{% endset %}
-{% <section_card title={text.fun_running_title} icon="gamepad-2" actions={edit} flush={true}> %}
-<ul class="fun-games">
-  {% for game in overview.games %}
-  <li>
-    {{ <icon name={game.icon} size={18} /> }}
-    <div>
-      <p><b>{{ game.title }}</b> · {{ game.channel }}</p>
-      <div class="fun-games__facts">{% for fact in game.facts %}<span>{{ fact }}</span>{% endfor %}{% if game.clue %}{{ <emoji_text segments={game.clue} /> }}{% endif %}{% if game.secret %}<details><summary>{{ text.fun_guess_reveal }}</summary>{{ game.secret }}</details>{% endif %}</div>
-    </div>
-    {% if game.reset %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ fun.api }}/{{ game.reset.path }}/reset" data-confirms="{{ game.reset.question }}" data-tells-why{% if not fun.may_manage %} disabled title="{{ text.common_reason_no_permission }}"{% endif %}>{{ <icon name="refresh-cw" size={14} /> }}{{ game.reset.label }}</button>{% endif %}
-  </li>
-  {% endfor %}
-</ul>
-{% </section_card> %}
-{% else %}{% <callout title={text.fun_empty_title} text={text.fun_empty_desc}> %}{{ <button label={text.fun_empty_action} href={fun.settings} icon="settings" size="sm" /> }}{% </callout> %}{% endif %}
-
-{% elif fun.confessions %}
-{% set told = fun.confessions %}
-{% if told.list %}
-{% <section_card title={text.fun_confession_recent_title} icon="list"> %}
-<ul class="fun-confessions">
-  {% for confession in told.list %}
-  <li{% if confession.is_deleted %} class="fun-confessions__deleted"{% endif %}>
-    <p><b>#{{ confession.number }}</b><span>{{ confession.date }}</span>{% if confession.is_revealed %}{{ <badge label={text.fun_confession_revealed} tone="warning" /> }}{% endif %}{% if confession.is_deleted %}{{ <badge label={text.fun_confession_deleted} tone="danger" /> }}{% endif %}</p>
-    <blockquote>{{ confession.content }}</blockquote>
-  </li>
-  {% endfor %}
-</ul>
-{% </section_card> %}
-{% elif told.is_on %}{% <section_card flush={true}> %}{{ <empty_state title={text.fun_confession_empty} icon="message-circle" /> }}{% </section_card> %}
-{% else %}{% <callout title={text.fun_confession_off_title} text={text.fun_confession_subtitle}> %}{{ <button label={text.fun_empty_action} href={fun.settings} icon="settings" size="sm" /> }}{% </callout> %}{% endif %}
-
-{% elif fun.riddles %}
-{% set tab = fun.riddles %}
-{% if tab.form %}
-{% <section_card title={tab.form.title} icon="puzzle"> %}
-<form class="stack" data-writes="{{ tab.form.writes }}" data-goes-to="{{ tab.address }}" data-splits="answers" data-tells-why data-guards>
-  <div class="field-pair">
-    {% <field id="emojis" label={text.fun_riddles_emojis_label} required={true}> %}{% <emoji_adder emojis={fun.emojis}> %}<input class="input" id="emojis" name="emojis" maxlength="100" required value="{{ tab.form.emojis }}" placeholder="{{ text.fun_riddles_emojis_placeholder }}">{% </emoji_adder> %}{% </field> %}
-    {% <field id="answers" label={text.fun_riddles_answers_label} hint={text.fun_riddles_answers_hint} required={true}> %}<textarea class="input" id="answers" name="answers" rows="3" required placeholder="{{ text.fun_riddles_answers_placeholder }}" aria-describedby="answers-help">{{ tab.form.answers }}</textarea>{% </field> %}
-  </div>
-  <div class="form-buttons">{{ <button label={text.common_cancel} href={tab.address} variant="ghost" /> }}{{ <button label={tab.form.save} kind="submit" variant="primary" /> }}</div>
-</form>
-{% </section_card> %}
-{{ <emojis emojis={fun.emojis} lang={lang} /> }}
-{% endif %}
-{% set add %}{% if fun.may_manage and not tab.form and not tab.is_full %}{{ <button label={text.fun_riddles_add_open} href={tab.address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}{% endif %}{% endset %}
-{% <section_card title={text.fun_riddles_title ~ " · " ~ tab.count} description={text.fun_riddles_desc} icon="puzzle" actions={add}> %}
-<div class="stack">
-  {% <settings_row label={text.fun_riddles_use_defaults_title} description={tab.given_hint}> %}<button class="toggle" type="button" role="switch" aria-checked="{{ tab.uses_given }}" aria-label="{{ text.fun_riddles_use_defaults_title }}" data-writes="PATCH {{ fun.api }}" data-body='{"funEmojiRiddleUseDefaults": {{ not tab.uses_given }}}' data-tells-why{% if not fun.may_manage %} disabled{% endif %}></button>{% </settings_row> %}
-  {% if tab.riddles %}
-  <ul class="fun-riddles">
-    {% for riddle in tab.riddles %}
-    <li>
-      {{ <emoji_text segments={riddle.clue} class_name="fun-riddles__clue" /> }}
-      <span class="fun-riddles__answers">{% for answer in riddle.answers %}<span>{{ answer }}</span>{% endfor %}</span>
-      {% if fun.may_manage %}
-      {{ <button label={riddle.edit_label} href={tab.address ~ "?edit=" ~ riddle.id} variant="ghost" size="sm" icon="pencil" icon_only={true} /> }}
-      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ fun.api }}/emoji-riddles/{{ riddle.id }}" data-confirms="{{ riddle.delete_label }} ?" data-goes-to="{{ tab.address }}" data-tells-why aria-label="{{ riddle.delete_label }}">{{ <icon name="trash-2" size={14} /> }}</button>
-      {% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-  {% elif not tab.form %}{{ <empty_state title={text.fun_riddles_empty_title} description={text.fun_riddles_empty_desc} icon="puzzle" /> }}{% endif %}
-  {% if tab.given %}
-  <details class="fun-given"><summary>{{ tab.given_title }}</summary>
-    <ul>{% for riddle in tab.given %}<li>{{ <emoji_text segments={riddle.clue} class_name="fun-riddles__clue" /> }}<span>{{ riddle.answers | first }}</span></li>{% endfor %}</ul>
-  </details>
-  {% endif %}
-</div>
-{% </section_card> %}
-
-{% elif fun.form %}
-{% set form = fun.form %}
-<form data-writes="PATCH {{ fun.api }}" data-numbers="funConfessionCooldownSeconds" data-nulls="{% for game in form.games %}{{ game.field }} {% endfor %}funConfessionChannelId funConfessionLogChannelId" data-tells-why data-guards>
-<fieldset class="settings-form stack"{% if not fun.may_manage %} disabled{% endif %}>
-  {% <section_card title={text.fun_settings_games_title} description={text.fun_settings_games_desc} icon="gamepad-2"> %}
-  <div class="field-pair">
-    {% for game in form.games %}{% <field id={game.field} label={game.title} hint={game.description}> %}{{ <searchable_select id={game.field} name={game.field} options={form.channels} value={game.channel_id} placeholder={text.fun_no_channel} described_by={game.field ~ "-help"} show_id={false} /> }}{% </field> %}{% endfor %}
-  </div>
-  {% </section_card> %}
-  {% <section_card title={text.fun_settings_rules_title} description={text.fun_settings_rules_desc} icon="shield"> %}
-  {% <settings_row label={text.fun_punitive_title} description={text.fun_punitive_desc}> %}{{ <toggle name="funPunitiveMode" label={text.fun_punitive_title} checked={form.is_punitive} /> }}{% </settings_row> %}
-  {% </section_card> %}
-  {% <section_card title={text.fun_confession_title} description={text.fun_confession_subtitle} icon="message-circle"> %}
-  <div class="stack">
-    <div class="field-pair">
-      {% <field id="confessions" label={text.fun_channel_label}> %}{{ <searchable_select id="confessions" name="funConfessionChannelId" options={form.channels} value={form.confessions_id} placeholder={text.fun_no_channel} show_id={false} /> }}{% </field> %}
-      {% <field id="confessions-log" label={text.fun_confession_log_label}> %}{{ <searchable_select id="confessions-log" name="funConfessionLogChannelId" options={form.channels} value={form.log_id} placeholder={text.fun_no_channel} show_id={false} /> }}{% </field> %}
-      {{ <number_field id="cooldown" name="funConfessionCooldownSeconds" label={text.fun_confession_cooldown_label} value={form.cooldown} max={86400} hint={text.fun_confession_cooldown_hint} required={false} /> }}
-    </div>
-    <p class="field__hint">{{ text.fun_confession_hint }}</p>
-  </div>
-  {% </section_card> %}
-  {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={fun.may_manage} /> }}
-</fieldset>
-</form>
-{% endif %}
-</div>
-{% endif %}
+    {% set text = fun.text %}
+    {{ <page_header title={text.fun_page_title} description={text.fun_page_desc} /> }}
+    {% if fun.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={fun.modules} /> }}
+    {% else %}
+        <div class="stack">
+            {{ <page_tabs label={text.fun_tabs_label} tabs={fun.tabs} /> }}
+            {% if not fun.is_answered %}
+                {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="smile" /> }}{% </section_card> %}
+            {% elif fun.overview %}
+                {% set overview = fun.overview %}
+                <div class="fun-figures">
+                    {{ <stat label={text.fun_active_summary} value={overview.running} icon="gamepad-2" tone="primary" /> }}
+                    {{ <stat label={text.fun_stat_counting} value={overview.counting} icon="binary" tone="warning" /> }}
+                    {{ <stat label={text.fun_punitive_title} value={overview.punitive} icon="shield" /> }}
+                </div>
+                {% if overview.games %}
+                    {% set edit -%}
+                        {{ <button label={text.fun_running_edit} href={fun.settings} variant="ghost" size="sm" icon="settings" /> }}
+                    {%- endset %}
+                    {% <section_card title={text.fun_running_title} icon="gamepad-2" actions={edit} flush={true}> %}
+                    <ul class="fun-games">
+                        {% for game in overview.games %}
+                            <li>
+                                {{ <icon name={game.icon} size={18} /> }}
+                                <div>
+                                    <p>
+                                        <b>{{ game.title }}</b> · {{ game.channel }}
+                                    </p>
+                                    <div class="fun-games__facts">
+                                        {% for fact in game.facts %}<span>{{ fact }}</span>{% endfor %}
+                                        {% if game.clue %}{{ <emoji_text segments={game.clue} /> }}{% endif %}
+                                        {% if game.secret %}
+                                            <details>
+                                                <summary>{{ text.fun_guess_reveal }}</summary>
+                                                {{ game.secret }}
+                                            </details>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if game.reset %}
+                                    <button class="btn btn-secondary btn-sm"
+                                            type="button"
+                                            data-writes="POST {{ fun.api }}/{{ game.reset.path }}/reset"
+                                            data-confirms="{{ game.reset.question }}"
+                                            data-tells-why
+                                            {% if not fun.may_manage %}disabled title="{{ text.common_reason_no_permission }}"{% endif %}>
+                                        {{ <icon name="refresh-cw" size={14} /> }}{{ game.reset.label }}
+                                    </button>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% </section_card> %}
+                {% else %}
+                    {% <callout
+                        title={text.fun_empty_title}
+                        text={text.fun_empty_desc}
+                    > %}{{ <button
+                        label={text.fun_empty_action}
+                        href={fun.settings}
+                        icon="settings"
+                        size="sm"
+                    /> }}{% </callout> %}
+                {% endif %}
+            {% elif fun.confessions %}
+                {% set told = fun.confessions %}
+                {% if told.list %}
+                    {% <section_card title={text.fun_confession_recent_title} icon="list"> %}
+                    <ul class="fun-confessions">
+                        {% for confession in told.list %}
+                            <li {% if confession.is_deleted %}class="fun-confessions__deleted"{% endif %}>
+                                <p>
+                                    <b>#{{ confession.number }}</b><span>{{ confession.date }}</span>
+                                    {% if confession.is_revealed %}{{ <badge label={text.fun_confession_revealed} tone="warning" /> }}{% endif %}
+                                    {% if confession.is_deleted %}{{ <badge label={text.fun_confession_deleted} tone="danger" /> }}{% endif %}
+                                </p>
+                                <blockquote>
+                                    {{ confession.content }}
+                                </blockquote>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% </section_card> %}
+                {% elif told.is_on %}
+                    {% <section_card flush={true}> %}{{ <empty_state title={text.fun_confession_empty} icon="message-circle" /> }}{% </section_card> %}
+                {% else %}
+                    {% <callout
+                        title={text.fun_confession_off_title}
+                        text={text.fun_confession_subtitle}
+                    > %}{{ <button
+                        label={text.fun_empty_action}
+                        href={fun.settings}
+                        icon="settings"
+                        size="sm"
+                    /> }}{% </callout> %}
+                {% endif %}
+            {% elif fun.riddles %}
+                {% set tab = fun.riddles %}
+                {% if tab.form %}
+                    {% <section_card title={tab.form.title} icon="puzzle"> %}
+                    <form class="stack"
+                          data-writes="{{ tab.form.writes }}"
+                          data-goes-to="{{ tab.address }}"
+                          data-splits="answers"
+                          data-tells-why
+                          data-guards>
+                        <div class="field-pair">
+                            {% <field id="emojis" label={text.fun_riddles_emojis_label} required={true}> %}{% <emoji_adder emojis={fun.emojis}> %}
+                            <input class="input"
+                                   id="emojis"
+                                   name="emojis"
+                                   maxlength="100"
+                                   required
+                                   value="{{ tab.form.emojis }}"
+                                   placeholder="{{ text.fun_riddles_emojis_placeholder }}">
+                            {% </emoji_adder> %}{% </field> %}
+                            {% <field
+                                id="answers"
+                                label={text.fun_riddles_answers_label}
+                                hint={text.fun_riddles_answers_hint}
+                                required={true}
+                            > %}<textarea class="input" id="answers" name="answers" rows="3" required placeholder="{{ text.fun_riddles_answers_placeholder }}" aria-describedby="answers-help">{{ tab.form.answers }}</textarea>{% </field> %}
+                        </div>
+                        <div class="form-buttons">
+                            {{ <button
+                                label={text.common_cancel}
+                                href={tab.address}
+                                variant="ghost"
+                            /> }}{{ <button
+                                label={tab.form.save}
+                                kind="submit"
+                                variant="primary"
+                            /> }}
+                        </div>
+                    </form>
+                    {% </section_card> %}
+                    {{ <emojis emojis={fun.emojis} lang={lang} /> }}
+                {% endif %}
+                {% set add -%}
+                    {% if fun.may_manage and not tab.form and not tab.is_full %}
+                        {{ <button label={text.fun_riddles_add_open} href={tab.address ~ "?new=1"} variant="primary" size="sm" icon="plus" /> }}
+                    {% endif %}
+                {%- endset %}
+                {% <section_card title={text.fun_riddles_title ~ " · " ~ tab.count} description={text.fun_riddles_desc} icon="puzzle" actions={add}> %}
+                <div class="stack">
+                    {% <settings_row label={text.fun_riddles_use_defaults_title} description={tab.given_hint}> %}
+                    <button class="toggle"
+                            type="button"
+                            role="switch"
+                            aria-checked="{{ tab.uses_given }}"
+                            aria-label="{{ text.fun_riddles_use_defaults_title }}"
+                            data-writes="PATCH {{ fun.api }}"
+                            data-body='{"funEmojiRiddleUseDefaults": {{ not tab.uses_given }}}'
+                            data-tells-why
+                            {% if not fun.may_manage %}disabled{% endif %}></button>
+                    {% </settings_row> %}
+                    {% if tab.riddles %}
+                        <ul class="fun-riddles">
+                            {% for riddle in tab.riddles %}
+                                <li>
+                                    {{ <emoji_text segments={riddle.clue} class_name="fun-riddles__clue" /> }}
+                                    <span class="fun-riddles__answers">
+                                        {% for answer in riddle.answers %}<span>{{ answer }}</span>{% endfor %}
+                                    </span>
+                                    {% if fun.may_manage %}
+                                        {{ <button
+                                            label={riddle.edit_label}
+                                            href={tab.address ~ "?edit=" ~ riddle.id}
+                                            variant="ghost"
+                                            size="sm"
+                                            icon="pencil"
+                                            icon_only={true}
+                                        /> }}
+                                        <button class="btn btn-ghost btn-sm btn-icon"
+                                                type="button"
+                                                data-writes="DELETE {{ fun.api }}/emoji-riddles/{{ riddle.id }}"
+                                                data-confirms="{{ riddle.delete_label }} ?"
+                                                data-goes-to="{{ tab.address }}"
+                                                data-tells-why
+                                                aria-label="{{ riddle.delete_label }}">
+                                            {{ <icon name="trash-2" size={14} /> }}
+                                        </button>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% elif not tab.form %}
+                        {{ <empty_state title={text.fun_riddles_empty_title} description={text.fun_riddles_empty_desc} icon="puzzle" /> }}
+                    {% endif %}
+                    {% if tab.given %}
+                        <details class="fun-given">
+                            <summary>{{ tab.given_title }}</summary>
+                            <ul>
+                                {% for riddle in tab.given %}
+                                    <li>
+                                        {{ <emoji_text segments={riddle.clue} class_name="fun-riddles__clue" /> }}<span>{{ riddle.answers | first }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </details>
+                    {% endif %}
+                </div>
+                {% </section_card> %}
+            {% elif fun.form %}
+                {% set form = fun.form %}
+                <form data-writes="PATCH {{ fun.api }}"
+                      data-numbers="funConfessionCooldownSeconds"
+                      data-nulls="{% for game in form.games %}{{ game.field }} {% endfor %}funConfessionChannelId funConfessionLogChannelId"
+                      data-tells-why
+                      data-guards>
+                    <fieldset class="settings-form stack"
+                              {% if not fun.may_manage %}disabled{% endif %}>
+                        {% <section_card title={text.fun_settings_games_title} description={text.fun_settings_games_desc} icon="gamepad-2"> %}
+                        <div class="field-pair">
+                            {% for game in form.games %}
+                                {% <field
+                                    id={game.field}
+                                    label={game.title}
+                                    hint={game.description}
+                                > %}{{ <searchable_select
+                                    id={game.field}
+                                    name={game.field}
+                                    options={form.channels}
+                                    value={game.channel_id}
+                                    placeholder={text.fun_no_channel}
+                                    described_by={game.field ~ "-help"}
+                                    show_id={false}
+                                /> }}{% </field> %}
+                            {% endfor %}
+                        </div>
+                        {% </section_card> %}
+                        {% <section_card title={text.fun_settings_rules_title} description={text.fun_settings_rules_desc} icon="shield"> %}
+                        {% <settings_row
+                            label={text.fun_punitive_title}
+                            description={text.fun_punitive_desc}
+                        > %}{{ <toggle
+                            name="funPunitiveMode"
+                            label={text.fun_punitive_title}
+                            checked={form.is_punitive}
+                        /> }}{% </settings_row> %}
+                        {% </section_card> %}
+                        {% <section_card title={text.fun_confession_title} description={text.fun_confession_subtitle} icon="message-circle"> %}
+                        <div class="stack">
+                            <div class="field-pair">
+                                {% <field
+                                    id="confessions"
+                                    label={text.fun_channel_label}
+                                > %}{{ <searchable_select
+                                    id="confessions"
+                                    name="funConfessionChannelId"
+                                    options={form.channels}
+                                    value={form.confessions_id}
+                                    placeholder={text.fun_no_channel}
+                                    show_id={false}
+                                /> }}{% </field> %}
+                                {% <field
+                                    id="confessions-log"
+                                    label={text.fun_confession_log_label}
+                                > %}{{ <searchable_select
+                                    id="confessions-log"
+                                    name="funConfessionLogChannelId"
+                                    options={form.channels}
+                                    value={form.log_id}
+                                    placeholder={text.fun_no_channel}
+                                    show_id={false}
+                                /> }}{% </field> %}
+                                {{ <number_field
+                                    id="cooldown"
+                                    name="funConfessionCooldownSeconds"
+                                    label={text.fun_confession_cooldown_label}
+                                    value={form.cooldown}
+                                    max={86400}
+                                    hint={text.fun_confession_cooldown_hint}
+                                    required={false}
+                                /> }}
+                            </div>
+                            <p class="field__hint">{{ text.fun_confession_hint }}</p>
+                        </div>
+                        {% </section_card> %}
+                        {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={fun.may_manage} /> }}
+                    </fieldset>
+                </form>
+            {% endif %}
+        </div>
+    {% endif %}
 {% endblock content %}
-
 {% block scripts %}
-    {% if fun.riddles and fun.riddles.form %}<script {% csp %} type="module" src='{% static "components/forms/emojis.js" %}'></script>{% endif %}
-    {% if fun.form %}<script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>{% endif %}
+    {% if fun.riddles and fun.riddles.form %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/emojis.js" %}'></script>
+    {% endif %}
+    {% if fun.form %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/search_select.js" %}'></script>
+    {% endif %}
 {% endblock scripts %}

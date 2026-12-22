@@ -374,7 +374,10 @@ fn shown(guild: &str, report: Report, asked: &Asked, zone: &Tz) -> Shown {
     } else {
         format!("{:.1} s", report.duration_ms as f64 / 1000.0)
     };
-    let generated = report.generated_at.with_timezone(zone).format("%d/%m/%Y %H:%M:%S");
+    let generated = report
+        .generated_at
+        .with_timezone(zone)
+        .format("%d/%m/%Y %H:%M:%S");
     Shown {
         score: report.score,
         score_tone: score_tone(report.score),
@@ -388,7 +391,11 @@ fn shown(guild: &str, report: Report, asked: &Asked, zone: &Tz) -> Shown {
                 let (_, icon, tone, ..) = severity(&finding.severity);
                 SafeFix {
                     title: finding.title.clone(),
-                    label: finding.fix.as_ref().map(|fix| fix.label.clone()).unwrap_or_default(),
+                    label: finding
+                        .fix
+                        .as_ref()
+                        .map(|fix| fix.label.clone())
+                        .unwrap_or_default(),
                     icon,
                     tone,
                     weight: finding.weight,
@@ -404,7 +411,8 @@ fn shown(guild: &str, report: Report, asked: &Asked, zone: &Tz) -> Shown {
         ),
         bulk_says: text_with("sa_fixes_applied", &[("count", &safe.len().to_string())]),
         bulk_run: text_with("sax_bulk_run", &[("count", &safe.len().to_string())]),
-        bulk_risky: (risky > 0).then(|| text_with("sax_bulk_risky", &[("count", &risky.to_string())])),
+        bulk_risky: (risky > 0)
+            .then(|| text_with("sax_bulk_risky", &[("count", &risky.to_string())])),
         risky: (risky > 0).then(|| text_with("sax_risky_count", &[("count", &risky.to_string())])),
         done_in: text_with(
             "sax_done_in",

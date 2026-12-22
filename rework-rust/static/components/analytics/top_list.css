@@ -1,0 +1,40 @@
+/* A ranking of members or channels: its rows carry a bar behind them, as long
+   as their share of the first. */
+.top-list { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; padding: 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.875rem; background: var(--surface-container-lowest); }
+.top-list :where(h3, p, ol) { margin: 0; padding: 0; list-style: none; }
+.top-list__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.top-list__title-wrap { display: flex; align-items: flex-start; gap: 0.625rem; min-width: 0; }
+.top-list__icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 0.5rem; background: var(--surface-container); color: var(--on-surface-variant); }
+.top-list__title { font-size: 0.9375rem; font-weight: 600; }
+.top-list__desc { color: var(--on-surface-variant); font-size: 0.75rem; }
+.top-list__modes { display: inline-flex; flex: none; gap: 0.125rem; }
+.top-list__modes [aria-pressed="true"] { background: var(--surface-container-high); color: var(--on-surface); }
+.top-list__empty { padding: 1rem 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.top-list__head { display: flex; gap: 0.75rem; padding: 0 0.5rem 0.25rem; color: var(--on-surface-variant); font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.top-list__head span:first-child { flex: 1; }
+.top-list__head span:nth-child(2) { min-width: 3.5rem; text-align: right; }
+.top-list__head span:nth-child(3) { min-width: 4.5rem; text-align: right; }
+.top-list__rows { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.top-list__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+
+.top-row { position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: 2.25rem; padding: 0.25rem 0.5rem; overflow: hidden; border-radius: 0.5rem; isolation: isolate; }
+.top-row::before { position: absolute; inset: 0 auto 0 0; z-index: -1; width: var(--fill); border-radius: inherit; background: var(--row-color); content: ""; opacity: 0.12; }
+.top-row[hidden] { display: none; }
+.top-row__rank { flex: none; width: 1.5rem; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; text-align: right; }
+.top-row__ident { display: flex; flex: 1; align-items: center; gap: 0.5rem; min-width: 0; }
+.top-row__hash { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 0.375rem; background: var(--surface-container); color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.top-row__name { overflow: hidden; color: var(--on-surface); font-size: 0.8125rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.top-row__spark { flex: none; }
+.top-row__spark svg { width: 3.5rem; height: 1.125rem; }
+.top-row__value { flex: none; min-width: 3.5rem; text-align: right; color: var(--on-surface); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.top-row__previous { flex: none; min-width: 4.5rem; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; text-align: right; }
+
+.top-list__whole { display: flex; flex-direction: column; gap: 0.75rem; }
+.top-list__search .input { width: 100%; }
+.top-list__pager { display: flex; align-items: center; justify-content: center; gap: 0.75rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.top-list__pager[hidden] { display: none; }
+
+@media (max-width: 40rem) {
+  .top-row__spark { display: none; }
+}
+[data-top-shown][hidden] { display: none; }

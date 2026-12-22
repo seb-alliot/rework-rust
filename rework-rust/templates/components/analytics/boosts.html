@@ -1,0 +1,124 @@
+{# Boosts. `boosts`: a `Boosts` of
+   `pages/dashboard/general/server_analytics/boosts.rs`; `text`: the texts of
+   the page. The perks ticked are counted by `boosts.js`, the journal is
+   narrowed by `filtered_list.js`. #}
+{% component boosts(boosts, text) %}
+<div class="anx-stack">
+    {{ <figures figures={boosts.figures} /> }}
+    {% <section_card title={text.boost_chart_title} description={text.boost_chart_desc}> %}
+    {{ <series_chart chart={boosts.chart} /> }}
+    {% </section_card> %}
+    <div class="anx-grid">
+        <div class="anx-span-6">
+            {% <section_card title={text.boost_calc_title} description={text.boost_calc_desc}> %}
+            <div class="boosts__calc"
+                 data-boost-calculator
+                 data-boosts="{{ boosts.boost_count }}"
+                 data-none="{{ text.boost_calc_none }}"
+                 data-reached="{{ text.boost_calc_reached }}"
+                 data-missing="{{ text.boost_calc_missing }}">
+                <p class="boosts__next">
+                    {{ boosts.next }}
+                    {% if boosts.margin %}
+                        <br>
+                        <span class="boosts__margin">{{ boosts.margin }}</span>
+                    {% endif %}
+                </p>
+                {% for tier in boosts.tiers %}
+                    <fieldset class="boosts__perks{% if tier.reached %} boosts__perks--reached{% endif %}">
+                        <legend>{{ tier.legend }}</legend>
+                        <div class="boosts__chips">
+                            {% for perk in tier.perks %}
+                                <label class="boosts__chip">
+                                    <input class="sr-only"
+                                           type="checkbox"
+                                           value="{{ perk.id }}"
+                                           data-tier="{{ tier.tier }}"
+                                           data-needs="{{ tier.needs }}">
+                                    {{ perk.label }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                {% endfor %}
+                <p class="boosts__result boosts__result--none"
+                   data-boost-result
+                   aria-live="polite">{{ text.boost_calc_none }}</p>
+            </div>
+            {% </section_card> %}
+        </div>
+        <div class="anx-span-6">
+            {% <section_card title={text.boost_boosters_title} description={text.boost_boosters_desc} flush={true}> %}
+            {% if boosts.boosters %}
+                <ul class="boosts__list">
+                    {% for line in boosts.boosters %}
+                        <li class="boosts__line">
+                            {{ <linked_user member={line.member} /> }}<span class="boosts__meta">{{ line.meta }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="boosts__empty">
+                    {{ <empty_state title={text.boost_boosters_empty} icon="gem" /> }}
+                </div>
+            {% endif %}
+            {% </section_card> %}
+        </div>
+        <div class="anx-span-6">
+            {% <section_card title={text.boost_events_title} flush={true}> %}
+            <div data-filtered-list>
+                <div class="boosts__filters">
+                    <div class="anx-pills"
+                         role="group"
+                         aria-label="{{ text.boost_events_title }}">
+                        {% for filter in boosts.filters %}
+                            <button class="anx-pill"
+                                    type="button"
+                                    data-list-picks="{{ filter.value }}"
+                                    aria-pressed="{% if filter.value %}false{% else %}true{% endif %}">
+                                {{ filter.label }} <span class="boosts__count">{{ filter.count }}</span>
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                <ul class="boosts__list">
+                    {% for event in boosts.events %}
+                        <li class="boosts__line" data-group="{{ event.kind }}" data-name="">
+                            <span class="boosts__event">
+                                <span class="boosts__dot{% if event.is_stop %} boosts__dot--stop{% endif %}"
+                                      aria-hidden="true"></span>
+                                {{ <linked_user member={event.member} /> }}
+                                <span class="boosts__what">{{ event.what }}</span>
+                            </span>
+                            <span class="boosts__meta">{{ event.date }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <div class="boosts__empty"
+                     data-list-empty
+                     {% if boosts.events %}hidden{% endif %}>
+                    {{ <empty_state title={text.boost_events_empty} icon="gem" /> }}
+                </div>
+            </div>
+            {% </section_card> %}
+        </div>
+        <div class="anx-span-6">
+            {% <section_card title={text.boost_former_title} flush={true}> %}
+            {% if boosts.former %}
+                <ul class="boosts__list">
+                    {% for line in boosts.former %}
+                        <li class="boosts__line">
+                            {{ <linked_user member={line.member} /> }}<span class="boosts__meta">{{ line.meta }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="boosts__empty">
+                    {{ <empty_state title={text.boost_former_empty} icon="gem" /> }}
+                </div>
+            {% endif %}
+            {% </section_card> %}
+        </div>
+    </div>
+</div>
+{% endcomponent boosts %}

@@ -1,24 +1,62 @@
 {# Optional HTML badges are pre-rendered trusted snippets; image/fact actions become ordinary links. #}
 {% component identity_card(title: string, subtitle: string = "", banner_url: string = "", square: bool = false, pictures = [], badges_html: string = "", facts = []) %}
 <section class="identity-card">
-  {% if banner_url %}<img class="identity-card__banner" src="{{ banner_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}
-  <div class="identity-card__body">
-    {% if pictures %}
-    <div class="identity-card__pictures{% if banner_url %} identity-card__pictures--lifted{% endif %}">
-      {% for picture in pictures %}
-        {% if picture.href %}<a class="identity-card__picture{% if not loop.first %} identity-card__picture--next{% endif %}" href="{{ picture.href }}" aria-label="{{ picture.alt }}">{% else %}<span class="identity-card__picture{% if not loop.first %} identity-card__picture--next{% endif %}">{% endif %}
-          <img src="{{ picture.src }}" alt="{{ picture.alt }}" loading="lazy"{% if square and loop.first %} class="identity-card__image--square"{% endif %} crossorigin="anonymous">
-        {% if picture.href %}</a>{% else %}</span>{% endif %}
-      {% endfor %}
+    {% if banner_url %}
+        <img class="identity-card__banner"
+             src="{{ banner_url }}"
+             alt=""
+             loading="lazy"
+             crossorigin="anonymous">
+    {% endif %}
+    <div class="identity-card__body">
+        {% if pictures %}
+            <div class="identity-card__pictures{% if banner_url %} identity-card__pictures--lifted{% endif %}">
+                {% for picture in pictures %}
+                    {% if picture.href %}
+                        <a class="identity-card__picture{% if not loop.first %} identity-card__picture--next{% endif %}"
+                           href="{{ picture.href }}"
+                           aria-label="{{ picture.alt }}">
+                        {% else %}
+                            <span class="identity-card__picture{% if not loop.first %} identity-card__picture--next{% endif %}">
+                            {% endif %}
+                            <img src="{{ picture.src }}"
+                                 alt="{{ picture.alt }}"
+                                 loading="lazy"
+                                 {% if square and loop.first %}class="identity-card__image--square"{% endif %}
+                                 crossorigin="anonymous">
+                            {% if picture.href %}
+                            </a>
+                        {% else %}
+                        </span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div class="identity-card__heading">
+            <h2>{{ title }}</h2>
+            {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+        </div>
+        {% if badges_html %}<div class="identity-card__badges">{{ badges_html | safe }}</div>{% endif %}
+        {% if facts %}
+            <dl class="identity-card__facts">
+                {% for fact in facts %}
+                    <div>
+                        <dt>{{ fact.label }}</dt>
+                        <dd>
+                            {% if fact.href %}<a href="{{ fact.href }}">{% endif %}
+                                {% if fact.image_url %}
+                                    <img src="{{ fact.image_url }}"
+                                         alt=""
+                                         loading="lazy"
+                                         crossorigin="anonymous">
+                                {% endif %}
+                                <span>{{ fact.value }}</span>
+                                {% if fact.href %}<span aria-hidden="true">›</span></a>{% endif %}
+                        </dd>
+                    </div>
+                {% endfor %}
+            </dl>
+        {% endif %}
     </div>
-    {% endif %}
-    <div class="identity-card__heading"><h2>{{ title }}</h2>{% if subtitle %}<p>{{ subtitle }}</p>{% endif %}</div>
-    {% if badges_html %}<div class="identity-card__badges">{{ badges_html | safe }}</div>{% endif %}
-    {% if facts %}
-    <dl class="identity-card__facts">
-      {% for fact in facts %}<div><dt>{{ fact.label }}</dt><dd>{% if fact.href %}<a href="{{ fact.href }}">{% endif %}{% if fact.image_url %}<img src="{{ fact.image_url }}" alt="" loading="lazy" crossorigin="anonymous">{% endif %}<span>{{ fact.value }}</span>{% if fact.href %}<span aria-hidden="true">›</span></a>{% endif %}</dd></div>{% endfor %}
-    </dl>
-    {% endif %}
-  </div>
 </section>
 {% endcomponent identity_card %}

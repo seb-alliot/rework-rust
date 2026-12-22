@@ -1,8 +1,12 @@
 {# The server supplies one boolean per threshold and localized labels. #}
 {% component warn_meter(count_label: string, title: string, tone: string = "idle", steps, show_label: bool = true) %}
 <span class="warn-meter warn-meter--{{ tone }}" title="{{ title }}">
-  <span class="warn-meter__track" aria-hidden="true">{% for active in steps %}<span class="warn-meter__step{% if active %} warn-meter__step--active{% endif %}"></span>{% endfor %}</span>
-  {% if show_label %}<span class="warn-meter__count">{{ count_label }}</span>{% endif %}
-  <span class="sr-only">{{ title }}</span>
+    <span class="warn-meter__track" aria-hidden="true">
+        {% for active in steps %}
+            <span class="warn-meter__step{% if active %} warn-meter__step--active{% endif %}"></span>
+        {% endfor %}
+    </span>
+    {% if show_label %}<span class="warn-meter__count">{{ count_label }}</span>{% endif %}
+    <span class="sr-only">{{ title }}</span>
 </span>
 {% endcomponent warn_meter %}

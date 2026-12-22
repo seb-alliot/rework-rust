@@ -2,117 +2,371 @@
    `pages/dashboard/economy/server_economy/settings.rs`; `config`, the `Config` of
    `answer.rs` next to it. One form for three addresses of the bot. #}
 {% component economy_settings(settings, config, api: string, may_manage: bool, text) %}
-<form class="stack" data-writes="PATCH {{ api }}/config" data-tells-why data-guards data-live-errors>
-  <fieldset class="settings-form stack"{% if not may_manage %} disabled{% endif %}>
-    {% <section_card title={text.eco_activation_title} icon="power"> %}
-    <div class="settings-list">
-      {% <settings_row label={text.eco_rpg_toggle_title} description={text.eco_rpg_toggle_desc}> %}{{ <toggle name="rpgEnabled" label={text.eco_rpg_toggle_title} checked={config.rpg_enabled} /> }}{% </settings_row> %}
-      {% <settings_row label={text.eco_shop_toggle_title} description={text.eco_shop_toggle_desc}> %}{{ <toggle name="shopEnabled" label={text.eco_shop_toggle_title} checked={config.shop_enabled} /> }}{% </settings_row> %}
-      {% <settings_row label={text.eco_guilds_toggle_title} description={text.eco_guilds_toggle_desc}> %}{{ <toggle name="guildsEnabled" label={text.eco_guilds_toggle_title} checked={config.guilds_enabled} /> }}{% </settings_row> %}
-      {% if settings.game_channels %}
-      {% set channels = settings.game_channels %}
-      <fieldset class="settings-form" data-also-writes="PUT {{ api }}/rpg-channels" data-when="rpgEnabled" data-is="*" data-stays-shown{% if not config.rpg_enabled %} disabled{% endif %}>
-        {% <field id="game-channels" label={text.eco_rpg_channels_title} hint={text.eco_rpg_channels_desc}> %}{{ <multi_select id="game-channels" name="channelIds" options={channels.choices} values={channels.picked} placeholder={text.eco_bm_select_channel} described_by="game-channels-help" /> }}{% </field> %}
-        {% if channels.diverged %}<p class="economy-warning">{{ <icon name="alert-triangle" size={13} /> }}{{ text.eco_rpg_channels_diverged }}</p>{% endif %}
-      </fieldset>
-      {% endif %}
-    </div>
-    {% </section_card> %}
-
-    {% <section_card title={text.eco_settings_title} icon="coins"> %}
-    <div class="stack">
-      <div class="field-pair">
-        {% <field id="currency-name" label={text.eco_currency_name} required={true}> %}<input class="input" id="currency-name" name="currencyName" required pattern=".*\S.*" value="{{ config.currency_name }}">{% </field> %}
-        <div class="field"><span class="field__label">{{ text.eco_currency_emoji }}</span>{% if settings.emojis %}{{ <emoji_field name="currencyEmoji" emojis={settings.emojis} value={config.currency_emoji} /> }}{% else %}<input class="input" value="{{ config.currency_emoji }}" aria-label="{{ text.eco_currency_emoji }}">{% endif %}</div>
-        {{ <image_file id="currency-icon" name="currencyIcon" label={text.eco_currency_icon} alt={text.eco_currency_icon_alt} empty={text.eco_no_icon} pick={text.eco_upload_icon} change={text.eco_change_icon} remove={text.common_delete} hint={text.eco_icon_hint} value={config.currency_icon} /> }}
-      </div>
-      <div class="field-pair">
-        {{ <economy_number name="adventureCooldownMin" label={text.eco_adv_cd} value={config.adventure_cooldown_min} /> }}
-        {{ <economy_number name="maxEnergy" label={text.eco_max_energy} value={config.max_energy} /> }}
-        {{ <economy_number name="energyRecoveryPerHour" label={text.eco_energy_recovery} value={config.energy_recovery_per_hour} /> }}
-      </div>
-    </div>
-    {% </section_card> %}
-
-    {% <section_card title={text.eco_rewards_title} description={text.eco_rewards_desc} icon="gift"> %}
-    <div class="economy-parts">
-      <section class="stack">
-        <header><h3>{{ text.eco_daily_title }}</h3><p>{{ text.eco_daily_desc }}</p></header>
-        {{ <amount_range least_name="dailyRewardMin" most_name="dailyRewardMax" least={settings.least_reward} most={settings.most_reward} label={text.eco_reward_range_label} least_label={text.eco_daily_min} most_label={text.eco_daily_max} /> }}
-        <div class="field-pair">
-          {{ <economy_number name="dailyRewardMin" label={text.eco_daily_min} value={config.daily_reward_min} min={settings.least_reward} max={settings.most_reward} /> }}
-          {{ <economy_number name="dailyRewardMax" label={text.eco_daily_max} value={config.daily_reward_max} min={settings.least_reward} max={settings.most_reward} at_least="dailyRewardMin" too_low={text.eco_toast_daily_invalid} /> }}
-          {% <economy_number name="dailyCooldownHour" label={text.eco_daily_cd} value={config.daily_cooldown_hour} min={1} max={168}> %}{{ <duration_presets name="dailyCooldownHour" presets="12 20 24 48" label={text.eco_cooldown_presets_label} minutes={60} /> }}{% </economy_number> %}
+<form class="stack"
+      data-writes="PATCH {{ api }}/config"
+      data-tells-why
+      data-guards
+      data-live-errors>
+    <fieldset class="settings-form stack"
+              {% if not may_manage %}disabled{% endif %}>
+        {% <section_card title={text.eco_activation_title} icon="power"> %}
+        <div class="settings-list">
+            {% <settings_row
+                label={text.eco_rpg_toggle_title}
+                description={text.eco_rpg_toggle_desc}
+            > %}{{ <toggle
+                name="rpgEnabled"
+                label={text.eco_rpg_toggle_title}
+                checked={config.rpg_enabled}
+            /> }}{% </settings_row> %}
+            {% <settings_row
+                label={text.eco_shop_toggle_title}
+                description={text.eco_shop_toggle_desc}
+            > %}{{ <toggle
+                name="shopEnabled"
+                label={text.eco_shop_toggle_title}
+                checked={config.shop_enabled}
+            /> }}{% </settings_row> %}
+            {% <settings_row
+                label={text.eco_guilds_toggle_title}
+                description={text.eco_guilds_toggle_desc}
+            > %}{{ <toggle
+                name="guildsEnabled"
+                label={text.eco_guilds_toggle_title}
+                checked={config.guilds_enabled}
+            /> }}{% </settings_row> %}
+            {% if settings.game_channels %}
+                {% set channels = settings.game_channels %}
+                <fieldset class="settings-form"
+                          data-also-writes="PUT {{ api }}/rpg-channels"
+                          data-when="rpgEnabled"
+                          data-is="*"
+                          data-stays-shown
+                          {% if not config.rpg_enabled %}disabled{% endif %}>
+                    {% <field
+                        id="game-channels"
+                        label={text.eco_rpg_channels_title}
+                        hint={text.eco_rpg_channels_desc}
+                    > %}{{ <multi_select
+                        id="game-channels"
+                        name="channelIds"
+                        options={channels.choices}
+                        values={channels.picked}
+                        placeholder={text.eco_bm_select_channel}
+                        described_by="game-channels-help"
+                    /> }}{% </field> %}
+                    {% if channels.diverged %}
+                        <p class="economy-warning">
+                            {{ <icon name="alert-triangle" size={13} /> }}{{ text.eco_rpg_channels_diverged }}
+                        </p>
+                    {% endif %}
+                </fieldset>
+            {% endif %}
         </div>
-      </section>
-      <section class="stack">
-        <header><h3>{{ text.eco_work_title }}</h3><p>{{ text.eco_work_desc }}</p></header>
-        {{ <amount_range least_name="workRewardMin" most_name="workRewardMax" least={settings.least_reward} most={settings.most_reward} label={text.eco_reward_range_label} least_label={text.eco_work_min} most_label={text.eco_work_max} /> }}
-        <div class="field-pair">
-          {{ <economy_number name="workRewardMin" label={text.eco_work_min} value={config.work_reward_min} min={settings.least_reward} max={settings.most_reward} /> }}
-          {{ <economy_number name="workRewardMax" label={text.eco_work_max} value={config.work_reward_max} min={settings.least_reward} max={settings.most_reward} at_least="workRewardMin" too_low={text.eco_toast_work_invalid} /> }}
-          {{ <economy_number name="workLevelBonus" label={text.eco_work_level_bonus} hint={text.eco_work_level_bonus_hint} value={config.work_level_bonus} max={10000} /> }}
-          {{ <economy_number name="workXpReward" label={text.eco_work_xp} value={config.work_xp_reward} max={100000} /> }}
-          {% <economy_number name="workCooldownMin" label={text.eco_work_cd} value={config.work_cooldown_min} min={1} max={1440}> %}{{ <duration_presets name="workCooldownMin" presets="15 30 60 120 240 480" label={text.eco_cooldown_presets_label} /> }}{% </economy_number> %}
+        {% </section_card> %}
+        {% <section_card title={text.eco_settings_title} icon="coins"> %}
+        <div class="stack">
+            <div class="field-pair">
+                {% <field id="currency-name" label={text.eco_currency_name} required={true}> %}
+                <input class="input"
+                       id="currency-name"
+                       name="currencyName"
+                       required
+                       pattern=".*\S.*"
+                       value="{{ config.currency_name }}">
+                {% </field> %}
+                <div class="field">
+                    <span class="field__label">{{ text.eco_currency_emoji }}</span>
+                    {% if settings.emojis %}
+                        {{ <emoji_field name="currencyEmoji" emojis={settings.emojis} value={config.currency_emoji} /> }}
+                    {% else %}
+                        <input class="input"
+                               value="{{ config.currency_emoji }}"
+                               aria-label="{{ text.eco_currency_emoji }}">
+                    {% endif %}
+                </div>
+                {{ <image_file
+                    id="currency-icon"
+                    name="currencyIcon"
+                    label={text.eco_currency_icon}
+                    alt={text.eco_currency_icon_alt}
+                    empty={text.eco_no_icon}
+                    pick={text.eco_upload_icon}
+                    change={text.eco_change_icon}
+                    remove={text.common_delete}
+                    hint={text.eco_icon_hint}
+                    value={config.currency_icon}
+                /> }}
+            </div>
+            <div class="field-pair">
+                {{ <economy_number name="adventureCooldownMin" label={text.eco_adv_cd} value={config.adventure_cooldown_min} /> }}
+                {{ <economy_number name="maxEnergy" label={text.eco_max_energy} value={config.max_energy} /> }}
+                {{ <economy_number name="energyRecoveryPerHour" label={text.eco_energy_recovery} value={config.energy_recovery_per_hour} /> }}
+            </div>
         </div>
-        <p class="economy-example" data-work-example="{{ settings.work_example }}" data-level="{{ settings.example_level }}" aria-live="polite"></p>
-      </section>
-    </div>
-    {% </section_card> %}
-
-    {% <section_card title={text.eco_limits_title} description={text.eco_limits_desc} icon="scale"> %}
-    <div class="stack">
-      {% if settings.games %}
-      <fieldset class="settings-form economy-games" data-also-writes="PUT {{ api }}/gambling">
-        {% <settings_row label={text.eco_gambling_title} description={text.eco_gambling_desc}> %}<input class="toggle" type="checkbox" role="switch" data-checks-all aria-label="{{ text.eco_gambling_all_aria }}"{% if settings.are_all_games_open %} checked{% endif %}>{% </settings_row> %}
-        <ul>{% for game in settings.games %}<li><span><code>/{{ game.id }}</code>{{ game.name }}</span>{{ <toggle name={"games." ~ game.id} label={"/" ~ game.id} checked={game.is_open} /> }}</li>{% endfor %}</ul>
-      </fieldset>
-      {% endif %}
-      <div class="field-pair">
-        {{ <economy_number name="maxBetAmount" label={text.eco_max_bet} hint={text.eco_max_bet_hint} value={config.max_bet_amount} min={1} /> }}
-        {{ <economy_number name="maxDailyBets" label={text.eco_max_daily_bets} hint={text.eco_max_daily_bets_hint} value={config.max_daily_bets} /> }}
-        {{ <economy_number name="maxTransferAmount" label={text.eco_max_transfer} hint={text.eco_max_transfer_hint} value={config.max_transfer_amount} min={1} /> }}
-        {{ <economy_number name="transferCooldownMin" label={text.eco_transfer_cd} value={config.transfer_cooldown_min} /> }}
-        {{ <economy_number name="marketplaceTaxPercent" label={text.eco_market_tax} hint={text.eco_market_tax_hint} value={config.marketplace_tax_percent} max={50} /> }}
-      </div>
-    </div>
-    {% </section_card> %}
-
-    {% <section_card title={text.eco_fight_timers_title} description={text.eco_fight_timers_desc} icon="swords"> %}
-    <div class="stack">
-      <div class="field-pair">
-        {{ <economy_number name="fightCooldownSec" label={text.eco_fight_cd} hint={text.eco_fight_cd_hint} value={config.fight_cooldown_sec} max={3600} /> }}
-        {{ <economy_number name="bossCooldownMin" label={text.eco_boss_cd} hint={text.eco_boss_cd_hint} value={config.boss_cooldown_min} max={1440} /> }}
-        {{ <economy_number name="huntEnergyPercent" label={text.eco_hunt_energy} hint={text.eco_hunt_energy_hint} value={config.hunt_energy_percent} min={100} max={500} /> }}
-        {{ <economy_number name="huntCooldownPercent" label={text.eco_hunt_cd} hint={text.eco_hunt_cd_hint} value={config.hunt_cooldown_percent} min={100} max={1000} /> }}
-      </div>
-      <h3>{{ text.eco_first_kill_announce_title }}</h3>
-      <p class="field__hint">{{ text.eco_first_kill_announce_desc }}</p>
-      <div class="field-pair">
-        {{ <options id="first-kill" name="firstKillAnnounce" label={text.eco_bm_announce_mode} options={settings.first_kills} /> }}
-        <fieldset class="settings-form" data-when="firstKillAnnounce" data-is="BOSSES ALL" data-needs-one="firstKillChannelId" data-needs-one-text="{{ text.eco_toast_first_kill_channel_required }}"{% if config.first_kill_announce == "NONE" %} hidden disabled{% endif %}>{% <field id="first-kill-channel" label={text.eco_bm_announce_channel_label}> %}{{ <searchable_select id="first-kill-channel" name="firstKillChannelId" options={settings.channels} value={config.first_kill_channel_id or ""} placeholder={text.eco_bm_select_channel} show_id={false} /> }}{% </field> %}</fieldset>
-      </div>
-    </div>
-    {% </section_card> %}
-  </fieldset>
-  {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
-</form>
-
-{% if may_manage %}
-{% if config.enabled %}
-{% <section_card> %}{% <settings_row label={text.eco_pause_title} description={text.eco_pause_desc}> %}<button class="btn btn-secondary btn-sm" type="button" data-writes="PATCH {{ api }}/config" data-body='{"enabled": false}' data-confirms="{{ settings.pause_question }}" data-tells-why>{{ <icon name="pause" size={15} /> }}{{ text.eco_pause_action }}</button>{% </settings_row> %}{% </section_card> %}
-{% endif %}
-<details class="economy-danger">
-  <summary><span><b>{{ <icon name="alert-triangle" /> }}{{ text.eco_reset_section_title }}</b>{{ text.eco_reset_section_desc }}</span>{{ <icon name="chevron-down" size={18} /> }}</summary>
-  <div>{% for reset in settings.resets %}{{ <economy_reset reset={reset} /> }}{% endfor %}</div>
-</details>
-{% for reset in settings.resets %}{{ <economy_reset_dialog reset={reset} api={api} text={text} /> }}{% endfor %}
-{% endif %}
-{% endcomponent economy_settings %}
-
-{# A whole number of the economy. `max`: 0 for none. `at_least`: the field it can't
+        {% </section_card> %}
+        {% <section_card title={text.eco_rewards_title} description={text.eco_rewards_desc} icon="gift"> %}
+        <div class="economy-parts">
+            <section class="stack">
+                <header>
+                    <h3>{{ text.eco_daily_title }}</h3>
+                    <p>{{ text.eco_daily_desc }}</p>
+                </header>
+                {{ <amount_range
+                    least_name="dailyRewardMin"
+                    most_name="dailyRewardMax"
+                    least={settings.least_reward}
+                    most={settings.most_reward}
+                    label={text.eco_reward_range_label}
+                    least_label={text.eco_daily_min}
+                    most_label={text.eco_daily_max}
+                /> }}
+                <div class="field-pair">
+                    {{ <economy_number
+                        name="dailyRewardMin"
+                        label={text.eco_daily_min}
+                        value={config.daily_reward_min}
+                        min={settings.least_reward}
+                        max={settings.most_reward}
+                    /> }}
+                    {{ <economy_number
+                        name="dailyRewardMax"
+                        label={text.eco_daily_max}
+                        value={config.daily_reward_max}
+                        min={settings.least_reward}
+                        max={settings.most_reward}
+                        at_least="dailyRewardMin"
+                        too_low={text.eco_toast_daily_invalid}
+                    /> }}
+                    {% <economy_number
+                        name="dailyCooldownHour"
+                        label={text.eco_daily_cd}
+                        value={config.daily_cooldown_hour}
+                        min={1}
+                        max={168}
+                    > %}{{ <duration_presets
+                        name="dailyCooldownHour"
+                        presets="12 20 24 48"
+                        label={text.eco_cooldown_presets_label}
+                        minutes={60}
+                    /> }}{% </economy_number> %}
+                </div>
+            </section>
+            <section class="stack">
+                <header>
+                    <h3>{{ text.eco_work_title }}</h3>
+                    <p>{{ text.eco_work_desc }}</p>
+                </header>
+                {{ <amount_range
+                    least_name="workRewardMin"
+                    most_name="workRewardMax"
+                    least={settings.least_reward}
+                    most={settings.most_reward}
+                    label={text.eco_reward_range_label}
+                    least_label={text.eco_work_min}
+                    most_label={text.eco_work_max}
+                /> }}
+                <div class="field-pair">
+                    {{ <economy_number
+                        name="workRewardMin"
+                        label={text.eco_work_min}
+                        value={config.work_reward_min}
+                        min={settings.least_reward}
+                        max={settings.most_reward}
+                    /> }}
+                    {{ <economy_number
+                        name="workRewardMax"
+                        label={text.eco_work_max}
+                        value={config.work_reward_max}
+                        min={settings.least_reward}
+                        max={settings.most_reward}
+                        at_least="workRewardMin"
+                        too_low={text.eco_toast_work_invalid}
+                    /> }}
+                    {{ <economy_number
+                        name="workLevelBonus"
+                        label={text.eco_work_level_bonus}
+                        hint={text.eco_work_level_bonus_hint}
+                        value={config.work_level_bonus}
+                        max={10000}
+                    /> }}
+                    {{ <economy_number name="workXpReward" label={text.eco_work_xp} value={config.work_xp_reward} max={100000} /> }}
+                    {% <economy_number
+                        name="workCooldownMin"
+                        label={text.eco_work_cd}
+                        value={config.work_cooldown_min}
+                        min={1}
+                        max={1440}
+                    > %}{{ <duration_presets
+                        name="workCooldownMin"
+                        presets="15 30 60 120 240 480"
+                        label={text.eco_cooldown_presets_label}
+                    /> }}{% </economy_number> %}
+                </div>
+                <p class="economy-example"
+                   data-work-example="{{ settings.work_example }}"
+                   data-level="{{ settings.example_level }}"
+                   aria-live="polite"></p>
+            </section>
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.eco_limits_title} description={text.eco_limits_desc} icon="scale"> %}
+        <div class="stack">
+            {% if settings.games %}
+                <fieldset class="settings-form economy-games"
+                          data-also-writes="PUT {{ api }}/gambling">
+                    {% <settings_row label={text.eco_gambling_title} description={text.eco_gambling_desc}> %}
+                    <input class="toggle"
+                           type="checkbox"
+                           role="switch"
+                           data-checks-all
+                           aria-label="{{ text.eco_gambling_all_aria }}"
+                           {% if settings.are_all_games_open %}checked{% endif %}>
+                    {% </settings_row> %}
+                    <ul>
+                        {% for game in settings.games %}
+                            <li>
+                                <span><code>/{{ game.id }}</code>{{ game.name }}</span>{{ <toggle
+                                    name={"games." ~ game.id}
+                                    label={"/" ~ game.id}
+                                    checked={game.is_open}
+                                /> }}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </fieldset>
+                {% endif %}
+                <div class="field-pair">
+                    {{ <economy_number name="maxBetAmount" label={text.eco_max_bet} hint={text.eco_max_bet_hint} value={config.max_bet_amount} min={1} /> }}
+                    {{ <economy_number
+                        name="maxDailyBets"
+                        label={text.eco_max_daily_bets}
+                        hint={text.eco_max_daily_bets_hint}
+                        value={config.max_daily_bets}
+                    /> }}
+                    {{ <economy_number
+                        name="maxTransferAmount"
+                        label={text.eco_max_transfer}
+                        hint={text.eco_max_transfer_hint}
+                        value={config.max_transfer_amount}
+                        min={1}
+                    /> }}
+                    {{ <economy_number name="transferCooldownMin" label={text.eco_transfer_cd} value={config.transfer_cooldown_min} /> }}
+                    {{ <economy_number
+                        name="marketplaceTaxPercent"
+                        label={text.eco_market_tax}
+                        hint={text.eco_market_tax_hint}
+                        value={config.marketplace_tax_percent}
+                        max={50}
+                    /> }}
+                </div>
+            </div>
+            {% </section_card> %}
+            {% <section_card title={text.eco_fight_timers_title} description={text.eco_fight_timers_desc} icon="swords"> %}
+            <div class="stack">
+                <div class="field-pair">
+                    {{ <economy_number
+                        name="fightCooldownSec"
+                        label={text.eco_fight_cd}
+                        hint={text.eco_fight_cd_hint}
+                        value={config.fight_cooldown_sec}
+                        max={3600}
+                    /> }}
+                    {{ <economy_number
+                        name="bossCooldownMin"
+                        label={text.eco_boss_cd}
+                        hint={text.eco_boss_cd_hint}
+                        value={config.boss_cooldown_min}
+                        max={1440}
+                    /> }}
+                    {{ <economy_number
+                        name="huntEnergyPercent"
+                        label={text.eco_hunt_energy}
+                        hint={text.eco_hunt_energy_hint}
+                        value={config.hunt_energy_percent}
+                        min={100}
+                        max={500}
+                    /> }}
+                    {{ <economy_number
+                        name="huntCooldownPercent"
+                        label={text.eco_hunt_cd}
+                        hint={text.eco_hunt_cd_hint}
+                        value={config.hunt_cooldown_percent}
+                        min={100}
+                        max={1000}
+                    /> }}
+                </div>
+                <h3>{{ text.eco_first_kill_announce_title }}</h3>
+                <p class="field__hint">{{ text.eco_first_kill_announce_desc }}</p>
+                <div class="field-pair">
+                    {{ <options id="first-kill" name="firstKillAnnounce" label={text.eco_bm_announce_mode} options={settings.first_kills} /> }}
+                    <fieldset class="settings-form"
+                              data-when="firstKillAnnounce"
+                              data-is="BOSSES ALL"
+                              data-needs-one="firstKillChannelId"
+                              data-needs-one-text="{{ text.eco_toast_first_kill_channel_required }}"
+                              {% if config.first_kill_announce == "NONE" %}hidden disabled{% endif %}>
+                        {% <field
+                            id="first-kill-channel"
+                            label={text.eco_bm_announce_channel_label}
+                        > %}{{ <searchable_select
+                            id="first-kill-channel"
+                            name="firstKillChannelId"
+                            options={settings.channels}
+                            value={config.first_kill_channel_id or ""}
+                            placeholder={text.eco_bm_select_channel}
+                            show_id={false}
+                        /> }}{% </field> %}
+                    </fieldset>
+                </div>
+            </div>
+            {% </section_card> %}
+        </fieldset>
+        {{ <save_bar label={text.eco_btn_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+    </form>
+    {% if may_manage %}
+        {% if config.enabled %}
+            {% <section_card> %}{% <settings_row label={text.eco_pause_title} description={text.eco_pause_desc}> %}
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-writes="PATCH {{ api }}/config"
+                    data-body='{"enabled": false}'
+                    data-confirms="{{ settings.pause_question }}"
+                    data-tells-why>
+                {{ <icon name="pause" size={15} /> }}{{ text.eco_pause_action }}
+            </button>
+            {% </settings_row> %}{% </section_card> %}
+        {% endif %}
+        <details class="economy-danger">
+            <summary>
+                <span><b>{{ <icon name="alert-triangle" /> }}{{ text.eco_reset_section_title }}</b>{{ text.eco_reset_section_desc }}</span>{{ <icon
+                    name="chevron-down"
+                    size={18}
+                /> }}
+                </summary>
+                <div>
+                    {% for reset in settings.resets %}{{ <economy_reset reset={reset} /> }}{% endfor %}
+                </div>
+            </details>
+            {% for reset in settings.resets %}{{ <economy_reset_dialog reset={reset} api={api} text={text} /> }}{% endfor %}
+        {% endif %}
+    {% endcomponent economy_settings %}
+    {# A whole number of the economy. `max`: 0 for none. `at_least`: the field it can't
    be under, and what to say then. What goes under it goes between its tags. #}
-{% component economy_number(name: string, label: string, value: integer, min: integer = 0, max: integer = 0, hint: string = "", at_least: string = "", too_low: string = "") %}
-{% set id = "set-" ~ name %}
-{% <field id={id} label={label} hint={hint}> %}<input class="input" id="{{ id }}" type="number" name="{{ name }}" data-number required min="{{ min }}"{% if max %} max="{{ max }}"{% endif %} value="{{ value }}"{% if hint %} aria-describedby="{{ id }}-help"{% endif %}{% if at_least %} data-at-least="{{ at_least }}" data-too-low="{{ too_low }}"{% endif %}>{% if body %}{{ body }}{% endif %}{% </field> %}
+    {% component economy_number(name: string, label: string, value: integer, min: integer = 0, max: integer = 0, hint: string = "", at_least: string = "", too_low: string = "") %}
+    {% set id = "set-" ~ name %}
+    {% <field id={id} label={label} hint={hint}> %}
+    <input class="input"
+           id="{{ id }}"
+           type="number"
+           name="{{ name }}"
+           data-number
+           required
+           min="{{ min }}"
+           {% if max %}max="{{ max }}"{% endif %}
+           value="{{ value }}"
+           {% if hint %}aria-describedby="{{ id }}-help"{% endif %}
+           {% if at_least %}data-at-least="{{ at_least }}" data-too-low="{{ too_low }}"{% endif %}>
+    {% if body %}{{ body }}{% endif %}
+    {% </field> %}
 {% endcomponent economy_number %}

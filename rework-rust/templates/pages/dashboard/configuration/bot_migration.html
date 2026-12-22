@@ -1,0 +1,190 @@
+{# `migration`: a `MigrationPage` of `pages/dashboard/configuration/bot_migration/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ migration.text.mig_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/onboarding/recovered_content.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/configuration/bot_migration.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = migration.text %}
+    {% set plan = migration.plan %}
+    {% <page_header title={text.mig_title} description={text.mig_desc}> %}
+    <a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_refresh }}</a>
+    {% </page_header> %}
+    {% if not plan %}
+        {% <section_card> %}{% <empty_state
+            title={text.mig_unavailable}
+            description={text.mig_unavailable_desc}
+            icon="alert-triangle"
+        > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+            name="refresh-cw"
+            size={15}
+        /> }}{{ text.mig_retry }}</a>{% </empty_state> %}{% </section_card> %}
+    {% else %}
+        <div class="mg-page">
+            {% <section_card title={text.mig_bots_title} description={text.mig_bots_desc}> %}
+            {% if not plan.bots %}
+                <p class="mg-quiet">{{ text.mig_no_bots }}</p>
+            {% else %}
+                <div class="mg-bots">
+                    {% for bot in plan.bots %}
+                        <div class="mg-tile">
+                            <div class="mg-bot">
+                                {% if bot.avatar_url %}
+                                    <img class="mg-bot__avatar"
+                                         src="{{ bot.avatar_url }}"
+                                         alt=""
+                                         referrerpolicy="no-referrer">
+                                {% else %}
+                                    <span class="mg-bot__icon{% if bot.is_known %} mg-bot__icon--known{% endif %}">{{ <icon name="bot" size={14} /> }}</span>
+                                {% endif %}
+                                <div class="mg-bot__names">
+                                    <p class="mg-bot__name">{{ bot.name }}</p>
+                                    {% if bot.username %}<p class="mg-bot__username">{{ bot.username }}</p>{% endif %}
+                                </div>
+                            </div>
+                            {% if bot.covers %}
+                                {# A full chip: the trace of the feature was found on the server. #}
+                                <div class="mg-chips">
+                                    {% for cover in bot.covers %}
+                                        <span class="mg-chip{% if cover.is_active %} mg-chip--active{% endif %}">{{ cover.label }}</span>
+                                    {% endfor %}
+                                </div>
+                                {% if bot.evidence %}
+                                    <ul class="mg-evidence">
+                                        {% for entry in bot.evidence %}
+                                            <li>
+                                                <span class="mg-evidence__feature">{{ entry.feature }}</span> · {{ entry.evidence }}
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            {% elif bot.is_known %}
+                                <p class="mg-note">{{ text.mig_bot_uncovered }}</p>
+                            {% else %}
+                                <p class="mg-note">{{ text.mig_bot_unknown }}</p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% </section_card> %}
+            {% set apply -%}
+                {% if plan.has_actions %}
+                    <button class="btn btn-primary btn-sm"
+                            type="submit"
+                            form="mg-apply"
+                            disabled
+                            data-applies
+                            data-count-label="{{ text.mig_apply_count }}"
+                            data-label="{{ text.mig_apply }}">
+                        {{ <icon name="download" size={14} /> }}<span>{{ text.mig_apply }}</span>
+                    </button>
+                {% endif %}
+            {%- endset %}
+            {% <section_card title={text.mig_found_title} description={text.mig_found_desc} actions={apply}> %}
+            {% if not plan.findings %}
+                {% <empty_state
+                    title={text.mig_nothing_title}
+                    description={text.mig_nothing_desc}
+                    icon="search"
+                > %}<a class="btn btn-secondary btn-sm" href="{{ migration.setup }}">{{ text.mig_nothing_action }}</a>{% </empty_state> %}
+            {% else %}
+                <form id="mg-apply"
+                      class="mg-findings"
+                      data-writes="POST {{ migration.api }}/migration/apply"
+                      data-applied="{{ migration.applied }}"
+                      data-applied-partial="{{ migration.applied_partial }}"
+                      data-tells-why>
+                    {% for finding in plan.findings %}
+                        <div class="mg-tile mg-finding">
+                            {% if finding.action %}
+                                <input class="mg-finding__check"
+                                       type="checkbox"
+                                       name="keys"
+                                       value="{{ finding.key }}"
+                                       aria-label="{{ finding.title }}"
+                                       data-listed>
+                            {% else %}
+                                <span class="mg-finding__info">{{ <icon name="info" size={15} /> }}</span>
+                            {% endif %}
+                            <div class="mg-finding__main">
+                                <div class="mg-finding__head">
+                                    <h4 class="mg-finding__title">{{ finding.title }}</h4>
+                                    <span class="mg-chip">{{ finding.feature }}</span>
+                                </div>
+                                <p class="mg-finding__detail">{{ finding.detail }}</p>
+                                {% if finding.entities %}
+                                    <div class="mg-chips">
+                                        {% for entity in finding.entities %}<span class="mg-chip">{{ entity }}</span>{% endfor %}
+                                    </div>
+                                {% endif %}
+                                {% if finding.recovered %}
+                                    {{ <recovered_content content={finding.recovered} user={text.obx_rcv_user} server={text.obx_rcv_server} /> }}
+                                {% endif %}
+                                {% if finding.action %}
+                                    <p class="mg-finding__action">{{ finding.action }}</p>
+                                {% else %}
+                                    <p class="mg-finding__only">{{ text.mig_info_only }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </form>
+            {% endif %}
+            {% </section_card> %}
+            {% <section_card title={text.mig_import_title} description={text.mig_import_desc}> %}
+            <div class="mg-import"
+                 data-imports="{{ migration.api }}/migration"
+                 data-no-ids="{{ text.mig_no_server_ids }}"
+                 data-invalid="{{ text.mig_invalid_json }}"
+                 data-read-failed="{{ text.common_read_failed }}"
+                 data-match-failed="{{ text.mig_match_failed }}"
+                 data-matched="{{ text.mig_matched }}"
+                 data-target-for="{{ text.mig_target_for }}"
+                 data-unused="{{ text.mig_unused }}">
+                <input class="mg-import__file"
+                       type="file"
+                       accept="application/json,.json"
+                       aria-label="{{ text.mig_import_title }}">
+                <div class="mg-candidates" hidden></div>
+                <div class="mg-import__save" hidden>
+                    <button class="btn btn-primary btn-sm" type="button" disabled data-assigns>{{ text.mig_save_assign }}</button>
+                </div>
+            </div>
+            <script type="application/json" id="mg-settings">{{ migration.settings | json_encode | safe }}</script>
+            {% </section_card> %}
+            {% if plan.manual_steps %}
+                {% <section_card title={text.mig_manual_title} description={text.mig_manual_desc}> %}
+                <ul class="mg-steps">
+                    {% for step in plan.manual_steps %}
+                        <li>
+                            <span class="mg-steps__icon">{{ <icon name="alert-triangle" size={14} /> }}</span>
+                            <div>
+                                <p class="mg-steps__label">{{ step.label }}</p>
+                                <p class="mg-steps__why">{{ step.why }}</p>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% </section_card> %}
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if migration.plan %}
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/configuration/bot_migration.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

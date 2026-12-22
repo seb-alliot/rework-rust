@@ -3,9 +3,17 @@
    when nothing matches. #}
 {% component select_field(name: string, label: string, options, value: string = "", hint: string = "", error: string = "", required: bool = false, searchable: bool = false, no_result: string = "") %}
 {% <field id={name} label={label} hint={hint} error={error} required={required}> %}
-<select class="input" id="{{ name }}" name="{{ name }}"{% if searchable %} data-search-select data-no-result="{{ no_result }}"{% endif %}{% if required %} required{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if hint or error %} aria-describedby="{{ name }}-help"{% endif %}>
-  {% for option in options %}<option value="{{ option.value }}"{% if option.value == value %} selected{% endif %}>{{ option.label }}</option>
-  {% endfor %}
+<select class="input"
+        id="{{ name }}"
+        name="{{ name }}"
+        {% if searchable %}data-search-select data-no-result="{{ no_result }}"{% endif %}
+        {% if required %}required{% endif %}
+        {% if error %}aria-invalid="true"{% endif %}
+        {% if hint or error %}aria-describedby="{{ name }}-help"{% endif %}>
+    {% for option in options %}
+        <option value="{{ option.value }}"
+                {% if option.value == value %}selected{% endif %}>{{ option.label }}</option>
+    {% endfor %}
 </select>
 {% </field> %}
 {% endcomponent select_field %}

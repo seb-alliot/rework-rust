@@ -1,0 +1,42 @@
+{# Social. `social`: a `Social` of
+   `pages/dashboard/general/server_analytics/social.rs`; `text`: the texts of
+   the page. #}
+{% component social(social, text) %}
+{% if social.locked_to %}
+    {% <section_card title={text.an_adv_social_title} icon="users"> %}
+    {% <empty_state title={text.an_adv_logging_required} description={text.an_adv_social_locked_desc} icon="lock"> %}
+    <a class="btn btn-primary btn-sm" href="{{ social.locked_to }}">{{ text.an_adv_logging_cta }} {{ <icon name="arrow-right" size={14} /> }}</a>
+    {% </empty_state> %}
+    {% </section_card> %}
+{% else %}
+    <div class="social">
+        {% <section_card title={text.an_adv_ping_title} description={text.an_adv_ping_desc} icon="bell"> %}
+        <p class="social__ping">{{ social.ping }}</p>
+        <p class="social__samples">{{ social.samples }}</p>
+        {% </section_card> %}
+        <div class="social__wide">
+            {% <section_card title={text.an_adv_centrality_title} description={text.an_adv_centrality_desc} icon="users" flush={true}> %}
+            {% if social.members %}
+                <ol class="social__members">
+                    {% for row in social.members %}
+                        <li class="social__member">
+                            <span class="social__rank">{{ row.rank }}</span>
+                            <span class="social__who">{{ <linked_user member={row.member} /> }}</span>
+                            <span class="social__counts">
+                                <span class="social__count" title="{{ text.an_adv_replies_received }}">{{ <icon
+                                    name="reply"
+                                    size={13}
+                                /> }}{{ row.replies }}</span>
+                                <span class="social__count" title="{{ text.an_adv_mentions_received }}">@ {{ row.mentions }}</span>
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% else %}
+                {{ <empty_state title={text.an_adv_centrality_empty} icon="users" /> }}
+            {% endif %}
+            {% </section_card> %}
+        </div>
+    </div>
+{% endif %}
+{% endcomponent social %}

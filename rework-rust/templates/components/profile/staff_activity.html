@@ -1,0 +1,59 @@
+{# The staff member's week and their last days. `activity`: a `StaffActivity` of
+   `pages/dashboard/general/profile/staff_activity.rs`. #}
+{% component profile_staff_activity(activity, text) %}
+<div class="pf-stack">
+    {% if activity.week %}
+        {% set week = activity.week %}
+        {% if week.drop %}
+            {{ <callout text={text.pf_burnout_pre ~ " " ~ week.drop ~ "% " ~ text.pf_burnout_post} level="danger" title={text.pf_burnout_risk} /> }}
+        {% endif %}
+        <div class="pf-week">
+            <div class="section-card pf-score">
+                <p class="pf-quiet">{{ text.pf_overall_score }}</p>
+                <div class="pf-ring">
+                    <svg viewBox="0 0 112 112" aria-hidden="true">
+                        <circle cx="56" cy="56" r="48"></circle>
+                        <circle class="pf-ring__value" cx="56" cy="56" r="48" pathLength="100" stroke-dasharray="{{ week.overall_share }} 100"></circle>
+                    </svg>
+                    <span>{{ week.overall }}%</span>
+                </div>
+                <p class="pf-quiet">{{ text.pf_health_index }}</p>
+            </div>
+            <div class="pf-parts">
+                {% for part in week.parts %}
+                    <div class="section-card pf-part">
+                        <div class="pf-lines__top">
+                            <span class="pf-state pf-state--strong">{{ part.label }}</span><strong>{{ part.score }}%</strong>
+                        </div>
+                        <div class="pf-bar">
+                            <span class="pf-bar__fill pf-bar__fill--{{ part.tone }}"
+                                  data-style="width: {{ part.share }}%;"></span>
+                        </div>
+                        <p class="pf-part__now">{{ part.now }}</p>
+                        <p class="pf-quiet">{{ part.before }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        <p class="pf-meetings">
+            {{ text.pf_meetings_attended }} <strong>{{ week.meetings }}</strong> {{ week.meetings_before }}
+        </p>
+    {% endif %}
+    {% set legend -%}
+        {% if activity.trend %}
+            <div class="pf-legend">
+                <span class="pf-legend__key pf-legend__key--messages">Messages</span><span class="pf-legend__key pf-legend__key--voice">{{ text.pf_voice_min }}</span>
+            </div>
+        {% endif %}
+    {%- endset %}
+    {% <section_card title={text.pf_activity_trend} actions={legend}> %}
+    {% if activity.trend %}
+        <div class="pf-trend">
+            {{ <series_chart chart={activity.trend} /> }}
+        </div>
+    {% else %}
+        <p class="pf-none pf-none--tall">{{ text.pf_not_enough_data }}</p>
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% endcomponent profile_staff_activity %}

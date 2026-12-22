@@ -159,7 +159,11 @@ impl Review {
             }
         }
         let here = |status: &str, pages: u32| {
-            let pages = if pages > 1 { format!("&pages={pages}") } else { String::new() };
+            let pages = if pages > 1 {
+                format!("&pages={pages}")
+            } else {
+                String::new()
+            };
             format!("?sub=review&status={status}{pages}")
         };
         let review = settings_cards::whole(config, "reviewThreshold").unwrap_or(80);
@@ -168,7 +172,11 @@ impl Review {
         Self {
             filters: STATUSES
                 .iter()
-                .map(|(value, label)| Filter { label: text(label), href: here(*value, 1), active: *value == status })
+                .map(|(value, label)| Filter {
+                    label: text(label),
+                    href: here(value, 1),
+                    active: *value == status,
+                })
                 .collect(),
             status,
             detections: found.map(|found| {
@@ -183,7 +191,14 @@ impl Review {
     }
 }
 
-fn shown(d: Detection, members: &MemberFiles<'_>, zone: &Tz, review: i64, auto: i64, may_review: bool) -> Shown {
+fn shown(
+    d: Detection,
+    members: &MemberFiles<'_>,
+    zone: &Tz,
+    review: i64,
+    auto: i64,
+    may_review: bool,
+) -> Shown {
     let score = d.toxicity.map(points);
     let mut meta = Vec::new();
     if d.source == "EDIT" {
@@ -192,31 +207,51 @@ fn shown(d: Detection, members: &MemberFiles<'_>, zone: &Tz, review: i64, auto: 
     if d.source == "NICKNAME" {
         meta.push(text("aegis_source_NICKNAME"));
     } else {
-        meta.push(format!("#{}", d.channel_name.clone().unwrap_or_else(|| text("aegis_unknown_channel"))));
+        meta.push(format!(
+            "#{}",
+            d.channel_name
+                .clone()
+                .unwrap_or_else(|| text("aegis_unknown_channel"))
+        ));
     }
     if let Ok(date) = DateTime::parse_from_rfc3339(&d.created_at) {
         meta.push(date_and_time(&date.with_timezone(&Utc), zone));
     }
     let mut status = match d.status.as_str() {
-        "PENDING" | "AUTO" | "CONFIRMED" | "DISMISSED" => text(&format!("aegis_status_{}", d.status)),
+        "PENDING" | "AUTO" | "CONFIRMED" | "DISMISSED" => {
+            text(&format!("aegis_status_{}", d.status))
+        }
         other => other.to_string(),
     };
     if d.action != "NONE" && d.action != "REVIEW" {
         status = format!("{status} · {}", action_label(&d.action));
     }
-    let can_unslow =
-        d.kind == "CONFLICT" && d.action == "SLOWMODE" && d.restored_at.is_none() && d.status != "DISMISSED";
+    let can_unslow = d.kind == "CONFLICT"
+        && d.action == "SLOWMODE"
+        && d.restored_at.is_none()
+        && d.status != "DISMISSED";
     let toxic = d.kind == "TOXIC";
     let message_url = d
         .message_id
         .as_ref()
         .filter(|_| d.status != "AUTO" && d.source != "NICKNAME")
-        .map(|message| format!("https://discord.com/channels/{}/{}/{message}", d.guild_id, d.channel_id));
+        .map(|message| {
+            format!(
+                "https://discord.com/channels/{}/{}/{message}",
+                d.guild_id, d.channel_id
+            )
+        });
     Shown {
-        author: members.show(&d.author_id, d.author_name.as_deref(), d.author_avatar.as_deref()),
+        author: members.show(
+            &d.author_id,
+            d.author_name.as_deref(),
+            d.author_avatar.as_deref(),
+        ),
         kind: d.kind.to_lowercase(),
         kind_label: match d.kind.as_str() {
-            "TOXIC" | "HARASSMENT" | "CONFLICT" | "DISTRESS" => text(&format!("aegis_kind_{}", d.kind)),
+            "TOXIC" | "HARASSMENT" | "CONFLICT" | "DISTRESS" => {
+                text(&format!("aegis_kind_{}", d.kind))
+            }
             other => other.to_string(),
         },
         meta,
@@ -226,11 +261,19 @@ fn shown(d: Detection, members: &MemberFiles<'_>, zone: &Tz, review: i64, auto: 
         fallback: score.is_none() && toxic,
         emotion_label: d.emotion.as_deref().map(emotion_label).unwrap_or_default(),
         emotion: d.emotion.unwrap_or_default(),
-        emotion_score: d.emotion_score.map(|score| format!(" · {} %", points(score))).unwrap_or_default(),
+        emotion_score: d
+            .emotion_score
+            .map(|score| format!(" · {} %", points(score)))
+            .unwrap_or_default(),
         target: d
             .target_user_id
             .as_ref()
-            .map(|id| text_with("aegis_target", &[("name", d.target_name.as_deref().unwrap_or(id))]))
+            .map(|id| {
+                text_with(
+                    "aegis_target",
+                    &[("name", d.target_name.as_deref().unwrap_or(id))],
+                )
+            })
             .unwrap_or_default(),
         late: d.late,
         excerpt_missing: match (&d.excerpt, d.kind.as_str()) {
@@ -239,8 +282,16 @@ fn shown(d: Detection, members: &MemberFiles<'_>, zone: &Tz, review: i64, auto: 
             _ => text("aegis_excerpt_hidden"),
         },
         excerpt: d.excerpt.unwrap_or_default(),
-        confirm: text(if toxic { "aegis_confirm_toxic" } else { "aegis_confirm" }),
-        dismiss: text(if d.kind == "DISTRESS" { "aegis_dismiss_distress" } else { "aegis_dismiss" }),
+        confirm: text(if toxic {
+            "aegis_confirm_toxic"
+        } else {
+            "aegis_confirm"
+        }),
+        dismiss: text(if d.kind == "DISTRESS" {
+            "aegis_dismiss_distress"
+        } else {
+            "aegis_dismiss"
+        }),
         can_confirm: may_review && d.status == "PENDING",
         can_dismiss: may_review && (d.status == "PENDING" || d.status == "AUTO"),
         can_unslow: may_review && can_unslow,
@@ -252,8 +303,8 @@ fn shown(d: Detection, members: &MemberFiles<'_>, zone: &Tz, review: i64, auto: 
 
 fn action_label(action: &str) -> String {
     match action {
-        "DELETE" | "WARN" | "TIMEOUT" | "NICKNAME_RESET" | "NICKNAME_WARN" | "NICKNAME_TIMEOUT" | "SLOWMODE"
-        | "ALERT" | "REVIEW" => text(&format!("aegis_did_{action}")),
+        "DELETE" | "WARN" | "TIMEOUT" | "NICKNAME_RESET" | "NICKNAME_WARN" | "NICKNAME_TIMEOUT"
+        | "SLOWMODE" | "ALERT" | "REVIEW" => text(&format!("aegis_did_{action}")),
         _ => text("aegis_did_NONE"),
     }
 }

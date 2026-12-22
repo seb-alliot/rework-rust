@@ -1,8 +1,8 @@
 {% component suggestion_message_preview(title: string, body_text: string, up_label: string, down_label: string, color: string = "#5865f2", voting_open: bool = true) %}
 {% <discord_embed_preview title={title} body_text={body_text} color={color}> %}
 <div class="discord-button-message-preview__row">
-  <span class="discord-button-message-preview__button{% if not voting_open %} discord-button-message-preview__button--disabled{% endif %}">{{ up_label }}</span>
-  <span class="discord-button-message-preview__button{% if not voting_open %} discord-button-message-preview__button--disabled{% endif %}">{{ down_label }}</span>
+    <span class="discord-button-message-preview__button{% if not voting_open %} discord-button-message-preview__button--disabled{% endif %}">{{ up_label }}</span>
+    <span class="discord-button-message-preview__button{% if not voting_open %} discord-button-message-preview__button--disabled{% endif %}">{{ down_label }}</span>
 </div>
 {% </discord_embed_preview> %}
 {% endcomponent suggestion_message_preview %}

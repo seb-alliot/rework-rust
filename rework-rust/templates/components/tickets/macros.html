@@ -3,150 +3,374 @@
    those of `search_list.js`; the previews and the editor, `macros.js`. #}
 {% component ticket_macros(macros, lang: string, text) %}
 <div class="stack" data-search-list>
-  <div class="tk-toolbar">
-    {{ <ticket_search label={text.tkm2_search_aria} placeholder={text.tkm2_search_ph} clear={text.tkm2_clear} /> }}
-    {% if macros.categories %}
-    <select class="input tk-toolbar__select" aria-label="{{ text.tmac_category }}" data-list-filter="category">
-      <option value="">{{ text.tkm2_cat_all }}</option>
-      {% for category in macros.categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}
-    </select>
-    {% endif %}
-    {{ <button label={text.tmac_sig_title} icon="pencil" opens="ticket-signature" /> }}
-    {{ <button label={text.tmac_new} variant="primary" icon="plus" href={macros.new} /> }}
-  </div>
-
-  {% if macros.cards %}
-  <div class="tk-macros" data-list>
-    {% for card in macros.cards %}
-    <article class="tk-macro{% if not card.enabled %} is-off{% endif %}" data-words="{{ card.words }}" data-category="{{ card.category }}">
-      <div class="tk-macro__top">
-        <span class="tk-macro__emoji" aria-hidden="true">{% if card.emoji %}{{ <emoji_text segments={card.emoji} size="1.4rem" /> }}{% else %}{{ <icon name="zap" size={18} /> }}{% endif %}</span>
-        <div class="tk-macro__title">
-          <h4>{{ card.name }}</h4>
-          <div class="tk-macro__chips">
-            {% if card.category %}<span class="tk-chip tk-chip--{{ card.tone }}">{{ card.category }}</span>{% endif %}
-            {% if card.is_auto %}<span class="tk-chip tk-chip--sky">{{ text.tmac_auto }}</span>{% endif %}
-          </div>
-        </div>
-        <button class="toggle" type="button" role="switch" aria-checked="{% if card.enabled %}true{% else %}false{% endif %}" aria-label="{{ card.switch_label }}" data-writes="PATCH {{ macros.server }}/macros/{{ card.id }}" data-body="{{ card.switched }}" data-tells-why></button>
-      </div>
-      <p class="tk-macro__content">{{ card.content }}</p>
-      {% if card.chips %}<div class="tk-macro__actions">{% for chip in card.chips %}<span>{{ chip }}</span>{% endfor %}</div>{% endif %}
-      <div class="tk-macro__foot">
-        <p class="tk-macro__uses">{{ card.uses }}</p>
-        <span class="tk-macro__bar" role="presentation"><span data-style="width: {{ card.bar }}%;"></span></span>
-        <div class="tk-macro__buttons">
-          <a class="btn btn-secondary btn-sm" href="{{ card.edit }}" data-first-action>{{ <icon name="pencil" size={15} /> }}{{ text.common_edit }}</a>
-          <button class="btn btn-ghost btn-sm btn-icon" type="button" aria-label="{{ text.tkm2_duplicate }}" title="{{ text.tkm2_duplicate }}" data-writes="POST {{ macros.server }}/macros" data-body="{{ card.copy }}" data-says="{{ text.tkm2_duplicated }}" data-tells-why>{{ <icon name="copy" size={15} /> }}</button>
-          {% if card.deletion %}<button class="btn btn-ghost btn-sm btn-icon tk-macro__delete" type="button" aria-label="{{ text.common_delete }}" title="{{ text.common_delete }}" data-writes="DELETE {{ macros.server }}/macros/{{ card.id }}" data-confirms="{{ text.tmac_delete_title }}&#10;&#10;{{ card.deletion }}" data-says="{{ text.tmac_deleted }}">{{ <icon name="trash" size={15} /> }}</button>{% endif %}
-        </div>
-      </div>
-    </article>
-    {% endfor %}
-  </div>
-  <div data-list-none data-says-query="{{ text.tkm2_no_result }}" hidden>{% <empty_state title={text.tkm2_no_result} description={text.tkm2_no_result_desc} icon="search"> %}<button class="btn btn-secondary btn-sm" type="button" data-list-reset>{{ <icon name="x" size={15} /> }}{{ text.tkm2_reset }}</button>{% </empty_state> %}</div>
-  {% else %}
-  {% <section_card flush={true}> %}{% <empty_state title={text.tmac_empty_title} description={text.tmac_empty_desc} icon="zap"> %}{{ <button label={text.tmac_new} href={macros.new} size="sm" icon="plus" /> }}{% </empty_state> %}{% </section_card> %}
-  {% endif %}
-</div>
-
-{% if macros.editor %}{% set editor = macros.editor %}
-{% <modal id="ticket-macro" title={editor.title} description={text.tmac_modal_subtitle} size="xl" closes_to={editor.closes_to} close_label={text.common_close}> %}
-<form class="tk-editor" data-writes="{{ editor.writes }}" data-lists="ticketTypeIds allowedRoleIds" data-nulls="category emoji setTicketTypeId addRoleId removeRoleId" data-says="{{ editor.says }}" data-tells-why data-goes-to="{{ editor.closes_to }}" data-macro-editor data-samples="{{ macros.samples }}" data-signature="{{ macros.signature.content }}" data-steps="{{ macros.steps }}" data-required="{{ text.tmac_err_required }}">
-  <div class="tk-editor__form">
-    <section class="stack" aria-labelledby="macro-message">
-      <h4 id="macro-message">{{ text.tkm2_section_message }}</h4>
-      <div class="tk-editor__names">
-        <div class="field"><span class="field__label">{{ text.tmac_emoji }}</span>{{ <emoji_field name="emoji" emojis={macros.emojis} value={editor.emoji} /> }}</div>
-        {% <field id="macro-name" label={text.tmac_name} required={true}> %}<input class="input" id="macro-name" name="name" maxlength="100" required value="{{ editor.name }}" placeholder="{{ text.tmac_name_ph }}">{% </field> %}
-        {% <field id="macro-category" label={text.tmac_category}> %}<input class="input" id="macro-category" name="category" maxlength="60" value="{{ editor.category }}" placeholder="{{ text.tmac_category_ph }}">{% </field> %}
-      </div>
-      <div class="tk-editor__content">
-        <span class="tk-editor__count" data-count data-count-text="{{ text.tkm2_count }}" data-longest="{{ editor.longest }}">{{ editor.count }}</span>
-        {{ <macro_field name="content" id="macro-content" label={text.tmac_content} marks={editor.marks} value={editor.content} placeholder={editor.placeholder} rows={6} max_length={editor.longest} hint={text.tkm2_vars_hint} /> }}
-      </div>
-    </section>
-
-    <section class="stack" aria-labelledby="macro-when">
-      <h4 id="macro-when">{{ text.tkm2_section_when }}</h4>
-      <div class="tk-editor__pair">
-        {% <field id="macro-types" label={text.tmac_types}> %}{{ <multi_select id="macro-types" name="ticketTypeIds" options={editor.types} values={editor.picked_types} placeholder={text.tmac_types_ph} no_results={text.member_search_no_results} remove_label={text.common_delete} /> }}{% </field> %}
-        {% <field id="macro-roles" label={text.tmac_roles}> %}{{ <multi_select id="macro-roles" name="allowedRoleIds" options={editor.roles} values={editor.picked_roles} placeholder={text.tmac_roles_ph} no_results={text.member_search_no_results} remove_label={text.common_delete} /> }}{% </field> %}
-      </div>
-      {% <field id="macro-keywords" label={text.tmac_keywords_label} hint={text.tmac_keywords_hint}> %}<input class="input" id="macro-keywords" name="keywords" value="{{ editor.keywords }}" placeholder="{{ text.tmac_keywords_ph }}" data-unsent data-keywords>{% </field> %}
-    </section>
-
-    <section class="stack" aria-labelledby="macro-actions">
-      <div><h4 id="macro-actions">{{ text.tmac_actions }}</h4><p class="tk-quiet">{{ text.tmac_actions_hint }}</p></div>
-      <div class="tk-editor__cards">
-        {{ <ticket_macro_card name="retype" title={text.tmac_retype} description={text.tkm2_act_retype_desc} checked={editor.retype != ""} field="setTicketTypeId" value={editor.retype} options={editor.types} none={text.tmac_no_change} /> }}
-        {{ <ticket_macro_card name="adds" title={text.tmac_add_role} description={text.tkm2_act_add_role_desc} checked={editor.adds_role != ""} field="addRoleId" value={editor.adds_role} options={editor.roles} none={text.common_none} /> }}
-        {{ <ticket_macro_card name="removes" title={text.tmac_remove_role} description={text.tkm2_act_remove_role_desc} checked={editor.removes_role != ""} field="removeRoleId" value={editor.removes_role} options={editor.roles} none={text.common_none} /> }}
-        {{ <ticket_macro_card name="requestSatisfaction" title={text.tmac_survey} description={text.tkm2_act_survey_desc} checked={editor.asks_rating} options={editor.types} /> }}
-        {{ <ticket_macro_card name="closeTicket" title={text.tmac_close} description={text.tkm2_act_close_desc} checked={editor.closes} options={editor.types} /> }}
-      </div>
-      <p class="tk-quiet"><b>{{ text.tkm2_order }}</b> <span data-steps-shown></span></p>
-    </section>
-
-    <section class="stack" aria-labelledby="macro-options">
-      <h4 id="macro-options">{{ text.tkm2_section_options }}</h4>
-      {% <settings_row label={text.tmac_auto_send} description={text.tkm2_auto_send_hint}> %}{{ <toggle name="autoSendOnOpen" label={text.tmac_auto_send} checked={editor.sends_on_open} /> }}{% </settings_row> %}
-      {% <settings_row label={text.tmac_enabled}> %}{{ <toggle name="enabled" label={text.tmac_enabled} checked={editor.enabled} /> }}{% </settings_row> %}
-      <input type="hidden" name="position" value="{{ editor.position }}" data-number>
-    </section>
-  </div>
-
-  <aside class="tk-editor__aside" aria-label="{{ text.tkm2_preview }}">
-    <h4>{{ text.tkm2_preview }}</h4>
-    {{ <ticket_message_preview lang={lang} /> }}
-    <div class="tk-editor__row">
-      <p>{{ text.tkm2_picker_row }}</p>
-      <div><span data-row-emoji></span><b data-row-name data-empty="{{ text.tmac_name_ph }}"></b><small data-row-category></small></div>
+    <div class="tk-toolbar">
+        {{ <ticket_search label={text.tkm2_search_aria} placeholder={text.tkm2_search_ph} clear={text.tkm2_clear} /> }}
+        {% if macros.categories %}
+            <select class="input tk-toolbar__select"
+                    aria-label="{{ text.tmac_category }}"
+                    data-list-filter="category">
+                <option value="">{{ text.tkm2_cat_all }}</option>
+                {% for category in macros.categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}
+            </select>
+        {% endif %}
+        {{ <button label={text.tmac_sig_title} icon="pencil" opens="ticket-signature" /> }}
+        {{ <button label={text.tmac_new} variant="primary" icon="plus" href={macros.new} /> }}
     </div>
-  </aside>
-
-  <div class="form-buttons tk-editor__buttons"><a class="btn btn-ghost" href="{{ editor.closes_to }}">{{ text.common_cancel }}</a>{{ <button label={text.common_save} kind="submit" variant="primary" /> }}</div>
-</form>
-{% </modal> %}
-{{ <emojis emojis={macros.emojis} lang={lang} /> }}
-{% endif %}
-
-{% <modal id="ticket-signature" title={text.tmac_sig_title} description={text.tmac_sig_desc} close_label={text.common_close}> %}
-<form class="stack" data-writes="PUT {{ macros.server }}/signature" data-says="{{ text.tmac_sig_saved }}" data-tells-why data-ticket-signature data-me="{{ macros.signature.me }}" data-samples="{{ macros.samples }}">
-  <textarea class="input" name="content" rows="3" aria-label="{{ text.tmac_sig_title }}" placeholder="{{ macros.signature.placeholder }}">{{ macros.signature.content }}</textarea>
-  {% <settings_row label={text.tmac_sig_send_as_me}> %}{{ <toggle name="sendAsMe" label={text.tmac_sig_send_as_me} checked={macros.signature.sends_as_me} /> }}{% </settings_row> %}
-  <div><p class="tk-quiet tk-quiet--title">{{ text.tkm2_sig_render }}</p>{{ <ticket_message_preview lang={lang} /> }}</div>
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>{{ <button label={text.common_save} kind="submit" variant="primary" /> }}</div>
-</form>
-{% </modal> %}
+    {% if macros.cards %}
+        <div class="tk-macros" data-list>
+            {% for card in macros.cards %}
+                <article class="tk-macro{% if not card.enabled %} is-off{% endif %}"
+                         data-words="{{ card.words }}"
+                         data-category="{{ card.category }}">
+                    <div class="tk-macro__top">
+                        <span class="tk-macro__emoji" aria-hidden="true">
+                            {% if card.emoji %}
+                                {{ <emoji_text segments={card.emoji} size="1.4rem" /> }}
+                            {% else %}
+                                {{ <icon name="zap" size={18} /> }}
+                            {% endif %}
+                        </span>
+                        <div class="tk-macro__title">
+                            <h4>{{ card.name }}</h4>
+                            <div class="tk-macro__chips">
+                                {% if card.category %}<span class="tk-chip tk-chip--{{ card.tone }}">{{ card.category }}</span>{% endif %}
+                                {% if card.is_auto %}<span class="tk-chip tk-chip--sky">{{ text.tmac_auto }}</span>{% endif %}
+                            </div>
+                        </div>
+                        <button class="toggle"
+                                type="button"
+                                role="switch"
+                                aria-checked="{% if card.enabled %}true{% else %}false{% endif %}"
+                                aria-label="{{ card.switch_label }}"
+                                data-writes="PATCH {{ macros.server }}/macros/{{ card.id }}"
+                                data-body="{{ card.switched }}"
+                                data-tells-why></button>
+                    </div>
+                    <p class="tk-macro__content">{{ card.content }}</p>
+                    {% if card.chips %}
+                        <div class="tk-macro__actions">
+                            {% for chip in card.chips %}<span>{{ chip }}</span>{% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="tk-macro__foot">
+                        <p class="tk-macro__uses">{{ card.uses }}</p>
+                        <span class="tk-macro__bar" role="presentation"><span data-style="width: {{ card.bar }}%;"></span></span>
+                        <div class="tk-macro__buttons">
+                            <a class="btn btn-secondary btn-sm"
+                               href="{{ card.edit }}"
+                               data-first-action>{{ <icon name="pencil" size={15} /> }}{{ text.common_edit }}</a>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    aria-label="{{ text.tkm2_duplicate }}"
+                                    title="{{ text.tkm2_duplicate }}"
+                                    data-writes="POST {{ macros.server }}/macros"
+                                    data-body="{{ card.copy }}"
+                                    data-says="{{ text.tkm2_duplicated }}"
+                                    data-tells-why>
+                                {{ <icon name="copy" size={15} /> }}
+                            </button>
+                            {% if card.deletion %}
+                                <button class="btn btn-ghost btn-sm btn-icon tk-macro__delete"
+                                        type="button"
+                                        aria-label="{{ text.common_delete }}"
+                                        title="{{ text.common_delete }}"
+                                        data-writes="DELETE {{ macros.server }}/macros/{{ card.id }}"
+                                        data-confirms="{{ text.tmac_delete_title }}&#10;&#10;{{ card.deletion }}"
+                                        data-says="{{ text.tmac_deleted }}">
+                                    {{ <icon name="trash" size={15} /> }}
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+        <div data-list-none data-says-query="{{ text.tkm2_no_result }}" hidden>
+            {% <empty_state title={text.tkm2_no_result} description={text.tkm2_no_result_desc} icon="search"> %}
+            <button class="btn btn-secondary btn-sm" type="button" data-list-reset>
+                {{ <icon name="x" size={15} /> }}{{ text.tkm2_reset }}
+            </button>
+            {% </empty_state> %}
+        </div>
+    {% else %}
+        {% <section_card flush={true}> %}{% <empty_state
+            title={text.tmac_empty_title}
+            description={text.tmac_empty_desc}
+            icon="zap"
+        > %}{{ <button
+            label={text.tmac_new}
+            href={macros.new}
+            size="sm"
+            icon="plus"
+        /> }}{% </empty_state> %}{% </section_card> %}
+    {% endif %}
+</div>
+{% if macros.editor %}
+    {% set editor = macros.editor %}
+    {% <modal
+        id="ticket-macro"
+        title={editor.title}
+        description={text.tmac_modal_subtitle}
+        size="xl"
+        closes_to={editor.closes_to}
+        close_label={text.common_close}
+    > %}
+    <form class="tk-editor"
+          data-writes="{{ editor.writes }}"
+          data-lists="ticketTypeIds allowedRoleIds"
+          data-nulls="category emoji setTicketTypeId addRoleId removeRoleId"
+          data-says="{{ editor.says }}"
+          data-tells-why
+          data-goes-to="{{ editor.closes_to }}"
+          data-macro-editor
+          data-samples="{{ macros.samples }}"
+          data-signature="{{ macros.signature.content }}"
+          data-steps="{{ macros.steps }}"
+          data-required="{{ text.tmac_err_required }}">
+        <div class="tk-editor__form">
+            <section class="stack" aria-labelledby="macro-message">
+                <h4 id="macro-message">{{ text.tkm2_section_message }}</h4>
+                <div class="tk-editor__names">
+                    <div class="field">
+                        <span class="field__label">{{ text.tmac_emoji }}</span>{{ <emoji_field name="emoji" emojis={macros.emojis} value={editor.emoji} /> }}
+                        </div>
+                        {% <field id="macro-name" label={text.tmac_name} required={true}> %}
+                        <input class="input"
+                               id="macro-name"
+                               name="name"
+                               maxlength="100"
+                               required
+                               value="{{ editor.name }}"
+                               placeholder="{{ text.tmac_name_ph }}">
+                        {% </field> %}
+                        {% <field id="macro-category" label={text.tmac_category}> %}
+                        <input class="input"
+                               id="macro-category"
+                               name="category"
+                               maxlength="60"
+                               value="{{ editor.category }}"
+                               placeholder="{{ text.tmac_category_ph }}">
+                        {% </field> %}
+                    </div>
+                    <div class="tk-editor__content">
+                        <span class="tk-editor__count"
+                              data-count
+                              data-count-text="{{ text.tkm2_count }}"
+                              data-longest="{{ editor.longest }}">{{ editor.count }}</span>
+                        {{ <macro_field
+                            name="content"
+                            id="macro-content"
+                            label={text.tmac_content}
+                            marks={editor.marks}
+                            value={editor.content}
+                            placeholder={editor.placeholder}
+                            rows={6}
+                            max_length={editor.longest}
+                            hint={text.tkm2_vars_hint}
+                        /> }}
+                    </div>
+                </section>
+                <section class="stack" aria-labelledby="macro-when">
+                    <h4 id="macro-when">{{ text.tkm2_section_when }}</h4>
+                    <div class="tk-editor__pair">
+                        {% <field
+                            id="macro-types"
+                            label={text.tmac_types}
+                        > %}{{ <multi_select
+                            id="macro-types"
+                            name="ticketTypeIds"
+                            options={editor.types}
+                            values={editor.picked_types}
+                            placeholder={text.tmac_types_ph}
+                            no_results={text.member_search_no_results}
+                            remove_label={text.common_delete}
+                        /> }}{% </field> %}
+                        {% <field
+                            id="macro-roles"
+                            label={text.tmac_roles}
+                        > %}{{ <multi_select
+                            id="macro-roles"
+                            name="allowedRoleIds"
+                            options={editor.roles}
+                            values={editor.picked_roles}
+                            placeholder={text.tmac_roles_ph}
+                            no_results={text.member_search_no_results}
+                            remove_label={text.common_delete}
+                        /> }}{% </field> %}
+                    </div>
+                    {% <field id="macro-keywords" label={text.tmac_keywords_label} hint={text.tmac_keywords_hint}> %}
+                    <input class="input"
+                           id="macro-keywords"
+                           name="keywords"
+                           value="{{ editor.keywords }}"
+                           placeholder="{{ text.tmac_keywords_ph }}"
+                           data-unsent
+                           data-keywords>
+                    {% </field> %}
+                </section>
+                <section class="stack" aria-labelledby="macro-actions">
+                    <div>
+                        <h4 id="macro-actions">{{ text.tmac_actions }}</h4>
+                        <p class="tk-quiet">{{ text.tmac_actions_hint }}</p>
+                    </div>
+                    <div class="tk-editor__cards">
+                        {{ <ticket_macro_card
+                            name="retype"
+                            title={text.tmac_retype}
+                            description={text.tkm2_act_retype_desc}
+                            checked={editor.retype != ""}
+                            field="setTicketTypeId"
+                            value={editor.retype}
+                            options={editor.types}
+                            none={text.tmac_no_change}
+                        /> }}
+                        {{ <ticket_macro_card
+                            name="adds"
+                            title={text.tmac_add_role}
+                            description={text.tkm2_act_add_role_desc}
+                            checked={editor.adds_role != ""}
+                            field="addRoleId"
+                            value={editor.adds_role}
+                            options={editor.roles}
+                            none={text.common_none}
+                        /> }}
+                        {{ <ticket_macro_card
+                            name="removes"
+                            title={text.tmac_remove_role}
+                            description={text.tkm2_act_remove_role_desc}
+                            checked={editor.removes_role != ""}
+                            field="removeRoleId"
+                            value={editor.removes_role}
+                            options={editor.roles}
+                            none={text.common_none}
+                        /> }}
+                        {{ <ticket_macro_card
+                            name="requestSatisfaction"
+                            title={text.tmac_survey}
+                            description={text.tkm2_act_survey_desc}
+                            checked={editor.asks_rating}
+                            options={editor.types}
+                        /> }}
+                        {{ <ticket_macro_card
+                            name="closeTicket"
+                            title={text.tmac_close}
+                            description={text.tkm2_act_close_desc}
+                            checked={editor.closes}
+                            options={editor.types}
+                        /> }}
+                    </div>
+                    <p class="tk-quiet">
+                        <b>{{ text.tkm2_order }}</b> <span data-steps-shown></span>
+                    </p>
+                </section>
+                <section class="stack" aria-labelledby="macro-options">
+                    <h4 id="macro-options">{{ text.tkm2_section_options }}</h4>
+                    {% <settings_row
+                        label={text.tmac_auto_send}
+                        description={text.tkm2_auto_send_hint}
+                    > %}{{ <toggle
+                        name="autoSendOnOpen"
+                        label={text.tmac_auto_send}
+                        checked={editor.sends_on_open}
+                    /> }}{% </settings_row> %}
+                    {% <settings_row label={text.tmac_enabled}> %}{{ <toggle
+                        name="enabled"
+                        label={text.tmac_enabled}
+                        checked={editor.enabled}
+                    /> }}{% </settings_row> %}
+                    <input type="hidden"
+                           name="position"
+                           value="{{ editor.position }}"
+                           data-number>
+                </section>
+            </div>
+            <aside class="tk-editor__aside" aria-label="{{ text.tkm2_preview }}">
+                <h4>{{ text.tkm2_preview }}</h4>
+                {{ <ticket_message_preview lang={lang} /> }}
+                <div class="tk-editor__row">
+                    <p>{{ text.tkm2_picker_row }}</p>
+                    <div>
+                        <span data-row-emoji></span><b data-row-name data-empty="{{ text.tmac_name_ph }}"></b><small data-row-category></small>
+                    </div>
+                </div>
+            </aside>
+            <div class="form-buttons tk-editor__buttons">
+                <a class="btn btn-ghost" href="{{ editor.closes_to }}">{{ text.common_cancel }}</a>{{ <button
+                    label={text.common_save}
+                    kind="submit"
+                    variant="primary"
+                /> }}
+            </div>
+        </form>
+        {% </modal> %}
+        {{ <emojis emojis={macros.emojis} lang={lang} /> }}
+    {% endif %}
+    {% <modal id="ticket-signature" title={text.tmac_sig_title} description={text.tmac_sig_desc} close_label={text.common_close}> %}
+    <form class="stack"
+          data-writes="PUT {{ macros.server }}/signature"
+          data-says="{{ text.tmac_sig_saved }}"
+          data-tells-why
+          data-ticket-signature
+          data-me="{{ macros.signature.me }}"
+          data-samples="{{ macros.samples }}">
+        <textarea class="input"
+                  name="content"
+                  rows="3"
+                  aria-label="{{ text.tmac_sig_title }}"
+                  placeholder="{{ macros.signature.placeholder }}">{{ macros.signature.content }}</textarea>
+        {% <settings_row label={text.tmac_sig_send_as_me}> %}{{ <toggle
+            name="sendAsMe"
+            label={text.tmac_sig_send_as_me}
+            checked={macros.signature.sends_as_me}
+        /> }}{% </settings_row> %}
+        <div>
+            <p class="tk-quiet tk-quiet--title">{{ text.tkm2_sig_render }}</p>
+            {{ <ticket_message_preview lang={lang} /> }}
+        </div>
+        <div class="form-buttons">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+            {{ <button label={text.common_save} kind="submit" variant="primary" /> }}
+        </div>
+    </form>
+    {% </modal> %}
 {% endcomponent ticket_macros %}
-
 {# An action of a macro, picked by its card: with `field`, what it does is chosen
    below once it is checked; unchecked, `field` is sent empty. #}
 {% component ticket_macro_card(name: string, title: string, description: string, checked: bool, options, field: string = "", value: string = "", none: string = "") %}
 <div class="tk-action">
-  <label class="tk-action__head">
-    <input type="checkbox" name="{{ name }}"{% if checked %} checked{% endif %}{% if field %} data-unsent{% endif %} data-step="{{ name }}">
-    <span><b>{{ title }}</b><small>{{ description }}</small></span>
-    <span class="tk-action__tick" aria-hidden="true">{{ <icon name="check" size={12} /> }}</span>
-  </label>
-  {% if field %}
-  <fieldset class="tk-action__more" data-when="{{ name }}" data-is="on">
-    <select class="input" name="{{ field }}" aria-label="{{ title }}">
-      <option value="">{{ none }}</option>
-      {% for option in options %}<option value="{{ option.id }}"{% if option.id == value %} selected{% endif %}>{{ option.name }}</option>{% endfor %}
-    </select>
-  </fieldset>
-  {% endif %}
+    <label class="tk-action__head">
+        <input type="checkbox"
+               name="{{ name }}"
+               {% if checked %}checked{% endif %}
+               {% if field %}data-unsent{% endif %}
+               data-step="{{ name }}">
+        <span><b>{{ title }}</b><small>{{ description }}</small></span>
+        <span class="tk-action__tick" aria-hidden="true">{{ <icon name="check" size={12} /> }}</span>
+    </label>
+    {% if field %}
+        <fieldset class="tk-action__more" data-when="{{ name }}" data-is="on">
+            <select class="input" name="{{ field }}" aria-label="{{ title }}">
+                <option value="">{{ none }}</option>
+                {% for option in options %}
+                    <option value="{{ option.id }}"
+                            {% if option.id == value %}selected{% endif %}>{{ option.name }}</option>
+                {% endfor %}
+            </select>
+        </fieldset>
+    {% endif %}
 </div>
 {% endcomponent ticket_macro_card %}
-
 {# A message of the bot, written by `macros.js` as it is typed. #}
 {% component ticket_message_preview(lang: string) %}
 {% <discord_scope class_name="tk-preview" locale={lang}> %}
 <div class="discord-message-preview__message">
-  <img src="/favicon.svg" alt="" data-preview-avatar>
-  <div><p><strong data-preview-author>Kotbo</strong><span class="discord-message-preview__bot" data-preview-bot>BOT</span><time data-preview-time></time></p><div class="discord-message-preview__content" data-preview></div></div>
+    <img src="/favicon.svg" alt="" data-preview-avatar>
+    <div>
+        <p>
+            <strong data-preview-author>Kotbo</strong><span class="discord-message-preview__bot" data-preview-bot>BOT</span><time data-preview-time></time>
+        </p>
+        <div class="discord-message-preview__content" data-preview></div>
+    </div>
 </div>
 {% </discord_scope> %}
 {% endcomponent ticket_message_preview %}

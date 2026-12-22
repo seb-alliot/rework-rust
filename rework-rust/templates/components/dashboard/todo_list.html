@@ -1,24 +1,33 @@
 {# `todo`: a `Todo` of `pages/dashboard/general/home/todo_list.rs`, or none when it can't be
    read. #}
 {% component todo_list(todo, text) %}
-{% if not todo %}<p class="todo__note">{{ text.home_todo_error }}</p>
+{% if not todo %}
+    <p class="todo__note">{{ text.home_todo_error }}</p>
 {% else %}
-{% if todo.first %}
-<ul class="todo">{% for task in todo.first %}{{ <todo_task task={task} /> }}{% endfor %}</ul>
-{% if todo.others %}
-<details class="todo__others"><summary>{{ todo.show_others }}</summary>
-  <ul class="todo">{% for task in todo.others %}{{ <todo_task task={task} /> }}{% endfor %}</ul>
-</details>
-{% endif %}
-{% else %}
-<div class="todo__task todo__task--clear">
-  <span class="todo__icon todo__icon--success">{{ <icon name="check-circle" size={18} /> }}</span>
-  <span class="todo__text">
-    {% if todo.hidden %}<span class="todo__title">{{ text.home_todo_all_hidden }}</span>
-    {% else %}<span class="todo__title">{{ text.home_todo_all_clear }}</span><span class="todo__details">{{ text.home_todo_all_clear_sub }}</span>{% endif %}
-  </span>
-</div>
-{% endif %}
-{% if todo.hidden %}<p class="todo__note">{{ todo.hidden }}</p>{% endif %}
+    {% if todo.first %}
+        <ul class="todo">
+            {% for task in todo.first %}{{ <todo_task task={task} /> }}{% endfor %}
+        </ul>
+        {% if todo.others %}
+            <details class="todo__others">
+                <summary>{{ todo.show_others }}</summary>
+                <ul class="todo">
+                    {% for task in todo.others %}{{ <todo_task task={task} /> }}{% endfor %}
+                </ul>
+            </details>
+        {% endif %}
+    {% else %}
+        <div class="todo__task todo__task--clear">
+            <span class="todo__icon todo__icon--success">{{ <icon name="check-circle" size={18} /> }}</span>
+            <span class="todo__text">
+                {% if todo.hidden %}
+                    <span class="todo__title">{{ text.home_todo_all_hidden }}</span>
+                {% else %}
+                    <span class="todo__title">{{ text.home_todo_all_clear }}</span><span class="todo__details">{{ text.home_todo_all_clear_sub }}</span>
+                {% endif %}
+            </span>
+        </div>
+    {% endif %}
+    {% if todo.hidden %}<p class="todo__note">{{ todo.hidden }}</p>{% endif %}
 {% endif %}
 {% endcomponent todo_list %}

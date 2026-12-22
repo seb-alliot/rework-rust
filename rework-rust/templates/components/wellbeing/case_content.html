@@ -1,0 +1,435 @@
+{# What a case holds. `file`: a `CaseFile` of
+   `pages/dashboard/staff/wellbeing/case_file.rs`, whose `content` is a
+   `Content` of `case_content.rs`. What a member wrote waits in `template`s, as
+   the summary does; `case_content.js` writes what the buttons ask. #}
+{% component wb_case_followed(file, text) %}
+{% set followed = file.content.follow_up %}
+<div class="wb-follow">
+    <div class="field">
+        <label class="field__label" for="wb-assignee">{{ text.wb_assignee }}</label>
+        {% if followed.assignee %}
+            <div class="wb-follow__set">
+                {{ <linked_user member={followed.assignee} /> }}
+                {% if file.may_write %}
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-gives="assigneeId"
+                            data-value=""
+                            aria-label="{{ text.wb_assignee_clear }}">
+                        {{ <icon name="x" size={15} /> }}
+                    </button>
+                {% endif %}
+            </div>
+        {% elif file.may_write %}
+            <select class="input"
+                    id="wb-assignee"
+                    data-gives="assigneeId"
+                    aria-describedby="wb-assignee-help">
+                <option value="">{{ text.wb_member_pick }}</option>
+                {% for member in followed.candidates %}<option value="{{ member.id }}">{{ member.name }}</option>{% endfor %}
+            </select>
+            {% if followed.takes %}
+                <button class="btn btn-ghost btn-sm wb-follow__more"
+                        type="button"
+                        data-gives="assigneeId"
+                        data-value="{{ followed.takes }}">
+                    {{ <icon name="user" size={15} /> }}{{ text.wb_assign_me }}
+                </button>
+            {% endif %}
+        {% else %}
+            <p class="wb-follow__set wb-quiet">{{ text.wb_assignee_none }}</p>
+        {% endif %}
+        <p class="field__hint" id="wb-assignee-help">{{ text.wb_assignee_hint }}</p>
+    </div>
+    <div class="field">
+        <label class="field__label" for="wb-review">{{ text.wb_review_at }}</label>
+        <div class="wb-follow__set">
+            <input class="input"
+                   id="wb-review"
+                   type="date"
+                   value="{{ followed.review }}"
+                   data-gives="reviewAt"
+                   aria-describedby="wb-review-help"
+                   {% if not file.may_write %}disabled{% endif %}>
+            {% if followed.review and file.may_write %}
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        data-gives="reviewAt"
+                        data-value=""
+                        aria-label="{{ text.wb_review_clear }}">
+                    {{ <icon name="x" size={15} /> }}
+                </button>
+            {% endif %}
+        </div>
+        {% if file.may_write %}
+            <div class="wb-follow__more"
+                 role="group"
+                 aria-label="{{ text.wb_review_shortcuts }}">
+                {% for shortcut in followed.shortcuts %}
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-review-in="{{ shortcut.days }}">{{ shortcut.label }}</button>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <p class="field__hint" id="wb-review-help">{{ text.wb_review_hint }}</p>
+    </div>
+</div>
+{% if file.content.referent %}
+    {% set referent = file.content.referent %}
+    <section class="wb-box">
+        <h3>
+            {{ <icon name="globe" size={15} /> }}{{ text.wb_network_referent_title }}
+        </h3>
+        <p class="wb-note">{{ text.wb_network_referent_desc }}</p>
+        {% if referent.is_set %}
+            <div class="wb-box__row">
+                {% if referent.current %}
+                    <span><strong>{{ referent.current.name }}</strong> <span class="wb-note">· {{ referent.current.guild }}</span></span>
+                {% else %}
+                    <span class="wb-quiet">{{ text.wb_network_referent_suspended }}</span>
+                {% endif %}
+                {% if file.may_write %}
+                    <button class="btn btn-ghost btn-sm" type="button" data-does="referent-clear">
+                        {{ <icon name="x" size={15} /> }}{{ text.wb_network_referent_clear }}
+                    </button>
+                {% endif %}
+            </div>
+        {% elif file.may_write and referent.candidates %}
+            <div class="wb-box__row">
+                <label class="sr-only" for="wb-network-referent">{{ text.wb_network_referent_title }}</label>
+                <select class="input" id="wb-network-referent">
+                    <option value="">{{ text.wb_network_referent_ph }}</option>
+                    {% for entry in referent.candidates %}
+                        <option value="{{ entry.guild_id }}:{{ entry.user_id }}"
+                                data-user="{{ entry.user_id }}"
+                                data-guild="{{ entry.guild_id }}">{{ entry.label }}</option>
+                    {% endfor %}
+                </select>
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-does="referent-give">
+                    {{ <icon name="user-plus" size={15} /> }}{{ text.wb_network_referent_assign }}
+                </button>
+            </div>
+        {% elif file.may_write %}
+            <p class="wb-quiet">{{ text.wb_network_referent_none }}</p>
+        {% endif %}
+    </section>
+{% endif %}
+{% if file.content.thread %}
+    {% set thread = file.content.thread %}
+    <section class="wb-box">
+        <h3>
+            {{ <icon name="message-square" size={15} /> }}{{ text.wb_reply_title }}
+        </h3>
+        <p class="wb-note">{{ text.wb_reply_desc }}</p>
+        {% if thread.messages %}
+            <div data-held>
+                <p class="wb-quiet" data-kept-hidden>{{ thread.hidden }}</p>
+                <template>
+                    <ol class="wb-thread" aria-label="{{ text.wb_thread_label }}">
+                        {% for message in thread.messages %}
+                            <li class="wb-thread__said{% if message.is_reporter %} wb-thread__said--reporter{% endif %}">
+                                <p class="wb-thread__by">{{ message.by }}</p>
+                                <p>{{ message.content }}</p>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                </template>
+            </div>
+        {% endif %}
+        {% if file.may_write %}
+            <form class="wb-box__form" data-reply>
+                <textarea class="input"
+                          name="message"
+                          rows="2"
+                          maxlength="500"
+                          required
+                          aria-label="{{ text.wb_reply_label }}"
+                          placeholder="{{ text.wb_reply_ph }}"></textarea>
+                <button class="btn btn-primary btn-sm" type="submit">
+                    {{ <icon name="send" size={15} /> }}{{ text.wb_reply_save }}
+                </button>
+            </form>
+        {% endif %}
+    </section>
+{% endif %}
+{% endcomponent wb_case_followed %}
+{% component wb_case_content(file, text) %}
+{% set content = file.content %}
+<div class="wb-detail stack">
+    {{ <tabs label={text.wb_detail_tabs_label} tabs={content.tabs} active="timeline" /> }}
+    <div class="stack"
+         id="panel-timeline"
+         role="tabpanel"
+         aria-labelledby="tab-timeline">
+        {% if file.may_write %}
+            <form class="wb-note-new" data-note-new>
+                <textarea class="input"
+                          name="content"
+                          rows="2"
+                          required
+                          aria-label="{{ text.a11y_wellbeing_note }}"
+                          placeholder="{{ text.wb_note_ph }}"></textarea>
+                <div class="wb-told"
+                     data-told
+                     data-most="5"
+                     data-removes="{{ text.wb_alerts_remove_user }}">
+                    <label class="wb-label" for="wb-note-notify">{{ text.wb_note_notify }}</label>
+                    <ul class="wb-told__members" data-told-members hidden>
+                    </ul>
+                    <div class="wb-told__add">
+                        <select class="input"
+                                id="wb-note-notify"
+                                {% if not content.timeline.colleagues %} disabled{% endif %}>
+                            <option value="">
+                                {% if content.timeline.colleagues %}
+                                    {{ text.wb_member_pick }}
+                                {% else %}
+                                    {{ text.wb_member_pick_none }}
+                                {% endif %}
+                            </option>
+                            {% for member in content.timeline.colleagues %}<option value="{{ member.id }}">{{ member.name }}</option>{% endfor %}
+                        </select>
+                        <button class="btn btn-secondary btn-sm" type="button" data-does="tell-also">{{ text.wb_alerts_add_user }}</button>
+                    </div>
+                </div>
+                <button class="btn btn-primary btn-sm" type="submit">
+                    {{ <icon name="plus" size={15} /> }}{{ text.wb_note_add }}
+                </button>
+            </form>
+        {% endif %}
+        {% if content.timeline.entries %}
+            <div class="wb-timeline__bar">
+                <div class="wb-switch"
+                     role="group"
+                     aria-label="{{ text.wb_timeline_view_label }}">
+                    <button type="button" data-history="all" aria-pressed="true">{{ text.wb_timeline_all }}</button>
+                    <button type="button" data-history="notes" aria-pressed="false">{{ text.wb_timeline_notes_only }}</button>
+                </div>
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        data-does="fold-history"
+                        hidden>
+                    {{ <icon name="chevron-up" size={15} /> }}{{ text.wb_timeline_collapse_all }}
+                </button>
+            </div>
+            <p class="wb-note" data-no-note hidden>{{ text.wb_timeline_no_note }}</p>
+            <ol class="wb-timeline"
+                data-timeline
+                data-folded="{{ text.wb_timeline_group }}">
+                {% for entry in content.timeline.entries %}
+                    {% if entry.note %}
+                        <li class="wb-entry wb-entry--note"
+                            data-entry="{{ entry.id }}"
+                            data-day="{{ entry.day }}"
+                            data-note>
+                            <div class="wb-entry__note">
+                                <p class="wb-entry__head">
+                                    <strong>{{ entry.by }}</strong><span>{{ entry.at }}</span>
+                                </p>
+                                <div data-held>
+                                    <p class="wb-quiet" data-kept-hidden>{{ text.wb_discreet_note_hidden }}</p>
+                                    <template>
+                                        <div data-note-read>
+                                            <p class="wb-entry__text">{{ entry.note.content }}</p>
+                                            <p class="wb-entry__more">
+                                                {% if entry.note.edited %}
+                                                    <span>{{ entry.note.edited }}</span>
+                                                    {% if entry.note.original %}
+                                                        <button type="button"
+                                                                data-does="note-original"
+                                                                aria-expanded="false"
+                                                                data-shows="{{ text.wb_note_show_original }}"
+                                                                data-hides="{{ text.wb_note_hide_original }}">
+                                                            {{ text.wb_note_show_original }}
+                                                        </button>
+                                                    {% endif %}
+                                                {% endif %}
+                                                {% if entry.note.may_edit %}<button type="button" data-does="note-correct">{{ text.wb_note_edit }}</button>{% endif %}
+                                            </p>
+                                            {% if entry.note.original %}
+                                                <p class="wb-entry__original" data-note-original hidden>{{ entry.note.original }}</p>
+                                            {% endif %}
+                                        </div>
+                                        {% if entry.note.may_edit %}
+                                            <div class="wb-entry__correct" data-note-corrected hidden>
+                                                <textarea class="input" rows="3" aria-label="{{ text.wb_note_edit_label }}">{{ entry.note.content }}</textarea>
+                                                <div>
+                                                    <button class="btn btn-ghost btn-sm" type="button" data-does="note-leave">{{ text.common_cancel }}</button>
+                                                    <button class="btn btn-primary btn-sm" type="button" data-does="note-save">{{ text.common_save }}</button>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    </template>
+                                </div>
+                            </div>
+                        </li>
+                    {% else %}
+                        <li class="wb-entry"
+                            data-entry="{{ entry.id }}"
+                            data-day="{{ entry.day }}">
+                            <p class="wb-entry__done">
+                                <strong>{{ entry.by }}</strong><span>{{ entry.done }}</span>
+                                {% if entry.given_to %}{{ <linked_user member={entry.given_to} /> }}{% endif %}
+                                <span>· {{ entry.at }}</span>
+                            </p>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+            </ol>
+            <template data-folded-history>
+                <li class="wb-entry wb-entry--folded">
+                    <button type="button" aria-expanded="false">
+                        {{ <icon name="chevron-down" size={12} /> }}<strong></strong><span></span>
+                    </button>
+                </li>
+            </template>
+        {% else %}
+            <p class="wb-note">{{ text.wb_timeline_empty }}</p>
+        {% endif %}
+    </div>
+    <div class="stack"
+         id="panel-tasks"
+         role="tabpanel"
+         aria-labelledby="tab-tasks"
+         hidden>
+        {% if content.tasks.total > 0 %}
+            <div class="wb-progress">
+                <p class="wb-note">
+                    <span>{{ content.tasks.progress }}</span><span>{{ content.tasks.percent }} %</span>
+                </p>
+                <progress max="100"
+                          value="{{ content.tasks.percent }}"
+                          aria-label="{{ text.wb_tasks_title }}"></progress>
+            </div>
+        {% endif %}
+        {% if content.tasks.tasks %}
+            <ul class="wb-tasks">
+                {% for task in content.tasks.tasks %}
+                    <li class="wb-task"
+                        data-task="{{ task.id }}"
+                        {% if task.is_done %}data-done{% endif %}>
+                        <input type="checkbox"
+                               data-task-done
+                               data-hidden-label="{{ text.wb_tasks_toggle_hidden }}"
+                               data-shown-label="{{ text.wb_tasks_toggle }}"
+                               aria-label="{{ text.wb_tasks_toggle_hidden }}"
+                               {% if task.is_done %}checked{% endif %}
+                               {% if not file.may_write %}disabled{% endif %}>
+                        <div class="wb-task__about">
+                            <div data-held>
+                                <p class="wb-quiet" data-kept-hidden>{{ text.wb_tasks_hidden }}</p>
+                                <template>
+                                    <p class="wb-task__label">{{ task.label }}</p>
+                                </template>
+                            </div>
+                            <p class="wb-note">
+                                {{ task.by }}
+                                {% if task.due %}
+                                    · <span {% if task.is_late %}class="wb-task__late"{% endif %}>{{ task.due }}</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        {% if file.may_write %}
+                            <button class="btn btn-ghost btn-sm"
+                                    type="button"
+                                    data-does="task-remove"
+                                    aria-label="{{ text.wb_tasks_remove }}">
+                                {{ <icon name="trash" size={15} /> }}
+                            </button>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="wb-note">{{ text.wb_tasks_empty }}</p>
+        {% endif %}
+        {% if content.tasks.may_add %}
+            <form class="wb-task-new" data-task-new>
+                <input class="input"
+                       name="label"
+                       maxlength="200"
+                       required
+                       aria-label="{{ text.wb_tasks_new }}"
+                       placeholder="{{ text.wb_tasks_new_ph }}">
+                <input class="input"
+                       name="dueAt"
+                       type="date"
+                       aria-label="{{ text.wb_tasks_due_label }}">
+                <button class="btn btn-secondary btn-sm" type="submit">
+                    {{ <icon name="plus" size={15} /> }}{{ text.common_add }}
+                </button>
+            </form>
+            {% if content.tasks.plans %}
+                <div class="wb-box__row">
+                    <select class="input" id="wb-task-plan" aria-label="{{ text.wb_plan_pick }}">
+                        <option value="">{{ text.wb_plan_pick_ph }}</option>
+                        {% for plan in content.tasks.plans %}<option value="{{ plan.id }}">{{ plan.name }}</option>{% endfor %}
+                    </select>
+                    <button class="btn btn-secondary btn-sm" type="button" data-does="plan-apply">
+                        {{ <icon name="list-checks" size={15} /> }}{{ text.wb_plan_apply }}
+                    </button>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+    <div class="stack"
+         id="panel-documents"
+         role="tabpanel"
+         aria-labelledby="tab-documents"
+         hidden>
+        <p class="wb-note">{{ text.wb_attachments_desc }}</p>
+        {% if content.documents.documents %}
+            <div data-held>
+                <p class="wb-quiet" data-kept-hidden>{{ content.documents.hidden }}</p>
+                <template>
+                    <ul class="wb-documents">
+                        {% for document in content.documents.documents %}
+                            <li data-document="{{ document.id }}">
+                                <span class="wb-documents__name">{{ <icon name="file-text" size={14} /> }}
+                                    {% if document.href %}
+                                        <a href="{{ document.href }}" target="_blank" rel="noopener noreferrer">{{ document.label }}</a>
+                                    {% else %}
+                                        <span>{{ document.label }}</span>
+                                    {% endif %}
+                                </span>
+                                <span class="wb-documents__by">{{ document.by }}
+                                    {% if file.may_write %}
+                                        <button class="btn btn-ghost btn-sm"
+                                                type="button"
+                                                data-does="document-remove"
+                                                aria-label="{{ document.removes }}">
+                                            {{ <icon name="trash" size={15} /> }}
+                                        </button>
+                                    {% endif %}
+                                </span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </template>
+            </div>
+        {% endif %}
+        {% if content.documents.may_add %}
+            <form class="wb-document-new" data-document-new>
+                <input class="input"
+                       name="label"
+                       maxlength="120"
+                       aria-label="{{ text.wb_attachment_label }}"
+                       placeholder="{{ text.wb_attachment_label }}">
+                <input class="input"
+                       name="url"
+                       type="url"
+                       required
+                       maxlength="500"
+                       aria-label="{{ text.wb_attachment_url }}"
+                       placeholder="{{ text.wb_attachment_url_ph }}">
+                <button class="btn btn-secondary btn-sm" type="submit">
+                    {{ <icon name="plus" size={15} /> }}{{ text.common_add }}
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+{% endcomponent wb_case_content %}

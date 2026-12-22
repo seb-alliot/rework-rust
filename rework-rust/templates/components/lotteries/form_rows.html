@@ -4,66 +4,223 @@
    `row`: a saved row, or nothing for a new one. `data-reads` is the line of the
    row in the preview, each `{name}` being the field of that name. #}
 {% component lottery_offer(kind, form, text, row = {}) %}
-<fieldset class="lottery-row" data-row data-item="offers" data-reads="{% if form.is_open %}{{ row.label }}{% else %}{{ kind.reads }}{% endif %}" data-usual-style="{{ kind.usual_style }}">
-  <header><b>{{ <icon name={kind.icon} size={14} /> }}{% if form.is_open %}{{ row.label }}{% else %}{{ <lottery_kind kind={kind} kinds={form.offer_kinds} label={text.lot_field_payment} /> }}{% endif %}</b>{% if not form.is_open %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes aria-label="{{ text.lot_btn_delete }}" title="{{ text.lot_btn_delete }}">{{ <icon name="trash-2" size={15} /> }}</button>{% endif %}</header>
-  {% if form.is_open %}
-  <input type="hidden" name="kind" value="{{ kind.id }}">
-  <input type="hidden" name="tickets" data-number value="{{ row.tickets }}">
-  {% if kind.id == "COINS" %}<input type="hidden" name="coins" data-number value="{{ row.coins }}">
-  {% elif kind.id == "ITEM" %}<input type="hidden" name="itemId" value="{{ row.item_id }}"><input type="hidden" name="quantity" data-number value="{{ row.quantity }}">
-  {% elif kind.id == "CUSTOM" %}<input type="hidden" name="label" value="{{ row.name }}">{% endif %}
-  {% else %}
-  <div class="lottery-row__fields">
-    {% if kind.id == "COINS" %}{{ <lottery_number label={text.lot_field_coins} name="coins" value={row.coins or 100} highest={form.limits.price} refused={form.rules.offer_coins} /> }}
-    {% elif kind.id == "ITEM" %}{{ <lottery_item form={form} text={text} item_id={row.item_id or ""} quantity={row.quantity or 1} refused={form.rules.offer_item} /> }}
-    {% elif kind.id == "CUSTOM" %}<label class="field"><span class="field__label">{{ text.lot_field_ticket_label }}</span><input class="input" name="label" required pattern=".*\S.*" data-refused="{{ form.rules.offer_label }}" maxlength="{{ form.limits.offer_name }}" placeholder="{{ text.lot_ticket_label_ph }}" value="{{ row.name or "" }}"></label>{% endif %}
-    {{ <lottery_number label={text.lot_field_tickets} name="tickets" value={row.tickets or 1} highest={form.limits.tickets} refused={form.rules.offer_tickets} /> }}
-  </div>
-  {% if kind.hint %}<p class="field__hint">{{ kind.hint }}</p>{% endif %}
-  {% endif %}
-  <details class="lottery-look"{% if form.is_open %} open{% endif %}><summary>{{ text.ste_item_button }}</summary>{{ <lottery_button_look prefix="button" look={row.button or none} form={form} text={text} /> }}</details>
+<fieldset class="lottery-row"
+          data-row
+          data-item="offers"
+          data-reads="{% if form.is_open %}{{ row.label }}{% else %}{{ kind.reads }}{% endif %}"
+          data-usual-style="{{ kind.usual_style }}">
+    <header>
+        <b>{{ <icon name={kind.icon} size={14} /> }}
+            {% if form.is_open %}
+                {{ row.label }}
+            {% else %}
+                {{ <lottery_kind kind={kind} kinds={form.offer_kinds} label={text.lot_field_payment} /> }}
+            {% endif %}
+        </b>
+        {% if not form.is_open %}
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-removes
+                    aria-label="{{ text.lot_btn_delete }}"
+                    title="{{ text.lot_btn_delete }}">
+                {{ <icon name="trash-2" size={15} /> }}
+            </button>
+        {% endif %}
+    </header>
+    {% if form.is_open %}
+        <input type="hidden" name="kind" value="{{ kind.id }}">
+        <input type="hidden" name="tickets" data-number value="{{ row.tickets }}">
+        {% if kind.id == "COINS" %}
+            <input type="hidden" name="coins" data-number value="{{ row.coins }}">
+        {% elif kind.id == "ITEM" %}
+            <input type="hidden" name="itemId" value="{{ row.item_id }}">
+            <input type="hidden" name="quantity" data-number value="{{ row.quantity }}">
+        {% elif kind.id == "CUSTOM" %}
+            <input type="hidden" name="label" value="{{ row.name }}">
+        {% endif %}
+    {% else %}
+        <div class="lottery-row__fields">
+            {% if kind.id == "COINS" %}
+                {{ <lottery_number
+                    label={text.lot_field_coins}
+                    name="coins"
+                    value={row.coins or 100}
+                    highest={form.limits.price}
+                    refused={form.rules.offer_coins}
+                /> }}
+            {% elif kind.id == "ITEM" %}
+                {{ <lottery_item form={form} text={text} item_id={row.item_id or ""} quantity={row.quantity or 1} refused={form.rules.offer_item} /> }}
+            {% elif kind.id == "CUSTOM" %}
+                <label class="field">
+                    <span class="field__label">{{ text.lot_field_ticket_label }}</span>
+                    <input class="input"
+                           name="label"
+                           required
+                           pattern=".*\S.*"
+                           data-refused="{{ form.rules.offer_label }}"
+                           maxlength="{{ form.limits.offer_name }}"
+                           placeholder="{{ text.lot_ticket_label_ph }}"
+                           value="{{ row.name or "" }}">
+                </label>
+            {% endif %}
+            {{ <lottery_number
+                label={text.lot_field_tickets}
+                name="tickets"
+                value={row.tickets or 1}
+                highest={form.limits.tickets}
+                refused={form.rules.offer_tickets}
+            /> }}
+        </div>
+        {% if kind.hint %}<p class="field__hint">{{ kind.hint }}</p>{% endif %}
+    {% endif %}
+    <details class="lottery-look"{% if form.is_open %} open{% endif %}>
+        <summary>{{ text.ste_item_button }}</summary>
+        {{ <lottery_button_look prefix="button" look={row.button or none} form={form} text={text} /> }}
+    </details>
 </fieldset>
 {% endcomponent lottery_offer %}
-
 {# Another kind takes its place: `repeated_rows.js`. #}
 {% component lottery_kind(kind, kinds, label: string) %}
-<select class="input" name="kind" data-swaps aria-label="{{ label }}">{% for each in kinds %}<option value="{{ each.id }}"{% if each.id == kind.id %} selected{% endif %}>{{ each.name }}</option>{% endfor %}</select>
+<select class="input" name="kind" data-swaps aria-label="{{ label }}">
+    {% for each in kinds %}
+        <option value="{{ each.id }}"{% if each.id == kind.id %} selected{% endif %}>{{ each.name }}</option>
+    {% endfor %}
+</select>
 {% endcomponent lottery_kind %}
-
 {% component lottery_prize(kind, form, text, row = {}) %}
-<fieldset class="lottery-row" data-row data-item="prizes" data-reads="{{ kind.reads }}">
-  <header>
-    <b>{{ <icon name={kind.icon} size={14} /> }}<span class="lottery-row__rank"></span>{{ <lottery_kind kind={kind} kinds={form.prize_kinds} label={text.lot_prizes_heading} /> }}</b>
-    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-moves="up" aria-label="{{ text.home_move_up }}" title="{{ text.home_move_up }}">{{ <icon name="arrow-up" size={15} /> }}</button>
-    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-moves="down" aria-label="{{ text.home_move_down }}" title="{{ text.home_move_down }}">{{ <icon name="arrow-down" size={15} /> }}</button>
-    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes aria-label="{{ text.lot_btn_delete }}" title="{{ text.lot_btn_delete }}">{{ <icon name="trash-2" size={15} /> }}</button>
-  </header>
-  <div class="lottery-row__fields">
-    {% if kind.id == "COINS" %}{{ <lottery_number label={text.lot_field_coins} name="coins" value={row.coins or 1000} highest={form.limits.prize} refused={form.rules.prize_coins} /> }}
-    {% elif kind.id == "ITEM" %}{{ <lottery_item form={form} text={text} item_id={row.item_id or ""} quantity={row.quantity or 1} refused={form.rules.prize_item} /> }}
-    {% elif kind.id == "ROLE" %}<label class="field"><span class="field__label">{{ text.lot_field_role }}</span>{{ <native_choice name="roleId" label={text.lot_role_pick} options={form.prize_roles} value={row.role_id or ""} required={true} refused={form.rules.prize_role} /> }}</label>
-    {% else %}<label class="field"><span class="field__label">{{ text.lot_field_custom_label }}</span><input class="input" name="label" required pattern=".*\S.*" data-refused="{{ form.rules.prize_label }}" maxlength="{{ form.limits.prize_name }}" placeholder="{{ text.lot_custom_ph }}" value="{{ row.name or "" }}"></label>{% endif %}
-  </div>
-  {% if kind.hint %}<p class="field__hint">{{ kind.hint }}</p>{% endif %}
-</fieldset>
+<fieldset class="lottery-row"
+          data-row
+          data-item="prizes"
+          data-reads="{{ kind.reads }}">
+    <header>
+        <b>{{ <icon
+            name={kind.icon}
+            size={14}
+        /> }}<span class="lottery-row__rank"></span>{{ <lottery_kind
+            kind={kind}
+            kinds={form.prize_kinds}
+            label={text.lot_prizes_heading}
+        /> }}</b>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-moves="up"
+                aria-label="{{ text.home_move_up }}"
+                title="{{ text.home_move_up }}">
+            {{ <icon name="arrow-up" size={15} /> }}
+        </button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-moves="down"
+                aria-label="{{ text.home_move_down }}"
+                title="{{ text.home_move_down }}">
+            {{ <icon name="arrow-down" size={15} /> }}
+        </button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-removes
+                aria-label="{{ text.lot_btn_delete }}"
+                title="{{ text.lot_btn_delete }}">
+            {{ <icon name="trash-2" size={15} /> }}
+        </button>
+    </header>
+    <div class="lottery-row__fields">
+        {% if kind.id == "COINS" %}
+            {{ <lottery_number
+                label={text.lot_field_coins}
+                name="coins"
+                value={row.coins or 1000}
+                highest={form.limits.prize}
+                refused={form.rules.prize_coins}
+            /> }}
+        {% elif kind.id == "ITEM" %}
+            {{ <lottery_item form={form} text={text} item_id={row.item_id or ""} quantity={row.quantity or 1} refused={form.rules.prize_item} /> }}
+        {% elif kind.id == "ROLE" %}
+            <label class="field">
+                <span class="field__label">{{ text.lot_field_role }}</span>{{ <native_choice
+                    name="roleId"
+                    label={text.lot_role_pick}
+                    options={form.prize_roles}
+                    value={row.role_id or ""}
+                    required={true}
+                    refused={form.rules.prize_role}
+                /> }}
+                </label>
+            {% else %}
+                <label class="field">
+                    <span class="field__label">{{ text.lot_field_custom_label }}</span>
+                    <input class="input"
+                           name="label"
+                           required
+                           pattern=".*\S.*"
+                           data-refused="{{ form.rules.prize_label }}"
+                           maxlength="{{ form.limits.prize_name }}"
+                           placeholder="{{ text.lot_custom_ph }}"
+                           value="{{ row.name or "" }}">
+                </label>
+            {% endif %}
+        </div>
+        {% if kind.hint %}<p class="field__hint">{{ kind.hint }}</p>{% endif %}
+    </fieldset>
 {% endcomponent lottery_prize %}
-
 {% component lottery_number(label: string, name: string, value: integer, highest: integer, refused: string) %}
-<label class="field"><span class="field__label">{{ label }}</span><input class="input" type="number" name="{{ name }}" data-number required step="1" min="1" max="{{ highest }}" data-refused="{{ refused }}" value="{{ value }}"></label>
+<label class="field">
+    <span class="field__label">{{ label }}</span>
+    <input class="input"
+           type="number"
+           name="{{ name }}"
+           data-number
+           required
+           step="1"
+           min="1"
+           max="{{ highest }}"
+           data-refused="{{ refused }}"
+           value="{{ value }}">
+</label>
 {% endcomponent lottery_number %}
-
 {% component lottery_item(form, text, item_id: string, quantity: integer, refused: string) %}
-<label class="field"><span class="field__label">{{ text.lot_field_item }}</span>{{ <native_choice name="itemId" label={text.lot_item_pick} options={form.items} value={item_id} required={true} refused={refused} /> }}</label>
-{{ <lottery_number label={text.lot_field_quantity} name="quantity" value={quantity} highest={form.limits.quantity} refused={form.rules.quantity} /> }}
+<label class="field">
+    <span class="field__label">{{ text.lot_field_item }}</span>{{ <native_choice
+        name="itemId"
+        label={text.lot_item_pick}
+        options={form.items}
+        value={item_id}
+        required={true}
+        refused={refused}
+    /> }}
+    </label>
+    {{ <lottery_number label={text.lot_field_quantity} name="quantity" value={quantity} highest={form.limits.quantity} refused={form.rules.quantity} /> }}
 {% endcomponent lottery_item %}
-
 {# The text, the emoji and the color of a Discord button, sent as
    `{prefix}.label`… What is left empty keeps the bot's own. #}
 {% component lottery_button_look(prefix: string, form, text, look = none, usual: string = "") %}
 <div class="lottery-row__fields">
-  {% set emoji %}{% if look %}{{ look.emoji }}{% endif %}{% endset %}
-  <div class="field lottery-look__emoji"><span class="field__label">{{ text.lot_field_button_emoji }}</span>{{ <emoji_field name={prefix ~ ".emoji"} emojis={form.emojis} value={emoji} longest={form.limits.button_emoji} /> }}</div>
-  <label class="field"><span class="field__label">{{ text.lot_field_button_label }}</span><input class="input" name="{{ prefix }}.label" maxlength="{{ form.limits.button_label }}" placeholder="{{ usual }}" value="{% if look %}{{ look.label }}{% endif %}"></label>
-  <label class="field"><span class="field__label">{{ text.lot_field_button_style }}</span><select class="input" name="{{ prefix }}.style">{% for style in form.button_styles %}<option value="{{ style.id }}"{% if look and look.style == style.id %} selected{% endif %}>{{ style.name }}</option>{% endfor %}</select></label>
-</div>
+    {% set emoji -%}
+        {% if look %}{{ look.emoji }}{% endif %}
+    {%- endset %}
+    <div class="field lottery-look__emoji">
+        <span class="field__label">{{ text.lot_field_button_emoji }}</span>{{ <emoji_field
+            name={prefix ~ ".emoji"}
+            emojis={form.emojis}
+            value={emoji}
+            longest={form.limits.button_emoji}
+        /> }}
+        </div>
+        <label class="field">
+            <span class="field__label">{{ text.lot_field_button_label }}</span>
+            <input class="input"
+                   name="{{ prefix }}.label"
+                   maxlength="{{ form.limits.button_label }}"
+                   placeholder="{{ usual }}"
+                   value="{% if look %}{{ look.label }}{% endif %}">
+        </label>
+        <label class="field">
+            <span class="field__label">{{ text.lot_field_button_style }}</span>
+            <select class="input" name="{{ prefix }}.style">
+                {% for style in form.button_styles %}
+                    <option value="{{ style.id }}"
+                            {% if look and look.style == style.id %}selected{% endif %}>{{ style.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </div>
 {% endcomponent lottery_button_look %}

@@ -1,21 +1,25 @@
 {# `log`: an `ActivityLogPage` of `pages/dashboard/moderation/activity_log.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ log.text.ctv_activity_log }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ log.text.ctv_activity_log }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
-    <link rel="stylesheet" href='{% static "components/analytics/kpi_tile.css" %}'>
-    <link rel="stylesheet" href='{% static "components/dashboard/journal_table.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/dashboard/journal_table.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = log.text %}
-{{ <page_header title={text.ctv_activity_log} description={log.description} /> }}
-
-{% if log.table %}{{ <journal_table table={log.table} /> }}
-{% else %}{% <section_card flush={true}> %}{{ <empty_state title={text.home_no_data} icon="history" /> }}{% </section_card> %}{% endif %}
+    {% set text = log.text %}
+    {{ <page_header title={text.ctv_activity_log} description={log.description} /> }}
+    {% if log.table %}
+        {{ <journal_table table={log.table} /> }}
+    {% else %}
+        {% <section_card flush={true}> %}{{ <empty_state title={text.home_no_data} icon="history" /> }}{% </section_card> %}
+    {% endif %}
 {% endblock content %}

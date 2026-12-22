@@ -1,13 +1,18 @@
 {# Same presentation contract as an admin section; actions and body are pre-rendered snippets. #}
 {% component admin_card(title: string = "", description: string = "", icon: string = "", tone: string = "neutral", padded: bool = true, actions = "") %}
 <section class="admin-card admin-card--{{ tone }}">
-  {% if title or actions %}
-  <header class="admin-card__header">
-    {% if icon %}<span class="admin-card__icon">{{ <icon name={icon} size={17} /> }}</span>{% endif %}
-    <div><h2>{{ title }}</h2>{% if description %}<p>{{ description }}</p>{% endif %}</div>
-    {% if actions %}<div class="admin-card__actions">{{ actions }}</div>{% endif %}
-  </header>
-  {% endif %}
-  <div class="{% if padded %}admin-card__body{% elif title or actions %}admin-card__body--flush{% endif %}">{{ body }}</div>
+    {% if title or actions %}
+        <header class="admin-card__header">
+            {% if icon %}<span class="admin-card__icon">{{ <icon name={icon} size={17} /> }}</span>{% endif %}
+            <div>
+                <h2>{{ title }}</h2>
+                {% if description %}<p>{{ description }}</p>{% endif %}
+            </div>
+            {% if actions %}<div class="admin-card__actions">{{ actions }}</div>{% endif %}
+        </header>
+    {% endif %}
+    <div class="{% if padded %}admin-card__body{% elif title or actions %}admin-card__body--flush{% endif %}">
+        {{ body }}
+    </div>
 </section>
 {% endcomponent admin_card %}

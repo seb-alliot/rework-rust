@@ -1,0 +1,893 @@
+{# `invitations`: an `InvitationsPage` of `pages/dashboard/moderation/invitations/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ invitations.text.iv_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    {% if invitations.tab == "sources" %}
+        <link rel="stylesheet"
+              href='{% static "components/analytics/tag_joins_card.css" %}'>
+    {% endif %}
+    {% if invitations.sheet %}
+        <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/data/identity_card.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/analytics/metric_tabs.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/analytics/series_chart.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/analytics/bar_list.css" %}'>
+    {% endif %}
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/moderation/invitations.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = invitations.text %}
+    {% set api = invitations.api %}
+    {% set failed -%}
+        {% <section_card> %}{% <empty_state
+            title={text.iv_error_load}
+            icon="alert-triangle"
+        > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+            name="refresh-cw"
+            size={15}
+        /> }}{{ text.iv_refresh }}</a>{% </empty_state> %}{% </section_card> %}
+    {%- endset %}
+    {% <page_header title={text.iv_page_title} description={text.iv_page_desc}> %}
+    {% if not invitations.is_off %}
+        <div class="iv-actions">
+            <a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.iv_refresh }}</a>
+            {% if invitations.invites %}
+                <button class="btn btn-secondary btn-sm" type="button" data-exports-invites>
+                    {{ <icon name="download" size={15} /> }}{{ text.iv_export }}
+                </button>
+            {% endif %}
+        </div>
+    {% endif %}
+    {% </page_header> %}
+    <div class="stack iv-page"
+         data-copied="{{ text.iv_link_copied }}"
+         data-copy-failed="{{ text.iv_copy_failed }}"
+         data-empty-export="{{ text.iv_nothing_to_export }}">
+        {% if invitations.is_off %}
+            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={invitations.modules} /> }}
+        {% elif invitations.is_missing %}
+            {{ failed }}
+        {% else %}
+            {% set figures = invitations.figures %}
+            <div class="iv-figures">
+                <div class="iv-figure">
+                    <p>{{ text.iv_tab_invites }}</p>
+                    <strong class="iv-tone--primary">{{ figures.invites }}</strong>
+                </div>
+                <div class="iv-figure">
+                    <p>{{ text.iv_sources_count }}</p>
+                    <strong class="iv-tone--cyan">{{ figures.sources }}</strong>
+                </div>
+                <div class="iv-figure">
+                    <p>{{ text.iv_attributed_joins }}</p>
+                    <strong class="iv-tone--primary">{{ figures.coverage }}</strong>
+                </div>
+                <div class="iv-figure">
+                    <p>{{ text.iv_total_joins }}</p>
+                    <strong class="iv-tone--success">{{ figures.joins }}</strong>
+                </div>
+                <div class="iv-figure">
+                    <p>{{ text.iv_retention }}</p>
+                    <strong class="iv-tone--cyan">{{ figures.retention }}</strong>
+                </div>
+            </div>
+            {{ <page_tabs label={text.iv_page_title} tabs={invitations.tabs} /> }}
+            {# ── Invitations ─────────────────────────────────────────────────────────── #}
+            {% if invitations.invites %}
+                {% set invites = invitations.invites %}
+                <section class="section-card iv-invites">
+                    <form class="iv-filters" data-submits-on-change>
+                        <input class="input iv-search"
+                               type="search"
+                               name="q"
+                               value="{{ invites.search }}"
+                               placeholder="{{ text.iv_search_placeholder }}"
+                               aria-label="{{ text.iv_search_placeholder }}">
+                        <div class="iv-filters__picks">
+                            <select class="input input--sm"
+                                    name="status"
+                                    aria-label="{{ text.iv_filter_status }}">
+                                {% for choice in invites.statuses %}
+                                    <option value="{{ choice.value }}"{% if choice.picked %} selected{% endif %}>{{ choice.label }}</option>
+                                {% endfor %}
+                            </select>
+                            <select class="input input--sm"
+                                    name="sort"
+                                    aria-label="{{ text.a11y_sort_by }}">
+                                {% for choice in invites.sorts %}
+                                    <option value="{{ choice.value }}"{% if choice.picked %} selected{% endif %}>{{ choice.label }}</option>
+                                {% endfor %}
+                            </select>
+                            <input type="hidden" name="order" value="{{ invites.order }}">
+                            <a class="btn btn-secondary btn-sm" href="{{ invites.turned }}">
+                                {% if invites.is_rising %}
+                                    {{ <icon name="arrow-up" size={12} /> }}
+                                {% else %}
+                                    {{ <icon name="arrow-down" size={12} /> }}
+                                {% endif %}
+                                {% if invites.is_rising %}
+                                    Asc
+                                {% else %}
+                                    Desc
+                                {% endif %}
+                            </a>
+                        </div>
+                    </form>
+                    <div class="table-scroll">
+                        <table class="table iv-table">
+                            <thead>
+                                <tr>
+                                    <th>{{ text.iv_col_code }}</th>
+                                    <th>{{ text.iv_col_source }}</th>
+                                    <th>{{ text.iv_col_creator }}</th>
+                                    <th>{{ text.iv_col_status }}</th>
+                                    <th class="iv-number">{{ text.iv_col_joins }}</th>
+                                    <th class="iv-number">{{ text.iv_col_uses }}</th>
+                                    <th class="iv-number">{{ text.iv_retention }}</th>
+                                    <th>{{ text.iv_col_last_join }}</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in invites.rows %}
+                                    <tr>
+                                        <td>
+                                            <a class="iv-code" href="{{ row.details }}">{{ row.code }}</a>
+                                        </td>
+                                        <td class="iv-source-cell">
+                                            {% if row.is_named_here and invitations.may_moderate %}
+                                                <form class="iv-source-inline"
+                                                      data-writes="PUT {{ api }}/invitations/{{ row.code }}/source"
+                                                      data-nulls="sourceLabel"
+                                                      data-says="{{ text.iv_source_removed }}"
+                                                      data-says-if="!invite.sourceLabel"
+                                                      data-warns-if="invite.sourceLabel"
+                                                      data-warning="{{ invitations.source_saved }}"
+                                                      data-goes-to="{{ invites.cancels }}"
+                                                      data-tells-why>
+                                                    <input class="input input--sm"
+                                                           name="sourceLabel"
+                                                           value="{{ row.source or "" }}"
+                                                           maxlength="60"
+                                                           placeholder="{{ text.iv_source_placeholder }}"
+                                                           aria-label="{{ text.iv_source_aria }}"
+                                                           autofocus
+                                                           data-cancels-to="{{ invites.cancels }}">
+                                                    <button class="btn btn-ghost btn-sm btn-icon iv-ok"
+                                                            type="submit"
+                                                            title="{{ text.iv_save }}"
+                                                            aria-label="{{ text.iv_save }}">
+                                                        {{ <icon name="check" size={14} /> }}
+                                                    </button>
+                                                    <a class="btn btn-ghost btn-sm btn-icon"
+                                                       href="{{ invites.cancels }}"
+                                                       title="{{ text.iv_cancel }}"
+                                                       aria-label="{{ text.iv_cancel }}">{{ <icon name="x" size={14} /> }}</a>
+                                                </form>
+                                            {% elif row.source %}
+                                                {% if invitations.may_moderate %}
+                                                    <a class="iv-source-chip" href="{{ row.names }}"><span class="iv-dot"></span>{{ row.source }}</a>
+                                                {% else %}
+                                                    <span class="iv-source-chip" title="{{ text.common_reason_no_permission }}"><span class="iv-dot"></span>{{ row.source }}</span>
+                                                {% endif %}
+                                            {% elif invitations.may_moderate %}
+                                                <a class="iv-name-link" href="{{ row.names }}">{{ <icon name="plus" size={13} /> }}{{ text.iv_name }}</a>
+                                            {% else %}
+                                                <span class="iv-faint">{{ text.iv_unattributed }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="iv-creator">
+                                                {% if row.inviter and row.inviter.file %}
+                                                    <a class="iv-creator__name"
+                                                       href="{{ row.inviter.file }}"
+                                                       title="{{ row.open_title }}">{{ row.inviter_name }}</a>
+                                                {% else %}
+                                                    <span class="iv-creator__name">{{ row.inviter_name }}</span>
+                                                {% endif %}
+                                                <span class="table__quiet">{{ row.created }}</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="iv-badges">
+                                                {{ <badge label={row.status} tone={row.tone} /> }}
+                                                {% if row.inviter_suspended %}{{ <badge label={text.iv_inviter_suspended_badge} tone="danger" /> }}{% endif %}
+                                                {% if row.is_dormant %}{{ <badge label={text.iv_dormant} /> }}{% endif %}
+                                            </div>
+                                        </td>
+                                        <td class="iv-number iv-tone--success">{{ row.joined }}</td>
+                                        <td class="iv-number iv-tone--orange">{{ row.uses }}</td>
+                                        <td class="iv-number iv-tone--{{ row.retention_tone }}">{{ row.retention }}</td>
+                                        <td class="table__quiet">{{ row.last_join }}</td>
+                                        <td>
+                                            {{ <menu id={"iv-menu-" ~ loop.index} label={text.d7_inv_actions} items={row.menu} icon="more-vertical" /> }}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if not invites.rows %}<p class="iv-empty">{{ text.iv_no_match_filters }}</p>{% endif %}
+                    <script type="application/json" id="iv-export">{{ invites.export | json_encode | safe }}</script>
+                </section>
+            {% endif %}
+            {# ── Provenances ─────────────────────────────────────────────────────────── #}
+            {% if invitations.sources %}
+                {% set sources = invitations.sources %}
+                {% if sources.has_tag_card %}
+                    {{ <tag_joins_card title={text.tjc_title} description={text.tjc_desc} empty_text={text.tjc_empty} tag={sources.tag} /> }}
+                {% endif %}
+                <section class="iv-overview">
+                    <div class="iv-overview__intro">
+                        <p class="iv-overview__kicker">
+                            {{ <icon name="route" size={18} /> }}{{ text.iv_join_attribution }}
+                        </p>
+                        <h3>{{ text.iv_channel_growth_question }}</h3>
+                        <p class="iv-quiet">{{ text.iv_attribution_hint }}</p>
+                    </div>
+                    <div class="iv-overview__metric">
+                        {% if sources.leading %}
+                            <span class="iv-quiet">{{ text.iv_best_source }}</span>
+                            <strong>{{ sources.leading.name }}</strong>
+                            <span class="iv-tone--success">{{ sources.leading.joins }}</span>
+                        {% else %}
+                            <span class="iv-quiet">{{ text.iv_name_first_link }}</span>
+                        {% endif %}
+                    </div>
+                </section>
+                {% if sources.editing %}
+                    {% set editing = sources.editing %}
+                    <form class="iv-source-editor"
+                          aria-label="{{ text.iv_edit_source_aria }}"
+                          data-writes="PUT {{ api }}/invitations/{{ editing.code }}/source"
+                          data-nulls="sourceLabel"
+                          data-says="{{ text.iv_source_removed }}"
+                          data-says-if="!invite.sourceLabel"
+                          data-warns-if="invite.sourceLabel"
+                          data-warning="{{ invitations.source_saved }}"
+                          data-goes-to="{{ editing.closes_to }}"
+                          data-tells-why>
+                        <div>
+                            <p class="iv-strong">{{ editing.title }}</p>
+                            <p class="iv-quiet">{{ text.iv_reuse_name_hint }}</p>
+                        </div>
+                        <div class="iv-source-editor__fields">
+                            <input class="input"
+                                   name="sourceLabel"
+                                   value="{{ editing.value }}"
+                                   maxlength="60"
+                                   placeholder="{{ text.iv_source_input_placeholder }}"
+                                   aria-label="{{ text.iv_source_aria }}"
+                                   autofocus
+                                   data-cancels-to="{{ editing.closes_to }}">
+                            <button class="btn btn-primary" type="submit">
+                                {{ <icon name="check" size={15} /> }}{{ text.iv_save }}
+                            </button>
+                            <a class="btn btn-ghost btn-icon"
+                               href="{{ editing.closes_to }}"
+                               title="{{ text.iv_cancel }}"
+                               aria-label="{{ text.iv_cancel }}">{{ <icon name="x" size={16} /> }}</a>
+                        </div>
+                    </form>
+                {% endif %}
+                {% set coverage -%}
+                    <span class="iv-coverage">{{ sources.coverage }}</span>
+                {%- endset %}
+                {% <section_card title={text.iv_source_performance} description={sources.performance} actions={coverage} flush={true}> %}
+                {% if sources.rows %}
+                    <div class="table-scroll">
+                        <table class="table iv-table iv-table--sources">
+                            <thead>
+                                <tr>
+                                    <th>{{ text.iv_col_source }}</th>
+                                    <th>{{ text.iv_chart_links }}</th>
+                                    <th class="iv-number">{{ text.iv_chart_joins }}</th>
+                                    <th class="iv-number">{{ text.iv_chart_remaining }}</th>
+                                    <th class="iv-number">{{ text.iv_retention }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in sources.rows %}
+                                    <tr>
+                                        <td>
+                                            <div class="iv-source-name">
+                                                <span class="iv-rank">{{ row.rank }}</span>
+                                                <div>
+                                                    <p class="iv-strong">{{ row.name }}</p>
+                                                    <span class="iv-bar"><span data-style="width: {{ row.bar }}%;"></span></span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="iv-codes">
+                                                {% for code in row.codes %}
+                                                    {% if invitations.may_moderate %}
+                                                        <a class="iv-code-chip" href="{{ code.href }}" title="{{ code.title }}">{{ code.code }}</a>
+                                                    {% else %}
+                                                        <span class="iv-code-chip" title="{{ text.common_reason_no_permission }}">{{ code.code }}</span>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </div>
+                                        </td>
+                                        <td class="iv-number iv-tone--success">{{ row.joined }}</td>
+                                        <td class="iv-number">{{ row.stayed }}</td>
+                                        <td class="iv-number iv-tone--{{ row.retention_tone }}">{{ row.retention }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    {{ <empty_state title={text.iv_no_named_source} description={text.iv_assign_hint} icon="tags" /> }}
+                {% endif %}
+                {% </section_card> %}
+                {% if sources.untracked %}
+                    <section class="section-card iv-untracked">
+                        <div>
+                            <h3>{{ text.iv_unnamed_links }}</h3>
+                            <p class="iv-quiet">{{ sources.untracked.said }}</p>
+                        </div>
+                        <div class="iv-codes">
+                            {% for code in sources.untracked.codes %}
+                                {% if invitations.may_moderate %}
+                                    <a class="iv-code-chip" href="{{ code.href }}"><code>{{ code.code }}</code>{{ <icon name="plus" size={13} /> }}</a>
+                                {% else %}
+                                    <span class="iv-code-chip" title="{{ text.common_reason_no_permission }}"><code>{{ code.code }}</code></span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </section>
+                {% endif %}
+            {% endif %}
+            {# ── Meilleurs inviteurs ─────────────────────────────────────────────────── #}
+            {% if invitations.tab == "top" %}
+                {% <section_card title={text.iv_tab_top} description={text.iv_ranking_by_joins} icon="crown"> %}
+                {% if invitations.top %}
+                    <ol class="iv-top">
+                        {% for inviter in invitations.top %}
+                            {% set inside -%}
+                                <span class="iv-top__face">{{ <user
+                                    name={inviter.member.name}
+                                    avatar_url={inviter.member.avatar_url or ""}
+                                    detail={inviter.last_join}
+                                /> }}<span class="iv-top__rank iv-top__rank--{{ inviter.rank }}">{{ inviter.rank }}</span></span>
+                                <strong class="iv-tone--success">{{ inviter.joined }}</strong>
+                            {%- endset %}
+                            <li>
+                                {% if inviter.member.file %}
+                                    <a class="iv-top__row"
+                                       href="{{ inviter.member.file }}"
+                                       title="{{ inviter.open_title }}">{{ inside }}</a>
+                                {% else %}
+                                    <div class="iv-top__row">{{ inside }}</div>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ol>
+                {% else %}
+                    <p class="iv-empty">{{ text.iv_no_data }}</p>
+                {% endif %}
+                {% </section_card> %}
+            {% endif %}
+            {# ── Suspensions ─────────────────────────────────────────────────────────── #}
+            {% if invitations.tab == "suspensions" %}
+                <div class="iv-two">
+                    {% <section_card title={text.iv_suspend_inviter} description={text.iv_suspend_inviter_desc} icon="user-minus"> %}
+                    <form class="stack iv-suspend"
+                          data-writes="POST {{ api }}/invitations/suspended-inviters"
+                          data-needs-one="userId"
+                          data-needs-one-text="{{ text.iv_user_id_required }}"
+                          data-says="{{ text.iv_inviter_suspended }}"
+                          data-warns-if="cascade"
+                          data-warning="{{ invitations.cascade_toast }}"
+                          data-tells-why>
+                        <input class="input"
+                               name="userId"
+                               placeholder="{{ text.iv_user_id_placeholder }}"
+                               aria-label="{{ text.iv_user_id_placeholder }}"
+                               inputmode="numeric">
+                        <input class="input"
+                               name="userTag"
+                               placeholder="{{ text.iv_user_tag_placeholder }}"
+                               aria-label="{{ text.iv_user_tag_placeholder }}">
+                        <input class="input"
+                               name="reason"
+                               placeholder="{{ text.iv_suspend_reason_placeholder }}"
+                               aria-label="{{ text.iv_suspend_reason_placeholder }}">
+                        <label class="iv-check">
+                            <input type="checkbox" name="cascade">
+                            {{ text.iv_cascade_purge_label }}
+                        </label>
+                        <div>
+                            <button class="btn btn-danger"
+                                    type="submit"
+                                    {% if not invitations.may_moderate %}disabled title="{{ text.common_reason_no_permission }}"{% endif %}>
+                                {{ <icon name="pause" size={15} /> }}{{ text.iv_suspend_button }}
+                            </button>
+                        </div>
+                    </form>
+                    {% </section_card> %}
+                    {% <section_card title={text.iv_suspended_inviters} description={text.iv_suspended_inviters_desc} icon="user-x"> %}
+                    {% if invitations.suspended %}
+                        <ul class="iv-suspended">
+                            {% for inviter in invitations.suspended %}
+                                <li>
+                                    <div class="iv-suspended__who">
+                                        {% if inviter.member.file %}
+                                            <a class="iv-strong" href="{{ inviter.member.file }}">{{ inviter.member.name }}</a>
+                                        {% else %}
+                                            <span class="iv-strong">{{ inviter.member.name }}</span>
+                                        {% endif %}
+                                        <p class="iv-quiet">{{ inviter.reason }}</p>
+                                        <p class="iv-faint">{{ inviter.since }}</p>
+                                    </div>
+                                    {% if invitations.may_moderate %}
+                                        <div class="iv-suspended__actions">
+                                            <button class="btn btn-danger btn-sm"
+                                                    type="button"
+                                                    data-writes="POST {{ api }}/invitations/inviters/{{ inviter.id }}/purge"
+                                                    data-confirms="{{ text.iv_cascade_confirm }}&#10;&#10;{{ text.iv_cascade_confirm_desc }}"
+                                                    data-says="{{ invitations.cascade_done }}"
+                                                    data-tells-why>
+                                                {{ <icon name="trash-2" size={14} /> }}{{ text.iv_purge }}
+                                            </button>
+                                            <button class="btn btn-secondary btn-sm iv-ok"
+                                                    type="button"
+                                                    data-writes="DELETE {{ api }}/invitations/suspended-inviters/{{ inviter.id }}"
+                                                    data-says="{{ text.iv_inviter_restored }}"
+                                                    data-tells-why>
+                                                {{ <icon name="play" size={14} /> }}{{ text.iv_restore }}
+                                            </button>
+                                        </div>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="iv-empty">{{ text.iv_no_suspended_inviter }}</p>
+                    {% endif %}
+                    {% </section_card> %}
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+    {# ── La fiche d'une invitation ───────────────────────────────────────────── #}
+    {% if invitations.sheet %}
+        {% set sheet = invitations.sheet %}
+        {% set badges -%}
+            {% for badge in sheet.badges %}{{ <badge label={badge.label} tone={badge.tone} icon={badge.icon} /> }}{% endfor %}
+        {%- endset %}
+        {% <modal
+            id="iv-sheet"
+            title={sheet.title}
+            close_label={text.d7_inv_close_view}
+            description={text.d7_inv_moderation_view}
+            size="xl"
+            closes_to={sheet.closes_to}
+        > %}
+        <div class="iv-sheet">
+            <aside class="iv-sheet__rail">
+                {{ <identity_card
+                    title={sheet.code}
+                    subtitle={"discord.gg/" ~ sheet.code}
+                    banner_url={sheet.banner_url}
+                    pictures={sheet.pictures}
+                    badges_html={badges}
+                    facts={sheet.facts}
+                /> }}
+                <div class="iv-sheet__pair">
+                    <button class="btn btn-primary btn-sm"
+                            type="button"
+                            data-copies-link="{{ sheet.link }}">
+                        {{ <icon name="copy" size={14} /> }}{{ text.d7_inv_copy_link }}
+                    </button>
+                </div>
+                {% if invitations.may_moderate and not sheet.is_missing %}
+                    <div class="iv-sheet__actions">
+                        <button class="btn btn-secondary btn-sm"
+                                type="button"
+                                data-writes="PUT {{ api }}/invitations/{{ sheet.code }}/suspend"
+                                data-body='{"suspended": {% if sheet.is_suspended %}false{% else %}true{% endif %}}'
+                                data-says="{% if sheet.is_suspended %}{{ text.d7_inv_restored }}{% else %}{{ text.d7_inv_suspended }}{% endif %}"
+                                data-tells-why>
+                            {% if sheet.is_suspended %}
+                                {{ <icon name="play" size={14} /> }}
+                            {% else %}
+                                {{ <icon name="pause" size={14} /> }}
+                            {% endif %}
+                            {% if sheet.is_suspended %}
+                                {{ text.d7_inv_restore_btn }}
+                            {% else %}
+                                {{ text.d7_inv_suspend_btn }}
+                            {% endif %}
+                        </button>
+                        <button class="btn btn-danger btn-sm"
+                                type="button"
+                                data-writes="POST {{ api }}/invitations/{{ sheet.code }}/purge"
+                                data-confirms="{{ sheet.purge_confirm }}"
+                                data-says="{{ invitations.purge_done }}"
+                                data-tells-why>
+                            {{ <icon name="trash-2" size={14} /> }}{{ text.d7_inv_purge_btn }}
+                        </button>
+                        {% if sheet.inviter_id %}
+                            <button class="btn btn-danger btn-sm"
+                                    type="button"
+                                    data-writes="POST {{ api }}/invitations/inviters/{{ sheet.inviter_id }}/purge"
+                                    data-confirms="{{ text.d7_inv_cascade_confirm }}&#10;&#10;{{ text.d7_inv_cascade_desc }}"
+                                    data-says="{{ invitations.cascade_done }}"
+                                    data-tells-why>
+                                {{ <icon name="trash-2" size={14} /> }}{{ text.d7_inv_purge_cascade_btn }}
+                            </button>
+                        {% endif %}
+                        <button class="btn btn-danger btn-sm"
+                                type="button"
+                                data-writes="DELETE {{ api }}/invitations/{{ sheet.code }}"
+                                data-confirms="{{ sheet.delete_confirm }}&#10;&#10;{{ text.d7_inv_delete_permanent }}"
+                                data-says="{{ text.d7_inv_deleted }}"
+                                data-goes-to="{{ sheet.closes_to }}"
+                                data-tells-why>
+                            {{ <icon name="x" size={14} /> }}{{ text.d7_inv_delete_btn }}
+                        </button>
+                    </div>
+                {% endif %}
+            </aside>
+            <div class="iv-sheet__main stack">
+                {% if sheet.is_missing %}
+                    {{ <callout text={text.d7_inv_load_error} level="danger" /> }}
+                {% else %}
+                    <div class="iv-sheet__bar">
+                        {{ <filters label={text.d7_inv_moderation_view} filters={sheet.views} /> }}
+                        {{ <filters label={text.d7_inv_joins_trend} filters={sheet.days} /> }}
+                    </div>
+                    {% if sheet.resume %}
+                        {% set resume = sheet.resume %}
+                        <section class="section-card section-card--flush iv-guild">
+                            <div class="iv-guild__head">
+                                {% if shell.guild.icon_url %}
+                                    <img class="iv-guild__icon"
+                                         src="{{ shell.guild.icon_url }}"
+                                         alt=""
+                                         crossorigin="anonymous">
+                                {% endif %}
+                                <div class="iv-guild__name">
+                                    <p class="iv-strong">{{ shell.guild.name }}</p>
+                                    <p class="iv-quiet">discord.gg/{{ sheet.code }}</p>
+                                </div>
+                                <button class="btn btn-primary btn-sm"
+                                        type="button"
+                                        data-copies-link="{{ sheet.link }}">
+                                    {{ <icon name="copy" size={14} /> }}{{ text.d7_inv_copy_link }}
+                                </button>
+                            </div>
+                            {% if resume.latest %}
+                                <div class="iv-guild__latest">
+                                    <span class="iv-faces">
+                                        {% for member in resume.latest %}
+                                            {% if member.file %}
+                                                <a href="{{ member.file }}"
+                                                   title="{{ member.name }}"
+                                                   aria-label="{{ member.name }}">
+                                                {% else %}
+                                                    <span title="{{ member.name }}">
+                                                    {% endif %}
+                                                    <img src="{{ member.avatar_url or "https://cdn.discordapp.com/embed/avatars/0.png" }}"
+                                                         alt=""
+                                                         crossorigin="anonymous">
+                                                    {% if member.file %}
+                                                    </a>
+                                                {% else %}
+                                                </span>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </span>
+                                    <span class="iv-quiet iv-ellipsis">{{ resume.latest_names }}</span>
+                                </div>
+                            {% endif %}
+                        </section>
+                        {% <section_card title={text.d7_inv_joins_trend} description={text.d7_inv_period_evolution}> %}
+                        {% if resume.chart %}
+                            {{ <metric_tabs label={text.d7_inv_joins_trend} metrics={resume.metrics} compared_to={text.th_previous_period} /> }}
+                            {{ <series_chart chart={resume.chart} /> }}
+                        {% else %}
+                            <p class="iv-empty">{{ text.d7_inv_no_data_available }}</p>
+                        {% endif %}
+                        {% </section_card> %}
+                        {% if resume.ranking %}
+                            {% set ranking = resume.ranking %}
+                            {% set rank -%}
+                                <span class="iv-rank-total"><strong>{{ ranking.rank }} <small>{{ ranking.total }}</small></strong><small>{{ ranking.share }}</small></span>
+                            {%- endset %}
+                            {% <section_card title={text.d7_inv_ranking_title} description={text.d7_inv_ranking_subtitle} actions={rank} flush={true}> %}
+                            {% if ranking.codes %}
+                                <ul class="iv-rows">
+                                    {% for top in ranking.codes %}
+                                        <li>
+                                            <a class="iv-row{% if top.is_this %} iv-row--this{% endif %}"
+                                               href="{{ top.href }}"><span><span class="iv-faint">{{ top.rank }}</span> <code>{{ top.code }}</code></span><span class="iv-quiet">{{ top.joins }}</span></a>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                            {% </section_card> %}
+                        {% endif %}
+                    {% endif %}
+                    {% if sheet.view == "retention" %}
+                        {% if sheet.retention %}
+                            {% set r = sheet.retention %}
+                            <section class="section-card iv-kpis-card">
+                                <dl class="iv-kpis">
+                                    {% for kpi in r.kpis %}
+                                        <div>
+                                            <dt>
+                                                {{ <icon name={kpi.icon} size={13} /> }}{{ kpi.label }}
+                                            </dt>
+                                            <dd class="iv-tone--{{ kpi.tone }}">
+                                                {{ kpi.value }}
+                                            </dd>
+                                            <span>{{ kpi.hint }}</span>
+                                        </div>
+                                    {% endfor %}
+                                </dl>
+                            </section>
+                            {% <section_card
+                                title={text.d7_inv_survival_title}
+                                description={text.d7_inv_survival_subtitle}
+                            > %}{{ <bar_list
+                                items={r.survival}
+                                color="var(--success-color) "
+                            /> }}{% </section_card> %}
+                        {% else %}
+                            {% <section_card> %}
+                            <p class="iv-empty">{{ text.d7_inv_no_data_available }}</p>
+                            {% </section_card> %}
+                        {% endif %}
+                    {% endif %}
+                    {% if sheet.view == "qualite" %}
+                        {% if sheet.quality %}
+                            {% set q = sheet.quality %}
+                            {% if q.sampled %}{{ <callout text={q.sampled} level="warning" /> }}{% endif %}
+                            <section class="section-card iv-kpis-card">
+                                <dl class="iv-kpis">
+                                    {% for kpi in q.kpis %}
+                                        <div>
+                                            <dt>
+                                                {{ <icon name={kpi.icon} size={13} /> }}{{ kpi.label }}
+                                            </dt>
+                                            <dd class="iv-tone--{{ kpi.tone }}">
+                                                {{ kpi.value }}
+                                            </dd>
+                                            <span class="iv-tone--{{ kpi.hint_tone }}">{{ kpi.hint }}</span>
+                                        </div>
+                                    {% endfor %}
+                                </dl>
+                            </section>
+                            <div class="iv-two">
+                                {% <section_card title={text.d7_inv_ghost_title} description={text.d7_inv_ghost_subtitle}> %}
+                                {{ <bar_list items={q.ghosts} empty={text.d7_inv_no_data_available} /> }}
+                                {% if q.bots %}<p class="iv-tone--warning iv-small">{{ q.bots }}</p>{% endif %}
+                                {% </section_card> %}
+                                {% <section_card title={text.d7_inv_top_sanctioned} flush={true}> %}
+                                {% if q.sanctioned %}
+                                    <ul class="iv-rows">
+                                        {% for row in q.sanctioned %}
+                                            <li>
+                                                {% if row.member.file %}
+                                                    <a class="iv-row" href="{{ row.member.file }}">
+                                                    {% else %}
+                                                        <span class="iv-row">
+                                                        {% endif %}
+                                                        <span class="iv-ellipsis">{{ row.member.name }}</span><span class="iv-tone--danger">{{ row.count }}</span>
+                                                        {% if row.member.file %}
+                                                        </a>
+                                                    {% else %}
+                                                    </span>
+                                                {% endif %}
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <p class="iv-empty">{{ text.d7_inv_no_sanctioned }}</p>
+                                {% endif %}
+                                {% </section_card> %}
+                            </div>
+                        {% else %}
+                            {% <section_card> %}
+                            <p class="iv-empty">{{ text.d7_inv_no_data_available }}</p>
+                            {% </section_card> %}
+                        {% endif %}
+                    {% endif %}
+                    {% if sheet.view == "temporalite" %}
+                        {% set t = sheet.timing %}
+                        {% <section_card title={text.d7_inv_cumulative_title} description={text.d7_inv_cumulative_subtitle}> %}
+                        {% if t and t.cumulative %}
+                            {{ <series_chart chart={t.cumulative} /> }}
+                        {% else %}
+                            <p class="iv-empty">{{ text.d7_inv_no_data_available }}</p>
+                        {% endif %}
+                        {% </section_card> %}
+                        <div class="iv-two">
+                            {% set peak -%}
+                                {% if t and t.peak_hour %}{{ <badge label={t.peak_hour} tone="primary" /> }}{% endif %}
+                            {%- endset %}
+                            {% <section_card title={text.d7_inv_hourly_title} actions={peak}> %}
+                            {% if t and t.hourly %}
+                                {{ <series_chart chart={t.hourly} /> }}
+                            {% else %}
+                                <p class="iv-empty">{{ text.d7_inv_no_data_available }}</p>
+                            {% endif %}
+                            {% </section_card> %}
+                            {% set peak -%}
+                                {% if t and t.peak_weekday %}{{ <badge label={t.peak_weekday} tone="primary" /> }}{% endif %}
+                            {%- endset %}
+                            {% <section_card title={text.d7_inv_weekday_title} actions={peak}> %}
+                            {% if t and t.weekday %}
+                                {{ <series_chart chart={t.weekday} /> }}
+                            {% else %}
+                                <p class="iv-empty">{{ text.d7_inv_no_data_available }}</p>
+                            {% endif %}
+                            {% </section_card> %}
+                        </div>
+                        {% <section_card title={text.d7_inv_source_title} description={text.d7_inv_source_hint}> %}
+                        <form class="iv-source-form"
+                              data-writes="PUT {{ api }}/invitations/{{ sheet.code }}/source"
+                              data-nulls="sourceLabel"
+                              data-says="{{ text.d7_inv_source_saved }}"
+                              data-tells-why>
+                            <input class="input"
+                                   type="text"
+                                   name="sourceLabel"
+                                   value="{{ sheet.source }}"
+                                   maxlength="{{ sheet.longest_source }}"
+                                   placeholder="{{ text.d7_inv_source_placeholder }}"
+                                   aria-label="{{ text.d7_inv_source_title }}"
+                                   {% if not invitations.may_moderate %}disabled{% endif %}
+                                   data-unchanged="{{ sheet.source }}">
+                            {% if invitations.may_moderate %}
+                                <button class="btn btn-primary"
+                                        type="submit"
+                                        disabled
+                                        title="{{ text.common_reason_fill_field }}">
+                                    {{ text.d7_inv_source_save }}
+                                </button>
+                            {% endif %}
+                        </form>
+                        {% </section_card> %}
+                    {% endif %}
+                    {% if sheet.people %}
+                        {% set people = sheet.people %}
+                        {% set people_actions -%}
+                            {{ <badge label={people.entries} /> }}
+                            <button class="btn btn-ghost btn-sm" type="button" data-exports-people="csv">
+                                {{ <icon name="download" size={14} /> }}CSV
+                            </button>
+                            <button class="btn btn-ghost btn-sm" type="button" data-exports-people="xlsx">
+                                {{ <icon name="download" size={14} /> }}XLSX
+                            </button>
+                        {%- endset %}
+                        {% <section_card title={text.d7_inv_invited_people} description={text.d7_inv_click_to_open} actions={people_actions} flush={true}> %}
+                        <form class="iv-people-filters" data-submits-on-change>
+                            {% for kept in people.kept %}<input type="hidden" name="{{ kept.name }}" value="{{ kept.value }}">{% endfor %}
+                            <label class="iv-search-field">
+                                {{ <icon name="search" size={15} /> }}
+                                <input class="input"
+                                       type="search"
+                                       name="jq"
+                                       value="{{ people.search }}"
+                                       placeholder="{{ text.d7_inv_search_placeholder }}"
+                                       aria-label="{{ text.d7_inv_search_placeholder }}">
+                            </label>
+                            <select class="input iv-auto"
+                                    name="jstatus"
+                                    aria-label="{{ text.d7_inv_status }}">
+                                {% for choice in people.statuses %}
+                                    <option value="{{ choice.value }}"{% if choice.picked %} selected{% endif %}>{{ choice.label }}</option>
+                                {% endfor %}
+                            </select>
+                            <select class="input iv-auto"
+                                    name="jsort"
+                                    aria-label="{{ text.d7_inv_sort_recent }}">
+                                {% for choice in people.sorts %}
+                                    <option value="{{ choice.value }}"{% if choice.picked %} selected{% endif %}>{{ choice.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                        {% if people.rows %}
+                            <ul class="iv-rows">
+                                {% for row in people.rows %}
+                                    <li>
+                                        {% if row.member.file %}
+                                            <a class="iv-row iv-person" href="{{ row.member.file }}">
+                                            {% else %}
+                                                <span class="iv-row iv-person">
+                                                {% endif %}
+                                                {{ <user name={row.member.name} avatar_url={row.member.avatar_url or ""} detail={row.joined} /> }}
+                                                <span class="iv-person__messages"><strong>{{ row.messages }}</strong>{{ text.d7_inv_messages_label }}</span>
+                                                {% if row.has_left %}
+                                                    {{ <badge label={text.d7_inv_left} tone="danger" /> }}
+                                                {% else %}
+                                                    {{ <badge label={text.d7_inv_present} tone="success" /> }}
+                                                {% endif %}
+                                                {% if row.member.file %}
+                                                </a>
+                                            {% else %}
+                                            </span>
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="iv-empty">{{ text.d7_inv_no_invited }}</p>
+                        {% endif %}
+                        {% if people.page %}
+                            <nav class="iv-pages">
+                                {% if people.page.previous %}
+                                    <a class="btn btn-ghost btn-sm" href="{{ people.page.previous }}">{{ <icon
+                                        name="chevron-left"
+                                        size={14}
+                                    /> }}{{ text.d7_inv_previous }}</a>
+                                {% else %}
+                                    <span class="btn btn-ghost btn-sm" aria-disabled="true">{{ <icon
+                                        name="chevron-left"
+                                        size={14}
+                                    /> }}{{ text.d7_inv_previous }}</span>
+                                {% endif %}
+                                <span class="iv-quiet">{{ people.page.said }}</span>
+                                {% if people.page.next %}
+                                    <a class="btn btn-ghost btn-sm" href="{{ people.page.next }}">{{ text.d7_inv_next }}{{ <icon
+                                        name="chevron-right"
+                                        size={14}
+                                    /> }}</a>
+                                {% else %}
+                                    <span class="btn btn-ghost btn-sm" aria-disabled="true">{{ text.d7_inv_next }}{{ <icon
+                                        name="chevron-right"
+                                        size={14}
+                                    /> }}</span>
+                                {% endif %}
+                            </nav>
+                        {% endif %}
+                        <script type="application/json"
+                                id="iv-people"
+                                data-file="{{ people.file }}"
+                                data-empty="{{ text.d7_inv_export_empty }}">{{ people.export | json_encode | safe }}</script>
+                        {% </section_card> %}
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        {% </modal> %}
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if not invitations.is_off %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/actions/menu.js" %}'></script>
+        {% if invitations.sheet %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/layout/modal.js" %}'></script>
+        {% endif %}
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/moderation/invitations.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

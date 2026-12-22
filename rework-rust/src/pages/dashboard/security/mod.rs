@@ -10,6 +10,7 @@ mod filter_tabs;
 pub mod nickname_moderation;
 pub mod overview;
 pub mod quick_setup;
+pub mod sanctions;
 pub mod server_filters;
-pub mod tag_automod;
 mod settings_cards;
+pub mod tag_automod;

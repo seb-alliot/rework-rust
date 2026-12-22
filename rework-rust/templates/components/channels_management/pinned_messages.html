@@ -1,75 +1,247 @@
 {# `pinned`: a `PinnedMessages`. Each message is saved by itself. #}
 {% component pinned_messages(pinned, api: string, may_manage: bool, text) %}
-{% set actions %}{{ <button label={text.common_refresh} href="?" size="sm" icon="refresh-cw" /> }}{% endset %}
-{% <section_card title={text.cm_sticky_title} description={text.cm_sticky_desc} icon="pin" actions={actions}> %}{{ <callout text={text.cm_sticky_info} /> }}{% </section_card> %}
-<template data-options="channels">{% for channel in pinned.channels %}<option value="{{ channel.id }}" data-search-id="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}</template>
+{% set actions -%}
+    {{ <button label={text.common_refresh} href="?" size="sm" icon="refresh-cw" /> }}
+{%- endset %}
+{% <section_card
+    title={text.cm_sticky_title}
+    description={text.cm_sticky_desc}
+    icon="pin"
+    actions={actions}
+> %}{{ <callout text={text.cm_sticky_info} /> }}{% </section_card> %}
+<template data-options="channels">
+    {% for channel in pinned.channels %}
+        <option value="{{ channel.id }}" data-search-id="{{ channel.id }}">{{ channel.name }}</option>
+    {% endfor %}
+</template>
 <div class="stack" data-rows>
-  {% for message in pinned.messages %}{{ <pinned_message message={message} key={loop.index0 | str} pinned={pinned} api={api} may_manage={may_manage} text={text} /> }}{% endfor %}
-  {% if may_manage %}
-  <template>{{ <pinned_message message={pinned.new} key="NEW" pinned={pinned} api={api} may_manage={true} text={text} /> }}</template>
-  <button class="btn btn-secondary btn-full" type="button" data-adds>{{ <icon name="plus" size={15} /> }}{{ text.cm_sticky_add }}</button>
-  {% endif %}
+    {% for message in pinned.messages %}
+        {{ <pinned_message message={message} key={loop.index0 | str} pinned={pinned} api={api} may_manage={may_manage} text={text} /> }}
+    {% endfor %}
+    {% if may_manage %}
+        <template>{{ <pinned_message message={pinned.new} key="NEW" pinned={pinned} api={api} may_manage={true} text={text} /> }}</template>
+        <button class="btn btn-secondary btn-full" type="button" data-adds>
+            {{ <icon name="plus" size={15} /> }}{{ text.cm_sticky_add }}
+        </button>
+    {% endif %}
 </div>
 {% endcomponent pinned_messages %}
-
 {# `key` ends the ids of its fields. What is turned off is hidden but still sent, or it
    would be lost. #}
 {% component pinned_message(message, key: string, pinned, api: string, may_manage: bool, text) %}
 {% set limits = pinned.limits %}
-<form class="section-card" data-row data-writes="POST {{ api }}/sticky" data-tells-why data-guards data-nulls="embedTitle jsonPayload webhookName webhookAvatarUrl" data-says-if="rejection" data-says="{{ pinned.rejected }}" data-warns-if="!posted" data-warning="{{ text.cm_sticky_saved_not_posted }}" data-needs-one="channelId" data-needs-one-text="{{ text.cm_sticky_channel_required }}">
-<fieldset class="section-card__body stack settings-form"{% if not may_manage %} disabled{% endif %}>
-  <div class="field-pair">
-    {% set hint %}{% if message.id %}{{ text.cm_sticky_channel_locked_hint }}{% endif %}{% endset %}
-    {% <field id={"channel-" ~ key} label={text.cm_sticky_channel_label} hint={hint}> %}{% if message.id %}<input type="hidden" name="channelId" value="{{ message.channel_id }}">{% endif %}{{ <searchable_select id={"channel-" ~ key} name={"channelId" if not message.id else ""} options={pinned.channels} options_from="channels" value={message.channel_id or ""} placeholder={text.cm_select_channel_placeholder} disabled={message.id is not none} show_id={false} /> }}{% </field> %}
-    {% <settings_row label={text.cm_sticky_enabled_label}> %}{{ <toggle name="enabled" label={text.cm_sticky_enabled_label} checked={message.enabled} /> }}{% </settings_row> %}
-  </div>
-
-  <div class="settings-list">
-    {% <settings_row label={text.cm_sticky_webhook_label} description={text.cm_sticky_webhook_desc}> %}{{ <toggle name="webhookEnabled" label={text.cm_sticky_webhook_label} checked={message.webhook_enabled} /> }}{% </settings_row> %}
-    <fieldset class="field-pair settings-form" data-when="webhookEnabled" data-is="*" data-stays-sent{% if not message.webhook_enabled %} hidden{% endif %}>
-      {% <field id={"webhook-name-" ~ key} label={text.cm_sticky_webhook_name_label}> %}<input class="input" id="webhook-name-{{ key }}" type="text" name="webhookName" maxlength="80" value="{{ message.webhook_name or "" }}" placeholder="{{ text.cm_sticky_webhook_name_placeholder }}">{% </field> %}
-      {% <field id={"webhook-avatar-" ~ key} label={text.cm_sticky_webhook_avatar_label} hint={text.cm_sticky_webhook_avatar_hint}> %}<input class="input" id="webhook-avatar-{{ key }}" type="url" name="webhookAvatarUrl" maxlength="512" value="{{ message.webhook_avatar_url or "" }}" placeholder="https://" aria-describedby="webhook-avatar-{{ key }}-help">{% </field> %}
+<form class="section-card"
+      data-row
+      data-writes="POST {{ api }}/sticky"
+      data-tells-why
+      data-guards
+      data-nulls="embedTitle jsonPayload webhookName webhookAvatarUrl"
+      data-says-if="rejection"
+      data-says="{{ pinned.rejected }}"
+      data-warns-if="!posted"
+      data-warning="{{ text.cm_sticky_saved_not_posted }}"
+      data-needs-one="channelId"
+      data-needs-one-text="{{ text.cm_sticky_channel_required }}">
+    <fieldset class="section-card__body stack settings-form"
+              {% if not may_manage %}disabled{% endif %}>
+        <div class="field-pair">
+            {% set hint -%}
+                {% if message.id %}{{ text.cm_sticky_channel_locked_hint }}{% endif %}
+            {%- endset %}
+            {% <field id={"channel-" ~ key} label={text.cm_sticky_channel_label} hint={hint}> %}
+            {% if message.id %}<input type="hidden" name="channelId" value="{{ message.channel_id }}">{% endif %}
+            {{ <searchable_select
+                id={"channel-" ~ key}
+                name={"channelId" if not message.id else ""}
+                options={pinned.channels}
+                options_from="channels"
+                value={message.channel_id or ""}
+                placeholder={text.cm_select_channel_placeholder}
+                disabled={message.id is not none}
+                show_id={false}
+            /> }}{% </field> %}
+            {% <settings_row label={text.cm_sticky_enabled_label}> %}{{ <toggle
+                name="enabled"
+                label={text.cm_sticky_enabled_label}
+                checked={message.enabled}
+            /> }}{% </settings_row> %}
+        </div>
+        <div class="settings-list">
+            {% <settings_row
+                label={text.cm_sticky_webhook_label}
+                description={text.cm_sticky_webhook_desc}
+            > %}{{ <toggle
+                name="webhookEnabled"
+                label={text.cm_sticky_webhook_label}
+                checked={message.webhook_enabled}
+            /> }}{% </settings_row> %}
+            <fieldset class="field-pair settings-form"
+                      data-when="webhookEnabled"
+                      data-is="*"
+                      data-stays-sent
+                      {% if not message.webhook_enabled %}hidden{% endif %}>
+                {% <field id={"webhook-name-" ~ key} label={text.cm_sticky_webhook_name_label}> %}
+                <input class="input"
+                       id="webhook-name-{{ key }}"
+                       type="text"
+                       name="webhookName"
+                       maxlength="80"
+                       value="{{ message.webhook_name or "" }}"
+                       placeholder="{{ text.cm_sticky_webhook_name_placeholder }}">
+                {% </field> %}
+                {% <field id={"webhook-avatar-" ~ key} label={text.cm_sticky_webhook_avatar_label} hint={text.cm_sticky_webhook_avatar_hint}> %}
+                <input class="input"
+                       id="webhook-avatar-{{ key }}"
+                       type="url"
+                       name="webhookAvatarUrl"
+                       maxlength="512"
+                       value="{{ message.webhook_avatar_url or "" }}"
+                       placeholder="https://"
+                       aria-describedby="webhook-avatar-{{ key }}-help">
+                {% </field> %}
+            </fieldset>
+            {% <settings_row
+                label={text.cm_sticky_json_label}
+                description={text.cm_sticky_json_desc}
+            > %}{{ <toggle
+                name="jsonEnabled"
+                label={text.cm_sticky_json_label}
+                checked={message.json_enabled}
+            /> }}{% </settings_row> %}
+        </div>
+        <fieldset class="stack settings-form"
+                  data-when="jsonEnabled"
+                  data-is="*"
+                  data-stays-sent
+                  data-needs-one="jsonPayload"
+                  data-needs-one-text="{{ text.cm_sticky_json_required }}"
+                  {% if not message.json_enabled %}hidden{% endif %}>
+            <div>
+                <p class="field__label">{{ text.cm_sticky_json_example }}</p>
+                <pre class="code-example">{{ pinned.example }}</pre>
+            </div>
+            {% <field
+                id={"json-" ~ key}
+                label={text.cm_sticky_json_label}
+                hint={pinned.json_hint}
+            > %}<textarea class="input input--code" id="json-{{ key }}" name="jsonPayload" rows="10" maxlength="{{ limits.json }}" spellcheck="false" placeholder="{{ pinned.example }}" aria-describedby="json-{{ key }}-help">{{ message.json_payload or "" }}</textarea>{% </field> %}
+        </fieldset>
+        <fieldset class="settings-form"
+                  data-when="jsonEnabled"
+                  data-is=""
+                  data-stays-sent
+                  data-needs-one="content"
+                  data-needs-one-text="{{ text.cm_sticky_content_required }}"
+                  {% if message.json_enabled %}hidden{% endif %}>
+            {% <field
+                id={"content-" ~ key}
+                label={text.cm_sticky_content_label}
+                hint={pinned.marks}
+            > %}<textarea class="input" id="content-{{ key }}" name="content" rows="4" maxlength="{{ limits.content }}" placeholder="{{ text.cm_sticky_content_placeholder }}" aria-describedby="content-{{ key }}-help">{{ message.content or "" }}</textarea>{% </field> %}
+        </fieldset>
+        <div class="field-pair">
+            <fieldset class="settings-form"
+                      data-when="idleRepostMinutes"
+                      data-is="0 "
+                      data-stays-shown
+                      data-stays-sent>
+                {% <field id={"threshold-" ~ key} label={text.cm_sticky_threshold_label} hint={text.cm_sticky_threshold_hint}> %}
+                <input class="input"
+                       id="threshold-{{ key }}"
+                       type="number"
+                       name="messageThreshold"
+                       min="1"
+                       max="{{ limits.messages }}"
+                       value="{{ message.message_threshold }}"
+                       data-number
+                       aria-describedby="threshold-{{ key }}-help">
+                {% </field> %}
+            </fieldset>
+            {% <field id={"cooldown-" ~ key} label={text.cm_sticky_cooldown_label} hint={text.cm_sticky_cooldown_hint}> %}
+            <input class="input"
+                   id="cooldown-{{ key }}"
+                   type="number"
+                   name="cooldownSeconds"
+                   min="0"
+                   max="{{ limits.cooldown }}"
+                   value="{{ message.cooldown_seconds }}"
+                   data-number
+                   aria-describedby="cooldown-{{ key }}-help">
+            {% </field> %}
+            {% <field id={"idle-" ~ key} label={text.cm_sticky_idle_label} hint={text.cm_sticky_idle_hint}> %}
+            <input class="input"
+                   id="idle-{{ key }}"
+                   type="number"
+                   name="idleRepostMinutes"
+                   min="0"
+                   max="{{ limits.idle }}"
+                   value="{{ message.idle_repost_minutes }}"
+                   data-number
+                   aria-describedby="idle-{{ key }}-help">
+            {% </field> %}
+        </div>
+        <fieldset class="settings-list settings-form"
+                  data-when="jsonEnabled"
+                  data-is=""
+                  data-stays-sent
+                  {% if message.json_enabled %}hidden{% endif %}>
+            {% <settings_row
+                label={text.cm_sticky_embed_label}
+                description={text.cm_sticky_embed_desc}
+            > %}{{ <toggle
+                name="embedEnabled"
+                label={text.cm_sticky_embed_label}
+                checked={message.embed_enabled}
+            /> }}{% </settings_row> %}
+            <fieldset class="field-pair settings-form"
+                      data-when="embedEnabled"
+                      data-is="*"
+                      data-stays-sent
+                      {% if not message.embed_enabled %}hidden{% endif %}>
+                {% <field id={"embed-title-" ~ key} label={text.cm_sticky_embed_title_label}> %}
+                <input class="input"
+                       id="embed-title-{{ key }}"
+                       type="text"
+                       name="embedTitle"
+                       maxlength="256"
+                       value="{{ message.embed_title or "" }}"
+                       placeholder="{{ text.cm_sticky_embed_title_placeholder }}">
+                {% </field> %}
+                {% <field id={"embed-color-" ~ key} label={text.cm_sticky_embed_color_label}> %}
+                <input class="color-input"
+                       id="embed-color-{{ key }}"
+                       type="color"
+                       name="embedColor"
+                       value="{{ message.embed_color or "#5865F2" }}">
+                {% </field> %}
+            </fieldset>
+        </fieldset>
+        {% if may_manage %}
+            <div class="form-buttons">
+                {% if message.id %}
+                    <button class="btn btn-secondary"
+                            type="button"
+                            data-writes="POST {{ api }}/sticky/{{ message.channel_id }}/repost"
+                            data-tells-why
+                            data-stays
+                            data-says="{{ text.cm_sticky_reposted }}">
+                        {{ <icon name="refresh-cw" size={15} /> }}{{ text.cm_sticky_repost }}
+                    </button>
+                    <button class="btn btn-danger"
+                            type="button"
+                            data-writes="DELETE {{ api }}/sticky/{{ message.channel_id }}"
+                            data-tells-why
+                            data-confirms="{{ text.cm_sticky_confirm_delete_title }}  {{ text.cm_sticky_confirm_delete_desc }}">
+                        {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
+                    </button>
+                {% else %}
+                    <button class="btn btn-danger" type="button" data-removes>
+                        {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
+                    </button>
+                {% endif %}
+                {{ <button label={text.common_save} kind="submit" variant="primary" icon="check" /> }}
+            </div>
+        {% endif %}
     </fieldset>
-
-    {% <settings_row label={text.cm_sticky_json_label} description={text.cm_sticky_json_desc}> %}{{ <toggle name="jsonEnabled" label={text.cm_sticky_json_label} checked={message.json_enabled} /> }}{% </settings_row> %}
-  </div>
-  <fieldset class="stack settings-form" data-when="jsonEnabled" data-is="*" data-stays-sent data-needs-one="jsonPayload" data-needs-one-text="{{ text.cm_sticky_json_required }}"{% if not message.json_enabled %} hidden{% endif %}>
-    <div><p class="field__label">{{ text.cm_sticky_json_example }}</p><pre class="code-example">{{ pinned.example }}</pre></div>
-    {% <field id={"json-" ~ key} label={text.cm_sticky_json_label} hint={pinned.json_hint}> %}<textarea class="input input--code" id="json-{{ key }}" name="jsonPayload" rows="10" maxlength="{{ limits.json }}" spellcheck="false" placeholder="{{ pinned.example }}" aria-describedby="json-{{ key }}-help">{{ message.json_payload or "" }}</textarea>{% </field> %}
-  </fieldset>
-  <fieldset class="settings-form" data-when="jsonEnabled" data-is="" data-stays-sent data-needs-one="content" data-needs-one-text="{{ text.cm_sticky_content_required }}"{% if message.json_enabled %} hidden{% endif %}>
-    {% <field id={"content-" ~ key} label={text.cm_sticky_content_label} hint={pinned.marks}> %}<textarea class="input" id="content-{{ key }}" name="content" rows="4" maxlength="{{ limits.content }}" placeholder="{{ text.cm_sticky_content_placeholder }}" aria-describedby="content-{{ key }}-help">{{ message.content or "" }}</textarea>{% </field> %}
-  </fieldset>
-
-  <div class="field-pair">
-    <fieldset class="settings-form" data-when="idleRepostMinutes" data-is="0 " data-stays-shown data-stays-sent>
-      {% <field id={"threshold-" ~ key} label={text.cm_sticky_threshold_label} hint={text.cm_sticky_threshold_hint}> %}<input class="input" id="threshold-{{ key }}" type="number" name="messageThreshold" min="1" max="{{ limits.messages }}" value="{{ message.message_threshold }}" data-number aria-describedby="threshold-{{ key }}-help">{% </field> %}
-    </fieldset>
-    {% <field id={"cooldown-" ~ key} label={text.cm_sticky_cooldown_label} hint={text.cm_sticky_cooldown_hint}> %}<input class="input" id="cooldown-{{ key }}" type="number" name="cooldownSeconds" min="0" max="{{ limits.cooldown }}" value="{{ message.cooldown_seconds }}" data-number aria-describedby="cooldown-{{ key }}-help">{% </field> %}
-    {% <field id={"idle-" ~ key} label={text.cm_sticky_idle_label} hint={text.cm_sticky_idle_hint}> %}<input class="input" id="idle-{{ key }}" type="number" name="idleRepostMinutes" min="0" max="{{ limits.idle }}" value="{{ message.idle_repost_minutes }}" data-number aria-describedby="idle-{{ key }}-help">{% </field> %}
-  </div>
-
-  <fieldset class="settings-list settings-form" data-when="jsonEnabled" data-is="" data-stays-sent{% if message.json_enabled %} hidden{% endif %}>
-    {% <settings_row label={text.cm_sticky_embed_label} description={text.cm_sticky_embed_desc}> %}{{ <toggle name="embedEnabled" label={text.cm_sticky_embed_label} checked={message.embed_enabled} /> }}{% </settings_row> %}
-    <fieldset class="field-pair settings-form" data-when="embedEnabled" data-is="*" data-stays-sent{% if not message.embed_enabled %} hidden{% endif %}>
-      {% <field id={"embed-title-" ~ key} label={text.cm_sticky_embed_title_label}> %}<input class="input" id="embed-title-{{ key }}" type="text" name="embedTitle" maxlength="256" value="{{ message.embed_title or "" }}" placeholder="{{ text.cm_sticky_embed_title_placeholder }}">{% </field> %}
-      {% <field id={"embed-color-" ~ key} label={text.cm_sticky_embed_color_label}> %}<input class="color-input" id="embed-color-{{ key }}" type="color" name="embedColor" value="{{ message.embed_color or "#5865F2" }}">{% </field> %}
-    </fieldset>
-  </fieldset>
-
-  {% if may_manage %}
-  <div class="form-buttons">
-    {% if message.id %}
-    <button class="btn btn-secondary" type="button" data-writes="POST {{ api }}/sticky/{{ message.channel_id }}/repost" data-tells-why data-stays data-says="{{ text.cm_sticky_reposted }}">{{ <icon name="refresh-cw" size={15} /> }}{{ text.cm_sticky_repost }}</button>
-    <button class="btn btn-danger" type="button" data-writes="DELETE {{ api }}/sticky/{{ message.channel_id }}" data-tells-why data-confirms="{{ text.cm_sticky_confirm_delete_title }}
-
-{{ text.cm_sticky_confirm_delete_desc }}">{{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}</button>
-    {% else %}
-    <button class="btn btn-danger" type="button" data-removes>{{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}</button>
-    {% endif %}
-    {{ <button label={text.common_save} kind="submit" variant="primary" icon="check" /> }}
-  </div>
-  {% endif %}
-</fieldset>
 </form>
 {% endcomponent pinned_message %}

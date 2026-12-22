@@ -64,11 +64,16 @@ pub struct Reason {
 
 impl Detection {
     pub fn score(&self) -> i64 {
-        self.evidence.as_ref().map_or(0, |evidence| evidence.total_score)
+        self.evidence
+            .as_ref()
+            .map_or(0, |evidence| evidence.total_score)
     }
 
     pub fn name(&self) -> &str {
-        self.display_name.as_deref().or(self.username.as_deref()).unwrap_or(&self.id)
+        self.display_name
+            .as_deref()
+            .or(self.username.as_deref())
+            .unwrap_or(&self.id)
     }
 
     fn risk(&self) -> &'static str {
@@ -109,17 +114,38 @@ pub fn risk_of(score: i64) -> &'static str {
 }
 
 /// The families of signals, in the order the filter lists them.
-const FAMILIES: [&str; 6] = ["arrival", "identity", "invites", "history", "behavior", "technical"];
+const FAMILIES: [&str; 6] = [
+    "arrival",
+    "identity",
+    "invites",
+    "history",
+    "behavior",
+    "technical",
+];
 
 fn family_of(signal: &str) -> Option<&'static str> {
     Some(match signal {
-        "young_account" | "creation_proximity" | "join_proximity" | "sequential_ids" | "repeat_rejoiner"
-        | "no_profile_picture" => "arrival",
-        "username_similarity" | "username_numeric_suffix" | "shared_avatar" | "shared_locale" => "identity",
-        "invite_link" | "invite_loop" | "inviter_is_suspected_dc" | "same_inviter_multiple" => "invites",
-        "banned_alt" | "shared_sanction_history" | "cross_server_alt" | "cross_server_link" => "history",
-        "stylometry_match" | "ngram_match" | "activity_heatmap" | "temporal_exclusivity" | "cadence_match"
-        | "daily_pattern" | "mention_network" | "never_interact" | "voice_alternation" | "low_activity_pair"
+        "young_account" | "creation_proximity" | "join_proximity" | "sequential_ids"
+        | "repeat_rejoiner" | "no_profile_picture" => "arrival",
+        "username_similarity" | "username_numeric_suffix" | "shared_avatar" | "shared_locale" => {
+            "identity"
+        }
+        "invite_link" | "invite_loop" | "inviter_is_suspected_dc" | "same_inviter_multiple" => {
+            "invites"
+        }
+        "banned_alt" | "shared_sanction_history" | "cross_server_alt" | "cross_server_link" => {
+            "history"
+        }
+        "stylometry_match"
+        | "ngram_match"
+        | "activity_heatmap"
+        | "temporal_exclusivity"
+        | "cadence_match"
+        | "daily_pattern"
+        | "mention_network"
+        | "never_interact"
+        | "voice_alternation"
+        | "low_activity_pair"
         | "role_pattern" => "behavior",
         "shared_ip" | "ip_subnet" | "device_fingerprint" | "oauth_connections" => "technical",
         _ => return None,
@@ -207,9 +233,18 @@ struct ShownReason {
 }
 
 impl Detections {
-    pub fn of(mut found: Vec<Detection>, filters: &Filters, members: &MemberFiles<'_>, here: &str) -> Self {
+    pub fn of(
+        mut found: Vec<Detection>,
+        filters: &Filters,
+        members: &MemberFiles<'_>,
+        here: &str,
+    ) -> Self {
         let pick = |asked: &Option<String>, values: &[&'static str]| {
-            values.iter().copied().find(|value| asked.as_deref() == Some(*value)).unwrap_or("all")
+            values
+                .iter()
+                .copied()
+                .find(|value| asked.as_deref() == Some(*value))
+                .unwrap_or("all")
         };
         let presence = pick(&filters.presence, &["present", "left"]);
         let risk = pick(&filters.risk, &["high", "medium", "low"]);
@@ -227,7 +262,10 @@ impl Detections {
             _ => usual == "asc",
         };
         let total = found.len();
-        let present = found.iter().filter(|detection| detection.is_on_server).count();
+        let present = found
+            .iter()
+            .filter(|detection| detection.is_on_server)
+            .count();
         let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
         for detection in &found {
             for family in detection.families() {
@@ -242,17 +280,28 @@ impl Detections {
                 && (signal == "all" || d.families().contains(&signal))
                 && (!alts_only || !d.suspected_alts.is_empty())
                 && (needle.is_empty() || {
-                    let mut haystack = vec![d.display_name.clone(), d.username.clone(), Some(d.id.clone())];
+                    let mut haystack = vec![
+                        d.display_name.clone(),
+                        d.username.clone(),
+                        Some(d.id.clone()),
+                    ];
                     for alt in &d.suspected_alts {
                         haystack.push(alt.username.clone());
                         haystack.push(Some(alt.user_id.clone()));
                     }
-                    haystack.into_iter().flatten().collect::<Vec<_>>().join(" ").to_lowercase().contains(&needle)
+                    haystack
+                        .into_iter()
+                        .flatten()
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                        .to_lowercase()
+                        .contains(&needle)
                 })
         });
         sort_by(&mut found, sort, ascending);
         let shown_count = found.len();
-        let filtered = !query.is_empty() || presence != "all" || risk != "all" || signal != "all" || alts_only;
+        let filtered =
+            !query.is_empty() || presence != "all" || risk != "all" || signal != "all" || alts_only;
         Self {
             total,
             present,
@@ -272,29 +321,50 @@ impl Detections {
             signal,
             signals: std::iter::once(choice("all", text("da_filter_signal_all")))
                 .chain(FAMILIES.iter().filter_map(|family| {
-                    counts
-                        .get(family)
-                        .map(|count| choice(*family, format!("{} ({count})", text(&format!("da_signal_family_{family}")))))
+                    counts.get(family).map(|count| {
+                        choice(
+                            family,
+                            format!("{} ({count})", text(&format!("da_signal_family_{family}"))),
+                        )
+                    })
                 }))
                 .collect(),
             alts_only,
             sort,
-            sorts: SORTS.iter().map(|(value, label, _)| choice(*value, text(label))).collect(),
+            sorts: SORTS
+                .iter()
+                .map(|(value, label, _)| choice(value, text(label)))
+                .collect(),
             ascending,
             other_dir: if ascending { "desc" } else { "asc" },
-            dir_label: text(if ascending { "da_sort_asc" } else { "da_sort_desc" }),
+            dir_label: text(if ascending {
+                "da_sort_asc"
+            } else {
+                "da_sort_desc"
+            }),
             count: text_with(
                 "da_detection_count",
-                &[("shown", &shown_count.to_string()), ("total", &total.to_string())],
+                &[
+                    ("shown", &shown_count.to_string()),
+                    ("total", &total.to_string()),
+                ],
             ),
             filtered,
-            shown: found.iter().map(|detection| shown(detection, members, here)).collect(),
+            shown: found
+                .iter()
+                .map(|detection| shown(detection, members, here))
+                .collect(),
         }
     }
 }
 
 fn choice(value: &'static str, label: String) -> Choice {
-    Choice { value, label, icon: "", title: "" }
+    Choice {
+        value,
+        label,
+        icon: "",
+        title: "",
+    }
 }
 
 /// An unknown value stays last, whichever the direction; equal ones go by score.
@@ -334,7 +404,10 @@ pub fn age_label(milliseconds: Option<i64>) -> String {
     let seconds = (milliseconds / 1000).max(1);
     let (days, hours, minutes) = (seconds / 86400, seconds % 86400 / 3600, seconds % 3600 / 60);
     let unit = |count: i64, name: &str| {
-        text_with(&format!("da_age_{name}_{}", if count > 1 { "many" } else { "one" }), &[("count", &count.to_string())])
+        text_with(
+            &format!("da_age_{name}_{}", if count > 1 { "many" } else { "one" }),
+            &[("count", &count.to_string())],
+        )
     };
     let mut parts = Vec::new();
     if days > 0 {
@@ -364,20 +437,37 @@ fn alts_of(detection: &Detection, members: &MemberFiles<'_>) -> Vec<ShownMember>
 }
 
 fn shown(d: &Detection, members: &MemberFiles<'_>, here: &str) -> Shown {
-    let reasons = d.evidence.as_ref().map_or(&[][..], |evidence| &evidence.reasons[..]);
+    let reasons = d
+        .evidence
+        .as_ref()
+        .map_or(&[][..], |evidence| &evidence.reasons[..]);
     Shown {
         id: d.id.clone(),
         member: members.show(&d.id, Some(d.name()), d.avatar_url.as_deref()),
         score: d.evidence.as_ref().map(|evidence| evidence.total_score),
         risk: d.risk(),
         is_on_server: d.is_on_server,
-        handle: format!("@{} · {}", d.username.clone().unwrap_or_else(|| text("da_unknown")), d.id),
+        handle: format!(
+            "@{} · {}",
+            d.username.clone().unwrap_or_else(|| text("da_unknown")),
+            d.id
+        ),
         age: age_label(d.account_age_ms),
         alts: alts_of(d, members),
         first_alt: d.suspected_alts.first().map(|alt| alt.user_id.clone()),
-        reasons: reasons.iter().take(2).map(|reason| ShownReason { score: reason.score, label: d.said(&reason.label) }).collect(),
+        reasons: reasons
+            .iter()
+            .take(2)
+            .map(|reason| ShownReason {
+                score: reason.score,
+                label: d.said(&reason.label),
+            })
+            .collect(),
         more: if reasons.len() > 2 {
-            text_with("da_more_signals", &[("count", &(reasons.len() - 2).to_string())])
+            text_with(
+                "da_more_signals",
+                &[("count", &(reasons.len() - 2).to_string())],
+            )
         } else {
             String::new()
         },
@@ -440,26 +530,52 @@ impl Report {
     ) -> Option<Self> {
         let listed = found.iter().find(|detection| detection.id == id)?;
         let mut detection = listed.clone();
-        let deep = visit.ask_bot::<Deep>(&format!("/detections/{}", urlencoding::encode(id))).await;
+        let deep = visit
+            .ask_bot::<Deep>(&format!("/detections/{}", urlencoding::encode(id)))
+            .await;
         let is_light = deep.is_none();
         if let Some(deep) = deep {
             detection.evidence = deep.evidence;
             detection.suspected_alts = deep.suspected_alts;
         }
-        let mut reasons = detection.evidence.as_ref().map(|evidence| evidence.reasons.clone()).unwrap_or_default();
-        reasons.sort_by(|a, b| b.score.cmp(&a.score));
-        let summary = detection.evidence.as_ref().map_or_else(String::new, |evidence| {
-            let count = evidence.reasons.len();
-            format!(
-                "{} - {}",
-                text(&format!("da_risk_{}", risk_of(evidence.total_score))),
-                text_with(if count > 1 { "da_signal_other" } else { "da_signal_one" }, &[("count", &count.to_string())])
-            )
-        });
+        let mut reasons = detection
+            .evidence
+            .as_ref()
+            .map(|evidence| evidence.reasons.clone())
+            .unwrap_or_default();
+        reasons.sort_by_key(|reason| std::cmp::Reverse(reason.score));
+        let summary = detection
+            .evidence
+            .as_ref()
+            .map_or_else(String::new, |evidence| {
+                let count = evidence.reasons.len();
+                format!(
+                    "{} - {}",
+                    text(&format!("da_risk_{}", risk_of(evidence.total_score))),
+                    text_with(
+                        if count > 1 {
+                            "da_signal_other"
+                        } else {
+                            "da_signal_one"
+                        },
+                        &[("count", &count.to_string())]
+                    )
+                )
+            });
         Some(Self {
-            member: members.show(&detection.id, Some(detection.name()), detection.avatar_url.as_deref()),
-            handle: format!("@{}", detection.username.as_deref().unwrap_or(&detection.id)),
-            score: detection.evidence.as_ref().map(|evidence| evidence.total_score),
+            member: members.show(
+                &detection.id,
+                Some(detection.name()),
+                detection.avatar_url.as_deref(),
+            ),
+            handle: format!(
+                "@{}",
+                detection.username.as_deref().unwrap_or(&detection.id)
+            ),
+            score: detection
+                .evidence
+                .as_ref()
+                .map(|evidence| evidence.total_score),
             risk: detection.risk(),
             summary,
             is_light,
@@ -467,7 +583,10 @@ impl Report {
                 .suspected_alts
                 .iter()
                 .zip(alts_of(&detection, members))
-                .map(|(alt, member)| ReportAlt { member, id: alt.user_id.clone() })
+                .map(|(alt, member)| ReportAlt {
+                    member,
+                    id: alt.user_id.clone(),
+                })
                 .collect(),
             reasons: reasons
                 .iter()
@@ -497,8 +616,8 @@ fn relative(date: Option<&DateTime<Utc>>, zone: &Tz) -> String {
     let ago = |name: &str, count: i64| text_with(name, &[("n", &count.to_string())]);
     match minutes {
         ..60 => ago("iv_ago_min", minutes),
-        ..1440 => ago("iv_ago_hours", minutes / 60),
-        ..43200 => ago("iv_ago_days", minutes / 1440),
+        60..1440 => ago("iv_ago_hours", minutes / 60),
+        1440..43200 => ago("iv_ago_days", minutes / 1440),
         _ => day(date, zone),
     }
 }

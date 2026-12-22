@@ -1,0 +1,82 @@
+{# What happens on the server now: the messages minute by minute over the
+   last half hour, the pace, who is online and in voice, the channels that
+   move. `live_panel.js` fills it from what the bot says every 5 seconds on the
+   WebSocket. `compact`: folded, as the overview has it. `guild_id`: the
+   server; `text`: the texts of the page. #}
+{% component live_panel(guild_id: string, text, compact: bool = false) %}
+<details class="live{% if compact %} live--compact{% endif %}"
+         data-live-panel
+         data-guild="{{ guild_id }}"
+         {% if not compact %}open{% endif %}
+         data-window="{{ text.anx_live_window }}"
+         data-updated="{{ text.anx_live_updated }}"
+         data-partial="{{ text.anx_live_partial }}"
+         data-bars-label="{{ text.anx_live_bars_label }}">
+    <summary class="live__head">
+        <span class="live__title"><span class="live__dot live__dot--off" aria-hidden="true"></span>{{ text.anx_live_title_rt }}</span>
+        <span class="live__sub"
+              data-live-sub
+              data-denied="{{ text.anx_live_denied }}">{{ text.anx_live_waiting }}</span>
+        {% if compact %}
+            <span class="live__chevron" aria-hidden="true">{{ <icon name="chevron-down" size={14} /> }}</span>
+        {% endif %}
+    </summary>
+    <div class="live__denied" hidden data-live-denied>
+        {{ <callout text={text.anx_live_denied} /> }}
+    </div>
+    <div class="live__body" hidden data-live-body>
+        <dl class="live__facts">
+            <div>
+                <dt>{{ text.anx_live_messages }}</dt>
+                <dd data-live="messages">
+                </dd>
+            </div>
+            <div>
+                <dt>{{ text.anx_live_per_minute }}</dt>
+                <dd data-live="perMinute">
+                </dd>
+            </div>
+            <div>
+                <dt>{{ text.anx_live_authors }}</dt>
+                <dd data-live="authors">
+                </dd>
+            </div>
+            <div>
+                <dt>{{ text.anx_live_voice_now }}</dt>
+                <dd data-live="voiceNow">
+                </dd>
+            </div>
+            <div>
+                <dt>{{ text.anx_live_online_now }}</dt>
+                <dd data-live="onlineNow">
+                </dd>
+            </div>
+            {% if not compact %}
+                <div>
+                    <dt>{{ text.anx_live_joins }}</dt>
+                    <dd data-live="joins">
+                    </dd>
+                </div>
+            {% endif %}
+        </dl>
+        <div class="live__bars" role="img" data-live-bars></div>
+        {% if not compact %}
+            <div class="live__lists">
+                <div>
+                    <h4 class="live__list-title">{{ text.anx_live_hot_channels }}</h4>
+                    <p class="live__empty" data-live-empty="channels">{{ text.anx_live_quiet }}</p>
+                    <ul data-live-list="channels">
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="live__list-title">{{ text.anx_live_voice_channels }}</h4>
+                    <p class="live__empty" data-live-empty="voiceChannels">{{ text.anx_live_voice_empty }}</p>
+                    <ul data-live-list="voiceChannels">
+                    </ul>
+                </div>
+            </div>
+        {% endif %}
+        <p class="live__note" hidden data-live-partial></p>
+    </div>
+</details>
+{% endcomponent live_panel %}

@@ -1,0 +1,128 @@
+{# A ranking of members or channels. `list`: a `TopList` of
+   `pages/dashboard/general/server_analytics/rankings.rs`; `text`: the texts of
+   the page. Shown as a table or as bars; « Voir tout » opens the whole list,
+   searched and paged by `top_list.js`. #}
+{% component top_list(list, text) %}
+<section class="top-list" data-top-list>
+    <header class="top-list__header">
+        <div class="top-list__title-wrap">
+            {% if list.icon %}<span class="top-list__icon">{{ <icon name={list.icon} size={16} /> }}</span>{% endif %}
+            <div>
+                <h3 class="top-list__title">{{ list.title }}</h3>
+                {% if list.description %}<p class="top-list__desc">{{ list.description }}</p>{% endif %}
+            </div>
+        </div>
+        <div class="top-list__modes"
+             role="group"
+             aria-label="{{ text.anx_view_label }}">
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-top-mode="table"
+                    aria-pressed="true"
+                    aria-label="{{ text.anx_view_table }}"
+                    title="{{ text.anx_view_table }}">
+                {{ <icon name="table" size={15} /> }}
+            </button>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-top-mode="bars"
+                    aria-pressed="false"
+                    aria-label="{{ text.anx_view_bar }}"
+                    title="{{ text.anx_view_bar }}">
+                {{ <icon name="bar-chart-2" size={15} /> }}
+            </button>
+        </div>
+    </header>
+    {% if list.failed %}
+        {{ <callout text={text.an_error_generic} level="danger" /> }}
+    {% elif not list.available %}
+        {{ <callout text={text.anx_top_unavailable} level="info" /> }}
+    {% elif not list.rows %}
+        <p class="top-list__empty">{{ text.anx_top_empty }}</p>
+    {% else %}
+        <div data-top-shown="table">
+            <div class="top-list__head" aria-hidden="true">
+                <span>{{ list.entity_label }}</span><span>{{ text.anx_top_value }}</span>
+                {% if list.compare %}<span>{{ text.anx_table_previous }}</span>{% endif %}
+            </div>
+            {{ <top_rows list={list} rows={list.rows} text={text} prefix={list.id} /> }}
+        </div>
+        <ul class="analytics-bar-list" data-top-shown="bars" hidden>
+            {% for row in list.rows %}
+                <li class="analytics-bar-list__item">
+                    <div class="analytics-bar-list__heading">
+                        <span class="analytics-bar-list__label">{{ row.name }}</span>
+                        <span class="analytics-bar-list__value">{{ row.value }}</span>
+                    </div>
+                    <span class="analytics-bar-list__track"><span class="analytics-bar-list__fill"
+      data-style="width: {{ row.fill }}%; background: {{ list.color }};"></span></span>
+                </li>
+            {% endfor %}
+        </ul>
+        <footer class="top-list__footer">
+            <span>{{ list.total }}</span>
+            <a class="btn btn-ghost btn-sm" href="{{ list.see_all }}">{{ text.anx_top_see_all }}{{ <icon name="chevron-right" size={15} /> }}</a>
+        </footer>
+    {% endif %}
+</section>
+{% if list.whole %}
+    {% <modal
+        id={"top-whole-" ~ list.id}
+        title={list.title}
+        description={list.description}
+        close_label={text.common_close}
+        size="lg"
+        closes_to={list.whole.closes_to}
+    > %}
+    <div class="top-list__whole" data-top-whole>
+        <label class="top-list__search">
+            <span class="sr-only">{{ text.anx_top_search }}</span>
+            <input class="input"
+                   type="search"
+                   placeholder="{{ text.anx_top_search }}"
+                   data-top-search>
+        </label>
+        <p class="top-list__empty"
+           data-top-none
+           {% if list.whole.rows %}hidden{% endif %}>{{ text.anx_top_empty }}</p>
+        {{ <top_rows list={list} rows={list.whole.rows} text={text} prefix={"whole-" ~ list.id} /> }}
+        <nav class="top-list__pager" data-top-pager hidden>
+            <button class="btn btn-ghost btn-sm" type="button" data-top-page="-1">
+                {{ <icon name="chevron-left" size={15} /> }}{{ text.anx_top_prev_page }}
+            </button>
+            <span data-top-at></span>
+            <button class="btn btn-ghost btn-sm" type="button" data-top-page="1">
+                {{ text.anx_top_next_page }}{{ <icon name="chevron-right" size={15} /> }}
+            </button>
+        </nav>
+    </div>
+    {% </modal> %}
+{% endif %}
+{% endcomponent top_list %}
+{# The rows of a ranking, each with its bar behind it. `prefix`: makes the ids
+   of their curves unique. #}
+{% component top_rows(list, rows, text, prefix: string) %}
+<ol class="top-list__rows">
+    {% for row in rows %}
+        <li class="top-row"
+            data-name="{{ row.name | lower }}"
+            data-style="--fill: {{ row.fill }}%; --row-color: {{ list.color }};">
+            <span class="top-row__rank">{{ row.rank }}</span>
+            <span class="top-row__ident">
+                {% if row.member %}
+                    {{ <linked_user member={row.member} /> }}
+                {% else %}
+                    <span class="top-row__hash" aria-hidden="true">#</span><span class="top-row__name">{{ row.name }}</span>
+                {% endif %}
+            </span>
+            {% if row.spark %}
+                <span class="top-row__spark">{{ <sparkline id={prefix ~ "-" ~ row.rank} points={row.spark} color={list.color} fill={false} /> }}</span>
+            {% endif %}
+            <span class="top-row__value">{{ row.value }}</span>
+            {% if row.previous %}
+                <span class="top-row__previous" title="{{ text.anx_delta_title }}">{{ row.previous }}</span>
+            {% endif %}
+        </li>
+    {% endfor %}
+</ol>
+{% endcomponent top_rows %}

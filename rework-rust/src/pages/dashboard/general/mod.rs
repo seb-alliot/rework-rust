@@ -2,6 +2,8 @@
 pub mod home;
 pub mod kotbo_updates;
 pub mod notifications;
+pub mod profile;
+pub mod server_analytics;
 pub mod server_pulse;
 pub mod server_setup;
 pub mod ticket_reviews;

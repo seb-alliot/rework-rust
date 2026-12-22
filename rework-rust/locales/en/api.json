@@ -129,6 +129,10 @@
   "recruitment_key_no_staff": "No staff member found for this server.",
   "recruitment_form_not_found": "Form not found",
   "recruitment_form_invalid": "Invalid form data.",
+  "custom_form_name_missing": "The form needs a name",
+  "custom_form_pole_not_found": "Hierarchy not found on this server",
+  "custom_form_not_found": "Form not found",
+  "custom_form_invalid": "Invalid form data.",
   "recruitment_key_google_only": "Regenerating an API key is only for Google Forms forms.",
   "recruitment_key_unavailable": "A key can't be generated right now.",
   "body_missing": "Request body missing",
@@ -392,5 +396,13 @@
   "thread_panel_button_needs_forum": "\"{}\" must aim at a forum channel.",
   "thread_panel_button_needs_text": "\"{}\" must aim at a text or announcement channel.",
   "thread_panel_button_private_text_only": "\"{}\": private threads only exist in text channels.",
-  "thread_panel_limit": "Limit reached: {} panels per server."
+  "thread_panel_limit": "Limit reached: {} panels per server.",
+  "broadcast_media_token_invalid": "Invalid token",
+  "broadcast_media_not_found": "Image not found",
+  "funnel_too_many": "Too many measurements sent.",
+  "site_not_found": "Not found",
+  "site_report_invalid": "Invalid request.",
+  "site_report_limit": "You've already sent several reports for this site today.",
+  "route_not_found": "Route not found",
+  "staff_scorecard_not_found": "Staff member not found or no activity records."
 }

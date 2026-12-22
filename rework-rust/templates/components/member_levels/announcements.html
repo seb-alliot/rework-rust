@@ -1,24 +1,57 @@
 {# `announced`: an `Announcements` of
    `pages/dashboard/leveling/member_levels/announcements.rs`. #}
 {% component level_announcements(announced, api: string, may_manage: bool, text) %}
-<form class="stack" data-writes="PATCH {{ api }}" data-nulls="levelUpChannelId" data-tells-why data-guards>
-<fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
-  {% <section_card title={text.lv_levelup_notifs} icon="bell"> %}
-  <div class="field-pair">
-    {% <field id="level-channel" label={text.lv_levelup_channel}> %}
-    {{ <searchable_select id="level-channel" name="levelUpChannelId" options={announced.channels} value={announced.channel_id} placeholder={text.lv_levelup_origin_channel} show_id={false} disabled={not may_manage} /> }}
-    {% if announced.is_gone %}<p class="field__error" data-channel-gone>{{ text.lv_missing_ref_hint }}</p>{% endif %}
-    {% if may_manage and announced.may_create %}<div class="level-create"><button class="btn btn-secondary btn-sm" type="button" data-makes-channel data-writes="POST {{ api }}/level-up-channel" data-tells-why>{{ <icon name="sparkles" size={13} /> }}{{ text.lv_create_channel }}</button><span class="field__hint">{{ text.lv_create_channel_hint }}</span></div>{% endif %}
-    {% </field> %}
-    <div class="field">
-      <label class="field__label" for="level-message">{{ text.lv_levelup_message }}</label>
-      <input class="input" id="level-message" name="levelUpMessage" value="{{ announced.message }}" placeholder="{{ text.lv_levelup_message_ph }}" aria-describedby="level-message-help">
-      <div id="level-message-help"><p class="field__hint">{{ text.lv_variables_label }} <code>{user}</code> {{ text.lv_variables_mention }}, <code>{username}</code>, <code>{level}</code>, <code>{leaderboard}</code> {{ text.lv_variables_leaderboard }}</p>
-      <p class="field__hint">{{ text.lv_levelup_message_hint }}</p></div>
-    </div>
-  </div>
-  {% </section_card> %}
-</fieldset>
-{{ <level_save may_manage={may_manage} text={text} /> }}
+<form class="stack"
+      data-writes="PATCH {{ api }}"
+      data-nulls="levelUpChannelId"
+      data-tells-why
+      data-guards>
+    <fieldset class="stack settings-form"
+              {% if not may_manage %}disabled{% endif %}>
+        {% <section_card title={text.lv_levelup_notifs} icon="bell"> %}
+        <div class="field-pair">
+            {% <field id="level-channel" label={text.lv_levelup_channel}> %}
+            {{ <searchable_select
+                id="level-channel"
+                name="levelUpChannelId"
+                options={announced.channels}
+                value={announced.channel_id}
+                placeholder={text.lv_levelup_origin_channel}
+                show_id={false}
+                disabled={not may_manage}
+            /> }}
+            {% if announced.is_gone %}<p class="field__error" data-channel-gone>{{ text.lv_missing_ref_hint }}</p>{% endif %}
+            {% if may_manage and announced.may_create %}
+                <div class="level-create">
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-makes-channel
+                            data-writes="POST {{ api }}/level-up-channel"
+                            data-tells-why>
+                        {{ <icon name="sparkles" size={13} /> }}{{ text.lv_create_channel }}
+                    </button>
+                    <span class="field__hint">{{ text.lv_create_channel_hint }}</span>
+                </div>
+            {% endif %}
+            {% </field> %}
+            <div class="field">
+                <label class="field__label" for="level-message">{{ text.lv_levelup_message }}</label>
+                <input class="input"
+                       id="level-message"
+                       name="levelUpMessage"
+                       value="{{ announced.message }}"
+                       placeholder="{{ text.lv_levelup_message_ph }}"
+                       aria-describedby="level-message-help">
+                <div id="level-message-help">
+                    <p class="field__hint">
+                        {{ text.lv_variables_label }} <code>{user}</code> {{ text.lv_variables_mention }}, <code>{username}</code>, <code>{level}</code>, <code>{leaderboard}</code> {{ text.lv_variables_leaderboard }}
+                    </p>
+                    <p class="field__hint">{{ text.lv_levelup_message_hint }}</p>
+                </div>
+            </div>
+        </div>
+        {% </section_card> %}
+    </fieldset>
+    {{ <level_save may_manage={may_manage} text={text} /> }}
 </form>
 {% endcomponent level_announcements %}

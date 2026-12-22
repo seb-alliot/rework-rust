@@ -2,9 +2,21 @@
    `Announcement` of `pages/dashboard/leveling/seasons/announcements.rs`. #}
 {% component season_announcement_preview(announcements) %}
 <div class="season-previews">
-  {% for announcement in announcements %}
-  <p>{{ <icon name="eye" size={13} /> }}{{ announcement.label }}</p>
-  {% <discord_embed_preview title={announcement.title}> %}<p class="discord-embed-preview__body">{% for part in announcement.parts %}{% if part.is_bold %}<b>{{ part.text }}</b>{% else %}{{ part.text }}{% endif %}{% endfor %}</p>{% </discord_embed_preview> %}
-  {% endfor %}
+    {% for announcement in announcements %}
+        <p>
+            {{ <icon name="eye" size={13} /> }}{{ announcement.label }}
+        </p>
+        {% <discord_embed_preview title={announcement.title}> %}
+        <p class="discord-embed-preview__body">
+            {% for part in announcement.parts %}
+                {% if part.is_bold %}
+                    <b>{{ part.text }}</b>
+                {% else %}
+                    {{ part.text }}
+                {% endif %}
+            {% endfor %}
+        </p>
+        {% </discord_embed_preview> %}
+    {% endfor %}
 </div>
 {% endcomponent season_announcement_preview %}

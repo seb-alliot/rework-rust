@@ -1,8 +1,11 @@
 {# `switch`: a `Switch` of `pages/dashboard/configuration/alert_settings.rs`. #}
 {% component alert_switch(switch) %}
 <div class="alert-switch">
-  <span class="alert-switch__icon">{{ <icon name={switch.icon} size={16} /> }}</span>
-  <div><p>{{ switch.label }}</p><small>{{ switch.description }}</small></div>
-  {{ <toggle name={switch.name} label={switch.label} checked={switch.is_on} /> }}
+    <span class="alert-switch__icon">{{ <icon name={switch.icon} size={16} /> }}</span>
+    <div>
+        <p>{{ switch.label }}</p>
+        <small>{{ switch.description }}</small>
+    </div>
+    {{ <toggle name={switch.name} label={switch.label} checked={switch.is_on} /> }}
 </div>
 {% endcomponent alert_switch %}

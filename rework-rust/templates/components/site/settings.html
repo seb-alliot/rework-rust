@@ -1,0 +1,393 @@
+{# The settings of the site: address, name and tagline, what fills it by
+   itself, who writes, where publications are announced, rewards, deletion.
+   `settings`: a `Settings` of `pages/dashboard/community/site/settings.rs`;
+   `api`: the site's API. The automatic site is saved on its own, between two
+   cards of the main form: their fields name that form. #}
+{% component site_settings(settings, api: string, text) %}
+{% set identity = settings.identity %}
+{% <section_card title={text.ste_identity} icon="globe"> %}
+<form class="st-settings"
+      id="st-settings-form"
+      novalidate
+      data-settings-form
+      data-writes="PATCH {{ api }}"
+      data-says="{{ text.ste_settings_saved }}"
+      data-tells-why
+      data-slug="{{ identity.slug }}"
+      data-base-url="{{ identity.base_url }}"
+      data-slug-question="{{ identity.slug_question }}">
+    <input type="hidden" name="settings" value="{{ identity.saved }}" data-json>
+    <div class="field">
+        <label class="field__label" for="st-settings-slug">{{ text.ste_slug_site }}</label>
+        <input class="input st-code"
+               id="st-settings-slug"
+               name="slug"
+               maxlength="40"
+               value="{{ identity.slug }}"
+               autocomplete="off"
+               spellcheck="false"
+               aria-describedby="st-settings-slug-help"
+               data-if-changed>
+        <p class="field__hint" id="st-settings-slug-help" data-slug-hint>{{ identity.base_url }}{{ identity.slug }}</p>
+        <p class="field__error" hidden data-slug-error>{{ text.ste_err_slug_invalid }}</p>
+    </div>
+    {% <field id="st-settings-name" label={text.ste_site_name} hint={text.ste_site_name_hint}> %}
+    <input class="input"
+           id="st-settings-name"
+           name="name"
+           maxlength="60"
+           value="{{ identity.name }}"
+           placeholder="{{ identity.usual_name }}"
+           aria-describedby="st-settings-name-help">
+    {% </field> %}
+    <div class="st-settings__wide">
+        {% <field id="st-settings-tagline" label={text.ste_tagline} hint={text.ste_tagline_hint}> %}
+        <input class="input"
+               id="st-settings-tagline"
+               name="tagline"
+               maxlength="200"
+               value="{{ identity.tagline }}"
+               aria-describedby="st-settings-tagline-help">
+        {% </field> %}
+    </div>
+    <label class="st-switch st-settings__wide">
+        <input class="toggle"
+               type="checkbox"
+               role="switch"
+               name="settings.heroPulse"
+               aria-label="{{ text.ste_hero_pulse }}"
+               {% if identity.shows_pulse %}checked{% endif %}>
+        <span><span class="st-switch__label">{{ text.ste_hero_pulse }}</span><span class="st-quiet">{{ text.ste_hero_pulse_hint }}</span></span>
+    </label>
+    <label class="st-switch st-settings__wide">
+        <input class="toggle"
+               type="checkbox"
+               role="switch"
+               name="settings.legacyRedirect"
+               aria-label="{{ text.ste_legacy_redirect }}"
+               {% if identity.redirects_old_links %}checked{% endif %}>
+        <span><span class="st-switch__label">{{ text.ste_legacy_redirect }}</span><span class="st-quiet">{{ text.ste_legacy_redirect_hint }}</span></span>
+    </label>
+    <div class="st-settings__wide" hidden data-slug-note>
+        {{ <callout text={text.ste_slug_redirect_note} level="info" /> }}
+    </div>
+</form>
+{% </section_card> %}
+{# ── Automatic site ──────────────────────────────────────────────────────── #}
+{% set auto = settings.auto %}
+{% <section_card title={text.ste_auto_title} description={text.ste_auto_desc} icon="refresh-cw"> %}
+<form class="st-auto"
+      data-auto-form
+      data-writes="PATCH {{ api }}"
+      data-says="{{ text.ste_settings_saved }}"
+      data-tells-why>
+    <div class="st-auto__part">
+        <div class="st-auto__head">
+            <div>
+                <p class="st-strong">{{ text.ste_auto_announce }}</p>
+                <p class="st-quiet">{{ text.ste_auto_announce_desc }}</p>
+            </div>
+            <input class="toggle"
+                   type="checkbox"
+                   role="switch"
+                   name="settings.auto.announcements.enabled"
+                   aria-label="{{ text.ste_auto_announce }}"
+                   {% if auto.announcements %}checked{% endif %}
+                   data-shows="announcements">
+        </div>
+        <div class="st-auto__part"
+             data-shown-with="announcements"
+             {% if not auto.announcements %}hidden{% endif %}>
+            <div class="st-auto__channels">
+                {% for channel in auto.channels %}
+                    {% if channel.is_gone %}
+                        <input type="checkbox"
+                               name="settings.auto.announcements.channelIds"
+                               value="{{ channel.id }}"
+                               data-listed
+                               checked
+                               hidden>
+                    {% else %}
+                        <label class="st-check">
+                            <input type="checkbox"
+                                   name="settings.auto.announcements.channelIds"
+                                   value="{{ channel.id }}"
+                                   data-listed
+                                   {% if channel.is_picked %}checked{% endif %}>
+                            <span>#{{ channel.name }}</span>
+                        </label>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <div class="st-pair">
+                {% <field id="st-auto-tag" label={text.ste_auto_tag}> %}
+                <input class="input"
+                       id="st-auto-tag"
+                       name="settings.auto.announcements.tag"
+                       maxlength="30"
+                       value="{{ auto.tag }}">
+                {% </field> %}
+                {% <field id="st-auto-shortest" label={text.ste_auto_min_length} hint={text.ste_auto_min_length_hint}> %}
+                <input class="input"
+                       id="st-auto-shortest"
+                       type="number"
+                       name="settings.auto.announcements.minLength"
+                       min="0"
+                       max="2000"
+                       value="{{ auto.shortest }}"
+                       aria-describedby="st-auto-shortest-help"
+                       data-number>
+                {% </field> %}
+            </div>
+        </div>
+    </div>
+    <div class="st-auto__head">
+        <div>
+            <p class="st-strong">{{ text.ste_auto_modules }}</p>
+            <p class="st-quiet">{{ text.ste_auto_modules_desc }}</p>
+        </div>
+        <div class="st-auto__controls">
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    data-shown-with="modulePages"
+                    {% if not auto.module_pages %}hidden{% endif %}
+                    data-makes-module-pages
+                    data-writes="POST {{ api }}/auto/module-pages"
+                    data-says-if="created"
+                    data-says="{{ auto.module_pages_made }}"
+                    data-warns-if="!created"
+                    data-warning="{{ text.ste_auto_modules_none }}"
+                    data-tells-why>{{ text.ste_auto_modules_run }}</button>
+            <input class="toggle"
+                   type="checkbox"
+                   role="switch"
+                   name="settings.auto.modulePages.enabled"
+                   aria-label="{{ text.ste_auto_modules }}"
+                   {% if auto.module_pages %}checked{% endif %}
+                   data-shows="modulePages">
+        </div>
+    </div>
+    <div class="st-auto__part">
+        <div class="st-auto__head">
+            <div>
+                <p class="st-strong">{{ text.ste_auto_weekly }}</p>
+                <p class="st-quiet">{{ text.ste_auto_weekly_desc }}</p>
+            </div>
+            <input class="toggle"
+                   type="checkbox"
+                   role="switch"
+                   name="settings.auto.weeklySummary.enabled"
+                   aria-label="{{ text.ste_auto_weekly }}"
+                   {% if auto.weekly %}checked{% endif %}
+                   data-shows="weeklySummary">
+        </div>
+        <div class="st-auto__weekly"
+             data-shown-with="weeklySummary"
+             {% if not auto.weekly %}hidden{% endif %}>
+            {% <field id="st-auto-weekday" label={text.ste_auto_weekday}> %}
+            <select class="input"
+                    id="st-auto-weekday"
+                    name="settings.auto.weeklySummary.weekday"
+                    data-number>
+                {% for day in auto.weekdays %}
+                    <option value="{{ day.value }}"{% if day.is_picked %} selected{% endif %}>{{ day.label }}</option>
+                {% endfor %}
+            </select>
+            {% </field> %}
+            {% <field id="st-auto-hour" label={text.ste_auto_hour}> %}
+            <select class="input"
+                    id="st-auto-hour"
+                    name="settings.auto.weeklySummary.hour"
+                    data-number>
+                {% for hour in auto.hours %}
+                    <option value="{{ hour.value }}"{% if hour.is_picked %} selected{% endif %}>{{ hour.label }}</option>
+                {% endfor %}
+            </select>
+            {% </field> %}
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    data-writes="POST {{ api }}/auto/weekly"
+                    data-says="{{ text.ste_auto_weekly_done }}"
+                    data-stays
+                    data-tells-why>{{ text.ste_auto_weekly_run }}</button>
+        </div>
+    </div>
+    <div class="st-settings__save">
+        <button class="btn btn-primary" type="submit">{{ text.common_save }}</button>
+    </div>
+</form>
+{% </section_card> %}
+{# ── Writers and announcements ───────────────────────────────────────────── #}
+{% if settings.writing %}
+    {% set writing = settings.writing %}
+    {% <section_card title={text.ste_editors} description={text.ste_editors_desc} icon="pencil"> %}
+    <div class="st-settings">
+        {% if writing.wiki %}
+            <fieldset class="st-editors">
+                <legend class="st-strong">{{ text.ste_editors_wiki }}</legend>
+                <div class="st-editors__list">
+                    {% for role in writing.wiki.editors %}
+                        {% if role.is_gone %}
+                            <input type="checkbox"
+                                   form="st-settings-form"
+                                   name="wikiEditorRoleIds"
+                                   value="{{ role.id }}"
+                                   data-listed
+                                   checked
+                                   hidden>
+                        {% else %}
+                            <label class="st-check">
+                                <input type="checkbox"
+                                       form="st-settings-form"
+                                       name="wikiEditorRoleIds"
+                                       value="{{ role.id }}"
+                                       data-listed
+                                       {% if role.is_picked %}checked{% endif %}>
+                                <span {% if role.color %}data-style="color: {{ role.color }};"{% endif %}>@{{ role.name }}</span>
+                            </label>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </fieldset>
+        {% endif %}
+        {% if writing.blog %}
+            <fieldset class="st-editors">
+                <legend class="st-strong">{{ text.ste_editors_blog }}</legend>
+                <div class="st-editors__list">
+                    {% for role in writing.blog.editors %}
+                        {% if role.is_gone %}
+                            <input type="checkbox"
+                                   form="st-settings-form"
+                                   name="blogEditorRoleIds"
+                                   value="{{ role.id }}"
+                                   data-listed
+                                   checked
+                                   hidden>
+                        {% else %}
+                            <label class="st-check">
+                                <input type="checkbox"
+                                       form="st-settings-form"
+                                       name="blogEditorRoleIds"
+                                       value="{{ role.id }}"
+                                       data-listed
+                                       {% if role.is_picked %}checked{% endif %}>
+                                <span {% if role.color %}data-style="color: {{ role.color }};"{% endif %}>@{{ role.name }}</span>
+                            </label>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </fieldset>
+        {% endif %}
+    </div>
+    {% </section_card> %}
+    {% <section_card title={text.ste_announces} description={text.ste_announces_desc} icon="bell"> %}
+    <div class="st-settings">
+        {% if writing.wiki %}
+            {% <field id="st-settings-wiki-channel" label={text.ste_announce_wiki}> %}
+            <select class="input"
+                    id="st-settings-wiki-channel"
+                    form="st-settings-form"
+                    name="wikiAnnounceChannelId"
+                    data-or-null>
+                <option value="">{{ text.ste_announce_none }}</option>
+                {% for channel in writing.wiki.channels %}
+                    <option value="{{ channel.id }}"
+                            {% if channel.is_picked %}selected{% endif %}>
+                        #
+                        {% if channel.is_gone %}
+                            {{ channel.id }}
+                        {% else %}
+                            {{ channel.name }}
+                        {% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+            {% </field> %}
+        {% endif %}
+        {% if writing.blog %}
+            {% <field id="st-settings-blog-channel" label={text.ste_announce_blog}> %}
+            <select class="input"
+                    id="st-settings-blog-channel"
+                    form="st-settings-form"
+                    name="blogAnnounceChannelId"
+                    data-or-null>
+                <option value="">{{ text.ste_announce_none }}</option>
+                {% for channel in writing.blog.channels %}
+                    <option value="{{ channel.id }}"
+                            {% if channel.is_picked %}selected{% endif %}>
+                        #
+                        {% if channel.is_gone %}
+                            {{ channel.id }}
+                        {% else %}
+                            {{ channel.name }}
+                        {% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+            {% </field> %}
+            <label class="st-switch st-switch--centered st-settings__wide">
+                <input class="toggle"
+                       type="checkbox"
+                       role="switch"
+                       form="st-settings-form"
+                       name="settings.commentsByDefault"
+                       aria-label="{{ text.ste_comments_default }}"
+                       {% if writing.opens_comments %}checked{% endif %}>
+                <span class="st-switch__label">{{ text.ste_comments_default }}</span>
+            </label>
+        {% endif %}
+    </div>
+    {% </section_card> %}
+{% endif %}
+{% <section_card title={text.ste_rewards} description={text.ste_rewards_desc} icon="award"> %}
+<div class="stack">
+    <label class="st-switch st-switch--centered">
+        <input class="toggle"
+               type="checkbox"
+               role="switch"
+               form="st-settings-form"
+               name="rewards.enabled"
+               aria-label="{{ text.ste_rewards_enabled }}"
+               {% if settings.rewards_are_on %}checked{% endif %}>
+        <span class="st-switch__label">{{ text.ste_rewards_enabled }}</span>
+    </label>
+    <p class="st-quiet">{{ text.ste_rewards_hint }}</p>
+</div>
+{% </section_card> %}
+<div class="st-settings__save">
+    <button class="btn btn-primary"
+            type="submit"
+            form="st-settings-form"
+            data-saves-settings>
+        {{ <icon name="check" size={15} /> }}{{ text.common_save }}
+    </button>
+</div>
+{# ── Deleting the site ───────────────────────────────────────────────────── #}
+{% set deletion = settings.deletion %}
+{% <section_card title={text.ste_danger_zone} icon="alert-triangle"> %}
+<div class="stack">
+    <p class="st-quiet">{{ text.ste_delete_site_desc }}</p>
+    <div class="st-deletion">
+        <input class="input st-code"
+               placeholder="{{ deletion.slug }}"
+               aria-label="{{ deletion.hint }}"
+               autocomplete="off"
+               spellcheck="false"
+               data-deletion-word="{{ deletion.slug }}">
+        <button class="btn btn-danger"
+                type="button"
+                disabled
+                title="{{ deletion.hint }}"
+                data-deletes-site
+                data-writes="DELETE {{ api }}"
+                data-confirms="{{ deletion.question }}"
+                data-says="{{ text.ste_site_deleted }}"
+                data-goes-to="{{ deletion.goes_to }}"
+                data-tells-why>
+            {{ <icon name="trash-2" size={15} /> }}{{ text.ste_delete_site }}
+        </button>
+    </div>
+    <p class="st-quiet">{{ deletion.hint }}</p>
+</div>
+{% </section_card> %}
+{% endcomponent site_settings %}

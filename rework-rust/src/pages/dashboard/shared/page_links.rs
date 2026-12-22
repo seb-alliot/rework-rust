@@ -6,7 +6,50 @@ const IN_TERA: &[&str] = &[
     "/absences",
     "/activity",
     "/alerts",
+    "/analytics",
+    "/analytics/alerts",
+    "/analytics/boosts",
+    "/analytics/channel-health",
+    "/analytics/channels",
+    "/analytics/churn",
+    "/analytics/climate",
+    "/analytics/cohorts",
+    "/analytics/commands",
+    "/analytics/compare",
+    "/analytics/concentration",
+    "/analytics/content",
+    "/analytics/emojis",
+    "/analytics/engagement",
+    "/analytics/formatting",
+    "/analytics/funnel",
+    "/analytics/ghosts",
+    "/analytics/gifs",
+    "/analytics/growth",
+    "/analytics/heatmap",
+    "/analytics/interactions",
+    "/analytics/lifecycle",
+    "/analytics/live",
+    "/analytics/members",
+    "/analytics/messages",
+    "/analytics/mod-advanced",
+    "/analytics/moderation",
+    "/analytics/performance",
+    "/analytics/pulse",
+    "/analytics/reaction-roles",
+    "/analytics/reports",
+    "/analytics/responses",
+    "/analytics/server-tags",
+    "/analytics/sites",
+    "/analytics/social",
+    "/analytics/staff",
+    "/analytics/stickers",
+    "/analytics/tickets",
+    "/analytics/voice",
+    "/analytics/website",
+    "/analytics/weekly",
+    "/analytics/words",
     "/backups",
+    "/billing",
     "/birthdays",
     "/birthdays/announcement",
     "/birthdays/members",
@@ -26,12 +69,16 @@ const IN_TERA: &[&str] = &[
     "/channels-management/sticky",
     "/channels-management/temp-voice",
     "/command-access",
+    "/custom-bot",
+    "/doing-lists",
+    "/drops",
     "/economy",
     "/economy-setup",
     "/economy/blackmarket",
     "/economy/boutique",
     "/economy/items",
     "/economy/players",
+    "/embed-builder",
     "/evaluations",
     "/events",
     "/forms",
@@ -39,7 +86,11 @@ const IN_TERA: &[&str] = &[
     "/fun/confessions",
     "/fun/riddles",
     "/fun/settings",
+    "/giveaways",
+    "/giveaways/configuration",
+    "/giveaways/modeles",
     "/inbox",
+    "/invitations",
     "/leveling",
     "/leveling/annonces",
     "/leveling/gains",
@@ -57,12 +108,16 @@ const IN_TERA: &[&str] = &[
     "/management/salons",
     "/marketplace",
     "/marketplace/history",
+    "/mcp-settings",
     "/meetings",
     "/members",
     "/message-search",
     "/message-search/settings",
+    "/migration",
     "/modules",
     "/network",
+    "/news",
+    "/news/configs",
     "/notifications",
     "/onboarding",
     "/planning",
@@ -71,11 +126,20 @@ const IN_TERA: &[&str] = &[
     "/planning/meeting",
     "/planning/task",
     "/predictions",
+    "/prestige",
+    "/prestige/annonces",
+    "/prestige/classement",
+    "/prestige/echelle",
+    "/prestige/evenements",
+    "/prestige/gains",
+    "/profile",
     "/public-pages",
     "/pulse",
     "/pulse/predictions",
     "/pulse/sante",
     "/quests",
+    "/reaction-roles",
+    "/recruitment",
     "/regulation",
     "/regulation/acces",
     "/regulation/verification",
@@ -106,13 +170,13 @@ const IN_TERA: &[&str] = &[
     "/security/accounts/verification",
     "/security/aegis",
     "/security/anti-raid",
-    "/security/anti-raid/detection",
     "/security/anti-raid/captcha",
+    "/security/anti-raid/detection",
+    "/security/anti-raid/invites",
+    "/security/anti-raid/jail",
+    "/security/anti-raid/queues",
     "/security/anti-raid/scams",
     "/security/anti-raid/vision",
-    "/security/anti-raid/jail",
-    "/security/anti-raid/invites",
-    "/security/anti-raid/queues",
     "/security/filters",
     "/security/filters/behavioral",
     "/security/filters/discord",
@@ -125,8 +189,15 @@ const IN_TERA: &[&str] = &[
     "/security/filters/simulator",
     "/security/filters/tags",
     "/security/quick-setup",
+    "/security/sanctions",
+    "/security/sanctions/admin-approval",
+    "/security/sanctions/appeals",
+    "/security/sanctions/automod",
+    "/security/sanctions/sanctions",
+    "/security/sanctions/settings",
     "/server-template",
     "/setup",
+    "/site",
     "/social-networks",
     "/social-networks/github",
     "/social-networks/huggingface",
@@ -157,11 +228,28 @@ const IN_TERA: &[&str] = &[
     "/tickets/transcripts",
     "/tournaments",
     "/transcripts-list",
+    "/triggers",
     "/tutoring",
     "/tutoring/programs",
     "/updates",
     "/webhooks",
+    "/wellbeing",
+    "/workflows",
 ];
+
+/// A member's profile, their id and a tab after it: in Tera whoever it is.
+const MEMBER_PROFILE: &str = "/profile/";
+/// A doing list, its id after it.
+const DOING_LIST: &str = "/doing-lists/";
+/// A form's builder, its id after it.
+const FORM_BUILDER: &str = "/forms/builder/";
+
+/// A form's responses, `/forms/{id}/responses` and a tab after it.
+fn is_form_responses(page: &str) -> bool {
+    page.strip_prefix("/forms/")
+        .and_then(|rest| rest.split_once('/'))
+        .is_some_and(|(_, tail)| tail == "responses" || tail.starts_with("responses/"))
+}
 
 pub fn home_of(guild_id: &str) -> String {
     format!("/dashboard/{guild_id}")
@@ -173,7 +261,12 @@ pub fn link_to(guild_id: &str, path: &str) -> String {
     if page == "/" {
         return home_of(guild_id);
     }
-    if IN_TERA.contains(&page) {
+    if IN_TERA.contains(&page)
+        || page.starts_with(MEMBER_PROFILE)
+        || page.starts_with(DOING_LIST)
+        || page.starts_with(FORM_BUILDER)
+        || is_form_responses(page)
+    {
         return format!("{}{path}", home_of(guild_id));
     }
     svelte_page(guild_id, path)

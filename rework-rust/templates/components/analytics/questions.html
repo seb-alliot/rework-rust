@@ -1,0 +1,68 @@
+{# « Ask your question »: the search of the statistics (Ctrl J), then the small
+   report of the question. Both are drawn by `questions/ask.js` from the JSON of
+   `data-ask`; the icons it draws with are written here once. #}
+{% component analytics_questions(questions, text) %}
+<button class="btn btn-secondary btn-sm"
+        type="button"
+        data-ask-opens
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+J">
+    {{ <icon name="search" size={14} /> }}<span class="anx-export-label">{{ text.anx_ask }}</span><kbd class="ask-key ask-key--wide">Ctrl J</kbd>
+</button>
+<dialog class="ask-palette"
+        id="ask-palette"
+        aria-label="{{ text.anx_ask }}"
+        data-ask="{{ questions.asked }}">
+    <div class="ask-palette__top">
+        <label class="ask-palette__field">
+            {{ <icon name="search" size={16} /> }}
+            <input type="text"
+                   aria-label="{{ text.anx_ask }}"
+                   placeholder="{{ text.anx_ask_ph }}"
+                   autocomplete="off"
+                   data-ask-input>
+        </label>
+        <button class="ask-key ask-key--large"
+                type="button"
+                data-ask-closes
+                aria-label="{{ text.common_close }}">Esc</button>
+    </div>
+    <div class="ask-palette__rows" data-ask-rows></div>
+    <template data-ask-icon="search">{{ <icon name="search" size={15} /> }}</template>
+    <template data-ask-icon="star">{{ <icon name="star" size={15} /> }}</template>
+    <template data-ask-icon="clock">{{ <icon name="clock" size={15} /> }}</template>
+    <template data-ask-icon="bar-chart-2">{{ <icon name="bar-chart-2" size={15} /> }}</template>
+    <template data-ask-icon="trending-up">{{ <icon name="trending-up" size={15} /> }}</template>
+    <template data-ask-icon="user">{{ <icon name="user" size={15} /> }}</template>
+</dialog>
+<dialog class="modal modal--lg"
+        id="ask-report"
+        aria-labelledby="ask-report-title">
+    <header class="modal__header">
+        <div class="modal__titles">
+            <h2 class="modal__title" id="ask-report-title"></h2>
+            <p class="modal__description" data-ask-about></p>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-closes
+                aria-label="{{ text.common_close }}">
+            {{ <icon name="x" size={14} /> }}
+        </button>
+    </header>
+    <div class="modal__body">
+        <div class="ask-report" aria-live="polite" data-ask-report></div>
+    </div>
+    <footer class="modal__footer">
+        <button class="btn btn-ghost btn-md" type="button" data-ask-pins>
+            {{ <icon name="star" size={15} /> }}<span></span>
+        </button>
+        <button class="btn btn-ghost btn-md" type="button" data-ask-copies>
+            {{ <icon name="copy" size={15} /> }}{{ text.anx_ask_copy }}
+        </button>
+        <button class="btn btn-primary btn-md" type="button" data-closes>
+            <span data-ask-goes></span>{{ <icon name="arrow-right" size={15} /> }}
+            </button>
+        </footer>
+    </dialog>
+{% endcomponent analytics_questions %}

@@ -1,0 +1,116 @@
+{# The cases in columns: open, the steps the cell added, watched, closed.
+   `board`: a `Board` of `pages/dashboard/staff/wellbeing/case_board.rs`.
+   `case_board.js` fills the columns from the lines of the list, and writes
+   what a card dragged to another column changes. #}
+{% component wb_case_board(board, tags, api: string, text) %}
+<section class="wb-board"
+         id="wb-board"
+         data-api="{{ api }}"
+         data-update-failed="{{ text.toast_wb_update_failed }}"
+         data-saved="{{ text.toast_wb_board_saved }}"
+         data-removes="{{ text.wb_board_stage_remove_q }} {{ text.wb_board_stage_remove_warn }}"
+         {% if board.may_write %}data-may-write{% endif %}
+         hidden>
+    <div class="wb-board__tools">
+        <input class="input"
+               type="search"
+               data-board-search
+               aria-label="{{ text.wb_search_label }}"
+               placeholder="{{ text.wb_search_ph }}">
+        {% if tags %}
+            <select class="input" data-board-tag aria-label="{{ text.wb_tag_filter }}">
+                <option value="">{{ text.wb_tag_filter_all }}</option>
+                {% for tag in tags %}<option value="{{ tag.id }}">{{ tag.label }}</option>{% endfor %}
+            </select>
+        {% endif %}
+        <p class="wb-note">{{ text.wb_board_hint }}</p>
+    </div>
+    <div class="wb-board__columns">
+        {% for column in board.columns %}
+            <section class="wb-column"
+                     aria-label="{{ column.label }}"
+                     data-column
+                     {% if column.is_stage %} data-stage-column="{{ column.id }}"{% else %} data-status-column="{{ column.id }}"{% endif %}>
+                <header class="wb-column__head">
+                    <span class="wb-column__name" data-column-name>{{ <badge label={column.label} tone={column.tone} /> }}</span>
+                    <span class="wb-column__tools">
+                        <span class="wb-note" data-column-count>0</span>
+                        {% if board.may_write and column.is_stage %}
+                            <button class="btn btn-ghost btn-sm"
+                                    type="button"
+                                    data-does="stage-rename"
+                                    aria-label="{{ text.wb_board_stage_rename }}">
+                                {{ <icon name="pencil" size={15} /> }}
+                            </button>
+                            <button class="btn btn-ghost btn-sm"
+                                    type="button"
+                                    data-does="stage-remove"
+                                    aria-label="{{ text.wb_board_stage_remove }}">
+                                {{ <icon name="trash" size={15} /> }}
+                            </button>
+                        {% endif %}
+                    </span>
+                    {% if board.may_write and column.is_stage %}
+                        <form class="wb-column__rename" data-stage-renamed hidden>
+                            <label class="sr-only" for="wb-stage-rename-{{ column.id }}">{{ text.wb_board_stage_rename }}</label>
+                            <input class="input"
+                                   id="wb-stage-rename-{{ column.id }}"
+                                   name="label"
+                                   maxlength="40"
+                                   value="{{ column.label }}">
+                            <button class="btn btn-ghost btn-sm"
+                                    type="submit"
+                                    aria-label="{{ text.wb_board_stage_rename }}">
+                                {{ <icon name="check" size={15} /> }}
+                            </button>
+                        </form>
+                    {% endif %}
+                </header>
+                <div data-column-empty hidden>
+                    {% if column.is_stage %}<p class="wb-note">{{ text.wb_board_stage_hint }}</p>{% endif %}
+                    <p class="wb-column__none">
+                        {% if board.may_write %}
+                            {{ text.wb_board_drop_here }}
+                        {% else %}
+                            {{ text.wb_board_empty }}
+                        {% endif %}
+                    </p>
+                </div>
+                <ul class="wb-column__cases" data-column-cases>
+                </ul>
+            </section>
+        {% endfor %}
+        {% if board.may_add %}
+            <section class="wb-column wb-column--new">
+                <button class="wb-column__add" type="button" data-does="stage-new">
+                    <span aria-hidden="true">+</span>{{ text.wb_board_stage_add }}<small>{{ text.wb_board_stage_add_hint }}</small>
+                </button>
+                <form class="wb-column__new" data-stage-new hidden>
+                    <label class="wb-label" for="wb-stage-new">{{ text.wb_board_stage_new_label }}</label>
+                    <input class="input"
+                           id="wb-stage-new"
+                           name="label"
+                           maxlength="40"
+                           required
+                           placeholder="{{ text.wb_board_stage_new_ph }}">
+                    <div>
+                        <button class="btn btn-ghost btn-sm"
+                                type="button"
+                                data-does="stage-new-leave">{{ text.common_cancel }}</button>
+                        <button class="btn btn-primary btn-sm" type="submit">
+                            {{ <icon name="plus" size={15} /> }}{{ text.wb_board_stage_add }}
+                        </button>
+                    </div>
+                </form>
+            </section>
+        {% endif %}
+    </div>
+    <template data-card>
+        <li>
+            <button class="wb-card" type="button">
+                <span class="wb-card__title"></span><span class="wb-card__about"></span><span class="wb-card__marks"></span>
+            </button>
+        </li>
+    </template>
+</section>
+{% endcomponent wb_case_board %}

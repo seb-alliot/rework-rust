@@ -1,0 +1,88 @@
+{# A published menu of roles: its message as members see it, then the role of
+   each button. `card`: a `Card` of
+   `pages/dashboard/community/reaction_roles/cards.rs`. #}
+{% component reaction_role_card(card, api: string, may_manage: bool, text) %}
+<article class="rr-card">
+    <div class="rr-card__head">
+        <div class="rr-card__about">
+            <h4 class="rr-card__title" data-markdown>{{ card.title }}</h4>
+            <p class="rr-card__chips">
+                <span>{{ card.channel }}</span>
+                {% if card.message_id %}<span>{{ <icon name="link" size={10} /> }}ID : {{ card.message_id }}</span>{% endif %}
+                <span>{{ <icon name={card.mode_icon} size={10} /> }}{{ card.mode }}</span>
+            </p>
+            {% if card.blocked %}
+                <p class="rr-card__warning">
+                    {{ <icon name="alert-triangle" size={12} /> }}{{ card.blocked }}
+                </p>
+            {% endif %}
+            {% if card.is_missing %}
+                <div class="rr-card__missing">
+                    <p class="rr-card__warning">
+                        {{ <icon name="alert-triangle" size={12} /> }}{{ text.reaction_roles_message_missing }}
+                    </p>
+                    {% if may_manage %}
+                        <button class="btn btn-danger btn-sm"
+                                type="button"
+                                data-writes="POST {{ api }}/{{ card.id }}/republish"
+                                data-says-if="messageStatus=ok"
+                                data-says="{{ text.reaction_roles_republish_success }}"
+                                data-warns-if="messageStatus=missing"
+                                data-warning="{{ text.reaction_roles_republish_failed }}"
+                                data-tells-why>
+                            {{ <icon name="refresh-cw" size={11} /> }}{{ text.reaction_roles_republish }}
+                        </button>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+        {% if may_manage %}
+            <div class="rr-card__actions">
+                <a class="btn btn-ghost btn-sm btn-icon"
+                   href="{{ card.copy_href }}"
+                   title="{{ text.reaction_roles_duplicate_tooltip }}"
+                   aria-label="{{ text.reaction_roles_duplicate_tooltip }}">{{ <icon name="copy" size={16} /> }}</a>
+                <a class="btn btn-ghost btn-sm btn-icon"
+                   href="{{ card.edit_href }}"
+                   title="{{ text.reaction_roles_edit_button_title }}"
+                   aria-label="{{ text.reaction_roles_edit_button_title }}">{{ <icon name="pencil" size={16} /> }}</a>
+                <button class="btn btn-ghost btn-sm btn-icon rr-card__delete"
+                        type="button"
+                        title="{{ text.reaction_roles_delete_tooltip }}"
+                        aria-label="{{ text.reaction_roles_delete_tooltip }}"
+                        data-writes="DELETE {{ api }}/{{ card.id }}"
+                        data-confirms="{{ text.reaction_roles_confirm_delete_title }}&#10;&#10;{{ text.reaction_roles_confirm_delete_desc }}"
+                        data-says="{{ text.reaction_roles_delete_success }}"
+                        data-tells-why>
+                    {{ <icon name="trash-2" size={16} /> }}
+                </button>
+            </div>
+        {% endif %}
+    </div>
+    <div class="rr-card__message">
+        {{ <discord_button_message_preview
+            title={card.title}
+            description={card.description}
+            color={card.color}
+            button_rows={card.button_rows}
+            compact={true}
+        /> }}
+    </div>
+    {% if card.roles is not none %}
+        <ul class="rr-card__roles">
+            {% for role in card.roles %}
+                <li {% if role.blocker %}class="is-blocked" title="{{ role.blocker }}"{% endif %}>
+                    {% if role.blocker %}{{ <icon name="alert-triangle" size={10} /> }}{% endif %}
+                    <span>{{ role.name }}</span>
+                    {% if role.count is not none %}
+                        <span class="rr-card__count" title="{{ role.count_title }}">{{ <icon name="users" size={10} /> }}{{ role.count }}</span>
+                    {% endif %}
+                    {% if role.second_click %}<span class="rr-card__click">· {{ role.second_click }}</span>{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="rr__quiet">{{ text.reaction_roles_invalid_options }}</p>
+    {% endif %}
+</article>
+{% endcomponent reaction_role_card %}

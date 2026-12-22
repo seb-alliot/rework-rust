@@ -1,0 +1,244 @@
+{# `board`: a `Board` of `pages/dashboard/leveling/prestige/leaderboard.rs`.
+   The links of `#prestige-board` to this page are read in place by
+   `live_parts.js`: the pages of the ranking, and the file of a member. #}
+{% component prestige_board(board, api: string, may_manage: bool, text) %}
+{% <section_card> %}
+<div class="level-channel">
+    <span class="preset-card__icon">{{ <icon name="globe" size={18} /> }}</span>
+    <div>
+        <b>{{ text.prg_public_link_title }}</b>
+        <p class="level-code" id="public-address">{{ board.public_page }}</p>
+    </div>
+    <button class="btn btn-secondary btn-sm"
+            type="button"
+            data-copies="public-address"
+            data-copied="{{ text.prg_public_link_copied }}">
+        {{ <icon name="copy" size={14} /> }}{{ text.prg_public_link_copy }}
+    </button>
+    <a class="btn btn-primary btn-sm"
+       href="{{ board.public_page }}"
+       target="_blank"
+       rel="noopener noreferrer">{{ <icon name="arrow-right" size={14} /> }}{{ text.prg_public_link_open }}</a>
+</div>
+{% </section_card> %}
+<div class="prestige-board-head">
+    <nav class="prestige-views" aria-label="{{ text.prg_tab_leaderboard }}">
+        <a href="{{ board.address }}"
+           {% if not board.is_global %}aria-current="page"{% endif %}>{{ text.prg_board_guild }}</a>
+        <a href="{{ board.global_address }}"
+           {% if board.is_global %}aria-current="page"{% endif %}>{{ text.prg_board_global }}</a>
+    </nav>
+    {% if not board.is_global %}
+        <form class="level-search"
+              role="search"
+              action="{{ board.address }}"
+              data-in-place>
+            <input class="input"
+                   type="search"
+                   name="q"
+                   value="{{ board.search }}"
+                   placeholder="{{ text.prg_board_search_placeholder }}"
+                   aria-label="{{ text.prg_board_search_placeholder }}">
+        </form>
+    {% endif %}
+</div>
+<div class="stack" id="prestige-board" data-live-part aria-live="polite">
+    {% if board.is_global %}
+        {% <section_card title={text.prg_section_global} description={text.prg_global_hint} icon="globe"> %}
+        {% if not board.global %}
+            {% if board.is_in_global %}
+                {{ <empty_state title={text.prg_global_empty} icon="globe" /> }}
+            {% else %}
+                {% <empty_state
+                    title={text.prg_global_empty}
+                    description={text.prg_global_opted_out}
+                    icon="globe"
+                > %}{{ <button
+                    label={text.prg_global_open_settings}
+                    href={board.announcements}
+                    size="sm"
+                    icon="arrow-right"
+                /> }}{% </empty_state> %}
+            {% endif %}
+        {% else %}
+            <ol class="prestige-ranking">
+                {% for row in board.global %}
+                    <li>
+                        <span class="prestige-rank">
+                            <span class="prestige-rank__place">#{{ row.rank }}</span>
+                            {{ <user name={row.name} avatar_url={row.avatar_url or ""} size="sm" /> }}
+                            <small class="prestige-rank__servers">{{ row.servers }}</small>
+                            <span class="prestige-tier" data-style="--tier: {{ row.color }};">{{ row.tier }}</span>
+                            <span class="prestige-rank__points">{{ row.rp }}</span>
+                        </span>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% endif %}
+        {% </section_card> %}
+    {% else %}
+        {% set found = board.found %}
+        {% if found and found.podium %}
+            <div class="prestige-podium">
+                {% for row in found.podium %}
+                    <a class="prestige-podium__place{% if row.rank == 1 %} prestige-podium__place--first{% endif %}"
+                       href="{{ row.opens }}">
+                        <span><span class="prestige-podium__medal">{{ row.medal }}</span><span class="prestige-tier" data-style="--tier: {{ row.color }};">{{ row.tier }}</span></span>
+                        {{ <user name={row.name} avatar_url={row.avatar_url or ""} size="sm" /> }}
+                        <b>{{ row.rp }} <small>RP</small></b>
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% <section_card title={text.prg_section_leaderboard} icon="crown"> %}
+        {% if not found %}
+            {% <empty_state
+                title={text.prg_load_error}
+                description={text.prg_load_error_hint}
+                icon="alert-triangle"
+            > %}{{ <button
+                label={text.prg_load_retry}
+                href={board.address}
+                size="sm"
+                icon="refresh-cw"
+            /> }}{% </empty_state> %}
+        {% elif not found.rows %}
+            {% if board.search %}
+                {% <empty_state
+                    title={text.prg_board_no_result}
+                    icon="crown"
+                > %}{{ <button
+                    label={text.common_clear_search}
+                    href={board.address}
+                    size="sm"
+                /> }}{% </empty_state> %}
+            {% else %}
+                {{ <empty_state title={text.prg_leaderboard_empty} icon="crown" /> }}
+            {% endif %}
+        {% else %}
+            <ol class="prestige-ranking">
+                {% for row in found.rows %}
+                    <li>
+                        <a class="prestige-rank{% if row.is_open %} is-open{% endif %}"
+                           href="{{ row.opens }}">
+                            <span class="prestige-rank__place">#{{ row.rank }}</span>
+                            {{ <user name={row.name} avatar_url={row.avatar_url or ""} size="sm" /> }}
+                            {% if row.flames %}<span class="prestige-rank__flames" title="{{ row.streak }}">{{ row.flames }}</span>{% endif %}
+                            <span class="prestige-tier" data-style="--tier: {{ row.color }};">{{ row.tier }}</span>
+                            <span class="prestige-rank__points">{{ row.rp }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ol>
+            {% if found.is_cut %}<p class="field__hint">{{ text.prg_board_search_limited }}</p>{% endif %}
+            {% if found.position %}
+                <nav class="level-pages" aria-label="{{ text.prg_section_leaderboard }}">
+                    {% if found.previous %}
+                        <a class="btn btn-secondary btn-sm"
+                           href="{{ found.previous }}"
+                           rel="prev">{{ text.prg_board_previous }}</a>
+                    {% else %}
+                        <button class="btn btn-secondary btn-sm" type="button" disabled>{{ text.prg_board_previous }}</button>
+                    {% endif %}
+                    <span>{{ found.position }}</span>
+                    {% if found.next %}
+                        <a class="btn btn-secondary btn-sm" href="{{ found.next }}" rel="next">{{ text.prg_board_next }}</a>
+                    {% else %}
+                        <button class="btn btn-secondary btn-sm" type="button" disabled>{{ text.prg_board_next }}</button>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        {% endif %}
+        {% </section_card> %}
+    {% endif %}
+    {% if board.file %}
+        {{ <prestige_member_file file={board.file} api={api} may_manage={may_manage} text={text} /> }}
+{% endif %}
+{% <section_card title={text.prg_section_streak_board} icon="activity"> %}
+{% if not board.streaks %}
+{{ <empty_state title={text.prg_streak_board_empty} icon="activity" /> }}
+{% else %}
+<ol class="prestige-ranking">
+{% for row in board.streaks %}
+<li>
+<a class="prestige-rank" href="{{ row.opens }}">
+<span class="prestige-rank__place">#{{ row.rank }}</span>
+{{ <user name={row.name} avatar_url={row.avatar_url or ""} size="sm" /> }}
+<span>{{ row.flames }}</span>
+<span class="prestige-rank__points">{{ row.days }}</span>
+</a>
+</li>
+{% endfor %}
+</ol>
+{% endif %}
+{% </section_card> %}
+</div>
+{% endcomponent prestige_board %}
+{# The file of a member: their points, how they moved, and the way to adjust
+   them. `file`: a `MemberFile`. #}
+{% component prestige_member_file(file, api: string, may_manage: bool, text) %}
+{% set closes -%}
+<a class="btn btn-secondary btn-sm" href="{{ file.closes }}">{{ text.prg_member_close }}</a>
+{%- endset %}
+{% <section_card title={text.prg_member_title} icon="users" actions={closes}> %}
+{% if not file.shown %}
+{{ <empty_state title={text.prg_member_not_found} icon="users" /> }}
+{% else %}
+{% set shown = file.shown %}
+<div class="stack" id="member-file">
+<div class="prestige-file__head">
+{{ <user
+    name={shown.name}
+    avatar_url={shown.avatar_url or ""}
+    detail={shown.rank}
+/> }}<span class="prestige-tier prestige-tier--large" data-style="--tier: {{ shown.color }};">{{ shown.tier }}</span>
+</div>
+<div class="level-tiles">
+{% for tile in shown.tiles %}
+<div class="level-tile">
+<small>{{ tile[0] }}</small><b>{{ tile[1] }}
+{% if tile[2] %}<small>· {{ tile[2] }}</small>{% endif %}
+</b>
+</div>
+{% endfor %}
+</div>
+{% if shown.curve %}
+<div class="level-chart">
+<h3>{{ text.prg_member_history }}</h3>
+<svg class="prestige-curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+<path d="{{ shown.curve }}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+</svg>
+</div>
+{% endif %}
+{% if shown.moves %}
+<ul class="prestige-moves">
+{% for moved in shown.moves %}
+<li>
+<b class="{% if moved.is_gain %}is-good{% else %}is-bad{% endif %}">{{ moved.delta }}</b><span>{{ moved.source }}</span><small>{{ moved.day }}</small><span class="prestige-rank__points">{{ moved.after }}</span>
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="field__hint">{{ text.prg_member_history_empty }}</p>
+{% endif %}
+{% if may_manage %}
+<form class="prestige-adjust" data-adjusts>
+<p class="field__hint">{{ text.prg_member_adjust_hint }}</p>
+{% <field id="adjust-amount" label={text.prg_member_adjust_amount}> %}
+<input class="input" id="adjust-amount" type="number" name="delta" min="1" step="1" required placeholder="100" data-number>
+{% </field> %}
+{% <field id="adjust-reason" label={text.prg_member_adjust_reason}> %}
+<input class="input" id="adjust-reason" name="reason" maxlength="200">
+{% </field> %}
+<button class="btn btn-secondary" type="button" data-writes="POST {{ api }}/members/{{ file.id }}/adjust" data-sends-form data-sign="1" data-says="{{ text.prg_member_adjusted }}" data-tells-why>
+{{ text.prg_member_adjust_add }}
+</button>
+<button class="btn btn-danger" type="button" data-writes="POST {{ api }}/members/{{ file.id }}/adjust" data-sends-form data-sign="-1" data-says="{{ text.prg_member_adjusted }}" data-tells-why>
+{{ text.prg_member_adjust_remove }}
+</button>
+</form>
+{% endif %}
+</div>
+{% endif %}
+{% </section_card> %}
+{% endcomponent prestige_member_file %}

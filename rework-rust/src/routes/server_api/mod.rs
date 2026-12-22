@@ -1,13 +1,16 @@
 //! `/api/dashboard/guilds/{guild_id}/*`: what a server's dashboard reads and
-//! writes, one file for each part of its menu.
+//! writes, one file for each part of its menu, `/api/site-admin` for its
+//! website, and what is read or sent without an account.
 mod communication;
 mod community;
+mod community_site;
 mod economy;
 mod integrations;
 mod moderation;
 mod settings;
 mod staff;
 mod support;
+mod without_account;
 
 use runique::prelude::*;
 
@@ -19,5 +22,7 @@ pub fn routes() -> Routes {
         .merge(integrations::routes())
         .merge(communication::routes())
         .merge(community::routes())
+        .merge(community_site::routes())
         .merge(support::routes())
+        .merge(without_account::routes())
 }

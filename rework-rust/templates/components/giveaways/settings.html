@@ -1,0 +1,380 @@
+{# The settings of the contests: who runs them, who may join, what the
+   announcement looks like, what the bot answers. `settings.js` fills the texts
+   and the look from `known`, keeps the preview in step and saves them under a
+   name. `settings`: a `Settings` of `pages/dashboard/community/giveaways/mod.rs`. #}
+{% component giveaway_settings(known, settings, choices, emojis, text) %}
+{% set config = known.config %}
+<form class="stack" id="giveaway-settings">
+    <p class="giveaway-note">{{ text.giv_cfg_section_hint }}</p>
+    <p class="field__error" data-refused role="alert" hidden></p>
+    {% <section_card title={text.giv_cfg_managers_title} description={text.giv_cfg_managers_desc} icon="shield"> %}
+    {{ <multi_select
+        id="giveaway-manager-roles"
+        name="managerRoleIds"
+        options={known.roles}
+        values={config.managerRoleIds}
+        described_by="giveaway-manager-roles-help"
+    /> }}
+    <p class="field__hint" id="giveaway-manager-roles-help">{{ text.giv_cfg_managers_help }}</p>
+    {% </section_card> %}
+    {% <section_card title={text.giv_cfg_default_channel} description={text.giv_cfg_default_channel_help} icon="hash"> %}
+    {{ <searchable_select
+        id="giveaway-default-channel"
+        name="defaultChannelId"
+        options={known.channels}
+        value={config.defaultChannelId or ""}
+        placeholder={text.giv_select_channel_placeholder}
+    /> }}
+    {% </section_card> %}
+    {% <section_card title={text.giv_cfg_participation_title} description={text.giv_cfg_participation_desc} icon="users"> %}
+    <div class="field-pair">
+        {% <field
+            id="giveaway-required-roles"
+            label={text.giv_cfg_required_label}
+            hint={text.giv_cfg_required_help}
+        > %}{{ <multi_select
+            id="giveaway-required-roles"
+            name="requiredRoleIds"
+            options={known.roles}
+            values={config.requiredRoleIds}
+            accent="success"
+            described_by="giveaway-required-roles-help"
+        /> }}{% </field> %}
+        {% <field
+            id="giveaway-blocked-roles"
+            label={text.giv_cfg_blocked_label}
+            hint={text.giv_cfg_blocked_help}
+        > %}{{ <multi_select
+            id="giveaway-blocked-roles"
+            name="blockedRoleIds"
+            options={known.roles}
+            values={config.blockedRoleIds}
+            accent="danger"
+            described_by="giveaway-blocked-roles-help"
+        /> }}{% </field> %}
+    </div>
+    {% </section_card> %}
+    {% <section_card title={text.giv_cfg_requirements_title} description={text.giv_cfg_requirements_desc} icon="clock"> %}
+    <div class="field-pair">
+        {% <field id="giveaway-min-account-age" label={text.giv_cfg_min_account_age} hint={text.giv_cfg_min_account_age_help}> %}
+        <input class="input"
+               id="giveaway-min-account-age"
+               name="minAccountAgeDays"
+               type="number"
+               min="0"
+               max="3650"
+               value="{{ config.minAccountAgeDays }}"
+               aria-describedby="giveaway-min-account-age-help">
+        {% </field> %}
+        {% <field id="giveaway-min-member-age" label={text.giv_cfg_min_member_age} hint={text.giv_cfg_min_member_age_help}> %}
+        <input class="input"
+               id="giveaway-min-member-age"
+               name="minMemberAgeDays"
+               type="number"
+               min="0"
+               max="3650"
+               value="{{ config.minMemberAgeDays }}"
+               aria-describedby="giveaway-min-member-age-help">
+        {% </field> %}
+        {% <field id="giveaway-min-level" label={text.giv_cfg_min_level} hint={text.giv_cfg_min_level_help}> %}
+        <input class="input"
+               id="giveaway-min-level"
+               name="minLevel"
+               type="number"
+               min="0"
+               max="1000"
+               value="{{ config.minLevel }}"
+               aria-describedby="giveaway-min-level-help">
+        {% </field> %}
+    </div>
+    <label class="giveaway-check giveaway-check--apart">
+        <input type="checkbox"
+               name="blockLinkedAccounts"
+               {% if config.blockLinkedAccounts %}checked{% endif %}>
+        <span>{{ text.giv_cfg_linked_label }}<small>{{ text.giv_cfg_linked_help }}</small></span>
+    </label>
+    {% </section_card> %}
+    {% <section_card title={text.giv_cfg_bonus_title} description={text.giv_cfg_bonus_desc} icon="trending-up"> %}
+    <div class="stack" data-bonus>
+        <ul class="giveaway-bonus">
+            {% for entry in settings.bonus %}
+                <li data-role="{{ entry.role_id }}">
+                    <span>{{ entry.name }}</span>
+                    <label>
+                        {{ text.giv_cfg_bonus_weight }}
+                        <input class="input"
+                               type="number"
+                               min="2"
+                               max="10"
+                               value="{{ entry.weight }}">
+                    </label>
+                    <button class="btn btn-ghost btn-sm btn-icon"
+                            type="button"
+                            data-removes-bonus
+                            title="{{ text.giv_cfg_bonus_remove }}"
+                            aria-label="{{ text.giv_cfg_bonus_remove }}">
+                        {{ <icon name="trash" size={14} /> }}
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+        <template>
+            <li>
+                <span></span>
+                <label>
+                    {{ text.giv_cfg_bonus_weight }}
+                    <input class="input" type="number" min="2" max="10" value="2">
+                </label>
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        type="button"
+                        data-removes-bonus
+                        title="{{ text.giv_cfg_bonus_remove }}"
+                        aria-label="{{ text.giv_cfg_bonus_remove }}">
+                    {{ <icon name="trash" size={14} /> }}
+                </button>
+            </li>
+        </template>
+        <p class="field__hint"
+           data-no-bonus
+           {% if settings.bonus %}hidden{% endif %}>{{ text.giv_cfg_bonus_empty }}</p>
+        <div class="giveaway-bonus__adds">
+            {{ <searchable_select id="giveaway-bonus-role-add" name="" options={known.roles} placeholder={text.giv_cfg_bonus_role} clearable={false} /> }}
+            <button class="btn btn-secondary" type="button" data-adds-bonus disabled>
+                {{ <icon name="plus" size={14} /> }}{{ text.giv_cfg_bonus_add }}
+            </button>
+        </div>
+        <p class="field__hint">{{ text.giv_cfg_bonus_help }}</p>
+    </div>
+    <div class="giveaway-form__part stack">
+        <label class="giveaway-check">
+            <input type="checkbox"
+                   name="clanBonusEnabled"
+                   {% if config.clanBonusEnabled %}checked{% endif %}>
+            <span>{{ text.giv_cfg_clan_bonus_label }}<small>{{ text.giv_cfg_clan_bonus_help }}</small></span>
+        </label>
+        <div class="giveaway-clan"
+             data-clan-weight
+             {% if not config.clanBonusEnabled %}hidden{% endif %}>
+            {% <field id="giveaway-clan-bonus-weight" label={text.giv_cfg_clan_bonus_weight} hint={text.giv_cfg_clan_bonus_weight_help}> %}
+            <input class="input"
+                   id="giveaway-clan-bonus-weight"
+                   name="clanBonusWeight"
+                   type="number"
+                   min="2"
+                   max="10"
+                   value="{{ config.clanBonusWeight }}"
+                   aria-describedby="giveaway-clan-bonus-weight-help">
+            {% </field> %}
+        </div>
+        <label class="giveaway-check">
+            <input type="checkbox"
+                   name="showBonusRoles"
+                   {% if config.showBonusRoles %}checked{% endif %}>
+            <span>{{ text.giv_cfg_show_bonus_roles_label }}<small>{{ text.giv_cfg_show_bonus_roles_help }}</small></span>
+        </label>
+    </div>
+    {% </section_card> %}
+    {% <section_card title={text.giv_cfg_appearance_title} description={text.giv_cfg_appearance_desc} icon="palette"> %}
+    <div class="stack" data-look>
+        {{ <giveaway_announcement text={text} /> }}
+        {{ <giveaway_look prefix="giveaway" marks={choices.marks} text={text} hints={true} /> }}
+    </div>
+    {% </section_card> %}
+    {% <section_card title={text.giv_cfg_button_title} description={text.giv_cfg_button_desc} icon="mouse-pointer"> %}
+    {{ <giveaway_join_button prefix="giveaway" styles={choices.button_styles} emojis={emojis} text={text} hints={true} /> }}
+    {% </section_card> %}
+    {% <section_card title={text.giv_cfg_texts_title} description={text.giv_cfg_texts_desc} icon="message-square"> %}
+    <div class="field-pair">
+        {{ <giveaway_text
+            id="giveaway-announce-winners"
+            name="announceWinnersTemplate"
+            label={text.giv_cfg_announce_winners}
+            hint={text.giv_cfg_announce_winners_help}
+            marks={choices.marks.winners}
+            text={text}
+        /> }}
+        {{ <giveaway_text
+            id="giveaway-announce-no-winner"
+            name="announceNoWinnerTemplate"
+            label={text.giv_cfg_announce_no_winner}
+            hint={text.giv_cfg_announce_no_winner_help}
+            marks={choices.marks.common}
+            text={text}
+        /> }}
+        {{ <giveaway_text
+            id="giveaway-join-reply"
+            name="joinReplyTemplate"
+            label={text.giv_cfg_join_reply}
+            hint={text.giv_cfg_join_reply_help}
+            marks={choices.marks.common}
+            text={text}
+        /> }}
+        {{ <giveaway_text
+            id="giveaway-leave-reply"
+            name="leaveReplyTemplate"
+            label={text.giv_cfg_leave_reply}
+            hint={text.giv_cfg_leave_reply_help}
+            marks={choices.marks.common}
+            text={text}
+        /> }}
+    </div>
+    {% </section_card> %}
+    {% <section_card title={text.giv_cfg_denied_title} description={text.giv_cfg_denied_desc} icon="shield-off"> %}
+    <div class="field-pair">
+        {{ <giveaway_text
+            id="giveaway-denied-blocked"
+            name="deniedBlockedTemplate"
+            label={text.giv_cfg_denied_blocked}
+            marks={choices.marks.refusal}
+            text={text}
+        /> }}
+        {{ <giveaway_text
+            id="giveaway-denied-required"
+            name="deniedRequiredTemplate"
+            label={text.giv_cfg_denied_required}
+            marks={choices.marks.refusal}
+            text={text}
+        /> }}
+        {{ <giveaway_text
+            id="giveaway-denied-account-age"
+            name="deniedAccountAgeTemplate"
+            label={text.giv_cfg_denied_account_age}
+            marks={choices.marks.refusal}
+            text={text}
+        /> }}
+        {{ <giveaway_text
+            id="giveaway-denied-member-age"
+            name="deniedMemberAgeTemplate"
+            label={text.giv_cfg_denied_member_age}
+            marks={choices.marks.refusal}
+            text={text}
+        /> }}
+        {{ <giveaway_text
+            id="giveaway-denied-level"
+            name="deniedLevelTemplate"
+            label={text.giv_cfg_denied_level}
+            marks={choices.marks.refusal}
+            text={text}
+        /> }}
+        {{ <giveaway_text
+            id="giveaway-denied-linked"
+            name="deniedLinkedTemplate"
+            label={text.giv_cfg_denied_linked}
+            marks={choices.marks.refusal}
+            text={text}
+        /> }}
+    </div>
+    {% </section_card> %}
+    {% <section_card title={text.giv_cfg_presets_title} description={text.giv_cfg_presets_desc}> %}
+    {% if settings.saved %}
+        <ul class="giveaway-rows" data-saved-settings>
+            {% for saved in settings.saved %}
+                <li class="giveaway-row" data-preset="{{ saved.id }}">
+                    <div class="giveaway-row__line">
+                        <button class="btn btn-ghost btn-sm btn-icon giveaway-row__unfolds"
+                                type="button"
+                                data-unfolds
+                                aria-expanded="false"
+                                title="{{ text.giv_cfg_preset_preview_toggle }}"
+                                aria-label="{{ text.giv_cfg_preset_preview_toggle }}">
+                            {{ <icon name="chevron-right" size={14} /> }}
+                        </button>
+                        <div class="giveaway-row__named">
+                            <div data-shown-name>
+                                <p class="giveaway-row__name">{{ saved.name }}</p>
+                                <p class="giveaway-row__detail">
+                                    {{ saved.saved }}
+                                    {% if saved.has_template %}<span>{{ text.giv_cfg_preset_has_template }}</span>{% endif %}
+                                </p>
+                            </div>
+                            <input class="input"
+                                   type="text"
+                                   value="{{ saved.name }}"
+                                   aria-label="{{ text.giv_cfg_preset_rename }}"
+                                   data-new-name
+                                   hidden>
+                        </div>
+                        <div class="giveaway-row__actions" data-usual-actions>
+                            <button class="btn btn-secondary btn-sm" type="button" data-applies>
+                                {{ <icon name="refresh-cw" size={14} /> }}{{ text.giv_cfg_preset_apply }}
+                            </button>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-renames
+                                    title="{{ text.giv_cfg_preset_rename }}"
+                                    aria-label="{{ text.giv_cfg_preset_rename }}">
+                                {{ <icon name="pencil" size={14} /> }}
+                            </button>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-deletes
+                                    title="{{ text.giv_cfg_preset_delete }}"
+                                    aria-label="{{ text.giv_cfg_preset_delete }}">
+                                {{ <icon name="trash" size={14} /> }}
+                            </button>
+                        </div>
+                        <div class="giveaway-row__actions" data-rename-actions hidden>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-keeps-name
+                                    title="{{ text.giv_cfg_preset_rename_confirm }}"
+                                    aria-label="{{ text.giv_cfg_preset_rename_confirm }}">
+                                {{ <icon name="check" size={14} /> }}
+                            </button>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-drops-name
+                                    title="{{ text.giv_cfg_preset_rename_cancel }}"
+                                    aria-label="{{ text.giv_cfg_preset_rename_cancel }}">
+                                {{ <icon name="x" size={14} /> }}
+                            </button>
+                        </div>
+                    </div>
+                    <div class="giveaway-row__unfolded" data-unfolded hidden>
+                        {{ <giveaway_announcement text={text} compact={true} /> }}
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="field__hint">{{ text.giv_cfg_presets_empty }}</p>
+    {% endif %}
+    {% </section_card> %}
+    <div class="giveaway-saves">
+        <button class="btn btn-primary" type="button" data-opens="giveaway-save">{{ text.giv_cfg_save }}</button>
+    </div>
+</form>
+{% set footer -%}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.giv_btn_cancel }}</button>
+    <button class="btn btn-primary"
+            type="submit"
+            form="giveaway-save-form"
+            data-saving="{{ text.giv_cfg_saving }}">{{ text.giv_cfg_save_confirm }}</button>
+{%- endset %}
+{% <modal
+    id="giveaway-save"
+    title={text.giv_cfg_save_modal_title}
+    description={text.giv_cfg_save_modal_desc}
+    close_label={text.giv_modal_close_title}
+    footer={footer}
+> %}
+<form class="stack" id="giveaway-save-form">
+    <p class="field__error" data-refused role="alert" hidden></p>
+    {% if settings.saved %}
+        {% <field id="giveaway-save-over" label={text.giv_cfg_preset_target_label}> %}
+        <select class="input" id="giveaway-save-over" name="over">
+            <option value="">{{ text.giv_cfg_preset_target_new }}</option>
+            {% for saved in settings.saved %}<option value="{{ saved.id }}">{{ saved.name }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+    {% endif %}
+    {% <field id="giveaway-save-name" label={text.giv_cfg_preset_name_label}> %}
+    <input class="input" id="giveaway-save-name" name="name" type="text">
+    {% </field> %}
+    <label class="giveaway-check">
+        <input type="checkbox" name="withTemplate" checked>
+        <span>{{ text.giv_cfg_save_template_toggle }}<small>{{ text.giv_cfg_save_template_help }}</small></span>
+    </label>
+</form>
+{% </modal> %}
+{% endcomponent giveaway_settings %}

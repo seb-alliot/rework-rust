@@ -1,17 +1,46 @@
 {# `history`: a `History` of `pages/dashboard/community/suggestions/history.rs`. #}
 {% component suggestion_history(history, api: string, text) %}
-{% set filters %}
-{% if history.categories %}<form action="{{ history.address }}" data-in-place data-submits-on-change>{% for kept in history.kept %}<input type="hidden" name="{{ kept[0] }}" value="{{ kept[1] }}">{% endfor %}{{ <filter_select select={history.categories} /> }}</form>{% endif %}
-{{ <filters label={text.suggestions_filter_label} filters={history.statuses} /> }}
-{% endset %}
+{% set filters -%}
+    {% if history.categories %}
+        <form action="{{ history.address }}" data-in-place data-submits-on-change>
+            {% for kept in history.kept %}<input type="hidden" name="{{ kept[0] }}" value="{{ kept[1] }}">{% endfor %}
+            {{ <filter_select select={history.categories} /> }}
+        </form>
+    {% endif %}
+    {{ <filters label={text.suggestions_filter_label} filters={history.statuses} /> }}
+{%- endset %}
 {% <section_card title={text.suggestions_all_title} icon="list" actions={filters}> %}
 <div class="stack">
-{% if history.member %}<p class="suggestions__member">{{ history.member.label }}<a class="btn btn-ghost btn-sm" href="{{ history.member.everyone }}">{{ <icon name="x" size={14} /> }}{{ text.suggestions_member_filter_clear }}</a></p>{% endif %}
-{% if history.cards %}
-<ul class="suggestions" data-items>{% for card in history.cards %}{{ <suggestion_card card={card} api={api} text={text} /> }}{% endfor %}</ul>
-{% if history.more %}<a class="btn btn-secondary btn-sm suggestions__more" href="{{ history.more }}" data-more>{{ <icon name="chevron-down" size={15} /> }}{{ text.suggestions_load_more }}</a>{% endif %}
-{% elif history.cards is none %}{% <empty_state title={text.suggestions_load_error} icon="thumbs-up"> %}{{ <button label={text.suggestions_retry} href={history.address} size="sm" icon="refresh-cw" /> }}{% </empty_state> %}
-{% else %}{{ <empty_state title={text.suggestions_empty_title} description={history.none} icon="thumbs-up" /> }}{% endif %}
+    {% if history.member %}
+        <p class="suggestions__member">
+            {{ history.member.label }}<a class="btn btn-ghost btn-sm" href="{{ history.member.everyone }}">{{ <icon
+                name="x"
+                size={14}
+            /> }}{{ text.suggestions_member_filter_clear }}</a>
+        </p>
+    {% endif %}
+    {% if history.cards %}
+        <ul class="suggestions" data-items>
+            {% for card in history.cards %}{{ <suggestion_card card={card} api={api} text={text} /> }}{% endfor %}
+        </ul>
+        {% if history.more %}
+            <a class="btn btn-secondary btn-sm suggestions__more"
+               href="{{ history.more }}"
+               data-more>{{ <icon name="chevron-down" size={15} /> }}{{ text.suggestions_load_more }}</a>
+        {% endif %}
+    {% elif history.cards is none %}
+        {% <empty_state
+            title={text.suggestions_load_error}
+            icon="thumbs-up"
+        > %}{{ <button
+            label={text.suggestions_retry}
+            href={history.address}
+            size="sm"
+            icon="refresh-cw"
+        /> }}{% </empty_state> %}
+    {% else %}
+        {{ <empty_state title={text.suggestions_empty_title} description={history.none} icon="thumbs-up" /> }}
+    {% endif %}
 </div>
 {% </section_card> %}
 {% endcomponent suggestion_history %}

@@ -2,7 +2,10 @@
    `pages/dashboard/moderation/custom_forms/builder.rs`. #}
 {% component form_tools(content, text) %}
 <aside class="form-tools" id="form-tools">
-  <header class="form-tools__title"><div><b>{{ text.fb_tools }}</b><small>{{ text.fb_tools_desc }}</small></div><button class="btn btn-ghost btn-icon" type="button" data-does="close-tools" aria-label="{{ text.fb_close_tools }}">{{ <icon name="x" size={18} /> }}</button></header>
+  <header class="form-tools__title"><div><b>{{ text.fb_tools }}</b><small>{{ text.fb_tools_desc }}</small></div><button class="btn btn-ghost btn-icon" type="button" data-does="close-tools" aria-label="{{ text.fb_close_tools }}">{{ <icon
+      name="x"
+      size={18}
+  /> }}</button></header>
   <section>
     <h2>{{ text.fb_header_color }}</h2>
     <div class="form-tools__colors">{% for color in content.colors %}<button type="button" data-color="{{ color.value }}" data-style="background: {{ color.value }}" aria-label="{{ color.label }}" aria-pressed="false"></button>{% endfor %}</div>
@@ -27,13 +30,22 @@
     </div>
   </details>
   <section>
-    <header><h2>{{ text.fb_sections }}</h2><button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="add-section" aria-label="{{ text.common_add }}">{{ <icon name="plus" size={16} /> }}</button></header>
+    <header><h2>{{ text.fb_sections }}</h2><button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="add-section" aria-label="{{ text.common_add }}">{{ <icon
+        name="plus"
+        size={16}
+    /> }}</button></header>
     <ul class="form-sections"></ul>
-    <template id="form-section"><li><button type="button" data-does="pick-section"></button><button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="remove-section" aria-label="{{ text.fb_delete }}">{{ <icon name="x" size={14} /> }}</button></li></template>
+    <template id="form-section"><li><button type="button" data-does="pick-section"></button><button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="remove-section" aria-label="{{ text.fb_delete }}">{{ <icon
+        name="x"
+        size={14}
+    /> }}</button></li></template>
   </section>
   <section>
     <h2>{{ text.fb_add_question }}</h2>
-    <div class="form-kinds">{% for kind in content.kinds %}<button type="button" data-adds-kind="{{ kind.id }}">{{ <icon name={kind.icon} size={16} /> }}{{ kind.label }}</button>{% endfor %}</div>
+    <div class="form-kinds">{% for kind in content.kinds %}<button type="button" data-adds-kind="{{ kind.id }}">{{ <icon
+        name={kind.icon}
+        size={16}
+    /> }}{{ kind.label }}</button>{% endfor %}</div>
   </section>
 </aside>
 {% endcomponent form_tools %}

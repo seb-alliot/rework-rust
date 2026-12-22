@@ -1,0 +1,111 @@
+{# The article being written, beside how it will read. `editor`: an `Editor` of
+   `pages/dashboard/communication/news/editor.rs`. `news.js` refuses an article
+   without a title or a content, and draws the preview. #}
+{% component news_editor(editor, categories, here: string, text) %}
+<div class="nw-editor">
+    <section class="section-card nw-editor__part">
+        <h3>
+            {{ <icon name="pencil" size={20} /> }}{{ editor.heading }}
+        </h3>
+        <form class="stack"
+              id="nw-form"
+              data-writes="{{ editor.writes }}"
+              data-omits="summary imageUrl"
+              data-says="{{ editor.says }}"
+              data-goes-to="{{ here }}"
+              data-needs-both="{{ text.news_err_title_content_req }}"
+              data-tells-why>
+            {% <field id="nw-title" label={text.news_field_title_label}> %}
+            <input class="input"
+                   id="nw-title"
+                   name="title"
+                   value="{{ editor.title }}"
+                   placeholder="{{ text.news_field_title_ph }}"
+                   autocomplete="off">
+            {% </field> %}
+            <div class="nw-editor__row">
+                {% <field id="nw-category" label={text.news_field_category_label}> %}
+                <input class="input"
+                       id="nw-category"
+                       name="category"
+                       value="{{ editor.category }}"
+                       list="nw-categories"
+                       placeholder="{{ text.news_field_category_ph }}"
+                       autocomplete="off">
+                {% </field> %}
+                {% <field id="nw-subcategory" label={text.news_field_subcategory_label}> %}
+                <input class="input"
+                       id="nw-subcategory"
+                       name="subcategory"
+                       value="{{ editor.subcategory }}"
+                       placeholder="{{ text.news_field_subcategory_ph }}"
+                       autocomplete="off">
+                {% </field> %}
+                <label class="nw-editor__publish">
+                    <span><b>{{ text.news_publish_now_label }}</b><small>{{ text.news_publish_now_sub }}</small></span>
+                    <input type="checkbox"
+                           name="published"
+                           {% if editor.published %}checked{% endif %}>
+                </label>
+            </div>
+            <datalist id="nw-categories">
+                {% for category in categories %}<option value="{{ category }}"></option>{% endfor %}
+            </datalist>
+            <fieldset class="nw-editor__mode">
+                <legend>{{ text.news_publish_mode_label }}</legend>
+                <div>
+                    <label>
+                        <input type="radio" name="publishMode" value="summary" checked>
+                        <span>{{ text.news_publish_mode_summary }}</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="publishMode" value="full_embed">
+                        <span>{{ text.news_publish_mode_full }}</span>
+                    </label>
+                </div>
+                <p>{{ text.news_publish_mode_sub }}</p>
+            </fieldset>
+            {% <field id="nw-image" label={text.news_field_image_label}> %}
+            <input class="input"
+                   id="nw-image"
+                   name="imageUrl"
+                   value="{{ editor.image }}"
+                   placeholder="https://example.com/image.png"
+                   autocomplete="off">
+            {% </field> %}
+            {% <field
+                id="nw-summary"
+                label={text.news_field_summary_label}
+            > %}<textarea class="input" id="nw-summary" name="summary" rows="2" placeholder="{{ text.news_field_summary_ph }}">{{ editor.summary }}</textarea>{% </field> %}
+            {% <field
+                id="nw-content"
+                label={text.news_field_content_label}
+            > %}<textarea class="input nw-editor__content" id="nw-content" name="content" rows="12" placeholder="{{ text.news_field_content_ph }}">{{ editor.content }}</textarea>{% </field> %}
+            <div class="nw-editor__buttons">
+                <a class="btn btn-secondary" href="{{ here }}">{{ text.news_cancel_btn }}</a>
+                <button class="btn btn-primary" type="submit">{{ editor.save }}</button>
+            </div>
+        </form>
+    </section>
+    <section class="section-card nw-editor__part">
+        <h3>
+            {{ <icon name="eye" size={20} /> }}{{ text.news_preview_title }}
+        </h3>
+        <div class="nw-preview"
+             data-preview
+             data-no-title="{{ text.news_preview_default_title }}"
+             data-no-content="{{ text.news_preview_empty_content }}">
+            <img class="nw-preview__image"
+                 alt="Illustration"
+                 data-shows="imageUrl"
+                 hidden>
+            <div class="nw-preview__chips">
+                <span class="nw-chip" data-shows="category"></span><span class="nw-chip nw-chip--second" data-shows="subcategory" hidden></span>
+            </div>
+            <h2 data-shows="title"></h2>
+            <p class="nw-preview__summary" data-shows="summary" hidden></p>
+            <div class="nw-preview__content" data-shows="content"></div>
+        </div>
+    </section>
+</div>
+{% endcomponent news_editor %}

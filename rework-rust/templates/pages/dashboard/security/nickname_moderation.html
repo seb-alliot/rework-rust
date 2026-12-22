@@ -1,50 +1,66 @@
 {# `nicknames`: a `NicknamesPage` of
    `pages/dashboard/security/nickname_moderation/mod.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ nicknames.text.nm_page_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ nicknames.text.nm_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/feedback/undo.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/member_search.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/member_search.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/text_list.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/security/nickname_moderation.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/security/nickname_moderation.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = nicknames.text %}
-{% set content = nicknames.content %}
-{% set may_manage = nicknames.may_manage %}
-{% set server = "/api/dashboard/guilds/" ~ shell.guild_id %}
-{{ <page_header title={text.nm_page_title} description={text.nm_page_desc} /> }}
-<div class="stack">
-{{ <page_tabs label={text.am_page_title} tabs={nicknames.tabs} /> }}
-{% if nicknames.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={nicknames.modules} /> }}
-{% elif not content %}{% <section_card flush={true}> %}{{ <empty_state title={text.nm_error_load} icon="alert-triangle" /> }}{% </section_card> %}
-{% else %}
-<div class="stack" id="nickname-checks" data-live-part="nickname_moderation_updated">{{ <nickname_checks content={content} server={server} may_manage={may_manage} text={text} /> }}</div>
-<div id="nickname-words" data-live-part="nickname_moderation_updated banned_words_updated">{{ <nickname_words list={content.words} server={server} may_manage={may_manage} text={text} /> }}</div>
-{{ <nickname_exceptions content={content} server={server} may_manage={may_manage} text={text} /> }}
-{% endif %}
-</div>
+    {% set text = nicknames.text %}
+    {% set content = nicknames.content %}
+    {% set may_manage = nicknames.may_manage %}
+    {% set server = "/api/dashboard/guilds/" ~ shell.guild_id %}
+    {{ <page_header title={text.nm_page_title} description={text.nm_page_desc} /> }}
+    <div class="stack">
+        {{ <page_tabs label={text.am_page_title} tabs={nicknames.tabs} /> }}
+        {% if nicknames.is_off %}
+            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={nicknames.modules} /> }}
+        {% elif not content %}
+            {% <section_card flush={true}> %}{{ <empty_state title={text.nm_error_load} icon="alert-triangle" /> }}{% </section_card> %}
+        {% else %}
+            <div class="stack"
+                 id="nickname-checks"
+                 data-live-part="nickname_moderation_updated">
+                {{ <nickname_checks content={content} server={server} may_manage={may_manage} text={text} /> }}
+            </div>
+            <div id="nickname-words"
+                 data-live-part="nickname_moderation_updated banned_words_updated">
+                {{ <nickname_words list={content.words} server={server} may_manage={may_manage} text={text} /> }}
+            </div>
+            {{ <nickname_exceptions content={content} server={server} may_manage={may_manage} text={text} /> }}
+        {% endif %}
+    </div>
 {% endblock content %}
-
 {% block scripts %}
     {% if nicknames.content %}
-    <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
-    {% if nicknames.may_manage %}
-    <script {% csp %} type="module" src='{% static "components/forms/member_search.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/security/nickname_moderation.js" %}'></script>
-    {% endif %}
+        <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
+        {% if nicknames.may_manage %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/member_search.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/security/nickname_moderation.js" %}'></script>
+        {% endif %}
     {% endif %}
 {% endblock scripts %}

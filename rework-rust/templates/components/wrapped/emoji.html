@@ -1,3 +1,11 @@
 {% component wrapped_emoji(value: string = "", is_custom: bool = false, image_url: string = "", alt: string = "") %}
-{% if is_custom %}<img class="wrapped-emoji" src="{{ image_url }}" alt="{{ alt }}" loading="lazy" crossorigin="anonymous">{% else %}{{ value }}{% endif %}
+{% if is_custom %}
+    <img class="wrapped-emoji"
+         src="{{ image_url }}"
+         alt="{{ alt }}"
+         loading="lazy"
+         crossorigin="anonymous">
+{% else %}
+    {{ value }}
+{% endif %}
 {% endcomponent wrapped_emoji %}

@@ -1,0 +1,245 @@
+{# What the cell words for itself: its categories and the outline of their
+   summary, its tags, what it does when a case turns critical, its usual plans
+   of tasks and the starts of its notes, or those of a cell of the network.
+   Each block is saved on its own. Severities, statuses and reasons to close
+   stay as they are: reminders, erasing and figures count on them.
+   `custom`: the `OwnWords` of `pages/dashboard/staff/wellbeing/customization.rs`;
+   `customization.js` writes the blocks from `data-saved`. #}
+{% component wb_own_head(icon: string, title: string, description: string) %}
+<div>
+    <h3>
+        {{ <icon name={icon} size={16} /> }}{{ title }}
+    </h3>
+    <p class="wb-note">{{ description }}</p>
+</div>
+{% endcomponent wb_own_head %}
+{% component wb_own_removal() %}
+<button class="btn btn-ghost btn-sm" type="button" data-does="remove">
+    {{ <icon name="trash" size={15} /> }}
+</button>
+{% endcomponent wb_own_removal %}
+{% component wb_customization(custom, api: string, text) %}
+<div class="stack"
+     id="wb-custom"
+     data-api="{{ api }}/customization"
+     data-saved="{{ custom.saved | json_encode }}"
+     data-usual="{{ custom.usual_categories | json_encode }}"
+     data-says="{{ text.toast_wb_custom_saved }}"
+     data-failed="{{ text.toast_wb_save_failed }}"
+     data-removes="{{ text.wb_custom_remove }}"
+     data-imported="{{ text.toast_wb_custom_imported }}"
+     data-import-asks="{{ text.wb_custom_network_q }} {{ text.wb_custom_network_warn }}">
+    <section class="wb-block"
+             data-kind="categories"
+             data-most="{{ custom.most.categories }}"
+             data-needs-one>
+        {{ <wb_own_head icon="tag" title={text.wb_custom_categories_title} description={text.wb_custom_categories_desc} /> }}
+        <div class="wb-block__halves" data-items></div>
+        <template data-blank>
+            <div class="wb-resource" data-item>
+                <div class="wb-resource__head">
+                    <input class="input"
+                           name="label"
+                           maxlength="40"
+                           aria-label="{{ text.wb_custom_category_label }}"
+                           placeholder="{{ text.wb_custom_category_label }}">
+                    {{ <wb_own_removal /> }}
+                </div>
+                <textarea class="input"
+                          name="template"
+                          maxlength="2000"
+                          rows="4"
+                          aria-label="{{ text.wb_custom_category_template }}"
+                          placeholder="{{ text.wb_custom_category_template }}"></textarea>
+                <select class="input"
+                        name="planId"
+                        aria-label="{{ text.wb_custom_category_plan }}"
+                        hidden>
+                    <option value="">{{ text.wb_custom_category_plan_none }}</option>
+                </select>
+            </div>
+        </template>
+        <div class="wb-block__foot">
+            <button class="btn btn-ghost" type="button" data-does="add">
+                {{ <icon name="plus" size={15} /> }}{{ text.wb_custom_add_category }}
+            </button>
+            <button class="btn btn-primary" type="button" data-does="save">{{ text.wb_custom_save }}</button>
+        </div>
+    </section>
+    <section class="wb-block" data-kind="tags" data-most="{{ custom.most.tags }}">
+        {{ <wb_own_head icon="tags" title={text.wb_custom_tags_title} description={text.wb_custom_tags_desc} /> }}
+        <div class="wb-own-tags" data-items></div>
+        <template data-blank>
+            <div class="wb-own-tag" data-item>
+                <input class="input"
+                       name="label"
+                       maxlength="30"
+                       aria-label="{{ text.wb_custom_tag_label }}"
+                       placeholder="{{ text.wb_custom_tag_label }}">
+                {{ <wb_own_removal /> }}
+            </div>
+        </template>
+        <div class="wb-block__foot">
+            <button class="btn btn-ghost" type="button" data-does="add">
+                {{ <icon name="plus" size={15} /> }}{{ text.wb_custom_add_tag }}
+            </button>
+            <button class="btn btn-primary" type="button" data-does="save">{{ text.wb_custom_save }}</button>
+        </div>
+    </section>
+    <section class="wb-block"
+             data-kind="crisisTasks"
+             data-most="{{ custom.most.crisis_tasks }}"
+             data-needs-one>
+        {{ <wb_own_head icon="alert-triangle" title={text.wb_custom_crisis_title} description={text.wb_custom_crisis_desc} /> }}
+        <div data-when-usual hidden>
+            {{ <callout text={text.wb_custom_crisis_default} /> }}
+        </div>
+        <ul class="wb-steps" data-items>
+        </ul>
+        <template data-blank>
+            <li class="wb-step" data-item>
+                <input class="input"
+                       name="label"
+                       maxlength="200"
+                       aria-label="{{ text.wb_custom_step_label }}"
+                       placeholder="{{ text.wb_custom_step_label }}">
+                <span class="wb-step__due">
+                    <input class="input"
+                           name="dueHours"
+                           type="number"
+                           min="1"
+                           max="168"
+                           value="24"
+                           aria-label="{{ text.wb_custom_step_hours }}"
+                           title="{{ text.wb_custom_step_hours }}">
+                    <span>{{ text.wb_custom_unit_hours }}</span></span>
+                    {{ <wb_own_removal /> }}
+                </li>
+            </template>
+            <div class="wb-block__foot">
+                <div class="wb-block__tools">
+                    <button class="btn btn-ghost" type="button" data-does="add">
+                        {{ <icon name="plus" size={15} /> }}{{ text.wb_custom_add_step }}
+                    </button>
+                    <button class="btn btn-ghost" type="button" data-does="usual-crisis" hidden>
+                        {{ <icon name="rotate-ccw" size={15} /> }}{{ text.wb_custom_crisis_reset }}
+                    </button>
+                </div>
+                <button class="btn btn-primary" type="button" data-does="save">{{ text.wb_custom_save }}</button>
+            </div>
+        </section>
+        <section class="wb-block"
+                 data-kind="taskPlans"
+                 data-most="{{ custom.most.task_plans }}"
+                 data-most-tasks="{{ custom.most.plan_tasks }}">
+            {{ <wb_own_head icon="list-checks" title={text.wb_custom_plans_title} description={text.wb_custom_plans_desc} /> }}
+            <div class="wb-block__halves" data-items></div>
+            <template data-blank>
+                <div class="wb-resource" data-item>
+                    <div class="wb-resource__head">
+                        <input class="input"
+                               name="label"
+                               maxlength="40"
+                               aria-label="{{ text.wb_custom_plan_label }}"
+                               placeholder="{{ text.wb_custom_plan_label }}">
+                        {{ <wb_own_removal /> }}
+                    </div>
+                    <ul class="wb-steps" data-tasks>
+                    </ul>
+                    <div>
+                        <button class="btn btn-ghost btn-sm" type="button" data-does="task-add">
+                            {{ <icon name="plus" size={15} /> }}{{ text.wb_custom_add_plan_task }}
+                        </button>
+                    </div>
+                </div>
+            </template>
+            <template data-blank-task>
+                <li class="wb-step" data-task>
+                    <input class="input"
+                           name="taskLabel"
+                           maxlength="200"
+                           aria-label="{{ text.wb_custom_plan_task }}"
+                           placeholder="{{ text.wb_custom_plan_task }}">
+                    <span class="wb-step__due">
+                        <input class="input"
+                               name="dueDays"
+                               type="number"
+                               min="0"
+                               max="90"
+                               aria-label="{{ text.wb_custom_plan_days }}"
+                               title="{{ text.wb_custom_plan_days }}">
+                        <span>{{ text.wb_custom_unit_days }}</span></span>
+                        <button class="btn btn-ghost btn-sm" type="button" data-does="task-remove">
+                            {{ <icon name="trash" size={15} /> }}
+                        </button>
+                    </li>
+                </template>
+                <div class="wb-block__foot">
+                    <button class="btn btn-ghost" type="button" data-does="add">
+                        {{ <icon name="plus" size={15} /> }}{{ text.wb_custom_add_plan }}
+                    </button>
+                    <button class="btn btn-primary" type="button" data-does="save">{{ text.wb_custom_save }}</button>
+                </div>
+            </section>
+            <section class="wb-block"
+                     data-kind="noteTemplates"
+                     data-most="{{ custom.most.note_templates }}">
+                {{ <wb_own_head icon="sticky-note" title={text.wb_custom_notes_title} description={text.wb_custom_notes_desc} /> }}
+                <div class="wb-block__halves" data-items></div>
+                <template data-blank>
+                    <div class="wb-resource" data-item>
+                        <div class="wb-resource__head">
+                            <input class="input"
+                                   name="label"
+                                   maxlength="40"
+                                   aria-label="{{ text.wb_custom_note_label }}"
+                                   placeholder="{{ text.wb_custom_note_label }}">
+                            {{ <wb_own_removal /> }}
+                        </div>
+                        <textarea class="input"
+                                  name="text"
+                                  maxlength="2000"
+                                  rows="4"
+                                  aria-label="{{ text.wb_custom_note_text }}"
+                                  placeholder="{{ text.wb_custom_note_text }}"></textarea>
+                    </div>
+                </template>
+                <div class="wb-block__foot">
+                    <button class="btn btn-ghost" type="button" data-does="add">
+                        {{ <icon name="plus" size={15} /> }}{{ text.wb_custom_add_note }}
+                    </button>
+                    <button class="btn btn-primary" type="button" data-does="save">{{ text.wb_custom_save }}</button>
+                </div>
+            </section>
+            {% if custom.sources %}
+                <section class="wb-block">
+                    {{ <wb_own_head icon="network" title={text.wb_custom_network_title} description={text.wb_custom_network_desc} /> }}
+                    <ul class="wb-sources">
+                        {% for source in custom.sources %}
+                            <li class="wb-resource" data-source="{{ source.id }}">
+                                <p class="wb-sources__name">{{ source.name }}</p>
+                                <div class="wb-sources__kinds">
+                                    {% for kind in source.kinds %}
+                                        <label {% if not kind.has_any %}class="wb-sources__none"{% endif %}>
+                                            <input type="checkbox"
+                                                   value="{{ kind.id }}"
+                                                   {% if not kind.has_any %}disabled{% endif %}>
+                                            {{ kind.label }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                                <div>
+                                    <button class="btn btn-secondary btn-sm"
+                                            type="button"
+                                            data-does="take"
+                                            disabled>
+                                        {{ <icon name="download" size={15} /> }}{{ text.wb_custom_network_import }}
+                                    </button>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+        </div>
+    {% endcomponent wb_customization %}

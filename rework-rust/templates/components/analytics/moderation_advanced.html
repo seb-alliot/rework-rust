@@ -1,0 +1,106 @@
+{# The advanced reading of the moderation. `mod`: a `ModerationAdvanced` of
+   `pages/dashboard/general/server_analytics/moderation_advanced.rs`; `text`:
+   the texts of the page. #}
+{% component moderation_advanced(moderation, text) %}
+<div class="anx-stack">
+    <div class="advanced__thirds">
+        {% <section_card title={text.an_adv_recidivism_title} icon="gavel"> %}
+        <p class="advanced__big advanced-tone--{{ moderation.recidivism_tone }}">{{ moderation.recidivism }}</p>
+        <p class="advanced__under">{{ moderation.recidivism_detail }}</p>
+        {% </section_card> %}
+        {% <section_card title={text.an_adv_pressure_title} description={text.an_adv_pressure_desc} icon="gavel"> %}
+        {% if moderation.pressure %}
+            <p class="advanced__big">{{ moderation.pressure.current }}</p>
+            <p class="advanced__under">{{ text.an_adv_pressure_current }}</p>
+            <div class="advanced__weeks">
+                {% for week in moderation.pressure.weeks %}
+                    <span data-style="height: {{ week.height }}%;" title="{{ week.title }}"></span>
+                {% endfor %}
+            </div>
+        {% else %}
+            {{ <empty_state title={text.an_adv_pressure_empty} icon="gavel" /> }}
+        {% endif %}
+        {% </section_card> %}
+        {% <section_card title={text.an_adv_bans_title} description={text.an_adv_bans_desc} icon="trash-2"> %}
+        <p class="advanced__big">{{ moderation.cleanable_bans }}</p>
+        <p class="advanced__under">{{ text.an_adv_bans_hint }}</p>
+        {% </section_card> %}
+    </div>
+    <div class="advanced__halves">
+        {% <section_card title={text.an_adv_mod_load_title} description={text.an_adv_mod_load_desc} icon="users" flush={true}> %}
+        {% if moderation.moderators %}
+            <ul class="advanced__lines">
+                {% for moderator in moderation.moderators %}
+                    <li>
+                        {% if moderator.file %}
+                            <a class="advanced__line advanced__line--load"
+                               href="{{ moderator.file }}">
+                            {% else %}
+                                <div class="advanced__line advanced__line--load">
+                                {% endif %}
+                                <span class="advanced__load-head"><span>{{ moderator.name }}</span><small>{{ moderator.count }}</small></span>
+                                <span class="advanced__load-track"><span data-style="width: {{ moderator.percent }}%;"></span></span>
+                                {% if moderator.file %}
+                                </a>
+                            {% else %}
+                            </div>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            {{ <empty_state title={text.an_adv_mod_load_empty} icon="users" /> }}
+        {% endif %}
+        {% </section_card> %}
+        <div class="anx-stack">
+            {% <section_card title={text.an_adv_account_age_title} description={text.an_adv_account_age_desc} icon="clock"> %}
+            {% if moderation.ages %}
+                {{ <advanced_meters parts={moderation.ages} /> }}
+                <p class="advanced__hint">{{ text.an_adv_account_age_hint }}</p>
+            {% else %}
+                {{ <empty_state title={text.an_adv_mod_load_empty} icon="clock" /> }}
+            {% endif %}
+            {% </section_card> %}
+            {% <section_card title={text.an_adv_toxic_title} description={text.an_adv_toxic_desc} icon="alert-triangle" flush={true}> %}
+            {% if moderation.sources %}
+                <ul class="advanced__lines">
+                    {% for source in moderation.sources %}
+                        <li>
+                            {% if source.href %}
+                                <a class="advanced__line" href="{{ source.href }}">
+                                {% else %}
+                                    <div class="advanced__line">
+                                    {% endif %}
+                                    <span class="advanced__code">{{ source.code }}</span>
+                                    <span class="advanced__line-side"><span>{{ source.ratio }}</span><strong class="advanced-tone--{{ source.tone }}">{{ source.rate }}</strong></span>
+                                    {% if source.href %}
+                                    </a>
+                                {% else %}
+                                </div>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                {{ <empty_state title={text.an_adv_toxic_empty} icon="check" /> }}
+            {% endif %}
+            {% </section_card> %}
+        </div>
+    </div>
+    {% <section_card title={text.an_adv_hot_hours_title} description={text.an_adv_hot_hours_desc} icon="flame" flush={true}> %}
+    <div class="advanced__hours-wrap">
+        <div class="advanced__hours">
+            <span></span>
+            {% for hour in moderation.hours %}<span class="advanced__hour">{{ hour }}</span>{% endfor %}
+            {% for day in moderation.days %}
+                <span class="advanced__day">{{ day.label }}</span>
+                {% for cell in day.cells %}
+                    <span class="advanced__heat advanced__heat--{{ cell.level }}"
+                          title="{{ cell.title }}"></span>
+                {% endfor %}
+            {% endfor %}
+        </div>
+    </div>
+    {% </section_card> %}
+</div>
+{% endcomponent moderation_advanced %}

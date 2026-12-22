@@ -27,11 +27,7 @@ pub fn open(stored: &str) -> Option<String> {
     let Some(sealed) = stored.strip_prefix(PREFIX) else {
         return Some(stored.to_string());
     };
-    let mut parts = sealed.split('.').map(str::to_string);
-    let encrypted = Encrypted {
-        iv: parts.next()?,
-        tag: parts.next()?,
-        value: parts.next()?,
-    };
-    cipher::decrypt(&key()?, &encrypted)
+    let mut parts = sealed.split('.');
+    let (iv, tag, value) = (parts.next()?, parts.next()?, parts.next()?);
+    cipher::decrypt_parts(&key()?, iv, tag, value)
 }

@@ -1,0 +1,46 @@
+{# The whole of a ranking, in a dialog: searched, sorted and paged by
+   `detail_list.js`. The lines come as `<li data-name data-volume>`, each with
+   a `data-rank` element for its place. `text`: the texts of the page. #}
+{% component detail_list(id: string, title: string, subtitle: string, text) %}
+{% <modal id={id} title={title} close_label={text.common_close} size="lg"> %}
+<div class="detail-list" data-detail-list data-per-page="50">
+    <p class="detail-list__count">
+        {{ subtitle }} <span data-detail-count data-pattern="{{ text.d7_dam_results_of }}"></span>
+    </p>
+    <div class="detail-list__tools">
+        <label class="detail-list__search">
+            {{ <icon name="search" size={18} /> }}
+            <input class="input"
+                   type="search"
+                   data-detail-search
+                   placeholder="{{ text.d7_dam_search_placeholder }}"
+                   aria-label="{{ text.d7_dam_search_placeholder }}">
+        </label>
+        <select class="input" data-detail-sort aria-label="{{ text.a11y_sort_by }}">
+            <option value="volume">{{ text.d7_dam_sort_volume }}</option>
+            <option value="name">{{ text.d7_dam_sort_alpha }}</option>
+        </select>
+        <button class="btn btn-secondary btn-icon"
+                type="button"
+                data-detail-order
+                aria-label="{{ text.a11y_sort_by }}">
+            <span data-order-icon="desc">{{ <icon name="arrow-down-wide-narrow" size={18} /> }}</span>
+            <span data-order-icon="asc" hidden>{{ <icon name="arrow-up-narrow-wide" size={18} /> }}</span>
+        </button>
+    </div>
+    <ol class="detail-list__lines" data-detail-lines>
+        {{ body }}
+    </ol>
+    <p class="detail-list__none" data-detail-empty hidden>{{ text.d7_no_data_found }}</p>
+    <div class="detail-list__pages" data-detail-pages hidden>
+        <button class="btn btn-secondary btn-sm" type="button" data-detail-previous>
+            {{ <icon name="chevron-left" size={14} /> }}{{ text.d7_dam_prev }}
+        </button>
+        <span data-detail-page data-pattern="{{ text.d7_dam_page }}"></span>
+        <button class="btn btn-secondary btn-sm" type="button" data-detail-next>
+            {{ text.d7_dam_next }}{{ <icon name="chevron-right" size={14} /> }}
+        </button>
+    </div>
+</div>
+{% </modal> %}
+{% endcomponent detail_list %}

@@ -1,0 +1,12 @@
+/* The copy of a case to print, written by `printed_copy.js` in a window of its
+   own, away from the theme of the dashboard. */
+body { position: relative; max-width: 760px; margin: 32px auto; padding: 0 24px; font: 14px/1.5 system-ui, sans-serif; color: #111; background: #fff; }
+h1 { margin: 0 0 4px; font-size: 22px; }
+h2 { margin: 24px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #ccc; font-size: 15px; }
+p { margin: 4px 0; white-space: pre-wrap; }
+.meta { font-size: 12px; color: #555; }
+.note { margin: 8px 0; padding-left: 10px; border-left: 3px solid #ccc; }
+footer { margin-top: 32px; font-size: 12px; color: #555; }
+
+/* Who printed it, across each page. */
+.mark { position: fixed; inset: 0; z-index: 9; display: flex; flex-wrap: wrap; align-content: space-around; justify-content: space-around; font-size: 28px; opacity: 0.08; transform: rotate(-30deg); pointer-events: none; }

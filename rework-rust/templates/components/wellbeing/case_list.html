@@ -1,0 +1,98 @@
+{# The cases of the cell. `row`: a `Row`, `list`: a `CaseList` of
+   `pages/dashboard/staff/wellbeing/case_list.rs`. `case_list.js` filters and
+   sorts the lines on what they say of themselves. #}
+{% component wb_case_row(row, text) %}
+{% set tags -%}
+    {% for tag in row.tags %}{{ tag.id }}{% endfor %}
+{%- endset %}
+<li>
+    <button class="wb-case wb-case--{{ row.severity | lower }}"
+            type="button"
+            data-case="{{ row.id }}"
+            data-status="{{ row.status }}"
+            data-severity="{{ row.severity }}"
+            data-subject="{{ row.subject_id }}"
+            data-tags="{{ tags | trim }}"
+            data-stage="{{ row.stage }}"
+            data-review="{{ row.review_at }}"
+            data-updated="{{ row.updated_at }}"
+            {% if row.is_mine %}data-mine{% endif %}
+            {% if row.is_review_due %}data-review-due{% endif %}
+            {% if row.needs_triage %}data-triage{% endif %}
+            {% if row.is_subject_in_cell %}data-subject-in-cell{% endif %}>
+        <span class="wb-case__head"><span class="wb-case__title">{{ row.title }}</span><span data-status-badge>{{ <badge
+            label={row.status_label}
+            tone={row.status_tone}
+        /> }}</span></span>
+        <span class="wb-case__about"><span data-subject-name>{{ row.subject }}</span> · {{ row.category }}</span>
+        {% if row.tags %}
+            <span class="wb-case__tags">
+                {% for tag in row.tags %}<span class="wb-tag">{{ tag.label }}</span>{% endfor %}
+            </span>
+        {% endif %}
+        <span class="wb-case__marks">
+            {{ <badge label={row.severity_label} tone={row.severity_tone} /> }}
+            {% if row.is_report %}
+                <span class="wb-mark wb-mark--report">{{ <icon name="message-square" size={11} /> }}{{ text.wb_source_report }}</span>
+            {% endif %}
+            {% if row.is_mine %}
+                <span class="wb-mark">{{ <icon name="user" size={11} /> }}{{ text.wb_assigned_to_me }}</span>
+            {% endif %}
+            {% if row.is_review_due %}
+                <span class="wb-mark wb-mark--due">{{ <icon name="clock" size={11} /> }}{{ text.wb_review_due_badge }}</span>
+            {% endif %}
+        </span>
+    </button>
+</li>
+{% endcomponent wb_case_row %}
+{% component wb_case_list(list, api: string, text) %}
+<section class="wb-list"
+         id="wb-list"
+         data-api="{{ api }}"
+         {% if list.asked %}data-asked="{{ list.asked }}"{% endif %}
+         data-load-failed="{{ text.toast_wb_load_failed }}">
+    <h3 class="wb-heading">
+        {{ <icon name="folder" size={16} /> }}{{ text.wb_cases_title }}
+    </h3>
+    <div class="wb-list__tools">
+        <input class="input"
+               type="search"
+               data-search
+               aria-label="{{ text.wb_search_label }}"
+               placeholder="{{ text.wb_search_ph }}">
+        {% if list.tags %}
+            <select class="input" data-tag-kept aria-label="{{ text.wb_tag_filter }}">
+                <option value="">{{ text.wb_tag_filter_all }}</option>
+                {% for tag in list.tags %}<option value="{{ tag.id }}">{{ tag.label }}</option>{% endfor %}
+            </select>
+        {% endif %}
+        <select class="input" data-sort aria-label="{{ text.wb_sort_label }}">
+            {% for sort in list.sorts %}<option value="{{ sort.id }}">{{ sort.label }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="filters" role="group" aria-label="{{ text.wb_filter_label }}">
+        {% for filter in list.filters %}
+            <button class="filters__link"
+                    type="button"
+                    data-filter="{{ filter.id }}"
+                    aria-pressed="{{ filter.is_picked }}">
+                {{ filter.label }}
+                {% if filter.count %}<span class="filters__count" data-count>{{ filter.count }}</span>{% endif %}
+            </button>
+        {% endfor %}
+    </div>
+    <div class="stack wb-tight" id="wb-bin" hidden>
+        <p class="wb-note">{{ text.wb_trash_desc }}</p>
+        <div data-binned aria-live="polite"></div>
+    </div>
+    <div class="stack wb-tight" id="wb-kept">
+        {% if not list.rows %}{{ <empty_state title={text.wb_cases_empty} icon="folder" /> }}{% endif %}
+        <p class="wb-list__none" data-none-kept hidden>{{ text.wb_cases_filtered_empty }}</p>
+        <template data-due-mark><span class="wb-mark wb-mark--due">{{ <icon name="clock" size={11} /> }}{{ text.wb_review_due_badge }}</span></template>
+        <ul class="wb-rows" id="wb-rows">
+            {% for row in list.rows %}{{ <wb_case_row row={row} text={text} /> }}{% endfor %}
+        </ul>
+    </div>
+    <p class="wb-note">{{ text.wb_cases_retention }}</p>
+</section>
+{% endcomponent wb_case_list %}

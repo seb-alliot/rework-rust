@@ -2,13 +2,23 @@
    browser refuses Discord's images under Runique's embedder policy. #}
 {% component server_header(title: string, description: string, icon_url, banner_url) %}
 {% if banner_url %}
-<img class="server-banner" src="{{ banner_url }}" alt="" crossorigin="anonymous">
+    <img class="server-banner"
+         src="{{ banner_url }}"
+         alt=""
+         crossorigin="anonymous">
 {% endif %}
 <header class="server-header">
-  {% if icon_url %}<img class="server-icon" src="{{ icon_url }}" alt="" width="48" height="48" crossorigin="anonymous">{% endif %}
-  <div>
-    <h1>{{ title }}</h1>
-    {% if description %}<p>{{ description }}</p>{% endif %}
-  </div>
+    {% if icon_url %}
+        <img class="server-icon"
+             src="{{ icon_url }}"
+             alt=""
+             width="48"
+             height="48"
+             crossorigin="anonymous">
+    {% endif %}
+    <div>
+        <h1>{{ title }}</h1>
+        {% if description %}<p>{{ description }}</p>{% endif %}
+    </div>
 </header>
 {% endcomponent server_header %}

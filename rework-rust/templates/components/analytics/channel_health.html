@@ -1,0 +1,54 @@
+{# Santé des salons. `health`: a `ChannelHealth` of
+   `pages/dashboard/general/server_analytics/channel_health.rs`; `text`: the
+   texts of the page. #}
+{% component channel_health(health, text) %}
+{% <section_card title={text.anx_ch_title} description={text.anx_ch_desc} flush={true}> %}
+<nav class="anx-pills channel-health__filters"
+     aria-label="{{ text.anx_ch_title }}">
+    {% for filter in health.filters %}
+        <a class="anx-pill"
+           href="{{ filter.href }}"
+           {% if filter.active %}aria-current="true"{% endif %}>{{ filter.label }} <span class="channel-health__count">{{ filter.count }}</span></a>
+    {% endfor %}
+</nav>
+<div class="table-scroll">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">{{ text.anx_top_channel }}</th>
+                <th scope="col">{{ text.anx_ch_status }}</th>
+                <th scope="col" class="table__number">{{ text.anx_ch_score }}</th>
+                <th scope="col" class="table__number">{{ text.anx_ch_per_day }}</th>
+                <th scope="col" class="table__number">{{ text.anx_table_delta }}</th>
+                <th scope="col" class="table__number">{{ text.anx_ch_authors }}</th>
+                <th scope="col" class="table__number">{{ text.anx_resp_median }}</th>
+                <th scope="col" class="table__number">{{ text.anx_resp_unanswered }}</th>
+                <th scope="col">{{ text.anx_ch_suggestion }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in health.rows %}
+                <tr>
+                    <th scope="row">
+                        {{ row.name }}
+                        {% if row.category %}<span class="channel-health__sub">{{ row.category }}</span>{% endif %}
+                    </th>
+                    <td>
+                        <span class="channel-health__status channel-health__status--{{ row.tone }}">{{ row.status }}</span>
+                    </td>
+                    <td class="table__number">
+                        <span class="channel-health__score" title="{{ row.score }} / 100"><span class="channel-health__track" aria-hidden="true"><span data-style="width: {{ row.score }}%;"></span></span>{{ row.score }}</span>
+                    </td>
+                    <td class="table__number">{{ row.per_day }}</td>
+                    <td class="table__number">{{ row.change }}</td>
+                    <td class="table__number">{{ row.authors }}</td>
+                    <td class="table__number">{{ row.median }}</td>
+                    <td class="table__number">{{ row.unanswered }}</td>
+                    <td class="channel-health__suggestion">{{ row.suggestion }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% </section_card> %}
+{% endcomponent channel_health %}

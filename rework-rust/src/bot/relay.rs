@@ -71,6 +71,19 @@ pub async fn forward_to_bot_at(mut request: http::Request<Body>, target: &str) -
 /// The largest JSON read from the bot: a list of backups comes with their content.
 const LARGEST_JSON: usize = 32 * 1024 * 1024;
 
+/// Why the bot didn't answer: its status, 502 for an answer that can't be read,
+/// and the `code` it named its refusal with, if any.
+pub struct Refusal {
+    pub status: StatusCode,
+    pub code: Option<String>,
+}
+
+impl From<StatusCode> for Refusal {
+    fn from(status: StatusCode) -> Self {
+        Self { status, code: None }
+    }
+}
+
 /// What the bot answers at `path` for the visitor who sent `request`, whose
 /// address and session it sees. The error is the status it refused with, 502
 /// for an answer that can't be read.
@@ -78,6 +91,21 @@ pub async fn read_from_bot<T: DeserializeOwned>(
     request: &Parts,
     path: &str,
 ) -> Result<T, StatusCode> {
+    read_from_bot_or_why(request, path)
+        .await
+        .map_err(|refusal| refusal.status)
+}
+
+/// The same, with the code of a refusal for the pages that tell them apart.
+pub async fn read_from_bot_or_why<T: DeserializeOwned>(
+    request: &Parts,
+    path: &str,
+) -> Result<T, Refusal> {
+    #[derive(Deserialize)]
+    struct Refused {
+        code: Option<String>,
+    }
+
     let mut parts = request.clone();
     parts.method = http::Method::GET;
     // Read here, not by the browser: neither compressed nor "not modified".
@@ -89,12 +117,15 @@ pub async fn read_from_bot<T: DeserializeOwned>(
         parts.headers.remove(name);
     }
     let answer = forward_to_bot_at(http::Request::from_parts(parts, Body::empty()), path).await;
-    if !answer.status().is_success() {
-        return Err(answer.status());
+    let status = answer.status();
+    let body = to_bytes(answer.into_body(), LARGEST_JSON).await;
+    if !status.is_success() {
+        let code = body
+            .ok()
+            .and_then(|body| serde_json::from_slice::<Refused>(&body).ok())
+            .and_then(|refused| refused.code);
+        return Err(Refusal { status, code });
     }
-    let unreadable = StatusCode::BAD_GATEWAY;
-    let body = to_bytes(answer.into_body(), LARGEST_JSON)
-        .await
-        .map_err(|_| unreadable)?;
-    serde_json::from_slice(&body).map_err(|_| unreadable)
+    let body = body.map_err(|_| StatusCode::BAD_GATEWAY)?;
+    Ok(serde_json::from_slice(&body).map_err(|_| StatusCode::BAD_GATEWAY)?)
 }

@@ -1,9 +1,9 @@
 {# What a list shows when it is empty. A button, if any, goes between its tags. #}
 {% component empty_state(title: string, description: string = "", icon: string = "inbox") %}
 <div class="empty-state">
-  <span class="empty-state__icon">{{ <icon name={icon} size={22} /> }}</span>
-  <p class="empty-state__title">{{ title }}</p>
-  {% if description %}<p class="empty-state__description">{{ description }}</p>{% endif %}
-  {% if body %}<div class="empty-state__action">{{ body }}</div>{% endif %}
+    <span class="empty-state__icon">{{ <icon name={icon} size={22} /> }}</span>
+    <p class="empty-state__title">{{ title }}</p>
+    {% if description %}<p class="empty-state__description">{{ description }}</p>{% endif %}
+    {% if body %}<div class="empty-state__action">{{ body }}</div>{% endif %}
 </div>
 {% endcomponent empty_state %}

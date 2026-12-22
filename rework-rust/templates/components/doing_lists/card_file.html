@@ -1,0 +1,385 @@
+{# A card named in the file of another: opened in place when it is of this
+   list, on its own page otherwise. `named`: a `Named` of `card_file.rs`. #}
+{% component doing_list_named(named) %}
+{% set content -%}
+    <span class="dl-kind dl-kind--{{ named.kind.name }}">{{ <icon
+        name={named.kind.icon}
+        size={12}
+    /> }}</span><span class="dl-ref__key">{{ named.key }}</span><span class="dl-cut dl-ref__title{% if named.is_done %} dl-ref__title--done{% endif %}">{{ named.title }}</span>
+    {% if named.step %}<span class="dl-chip">{{ named.step }}</span>{% endif %}
+{%- endset %}
+{% if named.id %}
+    <button class="dl-ref" type="button" data-opens-card="{{ named.id }}">{{ content }}</button>
+{% else %}
+    <a class="dl-ref" href="{{ named.href }}">{{ content }}</a>
+{% endif %}
+{% endcomponent doing_list_named %}
+{# The file of a card. `file`: a `CardFile` of
+   `pages/dashboard/staff/doing_lists/card_file.rs`. `card_file.js` fills its
+   fields from `data-saved`, sends what changes as it is typed, and reads again
+   what is marked `data-fresh` after a write. #}
+{% component doing_list_card_file(file, text) %}
+{% set locked = not file.may_edit %}
+{% set footer -%}
+    {% if file.may_edit %}
+        <button class="btn btn-ghost"
+                type="button"
+                data-writes="DELETE {{ file.address }}"
+                data-confirms="{{ file.removal }}"
+                data-tells-why
+                data-removes-card>
+            {{ <icon name="trash-2" size={15} /> }}{{ text.dl_item_remove }}
+        </button>
+    {% endif %}
+    <span class="dl-file__state"
+          id="dl-state"
+          aria-live="polite"
+          data-hint="{% if file.may_edit %}{{ text.dl_autosave_hint }}{% endif %}"
+          data-saving="{{ text.dl_autosave_saving }}"
+          data-saved="{{ text.dl_autosave_saved }}"
+          data-failed="{{ text.dl_autosave_error }}"
+          data-assigned="{{ file.assigned }}">
+        {% if file.may_edit %}{{ text.dl_autosave_hint }}{% endif %}
+    </span>
+    <button class="btn btn-primary" type="button" data-closes>{{ text.common_close }}</button>
+{%- endset %}
+{% <modal id="dl-card" title={file.key} close_label={text.common_close} size="xl" footer={footer}> %}
+<div class="dl-file"
+     id="dl-file"
+     data-card="{{ file.id }}"
+     data-key="{{ file.key }}"
+     data-address="{{ file.address }}"
+     data-saved="{{ file.saved }}"
+     data-search="{{ file.search }}"
+     data-save-failed="{{ text.dl_save_error }}"
+     {% if file.may_edit %}data-may-edit{% endif %}>
+    <div class="dl-file__main">
+        <form class="dl-form" id="dl-card-form" novalidate>
+            {% <field id="dl-title" label={text.dl_card_field_title} required={true}> %}
+            <input class="input"
+                   id="dl-title"
+                   maxlength="200"
+                   data-field="title"
+                   autocomplete="off"
+                   {% if locked %}disabled{% endif %}>
+            {% </field> %}
+            {% <field id="dl-description" label={text.dl_card_field_description}> %}<textarea class="input dl-file__description"
+          id="dl-description"
+          maxlength="4000"
+          data-field="description"
+          placeholder="{{ text.dl_card_description_ph }}"
+          {% if locked %} disabled{% endif %}></textarea>{% </field> %}
+            <fieldset class="dl-checks">
+                <legend class="field__label">
+                    {{ text.dl_card_field_checklist }}<span id="dl-checks-count"></span>
+                </legend>
+                <div class="dl-progress" id="dl-checks-bar" aria-hidden="true" hidden>
+                    <span></span>
+                </div>
+                <div class="dl-checks__rows" id="dl-checks"></div>
+                {% if file.may_edit %}
+                    <input class="input"
+                           id="dl-new-check"
+                           maxlength="200"
+                           placeholder="{{ text.dl_card_check_ph }}"
+                           aria-label="{{ text.dl_card_check_ph }}"
+                           autocomplete="off">
+                {% endif %}
+            </fieldset>
+        </form>
+        <template id="dl-check-row">
+            <div class="dl-check">
+                <input type="checkbox"{% if locked %} disabled{% endif %}>
+                <span class="dl-check__text"></span>
+                {% if file.may_edit %}
+                    <button class="dl-x"
+                            type="button"
+                            data-label="{{ text.dl_card_check_remove }}">
+                        {{ <icon name="x" size={12} /> }}
+                    </button>
+                {% endif %}
+            </div>
+        </template>
+    <template id="dl-label-chip"><span class="dl-chip"><span class="dl-dot"></span><span class="dl-chip__name"></span>
+    {% if file.may_edit %}
+        <button class="dl-x"
+                type="button"
+                data-label="{{ text.dl_card_label_remove }}">
+            {{ <icon name="x" size={10} /> }}
+        </button>
+    {% endif %}
+</span></template>
+{% for kind in file.kinds %}
+    <template id="dl-mark-{{ kind.name }}"><span class="dl-kind dl-kind--{{ kind.name }}">{{ <icon name={kind.icon} size={12} /> }}</span></template>
+{% endfor %}
+<section class="dl-file__section">
+    <div id="dl-subtasks" data-fresh>
+        <h3 class="dl-file__heading">
+            {{ text.dl_card_subtasks }}
+            {% if file.subtasks_done %}· {{ file.subtasks_done.text }}{% endif %}
+        </h3>
+        {% if file.subtasks %}
+            <div class="dl-progress" aria-hidden="true">
+                <span data-style="width: {{ file.subtasks_share }};"></span>
+            </div>
+            <ul class="dl-refs">
+                {% for named in file.subtasks %}
+                    <li>
+                        {{ <doing_list_named named={named} /> }}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="dl-quiet">{{ text.dl_card_no_subtask }}</p>
+        {% endif %}
+    </div>
+    {% if file.may_edit %}
+        <form class="dl-file__add"
+              id="dl-subtask-form"
+              data-writes="POST {{ file.cards }}"
+              data-tells-why>
+            <input type="hidden" name="parentId" value="{{ file.id }}">
+            <input class="input"
+                   name="title"
+                   maxlength="200"
+                   placeholder="{{ text.dl_card_subtask_ph }}"
+                   aria-label="{{ text.dl_card_subtask_ph }}"
+                   autocomplete="off"
+                   data-filled>
+            <button class="btn btn-secondary btn-sm" type="submit">
+                {{ <icon name="plus" size={15} /> }}{{ text.dl_add_item }}
+            </button>
+        </form>
+    {% endif %}
+</section>
+<section class="dl-file__section">
+    <div id="dl-links" data-fresh>
+        <h3 class="dl-file__heading">{{ text.dl_card_links }}</h3>
+        {% if file.links %}
+            <ul class="dl-refs">
+                {% for link in file.links %}
+                    <li class="dl-link">
+                        <span class="dl-link__label">{{ link.label }}</span>{{ <doing_list_named named={link.other} /> }}
+                            {% if file.may_edit %}
+                                <button class="dl-x"
+                                        type="button"
+                                        data-writes="{{ link.removes }}"
+                                        data-tells-why
+                                        aria-label="{{ link.remove_label }}">
+                                    {{ <icon name="x" size={12} /> }}
+                                </button>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="dl-quiet">{{ text.dl_card_no_link }}</p>
+            {% endif %}
+        </div>
+        {% if file.may_edit %}
+            <div class="dl-file__add">
+                <select class="input dl-link__kind"
+                        id="dl-link-kind"
+                        aria-label="{{ text.dl_link_kind }}">
+                    {% for kind in file.link_kinds %}<option value="{{ kind.value }}">{{ kind.label }}</option>{% endfor %}
+                </select>
+                <input class="input"
+                       id="dl-link-search"
+                       maxlength="100"
+                       placeholder="{{ text.dl_link_search_ph }}"
+                       aria-label="{{ text.dl_link_search_ph }}"
+                       autocomplete="off">
+            </div>
+            <ul class="dl-results" id="dl-link-results" hidden>
+            </ul>
+            <p class="dl-quiet" id="dl-link-none" hidden>{{ text.dl_link_no_result }}</p>
+        {% endif %}
+    </section>
+    <section class="dl-file__section">
+        <div class="dl-file__thread-head">
+            <h3 class="dl-file__heading">{{ text.dl_activity_title }}</h3>
+            <div class="dl-pills"
+                 role="group"
+                 aria-label="{{ text.dl_activity_title }}">
+                <button type="button" data-thread="all" aria-pressed="true">{{ text.dl_activity_all }}</button>
+                <button type="button" data-thread="comments" aria-pressed="false">{{ text.dl_activity_comments }}</button>
+            </div>
+        </div>
+        {% if file.may_edit %}
+            <form class="dl-comment-form"
+                  id="dl-comment-form"
+                  data-writes="POST {{ file.comments }}"
+                  data-tells-why>
+                <textarea class="input"
+                          name="body"
+                          maxlength="4000"
+                          placeholder="{{ text.dl_comment_ph }}"
+                          aria-label="{{ text.dl_comment_ph }}"
+                          data-filled></textarea>
+                <div class="dl-comment-form__buttons">
+                    <button class="btn btn-secondary btn-sm" type="submit">
+                        {{ <icon name="message-square" size={15} /> }}{{ text.dl_comment_send }}
+                    </button>
+                </div>
+            </form>
+        {% endif %}
+        <div id="dl-thread" data-fresh>
+            {% if file.thread_failed %}
+                <p class="dl-quiet">{{ text.dl_load_error }}</p>
+            {% else %}
+                <p class="dl-quiet"
+                   id="dl-thread-empty"
+                   data-all="{{ text.dl_activity_empty }}"
+                   data-comments="{{ text.dl_activity_no_comment }}"
+                   {% if file.thread %}hidden{% endif %}>{{ text.dl_activity_empty }}</p>
+                <ol class="dl-thread">
+                    {% for line in file.thread %}
+                        {% if line.is_comment %}
+                            <li class="dl-comment" data-comment>
+                                <div class="dl-comment__head">
+                                    <span><strong>{{ line.who }}</strong> · {{ line.when }}
+                                        {% if line.is_edited %}· {{ text.dl_comment_edited }}{% endif %}
+                                    </span>
+                                    {% if line.may_remove %}
+                                        <span class="dl-comment__tools">
+                                            {% if line.may_change %}<button type="button" data-does="edit-comment">{{ text.common_edit }}</button>{% endif %}
+                                            <button class="dl-comment__remove"
+                                                    type="button"
+                                                    data-writes="DELETE {{ line.address }}"
+                                                    data-confirms="{{ file.comment_removal }}"
+                                                    data-tells-why>{{ text.common_delete }}</button>
+                                        </span>
+                                    {% endif %}
+                                </div>
+                                <p class="dl-comment__body">{{ line.body }}</p>
+                                {% if line.may_change %}
+                                    <form class="dl-comment__edit"
+                                          data-writes="PATCH {{ line.address }}"
+                                          data-tells-why
+                                          hidden>
+                                        <textarea class="input"
+                                                  name="body"
+                                                  maxlength="4000"
+                                                  aria-label="{{ text.dl_comment_ph }}"
+                                                  data-filled>{{ line.body }}</textarea>
+                                        <div class="dl-comment-form__buttons">
+                                            <button class="btn btn-ghost btn-sm" type="button" data-does="cancel-comment">{{ text.common_cancel }}</button>
+                                            <button class="btn btn-primary btn-sm" type="submit">{{ text.common_save }}</button>
+                                        </div>
+                                    </form>
+                                {% endif %}
+                            </li>
+                        {% else %}
+                            <li class="dl-event">
+                                {{ <icon name="clock" size={12} /> }}<span>{{ line.told }} · {{ line.when }}</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                </ol>
+            {% endif %}
+        </div>
+    </section>
+</div>
+<aside class="dl-file__side">
+    {% <field id="dl-step" label={text.dl_card_field_column}> %}
+    <select class="input"
+            id="dl-step"
+            data-field="columnId"
+            data-fresh-choices
+            {% if locked %}disabled{% endif %}>
+        {% for step in file.steps %}<option value="{{ step.value }}">{{ step.label }}</option>{% endfor %}
+    </select>
+    {% </field> %}
+    <div data-more="type" hidden>
+        {% <field id="dl-kind" label={text.dl_card_field_type}> %}
+        <select class="input"
+                id="dl-kind"
+                data-field="type"
+                {% if locked %}disabled{% endif %}>
+            {% for kind in file.kind_choices %}<option value="{{ kind.value }}">{{ kind.label }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+    </div>
+    {% <field id="dl-assignee" label={text.dl_card_field_assignee} hint={text.dl_card_assignee_hint}> %}
+    <select class="input"
+            id="dl-assignee"
+            data-field="assigneeId"
+            aria-describedby="dl-assignee-help"
+            {% if locked %}disabled{% endif %}>
+        {% if file.may_be_nobody %}<option value="">{{ text.dl_card_nobody }}</option>{% endif %}
+        {% for member in file.assignees %}<option value="{{ member.value }}">{{ member.label }}</option>{% endfor %}
+    </select>
+    {% </field> %}
+    {% <field id="dl-due" label={text.dl_card_field_due}> %}
+    <input class="input"
+           id="dl-due"
+           type="date"
+           data-field="dueDate"
+           {% if locked %}disabled{% endif %}>
+    {% </field> %}
+    <div data-more="priority" hidden>
+        {% <field id="dl-priority" label={text.dl_card_field_priority}> %}
+        <select class="input"
+                id="dl-priority"
+                data-field="priority"
+                {% if locked %}disabled{% endif %}>
+            <option value="">{{ text.dl_priority_none }}</option>
+            {% for priority in file.priorities %}<option value="{{ priority.value }}">{{ priority.label }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+    </div>
+    <div data-more="estimate" hidden>
+        {% <field id="dl-estimate" label={text.dl_card_field_estimate} hint={text.dl_card_estimate_hint}> %}
+        <input class="input"
+               id="dl-estimate"
+               type="number"
+               min="0"
+               max="999"
+               data-field="estimate"
+               aria-describedby="dl-estimate-help"
+               {% if locked %}disabled{% endif %}>
+        {% </field> %}
+    </div>
+    <div data-more="parentId" hidden>
+        {% <field id="dl-parent" label={text.dl_card_field_parent}> %}
+        <select class="input"
+                id="dl-parent"
+                data-field="parentId"
+                data-fresh-choices
+                {% if locked %}disabled{% endif %}>
+            <option value="">{{ text.dl_card_no_parent }}</option>
+            {% for parent in file.parents %}<option value="{{ parent.value }}">{{ parent.label }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+    </div>
+    <div data-more="labels" hidden>
+        <div class="field">
+            <label class="field__label" for="dl-new-label">{{ text.dl_card_field_labels }}</label>
+            <div class="dl-labels" id="dl-labels"></div>
+            {% if file.may_edit %}
+                <input class="input"
+                       id="dl-new-label"
+                       maxlength="30"
+                       placeholder="{{ text.dl_card_labels_ph }}"
+                       autocomplete="off"
+                       aria-describedby="dl-new-label-help">
+                <p class="field__hint" id="dl-new-label-help">{{ text.dl_card_labels_hint }}</p>
+            {% endif %}
+        </div>
+    </div>
+    {% if file.may_edit %}
+        <button class="dl-more" type="button" id="dl-more" hidden>
+            {{ <icon name="plus" size={12} /> }}{{ text.dl_card_more_fields }}
+        </button>
+    {% endif %}
+    <div class="dl-file__notes" id="dl-notes" data-fresh>
+        {% if file.source %}
+            <a class="dl-file__source" href="{{ file.source.href }}">{{ <icon name="external-link" size={12} /> }}{{ file.source.label }}</a>
+        {% endif %}
+        {% if file.in_planning %}<p class="dl-quiet">{{ file.in_planning }}</p>{% endif %}
+    </div>
+    <p class="dl-error" id="dl-error" role="alert" hidden></p>
+</aside>
+</div>
+{% </modal> %}
+{% endcomponent doing_list_card_file %}

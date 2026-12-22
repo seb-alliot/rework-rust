@@ -99,10 +99,20 @@ pub fn minutes_written(minutes: i64) -> String {
     let french = current_lang().code() == "fr";
     let mut parts = Vec::new();
     if days > 0 {
-        parts.push(if french { format!("{days} j") } else if days == 1 { "1 day".to_string() } else { format!("{days} days") });
+        parts.push(if french {
+            format!("{days} j")
+        } else if days == 1 {
+            "1 day".to_string()
+        } else {
+            format!("{days} days")
+        });
     }
     if hours > 0 {
-        parts.push(if french { format!("{hours} h") } else { format!("{hours} hr") });
+        parts.push(if french {
+            format!("{hours} h")
+        } else {
+            format!("{hours} hr")
+        });
     }
     if rest > 0 {
         parts.push(format!("{rest} min"));
@@ -114,7 +124,9 @@ pub fn minutes_written(minutes: i64) -> String {
 pub fn action_text(action: &str, duration: Option<i64>) -> String {
     let label = action_label(action);
     match duration {
-        Some(minutes) if minutes > 0 && lasts(action) => format!("{label} · {}", minutes_written(minutes)),
+        Some(minutes) if minutes > 0 && lasts(action) => {
+            format!("{label} · {}", minutes_written(minutes))
+        }
         _ => label,
     }
 }

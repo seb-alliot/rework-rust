@@ -98,8 +98,16 @@ fn create_form(candidates: &Candidates, min_days: i64) -> CreateForm {
                 )
             })
             .collect(),
-        tutors: members.iter().filter(|member| member.is_tutor).map(named).collect(),
-        others: members.iter().filter(|member| !member.is_tutor).map(named).collect(),
+        tutors: members
+            .iter()
+            .filter(|member| member.is_tutor)
+            .map(named)
+            .collect(),
+        others: members
+            .iter()
+            .filter(|member| !member.is_tutor)
+            .map(named)
+            .collect(),
         targets: Targets::of(candidates),
         duration: min_days,
         duration_hint: text_with("tu_field_duration_hint", &[("days", &min_days.to_string())]),

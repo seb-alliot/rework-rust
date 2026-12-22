@@ -1,0 +1,128 @@
+{# `recruitment`: a `RecruitmentPage` of
+   `pages/dashboard/staff/recruitment/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ recruitment.text.recruit_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/role_rights.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/staff/recruitment.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = recruitment.text %}
+    {% set board = recruitment.board %}
+    {% set forms = recruitment.google_forms %}
+    {% <page_header title={text.recruit_page_title} description={text.recruit_page_desc}> %}
+    {{ <page_tabs label={text.nav_recruitment} tabs={recruitment.tabs} /> }}
+    <a class="btn btn-secondary" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.recruit_refresh }}</a>
+    {% if recruitment.shows_forms and forms and recruitment.may_configure and not recruitment.is_off %}
+        {{ <button label={text.recruit_new_google_form} variant="primary" icon="plus" opens="rc-new-form" /> }}
+    {% endif %}
+    {% if recruitment.settings and not recruitment.is_off %}
+        <button class="btn btn-secondary btn-icon"
+                type="button"
+                data-opens="rc-config"
+                aria-haspopup="dialog"
+                aria-label="{{ text.recruit_module_settings_tooltip }}"
+                title="{{ text.recruit_module_settings_tooltip }}">
+            {{ <icon name="settings" size={15} /> }}
+        </button>
+    {% endif %}
+    {% </page_header> %}
+    {% if recruitment.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={recruitment.modules} /> }}
+    {% elif recruitment.shows_forms %}
+        {% if forms %}
+            <div id="rc-forms" data-live-part>
+                {{ <recruitment_google_forms forms={forms} may_configure={recruitment.may_configure} text={text} /> }}
+            </div>
+            {% if recruitment.may_configure %}
+                {{ <recruitment_form_dialogs
+                    writes={recruitment.forms_api}
+                    first_questions={forms.first_questions}
+                    script_of={recruitment.script_of}
+                    save_step={recruitment.save_step}
+                    text={text}
+                /> }}
+            {% endif %}
+        {% else %}
+            {% <callout
+                text=""
+                level="danger"
+                title={text.recruit_err_load_forms}
+            > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+                name="refresh-cw"
+                size={15}
+            /> }}{{ text.recruit_refresh }}</a>{% </callout> %}
+        {% endif %}
+    {% elif not board %}
+        {% <callout
+            text=""
+            level="danger"
+            title={text.recruit_err_load_applications}
+        > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+            name="refresh-cw"
+            size={15}
+        /> }}{{ text.recruit_refresh }}</a>{% </callout> %}
+    {% elif board.is_empty %}
+        <section class="section-card section-card--flush">
+            {% if recruitment.may_configure %}
+                {% <empty_state
+                    title={text.recruit_empty_title}
+                    description={text.recruit_empty_desc}
+                    icon="user-x"
+                > %}{{ <button
+                    label={text.recruit_empty_action}
+                    href={recruitment.forms_page}
+                    variant="primary"
+                /> }}{% </empty_state> %}
+            {% else %}
+                {{ <empty_state title={text.recruit_empty_title} description={text.recruit_empty_desc} icon="user-x" /> }}
+            {% endif %}
+        </section>
+    {% else %}
+        {{ <recruitment_board board={board} text={text} /> }}
+    {% endif %}
+    {% if recruitment.settings and not recruitment.is_off %}
+        {{ <recruitment_settings settings={recruitment.settings} text={text} /> }}
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if not recruitment.is_off %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/layout/modal.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/actions/menu.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/actions/copy.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/search_select.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/repeated_rows.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/staff/recruitment.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

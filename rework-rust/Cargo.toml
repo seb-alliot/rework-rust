@@ -11,7 +11,10 @@ members = ["migration"]
 
 [dependencies]
 
-runique = { git = "https://github.com/seb-alliot/runique.git", branch = "main", features = ["postgres", "pk-string", "subprocess"] }
+# The local Runique, to try its changes before they are committed. The one from
+# its repository is the commented line.
+# runique = { git = "https://github.com/seb-alliot/runique.git", branch = "main", features = ["postgres", "pk-string", "subprocess"] }
+runique = { path = "../../runique/runique", features = ["postgres", "pk-string", "subprocess"] }
 
 serde = { version = "1", features = ["derive"] }
 chrono = "0.4"

@@ -1,0 +1,66 @@
+{# The words. `words`: a `Words` of
+   `pages/dashboard/general/server_analytics/words.rs`; `text`: the texts of the
+   page. #}
+{% component words(words, text) %}
+<div class="anx-stack">
+    {% if words.rising_failed %}
+        {{ <callout text={text.an_error_generic} level="danger" /> }}
+    {% elif words.rising_note %}
+        {{ <callout text={words.rising_note} /> }}
+    {% else %}
+        <div class="words__columns">
+            {% for column in words.columns %}
+                {% <section_card title={column.title} description={column.description}> %}
+                {% if column.words %}
+                    <ol class="words__list">
+                        {% for line in column.words %}
+                            <li>
+                                <span class="words__word">{{ line.word }}</span><span class="words__count">{{ line.count }}</span><span class="words__change words__change--{{ column.kind }}">{{ line.change }}</span>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                {% else %}
+                    <p class="words__none">{{ text.anx_words_none }}</p>
+                {% endif %}
+                {% </section_card> %}
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% set cloud = words.cloud %}
+    {% <section_card title={text.an_adv_words_title} description={text.an_adv_words_desc} icon="message-circle"> %}
+    {% if cloud.failed %}
+        {{ <callout text={text.an_error_generic} level="danger" /> }}
+    {% elif cloud.disabled %}
+        {% <empty_state icon="message-circle" title={text.an_adv_words_disabled} description={cloud.disabled.description}> %}
+        <button class="btn btn-primary btn-sm"
+                type="button"
+                data-writes="{{ cloud.disabled.writes }}"
+                data-body='{"wordStatsEnabled": true}'
+                data-says="{{ text.an_adv_words_enabled_toast }}"
+                data-tells-why>{{ text.an_adv_words_enable }}</button>
+        {% </empty_state> %}
+    {% elif cloud.backfill %}
+        <div class="words__backfill">
+            <p class="words__backfill-title">{{ text.an_adv_backfill_title }}</p>
+            <p>{{ cloud.backfill.text }}</p>
+            {% if cloud.backfill.done is number %}
+                <span class="words__progress"><span data-style="width: {{ cloud.backfill.done }}%;"></span></span>
+            {% endif %}
+            <p class="words__hint">{{ text.an_adv_backfill_hint }}</p>
+        </div>
+    {% elif cloud.backfill_failed %}
+        {{ <empty_state icon="alert-triangle" title={text.an_adv_backfill_failed} description={cloud.backfill_failed} /> }}
+    {% elif cloud.accumulating %}
+        {{ <empty_state icon="hourglass" title={text.an_adv_words_accumulating} description={cloud.accumulating} /> }}
+    {% else %}
+        <div class="words__cloud">
+            {% for word in cloud.words %}
+                <span class="words__cloud-word"
+                      title="{{ word.title }}"
+                      data-style="font-size: {{ word.size }}rem; --word-opacity: {{ word.opacity }};">{{ word.word }}</span>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% endcomponent words %}

@@ -1,0 +1,59 @@
+{# The emergency accesses of the cell, the newest first, and its journal to
+   take away for an audit. `log`: the `AccessLog` of
+   `pages/dashboard/staff/wellbeing/access_log.rs`. `api`: the address of the
+   cell on the server. #}
+{% component wb_access_log(log, api: string, text) %}
+<section class="wb-log">
+    <div class="wb-log__head">
+        <h3>
+            {{ <icon name="eye" size={16} /> }}{{ text.wb_logs_title }}
+        </h3>
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-takes-journal="{{ api }}/journal"
+                data-failed="{{ text.toast_wb_load_failed }}">
+            {{ <icon name="download" size={15} /> }}{{ text.wb_journal_export }}
+        </button>
+    </div>
+    <p class="wb-note">{{ text.wb_journal_desc }}</p>
+    {% if not log.accesses %}
+        {{ <empty_state title={text.wb_access_empty} icon="eye" /> }}
+    {% else %}
+        <ul class="wb-log__accesses">
+            {% for access in log.accesses %}
+                <li class="wb-log__access">
+                    <div class="wb-log__who">
+                        <strong>{{ access.actor }}</strong>
+                        {% if access.reason %}<span>· {{ access.reason }}</span>{% endif %}
+                        {% if access.subject %}
+                            <p class="wb-request__scope">
+                                {{ text.wb_pending_scope }} {{ <linked_user member={access.subject} /> }}
+                            </p>
+                        {% endif %}
+                    </div>
+                    <span class="wb-log__when">
+                        {{ <badge label={access.status} tone={access.tone} /> }}
+                        {{ access.asked }}
+                        {% if access.ends %}
+                            <button class="btn btn-danger btn-sm"
+                                    type="button"
+                                    data-writes="POST {{ api }}/break-glass/{{ access.id }}/end"
+                                    data-confirms="{{ text.wb_bg_end_q }} {{ text.wb_bg_end_desc }}"
+                                    data-says="{{ text.toast_wb_bg_ended }}"
+                                    data-tells-why>
+                                {{ <icon name="x" size={15} /> }}
+                                {% if access.ends == "own" %}
+                                    {{ text.wb_bg_end_now }}
+                                {% else %}
+                                    {{ text.wb_bg_revoke }}
+                                {% endif %}
+                            </button>
+                        {% endif %}
+                    </span>
+                    {% if access.ended %}<p class="wb-note wb-log__ended">{{ access.ended }}</p>{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</section>
+{% endcomponent wb_access_log %}

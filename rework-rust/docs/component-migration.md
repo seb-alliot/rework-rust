@@ -14,7 +14,7 @@ These are the current Tera component templates, grouped by domain:
 - **Actions:** `actions/{button,filters,menu,segmented,tabs}`
 - **Admin:** `admin/{badge,card,content_mix,dashboard_sketch,heatmap,stat}`
 - **Aegis:** `aegis/{member_climate_card,scale}`
-- **Analytics:** `analytics/{bar_list,figures,kpi_tile,metric_tabs,ring,rising_words,series_chart,share_bar,skeleton,sparkline,tag_joins_card,trend_chart}`
+- **Analytics:** `analytics/{bar_list,chart_card,figures,kpi_tile,live_panel,metric_tabs,ring,rising_words,series_chart,share_bar,skeleton,sparkline,tag_joins_card,trend_chart}`
 - **Announcements:** `announcements/preview`
 - **Birthdays:** `birthdays/{extra_message,live_preview,preview,section_header,status_panel}`
 - **Channels:** `channels_management/{by_channel,pinned_messages,counters,honeypot,access_requests,temp_voice,temp_voice_generators,open_temp_channels,auto_threads,thread_panels,unread}`
@@ -78,10 +78,14 @@ link opens the Svelte page.
 The files are grouped as in the menu, with the same folder and the same name in
 Rust, in the templates, in the styles and in the scripts:
 
-- `general/`: `home`, `kotbo_updates`, `notifications`, `server_pulse`,
+- `general/`: `home`, `kotbo_updates`, `notifications`, `server_analytics` (`/analytics/{view}`: every view of `sections.rs` drawn by the server from `?period=&from=&to=&compare=&channel=&role=&type=&tag=&tenure=&nostaff=&bots=`; alerts and reports in `automation.rs`, each rule in its own dialog; the saved views as links in `saved_views.rs`; the export written in the browser by `components/analytics/export.js` from the addresses of `export.rs`; the search Ctrl J and its small report in `components/analytics/questions/`), `server_pulse`,
   `server_setup`, `ticket_reviews`
 - `moderation/`: `activity_log`, `custom_forms` (with the builder of a form, its
-  responses, their statistics and their file), `discord_logs`, `member_list`, `message_search`, `server_events`
+  responses, their statistics and their file), `discord_logs`, `invitations` (`/invitations/{,sources,top,suspensions}`:
+  the links filtered and sorted by the server (`?q=&status=&sort=&order=`), a provenance named in place by `?source=`;
+  the sheet of a link `?invite=` (or the old `/invitations/{code}`) with its views `?view=` over `?days=`,
+  the invited filtered by `?jq=&jstatus=&jsort=&jpage=`; copying and the CSV/XLSX exports in `invitations.js`),
+  `member_list`, `message_search`, `server_events`
 - `security/`: `settings_cards.rs` (settings as cards of rows, drawn by `components/security/settings_cards.{html,css,js}`,
   their conditions settled on the server by `settle`; a card may have a switch in its header that shows `when_on`),
   `double_accounts/` (`/security/accounts/{,detections,network,verification,config,automod}`: the links by `?status=`, the 200 suspects filtered and sorted by the server (`?q=&presence=&risk=&signal=&alts=&sort=&dir=`), the report in a dialog `?report=`, the map laid out by `double_accounts_network.js`, the identity check of `regulation/identity.html` with the warns, the role rights, the journal of Discord's AutoMod of `moderation/discord_logs/automod_triggers.rs`), `aegis/` (`/security/aegis?sub=settings|review|modules`: `/aegis`, the review by default while some wait, the detections by `?status=` and `?pages=`, the scale and the test of a sentence drawn by `aegis.js`, the question of the training asked in a dialog before the first start), `automod_filters/` (`/security/filters/{,discord,security,exceptions}`, the cards of `/automod` in columns), `tag_automod/` (`/security/filters/tags`: each part a form saved as it changes, `?templates=1`, `?events=` for more of the journal, the scan of the server and the assistant of a rule `?rule=new|{id}&template=` in `components/tag_automod/`, `kotbo/tag-automod` in the import map), `automod_simulator/` (`/security/filters/simulator?rule=`: the fields from the saved settings, the POST `/automod/simulate` reshaped and its report drawn by `automod_simulator.js`; « Appliquer » saves the rule in `/automod` at once), `emoji_bans/` (`/security/filters/emojis`: `/emoji-bans`, servers searched with `?q=`, their emojis opened with `?source=`, the sanction of the next additions sent with each), `behavioral_filter/` (`/security/filters/behavioral`: `/raid-protection/spam`, its thresholds over 14 days counted again by `behavioral_filter.js`, the detections to judge, `?shown=1` for all), `anti_raid/` (tabs at `/security/anti-raid/{tab}`, its settings as such cards;
@@ -89,7 +93,12 @@ Rust, in the templates, in the styles and in the scripts:
   `?list=` in `vision.rs`, upload and quarantine preview in `anti_raid.js`), `nickname_moderation`, `server_filters` (`filter_tabs` holds their tabs), `quick_setup`
   (the protection levels: the AutoMod filters by the form, the anti-raid by its part
   `data-also-writes`; tiles in `components/security/level_tiles.html`), `overview` (the audit at `/security`: its
-  filters are links, `?severity=`, `?category=`, `?resolved=1`)
+  filters are links, `?severity=`, `?category=`, `?resolved=1`), `sanctions/` (`/security/sanctions/{,settings,appeals,automod,admin-approval}`:
+  the history filtered and sorted by the address (`?q=`, `?sort=field.asc|desc` repeated, one key per column filter), the grouped
+  actions, the export and the import (JSON, CSV and XLSX read in the browser) in `sanctions/*.js`; the sanction file `?sanction=`
+  with its report or its form (`&edit=1`), transcripts and Discord messages attached by `report_form.js`; the deleted sanctions;
+  the scales edited by `scales.js` and sent by `data-then` after the settings; the appeals `?view=queue|history|config|blacklist`
+  and `?appeal=`, decided by `appeals.js`; the permissions waiting for an administrator `?view=history`, `?request=`)
 - `economy/`: `lotteries`, `marketplace`, `quests`, `rpg` (recipes,
   bestiary, dungeons, fishing, raid, quests, titles, journeys, guilds, and
   the tower with its map editor and its simulator), `server_economy` (and its quick setup,
@@ -97,7 +106,12 @@ Rust, in the templates, in the styles and in the scripts:
   with the leveling presets)
 - `leveling/`: `member_levels`, `seasons`
 - `community/`: `birthdays`, `game_channels`, `reputation`, `starboard`,
-  `suggestions`, `tournaments` (with its studio)
+  `suggestions`, `tournaments` (with its studio), `workflows` (`/triggers` and
+  `/workflows`: the list and the run journal by `list.js`; the sentence editor
+  `editor.js` + `recipe_editor.js` + `fields.js`, opened by `?template=`,
+  `?edit=&focus=`; the graph `graph_editor.js` in place of SvelteFlow; the replay
+  `?execution=&workflow=` and the trial in `replay*.js`; the rules shared with the
+  bot generated in `static/js/shared/workflow/` by `scripts/workflow_from_shared.mjs`)
 - `communication/`: `message_campaigns`, `regulation` (articles, arrival, access),
   `social_networks`
 - `staff/`: `planning` (week, team, list, month), `staff_evaluations`,
@@ -109,7 +123,10 @@ Rust, in the templates, in the styles and in the scripts:
   opened by `?transcript=`), settings (section opened by `?section=`, the kinds edited in their window, the
   import from another bot), and the inbox (`?view=`, `?sort=`, `?q=`, `?ticket=`: the views, the search, the
   opened ticket with its conversation, its answer and the panel of who opened it; read again in place)
-- `configuration/`: `alert_settings`, `channel_health`, `channels_management`, `command_access`, `management_center`, `modules`, `public_pages`,
+- `configuration/`: `ai_connection` (`/mcp-settings`: the keys, their sheet and direct link, the new key's form in a
+  modal, the guide of each assistant, the widget, the logs `?logs=1`; values to copy in `components/data/copy_row.html`), `alert_settings`, `bot_identity` (`/custom-bot`: the profile and its preview, the own bot step by step, the domain; images taken by
+  `components/forms/image_picker.html`), `bot_migration` (`/migration`: the bots found, the findings to tick, an export
+  to import in `bot_migration.js`; the content read again in `components/onboarding/recovered_content.html`), `channel_health`, `channels_management`, `command_access`, `management_center`, `modules`, `public_pages`,
   `scheduled_tasks`, `server_backups`
 - `integrations/`: `linked_channels`, `outgoing_webhooks`, `server_network`,
   `staff_servers`

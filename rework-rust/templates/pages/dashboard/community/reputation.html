@@ -1,81 +1,157 @@
 {# `reputation`: a `ReputationPage` of
    `pages/dashboard/community/reputation/mod.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ reputation.text.rep_page_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ reputation.text.rep_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
-    <link rel="stylesheet" href='{% static "components/analytics/kpi_tile.css" %}'>
-    <link rel="stylesheet" href='{% static "components/birthdays/status_panel.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/birthdays/status_panel.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
-    <link rel="stylesheet" href='{% static "components/discord/embed_preview.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/role_tiers.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/discord/embed_preview.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/role_tiers.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/folded_guards.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/folded_guards.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/multi_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/text_list.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/member_search.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/member_search.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/beside.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/community/reputation.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/community/reputation.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = reputation.text %}
-{% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/reputation" %}
-{{ <page_header title={text.rep_page_title} description={text.rep_page_desc} /> }}
-{% if reputation.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={reputation.modules} /> }}
-{% elif not reputation.status %}{% <section_card flush={true}> %}{% <empty_state title={text.rep_load_error} icon="star"> %}{{ <button label={text.rep_retry} href="?" size="sm" icon="refresh-cw" /> }}{% </empty_state> %}{% </section_card> %}
-{% else %}
-<div class="stack">
-{{ <page_tabs label={text.rep_tabs_label} tabs={reputation.tabs} /> }}
-<div class="beside">
-  <div class="stack">
-  {% if reputation.overview %}<div class="stack" id="reputation-points" data-live-part="reputation_updated">{{ <reputation_overview overview={reputation.overview} may_manage={reputation.may_manage} text={text} /> }}</div>
-  {% elif reputation.history %}<div class="stack" id="reputation-points" data-live-part="reputation_updated">{{ <reputation_history history={reputation.history} api={api} may_manage={reputation.may_manage} text={text} /> }}</div>
-  {% elif reputation.tiers %}{{ <reputation_tiers tiers={reputation.tiers} api={api} may_manage={reputation.may_manage} text={text} /> }}
-  {% elif reputation.settings %}{{ <reputation_settings settings={reputation.settings} api={api} may_manage={reputation.may_manage} text={text} /> }}{% if reputation.may_manage %}{{ <reputation_staff settings={reputation.settings} api={api} text={text} /> }}{% endif %}{% endif %}
-  </div>
-  <aside id="reputation-status" data-live-part="reputation_updated" aria-label="{{ text.rep_status_title }}">{% <section_card title={text.rep_status_title} icon="list"> %}{{ <birthday_status_panel rows={reputation.status} /> }}{% </section_card> %}</aside>
-</div>
-</div>
-{% if reputation.adjustment %}{{ <reputation_adjustment adjustment={reputation.adjustment} api={api} text={text} /> }}{% endif %}
-{% if reputation.settings and reputation.may_manage %}{{ <emojis emojis={reputation.settings.emojis} lang={lang} /> }}{% endif %}
-{% endif %}
+    {% set text = reputation.text %}
+    {% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/reputation" %}
+    {{ <page_header title={text.rep_page_title} description={text.rep_page_desc} /> }}
+    {% if reputation.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={reputation.modules} /> }}
+    {% elif not reputation.status %}
+        {% <section_card flush={true}> %}{% <empty_state
+            title={text.rep_load_error}
+            icon="star"
+        > %}{{ <button
+            label={text.rep_retry}
+            href="?"
+            size="sm"
+            icon="refresh-cw"
+        /> }}{% </empty_state> %}{% </section_card> %}
+    {% else %}
+        <div class="stack">
+            {{ <page_tabs label={text.rep_tabs_label} tabs={reputation.tabs} /> }}
+            <div class="beside">
+                <div class="stack">
+                    {% if reputation.overview %}
+                        <div class="stack"
+                             id="reputation-points"
+                             data-live-part="reputation_updated">
+                            {{ <reputation_overview overview={reputation.overview} may_manage={reputation.may_manage} text={text} /> }}
+                        </div>
+                    {% elif reputation.history %}
+                        <div class="stack"
+                             id="reputation-points"
+                             data-live-part="reputation_updated">
+                            {{ <reputation_history history={reputation.history} api={api} may_manage={reputation.may_manage} text={text} /> }}
+                        </div>
+                    {% elif reputation.tiers %}
+                        {{ <reputation_tiers tiers={reputation.tiers} api={api} may_manage={reputation.may_manage} text={text} /> }}
+                    {% elif reputation.settings %}
+                        {{ <reputation_settings settings={reputation.settings} api={api} may_manage={reputation.may_manage} text={text} /> }}
+                        {% if reputation.may_manage %}
+                            {{ <reputation_staff settings={reputation.settings} api={api} text={text} /> }}
+                        {% endif %}
+                    {% endif %}
+                </div>
+                <aside id="reputation-status"
+                       data-live-part="reputation_updated"
+                       aria-label="{{ text.rep_status_title }}">
+                    {% <section_card title={text.rep_status_title} icon="list"> %}{{ <birthday_status_panel rows={reputation.status} /> }}{% </section_card> %}
+                </aside>
+            </div>
+        </div>
+        {% if reputation.adjustment %}
+            {{ <reputation_adjustment adjustment={reputation.adjustment} api={api} text={text} /> }}
+        {% endif %}
+        {% if reputation.settings and reputation.may_manage %}
+            {{ <emojis emojis={reputation.settings.emojis} lang={lang} /> }}
+        {% endif %}
+    {% endif %}
 {% endblock content %}
-
 {% block scripts %}
     {% if reputation.status %}
-    <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/live_errors.js" %}'></script>
-    {% if reputation.tiers %}
-    <script {% csp %} type="module" src='{% static "components/forms/shared_options.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/role_tiers.js" %}'></script>
-    {% if reputation.tiers.preview %}<script {% csp %} type="module" src='{% static "js/pages/dashboard/community/reputation/tier_preview.js" %}'></script>{% endif %}
-    {% endif %}
-    {% if reputation.settings %}
-    <script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/text_list.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/folded_guards.js" %}'></script>
-    {% if reputation.may_manage %}<script {% csp %} type="module" src='{% static "components/forms/emojis.js" %}'></script><script {% csp %} type="module" src='{% static "js/pages/dashboard/community/reputation/member_reset.js" %}'></script>{% endif %}
-    {% endif %}
-    {% if reputation.adjustment %}
-    <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/member_search.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/community/reputation/adjustment.js" %}'></script>
-    {% endif %}
+        <script {% csp %} type="module" src='{% static "js/shared/live_parts.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/live_errors.js" %}'></script>
+        {% if reputation.tiers %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/shared_options.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/repeated_rows.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/search_select.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/role_tiers.js" %}'></script>
+            {% if reputation.tiers.preview %}
+                <script {% csp %}
+                        type="module"
+                        src='{% static "js/pages/dashboard/community/reputation/tier_preview.js" %}'></script>
+            {% endif %}
+        {% endif %}
+        {% if reputation.settings %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/multi_select.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/text_list.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/folded_guards.js" %}'></script>
+            {% if reputation.may_manage %}
+                <script {% csp %}
+                        type="module"
+                        src='{% static "components/forms/emojis.js" %}'></script><script {% csp %}
+        type="module"
+        src='{% static "js/pages/dashboard/community/reputation/member_reset.js" %}'></script>
+            {% endif %}
+        {% endif %}
+        {% if reputation.adjustment %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/layout/modal.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/member_search.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/community/reputation/adjustment.js" %}'></script>
+        {% endif %}
     {% endif %}
 {% endblock scripts %}

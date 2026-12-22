@@ -1,0 +1,15 @@
+{# A value to copy: the code, and the button that copies it. `copy`: its label.
+   A script that fills it later writes the value in the `code` and in the
+   button's `data-copies`. `copy_row.js` copies it and says so for a moment,
+   with the button's `data-copied`. #}
+{% component copy_row(value: string, copy: string, copied: string = "") %}
+<div class="copy-row">
+    <code class="copy-row__value">{{ value }}</code>
+    <button class="btn btn-secondary btn-sm"
+            type="button"
+            data-copies="{{ value }}"
+            {% if copied %}data-copied="{{ copied }}"{% endif %}>
+        {{ <icon name="copy" size={14} /> }}<span>{{ copy }}</span>
+    </button>
+</div>
+{% endcomponent copy_row %}

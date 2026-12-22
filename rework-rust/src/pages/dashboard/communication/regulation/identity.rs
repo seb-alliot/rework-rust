@@ -141,7 +141,9 @@ struct Warns {
 
 impl Warns {
     fn of(saved: SavedWarns) -> Self {
-        let threshold = saved.verification_warn_threshold.filter(|threshold| *threshold > 0);
+        let threshold = saved
+            .verification_warn_threshold
+            .filter(|threshold| *threshold > 0);
         let decay_days = saved.warn_decay_days.filter(|days| *days > 0);
         let mode_note = match threshold {
             None => String::new(),
@@ -150,16 +152,31 @@ impl Warns {
                 text("da_in_mode"),
                 text("da_full_auto"),
                 text("da_full_auto_desc_1"),
-                text_with(if n > 1 { "da_warn_other" } else { "da_warn_one" }, &[("n", &n.to_string())])
+                text_with(
+                    if n > 1 {
+                        "da_warn_other"
+                    } else {
+                        "da_warn_one"
+                    },
+                    &[("n", &n.to_string())]
+                )
             ),
-            Some(_) => format!("{} {}{}", text("da_in_mode"), text("da_notify_staff_mode"), text("da_full_auto_desc_2")),
+            Some(_) => format!(
+                "{} {}{}",
+                text("da_in_mode"),
+                text("da_notify_staff_mode"),
+                text("da_full_auto_desc_2")
+            ),
         };
         let needed = threshold.map_or_else(
             || text("da_threshold_configure"),
             |n| {
                 text_with(
                     "da_threshold_needed",
-                    &[("light", &n.to_string()), ("severe", &((n + 2) / 3).to_string())],
+                    &[
+                        ("light", &n.to_string()),
+                        ("severe", &((n + 2) / 3).to_string()),
+                    ],
                 )
             },
         );
@@ -169,19 +186,31 @@ impl Warns {
         let weight = saved.automod_warn_weight.to_string();
         Self {
             threshold,
-            modes: [("FULL_AUTO", "da_mode_full_auto_opt"), ("NOTIFY_STAFF", "da_mode_notify_opt")]
-                .iter()
-                .map(|(value, name)| SelectOption::of(value, name, *value == saved.verification_warn_auto_mode))
-                .collect(),
-            reason: saved.verification_warn_reason.unwrap_or_else(|| text("da_default_warn_reason")),
+            modes: [
+                ("FULL_AUTO", "da_mode_full_auto_opt"),
+                ("NOTIFY_STAFF", "da_mode_notify_opt"),
+            ]
+            .iter()
+            .map(|(value, name)| {
+                SelectOption::of(value, name, *value == saved.verification_warn_auto_mode)
+            })
+            .collect(),
+            reason: saved
+                .verification_warn_reason
+                .unwrap_or_else(|| text("da_default_warn_reason")),
             mode_note,
             archive_days: saved.warn_auto_archive_days.filter(|days| *days > 0),
             counts_archived: saved.count_archived_in_warn_score,
             weighs: saved.warn_weighting_enabled,
-            weights: [("0", "da_automod_warn_weight_0"), ("1", "aegis_weight_1"), ("2", "aegis_weight_2"), ("3", "aegis_weight_3")]
-                .iter()
-                .map(|(value, name)| SelectOption::of(value, name, *value == weight))
-                .collect(),
+            weights: [
+                ("0", "da_automod_warn_weight_0"),
+                ("1", "aegis_weight_1"),
+                ("2", "aegis_weight_2"),
+                ("3", "aegis_weight_3"),
+            ]
+            .iter()
+            .map(|(value, name)| SelectOption::of(value, name, *value == weight))
+            .collect(),
             decay_days,
             weight_note: format!(
                 "{} {}, {needed}{decay}. {}",

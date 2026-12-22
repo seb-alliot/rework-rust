@@ -1,18 +1,23 @@
 {# `offer`: an `OfferCard` of `pages/shop.rs`. #}
 {% component offer_card(offer) %}
 <article class="offer">
-  <div>
-    <div class="offer-top">
-      <span class="offer-kind">{{ offer.kind }}</span>
-      {% if offer.sold_out %}<span class="offer-sold-out">{{ offer.stock }}</span>
-      {% elif offer.stock %}<span class="offer-note">{{ offer.stock }}</span>{% endif %}
+    <div>
+        <div class="offer-top">
+            <span class="offer-kind">{{ offer.kind }}</span>
+            {% if offer.sold_out %}
+                <span class="offer-sold-out">{{ offer.stock }}</span>
+            {% elif offer.stock %}
+                <span class="offer-note">{{ offer.stock }}</span>
+            {% endif %}
+        </div>
+        <h2>{{ offer.name }}</h2>
+        {% if offer.description %}<p>{{ offer.description }}</p>{% endif %}
     </div>
-    <h2>{{ offer.name }}</h2>
-    {% if offer.description %}<p>{{ offer.description }}</p>{% endif %}
-  </div>
-  <div class="offer-bottom">
-    <span class="offer-price">{{ offer.price }}{% if offer.period %} <span class="offer-note">{{ offer.period }}</span>{% endif %}</span>
-    <span class="offer-note">{{ offer.where_to_buy }}</span>
-  </div>
+    <div class="offer-bottom">
+        <span class="offer-price">{{ offer.price }}
+            {% if offer.period %}<span class="offer-note">{{ offer.period }}</span>{% endif %}
+        </span>
+        <span class="offer-note">{{ offer.where_to_buy }}</span>
+    </div>
 </article>
 {% endcomponent offer_card %}

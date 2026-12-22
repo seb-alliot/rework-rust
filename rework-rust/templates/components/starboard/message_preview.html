@@ -1,5 +1,10 @@
 {% component starboard_message_preview(title: string, body_text: string, color: string = "#5865f2", content: string = "", footer: string = "", jump_label: string = "Voir le message", jump_url: string = "https://discord.com/channels/@me") %}
 {% <discord_embed_preview title={title} body_text={body_text} color={color} content={content} footer={footer}> %}
-<div class="discord-button-message-preview__row"><a class="discord-button-message-preview__button discord-button-message-preview__button--link" href="{{ jump_url }}" target="_blank" rel="noopener noreferrer">{{ jump_label }}</a></div>
+<div class="discord-button-message-preview__row">
+    <a class="discord-button-message-preview__button discord-button-message-preview__button--link"
+       href="{{ jump_url }}"
+       target="_blank"
+       rel="noopener noreferrer">{{ jump_label }}</a>
+</div>
 {% </discord_embed_preview> %}
 {% endcomponent starboard_message_preview %}

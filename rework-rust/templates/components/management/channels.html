@@ -2,58 +2,166 @@
 {% component management_channels(page, content) %}
 {% set text = page.text %}
 {% set unset = text.mcr_none_placeholder %}
-<form class="stack" data-writes="PATCH {{ page.api }}/settings" data-tells-why data-guards>
-  {% <section_card title={text.mcr_discord_channels} description={text.mcr_global_settings_desc} flush={true}> %}
+<form class="stack"
+      data-writes="PATCH {{ page.api }}/settings"
+      data-tells-why
+      data-guards>
+    {% <section_card title={text.mcr_discord_channels} description={text.mcr_global_settings_desc} flush={true}> %}
     {% for setting in content.settings %}
-    {% set choices = content.channel_choices %}{% if setting.is_voice %}{% set choices = content.voice_choices %}{% endif %}
-    {% <settings_row label={setting.label} description={setting.description} label_for={"setting-" ~ setting.name}> %}{{ <searchable_select id={"setting-" ~ setting.name} name={setting.name} options={choices} value={setting.value} placeholder={unset} class_name="management-select" show_id={false} /> }}{% </settings_row> %}
-    {% endfor %}
-  {% </section_card> %}
-  {% <section_card title={text.mcr_discord_roles} flush={true}> %}
-    {% for setting in content.roles %}
-    {% <settings_row label={setting.label} description={setting.description} label_for={"setting-" ~ setting.name}> %}{{ <searchable_select id={"setting-" ~ setting.name} name={setting.name} options={content.role_choices} value={setting.value} placeholder={unset} class_name="management-select" show_id={false} /> }}{% </settings_row> %}
-    {% endfor %}
-  {% </section_card> %}
-  {% <section_card title={text.mcr_integrations} flush={true}> %}
-    {% for switch in content.switches %}
-    {% <settings_row label={switch.label} description={switch.description}> %}{{ <toggle name={switch.name} label={switch.label} checked={switch.is_on} /> }}{% </settings_row> %}
-    {% endfor %}
-  {% </section_card> %}
-  {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
-</form>
-{% if content.measures_off %}{% <callout title={text.mcr_analytics_off_title} text={text.mcr_analytics_off_desc}> %}{{ <button label={text.mcr_go_to_activation} href={content.measures_off} size="sm" /> }}{% </callout> %}{% endif %}
-
-{% if content.groups or page.search %}
-{% set actions %}{{ <management_search page={page} /> }}{% endset %}
-{% <section_card title={text.mcr_per_feature_title} description={text.mcr_per_feature_desc} actions={actions}> %}
-<div class="stack">
-  {% for group in content.groups %}
-  <section>
-    <h3 class="management-category">{{ <icon name={group.icon} size={12} /> }}{{ group.title }}</h3>
-    <ul class="management-list">
-      {% for feature in group.items %}
-      <li{% if feature.is_opened %} id="opened"{% endif %}>
-        <a href="{{ feature.href }}{% if not feature.is_opened %}#opened{% endif %}" aria-expanded="{{ feature.is_opened }}"><span>{{ feature.name }}</span><small>{{ feature.summary }}</small>{% if feature.is_opened %}{{ <icon name="chevron-up" size={14} /> }}{% else %}{{ <icon name="chevron-down" size={14} /> }}{% endif %}</a>
-        {% if feature.is_opened %}
-        {% set opened = content.opened %}
-        <form data-writes="{{ opened.writes }}" data-body="{{ opened.body | json_encode }}" data-nulls="channelId notificationRoleId" data-tells-why data-guards>
-          {% <settings_row label={text.mcr_col_main_channel} label_for="feature-channel"> %}{{ <searchable_select id="feature-channel" name="channelId" options={content.channel_choices} value={opened.channel} placeholder={unset} class_name="management-select" show_id={false} /> }}{% </settings_row> %}
-          {% <settings_row label={text.mcr_col_notif_role} label_for="feature-role"> %}{{ <searchable_select id="feature-role" name="notificationRoleId" options={content.role_choices} value={opened.role} placeholder={unset} class_name="management-select" show_id={false} /> }}{% </settings_row> %}
-          {% if opened.alerts %}
-          {% <settings_row label={text.mn_method_channel_label} description={text.mn_method_channel_desc}> %}{{ <toggle name="notifyViaDiscordChannel" label={text.mn_method_channel_label} checked={opened.alerts.in_channel} /> }}{% </settings_row> %}
-          {% <settings_row label={text.mn_method_dm_label} description={text.mn_method_dm_desc}> %}{{ <toggle name="notifyViaDM" label={text.mn_method_dm_label} checked={opened.alerts.by_message} /> }}{% </settings_row> %}
-          {% <settings_row label={text.mn_webhook_url_label} description={text.mn_webhook_url_desc} label_for="feature-webhook"> %}<input class="input management-select" type="url" id="feature-webhook" name="metadata.webhookUrl" value="{{ opened.alerts.webhook }}" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">{% </settings_row> %}
-          <p class="management-note">{{ text.mn_absences_note }}</p>
-          {% endif %}
-          {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
-        </form>
+        {% set choices = content.channel_choices %}
+        {% if setting.is_voice %}
+            {% set choices = content.voice_choices %}
         {% endif %}
-      </li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% endfor %}
-</div>
-{% </section_card> %}
+        {% <settings_row
+            label={setting.label}
+            description={setting.description}
+            label_for={"setting-" ~ setting.name}
+        > %}{{ <searchable_select
+            id={"setting-" ~ setting.name}
+            name={setting.name}
+            options={choices}
+            value={setting.value}
+            placeholder={unset}
+            class_name="management-select"
+            show_id={false}
+        /> }}{% </settings_row> %}
+    {% endfor %}
+    {% </section_card> %}
+    {% <section_card title={text.mcr_discord_roles} flush={true}> %}
+    {% for setting in content.roles %}
+        {% <settings_row
+            label={setting.label}
+            description={setting.description}
+            label_for={"setting-" ~ setting.name}
+        > %}{{ <searchable_select
+            id={"setting-" ~ setting.name}
+            name={setting.name}
+            options={content.role_choices}
+            value={setting.value}
+            placeholder={unset}
+            class_name="management-select"
+            show_id={false}
+        /> }}{% </settings_row> %}
+    {% endfor %}
+    {% </section_card> %}
+    {% <section_card title={text.mcr_integrations} flush={true}> %}
+    {% for switch in content.switches %}
+        {% <settings_row
+            label={switch.label}
+            description={switch.description}
+        > %}{{ <toggle
+            name={switch.name}
+            label={switch.label}
+            checked={switch.is_on}
+        /> }}{% </settings_row> %}
+    {% endfor %}
+    {% </section_card> %}
+    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
+</form>
+{% if content.measures_off %}
+    {% <callout
+        title={text.mcr_analytics_off_title}
+        text={text.mcr_analytics_off_desc}
+    > %}{{ <button
+        label={text.mcr_go_to_activation}
+        href={content.measures_off}
+        size="sm"
+    /> }}{% </callout> %}
+{% endif %}
+{% if content.groups or page.search %}
+    {% set actions -%}
+        {{ <management_search page={page} /> }}
+    {%- endset %}
+    {% <section_card title={text.mcr_per_feature_title} description={text.mcr_per_feature_desc} actions={actions}> %}
+    <div class="stack">
+        {% for group in content.groups %}
+            <section>
+                <h3 class="management-category">
+                    {{ <icon name={group.icon} size={12} /> }}{{ group.title }}
+                </h3>
+                <ul class="management-list">
+                    {% for feature in group.items %}
+                        <li {% if feature.is_opened %}id="opened"{% endif %}>
+                            <a href="{{ feature.href }}{% if not feature.is_opened %}#opened{% endif %}"
+                               aria-expanded="{{ feature.is_opened }}"><span>{{ feature.name }}</span><small>{{ feature.summary }}</small>
+                                {% if feature.is_opened %}
+                                    {{ <icon name="chevron-up" size={14} /> }}
+                                {% else %}
+                                    {{ <icon name="chevron-down" size={14} /> }}
+                                {% endif %}
+                            </a>
+                            {% if feature.is_opened %}
+                                {% set opened = content.opened %}
+                                <form data-writes="{{ opened.writes }}"
+                                      data-body="{{ opened.body | json_encode }}"
+                                      data-nulls="channelId notificationRoleId"
+                                      data-tells-why
+                                      data-guards>
+                                    {% <settings_row
+                                        label={text.mcr_col_main_channel}
+                                        label_for="feature-channel"
+                                    > %}{{ <searchable_select
+                                        id="feature-channel"
+                                        name="channelId"
+                                        options={content.channel_choices}
+                                        value={opened.channel}
+                                        placeholder={unset}
+                                        class_name="management-select"
+                                        show_id={false}
+                                    /> }}{% </settings_row> %}
+                                    {% <settings_row
+                                        label={text.mcr_col_notif_role}
+                                        label_for="feature-role"
+                                    > %}{{ <searchable_select
+                                        id="feature-role"
+                                        name="notificationRoleId"
+                                        options={content.role_choices}
+                                        value={opened.role}
+                                        placeholder={unset}
+                                        class_name="management-select"
+                                        show_id={false}
+                                    /> }}{% </settings_row> %}
+                                    {% if opened.alerts %}
+                                        {% <settings_row
+                                            label={text.mn_method_channel_label}
+                                            description={text.mn_method_channel_desc}
+                                        > %}{{ <toggle
+                                            name="notifyViaDiscordChannel"
+                                            label={text.mn_method_channel_label}
+                                            checked={opened.alerts.in_channel}
+                                        /> }}{% </settings_row> %}
+                                        {% <settings_row
+                                            label={text.mn_method_dm_label}
+                                            description={text.mn_method_dm_desc}
+                                        > %}{{ <toggle
+                                            name="notifyViaDM"
+                                            label={text.mn_method_dm_label}
+                                            checked={opened.alerts.by_message}
+                                        /> }}{% </settings_row> %}
+                                        {% <settings_row
+                                            label={text.mn_webhook_url_label}
+                                            description={text.mn_webhook_url_desc}
+                                            label_for="feature-webhook"
+                                        > %}
+                                        <input class="input management-select"
+                                               type="url"
+                                               id="feature-webhook"
+                                               name="metadata.webhookUrl"
+                                               value="{{ opened.alerts.webhook }}"
+                                               placeholder="https://discord.com/api/webhooks/..."
+                                               autocomplete="off">
+                                        {% </settings_row> %}
+                                        <p class="management-note">{{ text.mn_absences_note }}</p>
+                                    {% endif %}
+                                    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
+                                </form>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endfor %}
+    </div>
+    {% </section_card> %}
 {% endif %}
 {% endcomponent management_channels %}

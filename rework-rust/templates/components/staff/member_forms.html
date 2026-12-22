@@ -1,47 +1,135 @@
 {# The dialogs that add a member to the staff, and to its poles: the forms of
-   `pages/dashboard/staff/staff_management/member_forms.rs`. #}
-
+`pages/dashboard/staff/staff_management/member_forms.rs`. #}
 {# `form`: an `AddForm`. `member_dialogs.js` picks the grade of the member's
    Discord roles, then adds them to the other poles one by one. #}
 {% component staff_add_form(form, server: string, text) %}
 {% <modal id="add-member" title={text.sm_btn_add_member} description={text.sx_add_member_sub} close_label={text.common_close}> %}
-<form class="stack" data-writes="POST {{ server }}/members" data-members="{{ server }}/members" data-tells-why>
-  {% if not form.grades %}{{ <callout text={text.sx_need_role_first} level="warning" /> }}{% endif %}
-  {% <field id="added-member" label={text.sm_field_discord_user} required={true}> %}{{ <member_search id="added-member" name="userId" text={text} placeholder={text.sm_placeholder_mention_or_id} required={true} takes_ids={true} asks={server ~ "/discord-members"} /> }}{% </field> %}
-  <input type="hidden" name="username"><input type="hidden" name="avatarUrl">
-  {% <field id="added-grade" label={text.sm_field_global_grade}> %}<select class="input" id="added-grade" name="grade" required aria-describedby="added-grade-usual">{% for grade in form.grades %}<option value="{{ grade.name }}" data-role="{{ grade.role }}" data-pole="{{ grade.pole }}"{% if grade.is_picked %} selected{% endif %}>{{ grade.name }}</option>{% endfor %}</select>
-  <p class="field__hint" id="added-grade-usual"><span>{{ text.sx_grade_hint }}</span><span hidden>{{ text.sx_grade_detected }}</span></p>{% </field> %}
-  {% if form.poles %}
-  <fieldset class="staff-others" data-other-poles>
-    <legend class="field__label">{{ text.sx_other_poles }}</legend>
-    {% for pole in form.poles %}<label data-pole="{{ pole.id }}"><span>{{ pole.name }}</span><select class="input" name="pole-{{ pole.id }}" data-unsent><option value="">{{ text.common_none }}</option>{% for grade in pole.grades %}<option value="{{ grade }}">{{ grade }}</option>{% endfor %}</select></label>{% endfor %}
-  </fieldset>
-  {% endif %}
-  <div class="staff-switches">{% <settings_row label={text.sm_toggle_create_tutoring} description={text.sx_tutoring_hint}> %}{{ <toggle name="createTestingPeriod" label={text.sm_toggle_create_tutoring} checked={true} /> }}{% </settings_row> %}</div>
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>{{ <button label={text.sx_add_to_staff} kind="submit" variant="primary" icon="plus" disabled={not form.grades} /> }}</div>
+<form class="stack"
+      data-writes="POST {{ server }}/members"
+      data-members="{{ server }}/members"
+      data-tells-why>
+    {% if not form.grades %}{{ <callout text={text.sx_need_role_first} level="warning" /> }}{% endif %}
+    {% <field
+        id="added-member"
+        label={text.sm_field_discord_user}
+        required={true}
+    > %}{{ <member_search
+        id="added-member"
+        name="userId"
+        text={text}
+        placeholder={text.sm_placeholder_mention_or_id}
+        required={true}
+        takes_ids={true}
+        asks={server ~ "/discord-members"}
+    /> }}{% </field> %}
+    <input type="hidden" name="username">
+    <input type="hidden" name="avatarUrl">
+    {% <field id="added-grade" label={text.sm_field_global_grade}> %}
+    <select class="input"
+            id="added-grade"
+            name="grade"
+            required
+            aria-describedby="added-grade-usual">
+        {% for grade in form.grades %}
+            <option value="{{ grade.name }}"
+                    data-role="{{ grade.role }}"
+                    data-pole="{{ grade.pole }}"
+                    {% if grade.is_picked %}selected{% endif %}>{{ grade.name }}</option>
+        {% endfor %}
+    </select>
+    <p class="field__hint" id="added-grade-usual">
+        <span>{{ text.sx_grade_hint }}</span><span hidden>{{ text.sx_grade_detected }}</span>
+    </p>
+    {% </field> %}
+    {% if form.poles %}
+        <fieldset class="staff-others" data-other-poles>
+            <legend class="field__label">{{ text.sx_other_poles }}</legend>
+            {% for pole in form.poles %}
+                <label data-pole="{{ pole.id }}">
+                    <span>{{ pole.name }}</span>
+                    <select class="input" name="pole-{{ pole.id }}" data-unsent>
+                        <option value="">{{ text.common_none }}</option>
+                        {% for grade in pole.grades %}<option value="{{ grade }}">{{ grade }}</option>{% endfor %}
+                    </select>
+                </label>
+            {% endfor %}
+        </fieldset>
+    {% endif %}
+    <div class="staff-switches">
+        {% <settings_row
+            label={text.sm_toggle_create_tutoring}
+            description={text.sx_tutoring_hint}
+        > %}{{ <toggle
+            name="createTestingPeriod"
+            label={text.sm_toggle_create_tutoring}
+            checked={true}
+        /> }}{% </settings_row> %}
+    </div>
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        {{ <button label={text.sx_add_to_staff} kind="submit" variant="primary" icon="plus" disabled={not form.grades} /> }}
+    </div>
 </form>
 {% </modal> %}
 {% endcomponent staff_add_form %}
-
 {# `form`: a `PolesForm`. Opens with the page, and again after each change. #}
 {% component staff_poles_form(form, server: string, text) %}
 {% set address = server ~ "/members/" ~ form.member_id ~ "/hierarchy-grade" %}
 {% <modal id="member-poles" title={form.title} description={text.sx_grades_sub} close_label={text.common_close} closes_to={form.closes_to}> %}
 <form class="stack" data-writes="POST {{ address }}" data-tells-why>
-  <div>
-    <p class="field__label">{{ text.sm_current_grades }}</p>
-    {% if form.current %}
-    <ul class="staff-held staff-held--framed">{% for held in form.current %}<li>{{ <staff_held_grade held={held} /> }}{% if form.deletes %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ address }}/{{ held.pole_id }}" data-confirms="{{ text.sm_confirm_remove_member_hierarchy_title }}" data-tells-why aria-label="{{ text.sm_confirm_remove_btn }}{% if held.pole %} {{ held.pole.name }}{% endif %}">{{ <icon name="x" size={15} /> }}</button>{% endif %}</li>{% endfor %}</ul>
-    {% else %}<p class="staff-held__none">{{ text.sm_no_secondary_hierarchy }}</p>{% endif %}
-  </div>
-  <div class="staff-poles__add">
-    <p class="field__label">{{ text.sm_associate_new_hierarchy }}</p>
-    <div class="field-pair">
-      {% <field id="added-pole" label={text.sm_field_hierarchy}> %}<select class="input" id="added-pole" name="hierarchyId" required><option value="">{{ text.sm_option_choose_hierarchy }}</option>{% for pole in form.poles %}<option value="{{ pole.id }}" data-grade="{{ pole.grade }}"{% if pole.is_picked %} selected{% endif %}>{{ pole.label }}</option>{% endfor %}</select>{% </field> %}
-      {% <field id="added-pole-grade" label={text.sm_field_grade}> %}<select class="input" id="added-pole-grade" name="grade" required><option value="">{{ text.sm_option_choose_grade }}</option>{% for grade in form.grades %}<option value="{{ grade.name }}" data-pole="{{ grade.pole }}"{% if grade.is_picked %} selected{% endif %}>{{ grade.name }}</option>{% endfor %}</select>{% </field> %}
+    <div>
+        <p class="field__label">{{ text.sm_current_grades }}</p>
+        {% if form.current %}
+            <ul class="staff-held staff-held--framed">
+                {% for held in form.current %}
+                    <li>
+                        {{ <staff_held_grade held={held} /> }}
+                        {% if form.deletes %}
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-writes="DELETE {{ address }}/{{ held.pole_id }}"
+                                    data-confirms="{{ text.sm_confirm_remove_member_hierarchy_title }}"
+                                    data-tells-why
+                                    aria-label="{{ text.sm_confirm_remove_btn }}{% if held.pole %} {{ held.pole.name }}{% endif %}">
+                                {{ <icon name="x" size={15} /> }}
+                            </button>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="staff-held__none">{{ text.sm_no_secondary_hierarchy }}</p>
+        {% endif %}
     </div>
-  </div>
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_close }}</button>{{ <button label={text.common_add} kind="submit" variant="primary" icon="plus" /> }}</div>
+    <div class="staff-poles__add">
+        <p class="field__label">{{ text.sm_associate_new_hierarchy }}</p>
+        <div class="field-pair">
+            {% <field id="added-pole" label={text.sm_field_hierarchy}> %}
+            <select class="input" id="added-pole" name="hierarchyId" required>
+                <option value="">{{ text.sm_option_choose_hierarchy }}</option>
+                {% for pole in form.poles %}
+                    <option value="{{ pole.id }}"
+                            data-grade="{{ pole.grade }}"
+                            {% if pole.is_picked %}selected{% endif %}>{{ pole.label }}</option>
+                {% endfor %}
+            </select>
+            {% </field> %}
+            {% <field id="added-pole-grade" label={text.sm_field_grade}> %}
+            <select class="input" id="added-pole-grade" name="grade" required>
+                <option value="">{{ text.sm_option_choose_grade }}</option>
+                {% for grade in form.grades %}
+                    <option value="{{ grade.name }}"
+                            data-pole="{{ grade.pole }}"
+                            {% if grade.is_picked %}selected{% endif %}>{{ grade.name }}</option>
+                {% endfor %}
+            </select>
+            {% </field> %}
+        </div>
+    </div>
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_close }}</button>
+        {{ <button label={text.common_add} kind="submit" variant="primary" icon="plus" /> }}
+    </div>
 </form>
 {% </modal> %}
 {% endcomponent staff_poles_form %}

@@ -1,24 +1,42 @@
 {# A tutoring at a glance. `card`: a `Card` of `pages/dashboard/staff/tutoring/mod.rs`. #}
 {% component tutoring_card(card) %}
-<a class="tu-card" href="{{ card.href }}" data-words="{{ card.words }}" data-ongoing="{% if card.is_ongoing %}ongoing{% else %}ended{% endif %}">
-  <span class="tu-card__who">
-    {{ <tutoring_avatar card={card} /> }}
-    <span class="tu-card__names"><b>{{ card.name }}</b><small>{{ card.about }}</small></span>
-    {% if card.status %}{{ <badge label={card.status.label} tone={card.status.tone} /> }}{% endif %}
-  </span>
-  <span class="tu-card__progress">
-    <span class="tu-card__line"><span>{{ card.objectives }}</span><span>{{ card.when }}</span></span>
-    <span class="tu-bar" aria-hidden="true"><span data-style="width: {{ card.percent }}%;"></span></span>
-  </span>
-  {% if card.next %}<span class="tu-card__next{% if card.is_overdue %} is-overdue{% endif %}">{{ <icon name="calendar" size={12} /> }}{{ card.next }}</span>{% endif %}
+<a class="tu-card"
+   href="{{ card.href }}"
+   data-words="{{ card.words }}"
+   data-ongoing="{% if card.is_ongoing %}ongoing{% else %}ended{% endif %}">
+    <span class="tu-card__who">
+        {{ <tutoring_avatar card={card} /> }}
+        <span class="tu-card__names"><b>{{ card.name }}</b><small>{{ card.about }}</small></span>
+        {% if card.status %}{{ <badge label={card.status.label} tone={card.status.tone} /> }}{% endif %}
+    </span>
+    <span class="tu-card__progress">
+        <span class="tu-card__line"><span>{{ card.objectives }}</span><span>{{ card.when }}</span></span>
+        <span class="tu-bar" aria-hidden="true"><span data-style="width: {{ card.percent }}%;"></span></span>
+    </span>
+    {% if card.next %}
+        <span class="tu-card__next{% if card.is_overdue %} is-overdue{% endif %}">{{ <icon name="calendar" size={12} /> }}{{ card.next }}</span>
+    {% endif %}
 </a>
 {% endcomponent tutoring_card %}
-
 {% component tutoring_avatar(card, large: bool = false) %}
-{% if card.avatar_url %}<img class="tu-avatar{% if large %} tu-avatar--large{% endif %}" src="{{ card.avatar_url }}" alt="" loading="lazy" crossorigin="anonymous">{% else %}<span class="tu-avatar{% if large %} tu-avatar--large{% endif %}" aria-hidden="true">{{ card.initial }}</span>{% endif %}
+{% if card.avatar_url %}
+    <img class="tu-avatar{% if large %} tu-avatar--large{% endif %}"
+         src="{{ card.avatar_url }}"
+         alt=""
+         loading="lazy"
+         crossorigin="anonymous">
+{% else %}
+    <span class="tu-avatar{% if large %} tu-avatar--large{% endif %}"
+          aria-hidden="true">{{ card.initial }}</span>
+{% endif %}
 {% endcomponent tutoring_avatar %}
-
 {# The bot didn't answer. #}
 {% component tutoring_failed(text) %}
-{% <section_card> %}{% <empty_state title={text.tu_load_error} icon="book-open"> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}
+{% <section_card> %}{% <empty_state
+    title={text.tu_load_error}
+    icon="book-open"
+> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+    name="refresh-cw"
+    size={15}
+/> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}
 {% endcomponent tutoring_failed %}

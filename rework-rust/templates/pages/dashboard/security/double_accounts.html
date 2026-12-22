@@ -1,252 +1,631 @@
 {# `accounts`: a `DoubleAccountsPage` of `pages/dashboard/security/double_accounts/mod.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ accounts.text.da_page_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ accounts.text.da_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/section_card.css" %}'>
-    {% if accounts.rights %}<link rel="stylesheet" href='{% static "components/forms/role_rights.css" %}'>{% endif %}
-    {% if accounts.identity %}<link rel="stylesheet" href='{% static "css/pages/dashboard/communication/regulation.css" %}'>{% endif %}
-    {% if accounts.automod %}
-    <link rel="stylesheet" href='{% static "components/analytics/bar_list.css" %}'>
-    <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/moderation/discord_logs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    {% if accounts.rights %}
+        <link rel="stylesheet"
+              href='{% static "components/forms/role_rights.css" %}'>
     {% endif %}
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/security/double_accounts.css" %}'>
+    {% if accounts.identity %}
+        <link rel="stylesheet"
+              href='{% static "css/pages/dashboard/communication/regulation.css" %}'>
+    {% endif %}
+    {% if accounts.automod %}
+        <link rel="stylesheet"
+              href='{% static "components/analytics/bar_list.css" %}'>
+        <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "css/pages/dashboard/moderation/discord_logs.css" %}'>
+    {% endif %}
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/security/double_accounts.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = accounts.text %}
-{% set failed %}{% <section_card> %}{% <empty_state title={text.da_error_load} icon="alert-triangle"> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.da_retry }}</a>{% </empty_state> %}{% </section_card> %}{% endset %}
-{% set server = "/api/dashboard/guilds/" ~ shell.guild_id %}
-{% set scan %}<button class="btn btn-primary btn-sm" type="button" data-writes="POST {{ server }}/detections/scan" data-body='{"thresholdDays": 3}' data-says="{{ accounts.scan_done }}" data-tells-why{% if not accounts.may_moderate %} disabled{% endif %}>{{ <icon name="shield-alert" size={15} /> }}<span>{{ text.da_rescan }}</span></button><a class="btn btn-ghost btn-sm btn-icon" href="" aria-label="{{ text.da_refresh }}" title="{{ text.da_refresh }}">{{ <icon name="refresh-cw" size={15} /> }}</a>{% endset %}
-{% <page_header title={text.da_page_title} description={text.da_page_desc}> %}{% if not accounts.is_off %}<div class="da-actions">{{ scan }}</div>{% endif %}{% </page_header> %}
-<div class="stack">
-{% if accounts.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={accounts.modules} /> }}
-{% else %}
-{{ <page_tabs label={text.da_page_title} tabs={accounts.tabs} /> }}
-
-{% if accounts.tab == "links" %}
-{% set links = accounts.links %}
-{% if not links %}{{ failed }}
-{% else %}
-<nav class="da-status" aria-label="{{ text.da_tab_links }}">
-  {% for filter in links.filters %}<a class="da-status__link da-tone--{{ filter.tone }}" href="{{ filter.href }}"{% if filter.active %} aria-current="true"{% endif %}>{{ filter.label }}</a>{% endfor %}
-</nav>
-{% if not links.links %}{% <section_card> %}{{ <empty_state title={text.da_no_link} description={links.empty} icon="link-2-off" /> }}{% </section_card> %}
-{% else %}
-<div class="da-links">
-  {% for link in links.links %}
-  <article class="da-link">
-    <div class="da-link__head"><span class="da-badge da-badge--{{ link.status }}">{{ link.status_label }}</span><span class="da-quiet">{{ link.date }}</span></div>
-    <div class="da-link__pair">{{ <linked_user member={link.first} /> }}<span class="da-quiet" aria-hidden="true">{{ <icon name="arrow-left-right" size={14} /> }}</span>{{ <linked_user member={link.second} /> }}</div>
-    {% if link.reason %}<p class="da-link__reason">« {{ link.reason }} »</p>{% endif %}
-    <div class="da-link__actions">
-      {% if link.status == "pending" %}
-      <button class="btn btn-secondary btn-sm da-validate" type="button" data-writes="PATCH {{ server }}/linked-accounts/{{ link.id }}" data-body='{"status": "VALIDATED"}' data-says="{{ text.da_status_updated }}" data-tells-why>{{ <icon name="check" size={12} /> }}{{ text.da_validate }}</button>
-      <button class="btn btn-secondary btn-sm da-reject" type="button" data-writes="PATCH {{ server }}/linked-accounts/{{ link.id }}" data-body='{"status": "REJECTED"}' data-says="{{ text.da_status_updated }}" data-tells-why>{{ <icon name="x" size={12} /> }}{{ text.da_reject }}</button>
-      {% else %}
-      <span class="da-kind">{{ link.kind }}</span>
-      <button class="btn btn-ghost btn-sm btn-icon" type="button" title="{{ text.da_delete }}" aria-label="{{ text.da_delete }}" data-writes="DELETE {{ server }}/linked-accounts/{{ link.id }}" data-confirms="{{ text.da_delete_link_confirm }}" data-says="{{ text.da_link_deleted }}" data-tells-why>{{ <icon name="trash-2" size={14} /> }}</button>
-      {% endif %}
+    {% set text = accounts.text %}
+    {% set failed -%}
+        {% <section_card> %}{% <empty_state
+            title={text.da_error_load}
+            icon="alert-triangle"
+        > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+            name="refresh-cw"
+            size={15}
+        /> }}{{ text.da_retry }}</a>{% </empty_state> %}{% </section_card> %}
+    {%- endset %}
+    {% set server = "/api/dashboard/guilds/" ~ shell.guild_id %}
+    {% set scan -%}
+        <button class="btn btn-primary btn-sm"
+                type="button"
+                data-writes="POST {{ server }}/detections/scan"
+                data-body='{"thresholdDays": 3}'
+                data-says="{{ accounts.scan_done }}"
+                data-tells-why
+                {% if not accounts.may_moderate %}disabled{% endif %}>
+            {{ <icon name="shield-alert" size={15} /> }}<span>{{ text.da_rescan }}</span>
+        </button>
+        <a class="btn btn-ghost btn-sm btn-icon"
+           href=""
+           aria-label="{{ text.da_refresh }}"
+           title="{{ text.da_refresh }}">{{ <icon name="refresh-cw" size={15} /> }}</a>
+    {%- endset %}
+    {% <page_header title={text.da_page_title} description={text.da_page_desc}> %}
+    {% if not accounts.is_off %}<div class="da-actions">{{ scan }}</div>{% endif %}
+    {% </page_header> %}
+    <div class="stack">
+        {% if accounts.is_off %}
+            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={accounts.modules} /> }}
+        {% else %}
+            {{ <page_tabs label={text.da_page_title} tabs={accounts.tabs} /> }}
+            {% if accounts.tab == "links" %}
+                {% set links = accounts.links %}
+                {% if not links %}
+                    {{ failed }}
+                {% else %}
+                    <nav class="da-status" aria-label="{{ text.da_tab_links }}">
+                        {% for filter in links.filters %}
+                            <a class="da-status__link da-tone--{{ filter.tone }}"
+                               href="{{ filter.href }}"
+                               {% if filter.active %}aria-current="true"{% endif %}>{{ filter.label }}</a>
+                        {% endfor %}
+                    </nav>
+                    {% if not links.links %}
+                        {% <section_card> %}{{ <empty_state title={text.da_no_link} description={links.empty} icon="link-2-off" /> }}{% </section_card> %}
+                    {% else %}
+                        <div class="da-links">
+                            {% for link in links.links %}
+                                <article class="da-link">
+                                    <div class="da-link__head">
+                                        <span class="da-badge da-badge--{{ link.status }}">{{ link.status_label }}</span><span class="da-quiet">{{ link.date }}</span>
+                                    </div>
+                                    <div class="da-link__pair">
+                                        {{ <linked_user member={link.first} /> }}<span class="da-quiet" aria-hidden="true">{{ <icon
+                                            name="arrow-left-right"
+                                            size={14}
+                                        /> }}</span>{{ <linked_user member={link.second} /> }}
+                                    </div>
+                                    {% if link.reason %}<p class="da-link__reason">« {{ link.reason }} »</p>{% endif %}
+                                    <div class="da-link__actions">
+                                        {% if link.status == "pending" %}
+                                            <button class="btn btn-secondary btn-sm da-validate"
+                                                    type="button"
+                                                    data-writes="PATCH {{ server }}/linked-accounts/{{ link.id }}"
+                                                    data-body='{"status": "VALIDATED"}'
+                                                    data-says="{{ text.da_status_updated }}"
+                                                    data-tells-why>
+                                                {{ <icon name="check" size={12} /> }}{{ text.da_validate }}
+                                            </button>
+                                            <button class="btn btn-secondary btn-sm da-reject"
+                                                    type="button"
+                                                    data-writes="PATCH {{ server }}/linked-accounts/{{ link.id }}"
+                                                    data-body='{"status": "REJECTED"}'
+                                                    data-says="{{ text.da_status_updated }}"
+                                                    data-tells-why>
+                                                {{ <icon name="x" size={12} /> }}{{ text.da_reject }}
+                                            </button>
+                                        {% else %}
+                                            <span class="da-kind">{{ link.kind }}</span>
+                                            <button class="btn btn-ghost btn-sm btn-icon"
+                                                    type="button"
+                                                    title="{{ text.da_delete }}"
+                                                    aria-label="{{ text.da_delete }}"
+                                                    data-writes="DELETE {{ server }}/linked-accounts/{{ link.id }}"
+                                                    data-confirms="{{ text.da_delete_link_confirm }}"
+                                                    data-says="{{ text.da_link_deleted }}"
+                                                    data-tells-why>
+                                                {{ <icon name="trash-2" size={14} /> }}
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endif %}
+            {% elif accounts.tab == "detections" %}
+                {% set found = accounts.detections %}
+                {% if not found %}
+                    {{ failed }}
+                {% else %}
+                    <div class="da-stats">
+                        <div class="da-stat">
+                            <p>{{ text.da_suspects }}</p>
+                            <b>{{ found.total }}</b>
+                        </div>
+                        <div class="da-stat da-stat--present">
+                            <p>{{ text.da_present }}</p>
+                            <b>{{ found.present }}</b>
+                        </div>
+                        <div class="da-stat da-stat--left">
+                            <p>{{ text.da_left }}</p>
+                            <b>{{ found.left }}</b>
+                        </div>
+                    </div>
+                    <div class="da-scan">
+                        <form class="da-scan__form"
+                              data-writes="POST {{ server }}/detections/scan"
+                              data-says="{{ accounts.scan_done }}"
+                              data-tells-why>
+                            <label class="da-scan__days">
+                                {{ <icon name="sliders-horizontal" size={14} /> }}<span>{{ text.da_threshold }}</span>
+                                <select class="input" name="thresholdDays" data-number>
+                                    {% for day in accounts.scan_days %}
+                                        <option value="{{ day.value }}"{% if day.picked %} selected{% endif %}>{{ day.label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <button class="btn btn-primary btn-sm"
+                                    type="submit"
+                                    {% if not accounts.may_moderate %}disabled{% endif %}>
+                                {{ <icon name="shield-alert" size={15} /> }}{{ text.da_rescan }}
+                            </button>
+                        </form>
+                        {% if accounts.telemetry == true %}
+                            <span class="da-smart">{{ <icon name="sparkles" size={13} /> }}{{ text.da_smart_detection_active }}</span>
+                        {% elif accounts.telemetry == false %}
+                            <button class="btn btn-secondary btn-sm"
+                                    type="button"
+                                    data-opens="da-telemetry">
+                                {{ <icon name="sparkles" size={15} /> }}{{ text.da_enable_advanced }}
+                            </button>
+                        {% endif %}
+                    </div>
+                    {% if found.total == 0 %}
+                        {% <section_card> %}{{ <empty_state
+                            title={text.da_no_detection}
+                            description={text.da_no_suspect}
+                            icon="shield-check"
+                        /> }}{% </section_card> %}
+                    {% else %}
+                        <form class="da-filters" data-submits-on-change>
+                            <div class="da-filters__row">
+                                <label class="da-search">
+                                    {{ <icon name="search" size={14} /> }}
+                                    <input class="input"
+                                           type="search"
+                                           name="q"
+                                           value="{{ found.query }}"
+                                           placeholder="{{ text.da_detection_search_placeholder }}"
+                                           aria-label="{{ text.da_detection_search_placeholder }}">
+                                </label>
+                                {{ <segmented name="presence" label={text.da_filter_presence_label} options={found.presences} value={found.presence} /> }}
+                            </div>
+                            <div class="da-filters__row">
+                                <select class="input"
+                                        name="risk"
+                                        aria-label="{{ text.da_filter_risk_label }}">
+                                    {% for option in found.risks %}
+                                        <option value="{{ option.value }}"
+                                                {% if option.value == found.risk %}selected{% endif %}>
+                                            {{ option.label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <select class="input"
+                                        name="signal"
+                                        aria-label="{{ text.da_filter_signal_label }}">
+                                    {% for option in found.signals %}
+                                        <option value="{{ option.value }}"
+                                                {% if option.value == found.signal %}selected{% endif %}>
+                                            {{ option.label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <span class="da-sort">
+                                    <select class="input" name="sort" aria-label="{{ text.da_sort_label }}">
+                                        {% for option in found.sorts %}
+                                            <option value="{{ option.value }}"
+                                                    {% if option.value == found.sort %}selected{% endif %}>
+                                                {{ option.label }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                    <input type="hidden"
+                                           name="dir"
+                                           value="{% if found.ascending %}asc{% else %}desc{% endif %}">
+                                    <button class="btn btn-ghost btn-sm btn-icon"
+                                            type="button"
+                                            data-turns-to="{{ found.other_dir }}"
+                                            aria-label="{{ found.dir_label }}"
+                                            title="{{ found.dir_label }}">
+                                        {% if found.ascending %}
+                                            {{ <icon name="arrow-up" size={15} /> }}
+                                        {% else %}
+                                            {{ <icon name="arrow-down" size={15} /> }}
+                                        {% endif %}
+                                    </button>
+                                </span>
+                                <label class="da-check">
+                                    <input type="checkbox"
+                                           name="alts"
+                                           value="1"
+                                           {% if found.alts_only %}checked{% endif %}>
+                                    {{ text.da_filter_alts_only }}
+                                </label>
+                            </div>
+                            <div class="da-filters__count">
+                                <span>{{ found.count }}</span>
+                                {% if found.filtered %}
+                                    <a class="btn btn-ghost btn-sm" href="{{ accounts.here }}">{{ <icon name="x" size={14} /> }}{{ text.da_filter_reset }}</a>
+                                {% endif %}
+                            </div>
+                        </form>
+                        {% if not found.shown %}
+                            <div class="da-none">
+                                {{ <icon name="search-x" size={28} /> }}
+                                <h3>{{ text.da_no_detection_filtered }}</h3>
+                                <p>{{ text.da_no_detection_filtered_hint }}</p>
+                                <a class="btn btn-secondary btn-sm" href="{{ accounts.here }}">{{ text.da_filter_reset }}</a>
+                            </div>
+                        {% endif %}
+                        <div class="da-detections">
+                            {% for d in found.shown %}
+                                <article class="da-detection">
+                                    <div class="da-detection__main">
+                                        <div class="da-detection__head">
+                                            {{ <linked_user member={d.member} /> }}
+                                            {% if d.score is not none %}<span class="da-score da-risk--{{ d.risk }}">{{ d.score }}/100</span>{% endif %}
+                                            <span class="da-badge da-badge--{% if d.is_on_server %}validated{% else %}left{% endif %}">
+                                                {% if d.is_on_server %}
+                                                    {{ text.da_member_present }}
+                                                {% else %}
+                                                    {{ text.da_member_left }}
+                                                {% endif %}
+                                            </span>
+                                        </div>
+                                        <p class="da-quiet da-mono">{{ d.handle }}</p>
+                                        <p class="da-quiet">{{ d.age }}</p>
+                                        {% if d.alts %}
+                                            <div class="da-alts">
+                                                {{ <icon name="link-2" size={11} /> }}<span class="da-quiet">Alt(s) :</span>
+                                                {% for alt in d.alts %}{{ <linked_user member={alt} /> }}{% endfor %}
+                                            </div>
+                                        {% endif %}
+                                        {% if d.reasons %}
+                                            <div class="da-reasons">
+                                                {% for reason in d.reasons %}
+                                                    <p>
+                                                        <b>{{ reason.score }}pts</b> {{ reason.label }}
+                                                    </p>
+                                                {% endfor %}
+                                                {% if d.more %}<p class="da-quiet">{{ d.more }}</p>{% endif %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="da-detection__actions">
+                                        {% if d.first_alt and accounts.may_moderate %}
+                                            <button class="btn btn-secondary btn-sm"
+                                                    type="button"
+                                                    data-writes="POST {{ server }}/detections/{{ d.id }}/link"
+                                                    data-body='{"altUserId": "{{ d.first_alt }}"}'
+                                                    data-says="{{ text.da_linked_success }}"
+                                                    data-tells-why>
+                                                {{ <icon name="link-2" size={12} /> }}{{ text.da_link }}
+                                            </button>
+                                        {% endif %}
+                                        <a class="btn btn-secondary btn-sm" href="{{ d.report }}">{{ <icon
+                                            name="file-search"
+                                            size={12}
+                                        /> }}{{ text.da_report }}</a>
+                                        {% if accounts.may_moderate %}
+                                            <button class="btn btn-ghost btn-sm"
+                                                    type="button"
+                                                    data-writes="POST {{ server }}/detections/{{ d.id }}/dismiss"
+                                                    data-undo="{{ text.da_detection_dismissed }}"
+                                                    data-tells-why>
+                                                {{ <icon name="x" size={12} /> }}{{ text.da_ignore }}
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endif %}
+                {% if accounts.report %}
+                    {% set report = accounts.report %}
+                    {% set report_title -%}
+                        {{ text.da_detection_report }}
+                    {%- endset %}
+                    {% <modal
+                        id="da-report"
+                        title={report_title}
+                        description={report.handle}
+                        close_label={text.common_close}
+                        size="lg"
+                        closes_to={report.closes_to}
+                    > %}
+                    <div class="da-report stack">
+                        {% if report.score is not none %}
+                            <div class="da-report__score da-risk--{{ report.risk }}">
+                                <b>{{ report.score }}</b>
+                                <div>
+                                    <p>{{ text.da_trust_score }}</p>
+                                    <p class="da-quiet">{{ report.summary }}</p>
+                                </div>
+                            </div>
+                        {% endif %}
+                        {% if report.is_light %}<p class="da-quiet">{{ text.da_deep_analysis_loading }}</p>{% endif %}
+                        {% if report.alts %}
+                            <section>
+                                <h4 class="da-report__title">{{ text.da_associated_alts }}</h4>
+                                <div class="da-report__alts">
+                                    {% for alt in report.alts %}
+                                        <div class="da-report__alt">
+                                            {{ <linked_user member={alt.member} /> }}
+                                            {% if accounts.may_moderate %}
+                                                <button class="btn btn-secondary btn-sm"
+                                                        type="button"
+                                                        data-writes="POST {{ server }}/detections/{{ report.id }}/link"
+                                                        data-body='{"altUserId": "{{ alt.id }}"}'
+                                                        data-goes-to="{{ report.closes_to }}"
+                                                        data-says="{{ text.da_linked_success }}"
+                                                        data-tells-why>
+                                                    {{ <icon name="link-2" size={11} /> }}{{ text.da_link }}
+                                                </button>
+                                            {% endif %}
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </section>
+                        {% endif %}
+                        {% if report.reasons %}
+                            <section>
+                                <h4 class="da-report__title">{{ text.da_heuristics_detail }}</h4>
+                                <div class="da-report__reasons">
+                                    {% for reason in report.reasons %}
+                                        <div class="da-report__reason">
+                                            <div>
+                                                <p>{{ reason.label }}</p>
+                                                {% if reason.detail %}<p class="da-quiet">{{ reason.detail }}</p>{% endif %}
+                                                <span class="da-kind">{{ reason.kind }}</span>
+                                            </div>
+                                            <b>{{ reason.score }}pts</b>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </section>
+                        {% endif %}
+                        <section>
+                            <h4 class="da-report__title">{{ text.da_information }}</h4>
+                            <dl class="da-report__facts">
+                                <div>
+                                    <dt>{{ text.da_created }}</dt>
+                                    <dd>
+                                        {{ report.created }}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>{{ text.da_joined }}</dt>
+                                    <dd>
+                                        {{ report.joined }}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>{{ text.da_account_age }}</dt>
+                                    <dd>
+                                        {{ report.age }}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt>{{ text.da_messages }}</dt>
+                                    <dd>
+                                        {{ report.messages }}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </section>
+                        <div class="da-report__actions">
+                            {% if report.member.file %}
+                                <a class="btn btn-secondary btn-sm" href="{{ report.member.file }}">{{ <icon
+                                    name="file-text"
+                                    size={13}
+                                /> }}{{ text.da_open_case }}</a>
+                            {% endif %}
+                            {% if accounts.may_moderate %}
+                                <button class="btn btn-ghost btn-sm"
+                                        type="button"
+                                        data-writes="POST {{ server }}/detections/{{ report.id }}/dismiss"
+                                        data-goes-to="{{ report.closes_to }}"
+                                        data-says="{{ text.da_detection_dismissed }}"
+                                        data-tells-why>
+                                    {{ <icon name="x" size={13} /> }}{{ text.da_false_positive }}
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% </modal> %}
+                {% endif %}
+            {% elif accounts.tab == "network" %}
+                {% if accounts.network is none %}
+                    {{ failed }}
+                {% else %}
+                    {% <section_card title={text.da_suspicious_network} description={text.da_graph_hint} icon="git-merge"> %}
+                    <div class="da-network"
+                         data-network
+                         data-proof="{{ text.da_suspicion_proof }}"
+                         data-link-label="{{ text.da_link_label }}"
+                         data-no-detail="{{ text.da_no_detail }}"
+                         data-suspect-score="{{ text.da_suspect_score }}"
+                         data-alt="{{ text.da_alt_suspected }}"
+                         data-link-aria="{{ text.da_link_aria }}">
+                        <div class="da-network__bar">
+                            <button class="btn btn-secondary btn-sm" type="button" data-reorganize>
+                                {{ <icon name="refresh-cw" size={15} /> }}{{ text.da_reorganize }}
+                            </button>
+                        </div>
+                        <div class="da-network__frame">
+                            <svg class="da-network__svg"
+                                 viewBox="0 0 800 500"
+                                 role="img"
+                                 aria-label="{{ text.da_graph_aria }}">
+                            </svg>
+                            <div class="da-network__tip" data-tip hidden></div>
+                        </div>
+                        <script type="application/json" data-network-data>{{ accounts.network | json_encode | safe }}</script>
+                    </div>
+                    {% </section_card> %}
+                {% endif %}
+            {% elif accounts.tab == "verification" %}
+                {{ <regulation_identity identity={accounts.identity} server={server} guild_id={shell.guild_id} text={text} /> }}
+            {% elif accounts.tab == "config" %}
+                {% set settings = accounts.settings %}
+                {% if not settings %}
+                    {{ failed }}
+                {% else %}
+                    <form class="stack"
+                          data-writes="PATCH {{ server }}/notifications/features/double_accounts"
+                          data-body='{{ settings.kept }}'
+                          data-says="{{ text.da_config_updated }}"
+                          data-tells-why
+                          data-guards>
+                        {% <section_card> %}
+                        <div class="stack">
+                            <div class="da-roles">
+                                {{ <regulation_pick
+                                    id="da-validation-role"
+                                    name="metadata.validationRoleId"
+                                    label={text.da_validation_role}
+                                    choices={settings.roles}
+                                    value={settings.validation_role}
+                                    empty={text.da_no_role}
+                                    text={text}
+                                /> }}
+                                {{ <regulation_pick
+                                    id="da-sanction-role"
+                                    name="metadata.sanctionRoleId"
+                                    label={text.da_sanction_role}
+                                    choices={settings.roles}
+                                    value={settings.sanction_role}
+                                    empty={text.da_no_role}
+                                    text={text}
+                                /> }}
+                                {{ <regulation_pick
+                                    id="da-ds-role"
+                                    name="metadata.dsRoleId"
+                                    label={text.da_ds_role}
+                                    choices={settings.roles}
+                                    value={settings.ds_role}
+                                    empty={text.da_no_role}
+                                    text={text}
+                                /> }}
+                            </div>
+                            {% <settings_row
+                                label={text.da_auto_detection}
+                                description={text.da_auto_detection_desc}
+                            > %}{{ <toggle
+                                name="metadata.autoDetectionEnabled"
+                                label={text.da_auto_detection}
+                                checked={settings.auto_detection}
+                            /> }}{% </settings_row> %}
+                        </div>
+                        {% </section_card> %}
+                        {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
+                    </form>
+                {% endif %}
+                {% if accounts.rights %}
+                    {% <section_card> %}{{ <role_rights rights={accounts.rights} /> }}{% </section_card> %}
+                {% endif %}
+            {% else %}
+                {% if accounts.automod %}
+                    {{ <automod_triggers content={accounts.automod} text={text} /> }}
+                {% else %}
+                    <p class="da-error" role="alert">{{ text.dam_error }}</p>
+                {% endif %}
+            {% endif %}
+            {% if accounts.telemetry == false %}
+                {% set telemetry_footer -%}
+                    <button class="btn btn-secondary" type="button" data-closes>{{ text.da_later }}</button>
+                    <button class="btn btn-primary"
+                            type="button"
+                            data-writes="PATCH {{ server }}/message-logs/config"
+                            data-body='{"enabled": true}'
+                            data-says="{{ text.da_telemetry_on }}"
+                            data-tells-why>
+                        {{ <icon name="sparkles" size={13} /> }}{{ text.da_enable_telemetry }}
+                    </button>
+                {%- endset %}
+                {# Offered once by server, as the page opens: `double_accounts.js`. #}
+                {% <modal
+                    id="da-telemetry"
+                    title={text.da_modal_title}
+                    description={text.da_modal_subtitle}
+                    close_label={text.common_close}
+                    footer={telemetry_footer}
+                > %}
+                <div class="da-telemetry stack" data-telemetry="{{ shell.guild_id }}">
+                    <p>
+                        {{ text.da_modal_body_1 }} <strong>{{ text.da_telemetry }}</strong> {{ text.da_modal_body_2 }}
+                    </p>
+                    <ul>
+                        <li>
+                            {{ <icon name="check" size={13} /> }}{{ text.da_modal_bullet_1 }}
+                        </li>
+                        <li>
+                            {{ <icon name="check" size={13} /> }}{{ text.da_modal_bullet_2 }}
+                        </li>
+                        <li>
+                            {{ <icon name="check" size={13} /> }}{{ text.da_modal_bullet_3 }}
+                        </li>
+                    </ul>
+                    <p class="da-quiet da-telemetry__note">
+                        {{ <icon name="info" size={13} /> }}<span>{{ text.da_modal_retention }}</span>
+                    </p>
+                </div>
+                {% </modal> %}
+            {% endif %}
+        {% endif %}
     </div>
-  </article>
-  {% endfor %}
-</div>
-{% endif %}
-{% endif %}
-
-{% elif accounts.tab == "detections" %}
-{% set found = accounts.detections %}
-{% if not found %}{{ failed }}
-{% else %}
-<div class="da-stats">
-  <div class="da-stat"><p>{{ text.da_suspects }}</p><b>{{ found.total }}</b></div>
-  <div class="da-stat da-stat--present"><p>{{ text.da_present }}</p><b>{{ found.present }}</b></div>
-  <div class="da-stat da-stat--left"><p>{{ text.da_left }}</p><b>{{ found.left }}</b></div>
-</div>
-<div class="da-scan">
-  <form class="da-scan__form" data-writes="POST {{ server }}/detections/scan" data-says="{{ accounts.scan_done }}" data-tells-why>
-    <label class="da-scan__days">{{ <icon name="sliders-horizontal" size={14} /> }}<span>{{ text.da_threshold }}</span>
-      <select class="input" name="thresholdDays" data-number>{% for day in accounts.scan_days %}<option value="{{ day.value }}"{% if day.picked %} selected{% endif %}>{{ day.label }}</option>{% endfor %}</select>
-    </label>
-    <button class="btn btn-primary btn-sm" type="submit"{% if not accounts.may_moderate %} disabled{% endif %}>{{ <icon name="shield-alert" size={15} /> }}{{ text.da_rescan }}</button>
-  </form>
-  {% if accounts.telemetry == true %}<span class="da-smart">{{ <icon name="sparkles" size={13} /> }}{{ text.da_smart_detection_active }}</span>
-  {% elif accounts.telemetry == false %}<button class="btn btn-secondary btn-sm" type="button" data-opens="da-telemetry">{{ <icon name="sparkles" size={15} /> }}{{ text.da_enable_advanced }}</button>{% endif %}
-</div>
-{% if found.total == 0 %}{% <section_card> %}{{ <empty_state title={text.da_no_detection} description={text.da_no_suspect} icon="shield-check" /> }}{% </section_card> %}
-{% else %}
-<form class="da-filters" data-submits-on-change>
-  <div class="da-filters__row">
-    <label class="da-search">{{ <icon name="search" size={14} /> }}<input class="input" type="search" name="q" value="{{ found.query }}" placeholder="{{ text.da_detection_search_placeholder }}" aria-label="{{ text.da_detection_search_placeholder }}"></label>
-    {{ <segmented name="presence" label={text.da_filter_presence_label} options={found.presences} value={found.presence} /> }}
-  </div>
-  <div class="da-filters__row">
-    <select class="input" name="risk" aria-label="{{ text.da_filter_risk_label }}">{% for option in found.risks %}<option value="{{ option.value }}"{% if option.value == found.risk %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>
-    <select class="input" name="signal" aria-label="{{ text.da_filter_signal_label }}">{% for option in found.signals %}<option value="{{ option.value }}"{% if option.value == found.signal %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>
-    <span class="da-sort">
-      <select class="input" name="sort" aria-label="{{ text.da_sort_label }}">{% for option in found.sorts %}<option value="{{ option.value }}"{% if option.value == found.sort %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>
-      <input type="hidden" name="dir" value="{% if found.ascending %}asc{% else %}desc{% endif %}">
-      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-turns-to="{{ found.other_dir }}" aria-label="{{ found.dir_label }}" title="{{ found.dir_label }}">{% if found.ascending %}{{ <icon name="arrow-up" size={15} /> }}{% else %}{{ <icon name="arrow-down" size={15} /> }}{% endif %}</button>
-    </span>
-    <label class="da-check"><input type="checkbox" name="alts" value="1"{% if found.alts_only %} checked{% endif %}>{{ text.da_filter_alts_only }}</label>
-  </div>
-  <div class="da-filters__count"><span>{{ found.count }}</span>{% if found.filtered %}<a class="btn btn-ghost btn-sm" href="{{ accounts.here }}">{{ <icon name="x" size={14} /> }}{{ text.da_filter_reset }}</a>{% endif %}</div>
-</form>
-{% if not found.shown %}
-<div class="da-none">{{ <icon name="search-x" size={28} /> }}<h3>{{ text.da_no_detection_filtered }}</h3><p>{{ text.da_no_detection_filtered_hint }}</p><a class="btn btn-secondary btn-sm" href="{{ accounts.here }}">{{ text.da_filter_reset }}</a></div>
-{% endif %}
-<div class="da-detections">
-  {% for d in found.shown %}
-  <article class="da-detection">
-    <div class="da-detection__main">
-      <div class="da-detection__head">
-        {{ <linked_user member={d.member} /> }}
-        {% if d.score is not none %}<span class="da-score da-risk--{{ d.risk }}">{{ d.score }}/100</span>{% endif %}
-        <span class="da-badge da-badge--{% if d.is_on_server %}validated{% else %}left{% endif %}">{% if d.is_on_server %}{{ text.da_member_present }}{% else %}{{ text.da_member_left }}{% endif %}</span>
-      </div>
-      <p class="da-quiet da-mono">{{ d.handle }}</p>
-      <p class="da-quiet">{{ d.age }}</p>
-      {% if d.alts %}<div class="da-alts">{{ <icon name="link-2" size={11} /> }}<span class="da-quiet">Alt(s) :</span>{% for alt in d.alts %}{{ <linked_user member={alt} /> }}{% endfor %}</div>{% endif %}
-      {% if d.reasons %}
-      <div class="da-reasons">
-        {% for reason in d.reasons %}<p><b>{{ reason.score }}pts</b> {{ reason.label }}</p>{% endfor %}
-        {% if d.more %}<p class="da-quiet">{{ d.more }}</p>{% endif %}
-      </div>
-      {% endif %}
-    </div>
-    <div class="da-detection__actions">
-      {% if d.first_alt and accounts.may_moderate %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ server }}/detections/{{ d.id }}/link" data-body='{"altUserId": "{{ d.first_alt }}"}' data-says="{{ text.da_linked_success }}" data-tells-why>{{ <icon name="link-2" size={12} /> }}{{ text.da_link }}</button>{% endif %}
-      <a class="btn btn-secondary btn-sm" href="{{ d.report }}">{{ <icon name="file-search" size={12} /> }}{{ text.da_report }}</a>
-      {% if accounts.may_moderate %}<button class="btn btn-ghost btn-sm" type="button" data-writes="POST {{ server }}/detections/{{ d.id }}/dismiss" data-undo="{{ text.da_detection_dismissed }}" data-tells-why>{{ <icon name="x" size={12} /> }}{{ text.da_ignore }}</button>{% endif %}
-    </div>
-  </article>
-  {% endfor %}
-</div>
-{% endif %}
-{% endif %}
-
-{% if accounts.report %}{% set report = accounts.report %}
-{% set report_title %}{{ text.da_detection_report }}{% endset %}
-{% <modal id="da-report" title={report_title} description={report.handle} close_label={text.common_close} size="lg" closes_to={report.closes_to}> %}
-<div class="da-report stack">
-  {% if report.score is not none %}<div class="da-report__score da-risk--{{ report.risk }}"><b>{{ report.score }}</b><div><p>{{ text.da_trust_score }}</p><p class="da-quiet">{{ report.summary }}</p></div></div>{% endif %}
-  {% if report.is_light %}<p class="da-quiet">{{ text.da_deep_analysis_loading }}</p>{% endif %}
-  {% if report.alts %}
-  <section><h4 class="da-report__title">{{ text.da_associated_alts }}</h4>
-    <div class="da-report__alts">{% for alt in report.alts %}<div class="da-report__alt">{{ <linked_user member={alt.member} /> }}{% if accounts.may_moderate %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ server }}/detections/{{ report.id }}/link" data-body='{"altUserId": "{{ alt.id }}"}' data-goes-to="{{ report.closes_to }}" data-says="{{ text.da_linked_success }}" data-tells-why>{{ <icon name="link-2" size={11} /> }}{{ text.da_link }}</button>{% endif %}</div>{% endfor %}</div>
-  </section>
-  {% endif %}
-  {% if report.reasons %}
-  <section><h4 class="da-report__title">{{ text.da_heuristics_detail }}</h4>
-    <div class="da-report__reasons">{% for reason in report.reasons %}<div class="da-report__reason"><div><p>{{ reason.label }}</p>{% if reason.detail %}<p class="da-quiet">{{ reason.detail }}</p>{% endif %}<span class="da-kind">{{ reason.kind }}</span></div><b>{{ reason.score }}pts</b></div>{% endfor %}</div>
-  </section>
-  {% endif %}
-  <section><h4 class="da-report__title">{{ text.da_information }}</h4>
-    <dl class="da-report__facts">
-      <div><dt>{{ text.da_created }}</dt><dd>{{ report.created }}</dd></div>
-      <div><dt>{{ text.da_joined }}</dt><dd>{{ report.joined }}</dd></div>
-      <div><dt>{{ text.da_account_age }}</dt><dd>{{ report.age }}</dd></div>
-      <div><dt>{{ text.da_messages }}</dt><dd>{{ report.messages }}</dd></div>
-    </dl>
-  </section>
-  <div class="da-report__actions">
-    {% if report.member.file %}<a class="btn btn-secondary btn-sm" href="{{ report.member.file }}">{{ <icon name="file-text" size={13} /> }}{{ text.da_open_case }}</a>{% endif %}
-    {% if accounts.may_moderate %}<button class="btn btn-ghost btn-sm" type="button" data-writes="POST {{ server }}/detections/{{ report.id }}/dismiss" data-goes-to="{{ report.closes_to }}" data-says="{{ text.da_detection_dismissed }}" data-tells-why>{{ <icon name="x" size={13} /> }}{{ text.da_false_positive }}</button>{% endif %}
-  </div>
-</div>
-{% </modal> %}
-{% endif %}
-
-{% elif accounts.tab == "network" %}
-{% if accounts.network is none %}{{ failed }}
-{% else %}
-{% <section_card title={text.da_suspicious_network} description={text.da_graph_hint} icon="git-merge"> %}
-<div class="da-network" data-network data-proof="{{ text.da_suspicion_proof }}" data-link-label="{{ text.da_link_label }}" data-no-detail="{{ text.da_no_detail }}" data-suspect-score="{{ text.da_suspect_score }}" data-alt="{{ text.da_alt_suspected }}" data-link-aria="{{ text.da_link_aria }}">
-  <div class="da-network__bar"><button class="btn btn-secondary btn-sm" type="button" data-reorganize>{{ <icon name="refresh-cw" size={15} /> }}{{ text.da_reorganize }}</button></div>
-  <div class="da-network__frame">
-    <svg class="da-network__svg" viewBox="0 0 800 500" role="img" aria-label="{{ text.da_graph_aria }}"></svg>
-    <div class="da-network__tip" data-tip hidden></div>
-  </div>
-  <script type="application/json" data-network-data>{{ accounts.network | json_encode | safe }}</script>
-</div>
-{% </section_card> %}
-{% endif %}
-
-{% elif accounts.tab == "verification" %}
-{{ <regulation_identity identity={accounts.identity} server={server} guild_id={shell.guild_id} text={text} /> }}
-
-{% elif accounts.tab == "config" %}
-{% set settings = accounts.settings %}
-{% if not settings %}{{ failed }}
-{% else %}
-<form class="stack" data-writes="PATCH {{ server }}/notifications/features/double_accounts" data-body='{{ settings.kept }}' data-says="{{ text.da_config_updated }}" data-tells-why data-guards>
-  {% <section_card> %}
-  <div class="stack">
-    <div class="da-roles">
-      {{ <regulation_pick id="da-validation-role" name="metadata.validationRoleId" label={text.da_validation_role} choices={settings.roles} value={settings.validation_role} empty={text.da_no_role} text={text} /> }}
-      {{ <regulation_pick id="da-sanction-role" name="metadata.sanctionRoleId" label={text.da_sanction_role} choices={settings.roles} value={settings.sanction_role} empty={text.da_no_role} text={text} /> }}
-      {{ <regulation_pick id="da-ds-role" name="metadata.dsRoleId" label={text.da_ds_role} choices={settings.roles} value={settings.ds_role} empty={text.da_no_role} text={text} /> }}
-    </div>
-    {% <settings_row label={text.da_auto_detection} description={text.da_auto_detection_desc}> %}{{ <toggle name="metadata.autoDetectionEnabled" label={text.da_auto_detection} checked={settings.auto_detection} /> }}{% </settings_row> %}
-  </div>
-  {% </section_card> %}
-  {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true} /> }}
-</form>
-{% endif %}
-{% if accounts.rights %}{% <section_card> %}{{ <role_rights rights={accounts.rights} /> }}{% </section_card> %}{% endif %}
-
-{% else %}
-{% if accounts.automod %}{{ <automod_triggers content={accounts.automod} text={text} /> }}
-{% else %}<p class="da-error" role="alert">{{ text.dam_error }}</p>{% endif %}
-{% endif %}
-
-{% if accounts.telemetry == false %}
-{% set telemetry_footer %}
-<button class="btn btn-secondary" type="button" data-closes>{{ text.da_later }}</button>
-<button class="btn btn-primary" type="button" data-writes="PATCH {{ server }}/message-logs/config" data-body='{"enabled": true}' data-says="{{ text.da_telemetry_on }}" data-tells-why>{{ <icon name="sparkles" size={13} /> }}{{ text.da_enable_telemetry }}</button>
-{% endset %}
-{# Offered once by server, as the page opens: `double_accounts.js`. #}
-{% <modal id="da-telemetry" title={text.da_modal_title} description={text.da_modal_subtitle} close_label={text.common_close} footer={telemetry_footer}> %}
-<div class="da-telemetry stack" data-telemetry="{{ shell.guild_id }}">
-  <p>{{ text.da_modal_body_1 }} <strong>{{ text.da_telemetry }}</strong> {{ text.da_modal_body_2 }}</p>
-  <ul>
-    <li>{{ <icon name="check" size={13} /> }}{{ text.da_modal_bullet_1 }}</li>
-    <li>{{ <icon name="check" size={13} /> }}{{ text.da_modal_bullet_2 }}</li>
-    <li>{{ <icon name="check" size={13} /> }}{{ text.da_modal_bullet_3 }}</li>
-  </ul>
-  <p class="da-quiet da-telemetry__note">{{ <icon name="info" size={13} /> }}<span>{{ text.da_modal_retention }}</span></p>
-</div>
-{% </modal> %}
-{% endif %}
-{% endif %}
-</div>
 {% endblock content %}
-
 {% block scripts %}
     {% if not accounts.is_off %}
-    <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/security/double_accounts.js" %}'></script>
-    {% if accounts.network %}<script {% csp %} type="module" src='{% static "js/pages/dashboard/security/double_accounts_network.js" %}'></script>{% endif %}
-    {% if accounts.identity or accounts.settings %}
-    <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
-    {% endif %}
-    {% if accounts.identity %}<script {% csp %} type="module" src='{% static "js/pages/dashboard/communication/regulation/identity_form.js" %}'></script>{% endif %}
-    {% if accounts.rights %}<script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>{% endif %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/layout/modal.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/security/double_accounts.js" %}'></script>
+        {% if accounts.network %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/security/double_accounts_network.js" %}'></script>
+        {% endif %}
+        {% if accounts.identity or accounts.settings %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/dependent_fields.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/search_select.js" %}'></script>
+        {% endif %}
+        {% if accounts.identity %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/communication/regulation/identity_form.js" %}'></script>
+        {% endif %}
+        {% if accounts.rights %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/repeated_rows.js" %}'></script>
+        {% endif %}
     {% endif %}
 {% endblock scripts %}
-

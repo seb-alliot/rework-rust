@@ -1,0 +1,531 @@
+/* Interactions of Analytics: the graph and its side card, then the reading of
+   the conversations. The graph keeps its own dark colours, as a map would. */
+.igraph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  width: 100%;
+  min-height: 620px;
+}
+
+.igraph [hidden] { display: none !important; }
+
+@media (min-width: 1024px) {
+  .igraph { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .igraph__side { grid-column: span 4; }
+  .igraph__stage { grid-column: span 8; }
+}
+
+.igraph__side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+
+.igraph__card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.75rem;
+  background: rgba(24, 25, 26, 0.95);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  animation: igraph-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.igraph__card--padded { gap: 1rem; padding: 1.25rem; }
+
+@keyframes igraph-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.igraph__title { display: flex; align-items: center; gap: 0.75rem; }
+.igraph__title-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  background: rgba(24, 119, 242, 0.1);
+  color: #1877f2;
+}
+.igraph__name { margin: 0; font-size: 0.875rem; font-weight: 700; color: #f1f5f9; }
+.igraph__subtitle { margin: 0; font-size: 0.6875rem; color: #94a3b8; }
+
+.igraph__totals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.igraph__totals > div { display: flex; justify-content: space-between; font-size: 0.75rem; }
+.igraph__totals dt { color: #94a3b8; }
+.igraph__totals dd { margin: 0; font-weight: 700; color: #e2e8f0; }
+.igraph__totals dd.igraph__muted { color: #94a3b8; }
+
+.igraph__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.igraph__profile .igraph__list { margin-top: 1.25rem; }
+.igraph__list-title { font-size: 0.75rem; font-weight: 600; color: #94a3b8; }
+
+.igraph__connector {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: rgba(36, 37, 38, 0.3);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms;
+}
+.igraph__connector:hover { border-color: rgba(255, 255, 255, 0.05); background: rgba(36, 37, 38, 0.7); }
+.igraph__rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.igraph__rank svg { color: #fbbf24; }
+.igraph__connector-text { flex: 1; min-width: 0; }
+.igraph__connector-name {
+  display: block;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.igraph__connector:hover .igraph__connector-name,
+.igraph__interlocutor:hover .igraph__interlocutor-name { color: var(--primary-color); }
+.igraph__connector-sub { display: block; font-size: 0.6875rem; color: #94a3b8; }
+
+.igraph__face {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+.igraph__face img { width: 100%; height: 100%; border-radius: 999px; object-fit: cover; }
+.igraph__face--md { width: 2rem; height: 2rem; font-size: 0.75rem; }
+.igraph__face--sm { width: 1.5rem; height: 1.5rem; font-size: 0.625rem; }
+.igraph__face--xs { width: 1.25rem; height: 1.25rem; font-size: 0.625rem; }
+
+.igraph__dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 1px solid #18191a;
+  border-radius: 999px;
+  background: #747f8d;
+}
+.igraph__face--sm .igraph__dot { width: 0.5rem; height: 0.5rem; }
+.igraph__dot--online { background: #42b72a; }
+.igraph__dot--idle { background: #faa61a; }
+.igraph__dot--dnd { background: #f04747; }
+.igraph__dot--big { right: 0.25rem; bottom: 0.25rem; width: 1.125rem; height: 1.125rem; border-width: 3px; }
+.igraph__dot--inline { position: static; display: inline-block; width: 0.5rem; height: 0.5rem; border: 0; }
+
+.igraph__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.5rem;
+  background: rgba(15, 23, 42, 0.5);
+  color: #94a3b8;
+  font-size: 0.6875rem;
+  line-height: 1.625;
+}
+.igraph__hint svg { flex: none; margin-top: 1px; color: #64748b; }
+
+.igraph__cover {
+  position: relative;
+  width: 100%;
+  height: 6rem;
+  background: linear-gradient(to right, #1877f2, #3b82f6, #00c6ff);
+}
+.igraph__close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: inline-flex;
+  padding: 0.375rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.3);
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+}
+.igraph__close:hover { background: rgba(0, 0, 0, 0.5); color: #fff; }
+
+.igraph__profile { position: relative; display: flex; flex-direction: column; padding: 0 1.25rem 1.25rem; }
+.igraph__portrait { position: absolute; top: -2.5rem; left: 1.25rem; }
+.igraph__portrait img,
+.igraph__portrait-letters {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 5rem;
+  height: 5rem;
+  border: 4px solid #18191a;
+  border-radius: 999px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+}
+.igraph__portrait-letters { background: #312e81; color: #c7d2fe; font-size: 1.25rem; font-weight: 700; }
+
+.igraph__identity { display: flex; flex-direction: column; margin-top: 3rem; }
+.igraph__identity-name { display: flex; align-items: center; gap: 0.375rem; font-size: 1rem; font-weight: 700; color: #f1f5f9; }
+.igraph__hub {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  background: #1877f2;
+  color: #fff;
+}
+.igraph__presence {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.igraph__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-top: 1.25rem; text-align: center; }
+.igraph__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 0.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.75rem;
+  background: #242526;
+}
+.igraph__stat svg { margin-bottom: 0.25rem; }
+.igraph__stat--mention svg { color: #38bdf8; }
+.igraph__stat--reply svg { color: #facc15; }
+.igraph__stat--reaction svg { color: #f472b6; }
+.igraph__stat-label { font-size: 0.6875rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; }
+.igraph__stat-value { margin-top: 0.125rem; font-size: 0.875rem; font-weight: 700; color: #f1f5f9; }
+
+.igraph__total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #94a3b8;
+}
+.igraph__total-value { font-size: 0.875rem; font-weight: 700; color: #1877f2; }
+
+.igraph__open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.5rem 0;
+  border-radius: 0.5rem;
+  background: #1877f2;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+}
+.igraph__open:hover { background: #166fe5; }
+
+.igraph__nobody {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px dashed rgba(255, 255, 255, 0.05);
+  border-radius: 0.5rem;
+  background: rgba(36, 37, 38, 0.2);
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+.igraph__nobody svg { color: #64748b; }
+
+.igraph__interlocutors { display: flex; flex-direction: column; gap: 0.5rem; }
+.igraph__interlocutor {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: rgba(36, 37, 38, 0.3);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.igraph__interlocutor:hover { border-color: rgba(255, 255, 255, 0.05); background: rgba(36, 37, 38, 0.6); }
+.igraph__interlocutor-row { display: flex; align-items: center; gap: 0.625rem; }
+.igraph__interlocutor-text { display: flex; flex: 1; align-items: center; justify-content: space-between; min-width: 0; }
+.igraph__interlocutor-name {
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.igraph__interlocutor-count { font-size: 0.6875rem; font-weight: 500; color: #94a3b8; }
+.igraph__share {
+  display: block;
+  width: 100%;
+  height: 0.25rem;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.5);
+}
+.igraph__share span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(to right, #1877f2, #00c6ff);
+  transition: width 300ms;
+}
+
+.igraph__stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 550px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.75rem;
+  background: rgba(24, 25, 26, 0.6);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+}
+
+.igraph__toolbar {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  left: 1rem;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  .igraph__toolbar { flex-direction: row; align-items: center; }
+}
+
+.igraph__filters {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.5rem;
+  background: rgba(24, 25, 26, 0.9);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+  pointer-events: auto;
+}
+.igraph__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.625rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: #94a3b8;
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.igraph__filter:hover { color: #e2e8f0; }
+.igraph__filter[aria-pressed="true"] { color: #fff; }
+.igraph__filter--all[aria-pressed="true"] { background: #1877f2; }
+.igraph__filter--mention { --key: #5865f2; }
+.igraph__filter--reply { --key: #faa61a; }
+.igraph__filter--reaction { --key: #f368e0; }
+.igraph__filter[aria-pressed="true"]:not(.igraph__filter--all) { background: var(--key); }
+.igraph__key { width: 0.375rem; height: 0.375rem; border-radius: 999px; background: var(--key); }
+
+.igraph__search { position: relative; width: 15rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2); pointer-events: auto; }
+.igraph__search-icon { position: absolute; top: 50%; left: 0.75rem; display: inline-flex; color: #94a3b8; transform: translateY(-50%); }
+.igraph__search input {
+  width: 100%;
+  padding: 0.375rem 1rem 0.375rem 2.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.5rem;
+  background: rgba(24, 25, 26, 0.95);
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 0.75rem;
+}
+.igraph__search input::placeholder { color: #94a3b8; }
+.igraph__search input:focus { border-color: rgba(24, 119, 242, 0.5); outline: none; }
+.igraph__results {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.375rem;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.5rem;
+  background: #1e202a;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+.igraph__result {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.igraph__result:hover { background: rgba(24, 119, 242, 0.1); }
+
+.igraph__zoom {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.igraph__zoom button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.5rem;
+  background: rgba(24, 25, 26, 0.85);
+  color: #e2e8f0;
+  cursor: pointer;
+}
+.igraph__zoom button:hover { background: #242526; }
+.igraph__zoom .igraph__recenter { color: #1877f2; }
+
+.igraph__canvas { flex: 1; width: 100%; height: 100%; cursor: grab; user-select: none; }
+.igraph__canvas:active { cursor: grabbing; }
+.igraph__canvas > svg { display: block; width: 100%; height: 100%; min-height: 550px; }
+.igraph__edge { pointer-events: none; transition: stroke-width 200ms, stroke-opacity 200ms; }
+.igraph__node { cursor: pointer; transition: opacity 200ms; }
+.igraph__halo { animation: igraph-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+.igraph__letters, .igraph__label-text { font-family: 'Inter', sans-serif; pointer-events: none; }
+.igraph__label-text { letter-spacing: 0.025em; }
+
+@keyframes igraph-pulse {
+  50% { opacity: 0.5; }
+}
+
+/* The reading of the conversations. */
+.net__tiles .metric-tab { cursor: default; }
+
+.net__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.net__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 22rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.net__empty { margin: 0; padding: 1rem 0; font-size: 0.875rem; color: var(--on-surface-variant); }
+
+.net__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--outline-variant);
+}
+.net__group-title { font-size: 0.8125rem; font-weight: 600; color: var(--on-surface); }
+.net__leaders { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+
+.net__chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 11rem;
+  padding: 0.125rem 0.5rem 0.125rem 0.125rem;
+  border-radius: 999px;
+  background: var(--surface-container);
+  font-size: 0.8125rem;
+  color: var(--on-surface);
+}
+.net__chip:has(a):hover { background: var(--surface-container-high); }
+.net__chip .user { --avatar: 1.25rem; }
+.net__chip .user__avatar { border-radius: 999px; }
+
+.net__row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.5rem;
+}
+.net__row:has(a):hover { background: var(--surface-container); }
+.net__who { flex: 1; min-width: 0; }
+.net__meta { flex-shrink: 0; font-size: 0.75rem; color: var(--on-surface-variant); }
+
+.net__pair { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.375rem 0; }
+.net__direction { color: var(--on-surface-variant); }
+.net__pair-count { margin-left: auto; font-size: 0.75rem; color: var(--on-surface-variant); }

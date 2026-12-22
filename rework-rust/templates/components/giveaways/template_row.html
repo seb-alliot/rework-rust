@@ -1,0 +1,56 @@
+{# A contest kept ready under a name. Its announcement is drawn by
+   `contest_form.js` when it is unfolded. `row`: a `Row` of
+   `pages/dashboard/community/giveaways/templates.rs`. #}
+{% component giveaway_template_row(row, api: string, text) %}
+<li class="giveaway-row" data-template="{{ row.id }}">
+    <div class="giveaway-row__line">
+        <button class="btn btn-ghost btn-sm btn-icon giveaway-row__unfolds"
+                type="button"
+                data-unfolds
+                aria-expanded="false"
+                title="{{ text.giv_tpl_preview_toggle }}"
+                aria-label="{{ text.giv_tpl_preview_toggle }}">
+            {{ <icon name="chevron-right" size={14} /> }}
+        </button>
+        <div class="giveaway-row__named">
+            <p class="giveaway-row__name">{{ row.name }}</p>
+            <p class="giveaway-row__detail{% if row.awaits_prize %} giveaway-row__detail--awaited{% endif %}">{{ row.prize }}</p>
+            <div class="giveaway-row__marks">
+                <span>{{ row.lasts }}</span><span>{{ row.winners }}</span>
+                {% if row.channel %}
+                    <span>{{ row.channel }}</span>
+                {% else %}
+                    <span class="giveaway-row__mark--missing">{{ text.giv_tpl_badge_no_channel }}</span>
+                {% endif %}
+                {% if row.ignores_bonuses %}<span>{{ text.giv_tpl_badge_no_bonus }}</span>{% endif %}
+                {% if row.look == "custom" %}
+                    <span>{{ text.giv_tpl_badge_own_style }}</span>
+                {% elif row.look == "server" %}
+                    <span>{{ text.giv_tpl_badge_server_style }}</span>
+                {% endif %}
+                {% if row.is_from_settings %}<span>{{ text.giv_tpl_badge_from_config }}</span>{% endif %}
+            </div>
+        </div>
+        <div class="giveaway-row__actions">
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-edits-template="{{ row.id }}"
+                    title="{{ text.giv_tpl_edit_title }}"
+                    aria-label="{{ text.giv_tpl_edit_title }}">
+                {{ <icon name="pencil" size={14} /> }}
+            </button>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    title="{{ text.giv_tpl_delete_title }}"
+                    aria-label="{{ text.giv_tpl_delete_title }}"
+                    data-writes="DELETE {{ api }}/templates/{{ row.id }}"
+                    data-confirms="{{ text.giv_tpl_confirm_delete_title }}  {{ text.giv_tpl_confirm_delete_desc }}">
+                {{ <icon name="trash" size={14} /> }}
+            </button>
+        </div>
+    </div>
+    <div class="giveaway-row__unfolded" data-unfolded hidden>
+        {{ <giveaway_announcement text={text} compact={true} /> }}
+    </div>
+</li>
+{% endcomponent giveaway_template_row %}

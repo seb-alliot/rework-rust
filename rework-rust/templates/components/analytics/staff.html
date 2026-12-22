@@ -1,0 +1,207 @@
+{# The views of the staff. `directory`, `performance`, `desk`: a `Directory`,
+   a `Performance`, a `TicketDesk` of
+   `pages/dashboard/general/server_analytics/staff.rs`; `text`: the texts of
+   the page. The whole ranking opens in a dialog `detail_list.js` drives. #}
+{% component analytics_staff_leader(row, text, rank = "") %}
+<span class="staff-audit__rank{% if rank and row.rank <= 3 %} staff-audit__rank--top{% endif %}"
+      {% if not rank %}data-rank{% endif %}>{{ rank }}</span>
+<span class="staff-audit__who">{{ <linked_user member={row.member} detail={row.grade} size="lg" /> }}</span>
+<span class="staff-audit__sides">
+    <span><small>{{ text.d1_sa_messages }}</small><strong>{{ row.messages }}</strong></span>
+    <span><small>{{ text.d1_sa_voice }}</small><strong>{{ row.voice }}</strong></span>
+</span>
+<span class="staff-audit__score"><small>{{ text.d1_sa_score }}</small><strong>{{ row.score }}</strong></span>
+{% endcomponent analytics_staff_leader %}
+{% component analytics_staff_directory(directory, text) %}
+<div class="anx-stack">
+    <div class="staff-audit__tiles">
+        {% for tile in directory.tiles %}
+            <div class="staff-audit__tile">
+                <div class="staff-audit__tile-head">
+                    <span class="staff-audit__tile-icon">{{ <icon name={tile.icon} size={18} /> }}</span><span>{{ tile.label }}</span>
+                </div>
+                <strong>{{ tile.value }}</strong>
+            </div>
+        {% endfor %}
+    </div>
+    <div class="staff-audit__card">
+        <div class="staff-audit__head">
+            <div class="staff-audit__heading">
+                <span class="staff-audit__crown">{{ <icon name="crown" size={24} /> }}</span>
+                <div>
+                    <h3>{{ text.d1_sa_leaderboard }}</h3>
+                    <p>{{ text.d1_sa_team_activity }}</p>
+                </div>
+            </div>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-opens="staff-all-leaders">{{ text.d1_sa_see_more }}</button>
+        </div>
+        {% if directory.leaders %}
+            <ol class="staff-audit__lines">
+                {% for row in directory.leaders %}
+                    {% if loop.index <= directory.first_lines %}
+                        <li class="staff-audit__line">
+                            {{ <analytics_staff_leader row={row} text={text} rank={row.rank} /> }}
+                        </li>
+                    {% endif %}
+                {% endfor %}
+            </ol>
+        {% else %}
+            <div class="staff-audit__none">
+                {{ <icon name="users" size={48} /> }}
+                <p>{{ text.d1_sa_no_activity }}</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% <detail_list id="staff-all-leaders" title={text.d1_sa_leaderboard} subtitle={text.d1_sa_detailed_ranking} text={text}> %}
+{% for row in directory.leaders %}
+    <li class="staff-audit__line"
+        data-name="{{ row.name }}"
+        data-volume="{{ row.volume }}">
+        {{ <analytics_staff_leader row={row} text={text} /> }}
+    </li>
+{% endfor %}
+{% </detail_list> %}
+{% endcomponent analytics_staff_directory %}
+{% component analytics_staff_performance(performance, text) %}
+<div class="staff-perf">
+    <div>
+        <h3 class="staff-perf__title">
+            {{ <icon name="trending-up" size={20} /> }}{{ text.sp_title }}
+        </h3>
+        <p class="staff-perf__sub">{{ text.sp_subtitle }}</p>
+    </div>
+    <div class="staff-perf__wrap">
+        <table class="staff-perf__table">
+            <thead>
+                <tr>
+                    <th>{{ text.sp_col_staff_member }}</th>
+                    <th class="staff-perf__mid">
+                        <span class="staff-perf__metric staff-perf__metric--warning">{{ <icon name="gavel" size={12} /> }}</span>{{ text.sp_metric_sanctions }}
+                    </th>
+                    <th class="staff-perf__mid">
+                        <span class="staff-perf__metric staff-perf__metric--error">{{ <icon name="megaphone" size={12} /> }}</span>{{ text.sp_metric_reports }}
+                    </th>
+                    <th class="staff-perf__mid">
+                        <span class="staff-perf__metric staff-perf__metric--orange">{{ <icon
+                            name="alert-triangle"
+                            size={12}
+                        /> }}</span>{{ text.sp_metric_warns }}
+                    </th>
+                    <th class="staff-perf__mid">
+                        <span class="staff-perf__metric staff-perf__metric--error">{{ <icon name="ban" size={12} /> }}</span>{{ text.sp_metric_bans }}
+                    </th>
+                    <th class="staff-perf__mid">{{ text.sp_col_score }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in performance.rows %}
+                    <tr>
+                        <td>
+                            <span class="staff-perf__member">{{ <linked_user member={row.member} detail={row.handle} size="lg" /> }}
+                                {% if row.has_star %}<span class="staff-perf__star">{{ <icon name="star" size={9} /> }}</span>{% endif %}
+                            </span>
+                        </td>
+                        {% for count in row.counts %}<td class="staff-perf__mid staff-perf__count">{{ count }}</td>{% endfor %}
+                        <td class="staff-perf__mid">
+                            <span class="staff-perf__score"><strong>{{ row.rate }}</strong><span class="staff-perf__track"><span data-style="width: {{ row.rate_width }}%;"></span></span><small>{{ text.sp_accuracy_label }}</small></span>
+                        </td>
+                    </tr>
+                {% endfor %}
+                {% if not performance.rows %}
+                    <tr>
+                        <td colspan="6" class="staff-perf__empty">
+                            {{ <icon name="scan-face" size={48} /> }}
+                            <p>{{ text.sp_empty }}</p>
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endcomponent analytics_staff_performance %}
+{% component analytics_staff_tickets(desk, text) %}
+<div class="anx-stack">
+    {% if not desk.is_measured %}{{ <callout text={text.anx_staff_not_measured} /> }}{% endif %}
+    {{ <figures figures={desk.figures} compared_to={text.anx_delta_title} /> }}
+    <div class="staff-desk__grid">
+        {% <section_card title={text.anx_staff_load} description={text.anx_staff_load_desc} flush={true}> %}
+        {% if desk.handlers %}
+            <div class="staff-desk__wrap">
+                <table class="staff-desk__table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.anx_staff_member }}</th>
+                            <th scope="col" class="staff-desk__num">{{ text.anx_staff_claimed }}</th>
+                            <th scope="col" class="staff-desk__num">{{ text.anx_staff_closed }}</th>
+                            <th scope="col" class="staff-desk__num">{{ text.anx_staff_first_short }}</th>
+                            <th scope="col" class="staff-desk__num">{{ text.anx_top_share }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in desk.handlers %}
+                            <tr>
+                                <th scope="row">
+                                    {% if row.member.file %}
+                                        <a class="staff-desk__link" href="{{ row.member.file }}">{{ row.member.name }}</a>
+                                    {% else %}
+                                        {{ row.member.name }}
+                                    {% endif %}
+                                </th>
+                                <td class="staff-desk__num">{{ row.claimed }}</td>
+                                <td class="staff-desk__num">{{ row.closed }}</td>
+                                <td class="staff-desk__num">{{ row.first }}</td>
+                                <td class="staff-desk__num">{{ row.share }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="staff-desk__none">{{ text.anx_staff_load_empty }}</p>
+        {% endif %}
+        {% </section_card> %}
+        {% <section_card title={text.anx_staff_coverage} description={desk.coverage_desc}> %}
+        <div class="staff-desk__cov-wrap">
+            <table class="staff-desk__cov">
+                <thead>
+                    <tr>
+                        <th scope="col">
+                            <span class="sr-only">{{ text.anx_staff_day }}</span>
+                        </th>
+                        {% for hour in desk.hours %}<th scope="col" class="staff-desk__hour">{{ hour }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in desk.coverage %}
+                        <tr>
+                            <th scope="row" class="staff-desk__day">{{ row.day }}</th>
+                            {% for cell in row.cells %}
+                                {% if not cell.has_tickets %}
+                                    <td class="staff-desk__cell"></td>
+                                {% elif cell.strength %}
+                                    <td class="staff-desk__cell staff-desk__cell--waited"
+                                        data-style="--wait-strength: {{ cell.strength }}%;"
+                                        title="{{ cell.title }}">
+                                        <span class="staff-desk__dot" data-style="--dot-opacity: {{ cell.dot }};"></span>
+                                    </td>
+                                {% else %}
+                                    <td class="staff-desk__cell staff-desk__cell--unknown"
+                                        title="{{ cell.title }}">
+                                        <span class="staff-desk__dot" data-style="--dot-opacity: {{ cell.dot }};"></span>
+                                    </td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if desk.slow_hours %}<p class="staff-desk__slow">{{ desk.slow_hours }}</p>{% endif %}
+        {% </section_card> %}
+    </div>
+</div>
+{% endcomponent analytics_staff_tickets %}

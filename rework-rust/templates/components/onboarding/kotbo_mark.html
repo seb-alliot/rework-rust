@@ -1,6 +1,6 @@
 {% component kotbo_mark(size: integer = 64, halo: bool = false) %}
 <span class="kotbo-mark" data-style="--mark-size: {{ size }}px;">
-  {% if halo %}<span class="kotbo-mark__halo" aria-hidden="true"></span>{% endif %}
-  <img src="/favicon.svg" alt="Kotbo" width="{{ size }}" height="{{ size }}">
+    {% if halo %}<span class="kotbo-mark__halo" aria-hidden="true"></span>{% endif %}
+    <img src="/favicon.svg" alt="Kotbo" width="{{ size }}" height="{{ size }}">
 </span>
 {% endcomponent kotbo_mark %}

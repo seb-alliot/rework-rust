@@ -3,65 +3,165 @@
 {% set text = page.text %}
 {% set preview = content.preview %}
 {% set opened = content.opened %}
-{% set actions %}
-<form class="management-preview__role" data-submits-on-change>{% if preview.rule %}<input type="hidden" name="rule" value="{{ preview.rule }}">{% endif %}<label>{{ text.mcl_preview_as }}<select class="input" name="preview">{% for role in preview.roles %}<option value="{{ role.value }}"{% if role.picked %} selected{% endif %}>{{ role.label }}</option>{% endfor %}</select></label></form>
-{% endset %}
+{% set actions -%}
+    <form class="management-preview__role" data-submits-on-change>
+        {% if preview.rule %}<input type="hidden" name="rule" value="{{ preview.rule }}">{% endif %}
+        <label>
+            {{ text.mcl_preview_as }}
+            <select class="input" name="preview">
+                {% for role in preview.roles %}
+                    <option value="{{ role.value }}"{% if role.picked %} selected{% endif %}>{{ role.label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </form>
+{%- endset %}
 {% <section_card title={text.mcl_preview_title} description={preview.caption} actions={actions}> %}
 <div class="management-preview">
-  <div class="management-preview__member" aria-hidden="true"><span></span><span></span><span></span></div>
-  <ul class="tabs" aria-label="{{ text.mcl_preview_title }}"{% if preview.is_live %} data-previews-tabs{% endif %}>{% for tab in preview.tabs %}<li class="tabs__tab" data-tab="{{ tab.id }}"{% if tab.is_hidden %} hidden{% endif %}>{{ <icon name={tab.icon} size={14} /> }}{{ tab.name }}</li>{% endfor %}</ul>
-  <div class="management-preview__blocks" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="management-preview__member" aria-hidden="true">
+        <span></span><span></span><span></span>
+    </div>
+    <ul class="tabs"
+        aria-label="{{ text.mcl_preview_title }}"
+        {% if preview.is_live %}data-previews-tabs{% endif %}>
+        {% for tab in preview.tabs %}
+            <li class="tabs__tab"
+                data-tab="{{ tab.id }}"
+                {% if tab.is_hidden %}hidden{% endif %}>
+                {{ <icon name={tab.icon} size={14} /> }}{{ tab.name }}
+            </li>
+        {% endfor %}
+    </ul>
+    <div class="management-preview__blocks" aria-hidden="true">
+        <span></span><span></span><span></span>
+    </div>
 </div>
 {% </section_card> %}
-
 <div class="management-rules">
-  {% <section_card title={text.mcl_rules_title} description={text.mcl_rules_hint}> %}
-  <div class="stack">
-    {% if content.rules %}
-    <ol>
-      {% for rule in content.rules %}
-      <li{% if rule.is_opened %} aria-current="true"{% endif %}>
-        <a href="{{ rule.href }}"><b>{{ loop.index }}</b><span><strong>{{ rule.name }}</strong><small>{{ rule.summary }}</small></span></a>
-        {% if rule.is_saved %}<span class="management-moves">
-          {% if rule.up %}{{ <management_move writes={content.writes} move={rule.up} icon="chevron-up" /> }}{% endif %}
-          {% if rule.down %}{{ <management_move writes={content.writes} move={rule.down} icon="chevron-down" /> }}{% endif %}
-        </span>{% endif %}
-      </li>
-      {% endfor %}
-    </ol>
-    {% else %}<p class="management-quiet">{{ text.mcl_rules_empty }}</p>{% endif %}
-    {% if content.new_rule %}{{ <button label={text.mcl_add_rule} href={content.new_rule} icon="plus" full={true} /> }}{% endif %}
-  </div>
-  {% </section_card> %}
-
-  {% if opened %}
-  {% <section_card> %}
-  <form class="stack" aria-label="{{ opened.title }}" data-writes="{{ content.writes }}" data-goes-to="{{ opened.address }}" data-tells-why data-guards data-orders-tabs>
-    {% for rule in content.rules %}
-    {# The bot replaces all the rules at once: the others go as they are. #}
-    {% if not rule.is_opened %}<fieldset hidden data-item="rules"><input type="hidden" name="name" value="{{ rule.name }}">{% for list in ["roleIds", "tabOrder", "hiddenTabs"] %}<input type="hidden" name="{{ list }}" value="{{ rule[list] | json_encode }}" data-json>{% endfor %}</fieldset>
-    {% else %}
-    <fieldset class="settings-form stack" data-item="rules">
-      <input type="hidden" name="tabOrder" value="{{ rule.tabOrder | json_encode }}" data-json>
-      <input type="hidden" name="hiddenTabs" value="{{ rule.hiddenTabs | json_encode }}" data-json>
-      <div class="management-pair">
-        {% <field id="rule-name" label={text.mcl_rule_name}> %}<input class="input" id="rule-name" name="name" maxlength="60" value="{{ rule.name }}" required>{% </field> %}
-        {% <field id="rule-roles" label={text.mcl_rule_roles} hint={text.mcl_rule_roles_hint}> %}{{ <multi_select id="rule-roles" name="roleIds" options={opened.roles} values={rule.roleIds} placeholder={text.mcl_rule_roles_placeholder} described_by="rule-roles-help" /> }}{% </field> %}
-      </div>
-      <h3>{{ text.mcl_tabs_title }}</h3>
-      <ul class="management-tabs">
-        {% for tab in opened.tabs %}
-        <li data-tab="{{ tab.id }}">{{ <icon name={tab.icon} /> }}<span>{{ tab.name }}</span>{% if tab.is_locked %}<small>{{ text.mcl_tab_locked }}</small>{% else %}<input class="toggle" type="checkbox" role="switch" aria-label="{{ tab.show }}"{% if not tab.is_hidden %} checked{% endif %}>{% endif %}
-          <span class="management-moves"><button class="btn btn-ghost btn-sm btn-icon" type="button" data-moves="up" aria-label="{{ tab.up }}">{{ <icon name="arrow-up" size={14} /> }}</button><button class="btn btn-ghost btn-sm btn-icon" type="button" data-moves="down" aria-label="{{ tab.down }}">{{ <icon name="arrow-down" size={14} /> }}</button></span>
-        </li>
-        {% endfor %}
-      </ul>
-    </fieldset>
+    {% <section_card title={text.mcl_rules_title} description={text.mcl_rules_hint}> %}
+    <div class="stack">
+        {% if content.rules %}
+            <ol>
+                {% for rule in content.rules %}
+                    <li {% if rule.is_opened %}aria-current="true"{% endif %}>
+                        <a href="{{ rule.href }}"><b>{{ loop.index }}</b><span><strong>{{ rule.name }}</strong><small>{{ rule.summary }}</small></span></a>
+                        {% if rule.is_saved %}
+                            <span class="management-moves">
+                                {% if rule.up %}{{ <management_move writes={content.writes} move={rule.up} icon="chevron-up" /> }}{% endif %}
+                                {% if rule.down %}{{ <management_move writes={content.writes} move={rule.down} icon="chevron-down" /> }}{% endif %}
+                            </span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p class="management-quiet">{{ text.mcl_rules_empty }}</p>
+        {% endif %}
+        {% if content.new_rule %}
+            {{ <button label={text.mcl_add_rule} href={content.new_rule} icon="plus" full={true} /> }}
+        {% endif %}
+    </div>
+    {% </section_card> %}
+    {% if opened %}
+        {% <section_card> %}
+        <form class="stack"
+              aria-label="{{ opened.title }}"
+              data-writes="{{ content.writes }}"
+              data-goes-to="{{ opened.address }}"
+              data-tells-why
+              data-guards
+              data-orders-tabs>
+            {% for rule in content.rules %}
+                {# The bot replaces all the rules at once: the others go as they are. #}
+                {% if not rule.is_opened %}
+                    <fieldset hidden data-item="rules">
+                        <input type="hidden" name="name" value="{{ rule.name }}">
+                        {% for list in ["roleIds", "tabOrder", "hiddenTabs"] %}
+                            <input type="hidden"
+                                   name="{{ list }}"
+                                   value="{{ rule[list] | json_encode }}"
+                                   data-json>
+                        {% endfor %}
+                    </fieldset>
+                {% else %}
+                    <fieldset class="settings-form stack" data-item="rules">
+                        <input type="hidden"
+                               name="tabOrder"
+                               value="{{ rule.tabOrder | json_encode }}"
+                               data-json>
+                        <input type="hidden"
+                               name="hiddenTabs"
+                               value="{{ rule.hiddenTabs | json_encode }}"
+                               data-json>
+                        <div class="management-pair">
+                            {% <field id="rule-name" label={text.mcl_rule_name}> %}
+                            <input class="input"
+                                   id="rule-name"
+                                   name="name"
+                                   maxlength="60"
+                                   value="{{ rule.name }}"
+                                   required>
+                            {% </field> %}
+                            {% <field
+                                id="rule-roles"
+                                label={text.mcl_rule_roles}
+                                hint={text.mcl_rule_roles_hint}
+                            > %}{{ <multi_select
+                                id="rule-roles"
+                                name="roleIds"
+                                options={opened.roles}
+                                values={rule.roleIds}
+                                placeholder={text.mcl_rule_roles_placeholder}
+                                described_by="rule-roles-help"
+                            /> }}{% </field> %}
+                        </div>
+                        <h3>{{ text.mcl_tabs_title }}</h3>
+                        <ul class="management-tabs">
+                            {% for tab in opened.tabs %}
+                                <li data-tab="{{ tab.id }}">
+                                    {{ <icon name={tab.icon} /> }}<span>{{ tab.name }}</span>
+                                    {% if tab.is_locked %}
+                                        <small>{{ text.mcl_tab_locked }}</small>
+                                    {% else %}
+                                        <input class="toggle"
+                                               type="checkbox"
+                                               role="switch"
+                                               aria-label="{{ tab.show }}"
+                                               {% if not tab.is_hidden %}checked{% endif %}>
+                                    {% endif %}
+                                    <span class="management-moves">
+                                        <button class="btn btn-ghost btn-sm btn-icon"
+                                                type="button"
+                                                data-moves="up"
+                                                aria-label="{{ tab.up }}">
+                                            {{ <icon name="arrow-up" size={14} /> }}
+                                        </button>
+                                        <button class="btn btn-ghost btn-sm btn-icon"
+                                                type="button"
+                                                data-moves="down"
+                                                aria-label="{{ tab.down }}">
+                                            {{ <icon name="arrow-down" size={14} /> }}
+                                        </button>
+                                    </span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </fieldset>
+                {% endif %}
+            {% endfor %}
+            {% <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true}> %}
+            {% if opened.others %}
+                <button class="btn btn-danger"
+                        type="button"
+                        data-writes="{{ content.writes }}"
+                        data-body="{{ opened.others | json_encode }}"
+                        data-confirms="{{ text.mcl_rule_delete }} ?"
+                        data-goes-to="{{ page.address }}"
+                        data-tells-why>{{ text.mcl_rule_delete }}</button>
+            {% endif %}
+            {% </save_bar> %}
+        </form>
+        {% </section_card> %}
     {% endif %}
-    {% endfor %}
-    {% <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={true}> %}{% if opened.others %}<button class="btn btn-danger" type="button" data-writes="{{ content.writes }}" data-body="{{ opened.others | json_encode }}" data-confirms="{{ text.mcl_rule_delete }} ?" data-goes-to="{{ page.address }}" data-tells-why>{{ text.mcl_rule_delete }}</button>{% endif %}{% </save_bar> %}
-  </form>
-  {% </section_card> %}
-  {% endif %}
 </div>
 {% endcomponent management_member_file %}

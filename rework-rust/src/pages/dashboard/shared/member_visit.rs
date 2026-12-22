@@ -15,7 +15,7 @@ use runique::{
 };
 
 use crate::{
-    bot::relay::read_from_bot,
+    bot::relay::{Refusal, read_from_bot, read_from_bot_or_why},
     common::db::read_column,
     entities::guild,
     guild::access::InGuild,
@@ -75,6 +75,25 @@ impl Visit {
     /// The same for an API that isn't a server's.
     pub async fn ask_bot_at<T: DeserializeOwned>(&self, path: &str) -> Option<T> {
         self.ask_within(BOT_PATIENCE, path).await
+    }
+
+    /// The same for a page that tells the bot's refusals apart: the error says
+    /// why, 504 when the bot takes too long.
+    pub async fn ask_bot_or_why<T: DeserializeOwned>(&self, path: &str) -> Result<T, Refusal> {
+        let path = format!("/api/dashboard/guilds/{}{path}", self.guild_id());
+        match tokio::time::timeout(BOT_PATIENCE, read_from_bot_or_why(&self.parts, &path)).await {
+            Ok(Ok(answer)) => Ok(answer),
+            Ok(Err(refusal)) => {
+                if refusal.status != StatusCode::FORBIDDEN {
+                    tracing::warn!(status = %refusal.status, path, "réponse du bot illisible pour une page");
+                }
+                Err(refusal)
+            }
+            Err(_) => {
+                tracing::warn!(path, "réponse du bot trop longue pour une page");
+                Err(StatusCode::GATEWAY_TIMEOUT.into())
+            }
+        }
     }
 
     async fn ask_within<T: DeserializeOwned>(&self, patience: Duration, path: &str) -> Option<T> {

@@ -1,0 +1,326 @@
+{# One kind of drop, written at its own address once it was edited. `form`: a
+   `KindForm` of `pages/dashboard/leveling/drops/kind_form.rs`; `api`: where the
+   drops are saved; `is_rpg_on`: the game of the economy is on. #}
+{% component drop_kind_form(form, api: string, is_rpg_on: bool, may_manage: bool, text) %}
+{% set kind = form.kind %}
+{% set wait = form.activity %}
+{% set pool = form.pool %}
+<fieldset class="stack settings-form"
+          data-kind="{{ kind }}"
+          data-state="{{ form.state | json_encode }}"
+          data-also-writes="PUT {{ api }}/{{ kind }}"
+          data-nulls="channelId"
+          {% if pool %}data-body='{"items": []}'{% endif %}
+          {% if not may_manage %}disabled{% endif %}>
+    {% set switch -%}
+        {{ <toggle name="enabled" label={form.label} checked={form.is_on} /> }}
+    {%- endset %}
+    {% <section_card title={form.label} description={form.description} icon={form.icon} actions={switch}> %}
+    <div class="stack">
+        <p class="field__hint">{{ text.drop_type_enable_desc }}</p>
+        <div data-blocked-by="NO_CHANNEL" hidden>
+            {{ <callout text={text.drop_no_channel_warning} level="warning" /> }}
+        </div>
+        {% if form.module_off %}{{ <callout text={form.module_off} level="warning" /> }}{% endif %}
+        {% if pool %}
+            <details class="drops-box drops-fold" data-fold="items" open>
+                <summary>
+                    <span class="drops-fold__text">
+                        <span class="drops-fold__title">{{ <icon name={form.icon} size={15} /> }}{{ text.drop_item_pool_title }}</span>
+                        <span class="drops-fold__hint drops-fold__hint--open">{{ text.drop_item_pool_desc }}</span>
+                        <span class="drops-warning drops-fold__hint--closed"
+                              data-total
+                              data-text="{{ text.drop_item_total }}"
+                              hidden></span>
+                    </span>
+                    <span class="drops-fold__summary"
+                          data-pool-summary
+                          data-text="{{ text.drop_item_pool_summary }}"></span>
+                    {{ <icon name="chevron-down" size={14} /> }}
+                </summary>
+                <div class="stack drops-tight"
+                     id="drop-items-body"
+                     data-most="{{ pool.most }}"
+                     data-least-weight="{{ pool.weight_range.min }}"
+                     data-most-weight="{{ pool.weight_range.max }}"
+                     data-weights-total="{{ pool.weight_total }}"
+                     data-total-error="{{ text.drop_item_total_error }}">
+                    {% if not is_rpg_on %}{{ <callout text={text.drop_item_pool_rpg_off} level="warning" /> }}{% endif %}
+                    {% if pool.is_searched %}
+                        <input class="input"
+                               type="search"
+                               placeholder="{{ text.drop_item_search_placeholder }}"
+                               aria-label="{{ text.drop_item_search_label }}"
+                               autocomplete="off"
+                               data-item-search>
+                    {% endif %}
+                    {% for group in pool.groups %}
+                        <div class="drops-rarity">
+                            <p>{{ group.label }}</p>
+                            <div class="drops-chips">
+                                {% for item in group.items %}
+                                    <button class="drops-chip"
+                                            type="button"
+                                            aria-pressed="{{ item.is_picked }}"
+                                            data-picks="{{ item.id }}"
+                                            data-name="{{ item.name }}"
+                                            data-emoji="{{ item.emoji }}">
+                                        {{ <emoji_text segments={item.drawn} /> }} {{ item.name }}
+                                    </button>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                    <p class="field__hint drops-empty-search" data-no-item hidden>{{ text.drop_item_search_empty }}</p>
+                    <div class="drops-shares"{% if not pool.picked %} hidden{% endif %}>
+                        <div class="drops-shares__bar" aria-hidden="true"></div>
+                        <div class="drops-shares__rows">
+                            {% for item in pool.picked %}
+                                <div class="drops-share" data-item="items" data-share-of="{{ item.id }}">
+                                    <span class="drops-share__tint" aria-hidden="true"></span><span class="drops-share__name">{{ item.emoji }} {{ item.name }}</span>
+                                    <input type="hidden" name="itemId" value="{{ item.id }}">
+                                    <input class="input"
+                                           type="number"
+                                           name="weight"
+                                           min="{{ pool.weight_range.min }}"
+                                           max="{{ pool.weight_range.max }}"
+                                           value="{{ item.weight }}"
+                                           aria-label="{{ item.weight_label }}"
+                                           data-number>
+                                    <span aria-hidden="true">%</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <div class="drops-shares__foot">
+                            <p data-total data-text="{{ text.drop_item_total }}"></p>
+                            {% if may_manage %}
+                                <button class="btn btn-secondary btn-sm" type="button" data-balances>{{ text.drop_item_balance }}</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <template data-share>
+                        <div class="drops-share" data-item="items">
+                            <span class="drops-share__tint" aria-hidden="true"></span><span class="drops-share__name"></span>
+                            <input type="hidden" name="itemId">
+                            <input class="input"
+                                   type="number"
+                                   name="weight"
+                                   min="{{ pool.weight_range.min }}"
+                                   max="{{ pool.weight_range.max }}"
+                                   data-label="{{ text.drop_item_weight_label }}"
+                                   data-number>
+                            <span aria-hidden="true">%</span>
+                        </div>
+                    </template>
+                    <p class="field__hint"
+                       data-pool-said
+                       data-empty="{{ text.drop_item_pool_empty }}"
+                       data-full="{{ pool.full }}"></p>
+                    <p class="field__hint">{{ text.drop_item_quantity_hint }}</p>
+                </div>
+            </details>
+        {% endif %}
+        <div class="field-pair">
+            {% set channel_id = "drop-channel-" ~ kind %}
+            {% set channel_help = channel_id ~ "-help" %}
+            {% <field
+                id={channel_id}
+                label={text.drop_channel_label}
+                hint={text.drop_channel_desc}
+            > %}{{ <searchable_select
+                id={channel_id}
+                name="channelId"
+                options={form.channels}
+                value={form.channel_id}
+                placeholder={text.drop_option_default_channel}
+                described_by={channel_help}
+                show_id={false}
+                disabled={not may_manage}
+            /> }}{% </field> %}
+            <div class="stack drops-tight">
+                {% set interval_id = "drop-interval-" ~ kind %}
+                {% set interval_name = kind ~ "-interval" %}
+                {% <field id={interval_id} label={text.drop_interval_label}> %}
+                <input class="input"
+                       id="{{ interval_id }}"
+                       type="number"
+                       name="{{ interval_name }}"
+                       data-field="intervalMinutes"
+                       min="{{ form.interval_range.min }}"
+                       max="{{ form.interval_range.max }}"
+                       value="{{ form.interval }}"
+                       data-number>
+                {{ <duration_presets name={interval_name} presets={form.interval_presets} label={text.drop_duration_presets_label} /> }}{% </field> %}
+                <p class="drops-figure"
+                   data-per-day
+                   data-text="{{ text.drop_interval_hint }}"
+                   data-least="{{ form.interval_range.min }}"></p>
+                <p class="field__hint">{{ text.drop_min_gap_hint }}</p>
+            </div>
+        </div>
+        {% set wait_on = kind ~ "-activity-on" %}
+        {% set wait_mode = kind ~ "-activity-mode" %}
+        {% set messages_name = kind ~ "-messages" %}
+        {% set window_name = kind ~ "-window" %}
+        {% set step_id = "drop-activity-step-" ~ kind %}
+        {% set messages_id = "drop-activity-messages-" ~ kind %}
+        {% set window_id = "drop-activity-window-" ~ kind %}
+        <details class="drops-box drops-fold" data-wait>
+            <summary>
+                <span class="drops-fold__title">{{ <icon name="chevron-right" size={14} /> }}{{ text.drop_activity_title }}</span>
+                <span class="badge"
+                      data-wait-said
+                      data-text="{{ text.drop_activity_summary }}"
+                      data-off="{{ text.drop_activity_off }}"></span>
+            </summary>
+            <div class="stack">
+                <div class="drops-box__head">
+                    <p>{{ text.drop_activity_toggle }}</p>
+                    <input class="toggle"
+                           type="checkbox"
+                           role="switch"
+                           name="{{ wait_on }}"
+                           aria-label="{{ text.drop_activity_toggle }}"
+                           data-unsent
+                           {% if wait.is_on %}checked{% endif %}>
+                </div>
+                <fieldset class="settings-form stack"
+                          data-when="{{ wait_on }}"
+                          data-is="*"
+                          data-stays-sent
+                          data-usual-step="{{ wait.usual_step }}"
+                          {% if not wait.is_on %}hidden{% endif %}>
+                    <div class="drops-modes" data-shared-mode="activity">
+                        {{ <mode_switch name={wait_mode} remembers="kotbo_drops_activity_mode" text={text} /> }}
+                    </div>
+                    <fieldset class="settings-form stack drops-tight"
+                              data-when="{{ wait_mode }}"
+                              data-is="simple"
+                              data-stays-sent>
+                        {{ <step_slider id={step_id} label={text.drop_activity_step_label} slider={wait.slider} compares={messages_name} only_if={wait_on} /> }}
+                        <p class="drops-figure"
+                           data-text="{{ text.drop_activity_step_value }}"
+                           data-reads="messages:{{ messages_name }} minutes:{{ window_name }}"></p>
+                        <div data-off-grid hidden>
+                            {{ <simple_mode_notice message={text.drop_activity_off_grid} /> }}
+                        </div>
+                    </fieldset>
+                    <fieldset class="settings-form field-pair"
+                              data-when="{{ wait_mode }}"
+                              data-is="advanced"
+                              data-stays-sent
+                              hidden>
+                        {% <field id={messages_id} label={text.drop_activity_messages_label}> %}
+                        <input class="input"
+                               id="{{ messages_id }}"
+                               type="number"
+                               name="{{ messages_name }}"
+                               data-field="activity.minMessages"
+                               min="{{ wait.messages_range.min }}"
+                               max="{{ wait.messages_range.max }}"
+                               value="{{ wait.messages }}"
+                               data-number>
+                        {% </field> %}
+                        {% <field id={window_id} label={text.drop_activity_window_label}> %}
+                        <input class="input"
+                               id="{{ window_id }}"
+                               type="number"
+                               name="{{ window_name }}"
+                               data-field="activity.windowMinutes"
+                               min="{{ wait.window_range.min }}"
+                               max="{{ wait.window_range.max }}"
+                               value="{{ wait.window }}"
+                               data-number>
+                        {{ <duration_presets name={window_name} presets={wait.window_presets} label={text.drop_duration_presets_label} /> }}{% </field> %}
+                    </fieldset>
+                </fieldset>
+                <p class="field__hint">{{ text.drop_activity_desc }}</p>
+            </div>
+        </details>
+    </div>
+    {% </section_card> %}
+    {% <section_card title={text.drop_modes_heading} description={text.drop_modes_desc} icon="list-checks"> %}
+    <div class="stack">
+        <div data-blocked-by="NO_MODE" hidden>
+            {{ <callout text={text.drop_no_mode_warning} level="warning" /> }}
+        </div>
+        {% for mode in form.modes %}
+            {% set least_name = kind ~ "-" ~ mode.key ~ "-min" %}
+            {% set most_name = kind ~ "-" ~ mode.key ~ "-max" %}
+            {% set least_id = "drop-" ~ mode.key ~ "-min-" ~ kind %}
+            {% set most_id = "drop-" ~ mode.key ~ "-max-" ~ kind %}
+            <div class="drops-mode" data-mode="{{ mode.key }}">
+                <div class="drops-box__head">
+                    <div>
+                        <h3>{{ mode.title }}</h3>
+                        <p>{{ mode.description }}</p>
+                    </div>
+                    <input class="toggle"
+                           type="checkbox"
+                           role="switch"
+                           name="{{ mode.key }}.enabled"
+                           aria-label="{{ mode.title }}"
+                           {% if mode.is_on %}checked{% endif %}>
+                </div>
+                <div class="drops-mode__fields{% if mode.extra %} drops-mode__fields--three{% endif %}"
+                     {% if not mode.is_on %}inert{% endif %}>
+                    <div class="drops-mode__range">
+                        {{ <amount_range
+                            least_name={least_name}
+                            most_name={most_name}
+                            least={form.amounts.min}
+                            most={form.amounts.max}
+                            label={text.drop_mode_range_label}
+                            least_label={text.drop_mode_min_label}
+                            most_label={text.drop_mode_max_label}
+                        /> }}
+                    </div>
+                    {% if mode.extra %}
+                        {% set extra = mode.extra %}
+                        {% set extra_name = kind ~ "-" ~ mode.key ~ "-own" %}
+                        {% set extra_id = "drop-" ~ mode.key ~ "-own-" ~ kind %}
+                        {% <field id={extra_id} label={extra.label} hint={extra.hint}> %}
+                        <input class="input"
+                               id="{{ extra_id }}"
+                               type="number"
+                               name="{{ extra_name }}"
+                               data-field="{{ extra.field }}"
+                               min="{{ extra.range.min }}"
+                               max="{{ extra.range.max }}"
+                               value="{{ extra.value }}"
+                               data-number
+                               {% if extra.hint %}aria-describedby="{{ extra_id }}-help"{% endif %}>
+                        {% if extra.presets %}
+                            {{ <duration_presets name={extra_name} presets={extra.presets} label={text.drop_duration_presets_label} /> }}
+                        {% endif %}
+                        {% </field> %}
+                    {% endif %}
+                    {% <field id={least_id} label={text.drop_mode_min_label}> %}
+                    <input class="input"
+                           id="{{ least_id }}"
+                           type="number"
+                           name="{{ least_name }}"
+                           data-field="{{ mode.key }}.minAmount"
+                           min="{{ form.amounts.min }}"
+                           max="{{ form.amounts.max }}"
+                           value="{{ mode.least }}"
+                           data-number>
+                    {% </field> %}
+                    {% <field id={most_id} label={text.drop_mode_max_label}> %}
+                    <input class="input"
+                           id="{{ most_id }}"
+                           type="number"
+                           name="{{ most_name }}"
+                           data-field="{{ mode.key }}.maxAmount"
+                           min="{{ form.amounts.min }}"
+                           max="{{ form.amounts.max }}"
+                           value="{{ mode.most }}"
+                           data-number>
+                    {% </field> %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    {% </section_card> %}
+</fieldset>
+{% endcomponent drop_kind_form %}

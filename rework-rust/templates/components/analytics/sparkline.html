@@ -1,15 +1,20 @@
 {# `points` and optional `area` are precomputed SVG coordinate strings. #}
 {% component sparkline(id: string, points: string, width: integer = 72, height: integer = 22, color: string = "var(--series-1)", fill: bool = true, area: string = "") %}
 {% if points %}
-<svg class="analytics-sparkline" viewBox="0 0 {{ width }} {{ height }}" width="{{ width }}" height="{{ height }}" aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id="spark-gradient-{{ id }}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="{{ color }}" stop-opacity="0.22"></stop>
-      <stop offset="100%" stop-color="{{ color }}" stop-opacity="0"></stop>
-    </linearGradient>
-  </defs>
-  {% if fill and area %}<path d="{{ area }}" fill="url(#spark-gradient-{{ id }})"></path>{% endif %}
-  <polyline points="{{ points }}" data-style="stroke: {{ color }};" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></polyline>
-</svg>
+    <svg class="analytics-sparkline"
+         viewBox="0 0 {{ width }} {{ height }}"
+         width="{{ width }}"
+         height="{{ height }}"
+         aria-hidden="true"
+         focusable="false">
+        <defs>
+        <linearGradient id="spark-gradient-{{ id }}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="{{ color }}" stop-opacity="0.22"></stop>
+        <stop offset="100%" stop-color="{{ color }}" stop-opacity="0"></stop>
+        </linearGradient>
+        </defs>
+        {% if fill and area %}<path d="{{ area }}" fill="url(#spark-gradient-{{ id }})"></path>{% endif %}
+        <polyline points="{{ points }}" data-style="stroke: {{ color }};" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></polyline>
+    </svg>
 {% endif %}
 {% endcomponent sparkline %}

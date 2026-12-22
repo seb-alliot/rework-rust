@@ -3,152 +3,468 @@
    `js/pages/dashboard/economy/rpg/tower/map_editor.js`, whose head names the
    attributes used here. Who can't change the floors sees them without the tools. #}
 {% component rpg_tower_map(editor, may_manage: bool, text) %}
-<div class="tower-editor stack" data-tower-editor data-writes="{{ editor.writes }}" data-previews="{{ editor.previews }}">
-  <script {% csp %} type="application/json" data-editor-data>{{ editor.data | safe }}</script>
-  <div class="rpg-heading"><h2>{{ text.eco_tower_map_title }}</h2><p>{{ text.eco_tower_map_desc }}</p></div>
-  <p class="rpg-preview" data-shows="status"></p>
-  <fieldset class="settings-form stack"{% if not may_manage %} hidden disabled{% endif %}>
-    {{ <rpg_tower_floor_settings editor={editor} text={text} /> }}
-    {{ <rpg_tower_palette families={editor.families} text={text} /> }}
-  </fieldset>
-  <div class="tower-editor__board">
-    {{ <rpg_tower_floors editor={editor} may_manage={may_manage} text={text} /> }}
-    <svg class="tower-map{% if may_manage %} tower-map--painted{% endif %}" data-map role="img" aria-label="{{ text.eco_tower_map_title }}"><defs><pattern id="tower-bricks" width="32" height="16" patternUnits="userSpaceOnUse"><rect class="tower-map__stone" width="32" height="16"></rect><path class="tower-map__joints" d="M0 0.5H32M0 8.5H32M0.5 0V8M16.5 8V16"></path></pattern></defs></svg>
-    <div class="stack">
-      <section class="tower-facts">
-        <b data-shows="summary"></b>
-        <p data-shows="depth"></p>
-        <ul class="tower-kinds" data-kinds></ul>
-        <ul class="tower-wrongs" data-wrongs></ul>
-        <p data-shows="levels" title="{{ text.eco_tower_difficulty_estimate_tip }}"></p>
-        <p data-shows="powers" title="{{ text.eco_tower_map_power_tip }}"></p>
-        <p>{{ text.eco_tower_map_rules }}</p>
-      </section>
-      <div{% if not may_manage %} hidden{% endif %}>{{ <rpg_tower_room editor={editor} text={text} /> }}</div>
+<div class="tower-editor stack"
+     data-tower-editor
+     data-writes="{{ editor.writes }}"
+     data-previews="{{ editor.previews }}">
+    <script {% csp %} type="application/json" data-editor-data>{{ editor.data | safe }}</script>
+    <div class="rpg-heading">
+        <h2>{{ text.eco_tower_map_title }}</h2>
+        <p>{{ text.eco_tower_map_desc }}</p>
     </div>
-  </div>
-  <div class="save-bar"{% if not may_manage %} hidden{% endif %}><p data-shows="unsaved" role="status"></p><button class="btn btn-primary" type="button" data-does="save">{{ <icon name="check" size={15} /> }}{{ text.eco_btn_save }}</button></div>
-  {% <modal id="floor-preview" title={text.eco_tower_preview_title} close_label={text.common_close} description={text.eco_tower_preview_hint} size="lg"> %}<img class="tower-editor__preview" data-preview-image alt="{{ text.eco_tower_preview_title }}">{% </modal> %}
+    <p class="rpg-preview" data-shows="status"></p>
+    <fieldset class="settings-form stack"
+              {% if not may_manage %}hidden disabled{% endif %}>
+        {{ <rpg_tower_floor_settings editor={editor} text={text} /> }}
+        {{ <rpg_tower_palette families={editor.families} text={text} /> }}
+    </fieldset>
+    <div class="tower-editor__board">
+        {{ <rpg_tower_floors editor={editor} may_manage={may_manage} text={text} /> }}
+        <svg class="tower-map{% if may_manage %} tower-map--painted{% endif %}"
+             data-map
+             role="img"
+             aria-label="{{ text.eco_tower_map_title }}">
+            <defs><pattern id="tower-bricks" width="32" height="16" patternUnits="userSpaceOnUse"><rect class="tower-map__stone" width="32" height="16"></rect>
+            <path class="tower-map__joints" d="M0 0.5H32M0 8.5H32M0.5 0V8M16.5 8V16"></path>
+            </pattern></defs>
+        </svg>
+        <div class="stack">
+            <section class="tower-facts">
+                <b data-shows="summary"></b>
+                <p data-shows="depth"></p>
+                <ul class="tower-kinds" data-kinds>
+                </ul>
+                <ul class="tower-wrongs" data-wrongs>
+                </ul>
+                <p data-shows="levels"
+                   title="{{ text.eco_tower_difficulty_estimate_tip }}"></p>
+                <p data-shows="powers" title="{{ text.eco_tower_map_power_tip }}"></p>
+                <p>{{ text.eco_tower_map_rules }}</p>
+            </section>
+            <div {% if not may_manage %}hidden{% endif %}>
+                {{ <rpg_tower_room editor={editor} text={text} /> }}
+            </div>
+        </div>
+    </div>
+    <div class="save-bar"{% if not may_manage %} hidden{% endif %}>
+        <p data-shows="unsaved" role="status"></p>
+        <button class="btn btn-primary" type="button" data-does="save">
+            {{ <icon name="check" size={15} /> }}{{ text.eco_btn_save }}
+        </button>
+    </div>
+    {% <modal id="floor-preview" title={text.eco_tower_preview_title} close_label={text.common_close} description={text.eco_tower_preview_hint} size="lg"> %}
+    <img class="tower-editor__preview"
+         data-preview-image
+         alt="{{ text.eco_tower_preview_title }}">
+    {% </modal> %}
 </div>
 {% endcomponent rpg_tower_map %}
-
 {# A small button of the editor, only its icon shown. #}
 {% component rpg_tower_action(does: string, icon: string, label: string, hint: string = "") %}
-<button class="btn btn-ghost btn-sm btn-icon" type="button" data-does="{{ does }}" data-names-key title="{% if hint %}{{ hint }}{% else %}{{ label }}{% endif %}" aria-label="{{ label }}">{{ <icon name={icon} size={15} /> }}</button>
+<button class="btn btn-ghost btn-sm btn-icon"
+        type="button"
+        data-does="{{ does }}"
+        data-names-key
+        title="{% if hint %}{{ hint }}{% else %}{{ label }}{% endif %}"
+        aria-label="{{ label }}">
+    {{ <icon name={icon} size={15} /> }}
+</button>
 {% endcomponent rpg_tower_action %}
-
 {% component rpg_tower_floor_settings(editor, text) %}
 <div class="tower-tools">
-  <div class="field"><label class="field__label" for="floor-name">{{ text.eco_tower_floor_name }} · <span data-shows="floor-name"></span></label><input class="input" id="floor-name" data-floor="name" maxlength="40" placeholder="{{ text.eco_tower_floor_name_placeholder }}"></div>
-  <div class="field"><label class="field__label" for="floor-width">{{ text.eco_tower_map_width }}</label><input class="input" id="floor-width" type="number" data-floor="width" data-usual="{{ editor.smallest }}" min="{{ editor.smallest }}" max="{{ editor.largest }}"></div>
-  <div class="field"><label class="field__label" for="floor-height">{{ text.eco_tower_map_height }}</label><input class="input" id="floor-height" type="number" data-floor="height" data-usual="{{ editor.smallest }}" min="{{ editor.smallest }}" max="{{ editor.largest }}"></div>
-  <div class="field" title="{{ text.eco_tower_modifier_tip }}"><label class="field__label" for="floor-modifier">{{ text.eco_tower_modifier }}</label><select class="input" id="floor-modifier" data-floor="modifier">{% for modifier in editor.modifiers %}<option value="{{ modifier.value }}">{{ modifier.label }}</option>{% endfor %}</select></div>
-  <div class="field" title="{{ text.eco_tower_theme_tip }}"><label class="field__label" for="floor-theme">{{ text.eco_tower_theme }}</label><select class="input" id="floor-theme" data-floor="theme">{% for theme in editor.themes %}<option value="{{ theme.value }}">{{ theme.label }}</option>{% endfor %}</select></div>
-  <div class="field" title="{{ text.eco_tower_floor_weight_tip }}" hidden><label class="field__label" for="floor-weight"></label><input class="input" id="floor-weight" type="number" data-floor="weight" data-usual="10" min="1" max="100"></div>
-  <label class="tower-tools__switch"><input class="toggle" type="checkbox" role="switch" data-floor="fog">{{ <icon name="eye" size={14} /> }}{{ text.eco_tower_fog }}</label>
-  <label class="tower-tools__switch"><input class="toggle" type="checkbox" role="switch" data-floor="variant">{{ <icon name="copy" size={14} /> }}{{ text.eco_tower_floor_variant }}</label>
+    <div class="field">
+        <label class="field__label" for="floor-name">
+            {{ text.eco_tower_floor_name }} · <span data-shows="floor-name"></span>
+        </label>
+        <input class="input"
+               id="floor-name"
+               data-floor="name"
+               maxlength="40"
+               placeholder="{{ text.eco_tower_floor_name_placeholder }}">
+    </div>
+    <div class="field">
+        <label class="field__label" for="floor-width">{{ text.eco_tower_map_width }}</label>
+        <input class="input"
+               id="floor-width"
+               type="number"
+               data-floor="width"
+               data-usual="{{ editor.smallest }}"
+               min="{{ editor.smallest }}"
+               max="{{ editor.largest }}">
+    </div>
+    <div class="field">
+        <label class="field__label" for="floor-height">{{ text.eco_tower_map_height }}</label>
+        <input class="input"
+               id="floor-height"
+               type="number"
+               data-floor="height"
+               data-usual="{{ editor.smallest }}"
+               min="{{ editor.smallest }}"
+               max="{{ editor.largest }}">
+    </div>
+    <div class="field" title="{{ text.eco_tower_modifier_tip }}">
+        <label class="field__label" for="floor-modifier">{{ text.eco_tower_modifier }}</label>
+        <select class="input" id="floor-modifier" data-floor="modifier">
+            {% for modifier in editor.modifiers %}<option value="{{ modifier.value }}">{{ modifier.label }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="field" title="{{ text.eco_tower_theme_tip }}">
+        <label class="field__label" for="floor-theme">{{ text.eco_tower_theme }}</label>
+        <select class="input" id="floor-theme" data-floor="theme">
+            {% for theme in editor.themes %}<option value="{{ theme.value }}">{{ theme.label }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="field" title="{{ text.eco_tower_floor_weight_tip }}" hidden>
+        <label class="field__label" for="floor-weight"></label>
+        <input class="input"
+               id="floor-weight"
+               type="number"
+               data-floor="weight"
+               data-usual="10"
+               min="1"
+               max="100">
+    </div>
+    <label class="tower-tools__switch">
+        <input class="toggle" type="checkbox" role="switch" data-floor="fog">
+        {{ <icon name="eye" size={14} /> }}{{ text.eco_tower_fog }}
+    </label>
+    <label class="tower-tools__switch">
+        <input class="toggle" type="checkbox" role="switch" data-floor="variant">
+        {{ <icon name="copy" size={14} /> }}{{ text.eco_tower_floor_variant }}
+    </label>
 </div>
 <div class="tower-buttons">
-  <button class="btn btn-ghost btn-sm" type="button" data-does="example">{{ <icon name="sparkles" size={14} /> }}{{ text.eco_tower_map_example }}</button>
-  <button class="btn btn-ghost btn-sm" type="button" data-does="clear">{{ <icon name="trash-2" size={14} /> }}{{ text.eco_tower_map_clear }}</button>
-  {{ <rpg_tower_action does="flip-x" icon="arrow-left-right" label={text.eco_tower_map_flip_x} /> }}
-  <span class="tower-tools__upright">{{ <rpg_tower_action does="flip-y" icon="arrow-left-right" label={text.eco_tower_map_flip_y} /> }}</span>
-  {{ <rpg_tower_action does="rotate" icon="refresh-cw" label={text.eco_tower_map_rotate} /> }}
-  {{ <rpg_tower_action does="export" icon="download" label={text.eco_tower_map_export} hint={text.eco_tower_map_export_tip} /> }}
-  <label class="btn btn-ghost btn-sm btn-icon rpg-import" title="{{ text.eco_tower_map_import_tip }}" data-names-key>{{ <icon name="upload" size={15} /> }}<input class="sr-only" type="file" accept="application/json,.json" data-reads="floor" aria-label="{{ text.eco_tower_map_import }}"></label>
-  <button class="btn btn-ghost btn-sm" type="button" data-does="deaths" title="{{ text.eco_tower_death_map_tip }}">{{ <icon name="skull" size={14} /> }}<span></span></button>
-  <button class="btn btn-ghost btn-sm" type="button" data-does="preview" title="{{ text.eco_tower_preview_tip }}">{{ <icon name="image" size={14} /> }}{{ text.eco_tower_preview_btn }}</button>
-  <p class="field__error" data-shows="floor-file" role="alert" hidden></p>
+    <button class="btn btn-ghost btn-sm" type="button" data-does="example">
+        {{ <icon name="sparkles" size={14} /> }}{{ text.eco_tower_map_example }}
+    </button>
+    <button class="btn btn-ghost btn-sm" type="button" data-does="clear">
+        {{ <icon name="trash-2" size={14} /> }}{{ text.eco_tower_map_clear }}
+    </button>
+    {{ <rpg_tower_action does="flip-x" icon="arrow-left-right" label={text.eco_tower_map_flip_x} /> }}
+    <span class="tower-tools__upright">{{ <rpg_tower_action does="flip-y" icon="arrow-left-right" label={text.eco_tower_map_flip_y} /> }}</span>
+    {{ <rpg_tower_action does="rotate" icon="refresh-cw" label={text.eco_tower_map_rotate} /> }}
+    {{ <rpg_tower_action does="export" icon="download" label={text.eco_tower_map_export} hint={text.eco_tower_map_export_tip} /> }}
+    <label class="btn btn-ghost btn-sm btn-icon rpg-import"
+           title="{{ text.eco_tower_map_import_tip }}"
+           data-names-key>
+        {{ <icon name="upload" size={15} /> }}
+        <input class="sr-only"
+               type="file"
+               accept="application/json,.json"
+               data-reads="floor"
+               aria-label="{{ text.eco_tower_map_import }}">
+    </label>
+    <button class="btn btn-ghost btn-sm"
+            type="button"
+            data-does="deaths"
+            title="{{ text.eco_tower_death_map_tip }}">
+        {{ <icon name="skull" size={14} /> }}<span></span>
+    </button>
+    <button class="btn btn-ghost btn-sm"
+            type="button"
+            data-does="preview"
+            title="{{ text.eco_tower_preview_tip }}">
+        {{ <icon name="image" size={14} /> }}{{ text.eco_tower_preview_btn }}
+    </button>
+    <p class="field__error" data-shows="floor-file" role="alert" hidden></p>
 </div>
 {% endcomponent rpg_tower_floor_settings %}
-
 {# What the pointer puts down. `families`: `Family`s of `tower/map_editor.rs`. #}
 {% component rpg_tower_palette(families, text) %}
 <section class="tower-palette">
-  <div class="tower-buttons">
-    <button class="btn btn-secondary btn-sm" type="button" data-tool="SELECT" title="{{ text.eco_tower_map_tool_select_tip }}">{{ <icon name="mouse-pointer" size={14} /> }}{{ text.eco_tower_map_tool_select }}</button>
-    <button class="btn btn-secondary btn-sm" type="button" data-tool="ERASE" title="{{ text.eco_tower_map_tool_erase_tip }}">{{ <icon name="eraser" size={14} /> }}{{ text.eco_tower_map_tool_erase }}</button>
-    {{ <rpg_tower_action does="undo" icon="rotate-ccw" label={text.eco_tower_map_undo} hint={text.eco_tower_map_undo_tip} /> }}
-    <span class="tower-tools__mirrored">{{ <rpg_tower_action does="redo" icon="rotate-ccw" label={text.eco_tower_map_redo} hint={text.eco_tower_map_redo_tip} /> }}</span>
-    <span class="tower-sample" data-sample title="{{ text.eco_tower_map_pipette_tip }}" hidden>{{ <icon name="copy" size={12} /> }}<span></span>{{ <rpg_tower_action does="drop-sample" icon="x" label={text.eco_tower_map_pipette_clear} /> }}</span>
-    <div class="tabs" role="tablist" aria-label="{{ text.eco_tower_categories_aria }}">{% for family in families %}<button class="tabs__tab" type="button" role="tab" id="opens-{{ family.id }}" aria-controls="family-{{ family.id }}" aria-selected="{{ family.is_open }}" data-opens-family="{{ family.id }}" title="{{ family.hint }}">{{ <icon name={family.icon} size={14} /> }}{{ family.label }}<span class="tabs__count" data-placed></span></button>{% endfor %}</div>
-  </div>
-  {% for family in families %}
-  <div data-family="{{ family.id }}" id="family-{{ family.id }}" role="tabpanel" aria-labelledby="opens-{{ family.id }}"{% if not family.is_open %} hidden{% endif %}>
-    <div class="tower-palette__rooms">{% for room in family.rooms %}<button type="button" data-tool="{{ room.id }}" data-type="{{ room.id }}" title="{{ room.hint }}"><span>{{ <icon name={room.icon} size={14} /> }}</span><span><b>{{ room.label }}</b><small data-placed></small><small>{{ room.hint }}</small></span></button>{% endfor %}</div>
-    {% if family.rule %}<p class="field__hint">{{ family.rule }}</p>{% endif %}
-  </div>
-  {% endfor %}
-  <p class="field__hint" data-names-key>{{ text.eco_tower_map_shortcuts }}</p>
-  <p class="field__hint">{{ text.eco_tower_map_hint }}</p>
+    <div class="tower-buttons">
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-tool="SELECT"
+                title="{{ text.eco_tower_map_tool_select_tip }}">
+            {{ <icon name="mouse-pointer" size={14} /> }}{{ text.eco_tower_map_tool_select }}
+        </button>
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-tool="ERASE"
+                title="{{ text.eco_tower_map_tool_erase_tip }}">
+            {{ <icon name="eraser" size={14} /> }}{{ text.eco_tower_map_tool_erase }}
+        </button>
+        {{ <rpg_tower_action does="undo" icon="rotate-ccw" label={text.eco_tower_map_undo} hint={text.eco_tower_map_undo_tip} /> }}
+        <span class="tower-tools__mirrored">{{ <rpg_tower_action
+            does="redo"
+            icon="rotate-ccw"
+            label={text.eco_tower_map_redo}
+            hint={text.eco_tower_map_redo_tip}
+        /> }}</span>
+        <span class="tower-sample"
+              data-sample
+              title="{{ text.eco_tower_map_pipette_tip }}"
+              hidden>{{ <icon
+                  name="copy"
+                  size={12}
+              /> }}<span></span>{{ <rpg_tower_action
+                  does="drop-sample"
+                  icon="x"
+                  label={text.eco_tower_map_pipette_clear}
+              /> }}</span>
+        <div class="tabs"
+             role="tablist"
+             aria-label="{{ text.eco_tower_categories_aria }}">
+            {% for family in families %}
+                <button class="tabs__tab"
+                        type="button"
+                        role="tab"
+                        id="opens-{{ family.id }}"
+                        aria-controls="family-{{ family.id }}"
+                        aria-selected="{{ family.is_open }}"
+                        data-opens-family="{{ family.id }}"
+                        title="{{ family.hint }}">
+                    {{ <icon name={family.icon} size={14} /> }}{{ family.label }}<span class="tabs__count" data-placed></span>
+                </button>
+            {% endfor %}
+        </div>
+    </div>
+    {% for family in families %}
+        <div data-family="{{ family.id }}"
+             id="family-{{ family.id }}"
+             role="tabpanel"
+             aria-labelledby="opens-{{ family.id }}"
+             {% if not family.is_open %}hidden{% endif %}>
+            <div class="tower-palette__rooms">
+                {% for room in family.rooms %}
+                    <button type="button"
+                            data-tool="{{ room.id }}"
+                            data-type="{{ room.id }}"
+                            title="{{ room.hint }}">
+                        <span>{{ <icon
+                            name={room.icon}
+                            size={14}
+                        /> }}</span><span><b>{{ room.label }}</b><small data-placed></small><small>{{ room.hint }}</small></span>
+                    </button>
+                {% endfor %}
+            </div>
+            {% if family.rule %}<p class="field__hint">{{ family.rule }}</p>{% endif %}
+        </div>
+    {% endfor %}
+    <p class="field__hint" data-names-key>{{ text.eco_tower_map_shortcuts }}</p>
+    <p class="field__hint">{{ text.eco_tower_map_hint }}</p>
 </section>
 {% endcomponent rpg_tower_palette %}
-
 {# The floors one above the other, the ground floor at the bottom. #}
 {% component rpg_tower_floors(editor, may_manage: bool, text) %}
 <section class="tower-floors">
-  <div class="rpg-heading"><h3>{{ text.eco_tower_floors_title }}</h3><p>{{ text.eco_tower_floors_desc }}</p></div>
-  {% if may_manage %}<button class="btn btn-secondary btn-sm" type="button" data-does="add" title="{{ editor.most_floors }}">{{ <icon name="plus" size={14} /> }}{{ text.eco_tower_floor_add }}</button>{% endif %}
-  <template data-floor-row><button type="button"><span class="tower-floors__title"><b data-part="title"></b><i data-part="wrong" hidden>{{ <icon name="alert-triangle" size={12} /> }}</i></span><svg data-part="picture" aria-hidden="true"></svg><span><span data-part="name"></span><small data-part="rooms"></small></span></button></template>
-  <div class="tower-floors__list" data-floors></div>
-  <p class="field__hint" data-shows="count"></p>
-  <div class="tower-buttons" data-long-tower hidden>
-    <input class="input tower-floors__jump" type="number" min="1" data-jumps placeholder="{{ text.eco_tower_floor_jump_placeholder }}" aria-label="{{ text.eco_tower_floor_jump }}">
-    <button class="btn btn-ghost btn-sm" type="button" data-does="jump">{{ text.eco_tower_floor_jump }}</button>
-    <button class="btn btn-ghost btn-sm" type="button" data-does="next-wrong" title="{{ text.eco_tower_floor_next_invalid }}" aria-label="{{ text.eco_tower_floor_next_invalid }}" hidden>{{ <icon name="alert-triangle" size={14} /> }}<span></span></button>
-  </div>
-  <p class="field__hint">{{ editor.after_note }}</p>
-  {% if may_manage %}
-  <div class="tower-buttons">
-    <button class="btn btn-ghost btn-sm" type="button" data-does="up">{{ <icon name="arrow-up" size={14} /> }}{{ text.eco_tower_floor_up }}</button>
-    <button class="btn btn-ghost btn-sm" type="button" data-does="down">{{ <icon name="arrow-down" size={14} /> }}{{ text.eco_tower_floor_down }}</button>
-    <button class="btn btn-ghost btn-sm" type="button" data-does="duplicate">{{ <icon name="copy" size={14} /> }}{{ text.eco_tower_floor_duplicate }}</button>
-    <button class="btn btn-ghost btn-sm" type="button" data-does="remove">{{ <icon name="trash-2" size={14} /> }}{{ text.eco_tower_floor_delete }}</button>
-    <button class="btn btn-ghost btn-sm" type="button" data-does="export-all" title="{{ text.eco_tower_export_all_tip }}">{{ <icon name="download" size={14} /> }}{{ text.eco_tower_export_all }}</button>
-    <label class="btn btn-ghost btn-sm rpg-import" title="{{ text.eco_tower_import_all_tip }}">{{ <icon name="upload" size={14} /> }}{{ text.eco_tower_import_all }}<input class="sr-only" type="file" accept="application/json,.json" data-reads="tower"></label>
-  </div>
-  <p class="field__error" data-shows="tower-file" role="alert" hidden></p>
-  {% endif %}
+    <div class="rpg-heading">
+        <h3>{{ text.eco_tower_floors_title }}</h3>
+        <p>{{ text.eco_tower_floors_desc }}</p>
+    </div>
+    {% if may_manage %}
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-does="add"
+                title="{{ editor.most_floors }}">
+            {{ <icon name="plus" size={14} /> }}{{ text.eco_tower_floor_add }}
+        </button>
+    {% endif %}
+    <template data-floor-row>
+        <button type="button">
+            <span class="tower-floors__title"><b data-part="title"></b><i data-part="wrong" hidden>{{ <icon name="alert-triangle" size={12} /> }}</i></span>
+            <svg data-part="picture" aria-hidden="true">
+            </svg>
+            <span><span data-part="name"></span><small data-part="rooms"></small></span>
+        </button>
+    </template>
+    <div class="tower-floors__list" data-floors></div>
+    <p class="field__hint" data-shows="count"></p>
+    <div class="tower-buttons" data-long-tower hidden>
+        <input class="input tower-floors__jump"
+               type="number"
+               min="1"
+               data-jumps
+               placeholder="{{ text.eco_tower_floor_jump_placeholder }}"
+               aria-label="{{ text.eco_tower_floor_jump }}">
+        <button class="btn btn-ghost btn-sm" type="button" data-does="jump">{{ text.eco_tower_floor_jump }}</button>
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                data-does="next-wrong"
+                title="{{ text.eco_tower_floor_next_invalid }}"
+                aria-label="{{ text.eco_tower_floor_next_invalid }}"
+                hidden>
+            {{ <icon name="alert-triangle" size={14} /> }}<span></span>
+        </button>
+    </div>
+    <p class="field__hint">{{ editor.after_note }}</p>
+    {% if may_manage %}
+        <div class="tower-buttons">
+            <button class="btn btn-ghost btn-sm" type="button" data-does="up">
+                {{ <icon name="arrow-up" size={14} /> }}{{ text.eco_tower_floor_up }}
+            </button>
+            <button class="btn btn-ghost btn-sm" type="button" data-does="down">
+                {{ <icon name="arrow-down" size={14} /> }}{{ text.eco_tower_floor_down }}
+            </button>
+            <button class="btn btn-ghost btn-sm" type="button" data-does="duplicate">
+                {{ <icon name="copy" size={14} /> }}{{ text.eco_tower_floor_duplicate }}
+            </button>
+            <button class="btn btn-ghost btn-sm" type="button" data-does="remove">
+                {{ <icon name="trash-2" size={14} /> }}{{ text.eco_tower_floor_delete }}
+            </button>
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    data-does="export-all"
+                    title="{{ text.eco_tower_export_all_tip }}">
+                {{ <icon name="download" size={14} /> }}{{ text.eco_tower_export_all }}
+            </button>
+            <label class="btn btn-ghost btn-sm rpg-import"
+                   title="{{ text.eco_tower_import_all_tip }}">
+                {{ <icon name="upload" size={14} /> }}{{ text.eco_tower_import_all }}
+                <input class="sr-only"
+                       type="file"
+                       accept="application/json,.json"
+                       data-reads="tower">
+            </label>
+        </div>
+        <p class="field__error" data-shows="tower-file" role="alert" hidden></p>
+    {% endif %}
 </section>
 {% endcomponent rpg_tower_floors %}
-
 {# One value of a setting of the picked room. `picks`: `Pick`s of `tower/map_editor.rs`.
    `is_number`: sent as one. #}
 {% component rpg_tower_pick(setting: string, label: string, picks, hint: string = "", kind: string = "radio", is_number: bool = false) %}
-<fieldset class="settings-form field"><legend class="field__label"{% if hint %} title="{{ hint }}"{% endif %}>{{ label }}</legend><div class="tower-picks">{% for pick in picks %}<label{% if pick.hint %} title="{{ pick.hint }}"{% endif %}><input type="{{ kind }}" name="room-{{ setting }}" value="{{ pick.value }}" data-room="{{ setting }}"{% if is_number %} data-number{% endif %}>{{ pick.label }}</label>{% endfor %}</div>{% if body %}{{ body }}{% endif %}</fieldset>
+<fieldset class="settings-form field">
+    <legend class="field__label"{% if hint %} title="{{ hint }}"{% endif %}>{{ label }}</legend>
+    <div class="tower-picks">
+        {% for pick in picks %}
+            <label {% if pick.hint %}title="{{ pick.hint }}"{% endif %}>
+                <input type="{{ kind }}"
+                       name="room-{{ setting }}"
+                       value="{{ pick.value }}"
+                       data-room="{{ setting }}"
+                       {% if is_number %}data-number{% endif %}>
+                {{ pick.label }}
+            </label>
+        {% endfor %}
+    </div>
+    {% if body %}{{ body }}{% endif %}
+</fieldset>
 {% endcomponent rpg_tower_pick %}
-
 {% component rpg_tower_room_number(setting: string, label: string, usual: integer, min: integer, max: integer) %}
-<div class="field"><label class="field__label" for="room-{{ setting }}">{{ label }}</label><input class="input" id="room-{{ setting }}" type="number" data-room="{{ setting }}" data-usual="{{ usual }}" min="{{ min }}" max="{{ max }}">{% if body %}{{ body }}{% endif %}</div>
+<div class="field">
+    <label class="field__label" for="room-{{ setting }}">{{ label }}</label>
+    <input class="input"
+           id="room-{{ setting }}"
+           type="number"
+           data-room="{{ setting }}"
+           data-usual="{{ usual }}"
+           min="{{ min }}"
+           max="{{ max }}">
+    {% if body %}{{ body }}{% endif %}
+</div>
 {% endcomponent rpg_tower_room_number %}
-
 {# The settings of the picked room, those of its kind shown by the script. The limits are
    the bot's (`rpgTowerMap.ts`). #}
 {% component rpg_tower_room(editor, text) %}
 <p class="tower-nothing" data-no-room>{{ text.eco_tower_map_select_hint }}</p>
 <section class="tower-room" data-room-panel hidden>
-  <header><b data-room-name></b><small data-shows="room-place"></small></header>
-  <button class="btn btn-ghost btn-sm" type="button" data-does="pick-sample" title="{{ text.eco_tower_map_pipette_tip }}">{{ <icon name="copy" size={14} /> }}{{ text.eco_tower_map_pipette_use }}</button>
-  <fieldset class="settings-form stack">
-    <div data-for="WANDERER" data-option>{% <rpg_tower_pick setting="wanderRadius" label={text.eco_tower_map_wander_radius} picks={editor.radii} is_number={true}> %}<p class="field__hint" data-shows="patrol"></p>{% </rpg_tower_pick> %}</div>
-    <div data-for="PRISONER" data-option>{{ <rpg_tower_pick setting="captive" label={text.eco_tower_map_captive} picks={editor.captives} /> }}</div>
-    <div data-for="COLLAPSE" data-option>{% <rpg_tower_room_number setting="collapseSteps" label={text.eco_tower_map_collapse_steps} usual={10} min={3} max={40}> %}<p class="field__hint" data-shows="collapse"></p><p class="field__hint">{{ text.eco_tower_map_collapse_guardian }}</p>{% </rpg_tower_room_number> %}</div>
-    <div data-for="TOLL" data-option>{% <rpg_tower_room_number setting="tollGold" label={text.eco_tower_map_toll_gold} usual={60} min={1} max={10000}> %}<p class="field__hint">{{ text.eco_tower_map_toll_hint }}</p>{% </rpg_tower_room_number> %}</div>
-    <div data-for="TRIAL" data-option>{% <rpg_tower_pick setting="waves" label={text.eco_tower_map_waves} picks={editor.waves} is_number={true}> %}<p class="field__hint">{{ text.eco_tower_map_waves_hint }}</p>{% </rpg_tower_pick> %}</div>
-    <div data-for="MONSTER ELITE BOSS COLLAPSE WANDERER PRISONER" data-option><div class="field"><label class="field__label" for="room-foe">{{ text.eco_tower_map_foe }}</label><select class="input" id="room-foe" data-room="foe"></select></div></div>
-    <div data-for="MONSTER ELITE BOSS TRIAL AMBUSH COLLAPSE WANDERER PRISONER" data-option>
-      {% <rpg_tower_pick setting="powerPercent" label={text.eco_tower_map_power} hint={text.eco_tower_map_power_tip} picks={editor.powers} is_number={true}> %}<p class="field__hint"><b data-shows="power"></b> {{ text.eco_tower_map_power_hint }}</p><label class="tower-check" title="{{ text.eco_tower_map_power_reward_tip }}" data-power-reward><input type="checkbox" data-room="powerReward"><span data-shows="power-reward"></span></label>{% </rpg_tower_pick> %}
-    </div>
-    <div data-for="MONSTER ELITE BOSS COLLAPSE WANDERER PRISONER" data-option>{% <rpg_tower_pick setting="traits" label={editor.traits_label} hint={text.eco_tower_map_traits_tip} picks={editor.traits} kind="checkbox"> %}<p class="field__hint">{{ text.eco_tower_map_traits_hint }}</p>{% </rpg_tower_pick> %}</div>
-    <div data-for="BOSS COLLAPSE" data-option>{{ <rpg_tower_pick setting="mechanic" label={text.eco_tower_map_mechanic} picks={editor.mechanics} /> }}</div>
-    <div data-for="TRIAL" data-option><label class="tower-check" title="{{ text.eco_tower_map_trial_reward_tip }}"><input type="checkbox" data-room="trialReward">{{ text.eco_tower_map_trial_reward }}</label></div>
-    <div data-for="EVENT" data-option>{{ <rpg_tower_pick setting="event" label={text.eco_tower_map_event} picks={editor.events} /> }}</div>
-    <div data-for="CHEST" data-option>{{ <rpg_tower_pick setting="chest" label={text.eco_tower_map_chest} picks={editor.chests} /> }}</div>
-    <div data-for="CAMPFIRE" data-option>{{ <rpg_tower_room_number setting="healPercent" label={text.eco_tower_map_heal} usual={35} min={5} max={100} /> }}</div>
-    <div class="stack" data-for="MERCHANT" data-option>{{ <rpg_tower_pick setting="offers" label={text.eco_tower_map_offers} picks={editor.offers} kind="checkbox" /> }}{{ <rpg_tower_room_number setting="pricePercent" label={text.eco_tower_map_price} usual={100} min={10} max={500} /> }}</div>
-    <p class="field__hint" data-no-option>{{ text.eco_tower_map_no_option }}</p>
-    <div data-for="ELITE CHEST TRIAL"><label class="tower-check"><input type="checkbox" data-room="key"><span><b>{{ text.eco_tower_map_key }}</b><small>{{ text.eco_tower_map_key_tip }}</small></span></label></div>
-  </fieldset>
-  <p class="field__hint" data-room-hint></p>
+    <header>
+        <b data-room-name></b><small data-shows="room-place"></small>
+    </header>
+    <button class="btn btn-ghost btn-sm"
+            type="button"
+            data-does="pick-sample"
+            title="{{ text.eco_tower_map_pipette_tip }}">
+        {{ <icon name="copy" size={14} /> }}{{ text.eco_tower_map_pipette_use }}
+    </button>
+    <fieldset class="settings-form stack">
+        <div data-for="WANDERER" data-option>
+            {% <rpg_tower_pick setting="wanderRadius" label={text.eco_tower_map_wander_radius} picks={editor.radii} is_number={true}> %}
+            <p class="field__hint" data-shows="patrol"></p>
+            {% </rpg_tower_pick> %}
+        </div>
+        <div data-for="PRISONER" data-option>
+            {{ <rpg_tower_pick setting="captive" label={text.eco_tower_map_captive} picks={editor.captives} /> }}
+        </div>
+        <div data-for="COLLAPSE" data-option>
+            {% <rpg_tower_room_number setting="collapseSteps" label={text.eco_tower_map_collapse_steps} usual={10} min={3} max={40}> %}
+            <p class="field__hint" data-shows="collapse"></p>
+            <p class="field__hint">{{ text.eco_tower_map_collapse_guardian }}</p>
+            {% </rpg_tower_room_number> %}
+        </div>
+        <div data-for="TOLL" data-option>
+            {% <rpg_tower_room_number setting="tollGold" label={text.eco_tower_map_toll_gold} usual={60} min={1} max={10000}> %}
+            <p class="field__hint">{{ text.eco_tower_map_toll_hint }}</p>
+            {% </rpg_tower_room_number> %}
+        </div>
+        <div data-for="TRIAL" data-option>
+            {% <rpg_tower_pick setting="waves" label={text.eco_tower_map_waves} picks={editor.waves} is_number={true}> %}
+            <p class="field__hint">{{ text.eco_tower_map_waves_hint }}</p>
+            {% </rpg_tower_pick> %}
+        </div>
+        <div data-for="MONSTER ELITE BOSS COLLAPSE WANDERER PRISONER" data-option>
+            <div class="field">
+                <label class="field__label" for="room-foe">{{ text.eco_tower_map_foe }}</label>
+                <select class="input" id="room-foe" data-room="foe"></select>
+            </div>
+        </div>
+        <div data-for="MONSTER ELITE BOSS TRIAL AMBUSH COLLAPSE WANDERER PRISONER"
+             data-option>
+            {% <rpg_tower_pick
+                setting="powerPercent"
+                label={text.eco_tower_map_power}
+                hint={text.eco_tower_map_power_tip}
+                picks={editor.powers}
+                is_number={true}
+            > %}
+            <p class="field__hint">
+                <b data-shows="power"></b> {{ text.eco_tower_map_power_hint }}
+            </p>
+            <label class="tower-check"
+                   title="{{ text.eco_tower_map_power_reward_tip }}"
+                   data-power-reward>
+                <input type="checkbox" data-room="powerReward">
+                <span data-shows="power-reward"></span>
+            </label>
+            {% </rpg_tower_pick> %}
+        </div>
+        <div data-for="MONSTER ELITE BOSS COLLAPSE WANDERER PRISONER" data-option>
+            {% <rpg_tower_pick setting="traits" label={editor.traits_label} hint={text.eco_tower_map_traits_tip} picks={editor.traits} kind="checkbox"> %}
+            <p class="field__hint">{{ text.eco_tower_map_traits_hint }}</p>
+            {% </rpg_tower_pick> %}
+        </div>
+        <div data-for="BOSS COLLAPSE" data-option>
+            {{ <rpg_tower_pick setting="mechanic" label={text.eco_tower_map_mechanic} picks={editor.mechanics} /> }}
+        </div>
+        <div data-for="TRIAL" data-option>
+            <label class="tower-check" title="{{ text.eco_tower_map_trial_reward_tip }}">
+                <input type="checkbox" data-room="trialReward">
+                {{ text.eco_tower_map_trial_reward }}
+            </label>
+        </div>
+        <div data-for="EVENT" data-option>
+            {{ <rpg_tower_pick setting="event" label={text.eco_tower_map_event} picks={editor.events} /> }}
+        </div>
+        <div data-for="CHEST" data-option>
+            {{ <rpg_tower_pick setting="chest" label={text.eco_tower_map_chest} picks={editor.chests} /> }}
+        </div>
+        <div data-for="CAMPFIRE" data-option>
+            {{ <rpg_tower_room_number setting="healPercent" label={text.eco_tower_map_heal} usual={35} min={5} max={100} /> }}
+        </div>
+        <div class="stack" data-for="MERCHANT" data-option>
+            {{ <rpg_tower_pick
+                setting="offers"
+                label={text.eco_tower_map_offers}
+                picks={editor.offers}
+                kind="checkbox"
+            /> }}{{ <rpg_tower_room_number
+                setting="pricePercent"
+                label={text.eco_tower_map_price}
+                usual={100}
+                min={10}
+                max={500}
+            /> }}
+        </div>
+        <p class="field__hint" data-no-option>{{ text.eco_tower_map_no_option }}</p>
+        <div data-for="ELITE CHEST TRIAL">
+            <label class="tower-check">
+                <input type="checkbox" data-room="key">
+                <span><b>{{ text.eco_tower_map_key }}</b><small>{{ text.eco_tower_map_key_tip }}</small></span>
+            </label>
+        </div>
+    </fieldset>
+    <p class="field__hint" data-room-hint></p>
 </section>
 {% endcomponent rpg_tower_room %}

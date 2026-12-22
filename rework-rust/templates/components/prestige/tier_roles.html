@@ -1,0 +1,132 @@
+{# `roles`: a `TierRoles` of `pages/dashboard/leveling/prestige/tier_roles.rs`.
+   None of its fields has a name: `tier_roles.js` and `instant_settings.js`
+   write each change at once, and the part is read again, without the form
+   around it losing its edits. #}
+{% component prestige_tier_roles(roles, api: string, may_manage: bool, text) %}
+<div id="tier-roles"
+     data-live-part
+     data-api="{{ api }}"
+     data-failed="{{ text.prg_save_error }}"
+     data-reasons="{{ roles.reasons | json_encode }}"
+     data-said="{{ roles.said | json_encode }}">
+    {% <section_card title={text.prg_section_tier_roles} description={text.prg_tier_roles_hint} icon="shield"> %}
+    <div class="stack">
+        <div class="field-pair">
+            <label class="prestige-switch">
+                <span>{{ text.prg_field_tier_roles_enabled }}</span>
+                <input class="toggle"
+                       type="checkbox"
+                       role="switch"
+                       data-patches="tierRolesEnabled"
+                       {% if roles.gives %}checked{% endif %}
+                       {% if not may_manage %}disabled{% endif %}>
+            </label>
+            <label class="prestige-switch">
+                <span>{{ text.prg_field_tier_roles_exclusive }}</span>
+                <input class="toggle"
+                       type="checkbox"
+                       role="switch"
+                       data-patches="tierRolesExclusive"
+                       {% if roles.is_exclusive %}checked{% endif %}
+                       {% if not may_manage %}disabled{% endif %}>
+            </label>
+        </div>
+        {% if may_manage %}
+            <div class="prestige-deeds">
+                <div>
+                    <div>
+                        <b>{{ text.prg_roles_provision_title }}</b>
+                        <p>{{ roles.provision_said }}</p>
+                    </div>
+                    <button class="btn btn-primary btn-sm"
+                            type="button"
+                            data-writes="POST {{ api }}/tier-roles/provision"
+                            data-says-if="created"
+                            data-says="{{ text.prg_roles_created }}"
+                            data-warns-if="!created"
+                            data-warning="{{ text.prg_roles_created_none }}"
+                            {% if not roles.has_bare_tiers %}disabled{% endif %}>
+                        {{ <icon name="sparkles" size={15} /> }}{{ text.prg_roles_provision_action }}
+                    </button>
+                </div>
+                <div>
+                    <div>
+                        <b>{{ text.prg_roles_delete_title }}</b>
+                        <p>{{ roles.delete_said }}</p>
+                    </div>
+                    <button class="btn btn-danger btn-sm"
+                            type="button"
+                            data-writes="DELETE {{ api }}/tier-roles"
+                            data-confirms="{{ roles.delete_asks }}"
+                            data-says-if="!failed"
+                            data-says="{{ text.prg_roles_deleted }}"
+                            data-warns-if="failed"
+                            data-warning="{{ text.prg_roles_deleted_partial }}"
+                            {% if not roles.has_linked_roles %}disabled{% endif %}>
+                        {{ <icon name="trash-2" size={15} /> }}{{ text.prg_roles_delete_action }}
+                    </button>
+                </div>
+                <div data-sync="{{ roles.sync | json_encode }}">
+                    <div>
+                        <b>{{ text.prg_roles_sync_title }}</b>
+                        <p>{{ text.prg_roles_sync_desc }}</p>
+                    </div>
+                    <span class="prestige-progress" data-sync-progress hidden></span>
+                    <button class="btn btn-danger btn-sm" type="button" data-sync-stops hidden>{{ text.prg_roles_sync_stop }}</button>
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-sync-starts
+                            data-asks="{{ roles.sync_asks }}"
+                            hidden>{{ text.prg_roles_sync_action }}</button>
+                </div>
+            </div>
+        {% endif %}
+        <div class="prestige-tiers">
+            {% for tier in roles.tiers %}
+                <div class="prestige-tier-role{% if tier.is_gone %} is-gone{% endif %}">
+                    <i data-style="background: {{ tier.color }};"></i>
+                    <div>
+                        <b>{{ tier.name }}</b><small>{{ tier.min_rp }}
+                            {% if tier.is_gone %}<span title="{{ text.prg_role_missing_hint }}">· {{ text.prg_role_missing }}</span>{% endif %}
+                        </small>
+                    </div>
+                    <select class="input"
+                            data-tier="{{ tier.key }}"
+                            aria-label="{{ tier.label }}"
+                            {% if not may_manage %}disabled{% endif %}>
+                        <option value="">{{ text.prg_ladder_no_role }}</option>
+                        {% for role in roles.roles %}
+                            <option value="{{ role.id }}"
+                                    {% if role.id == tier.role_id %}selected{% endif %}>{{ role.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            {% endfor %}
+        </div>
+        {% if roles.orphans %}
+            <div class="level-warning">
+                {{ <icon name="alert-triangle" size={13} /> }}
+                <div>
+                    <p>{{ roles.orphans_said }}</p>
+                    <div class="prestige-orphans">
+                        {% for orphan in roles.orphans %}
+                            <span>{{ orphan.key }} → {{ orphan.role }}
+                                {% if may_manage %}
+                                    <button class="btn btn-ghost btn-sm btn-icon"
+                                            type="button"
+                                            data-unlinks="{{ orphan.key }}"
+                                            aria-label="{{ text.prg_roles_orphan_unlink }}"
+                                            title="{{ text.prg_roles_orphan_unlink }}">
+                                        {{ <icon name="trash-2" size={12} /> }}
+                                    </button>
+                                {% endif %}
+                            </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+    {% </section_card> %}
+</div>
+{% endcomponent prestige_tier_roles %}

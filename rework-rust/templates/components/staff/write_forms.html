@@ -1,94 +1,266 @@
 {# The dialogs of `/staff-management`: the forms of
-   `pages/dashboard/staff/staff_management/`. #}
-
+`pages/dashboard/staff/staff_management/`. #}
 {# `form`: a `WarningForm`; `staff_management.js` shows the stage of the member
    picked. #}
 {% component staff_warning_form(form, server: string, text) %}
 {% <modal id="warn-member" title={text.sm_btn_new_warning} description={text.sm_warn_desc} close_label={text.common_close}> %}
-<form class="stack" data-writes="POST {{ server }}/warnings" data-instants="expiresAt" data-nulls="expiresAt" data-tells-why data-pick-first="{{ text.sm_toast_select_member }}" data-next="{{ form.next | json_encode }}">
-  {{ <staff_preset text={text} /> }}
-  {% <field id="warned-member" label={text.sm_field_target_member} required={true}> %}{{ <searchable_select id="warned-member" name="staffUserId" options={form.members} placeholder={text.sm_placeholder_search_staff} no_results={text.member_search_no_results} clear_label={text.member_search_clear} /> }}{% </field> %}
-  {% for stage in form.stages %}
-  <div class="staff-stage" data-stage="{{ stage.count }}" hidden>
-    <p><span>{{ text.sx_after_this_warning }}</span>{{ <warn_meter count_label={stage.meter.count_label} title={stage.meter.title} tone={stage.meter.tone} steps={stage.meter.steps} /> }}</p>
-    {% if stage.is_reached %}{{ <callout level="warning" title={text.sx_reaches_threshold_title} text={form.effect} /> }}{% endif %}
-  </div>
-  {% endfor %}
-  {% <field id="warning-reason" label={text.sm_field_warn_reason} required={true}> %}<textarea class="input" id="warning-reason" name="reason" rows="3" required data-says-why="{{ text.sx_reason_required }}" placeholder="{{ text.sm_placeholder_warn_reason }}"></textarea>{% </field> %}
-  {% <field id="warning-end" label={text.sm_field_expires_at} hint={text.sx_expires_hint}> %}<input class="input" id="warning-end" type="datetime-local" name="expiresAt" aria-describedby="warning-end-help">{% </field> %}
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>{{ <button label={text.sx_issue_warning} kind="submit" variant="primary" icon="alert-triangle" /> }}</div>
-</form>
-{% </modal> %}
+<form class="stack"
+      data-writes="POST {{ server }}/warnings"
+      data-instants="expiresAt"
+      data-nulls="expiresAt"
+      data-tells-why
+      data-pick-first="{{ text.sm_toast_select_member }}"
+      data-next="{{ form.next | json_encode }}">
+    {{ <staff_preset text={text} /> }}
+    {% <field
+        id="warned-member"
+        label={text.sm_field_target_member}
+        required={true}
+    > %}{{ <searchable_select
+        id="warned-member"
+        name="staffUserId"
+        options={form.members}
+        placeholder={text.sm_placeholder_search_staff}
+        no_results={text.member_search_no_results}
+        clear_label={text.member_search_clear}
+    /> }}{% </field> %}
+    {% for stage in form.stages %}
+        <div class="staff-stage" data-stage="{{ stage.count }}" hidden>
+            <p>
+                <span>{{ text.sx_after_this_warning }}</span>{{ <warn_meter
+                    count_label={stage.meter.count_label}
+                    title={stage.meter.title}
+                    tone={stage.meter.tone}
+                    steps={stage.meter.steps}
+                /> }}
+                </p>
+                {% if stage.is_reached %}
+                    {{ <callout level="warning" title={text.sx_reaches_threshold_title} text={form.effect} /> }}
+                {% endif %}
+            </div>
+        {% endfor %}
+        {% <field
+            id="warning-reason"
+            label={text.sm_field_warn_reason}
+            required={true}
+        > %}<textarea class="input" id="warning-reason" name="reason" rows="3" required data-says-why="{{ text.sx_reason_required }}" placeholder="{{ text.sm_placeholder_warn_reason }}"></textarea>{% </field> %}
+        {% <field id="warning-end" label={text.sm_field_expires_at} hint={text.sx_expires_hint}> %}
+        <input class="input"
+               id="warning-end"
+               type="datetime-local"
+               name="expiresAt"
+               aria-describedby="warning-end-help">
+        {% </field> %}
+        <div class="form-buttons">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+            {{ <button label={text.sx_issue_warning} kind="submit" variant="primary" icon="alert-triangle" /> }}
+        </div>
+    </form>
+    {% </modal> %}
 {% endcomponent staff_warning_form %}
-
 {# The member the dialog was opened for, in place of the field that looks for one:
    `member_dialogs.js` fills it. #}
 {% component staff_preset(text) %}
-<div class="staff-preset" data-preset hidden><span data-preset-avatar></span><span><b></b><small></small></span><button class="btn btn-ghost btn-sm" type="button">{{ text.sx_change }}</button></div>
+<div class="staff-preset" data-preset hidden>
+    <span data-preset-avatar></span><span><b></b><small></small></span>
+    <button class="btn btn-ghost btn-sm" type="button">{{ text.sx_change }}</button>
+</div>
 {% endcomponent staff_preset %}
-
 {# `form`: a `BlacklistForm`. #}
 {% component staff_blacklist_form(form, server: string, text) %}
 {% <modal id="blacklist-member" title={text.sm_btn_blacklist} description={text.sm_blacklist_desc} close_label={text.common_close}> %}
-<form class="stack" data-writes="POST {{ server }}/blacklist" data-tells-why>
-  {{ <staff_preset text={text} /> }}
-  {% <field id="blacklisted-member" label={text.sm_field_blacklist_target} required={true}> %}{{ <member_search id="blacklisted-member" name="staffUserId" text={text} placeholder={text.sm_placeholder_mention_or_id} required={true} takes_ids={true} /> }}{% </field> %}
-  {% <field id="blacklist-reason" label={text.sm_field_blacklist_reason} required={true}> %}<textarea class="input" id="blacklist-reason" name="reason" rows="3" required data-says-why="{{ text.sx_reason_required }}" placeholder="{{ text.sm_placeholder_blacklist_reason }}"></textarea>{% </field> %}
-  {% <field id="blacklist-end" label={text.sm_field_blacklist_end} hint={form.hint}> %}<input class="input" id="blacklist-end" type="date" name="endDate" data-sent-at="00:00:00" data-or-null aria-describedby="blacklist-end-help">{% </field> %}
-  <div data-preset-only hidden>{{ <callout level="danger" title={text.sx_blacklist_effect_title} text={text.sx_blacklist_effect} /> }}</div>
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>{{ <button label={text.sm_btn_apply_blacklist} kind="submit" variant="danger" icon="slash" /> }}</div>
+<form class="stack"
+      data-writes="POST {{ server }}/blacklist"
+      data-tells-why>
+    {{ <staff_preset text={text} /> }}
+    {% <field
+        id="blacklisted-member"
+        label={text.sm_field_blacklist_target}
+        required={true}
+    > %}{{ <member_search
+        id="blacklisted-member"
+        name="staffUserId"
+        text={text}
+        placeholder={text.sm_placeholder_mention_or_id}
+        required={true}
+        takes_ids={true}
+    /> }}{% </field> %}
+    {% <field
+        id="blacklist-reason"
+        label={text.sm_field_blacklist_reason}
+        required={true}
+    > %}<textarea class="input" id="blacklist-reason" name="reason" rows="3" required data-says-why="{{ text.sx_reason_required }}" placeholder="{{ text.sm_placeholder_blacklist_reason }}"></textarea>{% </field> %}
+    {% <field id="blacklist-end" label={text.sm_field_blacklist_end} hint={form.hint}> %}
+    <input class="input"
+           id="blacklist-end"
+           type="date"
+           name="endDate"
+           data-sent-at="00:00:00"
+           data-or-null
+           aria-describedby="blacklist-end-help">
+    {% </field> %}
+    <div data-preset-only hidden>
+        {{ <callout level="danger" title={text.sx_blacklist_effect_title} text={text.sx_blacklist_effect} /> }}
+    </div>
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        {{ <button label={text.sm_btn_apply_blacklist} kind="submit" variant="danger" icon="slash" /> }}
+    </div>
 </form>
 {% </modal> %}
 {% endcomponent staff_blacklist_form %}
-
 {# `form`: a `PollForm`. #}
 {% component staff_poll_form(form, server: string, text) %}
 {% <modal id="new-poll" title={text.sm_btn_new_poll} description={text.sm_polls_desc} close_label={text.common_close}> %}
-<form class="stack" data-writes="POST {{ server }}/polls" data-lists="options" data-instants="closesAt" data-omits="closesAt" data-needs-two="{{ text.sm_toast_poll_min_options }}" data-goes-to="{{ form.after }}" data-tells-why>
-  {% <field id="poll-title" label={text.sm_field_poll_title} required={true}> %}<input class="input" id="poll-title" name="title" pattern=".*\S.*" required autocomplete="off" placeholder="{{ text.sm_placeholder_poll_title }}">{% </field> %}
-  {% <field id="poll-description" label={text.sm_field_description}> %}<textarea class="input" id="poll-description" name="description" rows="2" placeholder="{{ text.sm_placeholder_poll_desc }}"></textarea>{% </field> %}
-  <fieldset class="staff-options" data-rows data-least="2">
-    <legend class="field__label">{{ text.sm_field_poll_options }}</legend>
-    {{ <staff_poll_option text={text} /> }}
-    {{ <staff_poll_option text={text} /> }}
-    <template>{{ <staff_poll_option text={text} /> }}</template>
-    <div><button class="btn btn-ghost btn-sm" type="button" data-adds>{{ <icon name="plus" size={15} /> }}{{ text.sm_btn_add_option }}</button></div>
-  </fieldset>
-  {% <field id="poll-end" label={text.sm_field_poll_closes} hint={text.sx_poll_closes_hint}> %}<input class="input" id="poll-end" type="datetime-local" name="closesAt" aria-describedby="poll-end-help">{% </field> %}
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>{{ <button label={text.sm_btn_publish_poll} kind="submit" variant="primary" icon="check-square" /> }}</div>
+<form class="stack"
+      data-writes="POST {{ server }}/polls"
+      data-lists="options"
+      data-instants="closesAt"
+      data-omits="closesAt"
+      data-needs-two="{{ text.sm_toast_poll_min_options }}"
+      data-goes-to="{{ form.after }}"
+      data-tells-why>
+    {% <field id="poll-title" label={text.sm_field_poll_title} required={true}> %}
+    <input class="input"
+           id="poll-title"
+           name="title"
+           pattern=".*\S.*"
+           required
+           autocomplete="off"
+           placeholder="{{ text.sm_placeholder_poll_title }}">
+    {% </field> %}
+    {% <field
+        id="poll-description"
+        label={text.sm_field_description}
+    > %}<textarea class="input" id="poll-description" name="description" rows="2" placeholder="{{ text.sm_placeholder_poll_desc }}"></textarea>{% </field> %}
+    <fieldset class="staff-options" data-rows data-least="2">
+        <legend class="field__label">{{ text.sm_field_poll_options }}</legend>
+        {{ <staff_poll_option text={text} /> }}
+        {{ <staff_poll_option text={text} /> }}
+        <template>{{ <staff_poll_option text={text} /> }}</template>
+        <div>
+            <button class="btn btn-ghost btn-sm" type="button" data-adds>
+                {{ <icon name="plus" size={15} /> }}{{ text.sm_btn_add_option }}
+            </button>
+        </div>
+    </fieldset>
+    {% <field id="poll-end" label={text.sm_field_poll_closes} hint={text.sx_poll_closes_hint}> %}
+    <input class="input"
+           id="poll-end"
+           type="datetime-local"
+           name="closesAt"
+           aria-describedby="poll-end-help">
+    {% </field> %}
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        {{ <button label={text.sm_btn_publish_poll} kind="submit" variant="primary" icon="check-square" /> }}
+    </div>
 </form>
 {% </modal> %}
 {% endcomponent staff_poll_form %}
-
 {% component staff_poll_option(text) %}
-<div class="staff-option" data-row><input class="input" name="options" autocomplete="off" placeholder="" data-numbered-label="{{ text.sm_placeholder_option_n }}"><button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes data-numbered-label="{{ text.sx_remove_option }}">{{ <icon name="x" size={15} /> }}</button></div>
+<div class="staff-option" data-row>
+    <input class="input"
+           name="options"
+           autocomplete="off"
+           placeholder=""
+           data-numbered-label="{{ text.sm_placeholder_option_n }}">
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-removes
+            data-numbered-label="{{ text.sx_remove_option }}">
+        {{ <icon name="x" size={15} /> }}
+    </button>
+</div>
 {% endcomponent staff_poll_option %}
-
 {# `settings`: a `Settings`. Each change is saved at once; the page is read again
    once it is closed (`staff_management.js`). #}
 {% component staff_sanction_settings(settings, server: string, text) %}
 {% <modal id="staff-settings" title={text.sm_config_modal_title} description={text.sm_config_modal_desc} close_label={text.common_close} size="lg"> %}
-<form class="staff-settings" data-writes="PATCH {{ server }}/config" data-numbers="warnsToDemote warnsToBlacklist" data-submits-on-change data-stays data-tells-why>
-  <fieldset>
-    <legend>{{ text.sm_execution_mode }}</legend>
-    <p class="field__hint">{{ text.sm_sanctions_thresholds_desc }}</p>
-    <div class="staff-modes">
-      <label class="staff-mode"><input class="sr-only" type="radio" name="actionMode" value="validation"{% if not settings.is_automatic %} checked{% endif %}><i>{{ <icon name="user-check" size={16} /> }}</i><span><b>{{ text.sm_mode_approval }}</b><small>{{ text.sx_mode_validation_desc }}</small></span></label>
-      <label class="staff-mode"><input class="sr-only" type="radio" name="actionMode" value="auto"{% if settings.is_automatic %} checked{% endif %}><i>{{ <icon name="zap" size={16} /> }}</i><span><b>{{ text.sm_mode_auto }}</b><small>{{ text.sx_mode_auto_desc }}</small></span></label>
+<form class="staff-settings"
+      data-writes="PATCH {{ server }}/config"
+      data-numbers="warnsToDemote warnsToBlacklist"
+      data-submits-on-change
+      data-stays
+      data-tells-why>
+    <fieldset>
+        <legend>{{ text.sm_execution_mode }}</legend>
+        <p class="field__hint">{{ text.sm_sanctions_thresholds_desc }}</p>
+        <div class="staff-modes">
+            <label class="staff-mode">
+                <input class="sr-only"
+                       type="radio"
+                       name="actionMode"
+                       value="validation"
+                       {% if not settings.is_automatic %}checked{% endif %}>
+                <i>{{ <icon
+                    name="user-check"
+                    size={16}
+                /> }}</i><span><b>{{ text.sm_mode_approval }}</b><small>{{ text.sx_mode_validation_desc }}</small></span>
+            </label>
+            <label class="staff-mode">
+                <input class="sr-only"
+                       type="radio"
+                       name="actionMode"
+                       value="auto"
+                       {% if settings.is_automatic %}checked{% endif %}>
+                <i>{{ <icon name="zap" size={16} /> }}</i><span><b>{{ text.sm_mode_auto }}</b><small>{{ text.sx_mode_auto_desc }}</small></span>
+            </label>
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>{{ text.sm_warn_thresholds }}</legend>
+        <div class="field-pair">
+            {% <field id="warns-to-demote" label={text.sm_threshold_demotion} hint={text.sx_threshold_demote_hint}> %}
+            <div class="staff-threshold">
+                <input class="input"
+                       id="warns-to-demote"
+                       type="number"
+                       name="warnsToDemote"
+                       min="0"
+                       required
+                       value="{{ settings.warns_to_demote }}"
+                       aria-describedby="warns-to-demote-help">
+                <span>{{ text.sm_warn_unit }}</span>
+            </div>
+            {% </field> %}
+            {% <field id="warns-to-blacklist" label={text.sm_threshold_blacklist} hint={text.sx_threshold_blacklist_hint}> %}
+            <div class="staff-threshold">
+                <input class="input"
+                       id="warns-to-blacklist"
+                       type="number"
+                       name="warnsToBlacklist"
+                       min="0"
+                       required
+                       value="{{ settings.warns_to_blacklist }}"
+                       aria-describedby="warns-to-blacklist-help">
+                <span>{{ text.sm_warn_unit }}</span>
+            </div>
+            {% </field> %}
+        </div>
+    </fieldset>
+    <div class="staff-switches">
+        {% <settings_row
+            label={text.sm_toggle_remove_roles_label}
+            description={text.sm_toggle_remove_roles_desc}
+        > %}{{ <toggle
+            name="demoteRemoveAllRoles"
+            label={text.sm_toggle_remove_roles_label}
+            checked={settings.removes_all_roles}
+        /> }}{% </settings_row> %}
+        {% <settings_row
+            label={text.sm_toggle_perma_blacklist_label}
+            description={text.sm_toggle_perma_blacklist_desc}
+        > %}{{ <toggle
+            name="blacklistPermanentByDefault"
+            label={text.sm_toggle_perma_blacklist_label}
+            checked={settings.is_blacklist_permanent}
+        /> }}{% </settings_row> %}
     </div>
-  </fieldset>
-  <fieldset>
-    <legend>{{ text.sm_warn_thresholds }}</legend>
-    <div class="field-pair">
-      {% <field id="warns-to-demote" label={text.sm_threshold_demotion} hint={text.sx_threshold_demote_hint}> %}<div class="staff-threshold"><input class="input" id="warns-to-demote" type="number" name="warnsToDemote" min="0" required value="{{ settings.warns_to_demote }}" aria-describedby="warns-to-demote-help"><span>{{ text.sm_warn_unit }}</span></div>{% </field> %}
-      {% <field id="warns-to-blacklist" label={text.sm_threshold_blacklist} hint={text.sx_threshold_blacklist_hint}> %}<div class="staff-threshold"><input class="input" id="warns-to-blacklist" type="number" name="warnsToBlacklist" min="0" required value="{{ settings.warns_to_blacklist }}" aria-describedby="warns-to-blacklist-help"><span>{{ text.sm_warn_unit }}</span></div>{% </field> %}
-    </div>
-  </fieldset>
-  <div class="staff-switches">
-    {% <settings_row label={text.sm_toggle_remove_roles_label} description={text.sm_toggle_remove_roles_desc}> %}{{ <toggle name="demoteRemoveAllRoles" label={text.sm_toggle_remove_roles_label} checked={settings.removes_all_roles} /> }}{% </settings_row> %}
-    {% <settings_row label={text.sm_toggle_perma_blacklist_label} description={text.sm_toggle_perma_blacklist_desc}> %}{{ <toggle name="blacklistPermanentByDefault" label={text.sm_toggle_perma_blacklist_label} checked={settings.is_blacklist_permanent} /> }}{% </settings_row> %}
-  </div>
-  <footer><small class="staff-settings__saved">{{ text.sx_autosaved }}</small><small class="staff-settings__saving">{{ text.sm_saving }}</small><button class="btn btn-secondary" type="button" data-closes>{{ text.common_close }}</button></footer>
+    <footer>
+        <small class="staff-settings__saved">{{ text.sx_autosaved }}</small><small class="staff-settings__saving">{{ text.sm_saving }}</small>
+        <button class="btn btn-secondary" type="button" data-closes>{{ text.common_close }}</button>
+    </footer>
 </form>
 {% </modal> %}
 {% endcomponent staff_sanction_settings %}

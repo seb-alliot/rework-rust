@@ -2,49 +2,111 @@
    (`tournament_studio.js`). `format`: a `FormatPicture` of
    `community/tournaments/studio/mod.rs`. #}
 {% component tournament_format(format, text) %}
-<div class="stack" data-state="{{ format.state }}"{% if format.has_lobby_too_big %} data-lobby-too-big{% endif %}>
-  <input type="hidden" name="phases" value="{{ format.phases }}" form="tournament-studio" data-json>
-  {% set switch %}{% if format.is_advanced %}<button class="btn btn-ghost btn-sm" type="button" id="mode" data-does="simple">{{ <icon name="arrow-left" size={15} /> }}{{ text.trn_mode_simple }}</button>{% else %}<button class="btn btn-ghost btn-sm" type="button" id="mode" data-does="advanced">{{ <icon name="settings" size={15} /> }}{{ text.trn_mode_advanced }}</button>{% endif %}{% endset %}
-  {% <section_card title={text.trn_phases_heading} description={format.description} icon="git-branch" actions={switch}> %}
-  <div class="stack">
-    <p class="tournament-path" role="status"><b>{{ format.path }}</b><small>{{ format.summary }}</small></p>
-    {% for advice in format.advice %}{% <callout text={advice.text}> %}<button class="btn btn-secondary btn-sm" type="button" data-does="{{ advice.step }}">{{ advice.action }}</button>{% </callout> %}{% endfor %}
-    {% if format.picker %}{{ <tournament_format_picker picker={format.picker} text={text} /> }}{% endif %}
-    {% if format.sentences %}
-    <ol class="tournament-sentences">
-      {% for sentence in format.sentences %}
-      <li>
-        <b><i>{{ sentence.number }}</i>{{ sentence.name }}</b>
-        {% if sentence.who %}<span>{{ sentence.who }}</span>{% endif %}
-        <span class="tournament-sentences__kind">{{ sentence.kind }}</span>
-        {% for setting in sentence.settings %}{{ <tournament_setting setting={setting} inline={true} /> }}{% endfor %}
-        <small{% if sentence.is_short %} class="is-short"{% endif %}>{{ sentence.plays }}</small>
-      </li>
-      {% endfor %}
-    </ol>
-    {% endif %}
-    {% if format.schema %}
-    {{ <tournament_schema schema={format.schema} /> }}
-    {% if not format.is_started %}<p class="tournament-quiet">{{ text.trn_phase_add_hint }}</p>{% endif %}
-    {% endif %}
-    {% if format.overlap %}{{ <callout text={format.overlap} level="warning" /> }}{% endif %}
-    <div class="tournament-ranking"><h4>{{ <icon name="list" size={14} /> }}{{ format.ranking_title }}</h4><ul>{% for range in format.ranking %}<li><b>{{ range.places }}</b> {{ range.from }}</li>{% endfor %}</ul></div>
-  </div>
-  {% </section_card> %}
-
-  {% if format.editor %}{{ <tournament_phase_editor editor={format.editor} is_started={format.is_started} text={text} /> }}{% endif %}
-
-  {% set preview = format.preview %}
-  {% <section_card> %}
-  <div class="stack">
-    {% if preview.phases %}<div class="tournament-bar" role="group" aria-label="{{ text.trn_studio_preview_pick }}">{% for phase in preview.phases %}<button class="btn btn-{% if phase.is_shown %}secondary{% else %}ghost{% endif %} btn-sm" type="button" id="preview-{{ loop.index0 }}" data-does="show.{{ loop.index0 }}" aria-pressed="{{ phase.is_shown }}">{{ phase.label }}</button>{% endfor %}</div>{% endif %}
-    <div class="tournament-bar">
-      <div class="tournament-preview"><h4>{{ <icon name="eye" size={15} /> }}{{ preview.title }}</h4><p class="tournament-quiet">{{ preview.hint }}</p></div>
-      {% if preview.samples %}<div class="tournament-samples tournament-last">{{ <tournament_setting setting={preview.samples} /> }}</div>{% endif %}
+<div class="stack"
+     data-state="{{ format.state }}"
+     {% if format.has_lobby_too_big %}data-lobby-too-big{% endif %}>
+    <input type="hidden"
+           name="phases"
+           value="{{ format.phases }}"
+           form="tournament-studio"
+           data-json>
+    {% set switch -%}
+        {% if format.is_advanced %}
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    id="mode"
+                    data-does="simple">
+                {{ <icon name="arrow-left" size={15} /> }}{{ text.trn_mode_simple }}
+            </button>
+        {% else %}
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    id="mode"
+                    data-does="advanced">
+                {{ <icon name="settings" size={15} /> }}{{ text.trn_mode_advanced }}
+            </button>
+        {% endif %}
+    {%- endset %}
+    {% <section_card title={text.trn_phases_heading} description={format.description} icon="git-branch" actions={switch}> %}
+    <div class="stack">
+        <p class="tournament-path" role="status">
+            <b>{{ format.path }}</b><small>{{ format.summary }}</small>
+        </p>
+        {% for advice in format.advice %}
+            {% <callout text={advice.text}> %}
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-does="{{ advice.step }}">{{ advice.action }}</button>
+            {% </callout> %}
+        {% endfor %}
+        {% if format.picker %}{{ <tournament_format_picker picker={format.picker} text={text} /> }}{% endif %}
+        {% if format.sentences %}
+            <ol class="tournament-sentences">
+                {% for sentence in format.sentences %}
+                    <li>
+                        <b><i>{{ sentence.number }}</i>{{ sentence.name }}</b>
+                        {% if sentence.who %}<span>{{ sentence.who }}</span>{% endif %}
+                        <span class="tournament-sentences__kind">{{ sentence.kind }}</span>
+                        {% for setting in sentence.settings %}{{ <tournament_setting setting={setting} inline={true} /> }}{% endfor %}
+                        <small {% if sentence.is_short %}class="is-short"{% endif %}>{{ sentence.plays }}</small>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% endif %}
+        {% if format.schema %}
+            {{ <tournament_schema schema={format.schema} /> }}
+            {% if not format.is_started %}<p class="tournament-quiet">{{ text.trn_phase_add_hint }}</p>{% endif %}
+        {% endif %}
+        {% if format.overlap %}{{ <callout text={format.overlap} level="warning" /> }}{% endif %}
+        <div class="tournament-ranking">
+            <h4>
+                {{ <icon name="list" size={14} /> }}{{ format.ranking_title }}
+            </h4>
+            <ul>
+                {% for range in format.ranking %}
+                    <li>
+                        <b>{{ range.places }}</b> {{ range.from }}
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
     </div>
-    {% if preview.waits %}<p class="tournament-quiet">{{ text.trn_phase_waiting }}</p>{% endif %}
-    {{ <tournament_board board={preview.board} text={text} /> }}
-  </div>
-  {% </section_card> %}
+    {% </section_card> %}
+    {% if format.editor %}
+        {{ <tournament_phase_editor editor={format.editor} is_started={format.is_started} text={text} /> }}
+    {% endif %}
+    {% set preview = format.preview %}
+    {% <section_card> %}
+    <div class="stack">
+        {% if preview.phases %}
+            <div class="tournament-bar"
+                 role="group"
+                 aria-label="{{ text.trn_studio_preview_pick }}">
+                {% for phase in preview.phases %}
+                    <button class="btn btn-{% if phase.is_shown %}secondary{% else %}ghost{% endif %} btn-sm"
+                            type="button"
+                            id="preview-{{ loop.index0 }}"
+                            data-does="show.{{ loop.index0 }}"
+                            aria-pressed="{{ phase.is_shown }}">{{ phase.label }}</button>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div class="tournament-bar">
+            <div class="tournament-preview">
+                <h4>
+                    {{ <icon name="eye" size={15} /> }}{{ preview.title }}
+                </h4>
+                <p class="tournament-quiet">{{ preview.hint }}</p>
+            </div>
+            {% if preview.samples %}
+                <div class="tournament-samples tournament-last">
+                    {{ <tournament_setting setting={preview.samples} /> }}
+                </div>
+            {% endif %}
+        </div>
+        {% if preview.waits %}<p class="tournament-quiet">{{ text.trn_phase_waiting }}</p>{% endif %}
+        {{ <tournament_board board={preview.board} text={text} /> }}
+    </div>
+    {% </section_card> %}
 </div>
 {% endcomponent tournament_format %}

@@ -1,0 +1,147 @@
+{# `giveaways`: a `GiveawaysPage` of `pages/dashboard/community/giveaways/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ giveaways.text.giv_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/emojis.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/macro_field.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/markdown_field.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/giveaways/preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/community/giveaways.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = giveaways.text %}{% set api = giveaways.api %}{% set shown = giveaways.shown %}
+    {{ <page_header title={text.giv_page_title} description={text.giv_page_desc} /> }}
+    {% if giveaways.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={giveaways.modules} /> }}
+    {% else %}
+        <div class="stack giveaways"
+             id="giveaways"
+             data-api="{{ api }}"
+             data-known="{{ giveaways.known | json_encode }}"
+             data-said="{{ giveaways.said | json_encode }}">
+            {% if giveaways.tabs %}{{ <page_tabs label={text.giv_page_title} tabs={giveaways.tabs} /> }}{% endif %}
+            {% if shown.kind == "templates" %}
+                <div class="giveaways__head">
+                    <div>
+                        <p class="giveaways__title">{{ text.giv_tpl_title }}</p>
+                        <p class="field__hint">{{ text.giv_tpl_desc }}</p>
+                        <p class="field__hint">{{ text.giv_tpl_vs_config_hint }}</p>
+                    </div>
+                    <button class="btn btn-primary" type="button" data-new-template>
+                        {{ <icon name="plus" size={14} /> }}{{ text.giv_tpl_btn_new }}
+                    </button>
+                </div>
+                {% if shown.content %}
+                    <ul class="giveaway-rows">
+                        {% for row in shown.content %}{{ <giveaway_template_row row={row} api={api} text={text} /> }}{% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="giveaways__none">
+                        {{ <empty_state title={text.giv_tpl_empty} icon="copy" /> }}
+                        <button class="btn btn-secondary btn-sm" type="button" data-new-template>
+                            {{ <icon name="plus" size={14} /> }}{{ text.giv_tpl_btn_new }}
+                        </button>
+                    </div>
+                {% endif %}
+            {% elif shown.kind == "settings" %}
+                {{ <giveaway_settings known={giveaways.known} settings={shown.content} choices={giveaways.choices} emojis={giveaways.emojis} text={text} /> }}
+            {% else %}
+                <div class="giveaways__head">
+                    <h2 class="giveaways__title">{{ shown.content.title }}</h2>
+                    {% if giveaways.may_manage %}
+                        <button class="btn btn-primary" type="button" data-launches>
+                            {{ <icon name="plus" size={14} /> }}{{ text.giv_btn_create }}
+                        </button>
+                    {% endif %}
+                </div>
+                {% if shown.content.cards %}
+                    <div class="giveaway-cards">
+                        {% for card in shown.content.cards %}
+                            {{ <giveaway_card card={card} api={api} may_manage={giveaways.may_manage} text={text} /> }}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="giveaways__none">
+                        {{ <empty_state title={text.giv_empty_text} icon="sparkles" /> }}
+                        {% if giveaways.may_manage %}
+                            <button class="btn btn-secondary btn-sm" type="button" data-launches>
+                                {{ <icon name="plus" size={14} /> }}{{ text.giv_empty_btn }}
+                            </button>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                <p class="giveaways__public">
+                    {{ <icon name="globe" size={14} /> }}<span>{{ text.giv_public_line }}</span>
+                    <span id="giveaways-public" hidden>{{ giveaways.public_address }}</span>
+                    <a class="btn btn-ghost btn-sm"
+                       href="{{ giveaways.public_address }}"
+                       target="_blank"
+                       rel="noopener">{{ text.giv_public_page_view }}{{ <icon name="external-link" size={14} /> }}</a>
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-copies="giveaways-public"
+                            data-copied="{{ text.giv_public_page_copied }}">
+                        {{ <icon name="copy" size={14} /> }}{{ text.giv_public_page_copy }}
+                    </button>
+                </p>
+            {% endif %}
+            {% if giveaways.may_manage and shown.kind != "settings" %}
+                {{ <giveaway_form known={giveaways.known} choices={giveaways.choices} emojis={giveaways.emojis} text={text} /> }}
+            {% endif %}
+        </div>
+        {% if giveaways.may_manage %}{{ <emojis emojis={giveaways.emojis} lang={lang} /> }}{% endif %}
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if not giveaways.is_off %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/actions/copy.js" %}'></script>
+        {% if giveaways.may_manage %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/layout/modal.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/multi_select.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/search_select.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/macro_field.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/emojis.js" %}'></script>
+            {% if giveaways.shown.kind == "settings" %}
+                <script {% csp %}
+                        type="module"
+                        src='{% static "js/pages/dashboard/community/giveaways/settings.js" %}'></script>
+            {% else %}
+                <script {% csp %}
+                        type="module"
+                        src='{% static "js/pages/dashboard/community/giveaways/contest_form.js" %}'></script>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+{% endblock scripts %}

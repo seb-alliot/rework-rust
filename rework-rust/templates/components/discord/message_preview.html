@@ -1,10 +1,20 @@
 {# HTML inputs must come from the trusted Discord Markdown renderer/sanitizer. #}
 {% component discord_message_preview(channel: string, sanitized_content_html: string = "", sanitized_extra_html: string = "", author: string = "Kotbo", avatar_url: string = "/favicon.svg", timestamp: string = "", class_name: string = "", bot: bool = true) %}
 {% <discord_scope class_name={class_name}> %}
-  <div class="discord-message-preview__channel">{{ channel }}</div>
-  <div class="discord-message-preview__message">
+<div class="discord-message-preview__channel">{{ channel }}</div>
+<div class="discord-message-preview__message">
     <img src="{{ avatar_url }}" alt="" loading="lazy" crossorigin="anonymous">
-    <div><p><strong>{{ author }}</strong>{% if bot %}<span class="discord-message-preview__bot">BOT</span>{% endif %}{% if timestamp %}<time>{{ timestamp }}</time>{% endif %}</p>{% if sanitized_content_html %}<div class="discord-message-preview__content">{{ sanitized_content_html | safe }}</div>{% endif %}{{ sanitized_extra_html | safe }}</div>
-  </div>
+    <div>
+        <p>
+            <strong>{{ author }}</strong>
+            {% if bot %}<span class="discord-message-preview__bot">BOT</span>{% endif %}
+            {% if timestamp %}<time>{{ timestamp }}</time>{% endif %}
+        </p>
+        {% if sanitized_content_html %}
+            <div class="discord-message-preview__content">{{ sanitized_content_html | safe }}</div>
+        {% endif %}
+        {{ sanitized_extra_html | safe }}
+    </div>
+</div>
 {% </discord_scope> %}
 {% endcomponent discord_message_preview %}

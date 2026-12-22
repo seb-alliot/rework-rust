@@ -1,15 +1,24 @@
 {# `studio`: a `Studio` of `community/tournaments/studio/mod.rs`. #}
 {% component tournament_studio(studio, text) %}
 <div class="stack">
-  <header class="tournament-bar">
-    {{ <button label={text.trn_studio_cancel} href={studio.close} variant="ghost" size="sm" icon="arrow-left" /> }}
-    <div class="tournament-studio__title"><h2>{{ studio.title }}</h2>{% if studio.subtitle %}<p class="tournament-quiet">{{ studio.subtitle }}</p>{% endif %}</div>
-    <button class="btn btn-primary tournament-last" type="submit" form="tournament-studio">{{ <icon name="check" size={15} /> }}{{ studio.details.save }}</button>
-  </header>
-  {% if studio.is_started %}{{ <callout text={text.trn_editor_started} /> }}{% endif %}
-  <div class="tournament-studio">
-    {{ <tournament_details details={studio.details} is_started={studio.is_started} text={text} /> }}
-    <div id="studio-format" data-draws-at="{{ studio.draws_at }}">{{ <tournament_format format={studio.format} text={text} /> }}</div>
-  </div>
+    <header class="tournament-bar">
+        {{ <button label={text.trn_studio_cancel} href={studio.close} variant="ghost" size="sm" icon="arrow-left" /> }}
+        <div class="tournament-studio__title">
+            <h2>{{ studio.title }}</h2>
+            {% if studio.subtitle %}<p class="tournament-quiet">{{ studio.subtitle }}</p>{% endif %}
+        </div>
+        <button class="btn btn-primary tournament-last"
+                type="submit"
+                form="tournament-studio">
+            {{ <icon name="check" size={15} /> }}{{ studio.details.save }}
+        </button>
+    </header>
+    {% if studio.is_started %}{{ <callout text={text.trn_editor_started} /> }}{% endif %}
+    <div class="tournament-studio">
+        {{ <tournament_details details={studio.details} is_started={studio.is_started} text={text} /> }}
+        <div id="studio-format" data-draws-at="{{ studio.draws_at }}">
+            {{ <tournament_format format={studio.format} text={text} /> }}
+        </div>
+    </div>
 </div>
 {% endcomponent tournament_studio %}

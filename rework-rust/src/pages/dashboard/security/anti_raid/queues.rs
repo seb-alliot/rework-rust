@@ -139,10 +139,19 @@ impl Queues {
                 .into_iter()
                 .map(|report| ReportCard {
                     when: ago(&report.created_at),
-                    message: report.message_content.as_deref().map(pieces).unwrap_or_default(),
+                    message: report
+                        .message_content
+                        .as_deref()
+                        .map(pieces)
+                        .unwrap_or_default(),
                     channel: report
                         .channel_id
-                        .map(|id| text_with("arx_in_channel", &[("channel", &channel_name(&id, channels))]))
+                        .map(|id| {
+                            text_with(
+                                "arx_in_channel",
+                                &[("channel", &channel_name(&id, channels))],
+                            )
+                        })
                         .unwrap_or_default(),
                     resolve: decision("resolved", true),
                     reject: decision("resolved", false),
@@ -159,7 +168,10 @@ impl Queues {
                     let uses = if request.max_uses == 0 {
                         text("arx_uses_unlimited")
                     } else {
-                        text_with("arx_uses_count", &[("count", &request.max_uses.to_string())])
+                        text_with(
+                            "arx_uses_count",
+                            &[("count", &request.max_uses.to_string())],
+                        )
                     };
                     let expiry = if request.max_age_sec == 0 {
                         text("arx_no_expiry")
@@ -183,7 +195,10 @@ impl Queues {
             lineage_failed: !user.is_empty() && lineage.is_none(),
             applied: text_with(
                 "ar_quarantine_applied",
-                &[("applied", "{result.applied}"), ("skipped", "{result.skipped}")],
+                &[
+                    ("applied", "{result.applied}"),
+                    ("skipped", "{result.skipped}"),
+                ],
             ),
             user,
             lineage,
@@ -218,7 +233,10 @@ impl Lineage {
             } else {
                 String::new()
             },
-            sponsor: text_with("arx_penalty_sponsor", &[("depth", &report.trust.depth.to_string())]),
+            sponsor: text_with(
+                "arx_penalty_sponsor",
+                &[("depth", &report.trust.depth.to_string())],
+            ),
             tainted_by: report.trust.tainted_by.unwrap_or_default(),
             ancestors: report.chain.into_iter().rev().collect(),
             has_descendants: report.total_descendants > 0,
@@ -267,7 +285,13 @@ impl Jailed {
             .find(|(source, _)| *source == jail.source)
             .map_or_else(
                 || jail.source.clone(),
-                |(_, label)| if label.contains('_') { text(label) } else { sea_orm::Iden::to_string(label) },
+                |(_, label)| {
+                    if label.contains('_') {
+                        text(label)
+                    } else {
+                        sea_orm::Iden::to_string(label)
+                    }
+                },
             );
         Self {
             name,

@@ -139,7 +139,10 @@ pub struct Badge {
 impl Card {
     fn of(visit: &Visit, summary: &Summary, zone: &Tz, shows_mentor: bool) -> Self {
         let name = summary.apprentice.name();
-        let target = summary.target_grade.as_deref().filter(|grade| !grade.is_empty());
+        let target = summary
+            .target_grade
+            .as_deref()
+            .filter(|grade| !grade.is_empty());
         let mut about = match target {
             Some(grade) => text_with("tu_card_target", &[("grade", grade)]),
             None => text("tu_card_no_target"),
@@ -149,7 +152,11 @@ impl Card {
         }
         let words = [
             name.clone(),
-            summary.mentor.as_ref().map(Person::name).unwrap_or_default(),
+            summary
+                .mentor
+                .as_ref()
+                .map(Person::name)
+                .unwrap_or_default(),
             target.unwrap_or_default().to_string(),
         ]
         .join(" ")

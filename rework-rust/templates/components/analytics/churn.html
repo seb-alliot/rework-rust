@@ -1,0 +1,48 @@
+{# Churn. `churn`: a `Churn` of
+   `pages/dashboard/general/server_analytics/churn.rs`; `text`: the texts of
+   the page. #}
+{% component churn(churn, text) %}
+<div class="anx-stack">
+    <div class="advanced__halves">
+        {% <section_card title={text.an_adv_churn_tenure_title} description={text.an_adv_churn_tenure_desc} icon="trending-up"> %}
+        {% if churn.tenures %}
+            {{ <advanced_meters parts={churn.tenures} /> }}
+            <p class="advanced__hint">{{ text.an_adv_churn_hint }}</p>
+        {% else %}
+            {{ <empty_state title={text.an_adv_churn_empty} icon="users" /> }}
+        {% endif %}
+        {% </section_card> %}
+        {% <section_card title={text.an_adv_onboarding_title} description={text.an_adv_onboarding_desc} icon="sparkles"> %}
+        <div class="advanced__pair">
+            <div>
+                <strong>{{ churn.first_message }}</strong><span>{{ text.an_adv_first_message_delay }}</span>
+            </div>
+            <div>
+                {% if churn.completion %}
+                    <strong class="advanced-tone--{{ churn.completion.tone }}">{{ churn.completion.text }}</strong>
+                {% else %}
+                    <strong>-</strong>
+                {% endif %}
+                <span>{{ churn.completion_detail }}</span>
+            </div>
+        </div>
+        {% </section_card> %}
+    </div>
+    {% <section_card title={text.an_adv_at_risk_title} description={text.an_adv_at_risk_desc} icon="alert-triangle" flush={true}> %}
+    {% if churn.at_risk %}
+        <ul class="advanced__lines">
+            {% for line in churn.at_risk %}
+                <li>
+                    <div class="advanced__line">
+                        <span class="advanced__line-main">{{ <linked_user member={line.member} /> }}</span>
+                        <span class="advanced__line-side"><span>{{ line.active_days }}</span><strong class="advanced-tone--warning">{{ line.inactive_since }}</strong></span>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        {{ <empty_state title={text.an_adv_at_risk_empty} description={text.an_adv_at_risk_empty_desc} icon="check" /> }}
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% endcomponent churn %}

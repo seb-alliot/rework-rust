@@ -1,0 +1,173 @@
+{# Contenu: what the members post. `content`: a `ContentView` of
+   `pages/dashboard/general/server_analytics/content.rs`; `text`: the texts of
+   the page. #}
+{% component content(content, text) %}
+<div class="anx-stack">
+    {% if content.backfill %}{{ <callout text={content.backfill} title={text.anx_backfill_title} /> }}{% endif %}
+    {% if content.by_channel %}{{ <callout text={text.anx_content_rank_basis_channel} /> }}{% endif %}
+    {% if content.is_empty %}
+        {% <section_card> %}{{ <empty_state
+            icon="message-square"
+            title={text.anx_content_empty_title}
+            description={text.anx_content_empty_desc}
+        /> }}{% </section_card> %}
+    {% else %}
+        {{ <figures figures={content.figures} compared_to={text.anx_delta_title} /> }}
+        {% if content.view == "emojis" %}
+            <div class="anx-grid">
+                <div class="anx-span-7">
+                    {% set actions -%}
+                        <nav class="anx-pills" aria-label="{{ text.anx_emojis_mode_label }}">
+                            {% for mode in content.modes %}
+                                <a class="anx-pill"
+                                   href="{{ mode.href }}"
+                                   {% if mode.active %}aria-current="true"{% endif %}>{{ mode.label }}</a>
+                            {% endfor %}
+                        </nav>
+                    {%- endset %}
+                    {% <section_card title={text.anx_emojis_title} description={text.anx_emojis_desc} actions={actions}> %}
+                    <div class="content__stack">
+                        {{ <share_bar segments={content.shares.segments} total_value={content.shares.total} columns={3} show_counts={true} /> }}
+                        {{ <content_bars items={content.items} empty={text.anx_emojis_empty} /> }}
+                    </div>
+                    {% </section_card> %}
+                </div>
+                <div class="anx-span-5 anx-stack">
+                    {% <section_card
+                        title={text.anx_emoji_servers_title}
+                        description={text.anx_emoji_servers_desc}
+                    > %}{{ <bar_list
+                        items={content.side}
+                        empty={text.anx_emoji_servers_empty}
+                    /> }}{% </section_card> %}
+                    {% <section_card title={text.anx_emoji_style_title}> %}{{ <bar_list items={content.more} /> }}{% </section_card> %}
+                </div>
+            </div>
+        {% elif content.view == "stickers" %}
+            {% <section_card title={text.anx_stickers_title} description={text.anx_stickers_desc}> %}
+            <div class="content__stack">
+                {{ <share_bar segments={content.shares.segments} total_value={content.shares.total} columns={3} show_counts={true} /> }}
+                {{ <content_bars items={content.items} empty={text.anx_stickers_empty} /> }}
+                {% if content.side %}
+                    <div class="content__more">
+                        <span>{{ text.anx_sticker_servers_title }}</span>{{ <bar_list items={content.side} /> }}
+                        </div>
+                    {% endif %}
+                </div>
+                {% </section_card> %}
+            {% elif content.view == "gifs" %}
+                {% <section_card title={text.anx_gif_title} description={content.description}> %}
+                <div class="content__stack">
+                    {{ <bar_list items={content.items} empty={text.anx_gif_empty} /> }}
+                    {% if content.side %}
+                        <div class="content__more">
+                            <span>{{ text.anx_gif_channels_title }}</span>{{ <bar_list items={content.side} /> }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% </section_card> %}
+                {% elif content.view == "sites" %}
+                    <div class="anx-grid">
+                        <div class="anx-span-5">
+                            {% <section_card
+                                title={text.anx_sites_families_title}
+                                description={text.anx_sites_families_desc}
+                            > %}{{ <share_bar
+                                segments={content.other_shares.segments}
+                                total_value={content.other_shares.total}
+                                columns={1}
+                                show_counts={true}
+                            /> }}{% </section_card> %}
+                        </div>
+                        <div class="anx-span-7">
+                            {% <section_card
+                                title={text.anx_sites_title}
+                                description={text.anx_sites_desc}
+                            > %}{{ <bar_list
+                                items={content.items}
+                                empty={text.anx_sites_empty}
+                            /> }}{% </section_card> %}
+                        </div>
+                    </div>
+                {% elif content.view == "formatting" %}
+                    {% <section_card
+                        title={text.anx_markdown_title}
+                        description={content.description}
+                    > %}{{ <bar_list
+                        items={content.items}
+                        empty={text.anx_markdown_empty}
+                    /> }}{% </section_card> %}
+                {% else %}
+                    {% <section_card
+                        title={text.anx_types_title}
+                        description={content.description}
+                    > %}{{ <share_bar
+                        segments={content.shares.segments}
+                        total_value={content.shares.total}
+                        columns={3}
+                        show_counts={true}
+                    /> }}{% </section_card> %}
+                    <div class="anx-grid">
+                        <div class="anx-span-6">
+                            {% <section_card
+                                title={text.anx_style_title}
+                                description={text.anx_style_desc}
+                            > %}{{ <bar_list items={content.items} /> }}{% </section_card> %}
+                        </div>
+                        <div class="anx-span-6">
+                            {% <section_card title={text.anx_length_title}> %}{{ <share_bar
+                                segments={content.other_shares.segments}
+                                total_value={content.other_shares.total}
+                                columns={1}
+                                show_counts={true}
+                            /> }}{% </section_card> %}
+                        </div>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    {% endcomponent content %}
+    {# Emojis or stickers as bars, their image before them, their origin and the
+   button that forbids them after. `items`: `Bar` of
+   `pages/dashboard/general/server_analytics/parts.rs`. #}
+    {% component content_bars(items, empty: string = "") %}
+    {% if items %}
+        <ul class="content-bars">
+            {% for item in items %}
+                <li class="content-bars__row"
+                    title="{{ item.label }} : {{ item.value_label }}">
+                    <span class="content-bars__glyph">
+                        {% if item.image %}
+                            <img src="{{ item.image }}"
+                                 alt=""
+                                 loading="lazy"
+                                 width="24"
+                                 height="24"
+                                 crossorigin="anonymous">
+                        {% elif item.glyph %}
+                            <span aria-hidden="true">{{ item.glyph }}</span>
+                        {% endif %}
+                    </span>
+                    <span class="content-bars__body">
+                        <span class="content-bars__head"><span class="content-bars__label">{{ item.label }}</span>
+                        {% if item.sub %}<span class="content-bars__sub">{{ item.sub }}</span>{% endif %}
+                    </span>
+                    <span class="analytics-bar-list__track"><span class="analytics-bar-list__fill"
+      data-style="width: {{ item.percent }}%; background: {% if item.color %}{{ item.color }}{% else %}var(--series-1){% endif %};"></span></span>
+                </span>
+                {% if item.tag %}<span class="content-bars__tag">{{ item.tag }}</span>{% endif %}
+                {% if item.ban %}
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-writes="{{ item.ban.writes }}"
+                            {% if item.ban.body %}data-body="{{ item.ban.body }}"{% endif %}
+                            data-tells-why>{{ item.ban.label }}</button>
+                {% endif %}
+                <span class="content-bars__value">{{ item.value_label }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+{% elif empty %}
+    <p class="analytics-bar-list__empty">{{ empty }}</p>
+{% endif %}
+{% endcomponent content_bars %}

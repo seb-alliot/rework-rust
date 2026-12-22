@@ -1,37 +1,76 @@
 {# `content`: the `Overview` of `configuration/management_center/overview.rs`. #}
 {% component management_overview(page, content) %}
 {% set text = page.text %}
-<div class="management-figures">{% for figure in content.figures %}<a href="{{ figure.href }}">{{ <stat label={figure.label} value={figure.value} icon={figure.icon} tone={figure.tone} /> }}</a>{% endfor %}</div>
-{% if content.missing %}{% <callout title={text.mgmt_incomplete_config} text={content.missing} level="warning"> %}{{ <button label={text.mgmt_tab_channels_roles} href={content.channels_page} size="sm" /> }}{% </callout> %}{% endif %}
-
-{% <section_card title={text.server_locale_title} description={text.server_locale_desc} icon="globe" flush={true}> %}
-  <form data-writes="PATCH {{ page.api }}/language" data-nulls="language" data-tells-why>
-    {% <settings_row label={text.home_botlanguage} description={content.language.description} label_for="bot-language"> %}
-      <div class="management-pick"><select class="input" id="bot-language" name="language">{% for option in content.language.options %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{{ <button label={text.common_save} kind="submit" /> }}</div>
-    {% </settings_row> %}
-  </form>
-  <form data-writes="PATCH {{ page.api }}/timezone" data-tells-why>
-    {% <settings_row label={text.home_timezone} description={content.timezone.description} label_for="bot-timezone"> %}
-      <div class="management-pick"><select class="input" id="bot-timezone" name="timezone">{% for option in content.timezone.options %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{{ <button label={text.common_save} kind="submit" /> }}</div>
-    {% </settings_row> %}
-  </form>
-{% </section_card> %}
-
-{% if content.groups %}
-{% set actions %}<p class="management-legend"><span class="management-dot management-dot--on"></span>{{ text.common_active }}<span class="management-dot"></span>{{ text.common_inactive }}</p>{% endset %}
-{% <section_card title={text.mgmt_features_status} actions={actions}> %}
-<div class="stack">
-  {% for group in content.groups %}
-  <section>
-    <h3 class="management-category">{{ <icon name={group.icon} size={12} /> }}{{ group.title }}</h3>
-    <ul class="management-features">
-      {% for feature in group.items %}
-      <li><span class="management-dot{% if feature.is_on %} management-dot--on{% endif %}"></span><span>{{ feature.name }}{% if not feature.is_on %}<span class="sr-only"> ({{ text.common_inactive }})</span>{% endif %}</span>{% if feature.is_restricted %}{{ <badge label={text.ma_state_restricted} tone="primary" /> }}{% endif %}</li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% endfor %}
+<div class="management-figures">
+    {% for figure in content.figures %}
+        <a href="{{ figure.href }}">{{ <stat label={figure.label} value={figure.value} icon={figure.icon} tone={figure.tone} /> }}</a>
+    {% endfor %}
 </div>
+{% if content.missing %}
+    {% <callout
+        title={text.mgmt_incomplete_config}
+        text={content.missing}
+        level="warning"
+    > %}{{ <button
+        label={text.mgmt_tab_channels_roles}
+        href={content.channels_page}
+        size="sm"
+    /> }}{% </callout> %}
+{% endif %}
+{% <section_card title={text.server_locale_title} description={text.server_locale_desc} icon="globe" flush={true}> %}
+<form data-writes="PATCH {{ page.api }}/language"
+      data-nulls="language"
+      data-tells-why>
+    {% <settings_row label={text.home_botlanguage} description={content.language.description} label_for="bot-language"> %}
+    <div class="management-pick">
+        <select class="input" id="bot-language" name="language">
+            {% for option in content.language.options %}
+                <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+        </select>
+        {{ <button label={text.common_save} kind="submit" /> }}
+    </div>
+    {% </settings_row> %}
+</form>
+<form data-writes="PATCH {{ page.api }}/timezone" data-tells-why>
+    {% <settings_row label={text.home_timezone} description={content.timezone.description} label_for="bot-timezone"> %}
+    <div class="management-pick">
+        <select class="input" id="bot-timezone" name="timezone">
+            {% for option in content.timezone.options %}
+                <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+        </select>
+        {{ <button label={text.common_save} kind="submit" /> }}
+    </div>
+    {% </settings_row> %}
+</form>
 {% </section_card> %}
+{% if content.groups %}
+    {% set actions -%}
+        <p class="management-legend">
+            <span class="management-dot management-dot--on"></span>{{ text.common_active }}<span class="management-dot"></span>{{ text.common_inactive }}
+        </p>
+    {%- endset %}
+    {% <section_card title={text.mgmt_features_status} actions={actions}> %}
+    <div class="stack">
+        {% for group in content.groups %}
+            <section>
+                <h3 class="management-category">
+                    {{ <icon name={group.icon} size={12} /> }}{{ group.title }}
+                </h3>
+                <ul class="management-features">
+                    {% for feature in group.items %}
+                        <li>
+                            <span class="management-dot{% if feature.is_on %} management-dot--on{% endif %}"></span><span>{{ feature.name }}
+                                {% if not feature.is_on %}<span class="sr-only">({{ text.common_inactive }})</span>{% endif %}
+                            </span>
+                            {% if feature.is_restricted %}{{ <badge label={text.ma_state_restricted} tone="primary" /> }}{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endfor %}
+    </div>
+    {% </section_card> %}
 {% endif %}
 {% endcomponent management_overview %}

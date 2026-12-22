@@ -1,49 +1,127 @@
 {# An emoji of the server or a Unicode one, picked in `emojis`, which a
    page holds once, outside its forms. Both need `emojis.{css,js}`.
-   `emojis`: the `Emojis` of `pages/dashboard/shared/emojis.rs`. #}
-
+`emojis`: the `Emojis` of `pages/dashboard/shared/emojis.rs`. #}
 {# Its value is the emoji, `<:name:id>` for one of the server's. #}
 {% component emoji_field(name: string, emojis, value: string = "", longest: integer = 64) %}
 <span class="emoji-field" data-emoji-field>
-  <button class="emoji-field__button" type="button" popovertarget="emoji-panel" aria-haspopup="dialog" aria-label="{{ emojis.text.d1_emoji_open_picker }}" title="{{ emojis.text.d1_emoji_open_picker }}"><span data-shown><i>😀</i></span></button>
-  <input type="text" name="{{ name }}" maxlength="{{ longest }}" value="{{ value }}" hidden>
+    <button class="emoji-field__button"
+            type="button"
+            popovertarget="emoji-panel"
+            aria-haspopup="dialog"
+            aria-label="{{ emojis.text.d1_emoji_open_picker }}"
+            title="{{ emojis.text.d1_emoji_open_picker }}">
+        <span data-shown><i>😀</i></span>
+    </button>
+    <input type="text"
+           name="{{ name }}"
+           maxlength="{{ longest }}"
+           value="{{ value }}"
+           hidden>
 </span>
 {% endcomponent emoji_field %}
-
 {# Beside the text field written between its tags: what is picked is written in it. #}
 {% component emoji_adder(emojis) %}
 <span class="emoji-field emoji-field--adds" data-emoji-field="adds">
-  {{ body }}
-  <button class="emoji-field__button" type="button" popovertarget="emoji-panel" aria-haspopup="dialog" aria-label="{{ emojis.text.d1_emoji_open_picker }}" title="{{ emojis.text.d1_emoji_open_picker }}"><span aria-hidden="true">😀</span></button>
+    {{ body }}
+    <button class="emoji-field__button"
+            type="button"
+            popovertarget="emoji-panel"
+            aria-haspopup="dialog"
+            aria-label="{{ emojis.text.d1_emoji_open_picker }}"
+            title="{{ emojis.text.d1_emoji_open_picker }}">
+        <span aria-hidden="true">😀</span>
+    </button>
 </span>
 {% endcomponent emoji_adder %}
-
 {% component emojis(emojis, lang: string) %}
 {% set text = emojis.text %}
 {% set catalog = "data/emojis/" ~ lang ~ ".json" %}
-<div class="emojis" id="emoji-panel" popover role="dialog" aria-label="{{ text.d1_emoji_open_picker }}" data-catalog="{{ catalog | static }}" data-server-emojis="{{ emojis.server_emojis }}" data-heaviest="{{ emojis.heaviest }}" data-texts="{{ text | json_encode }}">
-  <div class="emojis__view" data-part="browse">
-    <header>
-      <input class="input" type="search" data-part="search" autofocus autocomplete="off" placeholder="{{ text.d1_emoji_search }}" aria-label="{{ text.d1_emoji_search }}">
-      <nav data-part="groups" aria-label="{{ text.d1_emoji_categories }}">
-        <button type="button" data-group="recent" title="{{ text.d1_emoji_recent }}" aria-label="{{ text.d1_emoji_recent }}">{{ <icon name="clock" /> }}</button>
-        <button type="button" data-group="server" title="{{ text.d1_emoji_this_server }}" aria-label="{{ text.d1_emoji_this_server }}">{{ <icon name="server" /> }}</button>
-      </nav>
-    </header>
-    <div class="emojis__list" data-part="list">
-      <div class="emojis__grid" data-part="found" hidden></div>
-      <section data-section="recent" hidden><h4>{{ text.d1_emoji_recent }}</h4><div class="emojis__grid"></div></section>
-      <section data-section="server"><h4>{{ text.d1_emoji_this_server }}<small data-part="slots"></small></h4><div class="emojis__grid"></div><p data-part="server-note">{{ text.d1_emoji_server_loading }}</p><button class="btn btn-ghost btn-sm" type="button" data-part="opens-upload" hidden>{{ <icon name="plus" size={14} /> }}{{ text.d1_emoji_upload_title }}</button></section>
-      <p data-part="note" role="status">{{ text.d1_emoji_catalog_loading }}</p>
+<div class="emojis"
+     id="emoji-panel"
+     popover
+     role="dialog"
+     aria-label="{{ text.d1_emoji_open_picker }}"
+     data-catalog="{{ catalog | static }}"
+     data-server-emojis="{{ emojis.server_emojis }}"
+     data-heaviest="{{ emojis.heaviest }}"
+     data-texts="{{ text | json_encode }}">
+    <div class="emojis__view" data-part="browse">
+        <header>
+            <input class="input"
+                   type="search"
+                   data-part="search"
+                   autofocus
+                   autocomplete="off"
+                   placeholder="{{ text.d1_emoji_search }}"
+                   aria-label="{{ text.d1_emoji_search }}">
+            <nav data-part="groups" aria-label="{{ text.d1_emoji_categories }}">
+                <button type="button"
+                        data-group="recent"
+                        title="{{ text.d1_emoji_recent }}"
+                        aria-label="{{ text.d1_emoji_recent }}">
+                    {{ <icon name="clock" /> }}
+                </button>
+                <button type="button"
+                        data-group="server"
+                        title="{{ text.d1_emoji_this_server }}"
+                        aria-label="{{ text.d1_emoji_this_server }}">
+                    {{ <icon name="server" /> }}
+                </button>
+            </nav>
+        </header>
+        <div class="emojis__list" data-part="list">
+            <div class="emojis__grid" data-part="found" hidden></div>
+            <section data-section="recent" hidden>
+                <h4>{{ text.d1_emoji_recent }}</h4>
+                <div class="emojis__grid"></div>
+            </section>
+            <section data-section="server">
+                <h4>
+                    {{ text.d1_emoji_this_server }}<small data-part="slots"></small>
+                </h4>
+                <div class="emojis__grid"></div>
+                <p data-part="server-note">{{ text.d1_emoji_server_loading }}</p>
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        data-part="opens-upload"
+                        hidden>
+                    {{ <icon name="plus" size={14} /> }}{{ text.d1_emoji_upload_title }}
+                </button>
+            </section>
+            <p data-part="note" role="status">{{ text.d1_emoji_catalog_loading }}</p>
+        </div>
+        <footer>
+            <span class="emojis__large" data-part="large"></span><span data-part="name">{{ text.d1_emoji_hover_hint }}</span>
+            <button class="btn btn-ghost btn-sm" type="button" data-part="removes" hidden>{{ text.d1_emoji_remove }}</button>
+        </footer>
     </div>
-    <footer><span class="emojis__large" data-part="large"></span><span data-part="name">{{ text.d1_emoji_hover_hint }}</span><button class="btn btn-ghost btn-sm" type="button" data-part="removes" hidden>{{ text.d1_emoji_remove }}</button></footer>
-  </div>
-  <form class="emojis__view emojis__upload" data-part="upload" hidden>
-    <header><button class="btn btn-ghost btn-sm" type="button" data-part="closes-upload">{{ <icon name="arrow-left" size={14} /> }}{{ text.common_back }}</button><b>{{ text.d1_emoji_upload_title }}</b></header>
-    <label class="emojis__drop" data-part="drop">{{ <icon name="upload" size={22} /> }}<img data-part="image" alt="" width="48" height="48" hidden><span>{{ text.d1_emoji_upload_drop }}</span><small>{{ emojis.hint }}</small><input class="sr-only" type="file" data-part="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
-    <label class="field"><span class="field__label">{{ text.d1_emoji_upload_name }}</span><input class="input" data-part="new-name" required minlength="2" maxlength="32" autocomplete="off"></label>
-    <p class="field__error" data-part="refusal" role="alert"></p>
-    <button class="btn btn-primary" type="submit" data-part="uploads" disabled>{{ text.d1_emoji_upload_submit }}</button>
-  </form>
+    <form class="emojis__view emojis__upload" data-part="upload" hidden>
+        <header>
+            <button class="btn btn-ghost btn-sm" type="button" data-part="closes-upload">
+                {{ <icon name="arrow-left" size={14} /> }}{{ text.common_back }}
+            </button>
+            <b>{{ text.d1_emoji_upload_title }}</b>
+        </header>
+        <label class="emojis__drop" data-part="drop">
+            {{ <icon name="upload" size={22} /> }}
+            <img data-part="image" alt="" width="48" height="48" hidden>
+            <span>{{ text.d1_emoji_upload_drop }}</span><small>{{ emojis.hint }}</small>
+            <input class="sr-only"
+                   type="file"
+                   data-part="file"
+                   accept="image/png,image/jpeg,image/gif,image/webp">
+        </label>
+        <label class="field">
+            <span class="field__label">{{ text.d1_emoji_upload_name }}</span>
+            <input class="input"
+                   data-part="new-name"
+                   required
+                   minlength="2"
+                   maxlength="32"
+                   autocomplete="off">
+        </label>
+        <p class="field__error" data-part="refusal" role="alert"></p>
+        <button class="btn btn-primary" type="submit" data-part="uploads" disabled>{{ text.d1_emoji_upload_submit }}</button>
+    </form>
 </div>
 {% endcomponent emojis %}

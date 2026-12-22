@@ -1,0 +1,79 @@
+/* The billing page: `pages/dashboard/configuration/billing.html`. */
+.bl-title { color: var(--on-surface); font-size: 0.875rem; font-weight: 600; }
+.bl-quiet { color: var(--on-surface-variant); font-size: 0.8125rem; line-height: 1.5; }
+.bl-small { color: var(--on-surface-variant); font-size: 0.75rem; }
+.bl-small--strong { font-weight: 600; }
+.bl-failed { color: var(--error-color); font-size: 0.8125rem; }
+.bl-note { color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.6; }
+.bl-note--wide { max-width: 48rem; }
+.callout .btn { margin-top: 0.75rem; }
+
+/* What follows a typed referral code, and the price of the picked interval. */
+.bl-with-code { display: none; }
+.bl-page.has-code .bl-with-code { display: inline; }
+.bl-page.has-code .bl-without-code { display: none; }
+.bl-page[data-interval="month"] .bl-by-year, .bl-page[data-interval="year"] .bl-by-month { display: none; }
+
+/* Every server the member pays for. */
+.bl-paid { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; }
+.bl-paid__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.bl-paid__total { display: flex; flex-direction: column; align-items: flex-end; }
+.bl-paid__total strong { color: var(--on-surface); font-size: 1.25rem; font-weight: 600; }
+.bl-paid__rows { display: flex; flex-direction: column; }
+.bl-paid__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0; border-top: 1px solid var(--outline-variant); }
+.bl-paid__who { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.bl-paid__icon { width: 2.25rem; height: 2.25rem; flex: none; border-radius: 0.5rem; object-fit: cover; }
+.bl-paid__text { min-width: 0; }
+.bl-paid__names { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.bl-paid__name { overflow: hidden; color: var(--on-surface); font-size: 0.875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.bl-paid__side { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
+.bl-paid__amount { color: var(--on-surface); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+
+/* The plan of the server. */
+.bl-disabled { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.5rem; }
+.bl-current { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; }
+.bl-current__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.bl-current__plan { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.bl-current__name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; }
+.bl-current__name h2 { color: var(--on-surface); font-size: 1.5rem; font-weight: 600; }
+.bl-manage { gap: 0.375rem; }
+.bl-transfer { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--outline-variant); }
+.bl-transfer__toggle { display: inline-flex; align-items: center; gap: 0.375rem; align-self: flex-start; padding: 0; border: 0; background: none; color: var(--on-surface-variant); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.bl-transfer__toggle:hover { color: var(--primary-color); }
+.bl-transfer__form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+.bl-transfer__field { display: flex; flex: 1 1 14rem; flex-direction: column; gap: 0.25rem; max-width: 24rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+
+/* The referral code that opens the trial. */
+.bl-trial { display: flex; gap: 0.75rem; padding: 1rem 1.25rem; border: 1px solid color-mix(in srgb, var(--primary-color) 35%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--primary-color) 6%, transparent); }
+.bl-trial__icon { display: grid; width: 2rem; height: 2rem; flex: none; place-items: center; border-radius: 0.5rem; background: color-mix(in srgb, var(--primary-color) 14%, transparent); color: var(--primary-color); }
+.bl-trial__body { display: flex; flex: 1; flex-direction: column; gap: 0.375rem; min-width: 0; }
+.bl-trial__code { max-width: 16rem; margin-top: 0.375rem; font-family: ui-monospace, monospace; text-transform: uppercase; }
+
+/* By the month or by the year. */
+.bl-intervals { display: inline-flex; justify-self: start; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--outline-variant); border-radius: 0.625rem; background: var(--surface-container-low); }
+.bl-interval { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.875rem; border: 0; border-radius: 0.4375rem; background: none; color: var(--on-surface-variant); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.bl-interval.is-on { background: var(--surface-container-highest); color: var(--on-surface); }
+.bl-saving { padding: 0.0625rem 0.375rem; border-radius: 999px; background: color-mix(in srgb, var(--success-color) 16%, transparent); color: var(--success-color); font-size: 0.6875rem; }
+
+/* The plans. */
+.bl-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.bl-offer { display: flex; flex-direction: column; gap: 0.875rem; min-width: 0; padding: 1.25rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
+.bl-offer.is-current { border-color: var(--primary-color); box-shadow: 0 0 0 1px var(--primary-color); }
+.bl-offer__head { display: flex; flex-direction: column; gap: 0.25rem; }
+.bl-offer__name { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.bl-offer__name h3 { color: var(--on-surface); font-size: 1rem; font-weight: 600; }
+.bl-offer__current { padding: 0.125rem 0.5rem; border-radius: 999px; background: color-mix(in srgb, var(--primary-color) 14%, transparent); color: var(--primary-color); font-size: 0.6875rem; font-weight: 600; }
+.bl-offer__price { display: flex; flex-direction: column; gap: 0.25rem; min-height: 3.5rem; }
+.bl-price { display: flex; align-items: baseline; gap: 0.25rem; }
+.bl-price strong { color: var(--on-surface); font-size: 1.75rem; font-weight: 600; }
+.bl-price--quote strong { font-size: 1.25rem; }
+.bl-offer__description { flex: 1; color: var(--on-surface-variant); font-size: 0.8125rem; line-height: 1.5; }
+.bl-offer__members { display: flex; align-items: center; gap: 0.375rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.bl-offer__action { justify-content: center; width: 100%; }
+.bl-offer__action--none { border: 1px solid var(--outline-variant); background: none; color: var(--on-surface-variant); }
+
+/* The member's own code. */
+.bl-own-code { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.5rem; }
+.bl-own-code__text { display: flex; flex: 1 1 18rem; flex-direction: column; gap: 0.25rem; }
+.bl-own-code__copy { display: flex; align-items: center; gap: 0.5rem; }
+.bl-own-code__copy code { padding: 0.375rem 0.75rem; border: 1px dashed var(--outline-variant); border-radius: 0.5rem; color: var(--on-surface); font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 600; letter-spacing: 0.05em; }

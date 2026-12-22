@@ -1,0 +1,4 @@
+{# The file of a card, asked by `card_file.js` (`?card=…&part=1`): a `CardPart`
+   of `pages/dashboard/staff/doing_lists/mod.rs`. Empty when the list has no
+   such card. #}
+{% if card.file %}{{ <doing_list_card_file file={card.file} text={card.text} /> }}{% endif %}

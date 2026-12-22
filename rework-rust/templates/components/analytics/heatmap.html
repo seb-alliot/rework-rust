@@ -1,0 +1,98 @@
+{# The busy hours. `heatmap`: a `Heatmap` of
+   `pages/dashboard/general/server_analytics/heatmap.rs`; `text`: the texts of
+   the page. Its measure is in the address; the change since the period before
+   and the values in the slots are switched by `heatmap.js`. #}
+{% component heatmap(heatmap, text) %}
+<div class="anx-stack" data-heatmap>
+    {{ <figures figures={heatmap.figures} compared_to={text.anx_delta_title} /> }}
+    {% <section_card title={heatmap.title} description={heatmap.description}> %}
+    <div class="heatmap">
+        <div class="heatmap__toolbar">
+            <nav class="anx-pills" aria-label="{{ text.anx_alert_f_metric }}">
+                {% for metric in heatmap.metrics %}
+                    <a class="anx-pill"
+                       href="{{ metric.href }}"
+                       {% if metric.active %}aria-current="true"{% endif %}>{{ metric.label }}</a>
+                {% endfor %}
+            </nav>
+            <div class="heatmap__switches">
+                <button class="anx-pill"
+                        type="button"
+                        aria-pressed="false"
+                        data-heatmap-switch="change">{{ text.anx_hm_change }}</button>
+                <button class="anx-pill"
+                        type="button"
+                        aria-pressed="false"
+                        data-heatmap-switch="values">{{ text.anx_hm_values }}</button>
+            </div>
+        </div>
+        {{ <heatmap_table table={heatmap.period} hours={heatmap.hours} text={text} shown="period" /> }}
+        {{ <heatmap_table table={heatmap.change} hours={heatmap.hours} text={text} shown="change" /> }}
+    </div>
+    {% </section_card> %}
+    {% if heatmap.advice %}
+        <div class="heatmap__advice">
+            {{ <callout text={heatmap.advice} title={text.anx_hm_advice_title} /> }}
+        </div>
+    {% endif %}
+</div>
+{% endcomponent heatmap %}
+{# One grid of the busy hours, with its totals and its legend. #}
+{% component heatmap_table(table, hours, text, shown: string) %}
+<div class="heatmap__view"
+     data-heatmap-view="{{ shown }}"
+     {% if shown == "change" %}hidden{% endif %}>
+    <div class="heatmap__wrap">
+        <table class="heatmap__grid">
+            <caption class="sr-only">{{ text.anx_hm_caption }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">
+                        <span class="sr-only">{{ text.anx_staff_day }}</span>
+                    </th>
+                    {% for hour in hours %}<th scope="col" class="heatmap__hour">{{ hour }}</th>{% endfor %}
+                    <th scope="col" class="heatmap__hour">{{ text.anx_fact_total }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in table.rows %}
+                    <tr>
+                        <th scope="row" class="heatmap__day">{{ row.day }}</th>
+                        {% for cell in row.cells %}
+                            <td class="heatmap__cell"
+                                {% if cell.style %}data-style="{{ cell.style }}"{% endif %}
+                                title="{{ cell.title }}">
+                                {% if cell.value %}<span class="heatmap__value">{{ cell.value }}</span>{% endif %}
+                            </td>
+                        {% endfor %}
+                        <td class="heatmap__total">
+                            <span class="heatmap__total-bar"
+                                  data-style="width: {{ row.bar.size }}%; background: {{ row.bar.color }};"></span>
+                            <span class="heatmap__total-value">{{ row.total }}</span>
+                        </td>
+                    </tr>
+                {% endfor %}
+                <tr>
+                    <th scope="row" class="heatmap__day">{{ text.anx_fact_total }}</th>
+                    {% for bar in table.hour_totals %}
+                        <td class="heatmap__hour-total" title="{{ bar.title }}">
+                            <span data-style="height: {{ bar.size }}px; background: {{ bar.color }};"></span>
+                        </td>
+                    {% endfor %}
+                    <td></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="heatmap__legend">
+        {% if table.is_diverging %}
+            <span><span class="heatmap__swatch heatmap__swatch--less"></span>{{ table.legend[0] }}</span>
+            <span><span class="heatmap__swatch"></span>{{ table.legend[1] }}</span>
+            <span><span class="heatmap__swatch heatmap__swatch--more"></span>{{ table.legend[2] }}</span>
+        {% else %}
+            <span>{{ table.legend[0] }}</span><span class="heatmap__ramp" aria-hidden="true"></span><span>{{ table.legend[1] }}</span>
+        {% endif %}
+        {% if table.against %}<span class="heatmap__against">· {{ table.against }}</span>{% endif %}
+    </p>
+</div>
+{% endcomponent heatmap_table %}

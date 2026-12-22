@@ -1,25 +1,78 @@
 {# `card`: a `Card` of `pages/dashboard/community/starboard/cards.rs`. #}
 {% component starboard_card(card, api: string, text) %}
 <li class="starred">
-  <div class="starred__head">
-    {{ <linked_user member={card.author} detail={card.place} /> }}
-    {% if card.state == "blocked" %}<span title="{{ text.starboard_entry_blocked_title }}">{{ <badge label={text.starboard_entry_blocked} tone="danger" /> }}</span>{% elif card.state %}<span title="{{ text.starboard_entry_removed_title }}">{{ <badge label={text.starboard_entry_removed} /> }}</span>{% endif %}
-  </div>
-  <div class="starred__content">{% if card.image %}<img src="{{ card.image }}" alt="" loading="lazy" crossorigin="anonymous" data-hidden-if-broken>{% endif %}{% if card.excerpt %}<p>{{ card.excerpt }}</p>{% else %}<p class="starred__none">{{ text.starboard_entry_no_text }}</p>{% endif %}</div>
-  <div class="starred__foot">
-    <div class="starred__facts">
-      <b title="{{ text.starboard_entry_score_title }}">{{ <icon name="star" size={12} /> }}{{ card.score }}</b>
-      {% if card.peak %}<span title="{{ text.starboard_entry_peak_title }}">{{ card.peak }}</span>{% endif %}
-      <span>{{ <icon name="thumbs-up" size={12} /> }}{{ card.upvotes }}</span>
-      {% if card.downvotes > 0 %}<span>{{ <icon name="thumbs-down" size={12} /> }}{{ card.downvotes }}</span>{% endif %}
-      <a href="{{ card.message }}" target="_blank" rel="noopener noreferrer">{{ <icon name="external-link" size={11} /> }}{{ text.starboard_open_message }}</a>
-      {% if card.star %}<a href="{{ card.star }}" target="_blank" rel="noopener noreferrer">{{ <icon name="star" size={11} /> }}{{ text.starboard_open_star }}</a>{% endif %}
+    <div class="starred__head">
+        {{ <linked_user member={card.author} detail={card.place} /> }}
+        {% if card.state == "blocked" %}
+            <span title="{{ text.starboard_entry_blocked_title }}">{{ <badge label={text.starboard_entry_blocked} tone="danger" /> }}</span>
+        {% elif card.state %}
+            <span title="{{ text.starboard_entry_removed_title }}">{{ <badge label={text.starboard_entry_removed} /> }}</span>
+        {% endif %}
     </div>
-    <div class="starred__buttons">
-      <a class="btn btn-ghost btn-sm btn-icon" href="{{ card.history }}" aria-label="{{ card.history_label }}" title="{{ card.history_label }}">{{ <icon name="user" size={15} /> }}</a>
-      {% if card.exclusion %}<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="PATCH {{ api }}" data-body="{{ card.exclusion.body }}" data-tells-why data-confirms="{{ card.exclusion.confirms }}" aria-label="{{ text.starboard_exclude_title }}" title="{{ text.starboard_exclude_title }}">{{ <icon name="user-x" size={15} /> }}</button>{% endif %}
-      {% if card.removal %}{% if card.state == "blocked" %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ api }}/entries/{{ card.id }}/unblock" data-tells-why>{{ <icon name="rotate-ccw" size={15} /> }}{{ text.starboard_unblock_action }}</button>{% else %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ api }}/entries/{{ card.id }}/block" data-tells-why data-confirms="{{ card.removal }}">{{ <icon name="eye-off" size={15} /> }}{{ text.starboard_block_action }}</button>{% endif %}{% endif %}
+    <div class="starred__content">
+        {% if card.image %}
+            <img src="{{ card.image }}"
+                 alt=""
+                 loading="lazy"
+                 crossorigin="anonymous"
+                 data-hidden-if-broken>
+        {% endif %}
+        {% if card.excerpt %}
+            <p>{{ card.excerpt }}</p>
+        {% else %}
+            <p class="starred__none">{{ text.starboard_entry_no_text }}</p>
+        {% endif %}
     </div>
-  </div>
+    <div class="starred__foot">
+        <div class="starred__facts">
+            <b title="{{ text.starboard_entry_score_title }}">{{ <icon name="star" size={12} /> }}{{ card.score }}</b>
+            {% if card.peak %}<span title="{{ text.starboard_entry_peak_title }}">{{ card.peak }}</span>{% endif %}
+            <span>{{ <icon name="thumbs-up" size={12} /> }}{{ card.upvotes }}</span>
+            {% if card.downvotes > 0 %}<span>{{ <icon name="thumbs-down" size={12} /> }}{{ card.downvotes }}</span>{% endif %}
+            <a href="{{ card.message }}" target="_blank" rel="noopener noreferrer">{{ <icon
+                name="external-link"
+                size={11}
+            /> }}{{ text.starboard_open_message }}</a>
+            {% if card.star %}
+                <a href="{{ card.star }}" target="_blank" rel="noopener noreferrer">{{ <icon name="star" size={11} /> }}{{ text.starboard_open_star }}</a>
+            {% endif %}
+        </div>
+        <div class="starred__buttons">
+            <a class="btn btn-ghost btn-sm btn-icon"
+               href="{{ card.history }}"
+               aria-label="{{ card.history_label }}"
+               title="{{ card.history_label }}">{{ <icon name="user" size={15} /> }}</a>
+            {% if card.exclusion %}
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        type="button"
+                        data-writes="PATCH {{ api }}"
+                        data-body="{{ card.exclusion.body }}"
+                        data-tells-why
+                        data-confirms="{{ card.exclusion.confirms }}"
+                        aria-label="{{ text.starboard_exclude_title }}"
+                        title="{{ text.starboard_exclude_title }}">
+                    {{ <icon name="user-x" size={15} /> }}
+                </button>
+            {% endif %}
+            {% if card.removal %}
+                {% if card.state == "blocked" %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-writes="POST {{ api }}/entries/{{ card.id }}/unblock"
+                            data-tells-why>
+                        {{ <icon name="rotate-ccw" size={15} /> }}{{ text.starboard_unblock_action }}
+                    </button>
+                {% else %}
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-writes="POST {{ api }}/entries/{{ card.id }}/block"
+                            data-tells-why
+                            data-confirms="{{ card.removal }}">
+                        {{ <icon name="eye-off" size={15} /> }}{{ text.starboard_block_action }}
+                    </button>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
 </li>
 {% endcomponent starboard_card %}

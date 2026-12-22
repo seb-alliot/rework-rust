@@ -1,7 +1,15 @@
 {% component staff_avatar(name: string, avatar_url: string = "", initials: string = "", size: integer = 32, dimmed: bool = false) %}
 {% if avatar_url %}
-<img class="staff-avatar{% if dimmed %} staff-avatar--dimmed{% endif %}" src="{{ avatar_url }}" alt="" loading="lazy" width="{{ size }}" height="{{ size }}" crossorigin="anonymous">
+    <img class="staff-avatar{% if dimmed %} staff-avatar--dimmed{% endif %}"
+         src="{{ avatar_url }}"
+         alt=""
+         loading="lazy"
+         width="{{ size }}"
+         height="{{ size }}"
+         crossorigin="anonymous">
 {% else %}
-<span class="staff-avatar staff-avatar--fallback{% if dimmed %} staff-avatar--dimmed{% endif %}" data-style="width: {{ size }}px; height: {{ size }}px;" aria-label="{{ name }}">{{ initials }}</span>
+    <span class="staff-avatar staff-avatar--fallback{% if dimmed %} staff-avatar--dimmed{% endif %}"
+          data-style="width: {{ size }}px; height: {{ size }}px;"
+          aria-label="{{ name }}">{{ initials }}</span>
 {% endif %}
 {% endcomponent staff_avatar %}

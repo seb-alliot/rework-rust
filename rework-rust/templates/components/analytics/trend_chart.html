@@ -1,10 +1,16 @@
 {# SVG paths and formatted labels are prepared in the page context. #}
 {% component trend_chart(id: string, label: string, previous_label: string, points: string, previous_points: string = "", color: string = "var(--series-1)", height: integer = 240, compare: bool = false, values = []) %}
 <figure class="trend-chart">
-  <svg viewBox="0 0 1000 {{ height }}" role="img" aria-label="{{ label }}">
-    <polyline points="{{ points }}" fill="none" stroke="{{ color }}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
-    {% if compare and previous_points %}<polyline points="{{ previous_points }}" fill="none" stroke="var(--on-surface-variant)" stroke-width="2" stroke-dasharray="6 5"></polyline>{% endif %}
-  </svg>
-  {% if compare %}<figcaption><span><i data-style="background: {{ color }};"></i>{{ label }}</span><span><i></i>{{ previous_label }}</span></figcaption>{% endif %}
+    <svg viewBox="0 0 1000 {{ height }}" role="img" aria-label="{{ label }}">
+        <polyline points="{{ points }}" fill="none" stroke="{{ color }}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
+        {% if compare and previous_points %}
+            <polyline points="{{ previous_points }}" fill="none" stroke="var(--on-surface-variant)" stroke-width="2" stroke-dasharray="6 5"></polyline>
+        {% endif %}
+    </svg>
+    {% if compare %}
+        <figcaption>
+            <span><i data-style="background: {{ color }};"></i>{{ label }}</span><span><i></i>{{ previous_label }}</span>
+        </figcaption>
+    {% endif %}
 </figure>
 {% endcomponent trend_chart %}

@@ -1,0 +1,179 @@
+{# The fields of the look of an announcement, the same in the settings of the
+   server and in a contest that keeps its own. Each is named after its key in
+   the settings; `settings.js` and `contest_form.js` fill them. `prefix`: what
+their ids start with. #}
+{# A text in which words are replaced. `look_fields.js` offers to come back
+   to the usual one, which the script of the form writes in `data-usual`.
+   `single`: on one line. #}
+{% component giveaway_text(id: string, name: string, label: string, marks, text, hint: string = "", rows: integer = 3, single: bool = false) %}
+<div class="giveaway-text" data-text{% if single %} data-single{% endif %}>
+    {{ <macro_field id={id} name={name} label={label} marks={marks} hint={hint} rows={rows} max_length={4096} /> }}
+    <button class="giveaway-text__resets" type="button" data-resets hidden>
+        {{ <icon name="refresh-cw" size={12} /> }}{{ text.macro_field_reset }}
+    </button>
+</div>
+{% endcomponent giveaway_text %}
+{# The colour of each state, the texts and the pictures. `hints`: with what
+   each one is for. #}
+{% component giveaway_look(prefix: string, marks, text, hints: bool = false, body_rows: integer = 7) %}
+<div class="giveaway-colors">
+    <label>
+        <span>{{ text.giv_cfg_color_active }}</span>
+        <input class="color-input" type="color" name="embedColorActive">
+    </label>
+    <label>
+        <span>{{ text.giv_cfg_color_pending }}</span>
+        <input class="color-input" type="color" name="embedColorPending">
+    </label>
+    <label>
+        <span>{{ text.giv_cfg_color_ended }}</span>
+        <input class="color-input" type="color" name="embedColorEnded">
+    </label>
+    <label>
+        <span>{{ text.giv_cfg_color_validated }}</span>
+        <input class="color-input" type="color" name="embedColorValidated">
+    </label>
+</div>
+<div class="field-pair">
+    {% if hints %}
+        {{ <giveaway_text
+            id={prefix ~ "-title"}
+            name="titleTemplate"
+            label={text.giv_cfg_title_label}
+            hint={text.giv_cfg_title_help}
+            marks={marks.common}
+            text={text}
+            rows={1}
+            single={true}
+        /> }}
+        {{ <giveaway_text
+            id={prefix ~ "-footer"}
+            name="footerTemplate"
+            label={text.giv_cfg_footer_label}
+            hint={text.giv_cfg_footer_help}
+            marks={marks.common}
+            text={text}
+            rows={1}
+            single={true}
+        /> }}
+    {% else %}
+        {{ <giveaway_text
+            id={prefix ~ "-title"}
+            name="titleTemplate"
+            label={text.giv_cfg_title_label}
+            marks={marks.common}
+            text={text}
+            rows={1}
+            single={true}
+        /> }}
+        {{ <giveaway_text
+            id={prefix ~ "-footer"}
+            name="footerTemplate"
+            label={text.giv_cfg_footer_label}
+            marks={marks.common}
+            text={text}
+            rows={1}
+            single={true}
+        /> }}
+    {% endif %}
+</div>
+{% if hints %}
+    {{ <giveaway_text
+        id={prefix ~ "-description"}
+        name="descriptionTemplate"
+        label={text.giv_cfg_description_label}
+        hint={text.giv_cfg_description_help}
+        marks={marks.body}
+        text={text}
+        rows={body_rows}
+    /> }}
+{% else %}
+    {{ <giveaway_text
+        id={prefix ~ "-description"}
+        name="descriptionTemplate"
+        label={text.giv_cfg_description_label}
+        marks={marks.body}
+        text={text}
+        rows={body_rows}
+    /> }}
+{% endif %}
+<div class="field-pair">
+    {% if hints %}
+        {% <field id={prefix ~ "-thumbnail"} label={text.giv_cfg_thumbnail_label} hint={text.giv_cfg_thumbnail_help}> %}
+        <input class="input"
+               id="{{ prefix }}-thumbnail"
+               name="thumbnailUrl"
+               type="url"
+               placeholder="https://"
+               aria-describedby="{{ prefix }}-thumbnail-help">
+        {% </field> %}
+        {% <field id={prefix ~ "-image"} label={text.giv_cfg_image_label} hint={text.giv_cfg_image_help}> %}
+        <input class="input"
+               id="{{ prefix }}-image"
+               name="imageUrl"
+               type="url"
+               placeholder="https://"
+               aria-describedby="{{ prefix }}-image-help">
+        {% </field> %}
+    {% else %}
+        {% <field id={prefix ~ "-thumbnail"} label={text.giv_cfg_thumbnail_label}> %}
+        <input class="input"
+               id="{{ prefix }}-thumbnail"
+               name="thumbnailUrl"
+               type="url"
+               placeholder="https://">
+        {% </field> %}
+        {% <field id={prefix ~ "-image"} label={text.giv_cfg_image_label}> %}
+        <input class="input"
+               id="{{ prefix }}-image"
+               name="imageUrl"
+               type="url"
+               placeholder="https://">
+        {% </field> %}
+    {% endif %}
+</div>
+{% if hints %}<p class="field__hint">{{ text.giv_cfg_images_help }}</p>{% endif %}
+{% endcomponent giveaway_look %}
+{# The button the members click to join. `styles`: its colours, `{id, label}`. #}
+{% component giveaway_join_button(prefix: string, styles, emojis, text, hints: bool = false) %}
+<div class="field-pair">
+    {% if hints %}
+        {% <field id={prefix ~ "-button-label"} label={text.giv_cfg_button_label} hint={text.giv_cfg_button_label_help}> %}
+        <input class="input"
+               id="{{ prefix }}-button-label"
+               name="joinButtonLabel"
+               type="text"
+               maxlength="80"
+               aria-describedby="{{ prefix }}-button-label-help">
+        {% </field> %}
+    {% else %}
+        {% <field id={prefix ~ "-button-label"} label={text.giv_cfg_button_label}> %}
+        <input class="input"
+               id="{{ prefix }}-button-label"
+               name="joinButtonLabel"
+               type="text"
+               maxlength="80">
+        {% </field> %}
+    {% endif %}
+    <div class="field">
+        <span class="field__label">{{ text.giv_cfg_button_emoji }}</span>
+        <div class="giveaway-emoji">
+            {{ <emoji_field name="joinButtonEmoji" emojis={emojis} /> }}
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-clears-emoji
+                    title="{{ text.giv_cfg_button_emoji_clear }}"
+                    aria-label="{{ text.giv_cfg_button_emoji_clear }}"
+                    hidden>
+                {{ <icon name="x" size={14} /> }}
+            </button>
+        </div>
+        {% if hints %}<p class="field__hint">{{ text.giv_cfg_button_emoji_help }}</p>{% endif %}
+    </div>
+    {% <field id={prefix ~ "-button-style"} label={text.giv_cfg_button_style}> %}
+    <select class="input" id="{{ prefix }}-button-style" name="joinButtonStyle">
+        {% for style in styles %}<option value="{{ style.id }}">{{ style.label }}</option>{% endfor %}
+    </select>
+    {% </field> %}
+</div>
+{% endcomponent giveaway_join_button %}

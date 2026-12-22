@@ -1,0 +1,429 @@
+{# The automations of Analytics: the alerts on a threshold and the scheduled
+   reports. Each rule, each report and each ready-made one has its own dialog,
+   whose form says what it writes (`declared_actions.js`); `alert_rules.js`
+   keeps the choices of an alert to what its measure allows and rewrites its
+   sentence. #}
+{% component analytics_recipients(prefix: string, channel_name: string, users_name: string, channel: string, users, recipients, text) %}
+<div class="automation__fields"
+     data-needs-one="{{ channel_name }} {{ users_name }}"
+     data-needs-one-text="{{ text.anx_alert_err_recipients }}">
+    <div class="field">
+        <label class="field__label" for="{{ prefix }}-channel">{{ text.anx_rcpt_channel }}</label>
+        {{ <searchable_select
+            id={prefix ~ "-channel"}
+            name={channel_name}
+            options={recipients.channels}
+            value={channel}
+            placeholder={text.anx_rcpt_channel_placeholder}
+            show_id={false}
+            options_from="automation-channels"
+        /> }}
+    </div>
+    <div class="field">
+        <span class="field__label" id="{{ prefix }}-users-label">{{ text.anx_rcpt_users }}</span>
+        {{ <multi_select
+            id={prefix ~ "-users"}
+            name={users_name}
+            options={recipients.staff}
+            values={users}
+            placeholder={text.anx_rcpt_users_placeholder}
+            options_from="automation-staff"
+        /> }}
+        <span class="field__hint">{{ text.anx_rcpt_users_hint }}</span>
+    </div>
+</div>
+{% endcomponent analytics_recipients %}
+{% component analytics_recipient_options(recipients) %}
+<template data-options="automation-channels">
+    {% for channel in recipients.channels %}
+        <option value="{{ channel.id }}" data-search-id="{{ channel.id }}">{{ channel.name }}</option>
+    {% endfor %}
+</template>
+<template data-options="automation-staff">
+    {% for member in recipients.staff %}<option value="{{ member.id }}">{{ member.name }}</option>{% endfor %}
+</template>
+{% endcomponent analytics_recipient_options %}
+{% component analytics_alert_form(form, alerts, text) %}
+{% <modal id={form.dialog} title={form.title} close_label={text.common_close}> %}
+<form class="automation__form"
+      data-writes="{{ form.writes }}"
+      data-body='{"enabled": {{ form.is_on }}}'
+      data-numbers="threshold cooldownHours"
+      data-nulls="channelId notifyChannelId"
+      data-tells-why
+      data-alert-form
+      data-sentence="{{ text.anx_alert_sentence }}"
+      data-in="{{ text.anx_alert_in }}">
+    <div class="field">
+        <label class="field__label" for="{{ form.dialog }}-name">{{ text.anx_alert_f_name }}</label>
+        <input class="input"
+               id="{{ form.dialog }}-name"
+               name="name"
+               value="{{ form.name }}"
+               maxlength="80"
+               placeholder="{{ text.anx_alert_f_name_placeholder }}"
+               required>
+    </div>
+    <div class="automation__grid automation__grid--two">
+        <div class="field">
+            <label class="field__label" for="{{ form.dialog }}-metric">{{ text.anx_alert_f_metric }}</label>
+            <select class="input" id="{{ form.dialog }}-metric" name="metric">
+                {% for metric in alerts.metrics %}
+                    <option value="{{ metric.id }}"
+                            {% if metric.id == form.metric %}selected{% endif %}>{{ metric.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label class="field__label" for="{{ form.dialog }}-window">{{ text.anx_alert_f_window }}</label>
+            <select class="input" id="{{ form.dialog }}-window" name="window">
+                {% for window in alerts.windows %}
+                    <option value="{{ window.id }}"
+                            {% if window.id == form.window %}selected{% endif %}>{{ window.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label class="field__label" for="{{ form.dialog }}-condition">{{ text.anx_alert_f_condition }}</label>
+            <select class="input" id="{{ form.dialog }}-condition" name="condition">
+                {% for condition in alerts.conditions %}
+                    <option value="{{ condition.id }}"
+                            {% if condition.id == form.condition %}selected{% endif %}>{{ condition.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label class="field__label" for="{{ form.dialog }}-threshold">{{ text.anx_alert_f_threshold }}</label>
+            <input class="input"
+                   id="{{ form.dialog }}-threshold"
+                   name="threshold"
+                   type="number"
+                   min="0"
+                   step="any"
+                   value="{{ form.threshold }}"
+                   required>
+        </div>
+    </div>
+    <span data-when="metric"
+          data-is="channelRate"
+          data-needs-one="channelId"
+          data-needs-one-text="{{ text.anx_alert_err_channel }}"
+          {% if form.metric != "channelRate" %}hidden{% endif %}></span>
+    <fieldset class="field automation__part"
+              data-when="metric"
+              data-is="channelRate messages"
+              {% if form.metric != "channelRate" and form.metric != "messages" %}hidden disabled{% endif %}>
+        <label class="field__label" for="{{ form.dialog }}-watched">
+            <span data-when="metric"
+                  data-is="channelRate"
+                  {% if form.metric != "channelRate" %}hidden{% endif %}>{{ text.anx_alert_f_channel_required }}</span>
+            <span data-when="metric"
+                  data-is="messages"
+                  {% if form.metric != "messages" %}hidden{% endif %}>{{ text.anx_alert_f_channel_optional }}</span>
+        </label>
+        {{ <searchable_select
+            id={form.dialog ~ "-watched"}
+            name="channelId"
+            options={alerts.recipients.channels}
+            value={form.channel_id}
+            placeholder={text.anx_rcpt_channel_placeholder}
+            show_id={false}
+            options_from="automation-channels"
+        /> }}
+    </fieldset>
+    <p class="automation__note">
+        {{ text.anx_alert_preview }} <span data-alert-sentence></span>
+    </p>
+    {{ <analytics_recipients
+        prefix={form.dialog}
+        channel_name="notifyChannelId"
+        users_name="notifyUserIds"
+        channel={form.notify_channel_id}
+        users={form.notify_user_ids}
+        recipients={alerts.recipients}
+        text={text}
+    /> }}
+    <div class="field">
+        <label class="field__label" for="{{ form.dialog }}-cooldown">{{ text.anx_alert_f_cooldown }}</label>
+        <input class="input automation__short"
+               id="{{ form.dialog }}-cooldown"
+               name="cooldownHours"
+               type="number"
+               min="1"
+               max="336"
+               value="{{ form.cooldown_hours }}">
+        <span class="field__hint">{{ text.anx_alert_f_cooldown_hint }}</span>
+    </div>
+    <div class="automation__end">
+        <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.anx_note_cancel }}</button>
+        <button class="btn btn-primary btn-md" type="submit">{{ text.anx_alert_save }}</button>
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent analytics_alert_form %}
+{% component analytics_alerts(alerts, text) %}
+<div class="automation">
+    {% set new_alert -%}
+        {% if alerts.may_edit %}
+            {{ <button label={text.anx_alert_new} variant="primary" size="sm" icon="plus" opens="alert-new" /> }}
+        {% endif %}
+    {%- endset %}
+    {% <section_card title={text.anx_alert_title} description={text.anx_alert_desc} actions={new_alert}> %}
+    {% if not alerts.rules %}
+        <p class="automation__empty">{{ text.anx_alert_empty }}</p>
+    {% else %}
+        <ul class="automation__list">
+            {% for rule in alerts.rules %}
+                <li class="automation__row{% if not rule.is_on %} automation__row--off{% endif %}">
+                    <div class="automation__about">
+                        <p class="automation__name">{{ rule.name }}</p>
+                        <p class="automation__sentence">{{ rule.sentence }}</p>
+                        <p class="automation__meta">{{ rule.meta }}</p>
+                    </div>
+                    {% if alerts.may_edit %}
+                        <div class="automation__actions">
+                            <form data-writes="{{ rule.writes }}"
+                                  data-body="{{ rule.toggled }}"
+                                  data-submits-on-change
+                                  data-tells-why>
+                                <input class="toggle"
+                                       type="checkbox"
+                                       role="switch"
+                                       name="enabled"
+                                       aria-label="{{ text.anx_alert_enabled }}"
+                                       {% if rule.is_on %}checked{% endif %}>
+                            </form>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-opens="{{ rule.form.dialog }}"
+                                    aria-haspopup="dialog"
+                                    aria-label="{{ text.anx_alert_edit }}">
+                                {{ <icon name="pencil" size={15} /> }}
+                            </button>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-writes="{{ rule.removes }}"
+                                    data-undo="{{ text.anx_alert_deleted }}"
+                                    data-tells-why
+                                    aria-label="{{ text.anx_alert_delete }}">
+                                {{ <icon name="trash-2" size={15} /> }}
+                            </button>
+                        </div>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% </section_card> %}
+    {% if alerts.may_edit and alerts.presets %}
+        {% <section_card title={text.anx_presets_title} description={text.anx_alert_presets_desc}> %}
+        <ul class="automation__list">
+            {% for preset in alerts.presets %}
+                <li class="automation__row">
+                    <div class="automation__about">
+                        <p class="automation__name">{{ preset.name }}</p>
+                        <p class="automation__sentence">{{ preset.sentence }}</p>
+                    </div>
+                    {{ <button label={text.anx_preset_use} size="sm" opens={preset.form.dialog} /> }}
+                </li>
+            {% endfor %}
+        </ul>
+        {% </section_card> %}
+    {% endif %}
+    {% <section_card title={text.anx_alert_history} description={text.anx_alert_history_desc}> %}
+    {% if not alerts.events %}
+        <p class="automation__empty automation__empty--start">{{ text.anx_alert_history_empty }}</p>
+    {% else %}
+        <ul class="automation__history">
+            {% for event in alerts.events %}
+                <li class="automation__event">
+                    <span class="automation__when">{{ event.when }}</span>
+                    <span class="automation__which">{{ event.name }}</span>
+                    <span class="automation__value">{{ event.value }}
+                        {% if event.baseline %}<span class="automation__usual">/ ~{{ event.baseline }}</span>{% endif %}
+                    </span>
+                    {% if event.is_undelivered %}<span class="automation__fail">{{ text.anx_alert_not_delivered }}</span>{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% </section_card> %}
+    {% if alerts.may_edit %}
+        {{ <analytics_recipient_options recipients={alerts.recipients} /> }}
+        {{ <analytics_alert_form form={alerts.blank} alerts={alerts} text={text} /> }}
+        {% for rule in alerts.rules %}{{ <analytics_alert_form form={rule.form} alerts={alerts} text={text} /> }}{% endfor %}
+        {% for preset in alerts.presets %}
+            {{ <analytics_alert_form form={preset.form} alerts={alerts} text={text} /> }}
+        {% endfor %}
+    {% endif %}
+</div>
+{% endcomponent analytics_alerts %}
+{% component analytics_report_form(form, reports, text) %}
+{% <modal id={form.dialog} title={form.title} close_label={text.common_close}> %}
+<form class="automation__form"
+      data-writes="{{ form.writes }}"
+      data-body='{"enabled": {{ form.is_on }}}'
+      data-numbers="weekday monthDay hour"
+      data-nulls="channelId"
+      data-tells-why>
+    <div class="automation__grid automation__grid--three">
+        <div class="field">
+            <label class="field__label" for="{{ form.dialog }}-frequency">{{ text.anx_rep_f_frequency }}</label>
+            <select class="input" id="{{ form.dialog }}-frequency" name="frequency">
+                <option value="weekly"{% if form.frequency == "weekly" %} selected{% endif %}>{{ text.anx_rep_weekly }}</option>
+                <option value="monthly"
+                        {% if form.frequency == "monthly" %}selected{% endif %}>{{ text.anx_rep_monthly }}</option>
+            </select>
+        </div>
+        <div class="field"
+             data-when="frequency"
+             data-is="weekly"
+             {% if form.frequency != "weekly" %}hidden{% endif %}>
+            <label class="field__label" for="{{ form.dialog }}-weekday">{{ text.anx_rep_f_weekday }}</label>
+            <select class="input" id="{{ form.dialog }}-weekday" name="weekday">
+                {% for day in reports.weekdays %}
+                    <option value="{{ day.id }}"
+                            {% if day.id == form.weekday %}selected{% endif %}>{{ day.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field"
+             data-when="frequency"
+             data-is="monthly"
+             {% if form.frequency != "monthly" %}hidden{% endif %}>
+            <label class="field__label" for="{{ form.dialog }}-monthday">{{ text.anx_rep_f_monthday }}</label>
+            <select class="input" id="{{ form.dialog }}-monthday" name="monthDay">
+                {% for day in reports.month_days %}
+                    <option value="{{ day }}"{% if day == form.month_day %} selected{% endif %}>{{ day }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label class="field__label" for="{{ form.dialog }}-hour">{{ text.anx_rep_f_hour }}</label>
+            <select class="input" id="{{ form.dialog }}-hour" name="hour">
+                {% for hour in reports.hours %}
+                    <option value="{{ hour.id }}"
+                            {% if hour.id == form.hour %}selected{% endif %}>{{ hour.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <fieldset class="field automation__part"
+              data-needs-one="sections"
+              data-needs-one-text="{{ text.anx_rep_err_sections }}">
+        <legend class="field__label">{{ text.anx_rep_f_sections }}</legend>
+        <div class="automation__pills">
+            {% for section in reports.sections %}
+                <label class="automation__pill">
+                    <input type="checkbox"
+                           name="sections"
+                           value="{{ section.id }}"
+                           data-listed
+                           {% if section.id in form.sections %}checked{% endif %}>
+                    {{ section.label }}
+                </label>
+            {% endfor %}
+        </div>
+    </fieldset>
+    {{ <analytics_recipients
+        prefix={form.dialog}
+        channel_name="channelId"
+        users_name="userIds"
+        channel={form.channel_id}
+        users={form.user_ids}
+        recipients={reports.recipients}
+        text={text}
+    /> }}
+    <p class="automation__note">{{ text.anx_rep_tz_note }}</p>
+    <div class="automation__end">
+        <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.anx_note_cancel }}</button>
+        <button class="btn btn-primary btn-md" type="submit">{{ text.anx_alert_save }}</button>
+    </div>
+</form>
+{% </modal> %}
+{% endcomponent analytics_report_form %}
+{% component analytics_reports(reports, text) %}
+<div class="automation">
+    {% set new_report -%}
+        {% if reports.may_edit %}
+            {{ <button label={text.anx_rep_new} variant="primary" size="sm" icon="plus" opens="report-new" /> }}
+        {% endif %}
+    {%- endset %}
+    {% <section_card title={text.anx_rep_title} description={text.anx_rep_desc} actions={new_report}> %}
+    {% if not reports.schedules %}
+        <p class="automation__empty">{{ text.anx_rep_empty }}</p>
+    {% else %}
+        <ul class="automation__list">
+            {% for schedule in reports.schedules %}
+                <li class="automation__row{% if not schedule.is_on %} automation__row--off{% endif %}">
+                    <div class="automation__about">
+                        <p class="automation__name">{{ schedule.name }}</p>
+                        <p class="automation__meta">{{ schedule.sections }}</p>
+                        <p class="automation__meta">{{ schedule.meta }}</p>
+                    </div>
+                    {% if reports.may_edit %}
+                        <div class="automation__actions">
+                            <button class="btn btn-ghost btn-sm"
+                                    type="button"
+                                    data-writes="{{ schedule.tests }}"
+                                    data-stays
+                                    data-says="{{ text.anx_rep_test_sent }}"
+                                    data-tells-why>{{ text.anx_rep_test }}</button>
+                            <form data-writes="{{ schedule.writes }}"
+                                  data-body="{{ schedule.toggled }}"
+                                  data-submits-on-change
+                                  data-tells-why>
+                                <input class="toggle"
+                                       type="checkbox"
+                                       role="switch"
+                                       name="enabled"
+                                       aria-label="{{ text.anx_alert_enabled }}"
+                                       {% if schedule.is_on %}checked{% endif %}>
+                            </form>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-opens="{{ schedule.form.dialog }}"
+                                    aria-haspopup="dialog"
+                                    aria-label="{{ text.anx_alert_edit }}">
+                                {{ <icon name="pencil" size={15} /> }}
+                            </button>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-writes="{{ schedule.removes }}"
+                                    data-undo="{{ text.anx_rep_deleted }}"
+                                    data-tells-why
+                                    aria-label="{{ text.anx_alert_delete }}">
+                                {{ <icon name="trash-2" size={15} /> }}
+                            </button>
+                        </div>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% </section_card> %}
+    {% if reports.may_edit %}
+        {% <section_card title={text.anx_presets_title} description={text.anx_rep_presets_desc}> %}
+        <ul class="automation__list">
+            {% for preset in reports.presets %}
+                <li class="automation__row">
+                    <div class="automation__about">
+                        <p class="automation__name">{{ preset.name }}</p>
+                        <p class="automation__meta">{{ preset.sections }}</p>
+                    </div>
+                    {{ <button label={text.anx_preset_use} size="sm" opens={preset.form.dialog} /> }}
+                </li>
+            {% endfor %}
+        </ul>
+        {% </section_card> %}
+        {{ <analytics_recipient_options recipients={reports.recipients} /> }}
+        {{ <analytics_report_form form={reports.blank} reports={reports} text={text} /> }}
+        {% for schedule in reports.schedules %}
+            {{ <analytics_report_form form={schedule.form} reports={reports} text={text} /> }}
+        {% endfor %}
+        {% for preset in reports.presets %}
+            {{ <analytics_report_form form={preset.form} reports={reports} text={text} /> }}
+        {% endfor %}
+    {% endif %}
+</div>
+{% endcomponent analytics_reports %}

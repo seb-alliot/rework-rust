@@ -74,7 +74,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 // Small JSON answers gain a few bytes and cost a third of the
                 // throughput: only what fills a packet is compressed.
                 .with_compression(|c| c.min_size(1024).level(CompressionLevel::Fastest))
-                .with_session_memory_limit(5 * 1024 * 1024, 10 * 1024 * 1024)
+                // Runique's own limits. Each visit without a cookie opens a
+                // session for five minutes: 10 MB filled within seconds and
+                // every new visitor was then refused.
+                .with_session_memory_limit(128 * 1024 * 1024, 256 * 1024 * 1024)
                 .with_session_cleanup_interval(5)
                 .with_allowed_hosts(|h| {
                     h.host(format!("localhost:{port}"))

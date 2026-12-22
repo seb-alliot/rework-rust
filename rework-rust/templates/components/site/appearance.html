@@ -1,0 +1,287 @@
+{# The look of a community site. `appearance`: an `Appearance` of
+   `pages/dashboard/community/site/appearance.rs`; `api`: the site's API.
+   `site/appearance.js` redraws the preview at each change and keeps the
+   settings the form sends; `site/images.js` runs the library of images. #}
+{% component site_appearance(appearance, api: string, text) %}
+{% set look = appearance.look %}
+{% set templates = appearance.templates %}
+{# ── Templates ───────────────────────────────────────────────────────────── #}
+{% <section_card title={text.ste_gal_card_title} description={text.ste_gal_card_desc} icon="layout-template"> %}
+<div class="st-templates">
+    {% if templates.undo_title %}
+        {% <callout text={text.ste_gal_undo_banner_desc} title={templates.undo_title}> %}
+        <button class="btn btn-primary btn-sm"
+                type="button"
+                data-writes="POST {{ api }}/templates/keep"
+                data-tells-why>{{ text.ste_gal_keep }}</button>
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                data-writes="POST {{ api }}/templates/undo"
+                data-confirms="{{ templates.undo_question }}"
+                data-says="{{ text.ste_gal_undone }}"
+                data-tells-why>
+            {{ <icon name="rotate-ccw" size={15} /> }}{{ text.ste_gal_undo }}
+        </button>
+        {% </callout> %}
+    {% endif %}
+    <div class="st-templates__links">
+        <a class="btn btn-primary" href="{{ templates.browse_href }}">{{ <icon name="layout-template" size={15} /> }}{{ text.ste_gal_browse }}</a>
+        <a class="btn btn-secondary" href="{{ templates.share_href }}">{{ <icon name="send" size={15} /> }}{{ text.ste_gal_share }}</a>
+    </div>
+</div>
+{% </section_card> %}
+<div class="st-look">
+    <form class="stack st-look__form"
+          data-look
+          data-themes="{{ look.themes }}"
+          data-writes="PATCH {{ api }}"
+          data-says="{{ text.ste_appearance_saved }}"
+          data-tells-why
+          data-guards
+          data-nulls="customCss logoUrl bannerUrl faviconUrl">
+        <input type="hidden" name="theme" value="{{ look.theme }}">
+        <input type="hidden"
+               name="themeSettings"
+               value="{{ look.settings }}"
+               data-json>
+        {# ── Theme ───────────────────────────────────────────────────────────── #}
+        {% <section_card title={text.ste_theme} description={text.ste_theme_desc} icon="palette"> %}
+        <div class="st-themes">
+            {% for card in look.cards %}
+                <button class="st-theme"
+                        type="button"
+                        aria-pressed="{% if card.is_picked %}true{% else %}false{% endif %}"
+                        data-theme="{{ card.key }}">
+                    <span class="st-theme__swatch" data-style="--pv-accent: {{ card.accent }};">
+                        {% for palette in card.palettes %}
+                            <span class="st-theme__half"
+                                  data-style="--pv-bg: {{ palette.background }}; --pv-surface: {{ palette.surface }}; --pv-border: {{ palette.border }}; --pv-header: {{ palette.header }};">
+                                <span class="st-theme__bar{% if card.has_side_menu %} st-theme__bar--side{% endif %}"><span class="st-theme__dot"></span></span>
+                                <span class="st-theme__card"></span>
+                            </span>
+                        {% endfor %}
+                    </span>
+                    <span class="st-theme__name">{{ card.label }}</span>
+                    <span class="st-theme__said">{{ card.said }}</span>
+                </button>
+            {% endfor %}
+        </div>
+        {% </section_card> %}
+        {# ── Fine settings ───────────────────────────────────────────────────── #}
+        {% <section_card title={text.ste_theme_fine} icon="sliders"> %}
+        <div class="st-fine">
+            <div class="st-fine__wide">
+                {{ <segmented name="mode" label={text.ste_mode} options={look.modes} value={look.mode} unsent={true} /> }}
+                <p class="field__hint">{{ text.ste_mode_hint }}</p>
+            </div>
+            {% <field id="st-accent" label={text.ste_accent}> %}
+            <div class="st-accent">
+                <input class="st-accent__color"
+                       id="st-accent"
+                       type="color"
+                       value="{{ look.accent }}"
+                       data-setting="accent">
+                <span class="st-accent__code" data-accent-code>{{ look.accent }}</span>
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        data-resets-accent
+                        {% if not look.has_own_accent %}hidden{% endif %}>{{ text.ste_reset }}</button>
+            </div>
+            {% </field> %}
+            {% <field id="st-radius" label={text.ste_radius}> %}
+            <input class="st-range"
+                   id="st-radius"
+                   type="range"
+                   min="0"
+                   max="24"
+                   value="{{ look.radius }}"
+                   aria-describedby="st-radius-help"
+                   data-setting="radius">
+            <p class="field__hint" id="st-radius-help">
+                <span data-radius-shown>{{ look.radius }}</span>px
+            </p>
+            {% </field> %}
+            {% <field id="st-font" label={text.ste_font}> %}
+            <select class="input" id="st-font" data-setting="font">
+                {% for group in look.font_groups %}
+                    <optgroup label="{{ group.label }}">
+                        {% for font in group.fonts %}
+                            <option value="{{ font }}"{% if font == look.font %} selected{% endif %}>{{ font }}</option>
+                        {% endfor %}
+                    </optgroup>
+                {% endfor %}
+            </select>
+            {% </field> %}
+            {% <field id="st-heading-font" label={text.ste_heading_font}> %}
+            <select class="input" id="st-heading-font" data-setting="headingFont">
+                {% for group in look.font_groups %}
+                    <optgroup label="{{ group.label }}">
+                        {% for font in group.fonts %}
+                            <option value="{{ font }}"
+                                    {% if font == look.heading_font %}selected{% endif %}>{{ font }}</option>
+                        {% endfor %}
+                    </optgroup>
+                {% endfor %}
+            </select>
+            {% </field> %}
+            {% <field id="st-background" label={text.ste_background}> %}
+            <select class="input" id="st-background" data-setting="background">
+                {% for choice in look.backgrounds %}
+                    <option value="{{ choice.value }}"
+                            {% if choice.value == look.background %}selected{% endif %}>{{ choice.label }}</option>
+                {% endfor %}
+            </select>
+            {% </field> %}
+        </div>
+        {% </section_card> %}
+        {# ── Logo, banner and favicon ────────────────────────────────────────── #}
+        {% <section_card title={text.ste_branding} description={text.ste_branding_desc} icon="image"> %}
+        <div class="st-slots">
+            {% for slot in look.slots %}
+                <div class="st-slot"
+                     data-slot="{{ slot.name }}"
+                     data-from-discord="{{ slot.from_discord }}"
+                     data-own-text="{{ text.ste_brand_custom }}"
+                     data-discord-text="{{ text.ste_brand_discord }}">
+                    <p class="st-strong">{{ slot.label }}</p>
+                    <div class="st-slot__shown{% if slot.is_banner %} st-slot__shown--banner{% endif %}">
+                        <img alt=""
+                             {% if slot.own %} src="{{ slot.own }}"{% elif slot.from_discord %} src="{{ slot.from_discord }}"{% else %} hidden{% endif %}>
+                        <span class="st-small"
+                              {% if slot.own or slot.from_discord %}hidden{% endif %}>—</span>
+                    </div>
+                    <p class="st-small" data-slot-said>
+                        {% if slot.own %}
+                            {{ text.ste_brand_custom }}
+                        {% else %}
+                            {{ text.ste_brand_discord }}
+                        {% endif %}
+                    </p>
+                    <input type="hidden" name="{{ slot.name }}" value="{{ slot.own }}">
+                    <div class="st-slot__buttons">
+                        <button class="btn btn-secondary btn-sm"
+                                type="button"
+                                data-opens="st-images"
+                                data-picks-for="{{ slot.name }}">{{ text.ste_brand_change }}</button>
+                        <button class="btn btn-ghost btn-sm"
+                                type="button"
+                                data-slot-resets
+                                {% if not slot.own %}hidden{% endif %}>{{ text.ste_brand_reset }}</button>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        {% </section_card> %}
+        {# ── Free CSS ────────────────────────────────────────────────────────── #}
+        {% <section_card title={text.ste_custom_css} description={text.ste_custom_css_desc} icon="code"> %}
+        <div class="st-css">
+            <textarea class="input st-css__code"
+                      name="customCss"
+                      rows="10"
+                      spellcheck="false"
+                      maxlength="30000"
+                      placeholder=".site-root h2 { }"
+                      aria-label="{{ text.ste_custom_css }}">{{ look.custom_css }}</textarea>
+            <p class="st-small">{{ text.ste_custom_css_rules }}</p>
+        </div>
+        {% </section_card> %}
+        <div class="st-look__end">
+            <button class="btn btn-primary" type="submit" data-needs-edits>
+                {{ <icon name="check" size={15} /> }}{{ text.common_save }}
+            </button>
+        </div>
+    </form>
+    {# ── Preview of the published site ─────────────────────────────────────── #}
+    {% set preview = look.preview %}
+    <aside class="st-preview" aria-label="{{ text.ste_preview_live }}">
+        <div class="st-preview__head">
+            <p class="st-strong">{{ text.ste_preview_live }}</p>
+            {{ <segmented name="previewMode" label={text.ste_preview_live} options={look.preview_modes} value={look.preview_mode} unsent={true} /> }}
+        </div>
+        <div class="st-pv"
+             data-preview
+             data-style="{{ preview.style }}"
+             data-discord-logo="{{ preview.discord_logo }}"
+             data-discord-banner="{{ preview.discord_banner }}">
+            <div class="st-pv__header">
+                <span class="st-pv__logo">
+                    <img alt="" hidden data-pv-logo>
+                    <span data-pv-initial>{{ preview.initial }}</span></span>
+                    <strong class="st-pv__name">{{ preview.name }}</strong>
+                    <span class="st-pv__links"><span class="is-current">{{ text.ste_link_home }}</span><span>{{ text.ste_link_wiki }}</span><span>{{ text.ste_link_blog }}</span></span>
+                </div>
+                <div class="st-pv__hero" data-pv-hero>
+                    <strong class="st-pv__title">{{ preview.name }}</strong>
+                    <span class="st-pv__lead">{{ preview.tagline }}</span>
+                    <span class="st-pv__stats"><span class="st-pv__dot"></span>128 {{ text.ste_preview_online }} · 1 284 {{ text.ste_preview_members }}</span>
+                    <span class="st-pv__button">{{ text.ste_preview_join }}</span>
+                </div>
+                <div class="st-pv__body">
+                    <p class="st-pv__section">{{ text.ste_preview_news }}</p>
+                    <div class="st-pv__cards">
+                        <div class="st-pv__card">
+                            <span class="st-pv__cover"></span><span class="st-pv__card-title">{{ text.ste_preview_card_one }}</span><span class="st-pv__date">12/10</span>
+                        </div>
+                        <div class="st-pv__card">
+                            <span class="st-pv__cover"></span><span class="st-pv__card-title">{{ text.ste_preview_card_two }}</span><span class="st-pv__date">12/10</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="st-pv__footer">© {{ preview.name }}</div>
+            </div>
+        </aside>
+    </div>
+    {{ <site_menu menu={appearance.menu} api={api} text={text} /> }}
+    {# ── The site's library of images ────────────────────────────────────────── #}
+    {% <modal id="st-images" title={text.ste_assets_title} description={text.ste_assets_subtitle} close_label={text.common_close} size="lg"> %}
+    <div data-images data-api="{{ api }}/assets">
+        <div class="st-drop"
+             role="region"
+             aria-label="{{ text.ste_assets_drop }}"
+             data-drop>
+            <p class="st-quiet">{{ text.ste_assets_drop }}</p>
+            <button class="btn btn-secondary btn-sm" type="button" data-uploads>
+                {{ <icon name="upload" size={15} /> }}{{ text.ste_assets_upload }}
+            </button>
+            <input class="sr-only"
+                   type="file"
+                   accept="image/png,image/jpeg,image/gif,image/webp,image/avif"
+                   multiple
+                   aria-label="{{ text.ste_assets_upload }}">
+        </div>
+        <div data-images-empty{% if appearance.assets %} hidden{% endif %}>
+            {% <empty_state title={text.ste_assets_empty} description={text.ste_assets_empty_desc} icon="image"> %}
+            <button class="btn btn-secondary btn-sm" type="button" data-uploads>
+                {{ <icon name="upload" size={15} /> }}{{ text.ste_assets_upload }}
+            </button>
+            {% </empty_state> %}
+        </div>
+        <ul class="st-images">
+            {% for image in appearance.assets %}
+                <li data-image="{{ image.id }}">
+                    <button class="st-image" type="button" data-url="{{ image.url }}">
+                        <img src="{{ image.url }}" alt="" loading="lazy">
+                        <span class="st-image__said">{{ image.said }}</span>
+                    </button>
+                    <button class="st-image__remove"
+                            type="button"
+                            aria-label="{{ text.common_delete }}"
+                            data-removes>×</button>
+                </li>
+            {% endfor %}
+        </ul>
+        <template>
+            <li>
+                <button class="st-image" type="button">
+                    <img alt="" loading="lazy">
+                    <span class="st-image__said"></span>
+                </button>
+                <button class="st-image__remove"
+                        type="button"
+                        aria-label="{{ text.common_delete }}"
+                        data-removes>×</button>
+            </li>
+        </template>
+    </div>
+    {% </modal> %}
+{% endcomponent site_appearance %}

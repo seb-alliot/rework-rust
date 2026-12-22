@@ -1,0 +1,99 @@
+{# The slash commands. `commands`: a `Commands` of
+   `pages/dashboard/general/server_analytics/commands.rs`; `text`: the texts of
+   the page. The table is searched and sorted by `searched_table.js`. #}
+{% component commands(commands, text) %}
+<div class="anx-stack">
+    {% if commands.is_empty %}
+        {{ <callout text={text.anx_cmd_empty_desc} title={text.anx_cmd_empty_title} /> }}
+        {% if commands.all_time %}
+            {% <section_card
+                title={text.anx_cmd_all_time}
+                description={text.anx_cmd_all_time_desc}
+            > %}{{ <bar_list items={commands.all_time} /> }}{% </section_card> %}
+        {% endif %}
+    {% else %}
+        {% if commands.card %}{{ <chart_card card={commands.card} text={text} /> }}{% endif %}
+        {{ <figures figures={commands.figures} compared_to={text.anx_delta_title} /> }}
+        {% <section_card title={text.anx_cmd_table} description={text.anx_cmd_table_desc}> %}
+        <div class="commands" data-searched-table>
+            <label class="commands__search">
+                <span class="sr-only">{{ text.anx_top_search }}</span>
+                <input class="input"
+                       type="search"
+                       placeholder="{{ text.anx_cmd_search }}"
+                       data-table-search>
+            </label>
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.anx_cmd_command }}</th>
+                            <th scope="col" class="table__number" aria-sort="descending">
+                                <button class="commands__sort" type="button" data-table-sort="uses">{{ text.anx_cmd_uses }}</button>
+                            </th>
+                            {% if commands.compare %}<th scope="col" class="table__number">{{ text.anx_table_delta }}</th>{% endif %}
+                            <th scope="col" class="table__number">
+                                <button class="commands__sort" type="button" data-table-sort="users">{{ text.anx_cmd_users }}</button>
+                            </th>
+                            <th scope="col" class="table__number">
+                                <button class="commands__sort" type="button" data-table-sort="errors">{{ text.anx_cmd_errors }}</button>
+                            </th>
+                            <th scope="col" class="table__number">
+                                <button class="commands__sort" type="button" data-table-sort="duration">{{ text.anx_cmd_duration }}</button>
+                            </th>
+                            <th scope="col">
+                                <span class="sr-only">{{ text.anx_cmd_trend }}</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in commands.rows %}
+                            <tr data-name="{{ row.name | lower }}"
+                                data-uses="{{ row.sort.uses }}"
+                                data-users="{{ row.sort.users }}"
+                                data-errors="{{ row.sort.errors }}"
+                                data-duration="{{ row.sort.duration }}">
+                                <th scope="row">
+                                    <span class="commands__name">{{ row.name }}</span>
+                                    <span class="commands__bar" aria-hidden="true"><span data-style="width: {{ row.fill }}%;"></span></span>
+                                </th>
+                                <td class="table__number">
+                                    {{ row.uses }} <span class="commands__muted">· {{ row.share }}</span>
+                                </td>
+                                {% if commands.compare %}<td class="table__number">{{ row.change }}</td>{% endif %}
+                                <td class="table__number">{{ row.users }}</td>
+                                <td class="table__number{% if row.is_failing %} commands__failing{% endif %}">{{ row.errors }}</td>
+                                <td class="table__number">{{ row.duration }}</td>
+                                <td>
+                                    {% if row.spark %}{{ <sparkline id={"cmd-" ~ loop.index} points={row.spark} fill={false} /> }}{% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% </section_card> %}
+        <div class="anx-tops">
+            {% <section_card title={text.anx_cmd_top_users} description={text.anx_cmd_top_users_desc}> %}
+            <ol class="commands__users">
+                {% for user in commands.users %}
+                    <li>
+                        <span class="commands__rank">{{ user.rank }}</span>{{ <linked_user member={user.member} /> }}<span class="commands__muted">{{ user.commands }}</span><strong>{{ user.uses }}</strong>
+                    </li>
+                {% endfor %}
+            </ol>
+            {% </section_card> %}
+            {% <section_card title={text.anx_cmd_unused} description={text.anx_cmd_unused_desc}> %}
+            {% if commands.unused %}
+                <ul class="commands__unused">
+                    {% for name in commands.unused %}<li>{{ name }}</li>{% endfor %}
+                </ul>
+            {% else %}
+                <p class="commands__muted">{{ text.anx_cmd_unused_empty }}</p>
+            {% endif %}
+            {% </section_card> %}
+        </div>
+    {% endif %}
+</div>
+{% endcomponent commands %}

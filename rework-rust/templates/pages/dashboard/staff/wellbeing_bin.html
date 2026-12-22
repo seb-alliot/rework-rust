@@ -1,0 +1,48 @@
+{# `part`: a `BinPart` of `pages/dashboard/staff/wellbeing/mod.rs`, for
+   `case_list.js`: the cases thrown away, which the cell puts back, or erases
+   before their time when two of its members ask. #}
+{% set text = part.text %}
+{% if part.has_failed %}
+    <div data-unread></div>
+{% elif not part.binned %}
+    {{ <empty_state title={text.wb_trash_empty} icon="trash" /> }}
+{% else %}
+    <ul class="wb-rows">
+        {% for case in part.binned %}
+            {% set server = part.api ~ "/cases/" ~ case.id %}
+            <li class="wb-binned">
+                <p class="wb-case__title">{{ case.title }}</p>
+                <p class="wb-case__about">{{ case.binned }}</p>
+                <div class="wb-binned__actions">
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-restores="{{ case.id }}"
+                            data-says="{{ text.toast_wb_case_restored }}"
+                            data-failed="{{ text.toast_wb_update_failed }}">
+                        {{ <icon name="rotate-ccw" size={15} /> }}{{ text.wb_restore }}
+                    </button>
+                    {% if case.erasing == "to_ask" %}
+                        <button class="btn btn-ghost btn-sm"
+                                type="button"
+                                data-erases="{{ server }}/purge-request"
+                                data-says="{{ text.toast_wb_purge_requested }}"
+                                data-failed="{{ text.toast_wb_update_failed }}">
+                            {{ <icon name="trash" size={15} /> }}{{ text.wb_purge_request }}
+                        </button>
+                    {% elif case.erasing == "waiting" %}
+                        <span class="wb-note">{{ text.wb_purge_waiting }}</span>
+                    {% else %}
+                        <button class="btn btn-danger btn-sm"
+                                type="button"
+                                data-erases="{{ server }}/purge"
+                                data-confirms="{{ text.wb_purge_q }} {{ text.wb_purge_warn }}"
+                                data-says="{{ text.toast_wb_case_purged }}"
+                                data-failed="{{ text.toast_wb_update_failed }}">
+                            {{ <icon name="trash" size={15} /> }}{{ case.approves }}
+                        </button>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

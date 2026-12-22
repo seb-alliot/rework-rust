@@ -1,0 +1,120 @@
+{# Members, under the active members. `members`: a `Members` of
+   `pages/dashboard/general/server_analytics/members.rs`; `text`: the texts of
+   the page. #}
+{% component member_overview(members, text) %}
+<div class="anx-stack">
+    {% if members.card %}{{ <chart_card card={members.card} text={text} /> }}{% endif %}
+    {% if members.has_tag %}
+        {{ <tag_joins_card title={text.tjc_title} description={text.tjc_desc} empty_text={text.tjc_empty} tag={members.tag} /> }}
+    {% endif %}
+    <div class="members__grid">
+        {% <section_card title={text.anx_mem_sources_title} description={members.sources_description}> %}
+        {% if members.kinds %}
+            {{ <bar_list items={members.kinds} /> }}
+        {% else %}
+            <p class="members__empty">{{ text.anx_funnel_empty }}</p>
+        {% endif %}
+        {% </section_card> %}
+        {% <section_card title={text.anx_mem_quality_title} description={text.anx_mem_quality_desc}> %}
+        <div class="members__quality">
+            <div class="metric-tabs"
+                 role="group"
+                 aria-label="{{ text.anx_mem_quality_title }}">
+                {% for tile in members.quality %}
+                    <div class="metric-tab"
+                         data-style="--metric-color: var(--series-1);"
+                         {% if tile.hint %}title="{{ tile.hint }}"{% endif %}>
+                        <span class="metric-tab__label">{{ tile.label }}</span>
+                        <span class="metric-tab__row"><span class="metric-tab__value">{{ tile.value }}</span></span>
+                    </div>
+                {% endfor %}
+            </div>
+            {% if members.ages %}
+                <div>
+                    <p class="members__subtitle">{{ text.anx_mem_age_title }}</p>
+                    <ul class="members__ages">
+                        {% for age in members.ages %}
+                            <li class="members__age">
+                                <span class="members__age-label">{{ age.label }}</span>
+                                <span class="members__age-track" aria-hidden="true"><span class="members__age-fill{% if age.is_young %} members__age-fill--young{% endif %}"
+      data-style="width: {{ age.fill }}%;"></span></span>
+                                <span class="members__age-value">{{ age.value }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        </div>
+        {% </section_card> %}
+    </div>
+    <div class="members__grid">
+        {% <section_card title={text.anx_mem_links_title} description={text.anx_mem_links_desc} flush={true}> %}
+        {% if members.links %}
+            <div class="table-scroll members__scroll">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.anx_mem_link }}</th>
+                            <th scope="col">{{ text.anx_mem_inviter }}</th>
+                            <th scope="col" class="table__number">{{ text.anx_funnel_joined }}</th>
+                            <th scope="col" class="table__number">{{ text.anx_mem_retention }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for link in members.links %}
+                            <tr>
+                                <th scope="row">
+                                    <span class="members__link">{{ link.name }}</span>
+                                    {% if link.code %}<span class="members__sub">{{ link.code }}</span>{% endif %}
+                                    {% if link.is_vanity %}<span class="members__sub">{{ text.anx_mem_src_vanity }}</span>{% endif %}
+                                </th>
+                                <td>{{ link.inviter }}</td>
+                                <td class="table__number">{{ link.joined }}</td>
+                                <td class="table__number">{{ link.retention }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="members__empty members__empty--padded">{{ text.anx_mem_links_empty }}</p>
+        {% endif %}
+        {% </section_card> %}
+        {% <section_card title={text.anx_mem_inviters_title} description={text.anx_mem_inviters_desc} flush={true}> %}
+        {% if members.inviters %}
+            <ol class="members__inviters">
+                {% for inviter in members.inviters %}
+                    <li class="members__inviter">
+                        <span class="members__rank">{{ inviter.rank }}</span>
+                        <span class="members__who">{{ <linked_user member={inviter.member} /> }}</span>
+                        <span class="members__meta" title="{{ text.anx_mem_retention }}">{{ inviter.still_here }}</span>
+                        <span class="members__value">{{ inviter.joined }}</span>
+                        {% if members.compare %}<span class="members__change">{{ inviter.change }}</span>{% endif %}
+                    </li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p class="members__empty members__empty--padded">{{ text.anx_growth_inviters_empty }}</p>
+        {% endif %}
+        {% </section_card> %}
+    </div>
+    {% if members.roles %}
+        <div class="members__grid">
+            {% <section_card title={text.anx_roles_title} description={text.anx_roles_desc}> %}
+            {{ <bar_list items={members.roles} /> }}
+            {% </section_card> %}
+        </div>
+    {% endif %}
+    <div class="members__end">
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                title="{{ text.an_mem_sync_title }}"
+                data-writes="{{ members.rescans }}"
+                data-body='{"force": false}'
+                data-says="{{ text.an_mem_sync_started }}"
+                data-tells-why>
+            {{ <icon name="refresh-cw" size={14} /> }} {{ text.anx_mem_sync }}
+        </button>
+    </div>
+</div>
+{% endcomponent member_overview %}

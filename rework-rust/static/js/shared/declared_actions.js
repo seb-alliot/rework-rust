@@ -14,7 +14,7 @@
 // `data-offers` and `data-offers-text`: a field of the answer, to copy.
 // `data-tells-why`: a refusal is explained with the server's own words, or with
 // those `data-reasons='{"code_taken": "…"}'` around it gives for its code, where
-// `{detail}` is read in the `params` of the answer.
+// `{detail}` is read in the `params` of the answer, or in its own `detail`.
 // `data-notices='{"code": "…"}'`, around it too: what to say of the `notices` of the
 // answer, when it was saved but not quite as asked.
 // `data-confirms`: a question to answer first; with `data-confirms-word`, by writing

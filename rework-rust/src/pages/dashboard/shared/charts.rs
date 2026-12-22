@@ -54,6 +54,10 @@ pub struct Chart {
     curves: Vec<Curve>,
     /// The outline of the likely values.
     range: Option<String>,
+    /// Values piled up, each layer over the one before.
+    areas: Vec<Area>,
+    /// Curves of their own colours, side by side.
+    lines: Vec<Area>,
     pub slots: Vec<Slot>,
     pub marks: Vec<Mark>,
     names: Vec<Name>,
@@ -66,6 +70,20 @@ struct Curve {
     kind: Kind,
     /// As an SVG `polyline` reads them; empty for bars.
     points: String,
+}
+
+#[derive(Serialize)]
+struct Area {
+    label: String,
+    color: &'static str,
+    points: String,
+}
+
+/// A layer of a stacked chart: what one channel or category adds.
+pub struct Layer {
+    pub label: String,
+    pub color: &'static str,
+    pub values: Vec<f64>,
 }
 
 /// The strip of a value, which says what it is when pointed at.
@@ -137,6 +155,8 @@ impl Plot<'_> {
                 .unwrap_or_default(),
             color: self.color,
             range,
+            areas: Vec::new(),
+            lines: Vec::new(),
             highest: (self.written)(scale.highest),
             slots: (0..self.names.len())
                 .map(|at| Slot {
@@ -213,6 +233,149 @@ impl Chart {
     pub fn mark(&mut self, at: usize, tone: &'static str, title: String) {
         let at = middle(at, self.slots.len());
         self.marks.push(Mark { at, tone, title });
+    }
+}
+
+/// `layers` piled up over `names`: a value says what each layer holds.
+pub fn stacked(names: Vec<String>, layers: Vec<Layer>, written: &dyn Fn(f64) -> String) -> Chart {
+    let count = names.len();
+    let mut tops: Vec<Vec<f64>> = Vec::with_capacity(layers.len());
+    for layer in &layers {
+        let below = tops.last().cloned().unwrap_or_else(|| vec![0.0; count]);
+        tops.push(
+            (0..count)
+                .map(|at| below[at] + layer.values.get(at).copied().unwrap_or_default())
+                .collect(),
+        );
+    }
+    let scale = Scale::around(tops.last().into_iter().flatten().copied());
+    let slot = WIDTH / count.max(1) as f64;
+    let line = |values: &[f64]| -> Vec<String> {
+        values
+            .iter()
+            .enumerate()
+            .map(|(at, value)| format!("{:.1},{:.1}", (at as f64 + 0.5) * slot, scale.y(*value)))
+            .collect()
+    };
+    let zero = vec![0.0; count];
+    let areas = layers
+        .iter()
+        .enumerate()
+        .map(|(at, layer)| {
+            let below = if at == 0 { &zero } else { &tops[at - 1] };
+            let mut outline = line(&tops[at]);
+            outline.extend(line(below).into_iter().rev());
+            Area {
+                label: layer.label.clone(),
+                color: layer.color,
+                points: outline.join(" "),
+            }
+        })
+        .collect();
+    let every = count.div_ceil(MOST_NAMES).max(1);
+    Chart {
+        label: layers
+            .first()
+            .map(|layer| layer.label.clone())
+            .unwrap_or_default(),
+        color: layers
+            .first()
+            .map_or("var(--series-1)", |layer| layer.color),
+        curves: Vec::new(),
+        range: None,
+        areas,
+        lines: Vec::new(),
+        highest: written(scale.highest),
+        slots: (0..count)
+            .map(|at| Slot {
+                x: at as f64 * slot,
+                width: slot,
+                title: std::iter::once(names[at].clone())
+                    .chain(layers.iter().map(|layer| {
+                        let value = layer.values.get(at).copied().unwrap_or_default();
+                        format!("{} : {}", layer.label, written(value))
+                    }))
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+                bar: None,
+                href: None,
+                is_picked: false,
+            })
+            .collect(),
+        marks: Vec::new(),
+        names: names
+            .iter()
+            .enumerate()
+            .step_by(every)
+            .map(|(at, name)| Name {
+                at: middle(at, count),
+                text: name.clone(),
+            })
+            .collect(),
+    }
+}
+
+/// `layers` side by side over `names`, each a curve of its colour.
+pub fn lines(names: Vec<String>, layers: Vec<Layer>, written: &dyn Fn(f64) -> String) -> Chart {
+    let count = names.len();
+    let scale = Scale::around(layers.iter().flat_map(|layer| layer.values.iter().copied()));
+    let slot = WIDTH / count.max(1) as f64;
+    let every = count.div_ceil(MOST_NAMES).max(1);
+    Chart {
+        label: layers
+            .first()
+            .map(|layer| layer.label.clone())
+            .unwrap_or_default(),
+        color: layers
+            .first()
+            .map_or("var(--series-1)", |layer| layer.color),
+        curves: Vec::new(),
+        range: None,
+        areas: Vec::new(),
+        lines: layers
+            .iter()
+            .map(|layer| Area {
+                label: layer.label.clone(),
+                color: layer.color,
+                points: layer
+                    .values
+                    .iter()
+                    .take(count)
+                    .enumerate()
+                    .map(|(at, value)| {
+                        format!("{:.1},{:.1}", (at as f64 + 0.5) * slot, scale.y(*value))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" "),
+            })
+            .collect(),
+        highest: written(scale.highest),
+        slots: (0..count)
+            .map(|at| Slot {
+                x: at as f64 * slot,
+                width: slot,
+                title: std::iter::once(names[at].clone())
+                    .chain(layers.iter().filter_map(|layer| {
+                        let value = layer.values.get(at)?;
+                        Some(format!("{} : {}", layer.label, written(*value)))
+                    }))
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+                bar: None,
+                href: None,
+                is_picked: false,
+            })
+            .collect(),
+        marks: Vec::new(),
+        names: names
+            .iter()
+            .enumerate()
+            .step_by(every)
+            .map(|(at, name)| Name {
+                at: middle(at, count),
+                text: name.clone(),
+            })
+            .collect(),
     }
 }
 

@@ -1,4 +1,14 @@
 {# A whole number between `min` and `max`, if any. #}
 {% component number_field(id: string, name: string, label: string, value, min: integer = 0, max: integer = 0, hint: string = "", required: bool = true) %}
-{% <field id={id} label={label} hint={hint}> %}<input class="input" id="{{ id }}" type="number" name="{{ name }}" min="{{ min }}"{% if max %} max="{{ max }}"{% endif %} value="{{ value }}"{% if hint %} aria-describedby="{{ id }}-help"{% endif %}{% if required %} required{% endif %}>{% </field> %}
+{% <field id={id} label={label} hint={hint}> %}
+<input class="input"
+       id="{{ id }}"
+       type="number"
+       name="{{ name }}"
+       min="{{ min }}"
+       {% if max %}max="{{ max }}"{% endif %}
+       value="{{ value }}"
+       {% if hint %}aria-describedby="{{ id }}-help"{% endif %}
+       {% if required %}required{% endif %}>
+{% </field> %}
 {% endcomponent number_field %}

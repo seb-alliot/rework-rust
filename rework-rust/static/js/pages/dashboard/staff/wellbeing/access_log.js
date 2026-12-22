@@ -1,0 +1,26 @@
+// The journal of the cell, taken away as a file for an audit: the accesses,
+// the decisions and the settings of the last twelve months, nothing a case
+// holds. The bot writes down that it was taken.
+let isTaking = false;
+
+document.addEventListener('click', async ({ target }) => {
+  const takes = target.closest('[data-takes-journal]');
+  if (!takes || isTaking) return;
+  isTaking = true;
+  takes.disabled = true;
+  try {
+    const response = await fetch(takes.dataset.takesJournal);
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? '');
+    const address = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = address;
+    link.download = `journal-cellule-bien-etre-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(address);
+  } catch (error) {
+    alert(error.message || takes.dataset.failed);
+  } finally {
+    isTaking = false;
+    takes.disabled = false;
+  }
+});

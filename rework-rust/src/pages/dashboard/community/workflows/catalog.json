@@ -1,0 +1,460 @@
+{
+  "triggers": {
+    "OnMemberJoin": {
+      "sentence": "Quand un membre rejoint le serveur",
+      "icon": "user"
+    },
+    "OnMemberLeave": {
+      "sentence": "Quand un membre quitte le serveur",
+      "icon": "user-x"
+    },
+    "OnRoleAdded": {
+      "sentence": "Quand un rôle est donné à un membre",
+      "icon": "shield"
+    },
+    "OnRoleRemoved": {
+      "sentence": "Quand un rôle est retiré à un membre",
+      "icon": "shield"
+    },
+    "OnLevelUp": {
+      "sentence": "Quand un membre monte de niveau",
+      "icon": "sparkles"
+    },
+    "OnMemberBirthday": {
+      "sentence": "Quand c'est l'anniversaire d'un membre",
+      "icon": "gift"
+    },
+    "OnStarboardFeatured": {
+      "sentence": "Quand un message passe à la une",
+      "icon": "star"
+    },
+    "OnStarboardRemoved": {
+      "sentence": "Quand un message quitte la une",
+      "icon": "star"
+    },
+    "OnReputationGiven": {
+      "sentence": "Quand un membre en remercie un autre",
+      "icon": "heart"
+    },
+    "OnReputationReceived": {
+      "sentence": "Quand un membre est remercié",
+      "icon": "star"
+    },
+    "OnMemberInvited": {
+      "sentence": "Quand un membre arrive par une invitation",
+      "icon": "user-plus"
+    },
+    "OnNicknameChanged": {
+      "sentence": "Quand le surnom d'un membre change",
+      "icon": "pen"
+    },
+    "OnServerTagChanged": {
+      "sentence": "Quand le tag de serveur d'un membre change",
+      "icon": "tag"
+    },
+    "OnMemberBoost": {
+      "sentence": "Quand un membre booste le serveur",
+      "icon": "sparkles"
+    },
+    "OnMemberTenure": {
+      "sentence": "Quand un membre atteint une ancienneté",
+      "icon": "trophy"
+    },
+    "OnMemberInactive": {
+      "sentence": "Quand un membre n'écrit plus depuis un moment",
+      "icon": "clock"
+    },
+    "OnMessageSend": {
+      "sentence": "Quand un message est envoyé",
+      "icon": "message-square"
+    },
+    "OnReactionAdd": {
+      "sentence": "Quand un membre réagit à un message",
+      "icon": "sparkles"
+    },
+    "OnReactionRemove": {
+      "sentence": "Quand un membre retire sa réaction",
+      "icon": "sparkles"
+    },
+    "OnMessageEdit": {
+      "sentence": "Quand un message est modifié",
+      "icon": "pen"
+    },
+    "OnThreadCreated": {
+      "sentence": "Quand un fil ou un post de forum est créé",
+      "icon": "message-circle"
+    },
+    "OnVoiceJoin": {
+      "sentence": "Quand un membre rejoint un salon vocal",
+      "icon": "mic"
+    },
+    "OnVoiceLeave": {
+      "sentence": "Quand un membre quitte un salon vocal",
+      "icon": "mic"
+    },
+    "OnVoiceMove": {
+      "sentence": "Quand un membre change de salon vocal",
+      "icon": "mic"
+    },
+    "OnSanctionApplied": {
+      "sentence": "Quand une sanction est appliquée",
+      "icon": "alert-triangle"
+    },
+    "OnSchedule": {
+      "sentence": "À heure fixe",
+      "icon": "clock"
+    },
+    "OnTicketCreated": {
+      "sentence": "Quand un ticket est ouvert",
+      "icon": "message-circle"
+    },
+    "OnTicketClosed": {
+      "sentence": "Quand un ticket est fermé",
+      "icon": "message-circle"
+    },
+    "OnTicketRated": {
+      "sentence": "Quand un membre note un ticket",
+      "icon": "trophy"
+    },
+    "OnFormSubmitted": {
+      "sentence": "Quand un formulaire est envoyé",
+      "icon": "file-text"
+    },
+    "OnSuggestionCreated": {
+      "sentence": "Quand un membre publie une suggestion",
+      "icon": "file-text"
+    },
+    "OnSuggestionResolved": {
+      "sentence": "Quand le staff traite une suggestion",
+      "icon": "file-text"
+    },
+    "OnSuggestionThresholdReached": {
+      "sentence": "Quand une suggestion atteint le seuil de votes",
+      "icon": "file-text"
+    },
+    "OnBetResolved": {
+      "sentence": "Quand un pari est tranché",
+      "icon": "coins"
+    },
+    "OnBetRefunded": {
+      "sentence": "Quand un pari est annulé",
+      "icon": "coins"
+    },
+    "OnClanDebtOpened": {
+      "sentence": "Quand un membre mise des points qu'il n'a pas",
+      "icon": "alert-triangle"
+    },
+    "OnClanDebtCleared": {
+      "sentence": "Quand un membre solde sa dette de clan",
+      "icon": "sparkles"
+    },
+    "OnGiveawayEntry": {
+      "sentence": "Quand un membre participe à un concours",
+      "icon": "gift"
+    },
+    "OnGiveawayWinner": {
+      "sentence": "Quand un membre gagne un concours",
+      "icon": "trophy"
+    },
+    "OnGiveawayEnded": {
+      "sentence": "Quand un concours se termine",
+      "icon": "gift"
+    },
+    "OnQuestCompleted": {
+      "sentence": "Quand un membre termine une quête",
+      "icon": "trophy"
+    },
+    "OnSeasonStarted": {
+      "sentence": "Quand une saison s'ouvre",
+      "icon": "flag"
+    },
+    "OnTournamentStarted": {
+      "sentence": "Quand un tournoi est lancé",
+      "icon": "flag"
+    },
+    "OnTournamentMatchPlayed": {
+      "sentence": "Quand un match de tournoi est joué",
+      "icon": "trophy"
+    },
+    "OnTournamentFinished": {
+      "sentence": "Quand un tournoi se termine",
+      "icon": "trophy"
+    },
+    "OnSeasonEnded": {
+      "sentence": "Quand une saison se termine",
+      "icon": "trophy"
+    },
+    "OnFunGameWon": {
+      "sentence": "Quand un membre gagne un mini-jeu",
+      "icon": "trophy"
+    },
+    "OnMessageDelete": {
+      "sentence": "Quand un message est supprimé",
+      "icon": "trash"
+    },
+    "OnAutoModTriggered": {
+      "sentence": "Quand l'AutoMod sanctionne un message",
+      "icon": "shield"
+    },
+    "OnAegisAlert": {
+      "sentence": "Quand AegisAI émet une alerte",
+      "icon": "shield"
+    },
+    "OnVerificationPassed": {
+      "sentence": "Quand un membre réussit la vérification",
+      "icon": "shield"
+    },
+    "OnSanctionRevoked": {
+      "sentence": "Quand une sanction est levée",
+      "icon": "shield"
+    },
+    "OnChannelCreated": {
+      "sentence": "Quand un salon est créé",
+      "icon": "message-square"
+    },
+    "OnChannelDeleted": {
+      "sentence": "Quand un salon est supprimé",
+      "icon": "trash"
+    },
+    "OnRoleCreated": {
+      "sentence": "Quand un rôle est créé",
+      "icon": "user-plus"
+    },
+    "OnRoleDeleted": {
+      "sentence": "Quand un rôle est supprimé",
+      "icon": "user-x"
+    }
+  },
+  "steps": {
+    "OnMemberJoin": "Arrivée d'un membre",
+    "OnMemberLeave": "Départ d'un membre",
+    "OnRoleAdded": "Rôle attribué",
+    "OnRoleRemoved": "Rôle retiré",
+    "OnMessageSend": "Message envoyé",
+    "OnReactionAdd": "Réaction ajoutée",
+    "OnReactionRemove": "Réaction retirée",
+    "OnVoiceJoin": "Arrivée en vocal",
+    "OnVoiceLeave": "Départ du vocal",
+    "OnTicketCreated": "Ticket créé",
+    "OnTicketClosed": "Ticket fermé",
+    "OnTicketRated": "Avis sur un ticket",
+    "OnFormSubmitted": "Formulaire envoyé",
+    "OnSuggestionCreated": "Suggestion publiée",
+    "OnSuggestionThresholdReached": "Seuil de votes atteint",
+    "OnSuggestionResolved": "Suggestion traitée",
+    "OnSanctionApplied": "Sanction appliquée",
+    "OnSchedule": "Planification",
+    "OnGiveawayEntry": "Participation à un concours",
+    "OnGiveawayWinner": "Gagnant d'un concours",
+    "OnGiveawayEnded": "Fin d'un concours",
+    "OnFunGameWon": "Victoire à un mini-jeu",
+    "OnReputationGiven": "Remerciement donné",
+    "OnReputationReceived": "Remerciement reçu",
+    "OnMemberBirthday": "Anniversaire d'un membre",
+    "OnStarboardFeatured": "Message mis à la une",
+    "OnStarboardRemoved": "Message retiré de la une",
+    "OnSeasonStarted": "Saison ouverte",
+    "OnSeasonEnded": "Saison clôturée",
+    "OnTournamentStarted": "Tournoi lancé",
+    "OnTournamentMatchPlayed": "Match de tournoi joué",
+    "OnTournamentFinished": "Tournoi terminé",
+    "OnQuestCompleted": "Quête terminée",
+    "OnLevelUp": "Passage de niveau",
+    "OnBetResolved": "Pari tranché",
+    "OnBetRefunded": "Pari annulé",
+    "OnClanDebtOpened": "Dette de clan creusée",
+    "OnClanDebtCleared": "Dette de clan soldée",
+    "OnMessageDelete": "Message supprimé",
+    "OnAutoModTriggered": "AutoMod déclenché",
+    "OnAegisAlert": "Alerte AegisAI",
+    "OnVerificationPassed": "Vérification réussie",
+    "OnSanctionRevoked": "Sanction levée",
+    "OnChannelCreated": "Salon créé",
+    "OnChannelDeleted": "Salon supprimé",
+    "OnRoleCreated": "Rôle créé",
+    "OnRoleDeleted": "Rôle supprimé",
+    "OnMemberInvited": "Arrivée par invitation",
+    "OnMessageEdit": "Message modifié",
+    "OnVoiceMove": "Changement de salon vocal",
+    "OnThreadCreated": "Fil créé",
+    "OnNicknameChanged": "Surnom modifié",
+    "OnServerTagChanged": "Tag de serveur modifié",
+    "OnMemberBoost": "Boost du serveur",
+    "OnMemberTenure": "Ancienneté atteinte",
+    "OnMemberInactive": "Membre inactif",
+    "If": "Si",
+    "Switch": "Aiguillage",
+    "ForEach": "Pour chaque",
+    "Delay": "Attendre",
+    "Cooldown": "Délai de récupération",
+    "SendMessage": "Envoyer un message",
+    "SendEmbed": "Envoyer un encadré",
+    "SendDM": "Envoyer un message privé",
+    "AddRole": "Donner un rôle",
+    "RemoveRole": "Retirer un rôle",
+    "SetNickname": "Changer le surnom",
+    "TimeoutMember": "Exclure temporairement",
+    "KickMember": "Expulser du serveur",
+    "DeleteMessage": "Supprimer un message",
+    "AddReaction": "Réagir à un message",
+    "PinMessage": "Épingler un message",
+    "LockChannel": "Verrouiller un salon",
+    "UnlockChannel": "Déverrouiller un salon",
+    "SetSlowmode": "Régler le mode lent",
+    "CreateThread": "Ouvrir un fil",
+    "BanMember": "Bannir",
+    "CreateTicket": "Ouvrir un ticket",
+    "RenameChannel": "Renommer un salon",
+    "ReplyToMessage": "Répondre à un message",
+    "AddTemporaryRole": "Donner un rôle temporaire",
+    "GiveCoins": "Donner des pièces",
+    "RemoveCoins": "Retirer des pièces",
+    "GiveXp": "Donner de l'XP",
+    "AddMemberNote": "Ajouter une note au membre",
+    "KeepMessage": "Tenir un message à jour",
+    "SendLogMessage": "Écrire dans les logs",
+    "AddToVariable": "Ajouter à une variable",
+    "SetVariable": "Définir une variable",
+    "ConstText": "Texte",
+    "ConstNumber": "Nombre",
+    "ConstBoolean": "Booléen",
+    "FormatText": "Texte composé",
+    "SelectRole": "Un rôle",
+    "SelectChannel": "Un salon",
+    "MemberInfo": "Infos du membre",
+    "MessageInfo": "Infos du message",
+    "ChannelInfo": "Infos du salon",
+    "RunInfo": "Fréquence du membre",
+    "GetVariable": "Valeur d'une variable",
+    "RankingInfo": "Classements du serveur",
+    "GuildInfo": "Infos du serveur",
+    "HasRole": "Possède le rôle",
+    "HasAnyRole": "Possède un des rôles",
+    "TextStartsWith": "Texte commence par",
+    "ChannelEquals": "Salon est",
+    "TextContains": "Texte contient",
+    "TextEquals": "Texte est égal à",
+    "Compare": "Comparer",
+    "Logic": "ET / OU",
+    "Not": "NON",
+    "Concat": "Concaténer",
+    "TextLength": "Longueur du texte",
+    "Math": "Calcul",
+    "ListLength": "Taille de la liste"
+  },
+  "paused": [],
+  "templates": [
+    {
+      "id": "welcome",
+      "icon": "user"
+    },
+    {
+      "id": "young-account",
+      "icon": "shield"
+    },
+    {
+      "id": "anti-invite",
+      "icon": "alert-triangle"
+    },
+    {
+      "id": "level-reward",
+      "icon": "sparkles"
+    },
+    {
+      "id": "reaction-role",
+      "icon": "smile"
+    },
+    {
+      "id": "reaction-role-remove",
+      "icon": "smile"
+    },
+    {
+      "id": "reputation-thanks-dm",
+      "icon": "heart"
+    },
+    {
+      "id": "reputation-milestone",
+      "icon": "star"
+    },
+    {
+      "id": "ticket-welcome",
+      "icon": "message-circle"
+    },
+    {
+      "id": "welcome-followup",
+      "icon": "send"
+    },
+    {
+      "id": "newcomer-role",
+      "icon": "clock"
+    },
+    {
+      "id": "boost-thanks",
+      "icon": "gift"
+    },
+    {
+      "id": "inactive-reminder",
+      "icon": "bell"
+    },
+    {
+      "id": "tenure-anniversary",
+      "icon": "calendar"
+    },
+    {
+      "id": "anti-flood",
+      "icon": "alert-triangle"
+    },
+    {
+      "id": "suspicious-account",
+      "icon": "shield"
+    },
+    {
+      "id": "warn-escalation",
+      "icon": "alert-triangle"
+    },
+    {
+      "id": "distress-ticket",
+      "icon": "heart"
+    },
+    {
+      "id": "conflict-slowmode",
+      "icon": "clock"
+    },
+    {
+      "id": "auto-thread",
+      "icon": "message-square"
+    },
+    {
+      "id": "introductions",
+      "icon": "user"
+    },
+    {
+      "id": "weekly-reminder",
+      "icon": "calendar"
+    },
+    {
+      "id": "night-lock",
+      "icon": "lock"
+    },
+    {
+      "id": "morning-unlock",
+      "icon": "lock"
+    },
+    {
+      "id": "ticket-low-rating",
+      "icon": "alert-triangle"
+    },
+    {
+      "id": "suggestion-approved",
+      "icon": "star"
+    },
+    {
+      "id": "keyword-reply",
+      "icon": "message-square"
+    },
+    {
+      "id": "ephemeral-messages",
+      "icon": "trash"
+    }
+  ]
+}

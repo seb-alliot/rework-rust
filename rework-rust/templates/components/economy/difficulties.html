@@ -2,16 +2,40 @@
    `difficulty`: a `Difficulties` of `pages/dashboard/economy/difficulties.rs`. `difficulties.js` asks what
    would change before it does. #}
 {% component difficulties(difficulty, title: string, description: string, hint: string, active: string, may_manage: bool, advised: string = "") %}
-<section class="difficulties" data-difficulties="{{ difficulty.writes }}" data-sent="{{ difficulty.sent }}" data-texts="{{ difficulty.texts }}">
-  <header><div><h3>{{ title }}</h3>{% if description %}<p>{{ description }}</p>{% endif %}</div><span class="badge badge--primary">{{ difficulty.current }}</span></header>
-  <div class="difficulties__levels">
-    {% for level in difficulty.levels %}
-    <button type="button" value="{{ level.id }}" aria-pressed="{{ level.is_picked }}" data-question="{{ level.question }}"{% if not may_manage %} disabled{% endif %}>
-      <span>{{ <icon name={level.icon} size={14} /> }}<b>{{ level.label }}</b>{% if level.is_picked %}<small>{{ active }}</small>{% elif level.is_advised %}<small>{{ advised }}</small>{% endif %}</span>
-      {{ level.effect }}{% if level.changes %}<span class="difficulties__changes">{% for change in level.changes %}<i>{{ change }}</i>{% endfor %}</span>{% endif %}
-    </button>
-    {% endfor %}
-  </div>
-  <p>{{ hint }}</p>
+<section class="difficulties"
+         data-difficulties="{{ difficulty.writes }}"
+         data-sent="{{ difficulty.sent }}"
+         data-texts="{{ difficulty.texts }}">
+    <header>
+        <div>
+            <h3>{{ title }}</h3>
+            {% if description %}<p>{{ description }}</p>{% endif %}
+        </div>
+        <span class="badge badge--primary">{{ difficulty.current }}</span>
+    </header>
+    <div class="difficulties__levels">
+        {% for level in difficulty.levels %}
+            <button type="button"
+                    value="{{ level.id }}"
+                    aria-pressed="{{ level.is_picked }}"
+                    data-question="{{ level.question }}"
+                    {% if not may_manage %}disabled{% endif %}>
+                <span>{{ <icon name={level.icon} size={14} /> }}<b>{{ level.label }}</b>
+                    {% if level.is_picked %}
+                        <small>{{ active }}</small>
+                    {% elif level.is_advised %}
+                        <small>{{ advised }}</small>
+                    {% endif %}
+                </span>
+                {{ level.effect }}
+                {% if level.changes %}
+                    <span class="difficulties__changes">
+                        {% for change in level.changes %}<i>{{ change }}</i>{% endfor %}
+                    </span>
+                {% endif %}
+            </button>
+        {% endfor %}
+    </div>
+    <p>{{ hint }}</p>
 </section>
 {% endcomponent difficulties %}

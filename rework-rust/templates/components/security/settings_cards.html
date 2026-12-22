@@ -4,90 +4,233 @@
    `components/security/settings_cards.css`, its script `settings_cards.js`.
    `test`: what the link to the simulator says. #}
 {% component settings_card(card, actions = "", test: string = "") %}
-{% set header %}{% if card.test %}<a class="btn btn-ghost btn-sm" href="{{ card.test }}">{{ <icon name="history" size={15} /> }}{{ test }}</a>{% endif %}{% if card.switch %}{{ <toggle name={card.switch.name} label={card.title} checked={card.switch.on} disabled={card.locked} /> }}{% endif %}{{ actions }}{% endset %}
+{% set header -%}
+    {% if card.test %}
+        <a class="btn btn-ghost btn-sm" href="{{ card.test }}">{{ <icon name="history" size={15} /> }}{{ test }}</a>
+    {% endif %}
+    {% if card.switch %}
+        {{ <toggle name={card.switch.name} label={card.title} checked={card.switch.on} disabled={card.locked} /> }}
+    {% endif %}
+    {{ actions }}
+{%- endset %}
 {% <section_card title={card.title} description={card.description} icon={card.icon} actions={header}> %}
 <fieldset class="stack sc-rows"{% if card.locked %} disabled{% endif %}>
-  {% for row in card.rows %}{{ <settings_row_of row={row} /> }}{% endfor %}
-  {% if card.when_on %}
-  <fieldset class="stack sc-rows sc-part" data-when="{{ card.switch.name }}" data-is="on"{% if not card.switch.on %} hidden disabled{% endif %}>
-    {% for row in card.when_on %}{{ <settings_row_of row={row} /> }}{% endfor %}
-  </fieldset>
-  {% endif %}
+    {% for row in card.rows %}{{ <settings_row_of row={row} /> }}{% endfor %}
+    {% if card.when_on %}
+        <fieldset class="stack sc-rows sc-part"
+                  data-when="{{ card.switch.name }}"
+                  data-is="on"
+                  {% if not card.switch.on %}hidden disabled{% endif %}>
+            {% for row in card.when_on %}{{ <settings_row_of row={row} /> }}{% endfor %}
+        </fieldset>
+    {% endif %}
 </fieldset>
 {% </section_card> %}
 {% endcomponent settings_card %}
-
 {% component settings_row_of(row) %}
-{% set shown = "" %}{% if row.when %}{% set shown = row.when %}{% endif %}
+{% set shown = "" %}
+{% if row.when %}
+    {% set shown = row.when %}
+{% endif %}
 {% if row.kind == "switch" %}
-<div class="sc-switch"{% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden{% endif %}{% endif %}>
-  <div class="sc-switch__text">
-    <p class="sc-switch__label">{{ row.label }}{% if row.badge %} <span class="sc-switch__badge">{{ row.badge }}</span>{% endif %}</p>
-    {% if row.help %}<p class="sc-switch__help">{{ row.help }}</p>{% endif %}
-  </div>
-  {{ <toggle name={row.name} label={row.label} checked={row.on} /> }}
-</div>
+    <div class="sc-switch"
+         {% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden{% endif %}
+         {% endif %}>
+        <div class="sc-switch__text">
+            <p class="sc-switch__label">
+                {{ row.label }}
+                {% if row.badge %}<span class="sc-switch__badge">{{ row.badge }}</span>{% endif %}
+            </p>
+            {% if row.help %}<p class="sc-switch__help">{{ row.help }}</p>{% endif %}
+        </div>
+        {{ <toggle name={row.name} label={row.label} checked={row.on} /> }}
+    </div>
 {% elif row.kind == "fields" %}
-<fieldset class="sc-fields sc-fields--{{ row.columns }}{% if row.boxed %} sc-fields--boxed{% endif %}"{% if row.with_any %} data-with-any="{{ row.with_any }}"{% endif %}{% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden disabled{% endif %}{% endif %}>
-  {% for field in row.fields %}{{ <settings_field field={field} /> }}{% endfor %}
-</fieldset>
+    <fieldset class="sc-fields sc-fields--{{ row.columns }}{% if row.boxed %} sc-fields--boxed{% endif %}"
+              {% if row.with_any %}data-with-any="{{ row.with_any }}"{% endif %}
+              {% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden disabled{% endif %}
+              {% endif %}>
+        {% for field in row.fields %}{{ <settings_field field={field} /> }}{% endfor %}
+    </fieldset>
 {% elif row.kind == "note" %}
-<p class="sc-note sc-note--{{ row.level }}"{% if row.level == "age_warning" %} data-age-warning hidden{% endif %}{% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden{% endif %}{% endif %}>{{ row.text }}</p>
+    <p class="sc-note sc-note--{{ row.level }}"
+       {% if row.level == "age_warning" %}data-age-warning hidden{% endif %}
+       {% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden{% endif %}
+       {% endif %}>{{ row.text }}</p>
 {% elif row.kind == "callout" %}
-<div{% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden{% endif %}{% endif %}>{{ <callout text={row.text} level={row.level} /> }}</div>
+    <div {% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden{% endif %}
+         {% endif %}>
+        {{ <callout text={row.text} level={row.level} /> }}
+    </div>
 {% elif row.kind == "link" %}
-<a class="sc-link" href="{{ row.href }}"{% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden{% endif %}{% endif %}>{{ <icon name={row.icon} size={16} /> }}<span><b>{{ row.text }}</b>{% if row.description %}<small>{{ row.description }}</small>{% endif %}</span></a>
+    <a class="sc-link"
+       href="{{ row.href }}"
+       {% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden{% endif %}
+       {% endif %}>{{ <icon name={row.icon} size={16} /> }}<span><b>{{ row.text }}</b>
+        {% if row.description %}<small>{{ row.description }}</small>{% endif %}
+    </span></a>
 {% elif row.kind == "boxes" %}
-<fieldset class="sc-boxes"{% if row.unlisted %} data-unlisted="{{ row.unlisted }}"{% endif %}{% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden disabled{% endif %}{% endif %}>
-  {% if row.title %}<legend class="sc-boxes__title">{{ row.title }}</legend>{% endif %}
-  {% if row.help %}<p class="sc-note">{{ row.help }}</p>{% endif %}
-  {% for tick in row.boxes %}
-  <label class="sc-box">{% if row.unlisted %}<input type="checkbox" value="{{ tick.name }}" name="{{ row.unlisted }}-shown" data-unsent{% if tick.is_on %} checked{% endif %}>{% else %}<input type="checkbox" name="{{ tick.name }}"{% if tick.is_on %} checked{% endif %}>{% endif %}<span><b>{{ tick.label }}</b>{% if tick.help %}<small>{{ tick.help }}</small>{% endif %}</span></label>
-  {% endfor %}
-</fieldset>
+    <fieldset class="sc-boxes"
+              {% if row.unlisted %}data-unlisted="{{ row.unlisted }}"{% endif %}
+              {% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden disabled{% endif %}
+              {% endif %}>
+        {% if row.title %}<legend class="sc-boxes__title">{{ row.title }}</legend>{% endif %}
+        {% if row.help %}<p class="sc-note">{{ row.help }}</p>{% endif %}
+        {% for tick in row.boxes %}
+            <label class="sc-box">
+                {% if row.unlisted %}
+                    <input type="checkbox"
+                           value="{{ tick.name }}"
+                           name="{{ row.unlisted }}-shown"
+                           data-unsent
+                           {% if tick.is_on %}checked{% endif %}>
+                {% else %}
+                    <input type="checkbox"
+                           name="{{ tick.name }}"
+                           {% if tick.is_on %}checked{% endif %}>
+                {% endif %}
+                <span><b>{{ tick.label }}</b>
+                    {% if tick.help %}<small>{{ tick.help }}</small>{% endif %}
+                </span>
+            </label>
+        {% endfor %}
+    </fieldset>
 {% elif row.kind == "chips" %}
-<div class="sc-chips" data-chips="{{ row.name }}"{% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden{% endif %}{% endif %}>
-  {% for label in row.labels %}<p class="sc-chips__title"{% if label.when %} data-when="{{ label.when.field }}" data-is="{{ label.when.is }}"{% if not label.when.shown %} hidden{% endif %}{% endif %}>{{ label.text }}</p>{% endfor %}
-  <div class="sc-chips__list">
-    {% for chip in row.chips %}<label class="sc-chip"><input type="checkbox" name="{{ row.name }}" value="{{ chip.id }}" data-listed{% if chip.is_on %} checked{% endif %}><span>{{ chip.name }}</span></label>{% endfor %}
-  </div>
-  {# Two scripts show it: one for the mode, one for the roles ticked. #}
-  {% if row.warning %}<div{% if row.warning.when %} data-when="{{ row.warning.when.field }}" data-is="{{ row.warning.when.is }}"{% if not row.warning.when.shown %} hidden{% endif %}{% endif %}><p class="sc-note sc-note--warning" data-while-none="{{ row.name }}" hidden>{{ row.warning.text }}</p></div>{% endif %}
-</div>
+    <div class="sc-chips"
+         data-chips="{{ row.name }}"
+         {% if shown %} data-when="{{ shown.field }}" data-is="{{ shown.is }}"{% if not shown.shown %} hidden{% endif %}
+         {% endif %}>
+        {% for label in row.labels %}
+            <p class="sc-chips__title"
+               {% if label.when %} data-when="{{ label.when.field }}" data-is="{{ label.when.is }}"{% if not label.when.shown %} hidden{% endif %}
+               {% endif %}>{{ label.text }}</p>
+        {% endfor %}
+        <div class="sc-chips__list">
+            {% for chip in row.chips %}
+                <label class="sc-chip">
+                    <input type="checkbox"
+                           name="{{ row.name }}"
+                           value="{{ chip.id }}"
+                           data-listed
+                           {% if chip.is_on %}checked{% endif %}>
+                    <span>{{ chip.name }}</span>
+                </label>
+            {% endfor %}
+        </div>
+        {# Two scripts show it: one for the mode, one for the roles ticked. #}
+        {% if row.warning %}
+            <div {% if row.warning.when %} data-when="{{ row.warning.when.field }}" data-is="{{ row.warning.when.is }}"{% if not row.warning.when.shown %} hidden{% endif %}
+                 {% endif %}>
+                <p class="sc-note sc-note--warning"
+                   data-while-none="{{ row.name }}"
+                   hidden>{{ row.warning.text }}</p>
+            </div>
+        {% endif %}
+    </div>
 {% endif %}
 {% endcomponent settings_row_of %}
-
 {% component settings_field(field) %}
 {% set help_id = field.name ~ "-help" %}
 {# A choice shown only with some value of another field: a fieldset, so that it
    isn't sent while hidden. #}
-{% set when = none %}{% if field.kind == "choice" %}{% set when = field.when %}{% endif %}
-{% if when %}<fieldset class="sc-part" data-when="{{ when.field }}" data-is="{{ when.is }}"{% if not when.shown %} hidden disabled{% endif %}>{% endif %}
-<div class="field">
-  <label class="field__label" for="{{ field.name }}">{{ field.label }}</label>
-  {% if field.kind == "number" %}
-  <input class="input" id="{{ field.name }}" type="number" name="{{ field.name }}" min="{{ field.min }}" max="{{ field.max }}" value="{% if field.value is not none %}{{ field.value }}{% endif %}" data-number{% if field.help %} aria-describedby="{{ help_id }}"{% endif %}>
-  {% elif field.kind == "decimal" %}
-  <input class="input" id="{{ field.name }}" type="number" name="{{ field.name }}" min="{{ field.min }}" max="{{ field.max }}" step="{{ field.step }}" value="{% if field.value is not none %}{{ field.value }}{% endif %}" data-number{% if field.help %} aria-describedby="{{ help_id }}"{% endif %}>
-  {% elif field.kind == "choice" %}
-  <select class="input" id="{{ field.name }}" name="{{ field.name }}"{% if field.sent == "or_null" %} data-or-null{% elif field.sent == "number" %} data-number{% endif %}{% if field.help %} aria-describedby="{{ help_id }}"{% endif %}>
-    {% for option in field.options %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}{% if option.when %} data-when="{{ option.when.field }}" data-is="{{ option.when.is }}"{% if not option.when.shown %} hidden{% endif %}{% endif %}>{{ option.label }}</option>{% endfor %}
-  </select>
-  {% for help in field.helps %}<p class="field__hint"{% if help.when %} data-when="{{ help.when.field }}" data-is="{{ help.when.is }}"{% if not help.when.shown %} hidden{% endif %}{% endif %}>{{ help.text }}</p>{% endfor %}
-  {% elif field.kind == "range" %}
-  <input class="sc-range" id="{{ field.name }}" type="range" name="{{ field.name }}" min="{{ field.min }}" max="{{ field.max }}" step="1" value="{{ field.value }}" data-number>
-  <div class="sc-range__steps">{% for step in field.steps %}<span>{{ step }}</span>{% endfor %}</div>
-  {% for help in field.helps %}<p class="field__hint"{% if help.when %} data-when="{{ help.when.field }}" data-is="{{ help.when.is }}"{% if not help.when.shown %} hidden{% endif %}{% endif %}>{{ help.text }}</p>{% endfor %}
-  {% elif field.kind == "text" %}
-  <textarea class="input" id="{{ field.name }}" name="{{ field.name }}" rows="2"{% if field.help %} aria-describedby="{{ help_id }}"{% endif %}>{{ field.value }}</textarea>
-  {% elif field.kind == "lines" %}
-  <textarea class="input sc-lines" id="{{ field.name }}" name="{{ field.name }}" rows="3" placeholder="{{ field.placeholder }}" data-lines{% if field.lowercase %} data-lowercase{% endif %}{% if field.help %} aria-describedby="{{ help_id }}"{% endif %}>{{ field.value }}</textarea>
-  {% elif field.kind == "many" %}
-  {{ <multi_select id={field.name} name={field.name} options={field.options} values={field.values} placeholder={field.placeholder} /> }}
-  {% elif field.kind == "ids" %}
-  {{ <text_list id={field.name} name={field.name} values={field.values} label={field.placeholder} add={field.add} removes={field.removes} placeholder="123456789012345678" /> }}
-  {% endif %}
-  {% if field.help %}<p class="field__hint" id="{{ help_id }}">{{ field.help }}</p>{% endif %}
-</div>
-{% if when %}</fieldset>{% endif %}
+{% set when = none %}
+{% if field.kind == "choice" %}
+    {% set when = field.when %}
+{% endif %}
+{% if when %}
+    <fieldset class="sc-part"
+              data-when="{{ when.field }}"
+              data-is="{{ when.is }}"
+              {% if not when.shown %}hidden disabled{% endif %}>
+    {% endif %}
+    <div class="field">
+        <label class="field__label" for="{{ field.name }}">{{ field.label }}</label>
+        {% if field.kind == "number" %}
+            <input class="input"
+                   id="{{ field.name }}"
+                   type="number"
+                   name="{{ field.name }}"
+                   min="{{ field.min }}"
+                   max="{{ field.max }}"
+                   value="{% if field.value is not none %}{{ field.value }}{% endif %}"
+                   data-number
+                   {% if field.help %}aria-describedby="{{ help_id }}"{% endif %}>
+        {% elif field.kind == "decimal" %}
+            <input class="input"
+                   id="{{ field.name }}"
+                   type="number"
+                   name="{{ field.name }}"
+                   min="{{ field.min }}"
+                   max="{{ field.max }}"
+                   step="{{ field.step }}"
+                   value="{% if field.value is not none %}{{ field.value }}{% endif %}"
+                   data-number
+                   {% if field.help %}aria-describedby="{{ help_id }}"{% endif %}>
+        {% elif field.kind == "choice" %}
+            <select class="input"
+                    id="{{ field.name }}"
+                    name="{{ field.name }}"
+                    {% if field.sent == "or_null" %} data-or-null{% elif field.sent == "number" %} data-number{% endif %}
+                    {% if field.help %}aria-describedby="{{ help_id }}"{% endif %}>
+                {% for option in field.options %}
+                    <option value="{{ option.value }}"
+                            {% if option.picked %}selected{% endif %}
+                            {% if option.when %} data-when="{{ option.when.field }}" data-is="{{ option.when.is }}"{% if not option.when.shown %} hidden{% endif %}
+                            {% endif %}>{{ option.label }}</option>
+                {% endfor %}
+            </select>
+            {% for help in field.helps %}
+                <p class="field__hint"
+                   {% if help.when %} data-when="{{ help.when.field }}" data-is="{{ help.when.is }}"{% if not help.when.shown %} hidden{% endif %}
+                   {% endif %}>{{ help.text }}</p>
+            {% endfor %}
+        {% elif field.kind == "range" %}
+            <input class="sc-range"
+                   id="{{ field.name }}"
+                   type="range"
+                   name="{{ field.name }}"
+                   min="{{ field.min }}"
+                   max="{{ field.max }}"
+                   step="1"
+                   value="{{ field.value }}"
+                   data-number>
+            <div class="sc-range__steps">
+                {% for step in field.steps %}<span>{{ step }}</span>{% endfor %}
+            </div>
+            {% for help in field.helps %}
+                <p class="field__hint"
+                   {% if help.when %} data-when="{{ help.when.field }}" data-is="{{ help.when.is }}"{% if not help.when.shown %} hidden{% endif %}
+                   {% endif %}>{{ help.text }}</p>
+            {% endfor %}
+        {% elif field.kind == "text" %}
+            <textarea class="input"
+                      id="{{ field.name }}"
+                      name="{{ field.name }}"
+                      rows="2"
+                      {% if field.help %}aria-describedby="{{ help_id }}"{% endif %}>{{ field.value }}</textarea>
+        {% elif field.kind == "lines" %}
+            <textarea class="input sc-lines"
+                      id="{{ field.name }}"
+                      name="{{ field.name }}"
+                      rows="3"
+                      placeholder="{{ field.placeholder }}"
+                      data-lines
+                      {% if field.lowercase %}data-lowercase{% endif %}
+                      {% if field.help %} aria-describedby="{{ help_id }}"{% endif %}>{{ field.value }}</textarea>
+        {% elif field.kind == "many" %}
+            {{ <multi_select id={field.name} name={field.name} options={field.options} values={field.values} placeholder={field.placeholder} /> }}
+        {% elif field.kind == "ids" %}
+            {{ <text_list
+                id={field.name}
+                name={field.name}
+                values={field.values}
+                label={field.placeholder}
+                add={field.add}
+                removes={field.removes}
+                placeholder="123456789012345678"
+            /> }}
+        {% endif %}
+        {% if field.help %}<p class="field__hint" id="{{ help_id }}">{{ field.help }}</p>{% endif %}
+    </div>
+    {% if when %}</fieldset>{% endif %}
 {% endcomponent settings_field %}

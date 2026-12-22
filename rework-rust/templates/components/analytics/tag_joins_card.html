@@ -1,16 +1,25 @@
 {# Copy and formatted metric strings are supplied by the page context. #}
 {% component tag_joins_card(title: string, description: string, empty_text: string, tag = none) %}
 {% <section_card title={title} description={description}> %}
-  {% if not tag %}
-  <p class="tag-joins-card__empty">{{ empty_text }}</p>
-  {% else %}
-  <div class="tag-joins-card__metrics">
-    <div><p>{{ tag.holders_label }}</p><strong>{{ tag.holders_value }}</strong></div>
-    <div><p>{{ tag.gained_label }}</p><strong>{{ tag.gained_value }}</strong></div>
-    <div><p>{{ tag.unknown_label }}</p><strong>{{ tag.unknown_value }}</strong></div>
-  </div>
-  <p class="tag-joins-card__hint">{{ tag.unknown_hint }}</p>
-  <p class="tag-joins-card__days">{{ tag.days_text }}</p>
-  {% endif %}
+{% if not tag %}
+    <p class="tag-joins-card__empty">{{ empty_text }}</p>
+{% else %}
+    <div class="tag-joins-card__metrics">
+        <div>
+            <p>{{ tag.holders_label }}</p>
+            <strong>{{ tag.holders_value }}</strong>
+        </div>
+        <div>
+            <p>{{ tag.gained_label }}</p>
+            <strong>{{ tag.gained_value }}</strong>
+        </div>
+        <div>
+            <p>{{ tag.unknown_label }}</p>
+            <strong>{{ tag.unknown_value }}</strong>
+        </div>
+    </div>
+    <p class="tag-joins-card__hint">{{ tag.unknown_hint }}</p>
+    <p class="tag-joins-card__days">{{ tag.days_text }}</p>
+{% endif %}
 {% </section_card> %}
 {% endcomponent tag_joins_card %}

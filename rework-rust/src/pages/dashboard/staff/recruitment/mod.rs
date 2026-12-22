@@ -1,0 +1,193 @@
+//! `/dashboard/{guild_id}/recruitment`: the candidatures to the staff, as
+//! `Recruitment.svelte` shows them, and under `?tab=google-forms` the forms of
+//! Google they come from. The filters, the search and the open candidature are
+//! in the address: the page's parts are read again in place.
+mod candidate_file;
+mod candidates;
+pub mod export;
+mod google_forms;
+mod saved;
+mod settings;
+mod texts;
+
+use runique::{axum::extract::rejection::QueryRejection, prelude::*};
+
+use self::{
+    candidate_file::Reviewing,
+    candidates::{Board, FORMS_TAB, View},
+    google_forms::GoogleForms,
+    saved::{
+        Candidate, CandidaturesAnswer, Forms, FormsAnswer, HierarchiesAnswer, Hierarchy, Tutor,
+        TutorsAnswer,
+    },
+    settings::Settings,
+};
+use crate::common::response::Failure;
+use crate::pages::dashboard::{
+    layout::page_frame,
+    shared::{
+        measures::PageTab,
+        member_visit::Visit,
+        page_links::{link_to, query_of},
+        translated_texts::{Texts, text, text_with, texts},
+    },
+};
+
+const TEMPLATE: &str = "pages/dashboard/staff/recruitment.html";
+const PATH: &str = "/recruitment";
+const MODULE: &str = "recruitment";
+
+#[derive(Default, Deserialize)]
+pub struct Asked {
+    tab: Option<String>,
+    status: Option<String>,
+    q: Option<String>,
+    form: Option<String>,
+    sort: Option<String>,
+    id: Option<String>,
+    then: Option<String>,
+}
+
+/// What `pages/dashboard/staff/recruitment.html` shows.
+#[derive(Serialize)]
+struct RecruitmentPage {
+    is_off: bool,
+    modules: String,
+    may_configure: bool,
+    tabs: Vec<PageTab>,
+    shows_forms: bool,
+    /// On the tab of the candidatures; `None` when the bot doesn't give them.
+    board: Option<Board>,
+    /// On the other tab; `None` when the bot doesn't give them.
+    google_forms: Option<GoogleForms>,
+    /// Where the forms are written.
+    forms_api: String,
+    /// Where a form of recruitment is made.
+    forms_page: String,
+    settings: Option<Settings>,
+    /// `Formulaire : {name}`, for the script to fill.
+    script_of: String,
+    /// `Enregistre ({mod}+S)`, the key being the one of the member's computer.
+    save_step: String,
+    text: Texts,
+}
+
+/// What the bot knows of the candidatures.
+struct Known {
+    candidatures: Option<Vec<Candidate>>,
+    forms: Forms,
+    google_forms: Option<FormsAnswer>,
+    tutors: Vec<Tutor>,
+    hierarchies: Vec<Hierarchy>,
+}
+
+impl Known {
+    /// With `only_forms`, the tab of the forms: nothing else is asked.
+    async fn ask(visit: &Visit, only_forms: bool) -> Self {
+        if only_forms {
+            return Self {
+                candidatures: None,
+                forms: Forms::default(),
+                google_forms: visit.ask_bot("/recruitment/forms").await,
+                tutors: Vec::new(),
+                hierarchies: Vec::new(),
+            };
+        }
+        let ((candidatures, forms), tutors, hierarchies) = tokio::join!(
+            candidatures_and_forms(visit),
+            visit.ask_bot::<TutorsAnswer>("/recruitment/tutors"),
+            visit.ask_bot::<HierarchiesAnswer>("/staff/hierarchies"),
+        );
+        Self {
+            candidatures,
+            forms,
+            google_forms: None,
+            tutors: tutors.map(|answer| answer.tutors).unwrap_or_default(),
+            hierarchies: hierarchies
+                .map(|answer| answer.hierarchies)
+                .unwrap_or_default(),
+        }
+    }
+}
+
+/// The candidatures, `None` when the bot doesn't give them, and the forms they
+/// answer: a form that can't be read leaves its ids as they are.
+async fn candidatures_and_forms(visit: &Visit) -> (Option<Vec<Candidate>>, Forms) {
+    let (candidatures, own, custom) = tokio::join!(
+        visit.ask_bot::<CandidaturesAnswer>("/recruitment/candidatures"),
+        visit.ask_bot::<FormsAnswer>("/recruitment/forms"),
+        visit.ask_bot::<FormsAnswer>("/custom-forms?includeStructure=true"),
+    );
+    (
+        candidatures.map(CandidaturesAnswer::read),
+        Forms::read(&[own, custom]),
+    )
+}
+
+pub async fn recruitment(
+    Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
+    visit: Visit,
+) -> Result<Response, Failure> {
+    let Query(asked) = asked.unwrap_or_default();
+    let view = View::of(asked);
+    let (shell, known, zone) = tokio::join!(
+        page_frame::load(&engine, &visit.member, PATH),
+        Known::ask(&visit, view.shows_forms),
+        visit.timezone(&engine),
+    );
+    let Some((shell, state)) = shell? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let zone = zone?;
+    let id = visit.guild_id();
+    let manages = visit.member.access.can_manage_settings();
+    let may_configure = manages || state.may_configure(MODULE);
+    let here = link_to(id, PATH);
+    let api = format!("/api/dashboard/guilds/{id}{PATH}");
+    let forms_api = format!("{api}/forms");
+    let Known {
+        candidatures,
+        forms,
+        google_forms,
+        tutors,
+        hierarchies,
+    } = known;
+    let reviewing = Reviewing {
+        api,
+        may_moderate: manages || state.may_moderate(MODULE),
+        tutors,
+        hierarchies,
+    };
+    let board = candidatures.map(|all| Board::of(&all, &forms, &view, &here, &zone, &reviewing));
+    let settings = if may_configure {
+        Some(Settings::ask(&visit).await)
+    } else {
+        None
+    };
+    let tab = |label: &str, icon, tab: &str| PageTab {
+        label: text(label),
+        icon,
+        href: format!("{here}{}", query_of(&[("tab", tab)])),
+        active: view.shows_forms != tab.is_empty(),
+    };
+    let page = RecruitmentPage {
+        is_off: state.is_off(MODULE),
+        modules: link_to(id, "/modules"),
+        may_configure,
+        tabs: vec![
+            tab("recruit_tab_applications", "users", ""),
+            tab("recruit_tab_google_forms", "file-text", FORMS_TAB),
+        ],
+        shows_forms: view.shows_forms,
+        board,
+        google_forms: google_forms.map(|answer| GoogleForms::of(&answer, &forms_api)),
+        forms_api,
+        forms_page: link_to(id, "/forms"),
+        settings,
+        script_of: text_with("recruit_script_modal_form", &[("name", "{name}")]),
+        save_step: text_with("recruit_script_step5", &[("mod", "{mod}")]),
+        text: texts(texts::TEXTS),
+    };
+    Ok(visit.show(TEMPLATE, &shell, "recruitment", &page).await)
+}

@@ -2,9 +2,15 @@
    `options` are `Choice`s of `pages/dashboard/shared/form_choices.rs`. `label` is its empty
    option too; `refused`: what `live_errors.js` says when none is picked. #}
 {% component native_choice(name: string, label: string, options, value: string = "", required: bool = false, refused: string = "") %}
-<select class="input" name="{{ name }}" aria-label="{{ label }}"{% if required %} required{% endif %}{% if refused %} data-refused="{{ refused }}"{% endif %}>
-  <option value="">{{ label }}</option>
-  {% for option in options %}<option value="{{ option.id }}"{% if option.id == value %} selected{% endif %}>{{ option.name }}</option>
-  {% endfor %}
+<select class="input"
+        name="{{ name }}"
+        aria-label="{{ label }}"
+        {% if required %}required{% endif %}
+        {% if refused %}data-refused="{{ refused }}"{% endif %}>
+    <option value="">{{ label }}</option>
+    {% for option in options %}
+        <option value="{{ option.id }}"
+                {% if option.id == value %}selected{% endif %}>{{ option.name }}</option>
+    {% endfor %}
 </select>
 {% endcomponent native_choice %}

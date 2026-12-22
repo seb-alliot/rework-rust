@@ -1,12 +1,12 @@
 {% component selected_rule_chips(rules) %}
 {% if rules %}
-<div class="selected-rule-chips">
-  {% for rule in rules %}
-  <span class="selected-rule-chips__chip">
-    {% if rule.icon %}{{ <icon name={rule.icon} size={12} /> }}{% endif %}
-    <span>{{ rule.label }}</span>
-  </span>
-  {% endfor %}
-</div>
+    <div class="selected-rule-chips">
+        {% for rule in rules %}
+            <span class="selected-rule-chips__chip">
+                {% if rule.icon %}{{ <icon name={rule.icon} size={12} /> }}{% endif %}
+                <span>{{ rule.label }}</span>
+            </span>
+        {% endfor %}
+    </div>
 {% endif %}
 {% endcomponent selected_rule_chips %}

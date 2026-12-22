@@ -1,12 +1,19 @@
 {# Identity and translated empty/withdrawn labels are prepared by the page context. #}
 {% component tournament_entrant_label(label: string, empty: bool = false, avatar_url: string = "", initial: string = "", withdrawn: bool = false, withdrawn_label: string = "") %}
 <span class="tournament-entrant">
-  {% if not empty and avatar_url %}
-  <img class="tournament-entrant__avatar" src="{{ avatar_url }}" alt="" loading="lazy" crossorigin="anonymous">
-  {% elif not empty %}
-  <span class="tournament-entrant__initial" aria-hidden="true">{{ initial }}</span>
-  {% endif %}
-  <span class="tournament-entrant__name{% if empty %} tournament-entrant__name--empty{% endif %}{% if withdrawn %} tournament-entrant__name--withdrawn{% endif %}"{% if withdrawn and withdrawn_label %} title="{{ withdrawn_label }}"{% endif %}>{{ label }}</span>
-  {% if withdrawn and withdrawn_label %}<span class="tournament-entrant__sr-only">({{ withdrawn_label }})</span>{% endif %}
+    {% if not empty and avatar_url %}
+        <img class="tournament-entrant__avatar"
+             src="{{ avatar_url }}"
+             alt=""
+             loading="lazy"
+             crossorigin="anonymous">
+    {% elif not empty %}
+        <span class="tournament-entrant__initial" aria-hidden="true">{{ initial }}</span>
+    {% endif %}
+    <span class="tournament-entrant__name{% if empty %} tournament-entrant__name--empty{% endif %}{% if withdrawn %} tournament-entrant__name--withdrawn{% endif %}"
+          {% if withdrawn and withdrawn_label %}title="{{ withdrawn_label }}"{% endif %}>{{ label }}</span>
+    {% if withdrawn and withdrawn_label %}
+        <span class="tournament-entrant__sr-only">({{ withdrawn_label }})</span>
+    {% endif %}
 </span>
 {% endcomponent tournament_entrant_label %}

@@ -1,0 +1,43 @@
+{# What the server knows of the member. `member`: a `Community` of
+   `pages/dashboard/general/profile/community.rs`. #}
+{% component profile_community(member, text) %}
+<div class="pf-stack">
+    {{ <profile_figures figures={member.figures} /> }}
+    <div class="pf-community">
+        <div class="pf-stack">
+            {% <section_card title={text.pf_bio_title}> %}
+            <p class="pf-bio">{{ member.bio }}</p>
+            {% </section_card> %}
+            {% <section_card title={text.pf_account_details} flush={true}> %}
+            {% for detail in member.details %}
+                {% <list_row label={detail.label} description={detail.text} icon={detail.icon}> %}{% </list_row> %}
+            {% endfor %}
+            {% </section_card> %}
+            {% if member.roles %}
+                {% <section_card title={text.pf_roles}> %}
+                <div class="pf-roles">
+                    {% for role in member.roles %}<span>{{ role }}</span>{% endfor %}
+                </div>
+                {% </section_card> %}
+            {% endif %}
+        </div>
+        {% <section_card title={text.pf_events_history} description={text.pf_recent_participations}> %}
+        {% if member.events %}
+            <ul class="pf-lines">
+                {% for event in member.events %}
+                    <li class="pf-event">
+                        <div>
+                            <p class="pf-event__title">{{ event.title }}</p>
+                            <p class="pf-quiet">{{ event.said }}</p>
+                        </div>
+                        {% if event.score %}<strong>{{ event.score }}</strong>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="pf-none pf-none--tall">{{ text.pf_no_participations }}</p>
+        {% endif %}
+        {% </section_card> %}
+    </div>
+</div>
+{% endcomponent profile_community %}

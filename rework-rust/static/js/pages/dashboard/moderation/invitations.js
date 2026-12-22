@@ -1,0 +1,88 @@
+// The invitations, as `Invitations.svelte` and `InviteDetailsModal.svelte`:
+// copying a link, the exports, and the provenance forms. The rest goes
+// through `declared_actions.js`, the page reloading.
+//   <button data-copies-link="https://discord.gg/…">   copies that address
+//   <button data-does="copy:CODE">                      copies the link of CODE
+//   <button data-exports-invites>                       the CSV of the list shown
+//   <button data-exports-people="csv|xlsx">             the invited of the sheet
+//   <input data-cancels-to="…">                         Escape goes there
+//   <input data-unchanged="…">                          its button waits for a change
+import { downloadSheet } from 'kotbo/xlsx';
+
+const page = document.querySelector('.iv-page');
+const SAID_FOR = 1600;
+
+/** Says it on the button itself for a moment, as `copy.js` does. */
+function sayOn(button, words) {
+  const own = [...button.childNodes];
+  button.textContent = words;
+  setTimeout(() => button.replaceChildren(...own), SAID_FOR);
+}
+
+async function copy(button, link) {
+  try {
+    await navigator.clipboard.writeText(link);
+    sayOn(button, page.dataset.copied);
+  } catch {
+    alert(page.dataset.copyFailed);
+  }
+}
+
+function download(name, content, type) {
+  const link = Object.assign(document.createElement('a'), {
+    href: URL.createObjectURL(new Blob([content], { type })),
+    download: name,
+  });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+const quoted = (cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`;
+const csvOf = (rows, headers, cells) => [headers, ...rows.map(cells)].map((row) => row.map(quoted).join(',')).join('\n');
+const readJson = (id) => JSON.parse(document.getElementById(id)?.textContent ?? '[]');
+
+function exportInvites() {
+  const rows = readJson('iv-export');
+  if (rows.length === 0) return alert(page.dataset.emptyExport);
+  const headers = ['code', 'provenance', 'inviter', 'createdAt', 'uses', 'joins', 'left', 'retention', 'status', 'expiresAt'];
+  const csv = csvOf(rows, headers, (row) => [row.code, row.source, row.inviter, row.created_at, row.uses, row.joins, row.left, row.retention, row.status, row.expires_at]);
+  download(`kotbo_invites_${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8;');
+}
+
+function exportPeople(kind) {
+  const source = document.getElementById('iv-people');
+  const rows = readJson('iv-people');
+  if (rows.length === 0) return alert(source.dataset.empty);
+  const { file } = source.dataset;
+  if (kind === 'xlsx') return downloadSheet(file, 'invites', rows);
+  const headers = Object.keys(rows[0]);
+  download(`${file}.csv`, csvOf(rows, headers, (row) => headers.map((header) => row[header])), 'text/csv;charset=utf-8');
+}
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-copies-link], [data-does^="copy:"], [data-exports-invites], [data-exports-people]');
+  if (!button) return;
+  if (button.dataset.copiesLink) copy(button, button.dataset.copiesLink);
+  else if (button.dataset.does) copy(button, `https://discord.gg/${button.dataset.does.slice('copy:'.length)}`);
+  else if (button.dataset.exportsPeople) exportPeople(button.dataset.exportsPeople);
+  else exportInvites();
+});
+
+for (const field of document.querySelectorAll('[data-cancels-to]')) {
+  field.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') location.assign(field.dataset.cancelsTo);
+  });
+}
+
+for (const field of document.querySelectorAll('[data-unchanged]')) {
+  const button = field.form?.querySelector('button[type="submit"]');
+  if (!button) continue;
+  const reason = button.title;
+  const check = () => {
+    const isSame = field.value.trim() === field.dataset.unchanged;
+    button.disabled = isSame;
+    button.title = isSame ? reason : '';
+  };
+  field.addEventListener('input', check);
+  check();
+}

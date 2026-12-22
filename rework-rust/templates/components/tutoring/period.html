@@ -3,156 +3,317 @@
 {% component tutoring_period(shown, api: string, server: string, text) %}
 {% set head = shown.head %}
 <div class="stack">
-  {% <section_card> %}
-  <div class="tu-head">
-    {{ <tutoring_avatar card={head} large={true} /> }}
-    <div class="tu-head__text">
-      <p class="tu-head__line">{{ <badge label={shown.status.label} tone={shown.status.tone} /> }}<span>{{ shown.mentor }}</span></p>
-      <p>{{ head.when }}{% if head.when %} · {% endif %}{{ head.objectives }}</p>
-      <span class="tu-bar tu-bar--thick" aria-hidden="true"><span data-style="width: {{ head.percent }}%;"></span></span>
-      {% if head.next %}<p class="tu-head__next{% if head.is_overdue %} is-overdue{% endif %}">{{ head.next }}</p>{% endif %}
+    {% <section_card> %}
+    <div class="tu-head">
+        {{ <tutoring_avatar card={head} large={true} /> }}
+        <div class="tu-head__text">
+            <p class="tu-head__line">
+                {{ <badge label={shown.status.label} tone={shown.status.tone} /> }}<span>{{ shown.mentor }}</span>
+            </p>
+            <p>
+                {{ head.when }}
+                {% if head.when %}·{% endif %}
+                {{ head.objectives }}
+            </p>
+            <span class="tu-bar tu-bar--thick" aria-hidden="true"><span data-style="width: {{ head.percent }}%;"></span></span>
+            {% if head.next %}
+                <p class="tu-head__next{% if head.is_overdue %} is-overdue{% endif %}">{{ head.next }}</p>
+            {% endif %}
+        </div>
+        {% if shown.coaches %}
+            <div class="tu-head__actions">
+                {% if head.is_overdue %}
+                    {{ <button label={text.tu_report_new} variant="primary" icon="message-square" opens="tu-report" /> }}
+                {% else %}
+                    {{ <button label={text.tu_report_new} icon="message-square" opens="tu-report" /> }}
+                {% endif %}
+                <button class="btn btn-ghost btn-md"
+                        type="button"
+                        data-opens="tu-decision"
+                        data-picks="PASSED">
+                    {{ <icon name="check" size={15} /> }}{{ text.tu_conclude }}
+                </button>
+            </div>
+        {% endif %}
     </div>
-    {% if shown.coaches %}
-    <div class="tu-head__actions">
-      {% if head.is_overdue %}{{ <button label={text.tu_report_new} variant="primary" icon="message-square" opens="tu-report" /> }}{% else %}{{ <button label={text.tu_report_new} icon="message-square" opens="tu-report" /> }}{% endif %}
-      <button class="btn btn-ghost btn-md" type="button" data-opens="tu-decision" data-picks="PASSED">{{ <icon name="check" size={15} /> }}{{ text.tu_conclude }}</button>
-    </div>
-    {% endif %}
-  </div>
-  {% </section_card> %}
-
-  <div class="tu-layout">
-    <div class="stack">
-      {% <section_card> %}
-      <div class="tu-step__head"><h2>{{ text.tu_objectives_title }}</h2>{% if shown.coaches %}<small>{{ text.tu_objectives_hint }}</small>{% endif %}</div>
-      {% for step in shown.objectives %}
-      <div class="tu-objectives">
-        <h3>{{ step.title }}</h3>
-        <ul class="tu-rows">
-          {% for objective in step.items %}
-          <li class="tu-row">
-            <div class="tu-row__text"><p{% if objective.is_acquired %} class="is-done"{% endif %}>{{ objective.title }}</p>{% if objective.description %}<small>{{ objective.description }}</small>{% endif %}</div>
+    {% </section_card> %}
+    <div class="tu-layout">
+        <div class="stack">
+            {% <section_card> %}
+            <div class="tu-step__head">
+                <h2>{{ text.tu_objectives_title }}</h2>
+                {% if shown.coaches %}<small>{{ text.tu_objectives_hint }}</small>{% endif %}
+            </div>
+            {% for step in shown.objectives %}
+                <div class="tu-objectives">
+                    <h3>{{ step.title }}</h3>
+                    <ul class="tu-rows">
+                        {% for objective in step.items %}
+                            <li class="tu-row">
+                                <div class="tu-row__text">
+                                    <p {% if objective.is_acquired %}class="is-done"{% endif %}>{{ objective.title }}</p>
+                                    {% if objective.description %}<small>{{ objective.description }}</small>{% endif %}
+                                </div>
+                                {% if shown.coaches %}
+                                    <form data-writes="PUT {{ api }}/objectives/{{ objective.id }}"
+                                          data-submits-on-change
+                                          data-tells-why>
+                                        {{ <segmented name="state" label={objective.title} options={shown.objective_states} value={objective.state} /> }}
+                                    </form>
+                                {% else %}
+                                    {{ <badge label={objective.label} tone={objective.tone} /> }}
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% else %}
+                <p class="tu-quiet">
+                    {{ text.tu_objectives_empty }}
+                    {% if shown.programs %}<a href="{{ shown.programs }}">{{ text.tu_objectives_empty_link }}</a>{% endif %}
+                </p>
+            {% endfor %}
+            {% </section_card> %}
+            {% set missions = shown.missions %}
+            {% <section_card> %}
+            <div class="tu-step__head">
+                <h2>{{ text.tu_missions_title }}</h2>
+                {% if missions.list %}<a class="tu-link" href="{{ missions.list.open }}">{{ missions.list.open_label }}</a>{% endif %}
+            </div>
+            {% if missions.list %}
+                {% set list = missions.list %}
+                {% if list.items %}
+                    <ul class="tu-missions">
+                        {% for mission in list.items %}
+                            <li>
+                                <a href="{{ mission.href }}"
+                                   {% if mission.done %}class="is-done"{% endif %}>
+                                    {% if mission.done %}
+                                        {{ <icon name="check-circle" size={14} /> }}
+                                    {% else %}
+                                        {{ <icon name="circle" size={14} /> }}
+                                    {% endif %}
+                                    <code>{{ mission.key }}</code><span>{{ mission.title }}</span>{{ <badge label={mission.column} /> }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="tu-quiet">{{ text.tu_missions_empty }}</p>
+                {% endif %}
+                {% if shown.coaches %}
+                    <form class="tu-inline"
+                          data-writes="POST {{ server }}/doing-lists/{{ list.id }}/items"
+                          data-then="PATCH {{ server }}/doing-lists/{{ list.id }}/items/{item.id}"
+                          data-then-body="{{ list.assignee_body }}"
+                          data-tells-why>
+                        <input class="input"
+                               name="title"
+                               maxlength="200"
+                               required
+                               placeholder="{{ text.tu_mission_ph }}"
+                               aria-label="{{ text.tu_mission_ph }}">
+                        {{ <button label={text.tu_mission_add} kind="submit" size="sm" icon="plus" /> }}
+                    </form>
+                    <p class="tu-quiet">{{ text.tu_missions_hint }}</p>
+                {% endif %}
+            {% elif missions.may_create %}
+                <p class="tu-quiet">{{ text.tu_missions_none }}</p>
+                <p>
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-writes="POST {{ api }}/missions-board"
+                            data-tells-why>
+                        {{ <icon name="list-checks" size={15} /> }}{{ text.tu_missions_create }}
+                    </button>
+                </p>
+            {% else %}
+                <p class="tu-quiet">{{ text.tu_missions_none_apprentice }}</p>
+            {% endif %}
+            {% </section_card> %}
+            {% set logbook = shown.logbook %}
+            {% <section_card title={text.tu_logbook_title}> %}
+            <p class="tu-quiet">{{ logbook.hint }}</p>
+            {% if logbook.may_write %}
+                <form class="stack tu-log" data-writes="POST {{ api }}/logs" data-tells-why>
+                    <textarea class="input"
+                              name="content"
+                              rows="3"
+                              maxlength="4000"
+                              required
+                              placeholder="{{ text.tu_logbook_ph }}"
+                              aria-label="{{ text.tu_logbook_ph }}"></textarea>
+                    <div class="form-buttons">
+                        {{ <button label={text.tu_logbook_add} kind="submit" size="sm" /> }}
+                    </div>
+                </form>
+            {% endif %}
+            {% if logbook.entries %}
+                <ol class="tu-entries">
+                    {% for entry in logbook.entries %}
+                        <li>
+                            <small>{{ entry.day }}</small>
+                            <p>{{ entry.content }}</p>
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% else %}
+                <p class="tu-quiet">{{ text.tu_logbook_empty }}</p>
+            {% endif %}
+            {% </section_card> %}
+        </div>
+        <aside class="stack">
             {% if shown.coaches %}
-            <form data-writes="PUT {{ api }}/objectives/{{ objective.id }}" data-submits-on-change data-tells-why>
-              {{ <segmented name="state" label={objective.title} options={shown.objective_states} value={objective.state} /> }}
-            </form>
-            {% else %}{{ <badge label={objective.label} tone={objective.tone} /> }}{% endif %}
-          </li>
-          {% endfor %}
-        </ul>
-      </div>
-      {% else %}
-      <p class="tu-quiet">{{ text.tu_objectives_empty }}{% if shown.programs %} <a href="{{ shown.programs }}">{{ text.tu_objectives_empty_link }}</a>{% endif %}</p>
-      {% endfor %}
-      {% </section_card> %}
-
-      {% set missions = shown.missions %}
-      {% <section_card> %}
-      <div class="tu-step__head"><h2>{{ text.tu_missions_title }}</h2>{% if missions.list %}<a class="tu-link" href="{{ missions.list.open }}">{{ missions.list.open_label }}</a>{% endif %}</div>
-      {% if missions.list %}
-      {% set list = missions.list %}
-      {% if list.items %}
-      <ul class="tu-missions">
-        {% for mission in list.items %}
-        <li><a href="{{ mission.href }}"{% if mission.done %} class="is-done"{% endif %}>{% if mission.done %}{{ <icon name="check-circle" size={14} /> }}{% else %}{{ <icon name="circle" size={14} /> }}{% endif %}<code>{{ mission.key }}</code><span>{{ mission.title }}</span>{{ <badge label={mission.column} /> }}</a></li>
-        {% endfor %}
-      </ul>
-      {% else %}<p class="tu-quiet">{{ text.tu_missions_empty }}</p>{% endif %}
-      {% if shown.coaches %}
-      <form class="tu-inline" data-writes="POST {{ server }}/doing-lists/{{ list.id }}/items" data-then="PATCH {{ server }}/doing-lists/{{ list.id }}/items/{item.id}" data-then-body="{{ list.assignee_body }}" data-tells-why>
-        <input class="input" name="title" maxlength="200" required placeholder="{{ text.tu_mission_ph }}" aria-label="{{ text.tu_mission_ph }}">
-        {{ <button label={text.tu_mission_add} kind="submit" size="sm" icon="plus" /> }}
-      </form>
-      <p class="tu-quiet">{{ text.tu_missions_hint }}</p>
-      {% endif %}
-      {% elif missions.may_create %}
-      <p class="tu-quiet">{{ text.tu_missions_none }}</p>
-      <p><button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ api }}/missions-board" data-tells-why>{{ <icon name="list-checks" size={15} /> }}{{ text.tu_missions_create }}</button></p>
-      {% else %}<p class="tu-quiet">{{ text.tu_missions_none_apprentice }}</p>{% endif %}
-      {% </section_card> %}
-
-      {% set logbook = shown.logbook %}
-      {% <section_card title={text.tu_logbook_title}> %}
-      <p class="tu-quiet">{{ logbook.hint }}</p>
-      {% if logbook.may_write %}
-      <form class="stack tu-log" data-writes="POST {{ api }}/logs" data-tells-why>
-        <textarea class="input" name="content" rows="3" maxlength="4000" required placeholder="{{ text.tu_logbook_ph }}" aria-label="{{ text.tu_logbook_ph }}"></textarea>
-        <div class="form-buttons">{{ <button label={text.tu_logbook_add} kind="submit" size="sm" /> }}</div>
-      </form>
-      {% endif %}
-      {% if logbook.entries %}
-      <ol class="tu-entries">{% for entry in logbook.entries %}<li><small>{{ entry.day }}</small><p>{{ entry.content }}</p></li>{% endfor %}</ol>
-      {% else %}<p class="tu-quiet">{{ text.tu_logbook_empty }}</p>{% endif %}
-      {% </section_card> %}
+                {% <section_card title={text.tu_decision_title}> %}
+                <ul class="tu-ready">
+                    {% for check in shown.readiness %}
+                        <li class="is-{{ check.tone }}">
+                            {{ <icon name={check.icon} size={16} /> }}<span>{{ check.label }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <div class="tu-buttons">
+                    <button class="btn btn-primary btn-sm"
+                            type="button"
+                            data-opens="tu-decision"
+                            data-picks="PASSED">
+                        {{ <icon name="check" size={15} /> }}{{ text.tu_decision_pass }}
+                    </button>
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-opens="tu-decision"
+                            data-picks="FAILED">
+                        {{ <icon name="x" size={15} /> }}{{ text.tu_decision_fail }}
+                    </button>
+                </div>
+                {% </section_card> %}
+            {% elif not shown.is_ongoing %}
+                {% <section_card title={text.tu_conclusion_title}> %}
+                <div class="stack">
+                    {{ <badge label={shown.status.label} tone={shown.status.tone} /> }}
+                    {% if shown.conclusion %}<p class="tu-text">{{ shown.conclusion }}</p>{% endif %}
+                </div>
+                {% </section_card> %}
+            {% endif %}
+            {% <section_card> %}
+            <div class="tu-step__head">
+                <h2>{{ text.tu_reports_title }}</h2>
+                <small>{{ shown.reports_every }}</small>
+            </div>
+            {% if shown.reports %}
+                <ol class="tu-entries">
+                    {% for report in shown.reports %}
+                        <li>
+                            <small>{{ <badge label={report.badge.label} tone={report.badge.tone} /> }}{{ report.by }}</small>
+                            <p>{{ report.content }}</p>
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% else %}
+                <p class="tu-quiet">{{ text.tu_reports_empty }}</p>
+            {% endif %}
+            {% </section_card> %}
+            {% <section_card title={text.tu_presence_title}> %}
+            {% if shown.voice %}<p>{{ shown.voice }}</p>{% endif %}
+            {% if shown.absences %}
+                <ul class="tu-absences">
+                    {% for absence in shown.absences %}
+                        <li>
+                            {{ absence.dates }} <small>· {{ absence.reason }}</small>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="tu-quiet">{{ text.tu_presence_no_absence }}</p>
+            {% endif %}
+            {% </section_card> %}
+        </aside>
     </div>
-
-    <aside class="stack">
-      {% if shown.coaches %}
-      {% <section_card title={text.tu_decision_title}> %}
-      <ul class="tu-ready">{% for check in shown.readiness %}<li class="is-{{ check.tone }}">{{ <icon name={check.icon} size={16} /> }}<span>{{ check.label }}</span></li>{% endfor %}</ul>
-      <div class="tu-buttons">
-        <button class="btn btn-primary btn-sm" type="button" data-opens="tu-decision" data-picks="PASSED">{{ <icon name="check" size={15} /> }}{{ text.tu_decision_pass }}</button>
-        <button class="btn btn-ghost btn-sm" type="button" data-opens="tu-decision" data-picks="FAILED">{{ <icon name="x" size={15} /> }}{{ text.tu_decision_fail }}</button>
-      </div>
-      {% </section_card> %}
-      {% elif not shown.is_ongoing %}
-      {% <section_card title={text.tu_conclusion_title}> %}
-      <div class="stack">{{ <badge label={shown.status.label} tone={shown.status.tone} /> }}{% if shown.conclusion %}<p class="tu-text">{{ shown.conclusion }}</p>{% endif %}</div>
-      {% </section_card> %}
-      {% endif %}
-
-      {% <section_card> %}
-      <div class="tu-step__head"><h2>{{ text.tu_reports_title }}</h2><small>{{ shown.reports_every }}</small></div>
-      {% if shown.reports %}
-      <ol class="tu-entries">{% for report in shown.reports %}<li><small>{{ <badge label={report.badge.label} tone={report.badge.tone} /> }}{{ report.by }}</small><p>{{ report.content }}</p></li>{% endfor %}</ol>
-      {% else %}<p class="tu-quiet">{{ text.tu_reports_empty }}</p>{% endif %}
-      {% </section_card> %}
-
-      {% <section_card title={text.tu_presence_title}> %}
-      {% if shown.voice %}<p>{{ shown.voice }}</p>{% endif %}
-      {% if shown.absences %}
-      <ul class="tu-absences">{% for absence in shown.absences %}<li>{{ absence.dates }} <small>· {{ absence.reason }}</small></li>{% endfor %}</ul>
-      {% else %}<p class="tu-quiet">{{ text.tu_presence_no_absence }}</p>{% endif %}
-      {% </section_card> %}
-    </aside>
-  </div>
 </div>
-
 {% if shown.coaches %}
-{% <modal id="tu-report" title={text.tu_report_new} close_label={text.common_close}> %}
-<form class="stack" data-writes="POST {{ api }}/reports" data-says="{{ text.tu_report_saved }}" data-tells-why>
-  {{ <segmented name="type" label={text.tu_report_feeling} options={shown.report_kinds} value="POSITIVE" stretch={true} /> }}
-  {% <field id="tu-report-content" label={text.tu_report_content} hint={text.tu_report_content_hint} required={true}> %}<textarea class="input" id="tu-report-content" name="content" rows="6" maxlength="4000" required aria-describedby="tu-report-content-help"></textarea>{% </field> %}
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>{{ <button label={text.tu_report_submit} kind="submit" variant="primary" /> }}</div>
-</form>
-{% </modal> %}
-
-{% <modal id="tu-decision" title={text.tu_decision_title} close_label={text.common_close}> %}
-<form class="stack" data-writes="POST {{ api }}/decision" data-omits="notes" data-says-if="period.status=PASSED" data-says="{{ text.tu_decision_passed_done }}" data-warns-if="period.status=FAILED" data-warning="{{ text.tu_decision_failed_done }}" data-tells-why data-decision>
-  {{ <segmented name="status" label={text.tu_decision_title} options={shown.statuses} value="PASSED" stretch={true} /> }}
-  <p class="tu-quiet" data-when="status" data-is="PASSED">{{ text.tu_decision_pass_desc }}</p>
-  <p class="tu-quiet" data-when="status" data-is="FAILED" hidden>{{ text.tu_decision_fail_desc }}</p>
-  {% <field id="tu-decision-notes" label={text.tu_decision_notes} hint={text.tu_decision_notes_hint}> %}<textarea class="input" id="tu-decision-notes" name="notes" rows="4" maxlength="4000" aria-describedby="tu-decision-notes-help"></textarea>{% </field> %}
-  <div class="form-buttons">
-    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
-    {% if shown.may_force %}<button class="btn btn-ghost" type="button" data-writes="POST {{ api }}/decision" data-sends-form data-body='{"force": true}' data-tells-why>{{ text.tu_decision_force }}</button>{% endif %}
-    {{ <button label={text.tu_decision_confirm} kind="submit" variant="primary" /> }}
-  </div>
-</form>
-{% </modal> %}
+    {% <modal id="tu-report" title={text.tu_report_new} close_label={text.common_close}> %}
+    <form class="stack"
+          data-writes="POST {{ api }}/reports"
+          data-says="{{ text.tu_report_saved }}"
+          data-tells-why>
+        {{ <segmented name="type" label={text.tu_report_feeling} options={shown.report_kinds} value="POSITIVE" stretch={true} /> }}
+        {% <field
+            id="tu-report-content"
+            label={text.tu_report_content}
+            hint={text.tu_report_content_hint}
+            required={true}
+        > %}<textarea class="input" id="tu-report-content" name="content" rows="6" maxlength="4000" required aria-describedby="tu-report-content-help"></textarea>{% </field> %}
+        <div class="form-buttons">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+            {{ <button label={text.tu_report_submit} kind="submit" variant="primary" /> }}
+        </div>
+    </form>
+    {% </modal> %}
+    {% <modal id="tu-decision" title={text.tu_decision_title} close_label={text.common_close}> %}
+    <form class="stack"
+          data-writes="POST {{ api }}/decision"
+          data-omits="notes"
+          data-says-if="period.status=PASSED"
+          data-says="{{ text.tu_decision_passed_done }}"
+          data-warns-if="period.status=FAILED"
+          data-warning="{{ text.tu_decision_failed_done }}"
+          data-tells-why
+          data-decision>
+        {{ <segmented name="status" label={text.tu_decision_title} options={shown.statuses} value="PASSED" stretch={true} /> }}
+        <p class="tu-quiet" data-when="status" data-is="PASSED">{{ text.tu_decision_pass_desc }}</p>
+        <p class="tu-quiet" data-when="status" data-is="FAILED" hidden>{{ text.tu_decision_fail_desc }}</p>
+        {% <field
+            id="tu-decision-notes"
+            label={text.tu_decision_notes}
+            hint={text.tu_decision_notes_hint}
+        > %}<textarea class="input" id="tu-decision-notes" name="notes" rows="4" maxlength="4000" aria-describedby="tu-decision-notes-help"></textarea>{% </field> %}
+        <div class="form-buttons">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+            {% if shown.may_force %}
+                <button class="btn btn-ghost"
+                        type="button"
+                        data-writes="POST {{ api }}/decision"
+                        data-sends-form
+                        data-body='{"force": true}'
+                        data-tells-why>{{ text.tu_decision_force }}</button>
+            {% endif %}
+            {{ <button label={text.tu_decision_confirm} kind="submit" variant="primary" /> }}
+        </div>
+    </form>
+    {% </modal> %}
 {% endif %}
-
 {% if shown.edit %}
-{% set edit = shown.edit %}
-{% <modal id="tu-edit" title={text.tu_edit} close_label={text.common_close}> %}
-<form class="stack" data-writes="PATCH {{ api }}" data-nulls="mentorId hierarchyId targetGrade" data-tells-why>
-  {% <field id="tu-edit-mentor" label={text.tu_field_mentor}> %}
-  <select class="input" id="tu-edit-mentor" name="mentorId">{% for each in edit.mentors %}<option value="{{ each.value }}"{% if each.value == edit.mentor %} selected{% endif %}>{{ each.label }}</option>{% endfor %}</select>
-  {% </field> %}
-  {{ <tutoring_targets targets={edit.targets} prefix="tu-edit" hierarchy={edit.hierarchy} grade={edit.grade} text={text} /> }}
-  {% <field id="tu-edit-duration" label={text.tu_field_duration}> %}<input class="input tu-days" id="tu-edit-duration" type="number" name="plannedDurationDays" min="1" max="365" step="1" value="{{ edit.duration }}" required data-number>{% </field> %}
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>{{ <button label={text.common_save} kind="submit" variant="primary" /> }}</div>
-</form>
-{% </modal> %}
+    {% set edit = shown.edit %}
+    {% <modal id="tu-edit" title={text.tu_edit} close_label={text.common_close}> %}
+    <form class="stack"
+          data-writes="PATCH {{ api }}"
+          data-nulls="mentorId hierarchyId targetGrade"
+          data-tells-why>
+        {% <field id="tu-edit-mentor" label={text.tu_field_mentor}> %}
+        <select class="input" id="tu-edit-mentor" name="mentorId">
+            {% for each in edit.mentors %}
+                <option value="{{ each.value }}"
+                        {% if each.value == edit.mentor %}selected{% endif %}>{{ each.label }}</option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+        {{ <tutoring_targets targets={edit.targets} prefix="tu-edit" hierarchy={edit.hierarchy} grade={edit.grade} text={text} /> }}
+        {% <field id="tu-edit-duration" label={text.tu_field_duration}> %}
+        <input class="input tu-days"
+               id="tu-edit-duration"
+               type="number"
+               name="plannedDurationDays"
+               min="1"
+               max="365"
+               step="1"
+               value="{{ edit.duration }}"
+               required
+               data-number>
+        {% </field> %}
+        <div class="form-buttons">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+            {{ <button label={text.common_save} kind="submit" variant="primary" /> }}
+        </div>
+    </form>
+    {% </modal> %}
 {% endif %}
 {% endcomponent tutoring_period %}

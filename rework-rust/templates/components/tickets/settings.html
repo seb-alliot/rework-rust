@@ -1,489 +1,1667 @@
 {# The settings of the tickets: a `Settings` of `pages/dashboard/staff/tickets/settings.rs`.
    `ticket_settings.js` shows one section at a time, the kinds of tickets, the
-   previews and what is still missing. #}
-
+previews and what is still missing. #}
 {# The title of a section, and what tells it is on. #}
 {% component tkc_head(title: string, description: string, badge: string = "") %}
 <header class="tkc-head">
-  <div>
-    <h3 class="tkc-head__title">{{ title }}</h3>
-    <p class="tkc-head__text">{{ description }}</p>
-  </div>
-  {% if badge %}<span class="tkc-pill tkc-pill--green" data-badge-of="{{ badge }}" hidden></span>{% endif %}
+    <div>
+        <h3 class="tkc-head__title">{{ title }}</h3>
+        <p class="tkc-head__text">{{ description }}</p>
+    </div>
+    {% if badge %}<span class="tkc-pill tkc-pill--green" data-badge-of="{{ badge }}" hidden></span>{% endif %}
 </header>
 {% endcomponent tkc_head %}
-
 {% component tkc_missing(shown: bool, text: string) %}
 {% if shown %}<p class="tkc-missing" data-missing>{{ text }}</p>{% endif %}
 {% endcomponent tkc_missing %}
-
 {% component tkc_number(id: string, name: string, label: string, value, min: integer, max: integer, unit: string = "", step: integer = 0, placeholder: string = "", description: string = "") %}
 {% <settings_row label={label} description={description} label_for={id}> %}
-<span class="tkc-number"><input class="input" id="{{ id }}" type="number" name="{{ name }}" value="{{ value }}" min="{{ min }}" max="{{ max }}"{% if step %} step="{{ step }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %} data-number>{% if unit %}<span>{{ unit }}</span>{% endif %}</span>
+<span class="tkc-number">
+    <input class="input"
+           id="{{ id }}"
+           type="number"
+           name="{{ name }}"
+           value="{{ value }}"
+           min="{{ min }}"
+           max="{{ max }}"
+           {% if step %}step="{{ step }}"{% endif %}
+           {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+           data-number>
+    {% if unit %}<span>{{ unit }}</span>{% endif %}
+</span>
 {% </settings_row> %}
 {% endcomponent tkc_number %}
-
 {% component tkc_copy(id: string, label: string, url: string, copy: string, copied: string) %}
 {% <settings_row label={label}> %}
-<span class="tkc-copy"><code id="{{ id }}">{{ url }}</code><button class="btn btn-secondary btn-sm" type="button" data-copies="{{ id }}" data-copied="{{ copied }}">{{ <icon name="copy" size={14} /> }}{{ copy }}</button></span>
+<span class="tkc-copy"><code id="{{ id }}">{{ url }}</code>
+<button class="btn btn-secondary btn-sm"
+        type="button"
+        data-copies="{{ id }}"
+        data-copied="{{ copied }}">
+    {{ <icon name="copy" size={14} /> }}{{ copy }}
+</button>
+</span>
 {% </settings_row> %}
 {% endcomponent tkc_copy %}
-
 {# An embed drawn by the script from the fields. #}
 {% component tkc_preview(name: string, label: string) %}
 <div class="tkc-preview">
-  <span class="tkc-label">{{ label }}</span>
-  {% <discord_scope> %}
-  <article class="discord-embed-preview" data-preview="{{ name }}">
-    <div class="discord-embed-preview__author" data-part="author" hidden><img data-part="author-icon" alt="" hidden><span data-part="author-name"></span></div>
-    <img class="discord-embed-preview__thumbnail" data-part="thumbnail" alt="" hidden>
-    <h3 class="discord-embed-preview__title" data-part="title"></h3>
-    <div class="discord-embed-preview__body" data-part="body"></div>
-    <img class="discord-embed-preview__image" data-part="image" alt="" hidden>
-    <p class="discord-embed-preview__footer" data-part="footer" hidden></p>
-  </article>
-  {% </discord_scope> %}
+    <span class="tkc-label">{{ label }}</span>
+    {% <discord_scope> %}
+    <article class="discord-embed-preview" data-preview="{{ name }}">
+        <div class="discord-embed-preview__author" data-part="author" hidden>
+            <img data-part="author-icon" alt="" hidden>
+            <span data-part="author-name"></span>
+        </div>
+        <img class="discord-embed-preview__thumbnail"
+             data-part="thumbnail"
+             alt=""
+             hidden>
+        <h3 class="discord-embed-preview__title" data-part="title"></h3>
+        <div class="discord-embed-preview__body" data-part="body"></div>
+        <img class="discord-embed-preview__image" data-part="image" alt="" hidden>
+        <p class="discord-embed-preview__footer" data-part="footer" hidden></p>
+    </article>
+    {% </discord_scope> %}
 </div>
 {% endcomponent tkc_preview %}
-
 {# A question of the form of a kind; `key` tells its fields from the others'. #}
 {% component tkc_question(question, key: string, settings, text) %}
 <li class="tkc-question" data-row>
-  <fieldset class="tk-unboxed" data-item="formCustomFields">
-    <input type="hidden" name="id" value="{{ question.id }}">
-    <div class="tkc-question__head"><span class="tkc-question__number" data-numbered="{{ settings.question_number }}"></span><button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes aria-label="{{ text.e1_tickets_type_delete }}">{{ <icon name="trash-2" size={14} /> }}</button></div>
-    <div class="tkc-grid2">
-      <div class="field"><label class="field__label" for="{{ key }}-label">{{ text.e1_tickets_field_question }}</label><input class="input" id="{{ key }}-label" name="label" value="{{ question.label }}" placeholder="{{ text.e1_tickets_field_question_ph }}" data-question-label></div>
-      <div class="field"><label class="field__label" for="{{ key }}-hint">{{ text.e1_tickets_field_hint }}</label><input class="input" id="{{ key }}-hint" name="placeholder" value="{{ question.placeholder }}" placeholder="{{ text.e1_tickets_field_hint_ph }}"></div>
-    </div>
-    <div class="tkc-grid2 tkc-grid2--end">
-      <div class="field"><label class="field__label" for="{{ key }}-style">{{ text.e1_tickets_answer_type }}</label><select class="input" id="{{ key }}-style" name="style">{% for option in settings.answer_styles %}<option value="{{ option.value }}"{% if option.value == question.style %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></div>
-      <label class="tkc-inline">{{ <toggle name="required" label={text.e1_tickets_field_required} checked={question.required} /> }}{{ text.e1_tickets_field_required }}</label>
-    </div>
-    <div class="field" data-when="style" data-is="SELECT RADIO" data-stays-sent>
-      <label class="field__label" for="{{ key }}-choices">{{ text.e1_tickets_field_choices }}</label>
-      <input class="input" id="{{ key }}-choices" name="choicesString" value="{{ question.choices }}" placeholder="{{ text.e1_tickets_field_choices_ph }}">
-      <p class="field__hint" data-when="style" data-is="RADIO" data-stays-sent>{{ text.e1_tickets_field_choices_radio_hint }}</p>
-    </div>
-    <p class="tkc-info" data-when="style" data-is="SELECT RADIO FILE" data-stays-sent>{{ <icon name="info" size={12} /> }}{{ text.e1_tickets_field_interactive_hint }}</p>
-  </fieldset>
+    <fieldset class="tk-unboxed" data-item="formCustomFields">
+        <input type="hidden" name="id" value="{{ question.id }}">
+        <div class="tkc-question__head">
+            <span class="tkc-question__number"
+                  data-numbered="{{ settings.question_number }}"></span>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-removes
+                    aria-label="{{ text.e1_tickets_type_delete }}">
+                {{ <icon name="trash-2" size={14} /> }}
+            </button>
+        </div>
+        <div class="tkc-grid2">
+            <div class="field">
+                <label class="field__label" for="{{ key }}-label">{{ text.e1_tickets_field_question }}</label>
+                <input class="input"
+                       id="{{ key }}-label"
+                       name="label"
+                       value="{{ question.label }}"
+                       placeholder="{{ text.e1_tickets_field_question_ph }}"
+                       data-question-label>
+            </div>
+            <div class="field">
+                <label class="field__label" for="{{ key }}-hint">{{ text.e1_tickets_field_hint }}</label>
+                <input class="input"
+                       id="{{ key }}-hint"
+                       name="placeholder"
+                       value="{{ question.placeholder }}"
+                       placeholder="{{ text.e1_tickets_field_hint_ph }}">
+            </div>
+        </div>
+        <div class="tkc-grid2 tkc-grid2--end">
+            <div class="field">
+                <label class="field__label" for="{{ key }}-style">{{ text.e1_tickets_answer_type }}</label>
+                <select class="input" id="{{ key }}-style" name="style">
+                    {% for option in settings.answer_styles %}
+                        <option value="{{ option.value }}"
+                                {% if option.value == question.style %}selected{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <label class="tkc-inline">
+                {{ <toggle name="required" label={text.e1_tickets_field_required} checked={question.required} /> }}{{ text.e1_tickets_field_required }}
+            </label>
+        </div>
+        <div class="field"
+             data-when="style"
+             data-is="SELECT RADIO"
+             data-stays-sent>
+            <label class="field__label" for="{{ key }}-choices">{{ text.e1_tickets_field_choices }}</label>
+            <input class="input"
+                   id="{{ key }}-choices"
+                   name="choicesString"
+                   value="{{ question.choices }}"
+                   placeholder="{{ text.e1_tickets_field_choices_ph }}">
+            <p class="field__hint" data-when="style" data-is="RADIO" data-stays-sent>
+                {{ text.e1_tickets_field_choices_radio_hint }}
+            </p>
+        </div>
+        <p class="tkc-info"
+           data-when="style"
+           data-is="SELECT RADIO FILE"
+           data-stays-sent>
+            {{ <icon name="info" size={12} /> }}{{ text.e1_tickets_field_interactive_hint }}
+        </p>
+    </fieldset>
 </li>
 {% endcomponent tkc_question %}
-
 {# A kind of ticket: its card, and its editor in a window. #}
 {% component tkc_kind(kind, settings, server: string, text) %}
 {% set k = kind.key %}{% set v = kind.values %}{% set s = settings %}{% set server_values = settings.values %}
 <li class="tkc-type" data-row data-kind>
-  <fieldset class="tk-unboxed tkc-type__inner" data-item="ticketTypes">
-    <input type="hidden" name="id" value="{{ v.id }}">
-    <button class="tkc-type__main" type="button" data-opens="{{ k }}-editor" aria-label="{{ text.e1_tickets_type_edit }}">
-      <span class="tkc-type__emoji" data-kind-emoji></span>
-      <span class="tkc-type__text"><span class="tkc-type__label" data-kind-label>{{ v.label }}</span><span class="tkc-type__pills" data-kind-pills></span></span>
-    </button>
-    <div class="tkc-type__actions">
-      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-moves="up" aria-label="{{ text.e1_tickets_move_up }}">{{ <icon name="arrow-up" size={14} /> }}</button>
-      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-moves="down" aria-label="{{ text.e1_tickets_move_down }}">{{ <icon name="arrow-down" size={14} /> }}</button>
-      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-duplicates aria-label="{{ text.tkc2_type_duplicate }}">{{ <icon name="copy" size={14} /> }}</button>
-      <button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes aria-label="{{ text.e1_tickets_type_delete }}">{{ <icon name="trash-2" size={14} /> }}</button>
-      <button class="btn btn-secondary btn-sm" type="button" data-opens="{{ k }}-editor">{{ text.e1_tickets_type_edit }}</button>
-    </div>
-    <dialog class="modal modal--xl tkc-editor" id="{{ k }}-editor" aria-labelledby="{{ k }}-title">
-      <header class="modal__header">
-        <div class="modal__titles"><h2 class="modal__title" id="{{ k }}-title" data-kind-title>{{ v.label or text.tkc2_type_modal_title }}</h2><p class="modal__description">{{ text.tkc2_type_modal_desc }}</p></div>
-        <button class="btn btn-ghost btn-sm btn-icon" type="button" data-closes aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
-      </header>
-      <div class="modal__body">
-        {{ <segmented name={k ~ "-tab"} label={text.tkc2_type_tabs_label} options={s.kind_tabs} value="general" stretch={true} unsent={true} /> }}
-        <div class="tkc-editor__body">
-          <div class="tkc-editor__pane" data-pane="general">
-            <div class="field"><label class="field__label" for="{{ k }}-name">{{ text.e1_tickets_type_label }}</label><input class="input" id="{{ k }}-name" name="label" maxlength="80" value="{{ v.label }}" placeholder="{{ text.e1_tickets_type_label_ph }}"></div>
-            <div class="tkc-grid-auto">
-              <div class="field"><span class="field__label">{{ text.e1_tickets_type_emoji }}</span>{{ <emoji_field name="emoji" emojis={s.emojis} value={v.emoji} /> }}</div>
-              <div class="field"><label class="field__label" for="{{ k }}-style">{{ text.e1_tickets_type_style }}</label><select class="input" id="{{ k }}-style" name="buttonStyle">{% for option in s.button_styles %}<option value="{{ option.value }}"{% if option.value == v.buttonStyle %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></div>
-            </div>
-            <div class="field"><label class="field__label" for="{{ k }}-desc">{{ text.e1_tickets_type_desc }}</label><textarea class="input" id="{{ k }}-desc" name="description" rows="2" maxlength="200" placeholder="{{ text.e1_tickets_type_desc_ph }}">{{ v.description }}</textarea></div>
-            <div class="field"><label class="field__label" for="{{ k }}-mode">{{ text.e1_tickets_type_mode }}</label><select class="input" id="{{ k }}-mode" name="mode">{% for option in s.modes %}<option value="{{ option.value }}"{% if option.value == v.mode %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select></div>
-            <div class="tkc-switches" data-effective-mode="DM" data-stays-sent>
-              <label class="tkc-switch">{{ <toggle name="anonymous" label={text.e1_tickets_staff_anonymity} checked={v.anonymous} /> }}<span><strong>{{ text.e1_tickets_staff_anonymity }}</strong><small>{{ text.e1_tickets_staff_anonymity_desc }}</small></span></label>
-              <label class="tkc-switch">{{ <toggle name="staffServerRelay" label={text.e1_tickets_thread_on_staff_server} checked={v.staffServerRelay} /> }}<span><strong>{{ text.e1_tickets_thread_on_staff_server }}</strong><small>{{ text.e1_tickets_thread_on_staff_server_desc }}</small></span></label>
-            </div>
-            {% if s.staff_server %}
-            <div class="tkc-switches" data-effective-mode="CHANNEL" data-stays-sent>
-              <label class="tkc-switch">{{ <toggle name="staffServerChannel" label={text.e1_tickets_channel_on_staff_server} checked={v.staffServerChannel} /> }}<span><strong>{{ text.e1_tickets_channel_on_staff_server }}</strong><small>{{ text.e1_tickets_channel_on_staff_server_desc | replace(from="{name}", to=s.staff_server.name) }}</small></span></label>
-              <div class="field" data-when="staffServerChannel" data-is="on" data-stays-sent>
-                <label class="field__label" for="{{ k }}-staff-category">{{ text.e1_tickets_staff_server_category }}</label>
-                {{ <searchable_select id={k ~ "-staff-category"} name="staffServerCategoryId" options={s.staff_server.categories} value={v.staffServerCategoryId} placeholder={text.e1_tickets_select_category_ph} show_id={false} /> }}
-                {{ <tkc_missing shown={"staffServerCategoryId" in kind.missing} text={text.e1_tickets_missing_ref} /> }}
-              </div>
-            </div>
-            {% else %}<input type="hidden" name="staffServerChannel" value="{{ v.staffServerChannel }}" data-json><input type="hidden" name="staffServerCategoryId" value="{{ v.staffServerCategoryId }}">{% endif %}
-          </div>
-          <div class="tkc-editor__pane" data-pane="access" hidden>
-            <div class="field"><label class="field__label" for="{{ k }}-category">{{ text.e1_tickets_type_category }}</label>{{ <searchable_select id={k ~ "-category"} name="categoryId" options={kind.picks.categoryId} value={v.categoryId} placeholder={text.e1_tickets_inherited_ph} options_from="categories" show_id={false} /> }}{{ <tkc_missing shown={"categoryId" in kind.missing} text={text.e1_tickets_missing_ref} /> }}</div>
-            <div class="field"><label class="field__label" for="{{ k }}-staff">{{ text.e1_tickets_type_staff_role }}</label>{{ <multi_select id={k ~ "-staff"} name="staffRoleIds" options={kind.picks.staffRoleIds} values={v.staffRoleIds} placeholder={text.e1_tickets_inherited_ph} options_from="roles" /> }}</div>
-            <div class="field"><label class="field__label" for="{{ k }}-supervisors">{{ text.tkr_supervisors }}</label>{{ <multi_select id={k ~ "-supervisors"} name="supervisorRoleIds" options={kind.picks.supervisorRoleIds} values={v.supervisorRoleIds} placeholder={text.tq_no_role} options_from="roles" /> }}</div>
-            <div class="field"><label class="field__label" for="{{ k }}-ping">{{ text.tkr_ping }}</label>{{ <multi_select id={k ~ "-ping"} name="pingRoleIds" options={kind.picks.pingRoleIds} values={v.pingRoleIds} placeholder={text.e1_tickets_inherited_ph} options_from="roles" /> }}</div>
-            <div class="field"><label class="field__label" for="{{ k }}-openers">{{ text.tkr_openers }}</label>{{ <multi_select id={k ~ "-openers"} name="openerRoleIds" options={kind.picks.openerRoleIds} values={v.openerRoleIds} placeholder={text.tkr_everyone} options_from="roles" /> }}</div>
-          </div>
-          <div class="tkc-editor__pane" data-pane="message" hidden>
-            <p class="tkc-hint">{{ text.tkr_welcome_hint }}</p>
-            <div class="field"><label class="field__label" for="{{ k }}-welcome-title">{{ text.tkr_welcome_title }}</label><input class="input" id="{{ k }}-welcome-title" name="welcomeTitle" value="{{ v.welcomeTitle }}" placeholder="{{ server_values.ticketWelcomeTitle }}" data-server-default="ticketWelcomeTitle"></div>
-            <div class="field"><label class="field__label" for="{{ k }}-welcome-desc">{{ text.tkr_welcome_desc }}</label><textarea class="input" id="{{ k }}-welcome-desc" name="welcomeDesc" rows="4" placeholder="{{ server_values.ticketWelcomeDesc }}" data-server-default="ticketWelcomeDesc">{{ v.welcomeDesc }}</textarea></div>
-            <div class="tkc-part">
-              <p class="tkc-hint">{{ text.tk_look_hint }}</p>
-              <div class="field optional-color" data-usual="{{ server_values.ticketWelcomeColor }}">
-                <label class="field__label" for="{{ k }}-color">{{ text.e1_tickets_field_color }}</label>
-                <span class="optional-color__pick"><input class="color-input" id="{{ k }}-color" type="color" value="{{ v.embedColor or server_values.ticketWelcomeColor }}"><input type="hidden" name="embedColor" value="{{ v.embedColor }}"><button class="btn btn-ghost btn-sm btn-icon" type="button" aria-label="{{ text.tk_look_color_reset }}" title="{{ text.tk_look_color_reset }}"{% if not v.embedColor %} hidden{% endif %}>{{ <icon name="x" size={14} /> }}</button></span>
-              </div>
-              <div class="tkc-grid2">
-                <div class="field"><label class="field__label" for="{{ k }}-thumbnail">{{ text.e1_tickets_field_thumbnail }}</label><input class="input" id="{{ k }}-thumbnail" type="url" name="embedThumbnail" value="{{ v.embedThumbnail }}" placeholder="https://..."></div>
-                <div class="field"><label class="field__label" for="{{ k }}-image">{{ text.e1_tickets_field_image }}</label><input class="input" id="{{ k }}-image" type="url" name="embedImage" value="{{ v.embedImage }}" placeholder="https://..."></div>
-              </div>
-              <div class="field"><label class="field__label" for="{{ k }}-footer">{{ text.e1_tickets_field_footer }}</label><input class="input" id="{{ k }}-footer" name="embedFooter" value="{{ v.embedFooter }}" placeholder="{{ server_values.ticketWelcomeFooter }}" data-server-default="ticketWelcomeFooter"></div>
-              {{ <tkc_preview name="kind" label={text.tk_preview} /> }}
-            </div>
-            <div class="tkc-part">
-              <p class="tkc-hint">{{ text.tkr_panel_hint }}</p>
-              <div class="field"><label class="field__label" for="{{ k }}-panel">{{ text.tkr_panel_channel }}</label>{{ <searchable_select id={k ~ "-panel"} name="panelChannelId" options={kind.picks.panelChannelId} value={v.panelChannelId} placeholder={text.e1_tickets_select_channel_ph} options_from="channels" show_id={false} /> }}{{ <tkc_missing shown={"panelChannelId" in kind.missing} text={text.e1_tickets_missing_ref} /> }}</div>
-              <div class="tkc-tight" data-when="panelChannelId" data-is="*" data-stays-sent>
-                <div class="field"><label class="field__label" for="{{ k }}-panel-title">{{ text.tkr_panel_title }}</label><input class="input" id="{{ k }}-panel-title" name="panelTitle" value="{{ v.panelTitle }}" placeholder="{{ v.label }}" data-follows="label"></div>
-                <div class="field"><label class="field__label" for="{{ k }}-panel-desc">{{ text.tkr_panel_desc }}</label><textarea class="input" id="{{ k }}-panel-desc" name="panelDesc" rows="3" placeholder="{{ v.description }}" data-follows="description">{{ v.panelDesc }}</textarea></div>
-                <div><button class="btn btn-primary" type="button" data-writes="POST {{ server }}/config/send-embed" data-body='{"typeId": "{{ v.id }}"}' data-sends-panel data-stays data-tells-why data-says="{{ text.e1_tickets_panel_sent }}">{{ text.tkr_panel_send }}</button></div>
-              </div>
-            </div>
-          </div>
-          <div class="tkc-editor__pane" data-pane="form" hidden>
-            <label class="tkc-switch">{{ <toggle name="formEnabled" label={text.e1_tickets_enable_form} checked={v.formEnabled} /> }}<span><strong>{{ text.e1_tickets_enable_form }}</strong><small>{{ text.e1_tickets_enable_form_desc }}</small></span></label>
-            <div class="tkc-part" data-when="formEnabled" data-is="on" data-stays-sent>
-              <div class="tkc-questions" data-rows data-most="5">
-                <div class="tkc-questions__head"><span>{{ text.e1_tickets_custom_questions }} <small data-question-count>{{ kind.questions | length }}/5</small></span><button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={14} /> }}{{ text.e1_tickets_add_question }}</button></div>
-                <div class="tkc-empty" data-no-questions{% if kind.questions %} hidden{% endif %}><p>{{ text.e1_tickets_no_question }}</p><small>{{ text.e1_tickets_no_question_hint }}</small></div>
-                <ul class="tkc-question-list">
-                {% for question in kind.questions %}{{ <tkc_question question={question} key={k ~ "-q" ~ loop.index} settings={s} text={text} /> }}{% endfor %}
-                <template>{{ <tkc_question question={s.new_question} key={k ~ "-qNEW"} settings={s} text={text} /> }}</template>
-                </ul>
-              </div>
-            </div>
-          </div>
-          <div class="tkc-editor__pane" data-pane="rules" hidden>
-            <div class="tkc-grid2">
-              <div class="field"><label class="field__label" for="{{ k }}-lock">{{ text.e1_tickets_type_lock_until_claim }}</label><select class="input" id="{{ k }}-lock" name="lockUntilClaim" data-json>{% for value in ["null", "true", "false"] %}<option value="{{ value }}"{% if value == v.lockUntilClaim %} selected{% endif %}{% if value == "null" %} data-inherits="ticketLockUntilClaim"{% endif %}>{% if value == "null" %}{{ text.e1_tickets_type_inherit | replace(from="{value}", to=(text.e1_tickets_type_enabled if server_values.ticketLockUntilClaim else text.e1_tickets_type_disabled)) }}{% elif value == "true" %}{{ text.e1_tickets_type_enabled }}{% else %}{{ text.e1_tickets_type_disabled }}{% endif %}</option>{% endfor %}</select></div>
-              <div class="field"><label class="field__label" for="{{ k }}-approval">{{ text.e1_tickets_type_require_approval }}</label><select class="input" id="{{ k }}-approval" name="requireApproval" data-json>{% for value in ["null", "true", "false"] %}<option value="{{ value }}"{% if value == v.requireApproval %} selected{% endif %}{% if value == "null" %} data-inherits="ticketApprovalEnabled"{% endif %}>{% if value == "null" %}{{ text.e1_tickets_type_inherit | replace(from="{value}", to=(text.e1_tickets_type_enabled if server_values.ticketApprovalEnabled else text.e1_tickets_type_disabled)) }}{% elif value == "true" %}{{ text.e1_tickets_type_enabled }}{% else %}{{ text.e1_tickets_type_disabled }}{% endif %}</option>{% endfor %}</select></div>
-            </div>
-            <div class="tkc-grid2 tkc-part" data-quotas>
-              {% for quota in [["quotaOpenMax", "ticketQuotaOpenEnabled", "ticketQuotaOpenMax", "tq_open_max", 50], ["quotaCooldownMinutes", "ticketQuotaCooldownEnabled", "ticketQuotaCooldownMinutes", "tq_cooldown_minutes", 10080], ["quotaPeriodMax", "ticketQuotaPeriodEnabled", "ticketQuotaPeriodMax", "tq_period_max", 500], ["quotaReopenMax", "ticketQuotaReopenEnabled", "ticketQuotaReopenMax", "tq_reopen_max", 50]] %}
-              <div class="field" data-when="{{ quota[1] }}" data-is="on" data-stays-sent><label class="field__label" for="{{ k }}-{{ quota[0] }}">{{ text[quota[3]] }}</label><input class="input" id="{{ k }}-{{ quota[0] }}" type="number" name="{{ quota[0] }}" min="1" max="{{ quota[4] }}" value="{{ v[quota[0]] }}" placeholder="{{ text.e1_tickets_type_inherit | replace(from="{value}", to=server_values[quota[2]]) }}" data-number data-inherits="{{ quota[2] }}"></div>
-              {% endfor %}
-            </div>
-            <p class="tkc-hint tkc-part" data-no-quota hidden>{{ text.tkc2_type_no_quota }}</p>
-          </div>
+    <fieldset class="tk-unboxed tkc-type__inner" data-item="ticketTypes">
+        <input type="hidden" name="id" value="{{ v.id }}">
+        <button class="tkc-type__main"
+                type="button"
+                data-opens="{{ k }}-editor"
+                aria-label="{{ text.e1_tickets_type_edit }}">
+            <span class="tkc-type__emoji" data-kind-emoji></span>
+            <span class="tkc-type__text"><span class="tkc-type__label" data-kind-label>{{ v.label }}</span><span class="tkc-type__pills" data-kind-pills></span></span>
+        </button>
+        <div class="tkc-type__actions">
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-moves="up"
+                    aria-label="{{ text.e1_tickets_move_up }}">
+                {{ <icon name="arrow-up" size={14} /> }}
+            </button>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-moves="down"
+                    aria-label="{{ text.e1_tickets_move_down }}">
+                {{ <icon name="arrow-down" size={14} /> }}
+            </button>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-duplicates
+                    aria-label="{{ text.tkc2_type_duplicate }}">
+                {{ <icon name="copy" size={14} /> }}
+            </button>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-removes
+                    aria-label="{{ text.e1_tickets_type_delete }}">
+                {{ <icon name="trash-2" size={14} /> }}
+            </button>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-opens="{{ k }}-editor">{{ text.e1_tickets_type_edit }}</button>
         </div>
-      </div>
-      <footer class="modal__footer"><button class="btn btn-ghost" type="button" data-cancels-kind>{{ text.common_cancel }}</button><button class="btn btn-primary" type="button" data-closes>{{ text.tkc2_type_done }}</button></footer>
-    </dialog>
-  </fieldset>
-</li>
+        <dialog class="modal modal--xl tkc-editor"
+                id="{{ k }}-editor"
+                aria-labelledby="{{ k }}-title">
+            <header class="modal__header">
+                <div class="modal__titles">
+                    <h2 class="modal__title" id="{{ k }}-title" data-kind-title>{{ v.label or text.tkc2_type_modal_title }}</h2>
+                    <p class="modal__description">{{ text.tkc2_type_modal_desc }}</p>
+                </div>
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        type="button"
+                        data-closes
+                        aria-label="{{ text.common_close }}">
+                    {{ <icon name="x" size={14} /> }}
+                </button>
+            </header>
+            <div class="modal__body">
+                {{ <segmented name={k ~ "-tab"} label={text.tkc2_type_tabs_label} options={s.kind_tabs} value="general" stretch={true} unsent={true} /> }}
+                <div class="tkc-editor__body">
+                    <div class="tkc-editor__pane" data-pane="general">
+                        <div class="field">
+                            <label class="field__label" for="{{ k }}-name">{{ text.e1_tickets_type_label }}</label>
+                            <input class="input"
+                                   id="{{ k }}-name"
+                                   name="label"
+                                   maxlength="80"
+                                   value="{{ v.label }}"
+                                   placeholder="{{ text.e1_tickets_type_label_ph }}">
+                        </div>
+                        <div class="tkc-grid-auto">
+                            <div class="field">
+                                <span class="field__label">{{ text.e1_tickets_type_emoji }}</span>{{ <emoji_field
+                                    name="emoji"
+                                    emojis={s.emojis}
+                                    value={v.emoji}
+                                /> }}
+                                </div>
+                                <div class="field">
+                                    <label class="field__label" for="{{ k }}-style">{{ text.e1_tickets_type_style }}</label>
+                                    <select class="input" id="{{ k }}-style" name="buttonStyle">
+                                        {% for option in s.button_styles %}
+                                            <option value="{{ option.value }}"
+                                                    {% if option.value == v.buttonStyle %}selected{% endif %}>
+                                                {{ option.label }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="{{ k }}-desc">{{ text.e1_tickets_type_desc }}</label>
+                                <textarea class="input"
+                                          id="{{ k }}-desc"
+                                          name="description"
+                                          rows="2"
+                                          maxlength="200"
+                                          placeholder="{{ text.e1_tickets_type_desc_ph }}">{{ v.description }}</textarea>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="{{ k }}-mode">{{ text.e1_tickets_type_mode }}</label>
+                                <select class="input" id="{{ k }}-mode" name="mode">
+                                    {% for option in s.modes %}
+                                        <option value="{{ option.value }}"
+                                                {% if option.value == v.mode %} selected{% endif %}>
+                                            {{ option.label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="tkc-switches" data-effective-mode="DM" data-stays-sent>
+                                <label class="tkc-switch">
+                                    {{ <toggle
+                                        name="anonymous"
+                                        label={text.e1_tickets_staff_anonymity}
+                                        checked={v.anonymous}
+                                    /> }}<span><strong>{{ text.e1_tickets_staff_anonymity }}</strong><small>{{ text.e1_tickets_staff_anonymity_desc }}</small></span>
+                                </label>
+                                <label class="tkc-switch">
+                                    {{ <toggle
+                                        name="staffServerRelay"
+                                        label={text.e1_tickets_thread_on_staff_server}
+                                        checked={v.staffServerRelay}
+                                    /> }}<span><strong>{{ text.e1_tickets_thread_on_staff_server }}</strong><small>{{ text.e1_tickets_thread_on_staff_server_desc }}</small></span>
+                                </label>
+                            </div>
+                            {% if s.staff_server %}
+                                <div class="tkc-switches" data-effective-mode="CHANNEL" data-stays-sent>
+                                    <label class="tkc-switch">
+                                        {{ <toggle
+                                            name="staffServerChannel"
+                                            label={text.e1_tickets_channel_on_staff_server}
+                                            checked={v.staffServerChannel}
+                                        /> }}<span><strong>{{ text.e1_tickets_channel_on_staff_server }}</strong><small>{{ text.e1_tickets_channel_on_staff_server_desc | replace(from="{name}", to=s.staff_server.name) }}</small></span>
+                                    </label>
+                                    <div class="field"
+                                         data-when="staffServerChannel"
+                                         data-is="on"
+                                         data-stays-sent>
+                                        <label class="field__label" for="{{ k }}-staff-category">{{ text.e1_tickets_staff_server_category }}</label>
+                                        {{ <searchable_select
+                                            id={k ~ "-staff-category"}
+                                            name="staffServerCategoryId"
+                                            options={s.staff_server.categories}
+                                            value={v.staffServerCategoryId}
+                                            placeholder={text.e1_tickets_select_category_ph}
+                                            show_id={false}
+                                        /> }}
+                                        {{ <tkc_missing shown={"staffServerCategoryId" in kind.missing} text={text.e1_tickets_missing_ref} /> }}
+                                    </div>
+                                </div>
+                            {% else %}
+                                <input type="hidden"
+                                       name="staffServerChannel"
+                                       value="{{ v.staffServerChannel }}"
+                                       data-json>
+                                <input type="hidden"
+                                       name="staffServerCategoryId"
+                                       value="{{ v.staffServerCategoryId }}">
+                            {% endif %}
+                        </div>
+                        <div class="tkc-editor__pane" data-pane="access" hidden>
+                            <div class="field">
+                                <label class="field__label" for="{{ k }}-category">{{ text.e1_tickets_type_category }}</label>
+                                {{ <searchable_select
+                                    id={k ~ "-category"}
+                                    name="categoryId"
+                                    options={kind.picks.categoryId}
+                                    value={v.categoryId}
+                                    placeholder={text.e1_tickets_inherited_ph}
+                                    options_from="categories"
+                                    show_id={false}
+                                /> }}{{ <tkc_missing
+                                    shown={"categoryId" in kind.missing}
+                                    text={text.e1_tickets_missing_ref}
+                                /> }}
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="{{ k }}-staff">{{ text.e1_tickets_type_staff_role }}</label>
+                                {{ <multi_select
+                                    id={k ~ "-staff"}
+                                    name="staffRoleIds"
+                                    options={kind.picks.staffRoleIds}
+                                    values={v.staffRoleIds}
+                                    placeholder={text.e1_tickets_inherited_ph}
+                                    options_from="roles"
+                                /> }}
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="{{ k }}-supervisors">{{ text.tkr_supervisors }}</label>
+                                {{ <multi_select
+                                    id={k ~ "-supervisors"}
+                                    name="supervisorRoleIds"
+                                    options={kind.picks.supervisorRoleIds}
+                                    values={v.supervisorRoleIds}
+                                    placeholder={text.tq_no_role}
+                                    options_from="roles"
+                                /> }}
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="{{ k }}-ping">{{ text.tkr_ping }}</label>
+                                {{ <multi_select
+                                    id={k ~ "-ping"}
+                                    name="pingRoleIds"
+                                    options={kind.picks.pingRoleIds}
+                                    values={v.pingRoleIds}
+                                    placeholder={text.e1_tickets_inherited_ph}
+                                    options_from="roles"
+                                /> }}
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="{{ k }}-openers">{{ text.tkr_openers }}</label>
+                                {{ <multi_select
+                                    id={k ~ "-openers"}
+                                    name="openerRoleIds"
+                                    options={kind.picks.openerRoleIds}
+                                    values={v.openerRoleIds}
+                                    placeholder={text.tkr_everyone}
+                                    options_from="roles"
+                                /> }}
+                            </div>
+                        </div>
+                        <div class="tkc-editor__pane" data-pane="message" hidden>
+                            <p class="tkc-hint">{{ text.tkr_welcome_hint }}</p>
+                            <div class="field">
+                                <label class="field__label" for="{{ k }}-welcome-title">{{ text.tkr_welcome_title }}</label>
+                                <input class="input"
+                                       id="{{ k }}-welcome-title"
+                                       name="welcomeTitle"
+                                       value="{{ v.welcomeTitle }}"
+                                       placeholder="{{ server_values.ticketWelcomeTitle }}"
+                                       data-server-default="ticketWelcomeTitle">
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="{{ k }}-welcome-desc">{{ text.tkr_welcome_desc }}</label>
+                                <textarea class="input"
+                                          id="{{ k }}-welcome-desc"
+                                          name="welcomeDesc"
+                                          rows="4"
+                                          placeholder="{{ server_values.ticketWelcomeDesc }}"
+                                          data-server-default="ticketWelcomeDesc">{{ v.welcomeDesc }}</textarea>
+                            </div>
+                            <div class="tkc-part">
+                                <p class="tkc-hint">{{ text.tk_look_hint }}</p>
+                                <div class="field optional-color"
+                                     data-usual="{{ server_values.ticketWelcomeColor }}">
+                                    <label class="field__label" for="{{ k }}-color">{{ text.e1_tickets_field_color }}</label>
+                                    <span class="optional-color__pick">
+                                        <input class="color-input"
+                                               id="{{ k }}-color"
+                                               type="color"
+                                               value="{{ v.embedColor or server_values.ticketWelcomeColor }}">
+                                        <input type="hidden" name="embedColor" value="{{ v.embedColor }}">
+                                        <button class="btn btn-ghost btn-sm btn-icon"
+                                                type="button"
+                                                aria-label="{{ text.tk_look_color_reset }}"
+                                                title="{{ text.tk_look_color_reset }}"
+                                                {% if not v.embedColor %}hidden{% endif %}>
+                                            {{ <icon name="x" size={14} /> }}
+                                        </button>
+                                    </span>
+                                </div>
+                                <div class="tkc-grid2">
+                                    <div class="field">
+                                        <label class="field__label" for="{{ k }}-thumbnail">{{ text.e1_tickets_field_thumbnail }}</label>
+                                        <input class="input"
+                                               id="{{ k }}-thumbnail"
+                                               type="url"
+                                               name="embedThumbnail"
+                                               value="{{ v.embedThumbnail }}"
+                                               placeholder="https://...">
+                                    </div>
+                                    <div class="field">
+                                        <label class="field__label" for="{{ k }}-image">{{ text.e1_tickets_field_image }}</label>
+                                        <input class="input"
+                                               id="{{ k }}-image"
+                                               type="url"
+                                               name="embedImage"
+                                               value="{{ v.embedImage }}"
+                                               placeholder="https://...">
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label class="field__label" for="{{ k }}-footer">{{ text.e1_tickets_field_footer }}</label>
+                                    <input class="input"
+                                           id="{{ k }}-footer"
+                                           name="embedFooter"
+                                           value="{{ v.embedFooter }}"
+                                           placeholder="{{ server_values.ticketWelcomeFooter }}"
+                                           data-server-default="ticketWelcomeFooter">
+                                </div>
+                                {{ <tkc_preview name="kind" label={text.tk_preview} /> }}
+                            </div>
+                            <div class="tkc-part">
+                                <p class="tkc-hint">{{ text.tkr_panel_hint }}</p>
+                                <div class="field">
+                                    <label class="field__label" for="{{ k }}-panel">{{ text.tkr_panel_channel }}</label>
+                                    {{ <searchable_select
+                                        id={k ~ "-panel"}
+                                        name="panelChannelId"
+                                        options={kind.picks.panelChannelId}
+                                        value={v.panelChannelId}
+                                        placeholder={text.e1_tickets_select_channel_ph}
+                                        options_from="channels"
+                                        show_id={false}
+                                    /> }}{{ <tkc_missing
+                                        shown={"panelChannelId" in kind.missing}
+                                        text={text.e1_tickets_missing_ref}
+                                    /> }}
+                                </div>
+                                <div class="tkc-tight"
+                                     data-when="panelChannelId"
+                                     data-is="*"
+                                     data-stays-sent>
+                                    <div class="field">
+                                        <label class="field__label" for="{{ k }}-panel-title">{{ text.tkr_panel_title }}</label>
+                                        <input class="input"
+                                               id="{{ k }}-panel-title"
+                                               name="panelTitle"
+                                               value="{{ v.panelTitle }}"
+                                               placeholder="{{ v.label }}"
+                                               data-follows="label">
+                                    </div>
+                                    <div class="field">
+                                        <label class="field__label" for="{{ k }}-panel-desc">{{ text.tkr_panel_desc }}</label>
+                                        <textarea class="input"
+                                                  id="{{ k }}-panel-desc"
+                                                  name="panelDesc"
+                                                  rows="3"
+                                                  placeholder="{{ v.description }}"
+                                                  data-follows="description">{{ v.panelDesc }}</textarea>
+                                    </div>
+                                    <div>
+                                        <button class="btn btn-primary"
+                                                type="button"
+                                                data-writes="POST {{ server }}/config/send-embed"
+                                                data-body='{"typeId": "{{ v.id }}"}'
+                                                data-sends-panel
+                                                data-stays
+                                                data-tells-why
+                                                data-says="{{ text.e1_tickets_panel_sent }}">
+                                            {{ text.tkr_panel_send }}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tkc-editor__pane" data-pane="form" hidden>
+                            <label class="tkc-switch">
+                                {{ <toggle
+                                    name="formEnabled"
+                                    label={text.e1_tickets_enable_form}
+                                    checked={v.formEnabled}
+                                /> }}<span><strong>{{ text.e1_tickets_enable_form }}</strong><small>{{ text.e1_tickets_enable_form_desc }}</small></span>
+                            </label>
+                            <div class="tkc-part" data-when="formEnabled" data-is="on" data-stays-sent>
+                                <div class="tkc-questions" data-rows data-most="5">
+                                    <div class="tkc-questions__head">
+                                        <span>{{ text.e1_tickets_custom_questions }} <small data-question-count>{{ kind.questions | length }}/5</small></span>
+                                        <button class="btn btn-secondary btn-sm" type="button" data-adds>
+                                            {{ <icon name="plus" size={14} /> }}{{ text.e1_tickets_add_question }}
+                                        </button>
+                                    </div>
+                                    <div class="tkc-empty"
+                                         data-no-questions
+                                         {% if kind.questions %}hidden{% endif %}>
+                                        <p>{{ text.e1_tickets_no_question }}</p>
+                                        <small>{{ text.e1_tickets_no_question_hint }}</small>
+                                    </div>
+                                    <ul class="tkc-question-list">
+                                        {% for question in kind.questions %}
+                                            {{ <tkc_question question={question} key={k ~ "-q" ~ loop.index} settings={s} text={text} /> }}
+                                        {% endfor %}
+                                        <template>{{ <tkc_question question={s.new_question} key={k ~ "-qNEW"} settings={s} text={text} /> }}</template>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tkc-editor__pane" data-pane="rules" hidden>
+                            <div class="tkc-grid2">
+                                <div class="field">
+                                    <label class="field__label" for="{{ k }}-lock">{{ text.e1_tickets_type_lock_until_claim }}</label>
+                                    <select class="input" id="{{ k }}-lock" name="lockUntilClaim" data-json>
+                                        {% for value in ["null", "true", "false"] %}
+                                            <option value="{{ value }}"
+                                                    {% if value == v.lockUntilClaim %}selected{% endif %}
+                                                    {% if value == "null" %}data-inherits="ticketLockUntilClaim"{% endif %}>
+                                                {% if value == "null" %}
+                                                    {{ text.e1_tickets_type_inherit | replace(from="{value}", to=(text.e1_tickets_type_enabled if server_values.ticketLockUntilClaim else text.e1_tickets_type_disabled) ) }}
+                                                {% elif value == "true" %}
+                                                    {{ text.e1_tickets_type_enabled }}
+                                                {% else %}
+                                                    {{ text.e1_tickets_type_disabled }}
+                                                {% endif %}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label class="field__label" for="{{ k }}-approval">{{ text.e1_tickets_type_require_approval }}</label>
+                                    <select class="input" id="{{ k }}-approval" name="requireApproval" data-json>
+                                        {% for value in ["null", "true", "false"] %}
+                                            <option value="{{ value }}"
+                                                    {% if value == v.requireApproval %}selected{% endif %}
+                                                    {% if value == "null" %}data-inherits="ticketApprovalEnabled"{% endif %}>
+                                                {% if value == "null" %}
+                                                    {{ text.e1_tickets_type_inherit | replace(from="{value}", to=(text.e1_tickets_type_enabled if server_values.ticketApprovalEnabled else text.e1_tickets_type_disabled) ) }}
+                                                {% elif value == "true" %}
+                                                    {{ text.e1_tickets_type_enabled }}
+                                                {% else %}
+                                                    {{ text.e1_tickets_type_disabled }}
+                                                {% endif %}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="tkc-grid2 tkc-part" data-quotas>
+                                {% for quota in [["quotaOpenMax", "ticketQuotaOpenEnabled", "ticketQuotaOpenMax", "tq_open_max", 50], ["quotaCooldownMinutes", "ticketQuotaCooldownEnabled", "ticketQuotaCooldownMinutes", "tq_cooldown_minutes", 10080], ["quotaPeriodMax", "ticketQuotaPeriodEnabled", "ticketQuotaPeriodMax", "tq_period_max", 500], ["quotaReopenMax", "ticketQuotaReopenEnabled", "ticketQuotaReopenMax", "tq_reopen_max", 50]] %}
+                                    <div class="field" data-when="{{ quota[1] }}" data-is="on" data-stays-sent>
+                                        <label class="field__label" for="{{ k }}-{{ quota[0] }}">{{ text[quota[3]] }}</label>
+                                        <input class="input"
+                                               id="{{ k }}-{{ quota[0] }}"
+                                               type="number"
+                                               name="{{ quota[0] }}"
+                                               min="1"
+                                               max="{{ quota[4] }}"
+                                               value="{{ v[quota[0]] }}"
+                                               placeholder="{{ text.e1_tickets_type_inherit | replace(from='{value}', to=server_values[quota[2]]) }}"
+                                               data-number
+                                               data-inherits="{{ quota[2] }}">
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <p class="tkc-hint tkc-part" data-no-quota hidden>{{ text.tkc2_type_no_quota }}</p>
+                        </div>
+                    </div>
+                </div>
+                <footer class="modal__footer">
+                    <button class="btn btn-ghost" type="button" data-cancels-kind>{{ text.common_cancel }}</button>
+                    <button class="btn btn-primary" type="button" data-closes>{{ text.tkc2_type_done }}</button>
+                </footer>
+            </dialog>
+        </fieldset>
+    </li>
 {% endcomponent tkc_kind %}
-
 {% component tkc_profile(profile, text) %}
-<fieldset class="tk-unboxed tkc-profile" data-row data-item="ticketReplyProfiles">
-  <input type="hidden" name="id" value="{{ profile.id }}">
-  <span class="tkc-profile__avatar">{% if profile.avatar_url %}<img src="{{ profile.avatar_url }}" alt="">{% endif %}</span>
-  <input class="input" name="name" value="{{ profile.name }}" aria-label="{{ text.tk_profile_name_label }}" placeholder="{{ text.tickets_reply_profile_name_ph }}">
-  <input class="input" type="url" name="avatarUrl" value="{{ profile.avatar_url }}" aria-label="{{ text.tk_profile_avatar_label }}" placeholder="https://..." data-or-null>
-  <button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes aria-label="{{ text.tickets_reply_profile_remove }}">{{ <icon name="trash-2" size={14} /> }}</button>
+<fieldset class="tk-unboxed tkc-profile"
+          data-row
+          data-item="ticketReplyProfiles">
+    <input type="hidden" name="id" value="{{ profile.id }}">
+    <span class="tkc-profile__avatar">
+        {% if profile.avatar_url %}<img src="{{ profile.avatar_url }}" alt="">{% endif %}
+    </span>
+    <input class="input"
+           name="name"
+           value="{{ profile.name }}"
+           aria-label="{{ text.tk_profile_name_label }}"
+           placeholder="{{ text.tickets_reply_profile_name_ph }}">
+    <input class="input"
+           type="url"
+           name="avatarUrl"
+           value="{{ profile.avatar_url }}"
+           aria-label="{{ text.tk_profile_avatar_label }}"
+           placeholder="https://..."
+           data-or-null>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-removes
+            aria-label="{{ text.tickets_reply_profile_remove }}">
+        {{ <icon name="trash-2" size={14} /> }}
+    </button>
 </fieldset>
 {% endcomponent tkc_profile %}
-
 {# A list that names what it holds, within `settings_row`. #}
 {% component tkc_select(id: string, name: string, settings, list: string, placeholder: string, text) %}
-{{ <searchable_select id={id} name={name} options={settings.picks[name]} value={settings.values[name]} placeholder={placeholder} options_from={list} show_id={false} /> }}{{ <tkc_missing shown={name in settings.missing} text={text.e1_tickets_missing_ref} /> }}
+{{ <searchable_select
+    id={id}
+    name={name}
+    options={settings.picks[name]}
+    value={settings.values[name]}
+    placeholder={placeholder}
+    options_from={list}
+    show_id={false}
+/> }}{{ <tkc_missing
+    shown={name in settings.missing}
+    text={text.e1_tickets_missing_ref}
+/> }}
 {% endcomponent tkc_select %}
-
 {% component tkc_roles(id: string, name: string, settings, placeholder: string) %}
 {{ <multi_select id={id} name={name} options={settings.picks[name]} values={settings.values[name]} placeholder={placeholder} options_from="roles" /> }}
 {% endcomponent tkc_roles %}
-
 {% component ticket_settings(settings, server: string, text, lang: string) %}
 {% set s = settings %}{% set v = settings.values %}
-<template data-options="channels">{% for option in s.channels %}<option value="{{ option.id }}" data-search-id="{{ option.id }}">{{ option.name }}</option>{% endfor %}</template>
-<template data-options="categories">{% for option in s.categories %}<option value="{{ option.id }}" data-search-id="{{ option.id }}">{{ option.name }}</option>{% endfor %}</template>
-<template data-options="roles">{% for option in s.roles %}<option value="{{ option.id }}" data-search-id="{{ option.id }}">{{ option.name }}</option>{% endfor %}</template>
-<div class="tkc" id="ticket-settings" data-texts="{{ s.script_texts }}" data-tab="{{ s.tab }}">
-  <section class="tkc-status" aria-label="{{ text.tkc2_status_label }}">
-    <div class="tkc-status__main">
-      <div class="tkc-status__head"><p class="tkc-status__title" data-status-title></p><span class="tkc-status__count" data-status-count></span></div>
-      <div class="tkc-bar" role="progressbar" aria-label="{{ text.tkc2_progress_label }}" aria-valuemin="0" aria-valuemax="3"><span class="tkc-bar__fill" data-status-bar></span></div>
-      <ul class="tkc-steps">
-        {% for step in [["ticketCategoryId", "tq_blocker_category"], ["ticketStaffRoleId", "tq_blocker_staff_role"], ["ticketChannelId", "tq_blocker_panel_channel"]] %}
-        <li data-step="{{ step[0] }}"><span class="tkc-step is-done" data-done>{{ <icon name="check" size={12} /> }}{{ text[step[1]] }}</span><a class="tkc-step is-todo" href="{{ s.tab }}?section=channels" data-section-link="channels" data-todo>{{ <icon name="arrow-right" size={12} /> }}{{ text[step[1]] }}</a></li>
-        {% endfor %}
-      </ul>
-    </div>
-    <div class="tkc-status__actions">
-      <button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ server }}/config/setup" data-confirms="{{ text.e1_tickets_confirm_setup_title }}&#10;&#10;{{ text.e1_tickets_confirm_setup_desc }}" data-tells-why data-sets-up>{{ <icon name="sparkles" size={14} /> }}{{ text.e1_tickets_setup }}</button>
-      <button class="btn btn-primary btn-sm" type="button" data-writes="POST {{ server }}/config/send-embed" data-confirms="{{ text.e1_tickets_confirm_panel_title }}&#10;&#10;{{ text.e1_tickets_confirm_panel_desc }}" data-stays data-says="{{ text.e1_tickets_panel_sent }}" data-tells-why data-sends-main-panel data-reason="{{ text.common_reason_pick_channel }}">{{ <icon name="send" size={14} /> }}{{ text.e1_tickets_send_embed }}</button>
-    </div>
-  </section>
-
-  <div class="tkc-layout" data-view="{% if s.opened %}detail{% else %}nav{% endif %}">
-    <nav class="tkc-nav" aria-label="{{ text.tkc2_nav_label }}">
-      {% for space in s.spaces %}
-      <div class="tkc-space-group" data-space="{{ space.key }}"{% if space.is_current %} data-open{% endif %}>
-        <button class="tkc-space" type="button" aria-expanded="{{ space.is_current }}" data-space-toggle><span>{{ space.label }}</span>{{ <icon name="chevron-down" size={12} /> }}</button>
-        <div class="nav-thread">
-          {% for item in space.items %}
-          <div class="nav-row{% if item.active %} is-active{% endif %}" data-nav-row="{{ item.id }}">
-            <span class="nav-row__node" aria-hidden="true">{{ <icon name={item.icon} size={12} /> }}</span>
-            <a href="{{ item.href }}" data-section-link="{{ item.id }}"{% if item.active %} aria-current="page"{% endif %}><span class="tkc-row__icon" aria-hidden="true">{{ <icon name={item.icon} size={16} /> }}</span><span class="tkc-row__label">{{ item.label }}</span><span class="tkc-badge" data-badge-of="{{ item.id }}" hidden></span><span class="tkc-row__chevron" aria-hidden="true">{{ <icon name="chevron-right" size={14} /> }}</span></a>
-          </div>
-          {% endfor %}
-        </div>
-      </div>
-      {% endfor %}
-      <div class="tkc-sep" aria-hidden="true"></div>
-      <div class="tkc-row{% if s.types_item.active %} is-active{% endif %}" data-nav-row="types"><a href="{{ s.types_item.href }}" data-section-link="types"{% if s.types_item.active %} aria-current="page"{% endif %}><span class="tkc-row__label">{{ s.types_item.label }}</span><span class="tkc-badge" data-badge-of="types"></span><span class="tkc-row__chevron" aria-hidden="true">{{ <icon name="chevron-right" size={14} /> }}</span></a></div>
-      {% if s.may_import %}<div class="tkc-row"><button type="button" data-opens="ticket-import"><span class="tkc-row__label">{{ text.tkc2_nav_import }}</span>{{ <icon name="arrow-right" size={12} /> }}</button></div>{% endif %}
-    </nav>
-
-    <form class="tkc-detail" id="ticket-config" data-writes="PATCH {{ server }}/config" data-guards data-tells-why data-says="{{ text.e1_tickets_config_saved }}" data-nulls="ticketRecordingNoticeText ticketInboundEmailAddress ticketInboundEmailSecret ticketSlaFirstResponseMinutes ticketSlaResolutionHours" novalidate>
-      <div class="tkc-sheet__bar"><a class="tkc-sheet__back" href="{{ s.tab }}" data-back aria-label="{{ text.tkc2_back_sections }}">{{ <icon name="arrow-left" size={18} /> }}</a><h2 data-sheet-title></h2></div>
-      <input type="hidden" name="ticketMode" value="{{ v.ticketMode }}">
-
-      <section class="tkc-section" data-section="channels"{% if s.section != "channels" %} hidden{% endif %}>
-        {{ <tkc_head title={text.e1_tickets_sec_channels_title} description={text.e1_tickets_sec_channels_desc} /> }}
-        <div class="tkc-eq">
-          {% <list_group title={text.tkc2_group_channels}> %}
-          {% <settings_row label={text.e1_tickets_field_category} label_for="tkc-category" stacked={true}> %}{{ <tkc_select id="tkc-category" name="ticketCategoryId" settings={s} list="categories" placeholder={text.e1_tickets_select_ph} text={text} /> }}{% </settings_row> %}
-          {% <settings_row label={text.e1_tickets_field_panel_channel} label_for="tkc-panel" stacked={true}> %}{{ <tkc_select id="tkc-panel" name="ticketChannelId" settings={s} list="channels" placeholder={text.e1_tickets_select_ph} text={text} /> }}{% </settings_row> %}
-          {% <settings_row label={text.e1_tickets_field_log_channel} label_for="tkc-log" stacked={true}> %}{{ <tkc_select id="tkc-log" name="ticketLogChannelId" settings={s} list="channels" placeholder={text.e1_tickets_select_ph} text={text} /> }}{% </settings_row> %}
-          {% <settings_row label={text.e1_tickets_field_dm_relay} label_for="tkc-dm-relay" stacked={true}> %}{{ <tkc_select id="tkc-dm-relay" name="ticketDmRelayChannelId" settings={s} list="channels" placeholder={text.e1_tickets_select_channel_ph} text={text} /> }}{% </settings_row> %}
-          {% </list_group> %}
-          {% <list_group title={text.tkc2_group_roles}> %}
-          {% <settings_row label={text.e1_tickets_field_staff_role} label_for="tkc-staff" stacked={true}> %}{{ <tkc_select id="tkc-staff" name="ticketStaffRoleId" settings={s} list="roles" placeholder={text.e1_tickets_select_ph} text={text} /> }}{% </settings_row> %}
-          {% <settings_row label={text.tkr_extra_staff} description={text.tkr_extra_staff_hint} label_for="tkc-staff-more" stacked={true}> %}{{ <tkc_roles id="tkc-staff-more" name="ticketStaffRoleIds" settings={s} placeholder={text.tq_no_role} /> }}{% </settings_row> %}
-          {% <settings_row label={text.tkr_supervisors} description={text.tkr_supervisors_hint} label_for="tkc-supervisors" stacked={true}> %}{{ <tkc_roles id="tkc-supervisors" name="ticketSupervisorRoleIds" settings={s} placeholder={text.tq_no_role} /> }}{% </settings_row> %}
-          {% <settings_row label={text.tkr_ping} description={text.tkr_ping_hint} label_for="tkc-ping" stacked={true}> %}{{ <tkc_roles id="tkc-ping" name="ticketPingRoleIds" settings={s} placeholder={text.tq_no_role} /> }}{% </settings_row> %}
-          {% </list_group> %}
-        </div>
-        <div class="tkc-eq">
-          {% <list_group title={text.tkc2_group_claim}> %}
-          {% <settings_row label={text.e1_tickets_overclaim_label} description={text.e1_tickets_overclaim_desc}> %}{{ <toggle name="ticketAllowOverclaim" label={text.e1_tickets_overclaim_label} checked={v.ticketAllowOverclaim} /> }}{% </settings_row> %}
-          <div data-when="ticketAllowOverclaim" data-is="on" data-stays-sent>{% <settings_row label={text.e1_tickets_overclaim_who} label_for="tkc-overclaim"> %}<select class="input tkc-w56" id="tkc-overclaim" name="ticketOverclaimPermission">{% for option in s.overclaim %}<option value="{{ option.value }}"{% if option.value == v.ticketOverclaimPermission %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% </settings_row> %}</div>
-          {% <settings_row label={text.e1_tickets_autoclaim_label} description={text.e1_tickets_autoclaim_desc}> %}{{ <toggle name="ticketAutoClaimOnReply" label={text.e1_tickets_autoclaim_label} checked={v.ticketAutoClaimOnReply} /> }}{% </settings_row> %}
-          {% </list_group> %}
-          {% <list_group title={text.tickets_reply_profiles} footer={text.tickets_reply_profiles_hint}> %}
-          <div class="tkc-profiles" data-rows data-most="10">
-            {% for profile in s.profiles %}{{ <tkc_profile profile={profile} text={text} /> }}{% endfor %}
-            <template>{{ <tkc_profile profile={s.new_profile} text={text} /> }}</template>
-            <div class="tkc-profiles__add"><button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={14} /> }}{{ text.tickets_reply_profile_add }}</button></div>
-          </div>
-          {% </list_group> %}
-        </div>
-      </section>
-
-      <section class="tkc-section" data-section="gatekeeping"{% if s.section != "gatekeeping" %} hidden{% endif %}>
-        {{ <tkc_head title={text.e1_tickets_sec_gatekeeping_title} description={text.e1_tickets_sec_gatekeeping_desc} badge="gatekeeping" /> }}
-        {% <list_group footer={text.e1_tickets_gatekeeping_override_hint}> %}
-        {% <settings_row label={text.e1_tickets_lock_until_claim} description={text.e1_tickets_lock_until_claim_desc}> %}{{ <toggle name="ticketLockUntilClaim" label={text.e1_tickets_lock_until_claim} checked={v.ticketLockUntilClaim} /> }}{% </settings_row> %}
-        {% <settings_row label={text.e1_tickets_approval_enable} description={text.e1_tickets_approval_enable_desc}> %}{{ <toggle name="ticketApprovalEnabled" label={text.e1_tickets_approval_enable} checked={v.ticketApprovalEnabled} /> }}{% </settings_row> %}
-        <div data-when="ticketApprovalEnabled" data-is="on" data-stays-sent>{% <settings_row label={text.e1_tickets_approval_channel} description={text.e1_tickets_approval_channel_hint} label_for="tkc-approval" stacked={true}> %}{{ <tkc_select id="tkc-approval" name="ticketApprovalChannelId" settings={s} list="channels" placeholder={text.e1_tickets_approval_channel_ph} text={text} /> }}{% </settings_row> %}</div>
-        {% </list_group> %}
-      </section>
-
-      <section class="tkc-section" data-section="quotas"{% if s.section != "quotas" %} hidden{% endif %}>
-        {{ <tkc_head title={text.tq_title} description={text.tq_desc} badge="quotas" /> }}
-        {% <list_group title={text.tkc2_group_member_limits} footer={text.tq_intro}> %}
-        {% <settings_row label={text.tq_open_title} description={text.tq_open_desc}> %}{{ <toggle name="ticketQuotaOpenEnabled" label={text.tq_open_title} checked={v.ticketQuotaOpenEnabled} /> }}{% </settings_row> %}
-        <div data-when="ticketQuotaOpenEnabled" data-is="on" data-stays-sent>{{ <tkc_number id="tkc-q-open" name="ticketQuotaOpenMax" label={text.tq_open_max} value={v.ticketQuotaOpenMax} min={1} max={50} /> }}</div>
-        {% <settings_row label={text.tq_cooldown_title} description={text.tq_cooldown_desc}> %}{{ <toggle name="ticketQuotaCooldownEnabled" label={text.tq_cooldown_title} checked={v.ticketQuotaCooldownEnabled} /> }}{% </settings_row> %}
-        <div data-when="ticketQuotaCooldownEnabled" data-is="on" data-stays-sent>{{ <tkc_number id="tkc-q-cooldown" name="ticketQuotaCooldownMinutes" label={text.tq_cooldown_minutes} value={v.ticketQuotaCooldownMinutes} min={1} max={10080} unit={text.tkc2_unit_min} /> }}</div>
-        {% <settings_row label={text.tq_period_title} description={text.tq_period_desc}> %}{{ <toggle name="ticketQuotaPeriodEnabled" label={text.tq_period_title} checked={v.ticketQuotaPeriodEnabled} /> }}{% </settings_row> %}
-        <div data-when="ticketQuotaPeriodEnabled" data-is="on" data-stays-sent>{{ <tkc_number id="tkc-q-period-max" name="ticketQuotaPeriodMax" label={text.tq_period_max} value={v.ticketQuotaPeriodMax} min={1} max={500} /> }}{{ <tkc_number id="tkc-q-period-hours" name="ticketQuotaPeriodHours" label={text.tq_period_hours} value={v.ticketQuotaPeriodHours} min={1} max={720} unit={text.tkc2_unit_h} /> }}</div>
-        {% <settings_row label={text.tq_reopen_title} description={text.tq_reopen_desc}> %}{{ <toggle name="ticketQuotaReopenEnabled" label={text.tq_reopen_title} checked={v.ticketQuotaReopenEnabled} /> }}{% </settings_row> %}
-        <div data-when="ticketQuotaReopenEnabled" data-is="on" data-stays-sent>{{ <tkc_number id="tkc-q-reopen" name="ticketQuotaReopenMax" label={text.tq_reopen_max} value={v.ticketQuotaReopenMax} min={1} max={50} /> }}</div>
-        {% </list_group> %}
-        {% <list_group title={text.tq_load_title} footer={text.tq_load_desc}> %}
-        {% <settings_row label={text.tkc2_load_mode}> %}{{ <segmented name="ticketQuotaStaffLoadMode" label={text.tq_load_title} options={s.load_modes} value={v.ticketQuotaStaffLoadMode} /> }}{% </settings_row> %}
-        <div data-when="ticketQuotaStaffLoadMode" data-is="WARN BLOCK" data-stays-sent>
-          {{ <tkc_number id="tkc-q-load" name="ticketQuotaStaffLoadMax" label={text.tq_load_max} value={v.ticketQuotaStaffLoadMax} min={1} max={200} /> }}
-          {% <settings_row label={text.tq_load_bypass} description={text.tq_load_bypass_hint} label_for="tkc-q-bypass" stacked={true}> %}{{ <tkc_roles id="tkc-q-bypass" name="ticketQuotaStaffLoadBypassRoleIds" settings={s} placeholder={text.tq_no_role} /> }}{% </settings_row> %}
-        </div>
-        {% </list_group> %}
-      </section>
-
-      <section class="tkc-section" data-section="sla"{% if s.section != "sla" %} hidden{% endif %}>
-        {{ <tkc_head title={text.th_sla_section_title} description={text.th_sla_section_desc} badge="sla" /> }}
-        {% <list_group> %}
-        {{ <tkc_number id="tkc-sla-first" name="ticketSlaFirstResponseMinutes" label={text.th_sla_first_label} description={text.th_sla_first_hint} value={v.ticketSlaFirstResponseMinutes} min={1} max={10080} unit={text.tkc2_unit_min} placeholder={text.th_sla_none_placeholder} /> }}
-        {{ <tkc_number id="tkc-sla-resolution" name="ticketSlaResolutionHours" label={text.th_sla_resolution_label} description={text.th_sla_resolution_hint} value={v.ticketSlaResolutionHours} min={1} max={720} unit={text.tkc2_unit_h} placeholder={text.th_sla_none_placeholder} /> }}
-        {% </list_group> %}
-      </section>
-
-      <section class="tkc-section" data-section="inactivity"{% if s.section != "inactivity" %} hidden{% endif %}>
-        {{ <tkc_head title={text.e1_tickets_sec_inactivity_title} description={text.e1_tickets_sec_inactivity_desc} badge="inactivity" /> }}
-        {% <list_group title={text.tkc2_group_member_reminder}> %}
-        {% <settings_row label={text.e1_tickets_enable_reminders} description={text.e1_tickets_reminders_desc}> %}{{ <toggle name="ticketInactivityEnabled" label={text.e1_tickets_enable_reminders} checked={v.ticketInactivityEnabled} /> }}{% </settings_row> %}
-        <div data-when="ticketInactivityEnabled" data-is="on" data-stays-sent>
-          {{ <tkc_number id="tkc-inactivity-hours" name="ticketInactivityHours" label={text.e1_tickets_delay_hours} value={v.ticketInactivityHours} min={1} max={168} unit={text.tkc2_unit_h} /> }}
-          {% <settings_row label={text.e1_tickets_inactivity_message_label} label_for="tkc-inactivity-message" stacked={true}> %}<textarea class="input" id="tkc-inactivity-message" name="ticketInactivityMessage" rows="3" placeholder="{{ s.inactivity_placeholder }}">{{ v.ticketInactivityMessage }}</textarea>{% </settings_row> %}
-        </div>
-        {% </list_group> %}
-        {% <list_group title={text.tkc2_group_staff_reminder}> %}
-        {% <settings_row label={text.e1_tickets_staff_reminder_enable} description={text.e1_tickets_staff_reminder_desc}> %}{{ <toggle name="ticketStaffReminderEnabled" label={text.e1_tickets_staff_reminder_enable} checked={v.ticketStaffReminderEnabled} /> }}{% </settings_row> %}
-        <div data-when="ticketStaffReminderEnabled" data-is="on" data-stays-sent>
-          {{ <tkc_number id="tkc-reminder-minutes" name="ticketStaffReminderMinutes" label={text.e1_tickets_staff_reminder_minutes} value={v.ticketStaffReminderMinutes} min={1} max={10080} unit={text.tkc2_unit_min} /> }}
-          {% <settings_row label={text.e1_tickets_staff_reminder_target} label_for="tkc-reminder-target"> %}<select class="input tkc-w64" id="tkc-reminder-target" name="ticketStaffReminderTarget">{% for option in s.reminder_targets %}<option value="{{ option.value }}"{% if option.value == v.ticketStaffReminderTarget %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>{% </settings_row> %}
-          <div data-when="ticketStaffReminderTarget" data-is="CHANNEL" data-stays-sent>{% <settings_row label={text.e1_tickets_staff_reminder_channel} label_for="tkc-reminder-channel" stacked={true}> %}<input class="input" id="tkc-reminder-channel" name="ticketStaffReminderChannelId" value="{{ v.ticketStaffReminderChannelId }}" placeholder="{{ text.e1_tickets_staff_reminder_channel_id_ph }}">{% </settings_row> %}</div>
-        </div>
-        {% </list_group> %}
-      </section>
-
-      <section class="tkc-section" data-section="embed"{% if s.section != "embed" %} hidden{% endif %}>
-        {{ <tkc_head title={text.e1_tickets_sec_embed_title} description={text.e1_tickets_sec_embed_desc} /> }}
-        <div class="tkc-with-preview">
-          <div class="tkc-card">
-            <div class="tkc-grid2">
-              <div class="field"><label class="field__label" for="tkc-embed-title">{{ text.e1_tickets_field_title }}</label><input class="input" id="tkc-embed-title" name="ticketEmbedTitle" value="{{ v.ticketEmbedTitle }}" placeholder="{{ text.e1_tickets_embed_title_ph }}"></div>
-              <div class="field"><label class="field__label" for="tkc-embed-button">{{ text.e1_tickets_field_button_text }}</label><input class="input" id="tkc-embed-button" name="ticketEmbedButtonText" value="{{ v.ticketEmbedButtonText }}" placeholder="{{ text.e1_tickets_embed_button_ph }}"></div>
+<template data-options="channels">
+    {% for option in s.channels %}
+        <option value="{{ option.id }}" data-search-id="{{ option.id }}">{{ option.name }}</option>
+    {% endfor %}
+</template>
+<template data-options="categories">
+    {% for option in s.categories %}
+        <option value="{{ option.id }}" data-search-id="{{ option.id }}">{{ option.name }}</option>
+    {% endfor %}
+</template>
+<template data-options="roles">
+    {% for option in s.roles %}
+        <option value="{{ option.id }}" data-search-id="{{ option.id }}">{{ option.name }}</option>
+    {% endfor %}
+</template>
+<div class="tkc"
+     id="ticket-settings"
+     data-texts="{{ s.script_texts }}"
+     data-tab="{{ s.tab }}">
+    <section class="tkc-status" aria-label="{{ text.tkc2_status_label }}">
+        <div class="tkc-status__main">
+            <div class="tkc-status__head">
+                <p class="tkc-status__title" data-status-title></p>
+                <span class="tkc-status__count" data-status-count></span>
             </div>
-            <div class="field"><label class="field__label" for="tkc-embed-desc">{{ text.e1_tickets_field_description }}</label><textarea class="input" id="tkc-embed-desc" name="ticketEmbedDesc" rows="3" placeholder="{{ text.e1_tickets_embed_desc_ph }}">{{ v.ticketEmbedDesc }}</textarea><p class="field__hint">{{ text.e1_tickets_default_hint }}</p></div>
-            <div class="tkc-grid2">
-              <div class="field"><label class="field__label" for="tkc-embed-thumbnail">{{ text.e1_tickets_field_thumbnail }}</label><input class="input" id="tkc-embed-thumbnail" name="ticketEmbedThumbnail" value="{{ v.ticketEmbedThumbnail }}" placeholder="https://..."></div>
-              <div class="field"><label class="field__label" for="tkc-embed-image">{{ text.e1_tickets_field_image }}</label><input class="input" id="tkc-embed-image" name="ticketEmbedImage" value="{{ v.ticketEmbedImage }}" placeholder="https://..."></div>
-              <div class="field"><label class="field__label" for="tkc-embed-author">{{ text.e1_tickets_field_author_name }}</label><input class="input" id="tkc-embed-author" name="ticketEmbedAuthorName" value="{{ v.ticketEmbedAuthorName }}" placeholder="{{ text.e1_tickets_embed_author_ph }}"></div>
-              <div class="field"><label class="field__label" for="tkc-embed-author-icon">{{ text.e1_tickets_field_author_icon }}</label><input class="input" id="tkc-embed-author-icon" name="ticketEmbedAuthorIcon" value="{{ v.ticketEmbedAuthorIcon }}" placeholder="https://..."></div>
-              <div class="field"><label class="field__label" for="tkc-embed-color">{{ text.e1_tickets_field_color }}</label><input class="color-input" id="tkc-embed-color" type="color" name="ticketEmbedColor" value="{{ v.ticketEmbedColor }}"></div>
-              <div class="field"><label class="field__label" for="tkc-embed-footer">{{ text.e1_tickets_field_footer }}</label><input class="input" id="tkc-embed-footer" name="ticketEmbedFooter" value="{{ v.ticketEmbedFooter }}" placeholder="{{ text.e1_tickets_embed_footer_ph }}"></div>
+            <div class="tkc-bar"
+                 role="progressbar"
+                 aria-label="{{ text.tkc2_progress_label }}"
+                 aria-valuemin="0"
+                 aria-valuemax="3">
+                <span class="tkc-bar__fill" data-status-bar></span>
             </div>
-            <div class="field">
-              <span class="field__label">{{ text.e1_tickets_interaction_type }}</span>
-              {{ <segmented name="ticketEmbedType" label={text.e1_tickets_interaction_type} options={s.embed_types} value={v.ticketEmbedType} /> }}
-              <p class="field__hint" data-when="ticketEmbedType" data-is="BUTTONS" data-stays-sent>{{ text.e1_tickets_interaction_buttons_desc }}</p>
-              <p class="field__hint" data-when="ticketEmbedType" data-is="DROPDOWN" data-stays-sent>{{ text.e1_tickets_interaction_dropdown_desc }}</p>
+            <ul class="tkc-steps">
+                {% for step in [["ticketCategoryId", "tq_blocker_category"], ["ticketStaffRoleId", "tq_blocker_staff_role"], ["ticketChannelId", "tq_blocker_panel_channel"]] %}
+                    <li data-step="{{ step[0] }}">
+                        <span class="tkc-step is-done" data-done>{{ <icon name="check" size={12} /> }}{{ text[step[1]] }}</span><a class="tkc-step is-todo"
+   href="{{ s.tab }}?section=channels"
+   data-section-link="channels"
+   data-todo>{{ <icon name="arrow-right" size={12} /> }}{{ text[step[1]] }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="tkc-status__actions">
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-writes="POST {{ server }}/config/setup"
+                    data-confirms="{{ text.e1_tickets_confirm_setup_title }}&#10;&#10;{{ text.e1_tickets_confirm_setup_desc }}"
+                    data-tells-why
+                    data-sets-up>
+                {{ <icon name="sparkles" size={14} /> }}{{ text.e1_tickets_setup }}
+            </button>
+            <button class="btn btn-primary btn-sm"
+                    type="button"
+                    data-writes="POST {{ server }}/config/send-embed"
+                    data-confirms="{{ text.e1_tickets_confirm_panel_title }}&#10;&#10;{{ text.e1_tickets_confirm_panel_desc }}"
+                    data-stays
+                    data-says="{{ text.e1_tickets_panel_sent }}"
+                    data-tells-why
+                    data-sends-main-panel
+                    data-reason="{{ text.common_reason_pick_channel }}">
+                {{ <icon name="send" size={14} /> }}{{ text.e1_tickets_send_embed }}
+            </button>
+        </div>
+    </section>
+    <div class="tkc-layout"
+         data-view="{% if s.opened %}detail{% else %}nav{% endif %}">
+        <nav class="tkc-nav" aria-label="{{ text.tkc2_nav_label }}">
+            {% for space in s.spaces %}
+                <div class="tkc-space-group"
+                     data-space="{{ space.key }}"
+                     {% if space.is_current %}data-open{% endif %}>
+                    <button class="tkc-space"
+                            type="button"
+                            aria-expanded="{{ space.is_current }}"
+                            data-space-toggle>
+                        <span>{{ space.label }}</span>{{ <icon name="chevron-down" size={12} /> }}
+                        </button>
+                        <div class="nav-thread">
+                            {% for item in space.items %}
+                                <div class="nav-row{% if item.active %} is-active{% endif %}"
+                                     data-nav-row="{{ item.id }}">
+                                    <span class="nav-row__node" aria-hidden="true">{{ <icon name={item.icon} size={12} /> }}</span>
+                                    <a href="{{ item.href }}"
+                                       data-section-link="{{ item.id }}"
+                                       {% if item.active %}aria-current="page"{% endif %}><span class="tkc-row__icon" aria-hidden="true">{{ <icon
+                                           name={item.icon}
+                                           size={16}
+                                       /> }}</span><span class="tkc-row__label">{{ item.label }}</span><span class="tkc-badge" data-badge-of="{{ item.id }}" hidden></span><span class="tkc-row__chevron" aria-hidden="true">{{ <icon
+                                           name="chevron-right"
+                                           size={14}
+                                       /> }}</span></a>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endfor %}
+                <div class="tkc-sep" aria-hidden="true"></div>
+                <div class="tkc-row{% if s.types_item.active %} is-active{% endif %}"
+                     data-nav-row="types">
+                    <a href="{{ s.types_item.href }}"
+                       data-section-link="types"
+                       {% if s.types_item.active %}aria-current="page"{% endif %}><span class="tkc-row__label">{{ s.types_item.label }}</span><span class="tkc-badge" data-badge-of="types"></span><span class="tkc-row__chevron" aria-hidden="true">{{ <icon
+                           name="chevron-right"
+                           size={14}
+                       /> }}</span></a>
+                </div>
+                {% if s.may_import %}
+                    <div class="tkc-row">
+                        <button type="button" data-opens="ticket-import">
+                            <span class="tkc-row__label">{{ text.tkc2_nav_import }}</span>{{ <icon name="arrow-right" size={12} /> }}
+                            </button>
+                        </div>
+                    {% endif %}
+                </nav>
+                <form class="tkc-detail"
+                      id="ticket-config"
+                      data-writes="PATCH {{ server }}/config"
+                      data-guards
+                      data-tells-why
+                      data-says="{{ text.e1_tickets_config_saved }}"
+                      data-nulls="ticketRecordingNoticeText ticketInboundEmailAddress ticketInboundEmailSecret ticketSlaFirstResponseMinutes ticketSlaResolutionHours"
+                      novalidate>
+                    <div class="tkc-sheet__bar">
+                        <a class="tkc-sheet__back"
+                           href="{{ s.tab }}"
+                           data-back
+                           aria-label="{{ text.tkc2_back_sections }}">{{ <icon name="arrow-left" size={18} /> }}</a>
+                        <h2 data-sheet-title></h2>
+                    </div>
+                    <input type="hidden" name="ticketMode" value="{{ v.ticketMode }}">
+                    <section class="tkc-section"
+                             data-section="channels"
+                             {% if s.section != "channels" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.e1_tickets_sec_channels_title} description={text.e1_tickets_sec_channels_desc} /> }}
+                        <div class="tkc-eq">
+                            {% <list_group title={text.tkc2_group_channels}> %}
+                            {% <settings_row
+                                label={text.e1_tickets_field_category}
+                                label_for="tkc-category"
+                                stacked={true}
+                            > %}{{ <tkc_select
+                                id="tkc-category"
+                                name="ticketCategoryId"
+                                settings={s}
+                                list="categories"
+                                placeholder={text.e1_tickets_select_ph}
+                                text={text}
+                            /> }}{% </settings_row> %}
+                            {% <settings_row
+                                label={text.e1_tickets_field_panel_channel}
+                                label_for="tkc-panel"
+                                stacked={true}
+                            > %}{{ <tkc_select
+                                id="tkc-panel"
+                                name="ticketChannelId"
+                                settings={s}
+                                list="channels"
+                                placeholder={text.e1_tickets_select_ph}
+                                text={text}
+                            /> }}{% </settings_row> %}
+                            {% <settings_row
+                                label={text.e1_tickets_field_log_channel}
+                                label_for="tkc-log"
+                                stacked={true}
+                            > %}{{ <tkc_select
+                                id="tkc-log"
+                                name="ticketLogChannelId"
+                                settings={s}
+                                list="channels"
+                                placeholder={text.e1_tickets_select_ph}
+                                text={text}
+                            /> }}{% </settings_row> %}
+                            {% <settings_row
+                                label={text.e1_tickets_field_dm_relay}
+                                label_for="tkc-dm-relay"
+                                stacked={true}
+                            > %}{{ <tkc_select
+                                id="tkc-dm-relay"
+                                name="ticketDmRelayChannelId"
+                                settings={s}
+                                list="channels"
+                                placeholder={text.e1_tickets_select_channel_ph}
+                                text={text}
+                            /> }}{% </settings_row> %}
+                            {% </list_group> %}
+                            {% <list_group title={text.tkc2_group_roles}> %}
+                            {% <settings_row
+                                label={text.e1_tickets_field_staff_role}
+                                label_for="tkc-staff"
+                                stacked={true}
+                            > %}{{ <tkc_select
+                                id="tkc-staff"
+                                name="ticketStaffRoleId"
+                                settings={s}
+                                list="roles"
+                                placeholder={text.e1_tickets_select_ph}
+                                text={text}
+                            /> }}{% </settings_row> %}
+                            {% <settings_row
+                                label={text.tkr_extra_staff}
+                                description={text.tkr_extra_staff_hint}
+                                label_for="tkc-staff-more"
+                                stacked={true}
+                            > %}{{ <tkc_roles
+                                id="tkc-staff-more"
+                                name="ticketStaffRoleIds"
+                                settings={s}
+                                placeholder={text.tq_no_role}
+                            /> }}{% </settings_row> %}
+                            {% <settings_row
+                                label={text.tkr_supervisors}
+                                description={text.tkr_supervisors_hint}
+                                label_for="tkc-supervisors"
+                                stacked={true}
+                            > %}{{ <tkc_roles
+                                id="tkc-supervisors"
+                                name="ticketSupervisorRoleIds"
+                                settings={s}
+                                placeholder={text.tq_no_role}
+                            /> }}{% </settings_row> %}
+                            {% <settings_row
+                                label={text.tkr_ping}
+                                description={text.tkr_ping_hint}
+                                label_for="tkc-ping"
+                                stacked={true}
+                            > %}{{ <tkc_roles
+                                id="tkc-ping"
+                                name="ticketPingRoleIds"
+                                settings={s}
+                                placeholder={text.tq_no_role}
+                            /> }}{% </settings_row> %}
+                            {% </list_group> %}
+                        </div>
+                        <div class="tkc-eq">
+                            {% <list_group title={text.tkc2_group_claim}> %}
+                            {% <settings_row
+                                label={text.e1_tickets_overclaim_label}
+                                description={text.e1_tickets_overclaim_desc}
+                            > %}{{ <toggle
+                                name="ticketAllowOverclaim"
+                                label={text.e1_tickets_overclaim_label}
+                                checked={v.ticketAllowOverclaim}
+                            /> }}{% </settings_row> %}
+                            <div data-when="ticketAllowOverclaim" data-is="on" data-stays-sent>
+                                {% <settings_row label={text.e1_tickets_overclaim_who} label_for="tkc-overclaim"> %}
+                                <select class="input tkc-w56"
+                                        id="tkc-overclaim"
+                                        name="ticketOverclaimPermission">
+                                    {% for option in s.overclaim %}
+                                        <option value="{{ option.value }}"
+                                                {% if option.value == v.ticketOverclaimPermission %}selected{% endif %}>
+                                            {{ option.label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                {% </settings_row> %}
+                            </div>
+                            {% <settings_row
+                                label={text.e1_tickets_autoclaim_label}
+                                description={text.e1_tickets_autoclaim_desc}
+                            > %}{{ <toggle
+                                name="ticketAutoClaimOnReply"
+                                label={text.e1_tickets_autoclaim_label}
+                                checked={v.ticketAutoClaimOnReply}
+                            /> }}{% </settings_row> %}
+                            {% </list_group> %}
+                            {% <list_group title={text.tickets_reply_profiles} footer={text.tickets_reply_profiles_hint}> %}
+                            <div class="tkc-profiles" data-rows data-most="10">
+                                {% for profile in s.profiles %}{{ <tkc_profile profile={profile} text={text} /> }}{% endfor %}
+                                <template>{{ <tkc_profile profile={s.new_profile} text={text} /> }}</template>
+                                <div class="tkc-profiles__add">
+                                    <button class="btn btn-secondary btn-sm" type="button" data-adds>
+                                        {{ <icon name="plus" size={14} /> }}{{ text.tickets_reply_profile_add }}
+                                    </button>
+                                </div>
+                            </div>
+                            {% </list_group> %}
+                        </div>
+                    </section>
+                    <section class="tkc-section"
+                             data-section="gatekeeping"
+                             {% if s.section != "gatekeeping" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.e1_tickets_sec_gatekeeping_title} description={text.e1_tickets_sec_gatekeeping_desc} badge="gatekeeping" /> }}
+                        {% <list_group footer={text.e1_tickets_gatekeeping_override_hint}> %}
+                        {% <settings_row
+                            label={text.e1_tickets_lock_until_claim}
+                            description={text.e1_tickets_lock_until_claim_desc}
+                        > %}{{ <toggle
+                            name="ticketLockUntilClaim"
+                            label={text.e1_tickets_lock_until_claim}
+                            checked={v.ticketLockUntilClaim}
+                        /> }}{% </settings_row> %}
+                        {% <settings_row
+                            label={text.e1_tickets_approval_enable}
+                            description={text.e1_tickets_approval_enable_desc}
+                        > %}{{ <toggle
+                            name="ticketApprovalEnabled"
+                            label={text.e1_tickets_approval_enable}
+                            checked={v.ticketApprovalEnabled}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketApprovalEnabled" data-is="on" data-stays-sent>
+                            {% <settings_row
+                                label={text.e1_tickets_approval_channel}
+                                description={text.e1_tickets_approval_channel_hint}
+                                label_for="tkc-approval"
+                                stacked={true}
+                            > %}{{ <tkc_select
+                                id="tkc-approval"
+                                name="ticketApprovalChannelId"
+                                settings={s}
+                                list="channels"
+                                placeholder={text.e1_tickets_approval_channel_ph}
+                                text={text}
+                            /> }}{% </settings_row> %}
+                        </div>
+                        {% </list_group> %}
+                    </section>
+                    <section class="tkc-section"
+                             data-section="quotas"
+                             {% if s.section != "quotas" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.tq_title} description={text.tq_desc} badge="quotas" /> }}
+                        {% <list_group title={text.tkc2_group_member_limits} footer={text.tq_intro}> %}
+                        {% <settings_row
+                            label={text.tq_open_title}
+                            description={text.tq_open_desc}
+                        > %}{{ <toggle
+                            name="ticketQuotaOpenEnabled"
+                            label={text.tq_open_title}
+                            checked={v.ticketQuotaOpenEnabled}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketQuotaOpenEnabled" data-is="on" data-stays-sent>
+                            {{ <tkc_number
+                                id="tkc-q-open"
+                                name="ticketQuotaOpenMax"
+                                label={text.tq_open_max}
+                                value={v.ticketQuotaOpenMax}
+                                min={1}
+                                max={50}
+                            /> }}
+                        </div>
+                        {% <settings_row
+                            label={text.tq_cooldown_title}
+                            description={text.tq_cooldown_desc}
+                        > %}{{ <toggle
+                            name="ticketQuotaCooldownEnabled"
+                            label={text.tq_cooldown_title}
+                            checked={v.ticketQuotaCooldownEnabled}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketQuotaCooldownEnabled" data-is="on" data-stays-sent>
+                            {{ <tkc_number
+                                id="tkc-q-cooldown"
+                                name="ticketQuotaCooldownMinutes"
+                                label={text.tq_cooldown_minutes}
+                                value={v.ticketQuotaCooldownMinutes}
+                                min={1}
+                                max={10080}
+                                unit={text.tkc2_unit_min}
+                            /> }}
+                        </div>
+                        {% <settings_row
+                            label={text.tq_period_title}
+                            description={text.tq_period_desc}
+                        > %}{{ <toggle
+                            name="ticketQuotaPeriodEnabled"
+                            label={text.tq_period_title}
+                            checked={v.ticketQuotaPeriodEnabled}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketQuotaPeriodEnabled" data-is="on" data-stays-sent>
+                            {{ <tkc_number
+                                id="tkc-q-period-max"
+                                name="ticketQuotaPeriodMax"
+                                label={text.tq_period_max}
+                                value={v.ticketQuotaPeriodMax}
+                                min={1}
+                                max={500}
+                            /> }}{{ <tkc_number
+                                id="tkc-q-period-hours"
+                                name="ticketQuotaPeriodHours"
+                                label={text.tq_period_hours}
+                                value={v.ticketQuotaPeriodHours}
+                                min={1}
+                                max={720}
+                                unit={text.tkc2_unit_h}
+                            /> }}
+                        </div>
+                        {% <settings_row
+                            label={text.tq_reopen_title}
+                            description={text.tq_reopen_desc}
+                        > %}{{ <toggle
+                            name="ticketQuotaReopenEnabled"
+                            label={text.tq_reopen_title}
+                            checked={v.ticketQuotaReopenEnabled}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketQuotaReopenEnabled" data-is="on" data-stays-sent>
+                            {{ <tkc_number
+                                id="tkc-q-reopen"
+                                name="ticketQuotaReopenMax"
+                                label={text.tq_reopen_max}
+                                value={v.ticketQuotaReopenMax}
+                                min={1}
+                                max={50}
+                            /> }}
+                        </div>
+                        {% </list_group> %}
+                        {% <list_group title={text.tq_load_title} footer={text.tq_load_desc}> %}
+                        {% <settings_row label={text.tkc2_load_mode}> %}{{ <segmented
+                            name="ticketQuotaStaffLoadMode"
+                            label={text.tq_load_title}
+                            options={s.load_modes}
+                            value={v.ticketQuotaStaffLoadMode}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketQuotaStaffLoadMode"
+                             data-is="WARN BLOCK"
+                             data-stays-sent>
+                            {{ <tkc_number
+                                id="tkc-q-load"
+                                name="ticketQuotaStaffLoadMax"
+                                label={text.tq_load_max}
+                                value={v.ticketQuotaStaffLoadMax}
+                                min={1}
+                                max={200}
+                            /> }}
+                            {% <settings_row
+                                label={text.tq_load_bypass}
+                                description={text.tq_load_bypass_hint}
+                                label_for="tkc-q-bypass"
+                                stacked={true}
+                            > %}{{ <tkc_roles
+                                id="tkc-q-bypass"
+                                name="ticketQuotaStaffLoadBypassRoleIds"
+                                settings={s}
+                                placeholder={text.tq_no_role}
+                            /> }}{% </settings_row> %}
+                        </div>
+                        {% </list_group> %}
+                    </section>
+                    <section class="tkc-section"
+                             data-section="sla"
+                             {% if s.section != "sla" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.th_sla_section_title} description={text.th_sla_section_desc} badge="sla" /> }}
+                        {% <list_group> %}
+                        {{ <tkc_number
+                            id="tkc-sla-first"
+                            name="ticketSlaFirstResponseMinutes"
+                            label={text.th_sla_first_label}
+                            description={text.th_sla_first_hint}
+                            value={v.ticketSlaFirstResponseMinutes}
+                            min={1}
+                            max={10080}
+                            unit={text.tkc2_unit_min}
+                            placeholder={text.th_sla_none_placeholder}
+                        /> }}
+                        {{ <tkc_number
+                            id="tkc-sla-resolution"
+                            name="ticketSlaResolutionHours"
+                            label={text.th_sla_resolution_label}
+                            description={text.th_sla_resolution_hint}
+                            value={v.ticketSlaResolutionHours}
+                            min={1}
+                            max={720}
+                            unit={text.tkc2_unit_h}
+                            placeholder={text.th_sla_none_placeholder}
+                        /> }}
+                        {% </list_group> %}
+                    </section>
+                    <section class="tkc-section"
+                             data-section="inactivity"
+                             {% if s.section != "inactivity" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.e1_tickets_sec_inactivity_title} description={text.e1_tickets_sec_inactivity_desc} badge="inactivity" /> }}
+                        {% <list_group title={text.tkc2_group_member_reminder}> %}
+                        {% <settings_row
+                            label={text.e1_tickets_enable_reminders}
+                            description={text.e1_tickets_reminders_desc}
+                        > %}{{ <toggle
+                            name="ticketInactivityEnabled"
+                            label={text.e1_tickets_enable_reminders}
+                            checked={v.ticketInactivityEnabled}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketInactivityEnabled" data-is="on" data-stays-sent>
+                            {{ <tkc_number
+                                id="tkc-inactivity-hours"
+                                name="ticketInactivityHours"
+                                label={text.e1_tickets_delay_hours}
+                                value={v.ticketInactivityHours}
+                                min={1}
+                                max={168}
+                                unit={text.tkc2_unit_h}
+                            /> }}
+                            {% <settings_row
+                                label={text.e1_tickets_inactivity_message_label}
+                                label_for="tkc-inactivity-message"
+                                stacked={true}
+                            > %}<textarea class="input" id="tkc-inactivity-message" name="ticketInactivityMessage" rows="3" placeholder="{{ s.inactivity_placeholder }}">{{ v.ticketInactivityMessage }}</textarea>{% </settings_row> %}
+                        </div>
+                        {% </list_group> %}
+                        {% <list_group title={text.tkc2_group_staff_reminder}> %}
+                        {% <settings_row
+                            label={text.e1_tickets_staff_reminder_enable}
+                            description={text.e1_tickets_staff_reminder_desc}
+                        > %}{{ <toggle
+                            name="ticketStaffReminderEnabled"
+                            label={text.e1_tickets_staff_reminder_enable}
+                            checked={v.ticketStaffReminderEnabled}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketStaffReminderEnabled" data-is="on" data-stays-sent>
+                            {{ <tkc_number
+                                id="tkc-reminder-minutes"
+                                name="ticketStaffReminderMinutes"
+                                label={text.e1_tickets_staff_reminder_minutes}
+                                value={v.ticketStaffReminderMinutes}
+                                min={1}
+                                max={10080}
+                                unit={text.tkc2_unit_min}
+                            /> }}
+                            {% <settings_row label={text.e1_tickets_staff_reminder_target} label_for="tkc-reminder-target"> %}
+                            <select class="input tkc-w64"
+                                    id="tkc-reminder-target"
+                                    name="ticketStaffReminderTarget">
+                                {% for option in s.reminder_targets %}
+                                    <option value="{{ option.value }}"
+                                            {% if option.value == v.ticketStaffReminderTarget %}selected{% endif %}>
+                                        {{ option.label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            {% </settings_row> %}
+                            <div data-when="ticketStaffReminderTarget"
+                                 data-is="CHANNEL"
+                                 data-stays-sent>
+                                {% <settings_row label={text.e1_tickets_staff_reminder_channel} label_for="tkc-reminder-channel" stacked={true}> %}
+                                <input class="input"
+                                       id="tkc-reminder-channel"
+                                       name="ticketStaffReminderChannelId"
+                                       value="{{ v.ticketStaffReminderChannelId }}"
+                                       placeholder="{{ text.e1_tickets_staff_reminder_channel_id_ph }}">
+                                {% </settings_row> %}
+                            </div>
+                        </div>
+                        {% </list_group> %}
+                    </section>
+                    <section class="tkc-section"
+                             data-section="embed"
+                             {% if s.section != "embed" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.e1_tickets_sec_embed_title} description={text.e1_tickets_sec_embed_desc} /> }}
+                        <div class="tkc-with-preview">
+                            <div class="tkc-card">
+                                <div class="tkc-grid2">
+                                    <div class="field">
+                                        <label class="field__label" for="tkc-embed-title">{{ text.e1_tickets_field_title }}</label>
+                                        <input class="input"
+                                               id="tkc-embed-title"
+                                               name="ticketEmbedTitle"
+                                               value="{{ v.ticketEmbedTitle }}"
+                                               placeholder="{{ text.e1_tickets_embed_title_ph }}">
+                                    </div>
+                                    <div class="field">
+                                        <label class="field__label" for="tkc-embed-button">{{ text.e1_tickets_field_button_text }}</label>
+                                        <input class="input"
+                                               id="tkc-embed-button"
+                                               name="ticketEmbedButtonText"
+                                               value="{{ v.ticketEmbedButtonText }}"
+                                               placeholder="{{ text.e1_tickets_embed_button_ph }}">
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label class="field__label" for="tkc-embed-desc">{{ text.e1_tickets_field_description }}</label>
+                                    <textarea class="input"
+                                              id="tkc-embed-desc"
+                                              name="ticketEmbedDesc"
+                                              rows="3"
+                                              placeholder="{{ text.e1_tickets_embed_desc_ph }}">{{ v.ticketEmbedDesc }}</textarea>
+                                    <p class="field__hint">{{ text.e1_tickets_default_hint }}</p>
+                                </div>
+                                <div class="tkc-grid2">
+                                    <div class="field">
+                                        <label class="field__label" for="tkc-embed-thumbnail">{{ text.e1_tickets_field_thumbnail }}</label>
+                                        <input class="input"
+                                               id="tkc-embed-thumbnail"
+                                               name="ticketEmbedThumbnail"
+                                               value="{{ v.ticketEmbedThumbnail }}"
+                                               placeholder="https://...">
+                                    </div>
+                                    <div class="field">
+                                        <label class="field__label" for="tkc-embed-image">{{ text.e1_tickets_field_image }}</label>
+                                        <input class="input"
+                                               id="tkc-embed-image"
+                                               name="ticketEmbedImage"
+                                               value="{{ v.ticketEmbedImage }}"
+                                               placeholder="https://...">
+                                    </div>
+                                    <div class="field">
+                                        <label class="field__label" for="tkc-embed-author">{{ text.e1_tickets_field_author_name }}</label>
+                                        <input class="input"
+                                               id="tkc-embed-author"
+                                               name="ticketEmbedAuthorName"
+                                               value="{{ v.ticketEmbedAuthorName }}"
+                                               placeholder="{{ text.e1_tickets_embed_author_ph }}">
+                                    </div>
+                                    <div class="field">
+                                        <label class="field__label" for="tkc-embed-author-icon">{{ text.e1_tickets_field_author_icon }}</label>
+                                        <input class="input"
+                                               id="tkc-embed-author-icon"
+                                               name="ticketEmbedAuthorIcon"
+                                               value="{{ v.ticketEmbedAuthorIcon }}"
+                                               placeholder="https://...">
+                                    </div>
+                                    <div class="field">
+                                        <label class="field__label" for="tkc-embed-color">{{ text.e1_tickets_field_color }}</label>
+                                        <input class="color-input"
+                                               id="tkc-embed-color"
+                                               type="color"
+                                               name="ticketEmbedColor"
+                                               value="{{ v.ticketEmbedColor }}">
+                                    </div>
+                                    <div class="field">
+                                        <label class="field__label" for="tkc-embed-footer">{{ text.e1_tickets_field_footer }}</label>
+                                        <input class="input"
+                                               id="tkc-embed-footer"
+                                               name="ticketEmbedFooter"
+                                               value="{{ v.ticketEmbedFooter }}"
+                                               placeholder="{{ text.e1_tickets_embed_footer_ph }}">
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <span class="field__label">{{ text.e1_tickets_interaction_type }}</span>
+                                    {{ <segmented
+                                        name="ticketEmbedType"
+                                        label={text.e1_tickets_interaction_type}
+                                        options={s.embed_types}
+                                        value={v.ticketEmbedType}
+                                    /> }}
+                                    <p class="field__hint"
+                                       data-when="ticketEmbedType"
+                                       data-is="BUTTONS"
+                                       data-stays-sent>{{ text.e1_tickets_interaction_buttons_desc }}</p>
+                                    <p class="field__hint"
+                                       data-when="ticketEmbedType"
+                                       data-is="DROPDOWN"
+                                       data-stays-sent>{{ text.e1_tickets_interaction_dropdown_desc }}</p>
+                                </div>
+                            </div>
+                            {{ <tkc_preview name="panel" label={text.tk_preview} /> }}
+                        </div>
+                    </section>
+                    <section class="tkc-section"
+                             data-section="welcome"
+                             {% if s.section != "welcome" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.e1_tickets_sec_welcome_title} description={text.e1_tickets_sec_welcome_desc} /> }}
+                        <div class="tkc-with-preview">
+                            <div class="tkc-card">
+                                <div class="field">
+                                    <label class="field__label" for="tkc-welcome-title">{{ text.e1_tickets_welcome_title_label }}</label>
+                                    <input class="input"
+                                           id="tkc-welcome-title"
+                                           name="ticketWelcomeTitle"
+                                           value="{{ v.ticketWelcomeTitle }}"
+                                           placeholder="{{ s.welcome_title_placeholder }}">
+                                </div>
+                                <div class="field">
+                                    <label class="field__label" for="tkc-welcome-desc">{{ text.e1_tickets_welcome_desc_label }}</label>
+                                    <textarea class="input"
+                                              id="tkc-welcome-desc"
+                                              name="ticketWelcomeDesc"
+                                              rows="5"
+                                              placeholder="{{ s.welcome_desc_placeholder }}">{{ v.ticketWelcomeDesc }}</textarea>
+                                    <p class="field__hint">{{ text.e1_tickets_default_hint }}</p>
+                                </div>
+                                <div class="tkc-grid2">
+                                    <div class="field">
+                                        <label class="field__label" for="tkc-welcome-thumbnail">{{ text.e1_tickets_field_thumbnail }}</label>
+                                        <input class="input"
+                                               id="tkc-welcome-thumbnail"
+                                               name="ticketWelcomeThumbnail"
+                                               value="{{ v.ticketWelcomeThumbnail }}"
+                                               placeholder="https://...">
+                                    </div>
+                                    <div class="field">
+                                        <label class="field__label" for="tkc-welcome-image">{{ text.e1_tickets_field_image }}</label>
+                                        <input class="input"
+                                               id="tkc-welcome-image"
+                                               name="ticketWelcomeImage"
+                                               value="{{ v.ticketWelcomeImage }}"
+                                               placeholder="https://...">
+                                    </div>
+                                    <div class="field">
+                                        <label class="field__label" for="tkc-welcome-color">{{ text.e1_tickets_field_embed_color }}</label>
+                                        <input class="color-input"
+                                               id="tkc-welcome-color"
+                                               type="color"
+                                               name="ticketWelcomeColor"
+                                               value="{{ v.ticketWelcomeColor }}">
+                                    </div>
+                                    <div class="field">
+                                        <label class="field__label" for="tkc-welcome-footer">{{ text.e1_tickets_field_footer }}</label>
+                                        <input class="input"
+                                               id="tkc-welcome-footer"
+                                               name="ticketWelcomeFooter"
+                                               value="{{ v.ticketWelcomeFooter }}"
+                                               placeholder="{{ s.welcome_footer_placeholder }}">
+                                    </div>
+                                </div>
+                            </div>
+                            {{ <tkc_preview name="welcome" label={text.tk_preview} /> }}
+                        </div>
+                    </section>
+                    <section class="tkc-section"
+                             data-section="recording"
+                             {% if s.section != "recording" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.tn_section_title} description={text.tn_section_desc} badge="recording" /> }}
+                        <div class="tkc-with-preview">
+                            {% <list_group> %}
+                            {% <settings_row
+                                label={text.tn_enable}
+                                description={text.tn_enable_desc}
+                            > %}{{ <toggle
+                                name="ticketRecordingNoticeEnabled"
+                                label={text.tn_enable}
+                                checked={v.ticketRecordingNoticeEnabled}
+                            /> }}{% </settings_row> %}
+                            <div data-when="ticketRecordingNoticeEnabled" data-is="on" data-stays-sent>
+                                {{ <tkc_number
+                                    id="tkc-notice-seconds"
+                                    name="ticketRecordingNoticeSeconds"
+                                    label={text.tn_seconds}
+                                    description={text.tn_seconds_hint}
+                                    value={v.ticketRecordingNoticeSeconds}
+                                    min={5}
+                                    max={30}
+                                    unit={text.tkc2_unit_s}
+                                /> }}
+                                {% <settings_row
+                                    label={text.tn_text}
+                                    description={text.tn_text_hint}
+                                    label_for="tkc-notice-text"
+                                    stacked={true}
+                                > %}<textarea class="input" id="tkc-notice-text" name="ticketRecordingNoticeText" rows="4" placeholder="{{ text.tn_text_ph }}">{{ v.ticketRecordingNoticeText }}</textarea>{% </settings_row> %}
+                            </div>
+                            {% </list_group> %}
+                            <div data-when="ticketRecordingNoticeEnabled"
+                                 data-is="on"
+                                 aria-label="{{ text.tn_preview }}"
+                                 data-stays-sent>
+                                {{ <tkc_preview name="notice" label={text.tk_preview} /> }}
+                            </div>
+                        </div>
+                    </section>
+                    <section class="tkc-section"
+                             data-section="satisfaction"
+                             {% if s.section != "satisfaction" %}hidden{% endif %}>
+                        {{ <tkc_head
+                            title={text.e1_tickets_sec_satisfaction_title}
+                            description={text.e1_tickets_sec_satisfaction_desc}
+                            badge="satisfaction"
+                        /> }}
+                        {% <list_group title={text.tkc2_group_survey_comment}> %}
+                        {% <settings_row
+                            label={text.e1_tickets_sat_comment_enable}
+                            description={text.e1_tickets_sat_comment_enable_desc}
+                        > %}{{ <toggle
+                            name="ticketSatisfactionCommentEnabled"
+                            label={text.e1_tickets_sat_comment_enable}
+                            checked={v.ticketSatisfactionCommentEnabled}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketSatisfactionCommentEnabled"
+                             data-is="on"
+                             data-stays-sent>
+                            {% <settings_row label={text.e1_tickets_sat_comment_question_label} label_for="tkc-sat-question" stacked={true}> %}
+                            <input class="input"
+                                   id="tkc-sat-question"
+                                   name="ticketSatisfactionCommentQuestion"
+                                   value="{{ v.ticketSatisfactionCommentQuestion }}"
+                                   placeholder="{{ text.e1_tickets_sat_comment_question_ph }}">
+                            {% </settings_row> %}
+                            {{ <tkc_number
+                                id="tkc-sat-timeout"
+                                name="ticketSatisfactionCommentTimeout"
+                                label={text.e1_tickets_sat_comment_timeout_label}
+                                value={v.ticketSatisfactionCommentTimeout}
+                                min={30}
+                                max={900}
+                                step={10}
+                                unit={text.tkc2_unit_s}
+                            /> }}
+                        </div>
+                        {% </list_group> %}
+                        <p class="list-group__footer"
+                           data-when="ticketSatisfactionCommentEnabled"
+                           data-is="on"
+                           data-stays-sent>{{ text.e1_tickets_sat_comment_hint }}</p>
+                        {% <list_group title={text.tkc2_group_survey_log}> %}
+                        {% <settings_row
+                            label={text.e1_tickets_sat_log_label}
+                            description={text.e1_tickets_sat_log_desc}
+                            label_for="tkc-sat-log"
+                            stacked={true}
+                        > %}{{ <tkc_select
+                            id="tkc-sat-log"
+                            name="ticketSatisfactionLogChannelId"
+                            settings={s}
+                            list="channels"
+                            placeholder={text.e1_tickets_select_ph}
+                            text={text}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketSatisfactionLogChannelId"
+                             data-is="*"
+                             data-stays-sent>
+                            {% <settings_row
+                                label={text.e1_tickets_sat_log_anonymous}
+                                description={text.e1_tickets_sat_log_anonymous_desc}
+                            > %}{{ <toggle
+                                name="ticketSatisfactionLogAnonymous"
+                                label={text.e1_tickets_sat_log_anonymous}
+                                checked={v.ticketSatisfactionLogAnonymous}
+                            /> }}{% </settings_row> %}
+                        </div>
+                        {% </list_group> %}
+                    </section>
+                    <section class="tkc-section"
+                             data-section="archive"
+                             {% if s.section != "archive" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.e1_tickets_cfg_archive_title} description={text.e1_tickets_cfg_archive_desc} badge="archive" /> }}
+                        {% <list_group title={text.tkc2_group_archive}> %}
+                        {% <settings_row
+                            label={text.e1_tickets_cfg_archive_category}
+                            description={text.e1_tickets_cfg_archive_category_hint}
+                            label_for="tkc-archive"
+                            stacked={true}
+                        > %}{{ <tkc_select
+                            id="tkc-archive"
+                            name="ticketArchiveCategoryId"
+                            settings={s}
+                            list="categories"
+                            placeholder={text.e1_tickets_select_ph}
+                            text={text}
+                        /> }}{% </settings_row> %}
+                        {% <settings_row
+                            label={text.e1_tickets_cfg_archive_keep_view}
+                            description={text.e1_tickets_cfg_archive_keep_view_desc}
+                        > %}{{ <toggle
+                            name="ticketArchiveKeepOpenerView"
+                            label={text.e1_tickets_cfg_archive_keep_view}
+                            checked={v.ticketArchiveKeepOpenerView}
+                        /> }}{% </settings_row> %}
+                        {% </list_group> %}
+                        {% <list_group title={text.e1_tickets_cfg_history_title} footer={text.e1_tickets_cfg_history_desc}> %}
+                        {% <settings_row
+                            label={text.e1_tickets_cfg_history_panel}
+                            description={text.e1_tickets_cfg_history_panel_desc}
+                        > %}{{ <toggle
+                            name="ticketHistoryPanelEnabled"
+                            label={text.e1_tickets_cfg_history_panel}
+                            checked={v.ticketHistoryPanelEnabled}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketHistoryPanelEnabled" data-is="on" data-stays-sent>
+                            {% <settings_row
+                                label={text.e1_tickets_cfg_self_reopen}
+                                description={text.e1_tickets_cfg_self_reopen_desc}
+                            > %}{{ <toggle
+                                name="ticketSelfReopenEnabled"
+                                label={text.e1_tickets_cfg_self_reopen}
+                                checked={v.ticketSelfReopenEnabled}
+                            /> }}{% </settings_row> %}
+                            {% <settings_row
+                                label={text.e1_tickets_cfg_self_delete}
+                                description={text.e1_tickets_cfg_self_delete_desc}
+                            > %}{{ <toggle
+                                name="ticketSelfDeleteEnabled"
+                                label={text.e1_tickets_cfg_self_delete}
+                                checked={v.ticketSelfDeleteEnabled}
+                            /> }}{% </settings_row> %}
+                        </div>
+                        {% </list_group> %}
+                    </section>
+                    <section class="tkc-section"
+                             data-section="external"
+                             {% if s.section != "external" %}hidden{% endif %}>
+                        {{ <tkc_head title={text.tkc2_external_title} description={text.tkc2_external_desc} badge="external" /> }}
+                        {% <list_group title={text.tkc2_group_web}> %}
+                        {% <settings_row
+                            label={text.tkc2_web_enable}
+                            description={text.tkc2_web_enable_desc}
+                        > %}{{ <toggle
+                            name="ticketWebFormEnabled"
+                            label={text.tkc2_web_enable}
+                            checked={v.ticketWebFormEnabled}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketWebFormEnabled" data-is="on" data-stays-sent>
+                            {% <settings_row
+                                label={text.tickets_web_slug_label}
+                                description={text.tickets_web_slug_hint}
+                                label_for="tkc-web-slug"
+                                stacked={true}
+                            > %}
+                            <input class="input tkc-mono"
+                                   id="tkc-web-slug"
+                                   name="ticketWebSlug"
+                                   value="{{ v.ticketWebSlug }}"
+                                   maxlength="40"
+                                   placeholder="mon-serveur"
+                                   autocapitalize="off"
+                                   spellcheck="false">
+                            {% </settings_row> %}
+                            {{ <tkc_copy
+                                id="tkc-web-link"
+                                label={text.tkc2_web_link}
+                                url={s.web_link}
+                                copy={text.tkc2_copy}
+                                copied={text.toast_link_copied}
+                            /> }}
+                        </div>
+                        {% </list_group> %}
+                        {% <list_group title={text.tkc2_group_email}> %}
+                        {% <settings_row
+                            label={text.tkc2_email_enable}
+                            description={text.tkc2_email_enable_desc}
+                        > %}{{ <toggle
+                            name="ticketInboundEmailEnabled"
+                            label={text.tkc2_email_enable}
+                            checked={v.ticketInboundEmailEnabled}
+                        /> }}{% </settings_row> %}
+                        <div data-when="ticketInboundEmailEnabled" data-is="on" data-stays-sent>
+                            {% <settings_row label={text.tkc2_email_address} label_for="tkc-email-address" stacked={true}> %}
+                            <input class="input"
+                                   id="tkc-email-address"
+                                   type="email"
+                                   name="ticketInboundEmailAddress"
+                                   value="{{ v.ticketInboundEmailAddress }}"
+                                   placeholder="support@domaine.fr">
+                            {% </settings_row> %}
+                            {% <settings_row label={text.tkc2_email_secret} label_for="tkc-email-secret" stacked={true}> %}
+                            <input class="input tkc-mono"
+                                   id="tkc-email-secret"
+                                   name="ticketInboundEmailSecret"
+                                   value="{{ v.ticketInboundEmailSecret }}"
+                                   placeholder="secret_...">
+                            {% </settings_row> %}
+                            {{ <tkc_copy
+                                id="tkc-hook"
+                                label={text.tkc2_email_webhook}
+                                url={s.hook_url}
+                                copy={text.tkc2_copy}
+                                copied={text.toast_webhook_url_copied}
+                            /> }}
+                        </div>
+                        {% </list_group> %}
+                    </section>
+                    <section class="tkc-section"
+                             data-section="types"
+                             {% if s.section != "types" %}hidden{% endif %}>
+                        <header class="tkc-head">
+                            <div>
+                                <h3 class="tkc-head__title">{{ text.e1_tickets_sec_types_title }}</h3>
+                                <p class="tkc-head__text" data-types-desc></p>
+                            </div>
+                            <button class="btn btn-primary btn-sm" type="button" data-adds-kind>
+                                {{ <icon name="plus" size={14} /> }}{{ text.e1_tickets_add_type }}
+                            </button>
+                        </header>
+                        <ul class="tkc-types" data-rows data-ends data-kinds>
+                            {% for kind in s.kinds %}{{ <tkc_kind kind={kind} settings={s} server={server} text={text} /> }}{% endfor %}
+                            <template>{{ <tkc_kind kind={s.new_kind} settings={s} server={server} text={text} /> }}</template>
+                            <li>
+                                <button class="tkc-type tkc-type--add" type="button" data-adds>
+                                    {{ <icon name="plus" size={18} /> }}<span>{{ text.e1_tickets_add_type }}</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </section>
+                    {{ <edits_bar may_save={s.may_save} text={text} /> }}
+                </form>
             </div>
-          </div>
-          {{ <tkc_preview name="panel" label={text.tk_preview} /> }}
         </div>
-      </section>
-
-      <section class="tkc-section" data-section="welcome"{% if s.section != "welcome" %} hidden{% endif %}>
-        {{ <tkc_head title={text.e1_tickets_sec_welcome_title} description={text.e1_tickets_sec_welcome_desc} /> }}
-        <div class="tkc-with-preview">
-          <div class="tkc-card">
-            <div class="field"><label class="field__label" for="tkc-welcome-title">{{ text.e1_tickets_welcome_title_label }}</label><input class="input" id="tkc-welcome-title" name="ticketWelcomeTitle" value="{{ v.ticketWelcomeTitle }}" placeholder="{{ s.welcome_title_placeholder }}"></div>
-            <div class="field"><label class="field__label" for="tkc-welcome-desc">{{ text.e1_tickets_welcome_desc_label }}</label><textarea class="input" id="tkc-welcome-desc" name="ticketWelcomeDesc" rows="5" placeholder="{{ s.welcome_desc_placeholder }}">{{ v.ticketWelcomeDesc }}</textarea><p class="field__hint">{{ text.e1_tickets_default_hint }}</p></div>
-            <div class="tkc-grid2">
-              <div class="field"><label class="field__label" for="tkc-welcome-thumbnail">{{ text.e1_tickets_field_thumbnail }}</label><input class="input" id="tkc-welcome-thumbnail" name="ticketWelcomeThumbnail" value="{{ v.ticketWelcomeThumbnail }}" placeholder="https://..."></div>
-              <div class="field"><label class="field__label" for="tkc-welcome-image">{{ text.e1_tickets_field_image }}</label><input class="input" id="tkc-welcome-image" name="ticketWelcomeImage" value="{{ v.ticketWelcomeImage }}" placeholder="https://..."></div>
-              <div class="field"><label class="field__label" for="tkc-welcome-color">{{ text.e1_tickets_field_embed_color }}</label><input class="color-input" id="tkc-welcome-color" type="color" name="ticketWelcomeColor" value="{{ v.ticketWelcomeColor }}"></div>
-              <div class="field"><label class="field__label" for="tkc-welcome-footer">{{ text.e1_tickets_field_footer }}</label><input class="input" id="tkc-welcome-footer" name="ticketWelcomeFooter" value="{{ v.ticketWelcomeFooter }}" placeholder="{{ s.welcome_footer_placeholder }}"></div>
+        {{ <emojis emojis={s.emojis} lang={lang} /> }}
+        {% if s.may_import %}{{ <ticket_import server={server} text={text} /> }}{% endif %}
+    {% endcomponent ticket_settings %}
+    {# Takes over the tickets another bot left: `ticket_import.js`. #}
+    {% component ticket_import(server: string, text) %}
+    {% <modal id="ticket-import" title={text.ti_title} description={text.ti_subtitle} size="xl" close_label={text.common_close}> %}
+    <div class="tki"
+         data-import
+         data-server="{{ server }}"
+         data-scanning="{{ text.ti_scanning }}"
+         data-importing="{{ text.ti_importing }}"
+         data-unreadable="{{ text.ti_unreadable }}"
+         data-found="{{ text.ti_found }}"
+         data-import-label="{{ text.ti_import }}"
+         data-done="{{ text.ti_done }}"
+         data-failed="{{ text.common_error_occurred }}"
+         data-statuses='{"OPEN": "{{ text.ti_status_open }}", "CLAIMED": "{{ text.ti_status_claimed }}", "CLOSED": "{{ text.ti_status_closed }}"}'
+         data-unsure="{{ text.ti_unsure }}">
+        <div class="field">
+            <label class="field__label" for="ticket-import-categories">{{ text.ti_categories }}</label>
+            {{ <multi_select
+                id="ticket-import-categories"
+                name="importCategories"
+                options={[]}
+                values={[]}
+                placeholder={text.ti_categories_ph}
+                options_from="categories"
+            /> }}
+            <p class="field__hint">{{ text.ti_categories_hint }}</p>
+        </div>
+        <div class="tki__run">
+            <button class="btn btn-secondary" type="button" data-scans>{{ text.ti_scan }}</button>
+            <p class="tk-quiet" role="status" data-progress hidden></p>
+        </div>
+        <div data-unreadable-box hidden>
+            {{ <callout text="" level="warning" /> }}
+        </div>
+        <p class="tk-quiet" data-none hidden>{{ text.ti_none }}</p>
+        <div class="tki__found" data-found-box hidden>
+            <div class="tki__head">
+                <label class="tki__all">
+                    <input type="checkbox" data-all>
+                    {{ text.ti_toggle_all }}
+                </label>
+                <p class="tk-quiet" data-count></p>
             </div>
-          </div>
-          {{ <tkc_preview name="welcome" label={text.tk_preview} /> }}
-        </div>
-      </section>
-
-      <section class="tkc-section" data-section="recording"{% if s.section != "recording" %} hidden{% endif %}>
-        {{ <tkc_head title={text.tn_section_title} description={text.tn_section_desc} badge="recording" /> }}
-        <div class="tkc-with-preview">
-          {% <list_group> %}
-          {% <settings_row label={text.tn_enable} description={text.tn_enable_desc}> %}{{ <toggle name="ticketRecordingNoticeEnabled" label={text.tn_enable} checked={v.ticketRecordingNoticeEnabled} /> }}{% </settings_row> %}
-          <div data-when="ticketRecordingNoticeEnabled" data-is="on" data-stays-sent>
-            {{ <tkc_number id="tkc-notice-seconds" name="ticketRecordingNoticeSeconds" label={text.tn_seconds} description={text.tn_seconds_hint} value={v.ticketRecordingNoticeSeconds} min={5} max={30} unit={text.tkc2_unit_s} /> }}
-            {% <settings_row label={text.tn_text} description={text.tn_text_hint} label_for="tkc-notice-text" stacked={true}> %}<textarea class="input" id="tkc-notice-text" name="ticketRecordingNoticeText" rows="4" placeholder="{{ text.tn_text_ph }}">{{ v.ticketRecordingNoticeText }}</textarea>{% </settings_row> %}
-          </div>
-          {% </list_group> %}
-          <div data-when="ticketRecordingNoticeEnabled" data-is="on" aria-label="{{ text.tn_preview }}" data-stays-sent>{{ <tkc_preview name="notice" label={text.tk_preview} /> }}</div>
-        </div>
-      </section>
-
-      <section class="tkc-section" data-section="satisfaction"{% if s.section != "satisfaction" %} hidden{% endif %}>
-        {{ <tkc_head title={text.e1_tickets_sec_satisfaction_title} description={text.e1_tickets_sec_satisfaction_desc} badge="satisfaction" /> }}
-        {% <list_group title={text.tkc2_group_survey_comment}> %}
-        {% <settings_row label={text.e1_tickets_sat_comment_enable} description={text.e1_tickets_sat_comment_enable_desc}> %}{{ <toggle name="ticketSatisfactionCommentEnabled" label={text.e1_tickets_sat_comment_enable} checked={v.ticketSatisfactionCommentEnabled} /> }}{% </settings_row> %}
-        <div data-when="ticketSatisfactionCommentEnabled" data-is="on" data-stays-sent>
-          {% <settings_row label={text.e1_tickets_sat_comment_question_label} label_for="tkc-sat-question" stacked={true}> %}<input class="input" id="tkc-sat-question" name="ticketSatisfactionCommentQuestion" value="{{ v.ticketSatisfactionCommentQuestion }}" placeholder="{{ text.e1_tickets_sat_comment_question_ph }}">{% </settings_row> %}
-          {{ <tkc_number id="tkc-sat-timeout" name="ticketSatisfactionCommentTimeout" label={text.e1_tickets_sat_comment_timeout_label} value={v.ticketSatisfactionCommentTimeout} min={30} max={900} step={10} unit={text.tkc2_unit_s} /> }}
-        </div>
-        {% </list_group> %}
-        <p class="list-group__footer" data-when="ticketSatisfactionCommentEnabled" data-is="on" data-stays-sent>{{ text.e1_tickets_sat_comment_hint }}</p>
-        {% <list_group title={text.tkc2_group_survey_log}> %}
-        {% <settings_row label={text.e1_tickets_sat_log_label} description={text.e1_tickets_sat_log_desc} label_for="tkc-sat-log" stacked={true}> %}{{ <tkc_select id="tkc-sat-log" name="ticketSatisfactionLogChannelId" settings={s} list="channels" placeholder={text.e1_tickets_select_ph} text={text} /> }}{% </settings_row> %}
-        <div data-when="ticketSatisfactionLogChannelId" data-is="*" data-stays-sent>{% <settings_row label={text.e1_tickets_sat_log_anonymous} description={text.e1_tickets_sat_log_anonymous_desc}> %}{{ <toggle name="ticketSatisfactionLogAnonymous" label={text.e1_tickets_sat_log_anonymous} checked={v.ticketSatisfactionLogAnonymous} /> }}{% </settings_row> %}</div>
-        {% </list_group> %}
-      </section>
-
-      <section class="tkc-section" data-section="archive"{% if s.section != "archive" %} hidden{% endif %}>
-        {{ <tkc_head title={text.e1_tickets_cfg_archive_title} description={text.e1_tickets_cfg_archive_desc} badge="archive" /> }}
-        {% <list_group title={text.tkc2_group_archive}> %}
-        {% <settings_row label={text.e1_tickets_cfg_archive_category} description={text.e1_tickets_cfg_archive_category_hint} label_for="tkc-archive" stacked={true}> %}{{ <tkc_select id="tkc-archive" name="ticketArchiveCategoryId" settings={s} list="categories" placeholder={text.e1_tickets_select_ph} text={text} /> }}{% </settings_row> %}
-        {% <settings_row label={text.e1_tickets_cfg_archive_keep_view} description={text.e1_tickets_cfg_archive_keep_view_desc}> %}{{ <toggle name="ticketArchiveKeepOpenerView" label={text.e1_tickets_cfg_archive_keep_view} checked={v.ticketArchiveKeepOpenerView} /> }}{% </settings_row> %}
-        {% </list_group> %}
-        {% <list_group title={text.e1_tickets_cfg_history_title} footer={text.e1_tickets_cfg_history_desc}> %}
-        {% <settings_row label={text.e1_tickets_cfg_history_panel} description={text.e1_tickets_cfg_history_panel_desc}> %}{{ <toggle name="ticketHistoryPanelEnabled" label={text.e1_tickets_cfg_history_panel} checked={v.ticketHistoryPanelEnabled} /> }}{% </settings_row> %}
-        <div data-when="ticketHistoryPanelEnabled" data-is="on" data-stays-sent>
-          {% <settings_row label={text.e1_tickets_cfg_self_reopen} description={text.e1_tickets_cfg_self_reopen_desc}> %}{{ <toggle name="ticketSelfReopenEnabled" label={text.e1_tickets_cfg_self_reopen} checked={v.ticketSelfReopenEnabled} /> }}{% </settings_row> %}
-          {% <settings_row label={text.e1_tickets_cfg_self_delete} description={text.e1_tickets_cfg_self_delete_desc}> %}{{ <toggle name="ticketSelfDeleteEnabled" label={text.e1_tickets_cfg_self_delete} checked={v.ticketSelfDeleteEnabled} /> }}{% </settings_row> %}
-        </div>
-        {% </list_group> %}
-      </section>
-
-      <section class="tkc-section" data-section="external"{% if s.section != "external" %} hidden{% endif %}>
-        {{ <tkc_head title={text.tkc2_external_title} description={text.tkc2_external_desc} badge="external" /> }}
-        {% <list_group title={text.tkc2_group_web}> %}
-        {% <settings_row label={text.tkc2_web_enable} description={text.tkc2_web_enable_desc}> %}{{ <toggle name="ticketWebFormEnabled" label={text.tkc2_web_enable} checked={v.ticketWebFormEnabled} /> }}{% </settings_row> %}
-        <div data-when="ticketWebFormEnabled" data-is="on" data-stays-sent>
-          {% <settings_row label={text.tickets_web_slug_label} description={text.tickets_web_slug_hint} label_for="tkc-web-slug" stacked={true}> %}<input class="input tkc-mono" id="tkc-web-slug" name="ticketWebSlug" value="{{ v.ticketWebSlug }}" maxlength="40" placeholder="mon-serveur" autocapitalize="off" spellcheck="false">{% </settings_row> %}
-          {{ <tkc_copy id="tkc-web-link" label={text.tkc2_web_link} url={s.web_link} copy={text.tkc2_copy} copied={text.toast_link_copied} /> }}
-        </div>
-        {% </list_group> %}
-        {% <list_group title={text.tkc2_group_email}> %}
-        {% <settings_row label={text.tkc2_email_enable} description={text.tkc2_email_enable_desc}> %}{{ <toggle name="ticketInboundEmailEnabled" label={text.tkc2_email_enable} checked={v.ticketInboundEmailEnabled} /> }}{% </settings_row> %}
-        <div data-when="ticketInboundEmailEnabled" data-is="on" data-stays-sent>
-          {% <settings_row label={text.tkc2_email_address} label_for="tkc-email-address" stacked={true}> %}<input class="input" id="tkc-email-address" type="email" name="ticketInboundEmailAddress" value="{{ v.ticketInboundEmailAddress }}" placeholder="support@domaine.fr">{% </settings_row> %}
-          {% <settings_row label={text.tkc2_email_secret} label_for="tkc-email-secret" stacked={true}> %}<input class="input tkc-mono" id="tkc-email-secret" name="ticketInboundEmailSecret" value="{{ v.ticketInboundEmailSecret }}" placeholder="secret_...">{% </settings_row> %}
-          {{ <tkc_copy id="tkc-hook" label={text.tkc2_email_webhook} url={s.hook_url} copy={text.tkc2_copy} copied={text.toast_webhook_url_copied} /> }}
-        </div>
-        {% </list_group> %}
-      </section>
-
-      <section class="tkc-section" data-section="types"{% if s.section != "types" %} hidden{% endif %}>
-        <header class="tkc-head">
-          <div><h3 class="tkc-head__title">{{ text.e1_tickets_sec_types_title }}</h3><p class="tkc-head__text" data-types-desc></p></div>
-          <button class="btn btn-primary btn-sm" type="button" data-adds-kind>{{ <icon name="plus" size={14} /> }}{{ text.e1_tickets_add_type }}</button>
-        </header>
-        <ul class="tkc-types" data-rows data-ends data-kinds>
-          {% for kind in s.kinds %}{{ <tkc_kind kind={kind} settings={s} server={server} text={text} /> }}{% endfor %}
-          <template>{{ <tkc_kind kind={s.new_kind} settings={s} server={server} text={text} /> }}</template>
-          <li><button class="tkc-type tkc-type--add" type="button" data-adds>{{ <icon name="plus" size={18} /> }}<span>{{ text.e1_tickets_add_type }}</span></button></li>
-        </ul>
-      </section>
-
-      {{ <edits_bar may_save={s.may_save} text={text} /> }}
-    </form>
-  </div>
-</div>
-{{ <emojis emojis={s.emojis} lang={lang} /> }}
-{% if s.may_import %}{{ <ticket_import server={server} text={text} /> }}{% endif %}
-{% endcomponent ticket_settings %}
-
-{# Takes over the tickets another bot left: `ticket_import.js`. #}
-{% component ticket_import(server: string, text) %}
-{% <modal id="ticket-import" title={text.ti_title} description={text.ti_subtitle} size="xl" close_label={text.common_close}> %}
-<div class="tki" data-import data-server="{{ server }}" data-scanning="{{ text.ti_scanning }}" data-importing="{{ text.ti_importing }}" data-unreadable="{{ text.ti_unreadable }}" data-found="{{ text.ti_found }}" data-import-label="{{ text.ti_import }}" data-done="{{ text.ti_done }}" data-failed="{{ text.common_error_occurred }}" data-statuses='{"OPEN": "{{ text.ti_status_open }}", "CLAIMED": "{{ text.ti_status_claimed }}", "CLOSED": "{{ text.ti_status_closed }}"}' data-unsure="{{ text.ti_unsure }}">
-  <div class="field"><label class="field__label" for="ticket-import-categories">{{ text.ti_categories }}</label>{{ <multi_select id="ticket-import-categories" name="importCategories" options={[]} values={[]} placeholder={text.ti_categories_ph} options_from="categories" /> }}<p class="field__hint">{{ text.ti_categories_hint }}</p></div>
-  <div class="tki__run"><button class="btn btn-secondary" type="button" data-scans>{{ text.ti_scan }}</button><p class="tk-quiet" role="status" data-progress hidden></p></div>
-  <div data-unreadable-box hidden>{{ <callout text="" level="warning" /> }}</div>
-  <p class="tk-quiet" data-none hidden>{{ text.ti_none }}</p>
-  <div class="tki__found" data-found-box hidden>
-    <div class="tki__head"><label class="tki__all"><input type="checkbox" data-all>{{ text.ti_toggle_all }}</label><p class="tk-quiet" data-count></p></div>
-    <ul class="tki__list" data-candidates></ul>
-    <label class="tkc-switch tkc-switch--end"><span>{{ text.ti_post_panel }}</span>{{ <toggle name="importPostPanel" label={text.ti_post_panel} checked={true} /> }}</label>
-    <label class="tkc-switch tkc-switch--end"><span>{{ text.ti_transcripts }}</span>{{ <toggle name="importTranscripts" label={text.ti_transcripts} checked={true} /> }}</label>
-    {{ <callout text={text.ti_old_bot} level="info" /> }}
-    <div class="tki__end"><button class="btn btn-primary" type="button" data-imports disabled></button></div>
-  </div>
-</div>
-{% </modal> %}
-{% endcomponent ticket_import %}
+            <ul class="tki__list" data-candidates>
+            </ul>
+            <label class="tkc-switch tkc-switch--end">
+                <span>{{ text.ti_post_panel }}</span>{{ <toggle name="importPostPanel" label={text.ti_post_panel} checked={true} /> }}
+                </label>
+                <label class="tkc-switch tkc-switch--end">
+                    <span>{{ text.ti_transcripts }}</span>{{ <toggle name="importTranscripts" label={text.ti_transcripts} checked={true} /> }}
+                    </label>
+                    {{ <callout text={text.ti_old_bot} level="info" /> }}
+                    <div class="tki__end">
+                        <button class="btn btn-primary" type="button" data-imports disabled></button>
+                    </div>
+                </div>
+            </div>
+            {% </modal> %}
+        {% endcomponent ticket_import %}

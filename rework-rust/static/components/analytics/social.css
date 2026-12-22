@@ -1,0 +1,74 @@
+/* Social of Analytics: the answer to a ping, the most answered members. */
+.social {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 768px) {
+  .social { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .social__wide { grid-column: span 2; }
+}
+
+.social__ping {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--on-surface);
+}
+
+.social__samples {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--on-surface-variant);
+}
+
+.social__member {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 1.25rem;
+  border-top: 1px solid var(--outline-variant);
+}
+
+.social__member:first-child {
+  border-top: 0;
+}
+
+.social__member:hover {
+  background: var(--surface-container-high);
+}
+
+.social__rank {
+  width: 1.25rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--on-surface-variant);
+  opacity: 0.4;
+}
+
+.social__who {
+  min-width: 0;
+  flex: 1;
+}
+
+.social__counts {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.75rem;
+  color: var(--on-surface-variant);
+}
+
+.social__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.social__members {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}

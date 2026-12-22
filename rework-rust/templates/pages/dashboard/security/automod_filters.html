@@ -1,55 +1,87 @@
 {# `filters`: a `FiltersPage` of `pages/dashboard/security/automod_filters/mod.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ filters.text.am_page_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ filters.text.am_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/multi_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/text_list.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet" href='{% static "components/security/settings_cards.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/security/settings_cards.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = filters.text %}
-{% set content = filters.content %}
-{% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/automod" %}
-{{ <page_header title={text.am_page_title} description={text.am_page_description} /> }}
-<div class="stack">
-{{ <page_tabs label={text.am_page_title} tabs={filters.tabs} /> }}
-
-{% if filters.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={filters.modules} /> }}
-{% elif not content %}{% <section_card> %}{% <empty_state title={text.arx_config_unavailable} icon="alert-triangle"> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
-{% else %}
-{% set tab = content.tab %}
-<form class="stack" data-writes="PATCH {{ api }}" data-says-if="!syncWarning" data-says="{{ text.am_toast_saved }}" data-warns-if="syncWarning" data-warning="{syncWarning}" data-tells-why data-guards>
-<fieldset class="stack settings-form"{% if not content.may_manage %} disabled{% endif %}>
-  {% if tab.columns | length > 1 %}
-  <div class="sc-columns sc-columns--{{ tab.columns | length }}">
-    {% for column in tab.columns %}<div class="stack">{% for card in column %}{{ <settings_card card={card} test={text.sim_test_button} /> }}{% endfor %}</div>{% endfor %}
-  </div>
-  {% else %}
-  {% for column in tab.columns %}{% for card in column %}{{ <settings_card card={card} test={text.sim_test_button} /> }}{% endfor %}{% endfor %}
-  {% endif %}
-  {% for card in tab.below %}{{ <settings_card card={card} /> }}{% endfor %}
-</fieldset>
-{{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_manage} /> }}
-</form>
-{% endif %}
-</div>
+    {% set text = filters.text %}
+    {% set content = filters.content %}
+    {% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/automod" %}
+    {{ <page_header title={text.am_page_title} description={text.am_page_description} /> }}
+    <div class="stack">
+        {{ <page_tabs label={text.am_page_title} tabs={filters.tabs} /> }}
+        {% if filters.is_off %}
+            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={filters.modules} /> }}
+        {% elif not content %}
+            {% <section_card> %}{% <empty_state
+                title={text.arx_config_unavailable}
+                icon="alert-triangle"
+            > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+                name="refresh-cw"
+                size={15}
+            /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
+        {% else %}
+            {% set tab = content.tab %}
+            <form class="stack"
+                  data-writes="PATCH {{ api }}"
+                  data-says-if="!syncWarning"
+                  data-says="{{ text.am_toast_saved }}"
+                  data-warns-if="syncWarning"
+                  data-warning="{syncWarning}"
+                  data-tells-why
+                  data-guards>
+                <fieldset class="stack settings-form"
+                          {% if not content.may_manage %}disabled{% endif %}>
+                    {% if tab.columns | length > 1 %}
+                        <div class="sc-columns sc-columns--{{ tab.columns | length }}">
+                            {% for column in tab.columns %}
+                                <div class="stack">
+                                    {% for card in column %}{{ <settings_card card={card} test={text.sim_test_button} /> }}{% endfor %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        {% for column in tab.columns %}
+                            {% for card in column %}{{ <settings_card card={card} test={text.sim_test_button} /> }}{% endfor %}
+                        {% endfor %}
+                    {% endif %}
+                    {% for card in tab.below %}{{ <settings_card card={card} /> }}{% endfor %}
+                </fieldset>
+                {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_manage} /> }}
+            </form>
+        {% endif %}
+    </div>
 {% endblock content %}
-
 {% block scripts %}
     {% if filters.content %}
-    <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/text_list.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/security/settings_cards.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/dependent_fields.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/multi_select.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/text_list.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/security/settings_cards.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

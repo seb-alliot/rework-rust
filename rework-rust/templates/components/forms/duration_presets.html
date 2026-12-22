@@ -2,5 +2,12 @@
    `presets`: in the unit of the field, which is `minutes` long.
    `duration_presets.js` writes them. #}
 {% component duration_presets(name: string, presets: string, label: string, minutes: integer = 1) %}
-<div class="duration-presets" role="group" aria-label="{{ label }}" data-presets="{{ presets }}" data-presets-of="{{ name }}" data-minutes="{{ minutes }}"><output></output></div>
+<div class="duration-presets"
+     role="group"
+     aria-label="{{ label }}"
+     data-presets="{{ presets }}"
+     data-presets-of="{{ name }}"
+     data-minutes="{{ minutes }}">
+    <output></output>
+</div>
 {% endcomponent duration_presets %}

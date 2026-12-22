@@ -1,0 +1,111 @@
+{# Growth. `growth`: a `Growth` of
+   `pages/dashboard/general/server_analytics/growth.rs`; `text`: the texts of
+   the page. #}
+{% component growth_recent(list, text) %}
+{% if list %}
+    <ul class="growth__members">
+        {% for line in list %}
+            <li class="growth__member">
+                {{ <linked_user member={line.member} /> }}<span class="growth__date">{{ line.date }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="growth__none">{{ text.anx_growth_recent_empty }}</p>
+{% endif %}
+{% endcomponent growth_recent %}
+{% component growth(growth, text) %}
+<div class="anx-stack">
+    {% if growth.figures %}{{ <figures figures={growth.figures} compared_to={text.anx_delta_title} /> }}{% endif %}
+    {% if growth.legacy %}
+        {% set legacy = growth.legacy %}
+        {% if legacy.figures %}{{ <figures figures={legacy.figures} /> }}{% endif %}
+        {% if legacy.joins and legacy.leaves %}
+            <div class="anx-grid">
+                <div class="anx-span-6">
+                    {% <section_card title={text.anx_growth_joins_chart}> %}
+                    {{ <series_chart chart={legacy.joins} /> }}
+                    {% </section_card> %}
+                </div>
+                <div class="anx-span-6">
+                    {% <section_card title={text.anx_growth_leaves_chart}> %}
+                    {{ <series_chart chart={legacy.leaves} /> }}
+                    {% </section_card> %}
+                </div>
+            </div>
+        {% endif %}
+        <div class="anx-grid">
+            <div class="anx-span-6">
+                {% <section_card title={text.anx_growth_inviters_title} description={text.anx_growth_inviters_desc}> %}
+                {% if legacy.inviters %}
+                    <ul class="analytics-bar-list">
+                        {% for inviter in legacy.inviters %}
+                            <li class="analytics-bar-list__item">
+                                <div class="analytics-bar-list__heading">
+                                    {% if inviter.file %}
+                                        <a class="analytics-bar-list__label growth__inviter"
+                                           href="{{ inviter.file }}">{{ inviter.label }}</a>
+                                    {% else %}
+                                        <span class="analytics-bar-list__label">{{ inviter.label }}</span>
+                                    {% endif %}
+                                    <span class="analytics-bar-list__value">{{ inviter.value_label }}</span>
+                                </div>
+                                <span class="analytics-bar-list__track"><span class="analytics-bar-list__fill"
+      data-style="width: {{ inviter.percent }}%; background: var(--series-3);"></span></span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="analytics-bar-list__empty">{{ text.anx_growth_inviters_empty }}</p>
+                {% endif %}
+                {% </section_card> %}
+            </div>
+            <div class="anx-span-6">
+                {% <section_card title={text.anx_growth_recruit_title} description={text.anx_period_only_note}> %}
+                {{ <bar_list items={legacy.pipeline} empty={text.anx_growth_recruit_empty} /> }}
+                {% </section_card> %}
+            </div>
+        </div>
+        <div class="anx-grid">
+            <div class="anx-span-6">
+                {% <section_card title={text.anx_growth_recent_joins}> %}
+                {{ <growth_recent list={legacy.recent_joins} text={text} /> }}
+                {% </section_card> %}
+            </div>
+            <div class="anx-span-6">
+                {% <section_card title={text.anx_growth_recent_leaves}> %}
+                {{ <growth_recent list={legacy.recent_leaves} text={text} /> }}
+                {% </section_card> %}
+            </div>
+        </div>
+    {% endif %}
+    {% if growth.insights_failed %}
+        {{ <callout text={text.an_error_generic} level="danger" /> }}
+    {% elif growth.insights %}
+        {% set insights = growth.insights %}
+        {{ <figures figures={insights.figures} compared_to={text.anx_delta_title} /> }}
+        <div class="growth__grid">
+            {% <section_card title={text.anx_growth_sources_title} description={text.anx_growth_sources_desc}> %}
+            {% if insights.sources %}
+                {{ <series_chart chart={insights.sources} /> }}
+            {% else %}
+                <p class="growth__none growth__none--tall">{{ text.anx_funnel_empty }}</p>
+            {% endif %}
+            {% </section_card> %}
+            {% <section_card title={text.anx_growth_tenure_title} description={text.anx_growth_tenure_desc}> %}
+            <ul class="growth__tenure">
+                {% for bucket in insights.tenure %}
+                    <li class="growth__tenure-row">
+                        <span class="growth__tenure-label">{{ bucket.label }}</span>
+                        <span class="growth__tenure-track" aria-hidden="true"><span class="growth__tenure-fill"
+      data-style="width: {{ bucket.percent }}%;"></span></span>
+                        <span class="growth__tenure-value">{{ bucket.value }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if insights.unknown_tenure %}<p class="growth__unknown">{{ insights.unknown_tenure }}</p>{% endif %}
+            {% </section_card> %}
+        </div>
+    {% endif %}
+</div>
+{% endcomponent growth %}

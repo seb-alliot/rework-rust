@@ -3,17 +3,51 @@
 {% component tournament_entrant_dialogs(tab, text) %}
 {% <modal id="edit-entrant" title={text.trn_entrant_rename} close_label={text.common_close} size="sm"> %}
 <form class="stack" data-writes="PATCH" data-omits="userId" data-tells-why>
-  {% <field id="entrant-name" label={text.trn_entrant_rename}> %}<input class="input" id="entrant-name" name="name" type="text" maxlength="{{ tab.longest_name }}" pattern=".*\S.*" autocomplete="off" required>{% </field> %}
-  {% if not tab.has_teams %}{% <field id="entrant-member" label={text.trn_entrant_replace_ph}> %}{{ <member_search id="entrant-member" name="userId" placeholder={text.trn_add_member_ph} text={text} /> }}{% </field> %}{% endif %}
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.trn_btn_close }}</button>{{ <button label={text.trn_btn_save} kind="submit" variant="primary" icon="check" /> }}</div>
+    {% <field id="entrant-name" label={text.trn_entrant_rename}> %}
+    <input class="input"
+           id="entrant-name"
+           name="name"
+           type="text"
+           maxlength="{{ tab.longest_name }}"
+           pattern=".*\S.*"
+           autocomplete="off"
+           required>
+    {% </field> %}
+    {% if not tab.has_teams %}
+        {% <field
+            id="entrant-member"
+            label={text.trn_entrant_replace_ph}
+        > %}{{ <member_search
+            id="entrant-member"
+            name="userId"
+            placeholder={text.trn_add_member_ph}
+            text={text}
+        /> }}{% </field> %}
+    {% endif %}
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.trn_btn_close }}</button>
+        {{ <button label={text.trn_btn_save} kind="submit" variant="primary" icon="check" /> }}
+    </div>
 </form>
 {% </modal> %}
 {% if tab.has_teams %}
-{% <modal id="add-player" title={text.trn_add_member} close_label={text.common_close} size="sm"> %}
-<form class="stack" data-writes="POST" data-tells-why>
-  {% <field id="team-member" label={text.trn_add_member}> %}{{ <member_search id="team-member" name="userId" placeholder={text.trn_add_member_ph} text={text} required={true} /> }}{% </field> %}
-  <div class="form-buttons"><button class="btn btn-ghost" type="button" data-closes>{{ text.trn_btn_close }}</button>{{ <button label={text.trn_add_member} kind="submit" variant="primary" icon="user-plus" /> }}</div>
-</form>
-{% </modal> %}
+    {% <modal id="add-player" title={text.trn_add_member} close_label={text.common_close} size="sm"> %}
+    <form class="stack" data-writes="POST" data-tells-why>
+        {% <field
+            id="team-member"
+            label={text.trn_add_member}
+        > %}{{ <member_search
+            id="team-member"
+            name="userId"
+            placeholder={text.trn_add_member_ph}
+            text={text}
+            required={true}
+        /> }}{% </field> %}
+        <div class="form-buttons">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.trn_btn_close }}</button>
+            {{ <button label={text.trn_add_member} kind="submit" variant="primary" icon="user-plus" /> }}
+        </div>
+    </form>
+    {% </modal> %}
 {% endif %}
 {% endcomponent tournament_entrant_dialogs %}

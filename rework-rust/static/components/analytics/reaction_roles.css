@@ -1,0 +1,13 @@
+/* Rôles par réaction: the roles of the menus, searched and sorted. */
+.reaction-roles__search { display: block; padding: 1rem 1.25rem 0; }
+.reaction-roles__search .input { width: min(100%, 18rem); }
+.reaction-roles .table-scroll { max-height: 30rem; margin-top: 0.75rem; overflow: auto; }
+.reaction-roles thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-container-low); }
+.reaction-roles__sort { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+[aria-sort] > .reaction-roles__sort { color: var(--on-surface); font-weight: 600; }
+.reaction-roles__role { display: flex; align-items: center; gap: 0.375rem; color: var(--on-surface); font-weight: 500; }
+.reaction-roles__dot { width: 0.5rem; height: 0.5rem; flex-shrink: 0; border-radius: 999px; }
+.reaction-roles__menu { display: block; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; }
+.reaction-roles__bar { display: block; width: 8rem; height: 0.25rem; margin-top: 0.25rem; overflow: hidden; border-radius: 999px; background: var(--surface-container); }
+.reaction-roles__bar span { display: block; height: 100%; background: var(--series-1); }
+.reaction-roles__negative { color: var(--error-color); }

@@ -1,0 +1,4 @@
+/* The traffic of the server's site, in Analytics. */
+.website__end { display: flex; justify-content: flex-end; }
+.website__chart { padding: 1rem; }
+.website__thirds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: start; gap: 1rem; }

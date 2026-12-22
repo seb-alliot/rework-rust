@@ -1,0 +1,17 @@
+/* The slash commands: their table, the members using them most and the
+   commands nobody uses. */
+.commands { display: flex; flex-direction: column; gap: 0.75rem; }
+.commands__search .input { width: min(100%, 18rem); }
+.commands__sort { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+[aria-sort] > .commands__sort { color: var(--on-surface); font-weight: 600; }
+.commands__name { display: block; font-family: var(--font-mono, monospace); font-size: 0.8125rem; }
+.commands__bar { display: block; height: 0.25rem; margin-top: 0.25rem; overflow: hidden; border-radius: 999px; background: var(--surface-container); }
+.commands__bar span { display: block; height: 100%; border-radius: inherit; background: var(--series-1); }
+.commands__muted { color: var(--on-surface-variant); font-size: 0.75rem; }
+.commands__failing { color: var(--error-color); }
+.commands__users, .commands__unused { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.commands__users li { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.commands__users .linked-user, .commands__users .user { flex: 1; min-width: 0; }
+.commands__rank { width: 1.25rem; color: var(--on-surface-variant); font-size: 0.75rem; text-align: right; }
+.commands__unused { flex-flow: row wrap; }
+.commands__unused li { padding: 0.125rem 0.5rem; border-radius: 0.375rem; background: var(--surface-container); font-family: var(--font-mono, monospace); font-size: 0.75rem; }

@@ -25,10 +25,19 @@
     <a class="btn btn-ghost btn-icon" href="{{ builder.forms }}" aria-label="{{ text.fb_back }}">{{ <icon name="arrow-left" size={20} /> }}</a>
     <input class="form-builder__name plain-field" data-form-key="name" placeholder="{{ text.fb_title_ph }}" aria-label="{{ text.fb_title_ph }}">
     <span class="form-builder__state" role="status"></span>
-    <button class="btn btn-secondary btn-sm form-builder__opener" type="button" data-does="open-tools" aria-expanded="false" aria-controls="form-tools">{{ <icon name="sliders-horizontal" size={16} /> }}{{ text.tutoring_cat_tools }}</button>
+    <button class="btn btn-secondary btn-sm form-builder__opener" type="button" data-does="open-tools" aria-expanded="false" aria-controls="form-tools">{{ <icon
+        name="sliders-horizontal"
+        size={16}
+    /> }}{{ text.tutoring_cat_tools }}</button>
     <code id="form-address" hidden>{{ content.address }}</code>
-    <button class="btn btn-secondary btn-sm" type="button" data-copies="form-address" data-copied="{{ text.fb_url_copied_toast }}" aria-label="{{ text.fb_public_link }}">{{ <icon name="link" size={14} /> }}<span>{{ text.fb_public_link }}</span></button>
-    <button class="btn btn-secondary btn-sm" type="button" data-does="preview" aria-label="{{ text.fb_preview }}">{{ <icon name="eye" size={14} /> }}<span>{{ text.fb_preview }}</span></button>
+    <button class="btn btn-secondary btn-sm" type="button" data-copies="form-address" data-copied="{{ text.fb_url_copied_toast }}" aria-label="{{ text.fb_public_link }}">{{ <icon
+        name="link"
+        size={14}
+    /> }}<span>{{ text.fb_public_link }}</span></button>
+    <button class="btn btn-secondary btn-sm" type="button" data-does="preview" aria-label="{{ text.fb_preview }}">{{ <icon
+        name="eye"
+        size={14}
+    /> }}<span>{{ text.fb_preview }}</span></button>
     <button class="btn btn-primary btn-sm" type="button" data-does="save">{{ <icon name="check" size={14} /> }}<span>{{ text.fb_save }}</span></button>
   </header>
   <button class="form-builder__behind" type="button" data-does="close-tools" aria-label="{{ text.fb_close_tools }}"></button>
@@ -49,7 +58,13 @@
   </div>
   {{ <form_question_template kinds={content.kinds} text={text} /> }}
 </div>
-{% else %}{% <section_card flush={true}> %}{% <empty_state title={text.sea_load_error} icon="clipboard"> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}{% endif %}
+{% else %}{% <section_card flush={true}> %}{% <empty_state
+    title={text.sea_load_error}
+    icon="clipboard"
+> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+    name="refresh-cw"
+    size={15}
+/> }}{{ text.sea_retry }}</a>{% </empty_state> %}{% </section_card> %}{% endif %}
 {% endblock content %}
 
 {% block scripts %}

@@ -1,0 +1,9 @@
+{# `part`: a `CasePart` of `pages/dashboard/staff/wellbeing/mod.rs`, for
+   `open_case.js`: the case it opened, and its line of the list as it is now. #}
+{% if part.must_sign_in_again %}
+    <div data-sign-in-again></div>
+{% elif part.file %}
+    {{ <wb_case_file file={part.file} text={part.text} /> }}<template data-row>{{ <wb_case_row row={part.row} text={part.text} /> }}</template>
+{% else %}
+    <div data-unread></div>
+{% endif %}

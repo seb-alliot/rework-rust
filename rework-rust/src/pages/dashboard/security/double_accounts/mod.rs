@@ -119,8 +119,15 @@ pub async fn double_accounts(
     Query(asked): Query<Asked>,
     visit: Visit,
 ) -> Result<Response, Failure> {
-    let asked_tab = in_path.ok().and_then(|Path(InPath { tab })| tab).unwrap_or_default();
-    let tab = TABS.iter().map(|(tab, ..)| *tab).find(|tab| *tab == asked_tab).unwrap_or("links");
+    let asked_tab = in_path
+        .ok()
+        .and_then(|Path(InPath { tab })| tab)
+        .unwrap_or_default();
+    let tab = TABS
+        .iter()
+        .map(|(tab, ..)| *tab)
+        .find(|tab| *tab == asked_tab)
+        .unwrap_or("links");
     let (shell, suspects, telemetry) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
         visit.ask_bot::<Suspects>("/detections"),
@@ -131,10 +138,17 @@ pub async fn double_accounts(
     };
     let id = visit.guild_id();
     let page_address = link_to(id, PATH);
-    let here = if tab == "links" { page_address.clone() } else { format!("{page_address}/{tab}") };
+    let here = if tab == "links" {
+        page_address.clone()
+    } else {
+        format!("{page_address}/{tab}")
+    };
     let members = MemberFiles::of(&visit, &state);
     let suspects = suspects.map(|suspects| suspects.detections);
-    let count = suspects.as_ref().filter(|found| !found.is_empty()).map(|found| found.len().to_string());
+    let count = suspects
+        .as_ref()
+        .filter(|found| !found.is_empty())
+        .map(|found| found.len().to_string());
     let mut page = DoubleAccountsPage {
         is_off: state.is_off(MODULE),
         modules: link_to(id, "/modules"),
@@ -142,8 +156,12 @@ pub async fn double_accounts(
             .iter()
             .map(|(each, label, icon)| CountedTab {
                 label: text(label),
-                icon: *icon,
-                href: if *each == "links" { page_address.clone() } else { format!("{page_address}/{each}") },
+                icon,
+                href: if *each == "links" {
+                    page_address.clone()
+                } else {
+                    format!("{page_address}/{each}")
+                },
                 active: *each == tab,
                 count: (*each == "detections").then(|| count.clone()).flatten(),
             })
@@ -155,13 +173,19 @@ pub async fn double_accounts(
             .map(|day| ScanDay {
                 value: day,
                 label: text_with(
-                    if day > 1 { "da_day_other" } else { "da_day_one" },
+                    if day > 1 {
+                        "da_day_other"
+                    } else {
+                        "da_day_one"
+                    },
                     &[("n", &day.to_string())],
                 ),
                 picked: day == SCAN_DAYS,
             })
             .collect(),
-        scan_done: text("da_scan_done").replace("{scanned}", "{scannedCount}").replace("{flagged}", "{flaggedCount}"),
+        scan_done: text("da_scan_done")
+            .replace("{scanned}", "{scannedCount}")
+            .replace("{flagged}", "{flaggedCount}"),
         telemetry: telemetry.map(|telemetry| telemetry.enabled),
         links: None,
         detections: None,
@@ -182,14 +206,18 @@ pub async fn double_accounts(
             let zone = visit.timezone(&engine).await?;
             if let Some(suspects) = suspects {
                 if let Some(report) = asked.report.as_deref() {
-                    page.report = Report::ask(&visit, &members, &suspects, report, &here, &zone).await;
+                    page.report =
+                        Report::ask(&visit, &members, &suspects, report, &here, &zone).await;
                 }
                 page.detections = Some(Detections::of(suspects, &asked.filters, &members, &here));
             }
         }
         "network" => page.network = suspects.map(|suspects| Network::of(&suspects)),
         "verification" => {
-            let (channels, roles) = tokio::join!(form_choices::text_channels(&visit), form_choices::roles(&visit));
+            let (channels, roles) = tokio::join!(
+                form_choices::text_channels(&visit),
+                form_choices::roles(&visit)
+            );
             let lists = Lists {
                 channels: channels.unwrap_or_default(),
                 voice: Vec::new(),
@@ -198,13 +226,16 @@ pub async fn double_accounts(
             page.identity = Some(Identity::ask(&visit, &lists, true).await);
         }
         "config" => {
-            let (settings, rights) = tokio::join!(Settings::ask(&visit), RoleRights::ask(&visit, MODULE));
+            let (settings, rights) =
+                tokio::join!(Settings::ask(&visit), RoleRights::ask(&visit, MODULE));
             page.settings = settings;
             page.rights = rights;
         }
         _ => {
             let zone = visit.timezone(&engine).await?;
-            let days = automod_triggers::Asked { days: asked.days.unwrap_or_default() };
+            let days = automod_triggers::Asked {
+                days: asked.days.unwrap_or_default(),
+            };
             page.automod = AutomodTriggers::ask_at(&visit, &days, &zone, here).await;
         }
     }

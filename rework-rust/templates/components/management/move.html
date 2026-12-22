@@ -1,4 +1,12 @@
 {# Puts a rule before or after its neighbor, saved at once. `move`: a `Move`. #}
 {% component management_move(writes: string, move, icon: string) %}
-<button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="{{ writes }}" data-body="{{ move.body | json_encode }}" data-goes-to="{{ move.then }}" data-tells-why aria-label="{{ move.label }}">{{ <icon name={icon} size={14} /> }}</button>
+<button class="btn btn-ghost btn-sm btn-icon"
+        type="button"
+        data-writes="{{ writes }}"
+        data-body="{{ move.body | json_encode }}"
+        data-goes-to="{{ move.then }}"
+        data-tells-why
+        aria-label="{{ move.label }}">
+    {{ <icon name={icon} size={14} /> }}
+</button>
 {% endcomponent management_move %}

@@ -1,45 +1,92 @@
 {# `list`: a `ByChannel`. The settings of a channel are written once, in the
    template at the end: `by_channel.js` puts them in the row that is opened. #}
 {% component channel_list(list, api: string, may_manage: bool, text) %}
-{% set actions %}<input class="input channel-filter" type="search" data-channel-filter placeholder="{{ text.cm_bc_filter_placeholder }}" aria-label="{{ text.cm_bc_filter_placeholder }}">{% endset %}
+{% set actions -%}
+    <input class="input channel-filter"
+           type="search"
+           data-channel-filter
+           placeholder="{{ text.cm_bc_filter_placeholder }}"
+           aria-label="{{ text.cm_bc_filter_placeholder }}">
+{%- endset %}
 {% <section_card title={text.cm_bc_title} description={text.cm_bc_desc} icon="hash" actions={actions} flush={true}> %}
 <div class="channel-rows">
-  {% for channel in list.channels %}
-  <details class="channel-row" id="channel-{{ channel.id }}" data-channel="{{ channel.id }}" data-name="{{ channel.name }}" data-category="{{ channel.category or "" }}" data-features="{{ channel.features }}" data-also="{{ channel.also }}"{% if channel.is_manageable %} data-is-manageable{% endif %}>
-    <summary>
-      {{ <icon name={channel.icon} /> }}
-      <span class="channel-row__name">{{ channel.name }}{% if channel.category %}<span class="channel-row__category">{{ channel.category }}</span>{% endif %}</span>
-      <span class="channel-row__features">{% for name in channel.named %}{{ <badge label={name} tone="primary" /> }}{% endfor %}{% if channel.more %}{{ <badge label={"+" ~ channel.more} /> }}{% endif %}</span>
-      <span class="channel-row__arrow">{{ <icon name="chevron-down" size={15} /> }}</span>
-    </summary>
-  </details>
-  {% endfor %}
+    {% for channel in list.channels %}
+        <details class="channel-row"
+                 id="channel-{{ channel.id }}"
+                 data-channel="{{ channel.id }}"
+                 data-name="{{ channel.name }}"
+                 data-category="{{ channel.category or "" }}"
+                 data-features="{{ channel.features }}"
+                 data-also="{{ channel.also }}"
+                 {% if channel.is_manageable %}data-is-manageable{% endif %}>
+            <summary>
+                {{ <icon name={channel.icon} /> }}
+                <span class="channel-row__name">{{ channel.name }}
+                    {% if channel.category %}<span class="channel-row__category">{{ channel.category }}</span>{% endif %}
+                </span>
+                <span class="channel-row__features">
+                    {% for name in channel.named %}{{ <badge label={name} tone="primary" /> }}{% endfor %}
+                    {% if channel.more %}{{ <badge label={"+" ~ channel.more} /> }}{% endif %}
+                </span>
+                <span class="channel-row__arrow">{{ <icon name="chevron-down" size={15} /> }}</span>
+            </summary>
+        </details>
+    {% endfor %}
 </div>
-<div data-no-channel{% if list.channels %} hidden{% endif %}>{{ <empty_state title={text.cm_no_channel_matches_search} icon="hash" /> }}</div>
+<div data-no-channel{% if list.channels %} hidden{% endif %}>
+    {{ <empty_state title={text.cm_no_channel_matches_search} icon="hash" /> }}
+</div>
 <template id="channel-settings">
-  <div class="channel-row__settings">
-    <div class="channel-boxes">
-      {% for feature in list.features %}<form data-writes="PATCH {{ api }}/by-channel/ID" data-submits-on-change data-tells-why>
-        <input type="hidden" name="feature" value="{{ feature.key }}">
-        <label class="check-row"><input type="checkbox" name="enabled"{% if not may_manage %} disabled{% endif %}><span>{{ feature.label }}</span></label>
-      </form>
-      {% endfor %}
+    <div class="channel-row__settings">
+        <div class="channel-boxes">
+            {% for feature in list.features %}
+                <form data-writes="PATCH {{ api }}/by-channel/ID"
+                      data-submits-on-change
+                      data-tells-why>
+                    <input type="hidden" name="feature" value="{{ feature.key }}">
+                    <label class="check-row">
+                        <input type="checkbox"
+                               name="enabled"
+                               {% if not may_manage %}disabled{% endif %}>
+                        <span>{{ feature.label }}</span>
+                    </label>
+                </form>
+            {% endfor %}
+        </div>
+        <p class="field__hint" data-also></p>
+        {% if may_manage %}
+            <form class="channel-rename"
+                  data-writes="PATCH {{ api }}/channel/ID"
+                  data-tells-why
+                  data-rename
+                  hidden>
+                <input class="input"
+                       type="text"
+                       name="name"
+                       maxlength="100"
+                       required
+                       aria-label="{{ text.cm_bc_rename_prompt }}">
+                {{ <button label={text.cm_validate} kind="submit" variant="primary" size="sm" /> }}
+                <button class="btn btn-ghost btn-sm" type="button" data-does="stop-renaming">{{ text.common_cancel }}</button>
+            </form>
+            <div class="channel-row__buttons">
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-does="rename"
+                        data-refused="{{ text.cm_bc_cannot_edit }}">
+                    {{ <icon name="pencil" size={14} /> }}{{ text.cm_rename_title }}
+                </button>
+                <button class="btn btn-danger btn-sm"
+                        type="button"
+                        data-writes="DELETE {{ api }}/channel/ID"
+                        data-tells-why
+                        data-refused="{{ text.cm_bc_cannot_delete }}"
+                        data-confirms="{{ text.cm_bc_delete_confirm_title }}  {{ text.cm_bc_delete_confirm_desc }}">
+                    {{ <icon name="trash-2" size={14} /> }}{{ text.common_delete }}
+                </button>
+            </div>
+        {% endif %}
     </div>
-    <p class="field__hint" data-also></p>
-    {% if may_manage %}
-    <form class="channel-rename" data-writes="PATCH {{ api }}/channel/ID" data-tells-why data-rename hidden>
-      <input class="input" type="text" name="name" maxlength="100" required aria-label="{{ text.cm_bc_rename_prompt }}">
-      {{ <button label={text.cm_validate} kind="submit" variant="primary" size="sm" /> }}
-      <button class="btn btn-ghost btn-sm" type="button" data-does="stop-renaming">{{ text.common_cancel }}</button>
-    </form>
-    <div class="channel-row__buttons">
-      <button class="btn btn-secondary btn-sm" type="button" data-does="rename" data-refused="{{ text.cm_bc_cannot_edit }}">{{ <icon name="pencil" size={14} /> }}{{ text.cm_rename_title }}</button>
-      <button class="btn btn-danger btn-sm" type="button" data-writes="DELETE {{ api }}/channel/ID" data-tells-why data-refused="{{ text.cm_bc_cannot_delete }}" data-confirms="{{ text.cm_bc_delete_confirm_title }}
-
-{{ text.cm_bc_delete_confirm_desc }}">{{ <icon name="trash-2" size={14} /> }}{{ text.common_delete }}</button>
-    </div>
-    {% endif %}
-  </div>
 </template>
 {% </section_card> %}
 {% endcomponent channel_list %}

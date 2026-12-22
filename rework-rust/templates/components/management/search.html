@@ -1,7 +1,12 @@
 {# Finds a section of the dashboard by its name. `view`: kept in the address. #}
 {% component management_search(page, view: string = "") %}
 <form role="search">
-  {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
-  <input class="input" type="search" name="q" value="{{ page.search }}" placeholder="{{ page.text.ma_search_placeholder }}" aria-label="{{ page.text.ma_search_placeholder }}">
+    {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+    <input class="input"
+           type="search"
+           name="q"
+           value="{{ page.search }}"
+           placeholder="{{ page.text.ma_search_placeholder }}"
+           aria-label="{{ page.text.ma_search_placeholder }}">
 </form>
 {% endcomponent management_search %}

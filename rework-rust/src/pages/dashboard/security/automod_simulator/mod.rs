@@ -135,11 +135,21 @@ struct SimField {
     placeholder: &'static str,
 }
 
-fn number(name: &'static str, label: &str, hint: &str, value: Option<i64>, (min, max): (i64, i64)) -> SimField {
+fn number(
+    name: &'static str,
+    label: &str,
+    hint: &str,
+    value: Option<i64>,
+    (min, max): (i64, i64),
+) -> SimField {
     SimField {
         name,
         label: text(label),
-        hint: if hint.is_empty() { String::new() } else { text(hint) },
+        hint: if hint.is_empty() {
+            String::new()
+        } else {
+            text(hint)
+        },
         lines: false,
         value: value.map_or_else(String::new, |value| value.to_string()),
         min,
@@ -148,11 +158,21 @@ fn number(name: &'static str, label: &str, hint: &str, value: Option<i64>, (min,
     }
 }
 
-fn lines(name: &'static str, label: &str, hint: &str, value: Vec<String>, placeholder: &'static str) -> SimField {
+fn lines(
+    name: &'static str,
+    label: &str,
+    hint: &str,
+    value: Vec<String>,
+    placeholder: &'static str,
+) -> SimField {
     SimField {
         name,
         label: text(label),
-        hint: if hint.is_empty() { String::new() } else { text(hint) },
+        hint: if hint.is_empty() {
+            String::new()
+        } else {
+            text(hint)
+        },
         lines: true,
         value: value.join("\n"),
         min: 0,

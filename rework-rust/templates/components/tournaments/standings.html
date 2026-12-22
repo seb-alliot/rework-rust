@@ -1,18 +1,33 @@
 {# Rows include preformatted placement/team labels and the members string. #}
 {% component tournament_standings(headers, rows, in_progress_label: string = "") %}
 <div class="tournament-standings">
-  <table>
-    <thead><tr>{% for header in headers %}<th>{{ header }}</th>{% endfor %}</tr></thead>
-    <tbody>
-      {% for row in rows %}
-      <tr>
-        <td>{% if row.in_progress %}<span class="tournament-standings__active">{{ row.placement }}</span>{% else %}{{ row.placement }}{% endif %}</td>
-        <td><strong>{{ row.name }}</strong><span class="tournament-standings__seed">#{{ row.seed }}</span>{% if row.members %}<small>{{ row.members }}</small>{% endif %}</td>
-        <td>{{ row.wins }}</td><td>{{ row.losses }}</td><td>{{ row.sets }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+    <table>
+        <thead>
+            <tr>
+                {% for header in headers %}<th>{{ header }}</th>{% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td>
+                        {% if row.in_progress %}
+                            <span class="tournament-standings__active">{{ row.placement }}</span>
+                        {% else %}
+                            {{ row.placement }}
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ row.name }}</strong><span class="tournament-standings__seed">#{{ row.seed }}</span>
+                        {% if row.members %}<small>{{ row.members }}</small>{% endif %}
+                    </td>
+                    <td>{{ row.wins }}</td>
+                    <td>{{ row.losses }}</td>
+                    <td>{{ row.sets }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
 </div>
 {% if in_progress_label %}<p class="tournament-standings__note">{{ in_progress_label }}</p>{% endif %}
 {% endcomponent tournament_standings %}

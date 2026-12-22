@@ -1,6 +1,18 @@
 {# A match of the board. `card`: a `Card` of
    `community/tournaments/phase_board.rs`. #}
 {% component tournament_board_card(card, text) %}
-{% if card.is_lobby %}{{ <tournament_lobby_card card={card} withdrawn_label={text.trn_withdrawn} /> }}
-{% else %}{{ <tournament_match_card number={card.number} title={card.title} aria_label={card.aria_label} slots={card.slots} schedule={card.schedule} href={card.href} status={card.status} withdrawn_label={text.trn_withdrawn} /> }}{% endif %}
+{% if card.is_lobby %}
+    {{ <tournament_lobby_card card={card} withdrawn_label={text.trn_withdrawn} /> }}
+{% else %}
+    {{ <tournament_match_card
+        number={card.number}
+        title={card.title}
+        aria_label={card.aria_label}
+        slots={card.slots}
+        schedule={card.schedule}
+        href={card.href}
+        status={card.status}
+        withdrawn_label={text.trn_withdrawn}
+    /> }}
+{% endif %}
 {% endcomponent tournament_board_card %}

@@ -1,0 +1,104 @@
+{# `part`: a `ReviewPart` of `pages/dashboard/staff/wellbeing/mod.rs`, for
+   `cell_review.js`: the cell in figures, with nothing a case holds. #}
+{% set text = part.text %}
+{% if not part.review %}
+    {{ <callout text={text.toast_wb_load_failed} level="danger" /> }}
+{% else %}
+    {% set review = part.review %}
+    <div class="wb-figures">
+        {% for figure in review.figures %}
+            {{ <stat label={figure.label} value={figure.value} icon={figure.icon} tone={figure.tone} /> }}
+        {% endfor %}
+    </div>
+    <div class="wb-review__halves wb-review__halves--wide-first">
+        <section class="wb-review__card">
+            <h3>
+                {{ <icon name="bar-chart-3" size={16} /> }}{{ text.wb_stats_months }}
+            </h3>
+            <div class="wb-months" role="img" aria-label="{{ text.wb_stats_months }}">
+                {% for month in review.months %}
+                    <div class="wb-months__month">
+                        <div class="wb-months__bars">
+                            <span class="wb-months__bar wb-months__bar--opened"
+                                  data-style="height: {{ month.opened_height }}%;"
+                                  title="{{ month.name }} · {{ text.wb_stats_opened }} : {{ month.opened }}"></span>
+                            <span class="wb-months__bar wb-months__bar--closed"
+                                  data-style="height: {{ month.closed_height }}%;"
+                                  title="{{ month.name }} · {{ text.wb_stats_closed }} : {{ month.closed }}"></span>
+                        </div>
+                        <span class="wb-months__name">{{ month.name }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+            <p class="wb-months__keys" aria-hidden="true">
+                <span class="wb-months__key wb-months__key--opened">{{ text.wb_stats_opened }}</span><span class="wb-months__key wb-months__key--closed">{{ text.wb_stats_closed }}</span>
+            </p>
+            <table class="sr-only">
+                <caption>{{ text.wb_stats_months }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ text.wb_stats_month }}</th>
+                        <th scope="col">{{ text.wb_stats_opened }}</th>
+                        <th scope="col">{{ text.wb_stats_closed }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for month in review.months %}
+                        <tr>
+                            <th scope="row">{{ month.name }}</th>
+                            <td>{{ month.opened }}</td>
+                            <td>{{ month.closed }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+        {{ <wb_bars title={review.categories_title} icon="folder" bars={review.categories} /> }}
+    </div>
+    {% if review.files or review.stages or review.tags %}
+        <div class="wb-review__halves">
+            {% if review.files %}
+                <section class="wb-review__card">
+                    <h3>
+                        {{ <icon name="sticky-note" size={16} /> }}{{ text.wb_stats_profiles }}
+                    </h3>
+                    <div class="wb-review__files">
+                        {% for figure in review.files %}
+                            {{ <stat label={figure.label} value={figure.value} icon={figure.icon} tone={figure.tone} /> }}
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+            {% if review.stages %}{{ <wb_bars title={text.wb_stats_stages} icon="columns" bars={review.stages} /> }}{% endif %}
+            {% if review.tags %}{{ <wb_bars title={text.wb_stats_by_tag} icon="tag" bars={review.tags} /> }}{% endif %}
+        </div>
+    {% endif %}
+    {% if review.reasons %}
+        {{ <wb_bars title={text.wb_stats_by_reason} icon="check" bars={review.reasons} tone="success" /> }}
+    {% endif %}
+    {% if review.load %}
+        <section class="wb-review__card">
+            <div>
+                <h3>
+                    {{ <icon name="users" size={16} /> }}{{ text.wb_load_title }}
+                </h3>
+                <p class="wb-note">{{ text.wb_load_desc }}</p>
+            </div>
+            <ul class="wb-bars">
+                {% for member in review.load %}
+                    <li>
+                        <span class="wb-bars__label">{{ member.name }}
+                            {% if member.is_overloaded %}{{ <badge label={text.wb_load_overloaded} tone="warning" /> }}{% endif %}
+                        </span>
+                        <span class="wb-bars__value">{{ member.counts }}</span>
+                        <span class="wb-bars__track" aria-hidden="true"><span class="wb-bars__fill wb-bars__fill--{% if member.is_overloaded %}warning{% else %}primary{% endif %}"
+      data-style="width: {{ member.width }}%;"></span></span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+    <p class="wb-note wb-review__privacy">
+        {{ <icon name="lock" size={12} /> }}{{ text.wb_stats_privacy }}
+    </p>
+{% endif %}

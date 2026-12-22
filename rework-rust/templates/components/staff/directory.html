@@ -2,82 +2,210 @@
    `pages/dashboard/staff/staff_management/directory.rs`. `staff_directory.js` folds the
    poles, and shows them or a single list. #}
 {% component staff_directory(directory, server: string, text) %}
-<div class="stack staff-directory" data-directory{% if not directory.has_poles %} data-is-flat{% endif %}{% if directory.query %} data-is-searched{% endif %}>
-<form class="staff-toolbar" action="{{ directory.address }}" data-submits-on-change>
-  {% if directory.filter != "all" %}<input type="hidden" name="filter" value="{{ directory.filter }}">{% endif %}
-  <div class="staff-search">{{ <icon name="search" size={15} /> }}<input class="input" type="search" name="q" value="{{ directory.query }}" placeholder="{{ text.sx_search_members }}" aria-label="{{ text.sx_search_members }}"></div>
-  {{ <filters label={text.sx_filter_label} filters={directory.filters} /> }}
-  <div class="staff-toolbar__end">
-    {% if directory.has_poles %}
-    <button class="btn btn-secondary" type="button" data-shows="flat">{{ <icon name="git-branch" size={15} /> }}{{ text.sx_view_flat }}</button>
-    <button class="btn btn-secondary" type="button" data-shows="poles">{{ <icon name="git-branch" size={15} /> }}{{ text.sx_view_by_pole }}</button>
-    <button class="btn btn-secondary" type="button" data-shows="once">{{ <icon name="user-check" size={15} /> }}{{ text.sx_view_once }}</button>
-    <button class="btn btn-secondary" type="button" data-shows="every">{{ <icon name="user-check" size={15} /> }}{{ text.sx_view_every_role }}</button>
+<div class="stack staff-directory"
+     data-directory
+     {% if not directory.has_poles %}data-is-flat{% endif %}
+     {% if directory.query %}data-is-searched{% endif %}>
+    <form class="staff-toolbar"
+          action="{{ directory.address }}"
+          data-submits-on-change>
+        {% if directory.filter != "all" %}<input type="hidden" name="filter" value="{{ directory.filter }}">{% endif %}
+        <div class="staff-search">
+            {{ <icon name="search" size={15} /> }}
+            <input class="input"
+                   type="search"
+                   name="q"
+                   value="{{ directory.query }}"
+                   placeholder="{{ text.sx_search_members }}"
+                   aria-label="{{ text.sx_search_members }}">
+        </div>
+        {{ <filters label={text.sx_filter_label} filters={directory.filters} /> }}
+        <div class="staff-toolbar__end">
+            {% if directory.has_poles %}
+                <button class="btn btn-secondary" type="button" data-shows="flat">
+                    {{ <icon name="git-branch" size={15} /> }}{{ text.sx_view_flat }}
+                </button>
+                <button class="btn btn-secondary" type="button" data-shows="poles">
+                    {{ <icon name="git-branch" size={15} /> }}{{ text.sx_view_by_pole }}
+                </button>
+                <button class="btn btn-secondary" type="button" data-shows="once">
+                    {{ <icon name="user-check" size={15} /> }}{{ text.sx_view_once }}
+                </button>
+                <button class="btn btn-secondary" type="button" data-shows="every">
+                    {{ <icon name="user-check" size={15} /> }}{{ text.sx_view_every_role }}
+                </button>
+            {% endif %}
+            <select class="input" name="sort" aria-label="{{ text.sx_sort_label }}">
+                {% for sort in directory.sorts %}
+                    <option value="{{ sort.value }}"{% if sort.picked %} selected{% endif %}>{{ sort.label }}</option>
+                {% endfor %}
+            </select>
+            {% if directory.adds %}
+                {{ <button label={text.sm_btn_add_member} variant="primary" icon="plus" opens="add-member" /> }}
+            {% endif %}
+        </div>
+    </form>
+    {% <section_card flush={true}> %}
+    {% if directory.is_empty %}
+        {% <empty_state title={text.sm_empty_members_title} description={text.sm_empty_members_desc} icon="users"> %}
+        {% if directory.adds %}
+            {{ <button label={text.sx_empty_members_action} variant="primary" size="sm" opens="add-member" /> }}
+        {% endif %}
+        {% </empty_state> %}
+    {% elif not directory.people %}
+        {% <empty_state
+            title={text.sx_no_match_title}
+            description={text.sx_no_match_desc}
+            icon="search"
+        > %}{{ <button
+            label={text.sx_reset_filters}
+            href={directory.address}
+            size="sm"
+            icon="rotate-ccw"
+        /> }}{% </empty_state> %}
+    {% else %}
+        <table class="table staff-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ text.sm_col_member }}</th>
+                    <th scope="col">{{ text.sx_col_grade }}</th>
+                    <th class="staff-table__poles" scope="col">{{ text.sx_col_hierarchies }}</th>
+                    <th class="staff-table__more" scope="col">{{ text.sx_col_activity }}</th>
+                    <th scope="col">{{ text.sx_col_discipline }}</th>
+                    <th class="staff-table__more" scope="col">{{ text.sx_col_tenure }}</th>
+                    <th scope="col">
+                        <span class="sr-only">{{ text.sm_col_actions }}</span>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in directory.rows %}
+                    {% if row.pole %}
+                        {{ <staff_pole_row pole={row.pole} under={row.under} text={text} /> }}
+                    {% else %}
+                        {{ <staff_person_row
+                            person={directory.people[row.person]}
+                            at={row.person}
+                            number={loop.index}
+                            under={row.under}
+                            is_again={row.is_again}
+                            server={server}
+                            text={text}
+                        /> }}
+                    {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="staff-directory__count">{{ directory.showing }}</p>
     {% endif %}
-    <select class="input" name="sort" aria-label="{{ text.sx_sort_label }}">{% for sort in directory.sorts %}<option value="{{ sort.value }}"{% if sort.picked %} selected{% endif %}>{{ sort.label }}</option>{% endfor %}</select>
-    {% if directory.adds %}{{ <button label={text.sm_btn_add_member} variant="primary" icon="plus" opens="add-member" /> }}{% endif %}
-  </div>
-</form>
-{% <section_card flush={true}> %}
-{% if directory.is_empty %}{% <empty_state title={text.sm_empty_members_title} description={text.sm_empty_members_desc} icon="users"> %}{% if directory.adds %}{{ <button label={text.sx_empty_members_action} variant="primary" size="sm" opens="add-member" /> }}{% endif %}{% </empty_state> %}
-{% elif not directory.people %}{% <empty_state title={text.sx_no_match_title} description={text.sx_no_match_desc} icon="search"> %}{{ <button label={text.sx_reset_filters} href={directory.address} size="sm" icon="rotate-ccw" /> }}{% </empty_state> %}
-{% else %}
-<table class="table staff-table">
-  <thead><tr>
-    <th scope="col">{{ text.sm_col_member }}</th>
-    <th scope="col">{{ text.sx_col_grade }}</th>
-    <th class="staff-table__poles" scope="col">{{ text.sx_col_hierarchies }}</th>
-    <th class="staff-table__more" scope="col">{{ text.sx_col_activity }}</th>
-    <th scope="col">{{ text.sx_col_discipline }}</th>
-    <th class="staff-table__more" scope="col">{{ text.sx_col_tenure }}</th>
-    <th scope="col"><span class="sr-only">{{ text.sm_col_actions }}</span></th>
-  </tr></thead>
-  <tbody>
-    {% for row in directory.rows %}
-    {% if row.pole %}{{ <staff_pole_row pole={row.pole} under={row.under} text={text} /> }}
-    {% else %}{{ <staff_person_row person={directory.people[row.person]} at={row.person} number={loop.index} under={row.under} is_again={row.is_again} server={server} text={text} /> }}{% endif %}
-    {% endfor %}
-  </tbody>
-</table>
-<p class="staff-directory__count">{{ directory.showing }}</p>
-{% endif %}
-{% </section_card> %}
+    {% </section_card> %}
 </div>
 {% endcomponent staff_directory %}
-
 {# `pole`: a `PoleRow`. #}
 {% component staff_pole_row(pole, under: string, text) %}
-<tr class="staff-pole{% if pole.own_count == 0 %} staff-pole--again{% endif %}" data-under="{{ under }}"><td colspan="7"><button type="button" data-folds="{{ pole.id }}" data-style="--indent: {{ pole.indent }}rem;" aria-expanded="true">
-  {{ <icon name="chevron-down" size={14} /> }}{% if pole.look %}{{ <hierarchy_icon icon={pole.look.icon} icon_is_name={pole.look.icon_is_name} color={pole.look.color} size={22} icon_size={11} /> }}{% endif %}
-  <b>{{ pole.name }}</b><small class="staff-pole__every">{{ pole.count }}</small><small class="staff-pole__once">{{ pole.own_count }}</small>{% if pole.is_off_staff %}{{ <badge label={text.sx_off_staff} /> }}{% endif %}
-</button></td></tr>
+<tr class="staff-pole{% if pole.own_count == 0 %} staff-pole--again{% endif %}"
+    data-under="{{ under }}">
+    <td colspan="7">
+        <button type="button"
+                data-folds="{{ pole.id }}"
+                data-style="--indent: {{ pole.indent }}rem;"
+                aria-expanded="true">
+            {{ <icon name="chevron-down" size={14} /> }}
+            {% if pole.look %}
+                {{ <hierarchy_icon icon={pole.look.icon} icon_is_name={pole.look.icon_is_name} color={pole.look.color} size={22} icon_size={11} /> }}
+            {% endif %}
+            <b>{{ pole.name }}</b><small class="staff-pole__every">{{ pole.count }}</small><small class="staff-pole__once">{{ pole.own_count }}</small>
+            {% if pole.is_off_staff %}{{ <badge label={text.sx_off_staff} /> }}{% endif %}
+        </button>
+    </td>
+</tr>
 {% endcomponent staff_pole_row %}
-
 {# `person`: a `Person`; `at`: their place in a single list; `number`: the row's. #}
 {% component staff_person_row(person, at: integer, number: integer, under: string, is_again: bool, server: string, text) %}
-<tr class="staff-person{% if person.suspended %} staff-person--suspended{% endif %}{% if is_again %} staff-person--again{% endif %}" data-under="{{ under }}" data-at="{{ at }}" data-member="{{ person.id }}" data-name="{{ person.name }}" data-grade="{{ person.grade }}">
-  <td class="staff-person__who"><div>
-    <a class="linked-user" href="{{ person.file }}">{{ <user name={person.name} avatar_url={person.avatar_url or ""} detail={person.suspended or person.handle} /> }}</a>
-    {% if person.is_tutor %}<span class="staff-person__tutor" title="{{ text.sm_tutor_badge }}">{{ <icon name="user-check" size={13} /> }}<span class="sr-only">{{ text.sm_tutor_badge }}</span></span>{% endif %}
-  </div></td>
-  <td class="staff-person__grade">{{ <grade_chip name={person.grade} color={person.color} /> }}</td>
-  <td class="staff-table__poles">{% if person.poles %}<span class="staff-stack">{% for held in person.poles %}{% if loop.index <= 3 and held.pole %}<span title="{{ held.pole.name }} · {{ held.grade }}">{{ <hierarchy_icon icon={held.pole.icon} icon_is_name={held.pole.icon_is_name} color={held.pole.color} size={24} icon_size={12} /> }}</span>{% endif %}{% endfor %}{% if person.poles | length == 1 and person.poles[0].pole %}<small>{{ person.poles[0].pole.name }}</small>{% endif %}</span>{% else %}<span class="table__quiet">-</span>{% endif %}</td>
-  <td class="staff-table__more">{% if person.messages %}{{ person.messages }} <span class="table__quiet">{{ text.sm_word_msg }}</span>{% else %}<span class="table__quiet">-</span>{% endif %}</td>
-  <td class="staff-person__warnings{% if not person.is_warned %} staff-person__warnings--none{% endif %}">{{ <warn_meter count_label={person.meter.count_label} title={person.meter.title} tone={person.meter.tone} steps={person.meter.steps} /> }}</td>
-  <td class="staff-table__more"><span title="{{ person.joined }}">{{ person.tenure }}</span></td>
-  <td class="staff-person__actions"><div>{{ <staff_moves person={person} server={server} text={text} /> }}{{ <staff_menu person={person} id={"member-menu-" ~ number} /> }}</div></td>
+<tr class="staff-person{% if person.suspended %} staff-person--suspended{% endif %}{% if is_again %} staff-person--again{% endif %}"
+    data-under="{{ under }}"
+    data-at="{{ at }}"
+    data-member="{{ person.id }}"
+    data-name="{{ person.name }}"
+    data-grade="{{ person.grade }}">
+    <td class="staff-person__who">
+        <div>
+            <a class="linked-user" href="{{ person.file }}">{{ <user
+                name={person.name}
+                avatar_url={person.avatar_url or ""}
+                detail={person.suspended or person.handle}
+            /> }}</a>
+            {% if person.is_tutor %}
+                <span class="staff-person__tutor" title="{{ text.sm_tutor_badge }}">{{ <icon
+                    name="user-check"
+                    size={13}
+                /> }}<span class="sr-only">{{ text.sm_tutor_badge }}</span></span>
+            {% endif %}
+        </div>
+    </td>
+    <td class="staff-person__grade">
+        {{ <grade_chip name={person.grade} color={person.color} /> }}
+    </td>
+    <td class="staff-table__poles">
+        {% if person.poles %}
+            <span class="staff-stack">
+                {% for held in person.poles %}
+                    {% if loop.index <= 3 and held.pole %}
+                        <span title="{{ held.pole.name }} · {{ held.grade }}">{{ <hierarchy_icon
+                            icon={held.pole.icon}
+                            icon_is_name={held.pole.icon_is_name}
+                            color={held.pole.color}
+                            size={24}
+                            icon_size={12}
+                        /> }}</span>
+                    {% endif %}
+                {% endfor %}
+                {% if person.poles | length == 1 and person.poles[0].pole %}<small>{{ person.poles[0].pole.name }}</small>{% endif %}
+            </span>
+        {% else %}
+            <span class="table__quiet">-</span>
+        {% endif %}
+    </td>
+    <td class="staff-table__more">
+        {% if person.messages %}
+            {{ person.messages }} <span class="table__quiet">{{ text.sm_word_msg }}</span>
+        {% else %}
+            <span class="table__quiet">-</span>
+        {% endif %}
+    </td>
+    <td class="staff-person__warnings{% if not person.is_warned %} staff-person__warnings--none{% endif %}">
+        {{ <warn_meter count_label={person.meter.count_label} title={person.meter.title} tone={person.meter.tone} steps={person.meter.steps} /> }}
+    </td>
+    <td class="staff-table__more">
+        <span title="{{ person.joined }}">{{ person.tenure }}</span>
+    </td>
+    <td class="staff-person__actions">
+        <div>
+            {{ <staff_moves person={person} server={server} text={text} /> }}{{ <staff_menu person={person} id={"member-menu-" ~ number} /> }}
+        </div>
+    </td>
 </tr>
 {% endcomponent staff_person_row %}
-
 {# To the grade above and to the one under. `is_named`: with their texts. #}
 {% component staff_moves(person, server: string, text, is_named: bool = false) %}
 {% if person.moves %}
-{% set address = "PATCH " ~ server ~ "/members/" ~ person.id %}
-<button class="btn btn-sm {% if is_named %}btn-primary{% else %}btn-secondary btn-icon{% endif %}" type="button"{% if person.moves.up %} data-writes="{{ address }}" data-body="{{ person.moves.up }}" data-tells-why title="{{ text.sm_title_promote }}"{% else %} disabled title="{{ text.sm_toast_grade_max }}"{% endif %}{% if not is_named %} aria-label="{{ text.sm_title_promote }} {{ person.name }}"{% endif %}>{{ <icon name="chevrons-up" size={15} /> }}{% if is_named %}{{ text.sm_title_promote }}{% endif %}</button>
-<button class="btn btn-sm btn-secondary{% if not is_named %} btn-icon{% endif %}" type="button"{% if person.moves.down %} data-writes="{{ address }}" data-body="{{ person.moves.down }}" data-tells-why title="{{ text.sm_title_demote }}"{% else %} disabled title="{{ text.sm_toast_grade_min }}"{% endif %}{% if not is_named %} aria-label="{{ text.sm_title_demote }} {{ person.name }}"{% endif %}>{{ <icon name="chevrons-down" size={15} /> }}{% if is_named %}{{ text.sm_title_demote }}{% endif %}</button>
+    {% set address = "PATCH " ~ server ~ "/members/" ~ person.id %}
+    <button class="btn btn-sm {% if is_named %}btn-primary{% else %}btn-secondary btn-icon{% endif %}"
+            type="button"
+            {% if person.moves.up %} data-writes="{{ address }}" data-body="{{ person.moves.up }}" data-tells-why title="{{ text.sm_title_promote }}"{% else %} disabled title="{{ text.sm_toast_grade_max }}"{% endif %}
+            {% if not is_named %}aria-label="{{ text.sm_title_promote }} {{ person.name }}"{% endif %}>
+        {{ <icon name="chevrons-up" size={15} /> }}
+        {% if is_named %}{{ text.sm_title_promote }}{% endif %}
+    </button>
+    <button class="btn btn-sm btn-secondary{% if not is_named %} btn-icon{% endif %}"
+            type="button"
+            {% if person.moves.down %} data-writes="{{ address }}" data-body="{{ person.moves.down }}" data-tells-why title="{{ text.sm_title_demote }}"{% else %} disabled title="{{ text.sm_toast_grade_min }}"{% endif %}
+            {% if not is_named %}aria-label="{{ text.sm_title_demote }} {{ person.name }}"{% endif %}>
+        {{ <icon name="chevrons-down" size={15} /> }}
+        {% if is_named %}{{ text.sm_title_demote }}{% endif %}
+    </button>
 {% endif %}
 {% endcomponent staff_moves %}
-
 {% component staff_menu(person, id: string) %}
 {% if person.menu %}{{ <menu id={id} label={person.menu_label} items={person.menu} /> }}{% endif %}
 {% endcomponent staff_menu %}

@@ -1,117 +1,409 @@
 {# `gains`: a `GainsTab` of `pages/dashboard/leveling/member_levels/gains.rs`;
    `gains.js` writes what `data-shows` asks. #}
 {% component level_gains(gains, api: string, may_manage: bool, text) %}
-<form class="stack" id="gains" data-writes="PATCH {{ api }}" data-body='{"xpMultipliers": {}}' data-lists="progressionBlacklistUserIds" data-tells-why data-guards>
-<fieldset class="stack settings-form"{% if not may_manage %} disabled{% endif %}>
-  {% set modes %}{{ <mode_switch name="xp-mode" remembers="kotbo_leveling_xp_mode" text={text} /> }}{% endset %}
-  {% <section_card title={text.lv_xp_params_title} icon="settings" actions={modes}> %}
-  <div class="stack level-parts">
-    <div>
-    <fieldset class="settings-form stack" data-when="xp-mode" data-is="simple" data-stays-sent>
-      {{ <step_slider id="gains-level" label={text.lv_gains_level_label} slider={gains.gains} compares="xpMin xpMax" /> }}
-      <div class="level-tiles">
-        <div class="level-tile"><small>{{ text.lv_gains_tile_message }}</small><b data-shows="message"></b></div>
-        <div class="level-tile"><small>{{ text.lv_gains_tile_cooldown }}</small><b data-shows="cooldown"></b></div>
-        <div class="level-tile"><small>{{ text.lv_gains_tile_voice }}</small><b data-shows="voice"></b></div>
-        <div class="level-tile"><small>{{ text.lv_gains_tile_hourly }}</small><b data-shows="hourly"></b></div>
-      </div>
-      <div data-off-grid hidden>{{ <simple_mode_notice message={text.lv_gains_off_grid} /> }}</div>
-    </fieldset>
-    <fieldset class="settings-form field-pair" data-when="xp-mode" data-is="advanced" data-stays-sent hidden>
-      {{ <level_number id="xp-min" name="xpMin" label={text.lv_xp_min} value={gains.xp_min | str} /> }}
-      {{ <level_number id="xp-max" name="xpMax" label={text.lv_xp_max} value={gains.xp_max | str} /> }}
-      {{ <level_number id="cooldown" name="cooldownSeconds" label={text.lv_cooldown} value={gains.cooldown_seconds | str} /> }}
-      {{ <level_number id="voice-xp" name="vocalXpPerMin" label={text.lv_vocal_xp} value={gains.vocal_xp_per_min | str} /> }}
-    </fieldset>
-    </div>
-
-    <div class="stack">
-      <div><h3>{{ text.lv_voice_conditions_title }}</h3><p class="field__hint">{{ text.lv_voice_conditions_desc }}</p></div>
-      <div class="settings-list">
-        {% <settings_row label={text.lv_voice_require_unmuted} description={text.lv_voice_require_unmuted_desc}> %}{{ <toggle name="voiceRequireUnmuted" label={text.lv_voice_require_unmuted} checked={gains.voice_require_unmuted} /> }}{% </settings_row> %}
-        {% <settings_row label={text.lv_voice_require_undeafened} description={text.lv_voice_require_undeafened_desc}> %}{{ <toggle name="voiceRequireUndeafened" label={text.lv_voice_require_undeafened} checked={gains.voice_require_undeafened} /> }}{% </settings_row> %}
-        {% <settings_row label={text.lv_voice_ignore_afk} description={text.lv_voice_ignore_afk_desc}> %}{{ <toggle name="voiceIgnoreAfkChannel" label={text.lv_voice_ignore_afk} checked={gains.voice_ignore_afk_channel} /> }}{% </settings_row> %}
-      </div>
-      <div class="field level-short"><label class="field__label" for="voice-members">{{ text.lv_voice_min_members }}</label><input class="input" id="voice-members" type="number" name="voiceMinMembers" min="1" max="25" required value="{{ gains.voice_min_members }}" data-number aria-describedby="voice-members-help"><p class="field__hint" id="voice-members-help" data-shows="voiceMinMembers" data-text="{{ text.lv_voice_min_members_hint }}"></p></div>
-    </div>
-
-    <div class="stack">
-      <div><h3>{{ text.lv_daily_cap_title }}</h3><p class="field__hint">{{ text.lv_daily_cap_desc }}</p></div>
-      <div class="level-short">{{ <level_number id="daily-cap" name="dailyXpCap" label={text.lv_daily_cap_label} value={gains.daily_xp_cap | str} hint={text.lv_daily_cap_hint} /> }}</div>
-      <p class="level-note" data-shows="dailyXpCap" data-text="{{ text.lv_daily_cap_enabled_hint }}"></p>
-    </div>
-
-    <div class="stack">
-      <div class="settings-list">{% <settings_row label={text.lv_length_bonus_title} description={text.lv_length_bonus_desc}> %}{{ <toggle name="lengthBonusEnabled" label={text.lv_length_bonus_title} checked={gains.has_length_bonus} /> }}{% </settings_row> %}</div>
-      <fieldset class="settings-form" data-when="lengthBonusEnabled" data-is="*" data-stays-sent{% if not gains.has_length_bonus %} hidden{% endif %}>
-        <div class="stack">
-          <fieldset class="settings-form stack" data-when="xp-mode" data-is="simple" data-stays-sent>
-            {{ <step_slider id="length-step" label={text.lv_length_bonus_step_label} slider={gains.length} compares="lengthBonusMaxMultiplier" only_if="lengthBonusEnabled" /> }}
-            <div data-off-grid hidden>{{ <simple_mode_notice message={text.lv_length_bonus_off_grid} /> }}</div>
-          </fieldset>
-          <fieldset class="settings-form field-pair" data-when="xp-mode" data-is="advanced" data-stays-sent hidden>
-            <div class="field"><label class="field__label" for="length-threshold">{{ text.lv_length_bonus_threshold }}</label><input class="input" id="length-threshold" type="number" name="lengthBonusThreshold" min="1" required value="{{ gains.length_threshold }}" data-number aria-describedby="length-threshold-help"><p class="field__hint" id="length-threshold-help" data-shows="lengthBonusThreshold" data-text="{{ text.lv_length_bonus_threshold_hint }}"></p></div>
-            <div class="field"><label class="field__label" for="length-most">{{ text.lv_length_bonus_max }}</label><input class="input" id="length-most" type="number" name="lengthBonusMaxMultiplier" min="1" max="10" step="{{ gains.length_step }}" required value="{{ gains.length_most }}" data-number aria-describedby="length-most-help"><p class="field__hint" id="length-most-help" data-shows="lengthBonusMaxMultiplier" data-text="{{ text.lv_length_bonus_max_hint }}"></p></div>
-          </fieldset>
-          <p class="level-note">{{ <icon name="info" size={13} /> }}<span data-shows="lengthExample" data-text="{{ text.lv_length_bonus_example }}"></span></p>
+<form class="stack"
+      id="gains"
+      data-writes="PATCH {{ api }}"
+      data-body='{"xpMultipliers": {}}'
+      data-lists="progressionBlacklistUserIds"
+      data-tells-why
+      data-guards>
+    <fieldset class="stack settings-form"
+              {% if not may_manage %}disabled{% endif %}>
+        {% set modes -%}
+            {{ <mode_switch name="xp-mode" remembers="kotbo_leveling_xp_mode" text={text} /> }}
+        {%- endset %}
+        {% <section_card title={text.lv_xp_params_title} icon="settings" actions={modes}> %}
+        <div class="stack level-parts">
+            <div>
+                <fieldset class="settings-form stack"
+                          data-when="xp-mode"
+                          data-is="simple"
+                          data-stays-sent>
+                    {{ <step_slider id="gains-level" label={text.lv_gains_level_label} slider={gains.gains} compares="xpMin xpMax" /> }}
+                    <div class="level-tiles">
+                        <div class="level-tile">
+                            <small>{{ text.lv_gains_tile_message }}</small><b data-shows="message"></b>
+                        </div>
+                        <div class="level-tile">
+                            <small>{{ text.lv_gains_tile_cooldown }}</small><b data-shows="cooldown"></b>
+                        </div>
+                        <div class="level-tile">
+                            <small>{{ text.lv_gains_tile_voice }}</small><b data-shows="voice"></b>
+                        </div>
+                        <div class="level-tile">
+                            <small>{{ text.lv_gains_tile_hourly }}</small><b data-shows="hourly"></b>
+                        </div>
+                    </div>
+                    <div data-off-grid hidden>
+                        {{ <simple_mode_notice message={text.lv_gains_off_grid} /> }}
+                    </div>
+                </fieldset>
+                <fieldset class="settings-form field-pair"
+                          data-when="xp-mode"
+                          data-is="advanced"
+                          data-stays-sent
+                          hidden>
+                    {{ <level_number id="xp-min" name="xpMin" label={text.lv_xp_min} value={gains.xp_min | str} /> }}
+                    {{ <level_number id="xp-max" name="xpMax" label={text.lv_xp_max} value={gains.xp_max | str} /> }}
+                    {{ <level_number id="cooldown" name="cooldownSeconds" label={text.lv_cooldown} value={gains.cooldown_seconds | str} /> }}
+                    {{ <level_number id="voice-xp" name="vocalXpPerMin" label={text.lv_vocal_xp} value={gains.vocal_xp_per_min | str} /> }}
+                </fieldset>
+            </div>
+            <div class="stack">
+                <div>
+                    <h3>{{ text.lv_voice_conditions_title }}</h3>
+                    <p class="field__hint">{{ text.lv_voice_conditions_desc }}</p>
+                </div>
+                <div class="settings-list">
+                    {% <settings_row
+                        label={text.lv_voice_require_unmuted}
+                        description={text.lv_voice_require_unmuted_desc}
+                    > %}{{ <toggle
+                        name="voiceRequireUnmuted"
+                        label={text.lv_voice_require_unmuted}
+                        checked={gains.voice_require_unmuted}
+                    /> }}{% </settings_row> %}
+                    {% <settings_row
+                        label={text.lv_voice_require_undeafened}
+                        description={text.lv_voice_require_undeafened_desc}
+                    > %}{{ <toggle
+                        name="voiceRequireUndeafened"
+                        label={text.lv_voice_require_undeafened}
+                        checked={gains.voice_require_undeafened}
+                    /> }}{% </settings_row> %}
+                    {% <settings_row
+                        label={text.lv_voice_ignore_afk}
+                        description={text.lv_voice_ignore_afk_desc}
+                    > %}{{ <toggle
+                        name="voiceIgnoreAfkChannel"
+                        label={text.lv_voice_ignore_afk}
+                        checked={gains.voice_ignore_afk_channel}
+                    /> }}{% </settings_row> %}
+                </div>
+                <div class="field level-short">
+                    <label class="field__label" for="voice-members">{{ text.lv_voice_min_members }}</label>
+                    <input class="input"
+                           id="voice-members"
+                           type="number"
+                           name="voiceMinMembers"
+                           min="1"
+                           max="25"
+                           required
+                           value="{{ gains.voice_min_members }}"
+                           data-number
+                           aria-describedby="voice-members-help">
+                    <p class="field__hint"
+                       id="voice-members-help"
+                       data-shows="voiceMinMembers"
+                       data-text="{{ text.lv_voice_min_members_hint }}"></p>
+                </div>
+            </div>
+            <div class="stack">
+                <div>
+                    <h3>{{ text.lv_daily_cap_title }}</h3>
+                    <p class="field__hint">{{ text.lv_daily_cap_desc }}</p>
+                </div>
+                <div class="level-short">
+                    {{ <level_number
+                        id="daily-cap"
+                        name="dailyXpCap"
+                        label={text.lv_daily_cap_label}
+                        value={gains.daily_xp_cap | str}
+                        hint={text.lv_daily_cap_hint}
+                    /> }}
+                </div>
+                <p class="level-note"
+                   data-shows="dailyXpCap"
+                   data-text="{{ text.lv_daily_cap_enabled_hint }}"></p>
+            </div>
+            <div class="stack">
+                <div class="settings-list">
+                    {% <settings_row
+                        label={text.lv_length_bonus_title}
+                        description={text.lv_length_bonus_desc}
+                    > %}{{ <toggle
+                        name="lengthBonusEnabled"
+                        label={text.lv_length_bonus_title}
+                        checked={gains.has_length_bonus}
+                    /> }}{% </settings_row> %}
+                </div>
+                <fieldset class="settings-form"
+                          data-when="lengthBonusEnabled"
+                          data-is="*"
+                          data-stays-sent
+                          {% if not gains.has_length_bonus %}hidden{% endif %}>
+                    <div class="stack">
+                        <fieldset class="settings-form stack"
+                                  data-when="xp-mode"
+                                  data-is="simple"
+                                  data-stays-sent>
+                            {{ <step_slider
+                                id="length-step"
+                                label={text.lv_length_bonus_step_label}
+                                slider={gains.length}
+                                compares="lengthBonusMaxMultiplier"
+                                only_if="lengthBonusEnabled"
+                            /> }}
+                            <div data-off-grid hidden>
+                                {{ <simple_mode_notice message={text.lv_length_bonus_off_grid} /> }}
+                            </div>
+                        </fieldset>
+                        <fieldset class="settings-form field-pair"
+                                  data-when="xp-mode"
+                                  data-is="advanced"
+                                  data-stays-sent
+                                  hidden>
+                            <div class="field">
+                                <label class="field__label" for="length-threshold">{{ text.lv_length_bonus_threshold }}</label>
+                                <input class="input"
+                                       id="length-threshold"
+                                       type="number"
+                                       name="lengthBonusThreshold"
+                                       min="1"
+                                       required
+                                       value="{{ gains.length_threshold }}"
+                                       data-number
+                                       aria-describedby="length-threshold-help">
+                                <p class="field__hint"
+                                   id="length-threshold-help"
+                                   data-shows="lengthBonusThreshold"
+                                   data-text="{{ text.lv_length_bonus_threshold_hint }}"></p>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="length-most">{{ text.lv_length_bonus_max }}</label>
+                                <input class="input"
+                                       id="length-most"
+                                       type="number"
+                                       name="lengthBonusMaxMultiplier"
+                                       min="1"
+                                       max="10"
+                                       step="{{ gains.length_step }}"
+                                       required
+                                       value="{{ gains.length_most }}"
+                                       data-number
+                                       aria-describedby="length-most-help">
+                                <p class="field__hint"
+                                   id="length-most-help"
+                                   data-shows="lengthBonusMaxMultiplier"
+                                   data-text="{{ text.lv_length_bonus_max_hint }}"></p>
+                            </div>
+                        </fieldset>
+                        <p class="level-note">
+                            {{ <icon name="info" size={13} /> }}<span data-shows="lengthExample"
+      data-text="{{ text.lv_length_bonus_example }}"></span>
+                        </p>
+                    </div>
+                </fieldset>
+            </div>
         </div>
-      </fieldset>
-    </div>
-  </div>
-  {% </section_card> %}
-
-  {% <section_card title={text.lv_blacklist_title} description={text.lv_blacklist_desc} icon="ban"> %}
-  <div class="level-columns">
-    <div class="field">
-      <label class="field__label" for="barred-member">{{ text.lv_blacklist_members }}</label>
-      {{ <picked_members id="barred-member" name="progressionBlacklistUserIds" members={gains.blacklist} text={text} removes={text.d4_remove_item} placeholder={text.lv_blacklist_add_member} none={text.lv_blacklist_none} disabled={not may_manage} /> }}
-    </div>
-    {% <field id="barred-roles" label={text.lv_blacklist_roles}> %}{{ <multi_select id="barred-roles" name="progressionBlacklistRoleIds" options={gains.roles} values={gains.barred_roles} placeholder={text.lv_blacklist_add_role} disabled={not may_manage} /> }}{% </field> %}
-    {% <field id="barred-places" label={text.lv_blacklist_channels}> %}{{ <multi_select id="barred-places" name="progressionBlacklistChannelIds" options={gains.places} values={gains.barred_places} placeholder={text.lv_blacklist_add_channel} disabled={not may_manage} /> }}{% </field> %}
-  </div>
-  {% </section_card> %}
-
-  {% <section_card title={text.lv_exclusions_title} description={text.lv_exclusions_desc} icon="filter"> %}
-  <div class="stack">
-    <div class="field-pair">
-      {% <field id="ignored-channels" label={text.lv_ignored_channels}> %}{{ <multi_select id="ignored-channels" name="ignoredChannels" options={gains.channels} values={gains.ignored_channels} placeholder={text.lv_add_ignored_channel} disabled={not may_manage} /> }}{% </field> %}
-      {% <field id="ignored-roles" label={text.lv_ignored_roles}> %}{{ <multi_select id="ignored-roles" name="ignoredRoles" options={gains.roles} values={gains.ignored_roles} placeholder={text.lv_add_ignored_role} disabled={not may_manage} /> }}{% </field> %}
-    </div>
-    <div class="stack" data-multipliers>
-      <h3>{{ text.lv_multipliers_title }}</h3>
-      {% if may_manage %}
-      <div class="level-adder">
-        {% <field id="multiplier-role" label={text.lv_role}> %}{{ <searchable_select id="multiplier-role" name="" options={gains.free_roles} placeholder={text.lv_choose_role} show_id={false} /> }}{% </field> %}
-        {% <field id="multiplier-times" label={text.lv_multiplier}> %}<input class="input" id="multiplier-times" type="number" min="0.1" max="10" step="0.1" value="1.5">{% </field> %}
-        <button class="btn btn-secondary" type="button" data-adds-multiplier disabled data-needs-role="{{ text.common_reason_pick_role }}" data-needs-times="{{ text.common_reason_fill_field }}">{{ text.common_add }}</button>
-      </div>
-      {% endif %}
-      <div class="table-scroll">
-      <table class="table">
-        <thead><tr><th scope="col">{{ text.lv_role }}</th><th scope="col">{{ text.lv_multiplier }}</th>{% if may_manage %}<th scope="col">{{ text.lv_actions }}</th>{% endif %}</tr></thead>
-        <tbody>
-          {% for winner in gains.winners %}<tr class="level-winner"><td><span class="level-winner__role">{{ <icon name="trophy" size={15} /> }}{{ winner.role }} <small>{{ text.lv_winning_clan_badge }}</small></span></td><td>{{ winner.times }}x</td>{% if may_manage %}<td class="table__quiet">{{ text.lv_auto_managed }}</td>{% endif %}</tr>
-          {% endfor %}
-          {% for multiplier in gains.multipliers %}<tr data-role="{{ multiplier.role_id }}"><td{% if multiplier.is_gone %} class="is-gone" title="{{ text.lv_missing_ref_hint }}"{% endif %}>{{ multiplier.role }}</td><td>{{ multiplier.times }}x<input type="hidden" name="xpMultipliers.{{ multiplier.role_id }}" value="{{ multiplier.times }}" data-number></td>{% if may_manage %}<td><button class="btn btn-ghost btn-sm btn-icon" type="button" data-drops aria-label="{{ text.common_delete }}" title="{{ text.common_delete }}">{{ <icon name="trash-2" size={14} /> }}</button></td>{% endif %}</tr>
-          {% endfor %}
-          <tr class="level-none"><td colspan="3">{{ text.lv_no_multiplier }}</td></tr>
-        </tbody>
-      </table>
-      </div>
-      <template><tr><td></td><td><span></span><input type="hidden" data-number></td><td><button class="btn btn-ghost btn-sm btn-icon" type="button" data-drops aria-label="{{ text.common_delete }}" title="{{ text.common_delete }}">{{ <icon name="trash-2" size={14} /> }}</button></td></tr></template>
-    </div>
-  </div>
-  {% </section_card> %}
-</fieldset>
-{{ <level_save may_manage={may_manage} text={text} /> }}
+        {% </section_card> %}
+        {% <section_card title={text.lv_blacklist_title} description={text.lv_blacklist_desc} icon="ban"> %}
+        <div class="level-columns">
+            <div class="field">
+                <label class="field__label" for="barred-member">{{ text.lv_blacklist_members }}</label>
+                {{ <picked_members
+                    id="barred-member"
+                    name="progressionBlacklistUserIds"
+                    members={gains.blacklist}
+                    text={text}
+                    removes={text.d4_remove_item}
+                    placeholder={text.lv_blacklist_add_member}
+                    none={text.lv_blacklist_none}
+                    disabled={not may_manage}
+                /> }}
+            </div>
+            {% <field
+                id="barred-roles"
+                label={text.lv_blacklist_roles}
+            > %}{{ <multi_select
+                id="barred-roles"
+                name="progressionBlacklistRoleIds"
+                options={gains.roles}
+                values={gains.barred_roles}
+                placeholder={text.lv_blacklist_add_role}
+                disabled={not may_manage}
+            /> }}{% </field> %}
+            {% <field
+                id="barred-places"
+                label={text.lv_blacklist_channels}
+            > %}{{ <multi_select
+                id="barred-places"
+                name="progressionBlacklistChannelIds"
+                options={gains.places}
+                values={gains.barred_places}
+                placeholder={text.lv_blacklist_add_channel}
+                disabled={not may_manage}
+            /> }}{% </field> %}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.lv_exclusions_title} description={text.lv_exclusions_desc} icon="filter"> %}
+        <div class="stack">
+            <div class="field-pair">
+                {% <field
+                    id="ignored-channels"
+                    label={text.lv_ignored_channels}
+                > %}{{ <multi_select
+                    id="ignored-channels"
+                    name="ignoredChannels"
+                    options={gains.channels}
+                    values={gains.ignored_channels}
+                    placeholder={text.lv_add_ignored_channel}
+                    disabled={not may_manage}
+                /> }}{% </field> %}
+                {% <field
+                    id="ignored-roles"
+                    label={text.lv_ignored_roles}
+                > %}{{ <multi_select
+                    id="ignored-roles"
+                    name="ignoredRoles"
+                    options={gains.roles}
+                    values={gains.ignored_roles}
+                    placeholder={text.lv_add_ignored_role}
+                    disabled={not may_manage}
+                /> }}{% </field> %}
+            </div>
+            <div class="stack" data-multipliers>
+                <h3>{{ text.lv_multipliers_title }}</h3>
+                {% if may_manage %}
+                    <div class="level-adder">
+                        {% <field
+                            id="multiplier-role"
+                            label={text.lv_role}
+                        > %}{{ <searchable_select
+                            id="multiplier-role"
+                            name=""
+                            options={gains.free_roles}
+                            placeholder={text.lv_choose_role}
+                            show_id={false}
+                        /> }}{% </field> %}
+                        {% <field id="multiplier-times" label={text.lv_multiplier}> %}
+                        <input class="input"
+                               id="multiplier-times"
+                               type="number"
+                               min="0.1"
+                               max="10"
+                               step="0.1"
+                               value="1.5">
+                        {% </field> %}
+                        <button class="btn btn-secondary"
+                                type="button"
+                                data-adds-multiplier
+                                disabled
+                                data-needs-role="{{ text.common_reason_pick_role }}"
+                                data-needs-times="{{ text.common_reason_fill_field }}">{{ text.common_add }}</button>
+                    </div>
+                {% endif %}
+                <div class="table-scroll">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ text.lv_role }}</th>
+                                <th scope="col">{{ text.lv_multiplier }}</th>
+                                {% if may_manage %}<th scope="col">{{ text.lv_actions }}</th>{% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for winner in gains.winners %}
+                                <tr class="level-winner">
+                                    <td>
+                                        <span class="level-winner__role">{{ <icon
+                                            name="trophy"
+                                            size={15}
+                                        /> }}{{ winner.role }} <small>{{ text.lv_winning_clan_badge }}</small></span>
+                                    </td>
+                                    <td>{{ winner.times }}x</td>
+                                    {% if may_manage %}<td class="table__quiet">{{ text.lv_auto_managed }}</td>{% endif %}
+                                </tr>
+                            {% endfor %}
+                            {% for multiplier in gains.multipliers %}
+                                <tr data-role="{{ multiplier.role_id }}">
+                                    <td {% if multiplier.is_gone %}class="is-gone" title="{{ text.lv_missing_ref_hint }}"{% endif %}>
+                                        {{ multiplier.role }}
+                                    </td>
+                                    <td>
+                                        {{ multiplier.times }}x
+                                        <input type="hidden"
+                                               name="xpMultipliers.{{ multiplier.role_id }}"
+                                               value="{{ multiplier.times }}"
+                                               data-number>
+                                    </td>
+                                    {% if may_manage %}
+                                        <td>
+                                            <button class="btn btn-ghost btn-sm btn-icon"
+                                                    type="button"
+                                                    data-drops
+                                                    aria-label="{{ text.common_delete }}"
+                                                    title="{{ text.common_delete }}">
+                                                {{ <icon name="trash-2" size={14} /> }}
+                                            </button>
+                                        </td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                            <tr class="level-none">
+                                <td colspan="3">{{ text.lv_no_multiplier }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <template>
+                    <tr>
+                        <td></td>
+                        <td>
+                            <span></span>
+                            <input type="hidden" data-number>
+                        </td>
+                        <td>
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-drops
+                                    aria-label="{{ text.common_delete }}"
+                                    title="{{ text.common_delete }}">
+                                {{ <icon name="trash-2" size={14} /> }}
+                            </button>
+                        </td>
+                    </tr>
+                </template>
+            </div>
+        </div>
+        {% </section_card> %}
+    </fieldset>
+    {{ <level_save may_manage={may_manage} text={text} /> }}
 </form>
 {% endcomponent level_gains %}
-
 {# A whole number the bot always needs. #}
 {% component level_number(id: string, name: string, label: string, value: string, hint: string = "", min: string = "0", max: string = "") %}
-{% <field id={id} label={label} hint={hint}> %}<input class="input" id="{{ id }}" type="number" name="{{ name }}" min="{{ min }}"{% if max %} max="{{ max }}"{% endif %} required value="{{ value }}" data-number{% if hint %} aria-describedby="{{ id }}-help"{% endif %}>{% </field> %}
+{% <field id={id} label={label} hint={hint}> %}
+<input class="input"
+       id="{{ id }}"
+       type="number"
+       name="{{ name }}"
+       min="{{ min }}"
+       {% if max %}max="{{ max }}"{% endif %}
+       required
+       value="{{ value }}"
+       data-number
+       {% if hint %}aria-describedby="{{ id }}-help"{% endif %}>
+{% </field> %}
 {% endcomponent level_number %}
-
 {% component level_save(may_manage: bool, text) %}
-<div class="save-bar">{% if may_manage %}<button class="btn btn-ghost" type="button" data-reverts data-shown-edited hidden>{{ text.common_cancel }}</button><button class="btn btn-primary" type="submit" data-needs-edits disabled title="{{ text.common_reason_no_changes }}">{{ <icon name="check" size={16} /> }}{{ text.common_save }}</button>{% else %}<p>{{ text.common_reason_no_permission }}</p>{% endif %}</div>
+<div class="save-bar">
+    {% if may_manage %}
+        <button class="btn btn-ghost"
+                type="button"
+                data-reverts
+                data-shown-edited
+                hidden>{{ text.common_cancel }}</button>
+        <button class="btn btn-primary"
+                type="submit"
+                data-needs-edits
+                disabled
+                title="{{ text.common_reason_no_changes }}">
+            {{ <icon name="check" size={16} /> }}{{ text.common_save }}
+        </button>
+    {% else %}
+        <p>{{ text.common_reason_no_permission }}</p>
+    {% endif %}
+</div>
 {% endcomponent level_save %}

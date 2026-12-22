@@ -1,24 +1,104 @@
 {# `overview`: an `Overview` of `pages/dashboard/economy/rpg/tower/overview.rs`. #}
 {% component rpg_tower_overview(overview, text) %}
 {{ <rpg_tower_tiles tiles={overview.figures} /> }}
-{% for alert in overview.alerts %}{% if alert.action %}{% <callout text={alert.text} level={alert.level}> %}{{ <button label={alert.action.label} href={alert.action.href} variant="ghost" size="sm" icon="arrow-right" /> }}{% </callout> %}{% else %}{{ <callout text={alert.text} level={alert.level} /> }}{% endif %}{% endfor %}
+{% for alert in overview.alerts %}
+    {% if alert.action %}
+        {% <callout
+            text={alert.text}
+            level={alert.level}
+        > %}{{ <button
+            label={alert.action.label}
+            href={alert.action.href}
+            variant="ghost"
+            size="sm"
+            icon="arrow-right"
+        /> }}{% </callout> %}
+    {% else %}
+        {{ <callout text={alert.text} level={alert.level} /> }}
+    {% endif %}
+{% endfor %}
 <div class="tower-pair">
-  {% set actions %}{{ <button label={text.eco_tower_top_all} href={overview.board} variant="ghost" size="sm" icon="arrow-right" /> }}{% endset %}
-  {% <section_card title={text.eco_tower_top_title} icon="crown" actions={actions}> %}{% if overview.first %}{{ <rpg_tower_ranks lines={overview.first} /> }}{% else %}<p class="field__hint">{{ text.eco_tower_leaderboard_empty }}</p>{% endif %}{% </section_card> %}
-  {% <section_card title={text.eco_tower_insight_killers} description={text.eco_tower_insight_killers_tip} icon="ghost"> %}{% if overview.killers %}<ol class="rpg-ranks">{% for killer in overview.killers %}<li><b>{{ killer.name }}</b><span>{{ killer.deaths }}</span></li>{% endfor %}</ol>{% else %}<p class="field__hint">–</p>{% endif %}{% </section_card> %}
+    {% set actions -%}
+        {{ <button label={text.eco_tower_top_all} href={overview.board} variant="ghost" size="sm" icon="arrow-right" /> }}
+    {%- endset %}
+    {% <section_card title={text.eco_tower_top_title} icon="crown" actions={actions}> %}
+    {% if overview.first %}
+        {{ <rpg_tower_ranks lines={overview.first} /> }}
+    {% else %}
+        <p class="field__hint">{{ text.eco_tower_leaderboard_empty }}</p>
+    {% endif %}
+    {% </section_card> %}
+    {% <section_card title={text.eco_tower_insight_killers} description={text.eco_tower_insight_killers_tip} icon="ghost"> %}
+    {% if overview.killers %}
+        <ol class="rpg-ranks">
+            {% for killer in overview.killers %}
+                <li>
+                    <b>{{ killer.name }}</b><span>{{ killer.deaths }}</span>
+                </li>
+            {% endfor %}
+        </ol>
+    {% else %}
+        <p class="field__hint">–</p>
+    {% endif %}
+    {% </section_card> %}
 </div>
 {% if overview.cards %}
-{% <section_card title={text.eco_tower_cards_real} description={text.eco_tower_cards_real_desc} icon="layout-grid"> %}
-<details class="tower-more"><summary><b>{{ text.eco_tower_cards_toggle }}</b></summary>
-{% <rpg_tower_cards text={text} has_left={true}> %}<tbody>{% for card in overview.cards %}<tr><th scope="row">{{ card.floor }} <small>{{ card.name }}</small></th><td>{{ card.arrivals }}</td><td>{{ card.cleared }}</td><td>{{ card.deaths }}</td><td>{{ card.left }}</td><td><span class="tower-bar"><i data-style="width: {{ card.rate }}%"></i></span>{{ card.rate_label }}</td></tr>{% endfor %}</tbody>{% </rpg_tower_cards> %}
-</details>
-{% </section_card> %}
+    {% <section_card title={text.eco_tower_cards_real} description={text.eco_tower_cards_real_desc} icon="layout-grid"> %}
+    <details class="tower-more">
+        <summary>
+            <b>{{ text.eco_tower_cards_toggle }}</b>
+        </summary>
+        {% <rpg_tower_cards text={text} has_left={true}> %}
+        <tbody>
+            {% for card in overview.cards %}
+                <tr>
+                    <th scope="row">
+                        {{ card.floor }} <small>{{ card.name }}</small>
+                    </th>
+                    <td>{{ card.arrivals }}</td>
+                    <td>{{ card.cleared }}</td>
+                    <td>{{ card.deaths }}</td>
+                    <td>{{ card.left }}</td>
+                    <td>
+                        <span class="tower-bar"><i data-style="width: {{ card.rate }}%"></i></span>{{ card.rate_label }}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        {% </rpg_tower_cards> %}
+    </details>
+    {% </section_card> %}
 {% endif %}
 {% endcomponent rpg_tower_overview %}
-
 {# `board`: a `Board` of `pages/dashboard/economy/rpg/tower/leaderboards.rs`. #}
 {% component rpg_tower_board(board, text) %}
 {% if board.tabs %}{{ <page_tabs label={text.eco_tower_tab_leaderboard} tabs={board.tabs} /> }}{% endif %}
-{% set actions %}{% if board.season %}<form class="tower-season" data-writes="{{ board.season.writes }}" data-confirms="{{ board.season.question }}" data-tells-why><label title="{{ text.eco_tower_season_reset_milestones_hint }}">{{ <toggle name="resetMilestones" label={text.eco_tower_season_reset_milestones} checked={true} /> }}{{ text.eco_tower_season_reset_milestones }}</label><button class="btn btn-secondary btn-sm" type="submit" title="{{ board.season.explains }}">{{ <icon name="rotate-ccw" size={15} /> }}{{ text.eco_tower_season_btn }}</button></form>{% endif %}{% endset %}
-{% <section_card title={board.title} description={board.description} icon={board.icon} actions={actions}> %}{% if board.lines %}{{ <rpg_tower_ranks lines={board.lines} /> }}{% else %}<p class="field__hint">{{ board.empty }}</p>{% endif %}{% </section_card> %}
+{% set actions -%}
+    {% if board.season %}
+        <form class="tower-season"
+              data-writes="{{ board.season.writes }}"
+              data-confirms="{{ board.season.question }}"
+              data-tells-why>
+            <label title="{{ text.eco_tower_season_reset_milestones_hint }}">
+                {{ <toggle
+                    name="resetMilestones"
+                    label={text.eco_tower_season_reset_milestones}
+                    checked={true}
+                /> }}{{ text.eco_tower_season_reset_milestones }}
+            </label>
+            <button class="btn btn-secondary btn-sm"
+                    type="submit"
+                    title="{{ board.season.explains }}">
+                {{ <icon name="rotate-ccw" size={15} /> }}{{ text.eco_tower_season_btn }}
+            </button>
+        </form>
+    {% endif %}
+{%- endset %}
+{% <section_card title={board.title} description={board.description} icon={board.icon} actions={actions}> %}
+{% if board.lines %}
+    {{ <rpg_tower_ranks lines={board.lines} /> }}
+{% else %}
+    <p class="field__hint">{{ board.empty }}</p>
+{% endif %}
+{% </section_card> %}
 {% endcomponent rpg_tower_board %}

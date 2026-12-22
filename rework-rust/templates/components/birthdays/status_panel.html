@@ -1,14 +1,19 @@
 {# Loading state and localized row labels/values come from the page context. #}
 {% component birthday_status_panel(loading: bool = false, rows = []) %}
 {% if loading %}
-<div class="birthday-status-panel__loading" aria-busy="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="birthday-status-panel__loading" aria-busy="true">
+        <i></i><i></i><i></i><i></i><i></i>
+    </div>
 {% else %}
-<dl class="birthday-status-panel">
-  {% for row in rows %}
-  <div class="birthday-status-panel__row{% if row.divider %} birthday-status-panel__row--divider{% endif %}">
-    <dt>{{ row.label }}</dt><dd{% if row.muted %} class="birthday-status-panel__muted"{% endif %}>{{ row.value }}</dd>
-  </div>
-  {% endfor %}
-</dl>
+    <dl class="birthday-status-panel">
+        {% for row in rows %}
+            <div class="birthday-status-panel__row{% if row.divider %} birthday-status-panel__row--divider{% endif %}">
+                <dt>{{ row.label }}</dt>
+                <dd {% if row.muted %}class="birthday-status-panel__muted"{% endif %}>
+                    {{ row.value }}
+                </dd>
+            </div>
+        {% endfor %}
+    </dl>
 {% endif %}
 {% endcomponent birthday_status_panel %}

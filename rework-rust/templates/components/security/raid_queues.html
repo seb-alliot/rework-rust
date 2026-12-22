@@ -2,77 +2,152 @@
    `Queues` of `pages/dashboard/security/anti_raid/queues.rs`. `here`: the
    address of the tab, where the lineage is asked with `?user=`. #}
 {% component raid_queues(queues, api: string, text, here: string, may_manage: bool) %}
-{% set refresh %}<a class="btn btn-ghost btn-sm btn-icon" href="" aria-label="{{ text.common_refresh }}" title="{{ text.common_refresh }}">{{ <icon name="refresh-cw" size={15} /> }}</a>{% endset %}
+{% set refresh -%}
+    <a class="btn btn-ghost btn-sm btn-icon"
+       href=""
+       aria-label="{{ text.common_refresh }}"
+       title="{{ text.common_refresh }}">{{ <icon name="refresh-cw" size={15} /> }}</a>
+{%- endset %}
 {% <section_card title={text.arx_queue_reports_title} icon="flag" actions={refresh}> %}
 {% if queues.reports %}
-<div class="raid-queue">
-  {% for report in queues.reports %}
-  <article class="raid-item">
-    <div class="raid-item__main">
-      <p class="raid-item__title"><code>{{ report.reporter }}</code> {{ text.arx_report_reports }} <code>{{ report.target }}</code> <span class="raid-item__when">· {{ report.when }}</span></p>
-      <p class="raid-item__text">{{ report.reason }}</p>
-      {% if report.message %}<blockquote class="raid-snippet">{{ <emoji_text segments={report.message} /> }}</blockquote>{% endif %}
-      {% if report.channel %}<p class="raid-item__small">{{ report.channel }}</p>{% endif %}
+    <div class="raid-queue">
+        {% for report in queues.reports %}
+            <article class="raid-item">
+                <div class="raid-item__main">
+                    <p class="raid-item__title">
+                        <code>{{ report.reporter }}</code> {{ text.arx_report_reports }} <code>{{ report.target }}</code> <span class="raid-item__when">· {{ report.when }}</span>
+                    </p>
+                    <p class="raid-item__text">{{ report.reason }}</p>
+                    {% if report.message %}
+                        <blockquote class="raid-snippet">
+                            {{ <emoji_text segments={report.message} /> }}
+                        </blockquote>
+                    {% endif %}
+                    {% if report.channel %}<p class="raid-item__small">{{ report.channel }}</p>{% endif %}
+                </div>
+                <div class="raid-item__actions">
+                    <button class="btn btn-primary btn-sm"
+                            type="button"
+                            data-writes="POST {{ api }}/reports/{{ report.id }}/decision"
+                            data-body="{{ report.resolve }}"
+                            data-says="{{ text.ar_report_resolved }}"
+                            data-tells-why
+                            {% if not may_manage %}disabled{% endif %}>{{ text.arx_report_resolve }}</button>
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-writes="POST {{ api }}/reports/{{ report.id }}/decision"
+                            data-body="{{ report.reject }}"
+                            data-says="{{ text.ar_report_rejected }}"
+                            data-tells-why
+                            {% if not may_manage %}disabled{% endif %}>{{ text.arx_reject }}</button>
+                </div>
+            </article>
+        {% endfor %}
     </div>
-    <div class="raid-item__actions">
-      <button class="btn btn-primary btn-sm" type="button" data-writes="POST {{ api }}/reports/{{ report.id }}/decision" data-body="{{ report.resolve }}" data-says="{{ text.ar_report_resolved }}" data-tells-why{% if not may_manage %} disabled{% endif %}>{{ text.arx_report_resolve }}</button>
-      <button class="btn btn-ghost btn-sm" type="button" data-writes="POST {{ api }}/reports/{{ report.id }}/decision" data-body="{{ report.reject }}" data-says="{{ text.ar_report_rejected }}" data-tells-why{% if not may_manage %} disabled{% endif %}>{{ text.arx_reject }}</button>
-    </div>
-  </article>
-  {% endfor %}
-</div>
-{% else %}{{ <empty_state title={text.arx_queue_reports_empty} description={text.arx_queue_empty_desc} icon="shield-check" /> }}{% endif %}
+{% else %}
+    {{ <empty_state title={text.arx_queue_reports_empty} description={text.arx_queue_empty_desc} icon="shield-check" /> }}
+{% endif %}
 {% </section_card> %}
-
 {% <section_card title={text.arx_queue_invites_title} icon="link"> %}
 {% if queues.requests %}
-<div class="raid-queue">
-  {% for request in queues.requests %}
-  <article class="raid-item">
-    <div class="raid-item__main">
-      <p class="raid-item__title"><code>{{ request.creator }}</code> {{ request.channel }}</p>
-      <p class="raid-item__text">{{ request.details }}</p>
+    <div class="raid-queue">
+        {% for request in queues.requests %}
+            <article class="raid-item">
+                <div class="raid-item__main">
+                    <p class="raid-item__title">
+                        <code>{{ request.creator }}</code> {{ request.channel }}
+                    </p>
+                    <p class="raid-item__text">{{ request.details }}</p>
+                </div>
+                <div class="raid-item__actions">
+                    <button class="btn btn-secondary btn-sm raid-approve"
+                            type="button"
+                            data-writes="POST {{ api }}/invite-requests/{{ request.id }}/decision"
+                            data-body="{{ request.approve }}"
+                            data-says="{{ text.ar_invite_approved }}"
+                            data-tells-why
+                            {% if not may_manage %}disabled{% endif %}>{{ text.arx_approve }}</button>
+                    <button class="btn btn-danger btn-sm"
+                            type="button"
+                            data-writes="POST {{ api }}/invite-requests/{{ request.id }}/decision"
+                            data-body="{{ request.reject }}"
+                            data-says="{{ text.ar_request_rejected }}"
+                            data-tells-why
+                            {% if not may_manage %}disabled{% endif %}>{{ text.arx_reject }}</button>
+                </div>
+            </article>
+        {% endfor %}
     </div>
-    <div class="raid-item__actions">
-      <button class="btn btn-secondary btn-sm raid-approve" type="button" data-writes="POST {{ api }}/invite-requests/{{ request.id }}/decision" data-body="{{ request.approve }}" data-says="{{ text.ar_invite_approved }}" data-tells-why{% if not may_manage %} disabled{% endif %}>{{ text.arx_approve }}</button>
-      <button class="btn btn-danger btn-sm" type="button" data-writes="POST {{ api }}/invite-requests/{{ request.id }}/decision" data-body="{{ request.reject }}" data-says="{{ text.ar_request_rejected }}" data-tells-why{% if not may_manage %} disabled{% endif %}>{{ text.arx_reject }}</button>
-    </div>
-  </article>
-  {% endfor %}
-</div>
-{% else %}{{ <empty_state title={text.arx_queue_invites_empty} description={text.arx_queue_invites_empty_desc} icon="shield-check" /> }}{% endif %}
+{% else %}
+    {{ <empty_state title={text.arx_queue_invites_empty} description={text.arx_queue_invites_empty_desc} icon="shield-check" /> }}
+{% endif %}
 {% </section_card> %}
-
 {% <section_card title={text.arx_lineage_title} description={text.arx_lineage_desc} icon="git-branch"> %}
 <div class="stack">
-  <form class="raid-lineage-ask" action="{{ here }}" method="get">
-    {% <field id="lineage-user" label={text.arx_lineage_user_id}> %}<input class="input raid-mono" id="lineage-user" name="user" value="{{ queues.user }}" required pattern="\d{17,20}" placeholder="123456789012345678">{% </field> %}
-    <button class="btn btn-primary btn-sm">{{ text.arx_analyze }}</button>
-  </form>
-  {% if queues.lineage_failed %}{{ <callout text={text.ar_scan_failed} level="danger" /> }}{% endif %}
-  {% if queues.lineage %}
-  {% set lineage = queues.lineage %}
-  <div class="raid-tiles">
-    {% for tile in lineage.tiles %}<div{% if tile.is_alarming %} class="is-alarming"{% endif %}><b>{{ tile.value }}</b><small>{{ tile.label }}</small></div>{% endfor %}
-  </div>
-  {% if lineage.penalty %}<p class="raid-penalty">{{ text.arx_penalty_label }} <b>{{ lineage.penalty }}</b>. {{ lineage.sponsor }} <code>{{ lineage.tainted_by }}</code>.</p>{% endif %}
-  {% if lineage.ancestors %}
-  <div>
-    <p class="raid-item__small">{{ text.arx_lineage_chain }}</p>
-    <p class="raid-chain">{% for ancestor in lineage.ancestors %}<code>{{ ancestor }}</code><span aria-hidden="true">→</span>{% endfor %}<code class="is-member">{{ lineage.user_id }}</code></p>
-  </div>
-  {% endif %}
-  {% if lineage.has_descendants %}
-  {# `anti_raid.js` shows how many the simulation would touch, then the button
+    <form class="raid-lineage-ask" action="{{ here }}" method="get">
+        {% <field id="lineage-user" label={text.arx_lineage_user_id}> %}
+        <input class="input raid-mono"
+               id="lineage-user"
+               name="user"
+               value="{{ queues.user }}"
+               required
+               pattern="\d{17,20}"
+               placeholder="123456789012345678">
+        {% </field> %}
+        <button class="btn btn-primary btn-sm">{{ text.arx_analyze }}</button>
+    </form>
+    {% if queues.lineage_failed %}{{ <callout text={text.ar_scan_failed} level="danger" /> }}{% endif %}
+    {% if queues.lineage %}
+        {% set lineage = queues.lineage %}
+        <div class="raid-tiles">
+            {% for tile in lineage.tiles %}
+                <div {% if tile.is_alarming %}class="is-alarming"{% endif %}>
+                    <b>{{ tile.value }}</b><small>{{ tile.label }}</small>
+                </div>
+            {% endfor %}
+        </div>
+        {% if lineage.penalty %}
+            <p class="raid-penalty">
+                {{ text.arx_penalty_label }} <b>{{ lineage.penalty }}</b>. {{ lineage.sponsor }} <code>{{ lineage.tainted_by }}</code>.
+            </p>
+        {% endif %}
+        {% if lineage.ancestors %}
+            <div>
+                <p class="raid-item__small">{{ text.arx_lineage_chain }}</p>
+                <p class="raid-chain">
+                    {% for ancestor in lineage.ancestors %}<code>{{ ancestor }}</code><span aria-hidden="true">→</span>{% endfor %}
+                    <code class="is-member">{{ lineage.user_id }}</code>
+                </p>
+            </div>
+        {% endif %}
+        {% if lineage.has_descendants %}
+            {# `anti_raid.js` shows how many the simulation would touch, then the button
      that applies it. #}
-  <div class="raid-quarantine" data-quarantine>
-    <button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ api }}/lineage/{{ lineage.user_id }}/quarantine" data-body='{"dryRun": true}' data-stays data-tells-why{% if not may_manage %} disabled{% endif %}>{{ text.arx_quarantine_simulate }}</button>
-    <span class="raid-item__small" data-preview="{{ text.arx_quarantine_preview }}" hidden></span>
-    <button class="btn btn-danger btn-sm" type="button" data-writes="POST {{ api }}/lineage/{{ lineage.user_id }}/quarantine" data-body='{"dryRun": false}' data-confirm-title="{{ text.arx_quarantine_confirm_title }}" data-confirm-text="{{ text.arx_quarantine_confirm_desc }}" data-says="{{ queues.applied }}" data-tells-why data-applies hidden>{{ text.arx_apply }}</button>
-  </div>
-  <p class="raid-item__small">{{ text.arx_quarantine_note1 }} {{ text.arx_quarantine_note2 }}</p>
-  {% endif %}
-  {% endif %}
+            <div class="raid-quarantine" data-quarantine>
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-writes="POST {{ api }}/lineage/{{ lineage.user_id }}/quarantine"
+                        data-body='{"dryRun": true}'
+                        data-stays
+                        data-tells-why
+                        {% if not may_manage %}disabled{% endif %}>{{ text.arx_quarantine_simulate }}</button>
+                <span class="raid-item__small"
+                      data-preview="{{ text.arx_quarantine_preview }}"
+                      hidden></span>
+                <button class="btn btn-danger btn-sm"
+                        type="button"
+                        data-writes="POST {{ api }}/lineage/{{ lineage.user_id }}/quarantine"
+                        data-body='{"dryRun": false}'
+                        data-confirm-title="{{ text.arx_quarantine_confirm_title }}"
+                        data-confirm-text="{{ text.arx_quarantine_confirm_desc }}"
+                        data-says="{{ queues.applied }}"
+                        data-tells-why
+                        data-applies
+                        hidden>{{ text.arx_apply }}</button>
+            </div>
+            <p class="raid-item__small">{{ text.arx_quarantine_note1 }} {{ text.arx_quarantine_note2 }}</p>
+        {% endif %}
+    {% endif %}
 </div>
 {% </section_card> %}
 {% endcomponent raid_queues %}

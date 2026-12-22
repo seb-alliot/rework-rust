@@ -1,0 +1,84 @@
+{# A contest of the list. `card`: a `Card` of
+   `pages/dashboard/community/giveaways/contests.rs`. `api`: the address of the
+   contests on the server. #}
+{% component giveaway_card(card, api: string, may_manage: bool, text) %}
+<article class="giveaway-card">
+    <div class="giveaway-card__content">
+        <div class="giveaway-card__top">
+            <div class="giveaway-card__marks">
+                <span class="giveaway-card__status{% if not card.is_over %} giveaway-card__status--running{% endif %}">
+                    {% if card.is_over %}
+                        {{ text.giv_status_ended }}
+                    {% else %}
+                        {{ text.giv_status_active }}
+                    {% endif %}
+                </span>
+                {% if card.ignores_bonuses %}
+                    <span class="giveaway-card__mark"
+                          title="{{ text.giv_field_ignore_bonuses_help }}">{{ text.giv_field_ignore_bonuses }}</span>
+                {% endif %}
+            </div>
+            <span class="giveaway-card__channel">{{ card.channel }}</span>
+        </div>
+        <div>
+            <h3 class="giveaway-card__prize">{{ card.prize }}</h3>
+            {% if card.description %}<p class="giveaway-card__description">{{ card.description }}</p>{% endif %}
+        </div>
+        <div class="giveaway-card__counts">
+            <span class="giveaway-card__count giveaway-card__count--joined">{{ <icon name="users" size={10} /> }}{{ card.participants }}</span>
+            <span class="giveaway-card__count giveaway-card__count--wanted">{{ <icon name="crown" size={10} /> }}{{ card.wanted }}</span>
+        </div>
+        {% if card.is_over %}
+            <div class="giveaway-card__winners">
+                <p>
+                    {{ <icon name="crown" size={10} /> }}{{ card.winners_title }}
+                </p>
+                {% if card.winners %}
+                    <ul>
+                        {% for winner in card.winners %}
+                            <li>
+                                {{ <linked_user member={winner} /> }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <strong>{{ text.giv_no_winners }}</strong>
+                {% endif %}
+            </div>
+        {% else %}
+            <p class="giveaway-card__ends">
+                {{ <icon name="clock" size={12} /> }}{{ card.ends }}
+            </p>
+        {% endif %}
+    </div>
+    {% if may_manage %}
+        <footer class="giveaway-card__actions">
+            {% if card.is_over %}
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        title="{{ text.giv_title_reroll }}"
+                        data-writes="POST {{ api }}/{{ card.id }}/reroll"
+                        data-confirms="{{ text.e8_giveaways_confirm_reroll_title }}  {{ text.e8_giveaways_confirm_reroll_desc }}">
+                    {{ <icon name="refresh-cw" size={11} /> }}{{ text.giv_btn_reroll }}
+                </button>
+            {% else %}
+                <button class="btn btn-primary btn-sm"
+                        type="button"
+                        title="{{ text.giv_title_pick_winner }}"
+                        data-writes="POST {{ api }}/{{ card.id }}/end"
+                        data-confirms="{{ text.e8_giveaways_confirm_end_title }}  {{ text.e8_giveaways_confirm_end_desc }}">
+                    {{ <icon name="sparkles" size={11} /> }}{{ text.giv_btn_pick_winner }}
+                </button>
+            {% endif %}
+            <button class="btn btn-ghost btn-sm btn-icon giveaway-card__deletes"
+                    type="button"
+                    title="{{ text.giv_title_delete }}"
+                    aria-label="{{ text.giv_title_delete }}"
+                    data-writes="DELETE {{ api }}/{{ card.id }}"
+                    data-confirms="{{ text.e8_giveaways_confirm_delete_title }}  {{ text.e8_giveaways_confirm_delete_desc }}">
+                {{ <icon name="trash" size={16} /> }}
+            </button>
+        </footer>
+    {% endif %}
+</article>
+{% endcomponent giveaway_card %}

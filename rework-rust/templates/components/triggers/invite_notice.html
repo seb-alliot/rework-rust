@@ -1,7 +1,11 @@
 {% component invite_trigger_notice(module_off: bool, message: string, modules_label: string) %}
 {% if module_off %}
-<div class="trigger-notice trigger-notice--warning">{{ <icon name="alert-triangle" size={14} /> }}<span>{{ message }} <a href="/modules">{{ modules_label }}</a></span></div>
+    <div class="trigger-notice trigger-notice--warning">
+        {{ <icon name="alert-triangle" size={14} /> }}<span>{{ message }} <a href="/modules">{{ modules_label }}</a></span>
+    </div>
 {% else %}
-<div class="trigger-notice">{{ <icon name="info" size={14} /> }}<span>{{ message }}</span></div>
+    <div class="trigger-notice">
+        {{ <icon name="info" size={14} /> }}<span>{{ message }}</span>
+    </div>
 {% endif %}
 {% endcomponent invite_trigger_notice %}

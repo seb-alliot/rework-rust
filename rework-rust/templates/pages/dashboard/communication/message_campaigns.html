@@ -1,100 +1,279 @@
 {# `campaigns`: a `CampaignsPage` of `pages/dashboard/communication/message_campaigns.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ campaigns.text.camp_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ campaigns.text.camp_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/multi_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/communication/message_campaigns.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/communication/message_campaigns.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = campaigns.text %}
-{% <page_header title={text.camp_title} description={text.camp_desc}> %}{% if campaigns.may_manage and campaigns.campaigns is not none and not campaigns.form %}{{ <button label={text.camp_new} href={campaigns.address ~ "?new=1"} variant="primary" icon="plus" /> }}{% endif %}{% </page_header> %}
-<div class="stack">
-{% if not campaigns.may_manage %}{% <section_card flush={true}> %}{{ <empty_state title={text.common_reason_no_permission} icon="lock" /> }}{% </section_card> %}
-{% elif campaigns.campaigns is none %}{% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="megaphone" /> }}{% </section_card> %}
-{% elif campaigns.form %}
-{% set form = campaigns.form %}
-<form class="stack" data-writes="{{ form.writes }}" data-instants="startAt" data-nulls="startAt inviteCode" data-splits="targetGuildIds" data-goes-to="{{ campaigns.address }}" data-tells-why data-guards>
-  {% <section_card title={form.title} icon="megaphone"> %}
-  <div class="stack">
-    <div class="field-pair">
-      {% <field id="name" label={text.camp_name} required={true}> %}<input class="input" id="name" name="name" maxlength="{{ form.longest_name }}" required value="{{ form.name }}" placeholder="{{ text.camp_name_ph }}">{% </field> %}
-      {% <field id="start" label={text.camp_pivot}> %}<input class="input" id="start" type="datetime-local" name="startAt"{% if form.start_at %} data-instant="{{ form.start_at }}"{% endif %}>{% </field> %}
-    </div>
-    {% <field id="description" label={text.camp_internal_desc}> %}<input class="input" id="description" name="description" maxlength="{{ form.longest_description }}" value="{{ form.description }}" placeholder="{{ text.camp_internal_desc_ph }}">{% </field> %}
-  </div>
-  {% </section_card> %}
-  {% <section_card title={text.camp_steps} description={text.camp_steps_hint} icon="layers"> %}
-  <div class="stack" data-rows data-most="{{ form.most_steps }}">
-    {% for step in form.steps %}{{ <campaign_step step={step} form={form} text={text} /> }}{% endfor %}
-    <template>{{ <campaign_step step={form.blank} form={form} text={text} /> }}</template>
-    <div><button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={15} /> }}{{ text.camp_add_step }}</button></div>
-  </div>
-  {% </section_card> %}
-  {% set count %}<button class="btn btn-secondary btn-sm" type="button" formnovalidate data-sends-form data-stays data-writes="POST {{ campaigns.api }}/audience-preview" data-says="{{ form.counted }}" data-tells-why>{{ <icon name="users" size={14} /> }}{{ text.camp_count }}</button>{% endset %}
-  {% <section_card title={text.camp_audience} description={text.camp_audience_hint} icon="users" actions={count}> %}
-  <div class="stack">
-    <div class="field-pair">
-      {% <field id="roles-in" label={text.camp_roles_in}> %}{{ <multi_select id="roles-in" name="audienceRoleIds" options={form.roles} values={form.included} placeholder={text.camp_all_members} /> }}{% </field> %}
-      {% <field id="roles-out" label={text.camp_roles_out}> %}{{ <multi_select id="roles-out" name="audienceExcludeRoleIds" options={form.roles} values={form.excluded} placeholder={text.camp_nobody} /> }}{% </field> %}
-    </div>
-    <div class="campaign-limits">
-      {{ <number_field id="level" name="audienceMinLevel" label={text.camp_min_level} value={form.min_level or ""} required={false} /> }}
-      {{ <number_field id="tenure" name="audienceMinTenureDays" label={text.camp_min_tenure} value={form.min_tenure or ""} required={false} /> }}
-      {{ <number_field id="inactive" name="audienceInactiveDays" label={text.camp_inactive} value={form.inactive or ""} required={false} /> }}
-    </div>
-  </div>
-  {% </section_card> %}
-  {% <section_card title={text.camp_measure} description={text.camp_measure_hint} icon="bar-chart-2"> %}
-  <div class="field-pair">
-    {% <field id="code" label={text.camp_invite_code} hint={text.camp_invite_code_hint}> %}<input class="input" id="code" name="inviteCode" maxlength="{{ form.longest_code }}" value="{{ form.invite_code }}" placeholder="{{ text.camp_invite_code_ph }}" aria-describedby="code-help">{% </field> %}
-    {% <field id="targets" label={text.camp_targets} hint={text.camp_targets_hint}> %}<textarea class="input" id="targets" name="targetGuildIds" rows="2" placeholder="123456789012345678" aria-describedby="targets-help">{{ form.targets }}</textarea>{% </field> %}
-  </div>
-  {% </section_card> %}
-  <div class="form-buttons">{{ <button label={text.common_cancel} href={campaigns.address} variant="ghost" /> }}{{ <button label={text.common_save} kind="submit" variant="primary" /> }}</div>
-</form>
-
-{% elif campaigns.campaigns %}
-<ul class="campaigns">
-  {% for campaign in campaigns.campaigns %}
-  <li>
-    <header><h2>{{ campaign.name }}</h2>{{ <badge label={campaign.state} tone={campaign.tone} /> }}</header>
-    {% if campaign.description %}<p>{{ campaign.description }}</p>{% endif %}
-    <p class="campaign__facts">{% for fact in campaign.facts %}<span>{{ <icon name={fact.icon} size={13} /> }}{{ fact.label }}</span>{% endfor %}</p>
-    <ol>
-      {% for step in campaign.steps %}
-      <li><b>{{ step.when }}</b>{{ <icon name={step.icon} size={13} /> }}<span title="{{ step.content }}">{{ step.content }}</span>{% if step.delivered %}<small class="campaign__sent">{{ step.delivered }}{{ <icon name="check" size={12} /> }}</small>{% endif %}{% if step.failed %}<small class="campaign__failed">{{ step.failed }}{{ <icon name="x" size={12} /> }}</small>{% endif %}{% if step.error is not none %}<small class="campaign__failed" title="{{ step.error }}">{{ text.camp_step_failed }}</small>{% endif %}</li>
-      {% endfor %}
-    </ol>
-    {% if campaign.results %}
-    <dl>
-      <div><dd>{{ campaign.results.sent }}</dd><dt>{{ text.camp_stat_sent }}</dt></div>
-      <div><dd>{{ campaign.results.failed }}</dd><dt>{{ text.camp_stat_failed }}</dt></div>
-      <div><dd>{{ campaign.results.reactions }}</dd><dt>{{ text.camp_stat_reactions }}</dt></div>
-      <div{% if campaign.results.joins is none %} title="{{ text.camp_joins_no_code }}"{% endif %}><dd>{{ campaign.results.joins or "—" }}</dd><dt>{{ text.camp_stat_joins }}</dt></div>
-    </dl>
+    {% set text = campaigns.text %}
+    {% <page_header title={text.camp_title} description={text.camp_desc}> %}
+    {% if campaigns.may_manage and campaigns.campaigns is not none and not campaigns.form %}
+        {{ <button label={text.camp_new} href={campaigns.address ~ "?new=1"} variant="primary" icon="plus" /> }}
     {% endif %}
-    <footer>
-      {% set api = campaigns.api ~ "/" ~ campaign.id %}
-      {% if campaign.status == "DRAFT" %}<button class="btn btn-primary btn-sm" type="button" data-writes="POST {{ api }}/status" data-body='{"status": "SCHEDULED"}' data-confirms="{{ campaign.launch_question }}" data-tells-why>{{ <icon name="play" size={14} /> }}{{ text.camp_launch }}</button>{{ <button label={text.camp_edit} href={campaigns.address ~ "?edit=" ~ campaign.id} size="sm" icon="pencil" /> }}
-      {% elif campaign.status == "SCHEDULED" or campaign.status == "RUNNING" %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ api }}/status" data-body='{"status": "CANCELLED"}' data-tells-why>{{ <icon name="pause" size={14} /> }}{{ text.camp_cancel_campaign }}</button>
-      {% elif campaign.status == "CANCELLED" %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ api }}/status" data-body='{"status": "DRAFT"}' data-tells-why>{{ <icon name="rotate-ccw" size={14} /> }}{{ text.camp_back_to_draft }}</button>{% endif %}
-      <button class="btn btn-danger btn-sm" type="button" data-writes="DELETE {{ api }}" data-confirms="{{ campaign.delete_question }}" data-tells-why>{{ <icon name="trash" size={14} /> }}{{ text.common_delete }}</button>
-    </footer>
-  </li>
-  {% endfor %}
-</ul>
-{% else %}{% <section_card flush={true}> %}{% <empty_state title={text.camp_empty_title} description={text.camp_empty_desc} icon="megaphone"> %}{{ <button label={text.camp_empty_action} href={campaigns.address ~ "?new=1"} variant="primary" icon="plus" size="sm" /> }}{% </empty_state> %}{% </section_card> %}{% endif %}
-</div>
+    {% </page_header> %}
+    <div class="stack">
+        {% if not campaigns.may_manage %}
+            {% <section_card flush={true}> %}{{ <empty_state title={text.common_reason_no_permission} icon="lock" /> }}{% </section_card> %}
+        {% elif campaigns.campaigns is none %}
+            {% <section_card flush={true}> %}{{ <empty_state title={text.common_error_occurred} icon="megaphone" /> }}{% </section_card> %}
+        {% elif campaigns.form %}
+            {% set form = campaigns.form %}
+            <form class="stack"
+                  data-writes="{{ form.writes }}"
+                  data-instants="startAt"
+                  data-nulls="startAt inviteCode"
+                  data-splits="targetGuildIds"
+                  data-goes-to="{{ campaigns.address }}"
+                  data-tells-why
+                  data-guards>
+                {% <section_card title={form.title} icon="megaphone"> %}
+                <div class="stack">
+                    <div class="field-pair">
+                        {% <field id="name" label={text.camp_name} required={true}> %}
+                        <input class="input"
+                               id="name"
+                               name="name"
+                               maxlength="{{ form.longest_name }}"
+                               required
+                               value="{{ form.name }}"
+                               placeholder="{{ text.camp_name_ph }}">
+                        {% </field> %}
+                        {% <field id="start" label={text.camp_pivot}> %}
+                        <input class="input"
+                               id="start"
+                               type="datetime-local"
+                               name="startAt"
+                               {% if form.start_at %}data-instant="{{ form.start_at }}"{% endif %}>
+                        {% </field> %}
+                    </div>
+                    {% <field id="description" label={text.camp_internal_desc}> %}
+                    <input class="input"
+                           id="description"
+                           name="description"
+                           maxlength="{{ form.longest_description }}"
+                           value="{{ form.description }}"
+                           placeholder="{{ text.camp_internal_desc_ph }}">
+                    {% </field> %}
+                </div>
+                {% </section_card> %}
+                {% <section_card title={text.camp_steps} description={text.camp_steps_hint} icon="layers"> %}
+                <div class="stack" data-rows data-most="{{ form.most_steps }}">
+                    {% for step in form.steps %}{{ <campaign_step step={step} form={form} text={text} /> }}{% endfor %}
+                    <template>{{ <campaign_step step={form.blank} form={form} text={text} /> }}</template>
+                    <div>
+                        <button class="btn btn-secondary btn-sm" type="button" data-adds>
+                            {{ <icon name="plus" size={15} /> }}{{ text.camp_add_step }}
+                        </button>
+                    </div>
+                </div>
+                {% </section_card> %}
+                {% set count -%}
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            formnovalidate
+                            data-sends-form
+                            data-stays
+                            data-writes="POST {{ campaigns.api }}/audience-preview"
+                            data-says="{{ form.counted }}"
+                            data-tells-why>
+                        {{ <icon name="users" size={14} /> }}{{ text.camp_count }}
+                    </button>
+                {%- endset %}
+                {% <section_card title={text.camp_audience} description={text.camp_audience_hint} icon="users" actions={count}> %}
+                <div class="stack">
+                    <div class="field-pair">
+                        {% <field
+                            id="roles-in"
+                            label={text.camp_roles_in}
+                        > %}{{ <multi_select
+                            id="roles-in"
+                            name="audienceRoleIds"
+                            options={form.roles}
+                            values={form.included}
+                            placeholder={text.camp_all_members}
+                        /> }}{% </field> %}
+                        {% <field
+                            id="roles-out"
+                            label={text.camp_roles_out}
+                        > %}{{ <multi_select
+                            id="roles-out"
+                            name="audienceExcludeRoleIds"
+                            options={form.roles}
+                            values={form.excluded}
+                            placeholder={text.camp_nobody}
+                        /> }}{% </field> %}
+                    </div>
+                    <div class="campaign-limits">
+                        {{ <number_field id="level" name="audienceMinLevel" label={text.camp_min_level} value={form.min_level or ""} required={false} /> }}
+                        {{ <number_field
+                            id="tenure"
+                            name="audienceMinTenureDays"
+                            label={text.camp_min_tenure}
+                            value={form.min_tenure or ""}
+                            required={false}
+                        /> }}
+                        {{ <number_field id="inactive" name="audienceInactiveDays" label={text.camp_inactive} value={form.inactive or ""} required={false} /> }}
+                    </div>
+                </div>
+                {% </section_card> %}
+                {% <section_card title={text.camp_measure} description={text.camp_measure_hint} icon="bar-chart-2"> %}
+                <div class="field-pair">
+                    {% <field id="code" label={text.camp_invite_code} hint={text.camp_invite_code_hint}> %}
+                    <input class="input"
+                           id="code"
+                           name="inviteCode"
+                           maxlength="{{ form.longest_code }}"
+                           value="{{ form.invite_code }}"
+                           placeholder="{{ text.camp_invite_code_ph }}"
+                           aria-describedby="code-help">
+                    {% </field> %}
+                    {% <field
+                        id="targets"
+                        label={text.camp_targets}
+                        hint={text.camp_targets_hint}
+                    > %}<textarea class="input" id="targets" name="targetGuildIds" rows="2" placeholder="123456789012345678" aria-describedby="targets-help">{{ form.targets }}</textarea>{% </field> %}
+                </div>
+                {% </section_card> %}
+                <div class="form-buttons">
+                    {{ <button
+                        label={text.common_cancel}
+                        href={campaigns.address}
+                        variant="ghost"
+                    /> }}{{ <button
+                        label={text.common_save}
+                        kind="submit"
+                        variant="primary"
+                    /> }}
+                </div>
+            </form>
+        {% elif campaigns.campaigns %}
+            <ul class="campaigns">
+                {% for campaign in campaigns.campaigns %}
+                    <li>
+                        <header>
+                            <h2>{{ campaign.name }}</h2>
+                            {{ <badge label={campaign.state} tone={campaign.tone} /> }}
+                        </header>
+                        {% if campaign.description %}<p>{{ campaign.description }}</p>{% endif %}
+                        <p class="campaign__facts">
+                            {% for fact in campaign.facts %}<span>{{ <icon name={fact.icon} size={13} /> }}{{ fact.label }}</span>{% endfor %}
+                        </p>
+                        <ol>
+                            {% for step in campaign.steps %}
+                                <li>
+                                    <b>{{ step.when }}</b>{{ <icon name={step.icon} size={13} /> }}<span title="{{ step.content }}">{{ step.content }}</span>
+                                    {% if step.delivered %}
+                                        <small class="campaign__sent">{{ step.delivered }}{{ <icon name="check" size={12} /> }}</small>
+                                    {% endif %}
+                                    {% if step.failed %}
+                                        <small class="campaign__failed">{{ step.failed }}{{ <icon name="x" size={12} /> }}</small>
+                                    {% endif %}
+                                    {% if step.error is not none %}
+                                        <small class="campaign__failed" title="{{ step.error }}">{{ text.camp_step_failed }}</small>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ol>
+                        {% if campaign.results %}
+                            <dl>
+                                <div>
+                                    <dd>
+                                        {{ campaign.results.sent }}
+                                    </dd>
+                                    <dt>{{ text.camp_stat_sent }}</dt>
+                                </div>
+                                <div>
+                                    <dd>
+                                        {{ campaign.results.failed }}
+                                    </dd>
+                                    <dt>{{ text.camp_stat_failed }}</dt>
+                                </div>
+                                <div>
+                                    <dd>
+                                        {{ campaign.results.reactions }}
+                                    </dd>
+                                    <dt>{{ text.camp_stat_reactions }}</dt>
+                                </div>
+                                <div {% if campaign.results.joins is none %}title="{{ text.camp_joins_no_code }}"{% endif %}>
+                                    <dd>
+                                        {{ campaign.results.joins or "—" }}
+                                    </dd>
+                                    <dt>{{ text.camp_stat_joins }}</dt>
+                                </div>
+                            </dl>
+                        {% endif %}
+                        <footer>
+                            {% set api = campaigns.api ~ "/" ~ campaign.id %}
+                            {% if campaign.status == "DRAFT" %}
+                                <button class="btn btn-primary btn-sm"
+                                        type="button"
+                                        data-writes="POST {{ api }}/status"
+                                        data-body='{"status": "SCHEDULED"}'
+                                        data-confirms="{{ campaign.launch_question }}"
+                                        data-tells-why>
+                                    {{ <icon name="play" size={14} /> }}{{ text.camp_launch }}
+                                </button>
+                                {{ <button label={text.camp_edit} href={campaigns.address ~ "?edit=" ~ campaign.id} size="sm" icon="pencil" /> }}
+                            {% elif campaign.status == "SCHEDULED" or campaign.status == "RUNNING" %}
+                                <button class="btn btn-secondary btn-sm"
+                                        type="button"
+                                        data-writes="POST {{ api }}/status"
+                                        data-body='{"status": "CANCELLED"}'
+                                        data-tells-why>
+                                    {{ <icon name="pause" size={14} /> }}{{ text.camp_cancel_campaign }}
+                                </button>
+                            {% elif campaign.status == "CANCELLED" %}
+                                <button class="btn btn-secondary btn-sm"
+                                        type="button"
+                                        data-writes="POST {{ api }}/status"
+                                        data-body='{"status": "DRAFT"}'
+                                        data-tells-why>
+                                    {{ <icon name="rotate-ccw" size={14} /> }}{{ text.camp_back_to_draft }}
+                                </button>
+                            {% endif %}
+                            <button class="btn btn-danger btn-sm"
+                                    type="button"
+                                    data-writes="DELETE {{ api }}"
+                                    data-confirms="{{ campaign.delete_question }}"
+                                    data-tells-why>
+                                {{ <icon name="trash" size={14} /> }}{{ text.common_delete }}
+                            </button>
+                        </footer>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            {% <section_card flush={true}> %}{% <empty_state
+                title={text.camp_empty_title}
+                description={text.camp_empty_desc}
+                icon="megaphone"
+            > %}{{ <button
+                label={text.camp_empty_action}
+                href={campaigns.address ~ "?new=1"}
+                variant="primary"
+                icon="plus"
+                size="sm"
+            /> }}{% </empty_state> %}{% </section_card> %}
+        {% endif %}
+    </div>
 {% endblock content %}
-
 {% block scripts %}
-    {% if campaigns.form %}<script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>{% endif %}
+    {% if campaigns.form %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/multi_select.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/repeated_rows.js" %}'></script>
+    {% endif %}
 {% endblock scripts %}

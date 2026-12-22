@@ -2,24 +2,47 @@
    `writes`: the member adds to it too. #}
 {% component staff_blacklist(blacklist, server: string, writes: bool, text) %}
 <div class="staff-toolbar">
-  <p class="staff-toolbar__text">{{ text.sm_blacklist_desc }}</p>
-  {% if writes %}{{ <button label={text.sm_btn_blacklist} variant="danger" icon="slash" opens="blacklist-member" /> }}{% endif %}
+    <p class="staff-toolbar__text">{{ text.sm_blacklist_desc }}</p>
+    {% if writes %}
+        {{ <button label={text.sm_btn_blacklist} variant="danger" icon="slash" opens="blacklist-member" /> }}
+    {% endif %}
 </div>
 {% <section_card flush={true}> %}
-{% if not blacklist.rows %}{% <empty_state title={text.sm_blacklist_empty_title} description={text.sm_blacklist_empty_desc} icon="user-x"> %}{% if writes %}{{ <button label={text.sm_btn_blacklist} size="sm" icon="slash" opens="blacklist-member" /> }}{% endif %}{% </empty_state> %}
+{% if not blacklist.rows %}
+    {% <empty_state title={text.sm_blacklist_empty_title} description={text.sm_blacklist_empty_desc} icon="user-x"> %}
+    {% if writes %}
+        {{ <button label={text.sm_btn_blacklist} size="sm" icon="slash" opens="blacklist-member" /> }}
+    {% endif %}
+    {% </empty_state> %}
 {% else %}
-<ul class="staff-rows">
-  {% for row in blacklist.rows %}
-  <li class="staff-row">
-    <div class="staff-row__member staff-row__member--gone">{{ <linked_user member={row.member} detail={row.handle} size="md" /> }}</div>
-    <div class="staff-row__text"><p>{{ row.reason }}</p></div>
-    <div class="staff-row__end">
-      {% if row.until %}<span title="{{ row.until.date }}">{{ <badge label={row.until.label} /> }}</span>{% elif row.is_permanent %}{{ <badge label={text.sm_permanent} tone="danger" /> }}{% endif %}
-      {% if blacklist.lifts %}<button class="btn btn-ghost btn-sm" type="button" data-writes="DELETE {{ server }}/blacklist/{{ row.member.id }}" data-confirms="{{ text.sm_confirm_remove_blacklist_title }}" data-tells-why>{{ <icon name="rotate-ccw" size={15} /> }}{{ text.sm_btn_remove_blacklist }}</button>{% endif %}
-    </div>
-  </li>
-  {% endfor %}
-</ul>
+    <ul class="staff-rows">
+        {% for row in blacklist.rows %}
+            <li class="staff-row">
+                <div class="staff-row__member staff-row__member--gone">
+                    {{ <linked_user member={row.member} detail={row.handle} size="md" /> }}
+                </div>
+                <div class="staff-row__text">
+                    <p>{{ row.reason }}</p>
+                </div>
+                <div class="staff-row__end">
+                    {% if row.until %}
+                        <span title="{{ row.until.date }}">{{ <badge label={row.until.label} /> }}</span>
+                    {% elif row.is_permanent %}
+                        {{ <badge label={text.sm_permanent} tone="danger" /> }}
+                    {% endif %}
+                    {% if blacklist.lifts %}
+                        <button class="btn btn-ghost btn-sm"
+                                type="button"
+                                data-writes="DELETE {{ server }}/blacklist/{{ row.member.id }}"
+                                data-confirms="{{ text.sm_confirm_remove_blacklist_title }}"
+                                data-tells-why>
+                            {{ <icon name="rotate-ccw" size={15} /> }}{{ text.sm_btn_remove_blacklist }}
+                        </button>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
 {% endif %}
 {% </section_card> %}
 {% endcomponent staff_blacklist %}

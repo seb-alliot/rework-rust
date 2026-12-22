@@ -4,11 +4,14 @@
 //! Every member of the dashboard reads the directory: the pages of meetings,
 //! planning and tutoring show names from it. Writing a grade, a pole or a
 //! member acts on Discord roles and stays with the bot.
+pub mod activity_alerts;
 pub mod api_keys;
 pub mod calls;
 pub mod clearance_levels;
 pub mod list_panels;
+pub mod manager_notes;
 pub mod meetings;
+pub mod member_sheet;
 pub mod organisation_chart;
 pub mod poles;
 pub mod polls;
@@ -16,12 +19,15 @@ pub mod resignations;
 pub mod roles;
 pub mod settings;
 pub mod tasks;
+pub mod weekly_scorecard;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use sea_orm::Condition;
+use serde_json::json;
 
 use crate::{
     common::response::Failure,
-    entities::{guild, staff_role},
+    entities::{guild, staff_member, staff_role},
     guild::{access::InGuild, features::sections::Sections},
 };
 
@@ -31,6 +37,31 @@ const DIRECTORY: &str = "staff_directory";
 /// Refuses a server where the directory is off.
 async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     Sections::of(db, member, DIRECTORY).await.map(|_| ())
+}
+
+/// What the bot answers to who may not read a part of the staff: the code of
+/// a closed section, without naming which.
+fn section_closed() -> Failure {
+    let why = json!({ "error": t("api.section_closed"), "code": "feature_denied" });
+    Failure::Refused(StatusCode::FORBIDDEN, why)
+}
+
+/// The line of the staff `named` points at, by its own identifier or by the
+/// Discord account of the member; the oldest one where an old database kept
+/// two. `None` for someone who isn't in the staff.
+async fn line_named(db: &ADb, data_id: &str, named: &str) -> Result<Option<String>, DbErr> {
+    let pointed_at = Condition::any()
+        .add(staff_member::Column::Id.eq(named))
+        .add(staff_member::Column::UserId.eq(named));
+    staff_member::Entity::find()
+        .select_only()
+        .column(staff_member::Column::Id)
+        .filter(staff_member::Column::GuildId.eq(data_id))
+        .filter(pointed_at)
+        .order_by_asc(staff_member::Column::CreatedAt)
+        .into_tuple::<String>()
+        .one(db)
+        .await
 }
 
 /// The Discord roles that open the dashboard: those of the staff and the

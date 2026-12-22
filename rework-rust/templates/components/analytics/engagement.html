@@ -1,0 +1,22 @@
+{# Engagement. `engagement`: an `Engagement` of
+   `pages/dashboard/general/server_analytics/engagement.rs`; `text`: the texts
+   of the page. #}
+{% component engagement(engagement, text) %}
+<div class="anx-stack">
+    {% if engagement.channel_ignored %}{{ <callout text={text.anx_channel_filter_ignored} /> }}{% endif %}
+    {% if engagement.card %}{{ <chart_card card={engagement.card} text={text} /> }}{% endif %}
+    <div class="callout callout--info" role="status">
+        <span class="callout__icon">{{ <icon name="info" /> }}</span>
+        <div class="callout__body">
+            <p class="callout__title">{{ engagement.reading }}</p>
+            <p class="callout__text">
+                {{ engagement.verdict }}
+                {% if engagement.is_weekly %}
+                    <br>
+                    {{ text.anx_eng_weekly_points }}
+                {% endif %}
+            </p>
+        </div>
+    </div>
+</div>
+{% endcomponent engagement %}

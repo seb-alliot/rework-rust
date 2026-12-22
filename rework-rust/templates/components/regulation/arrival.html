@@ -2,33 +2,96 @@
    `pages/dashboard/communication/regulation/arrival.rs`. #}
 {% component regulation_arrival(arrival, server: string, guild_id: string, text) %}
 <section class="regulation-steps" aria-labelledby="regulation-steps">
-  <h2 id="regulation-steps">{{ text.regulation_flow_title }}</h2>
-  <p>{{ text.regulation_flow_desc }}</p>
-  <ol>
-    {% for step in arrival.steps %}
-    <li><a href="#{{ step.id }}"><span class="regulation-steps__title"><i>{{ loop.index }}</i><b>{{ step.title }}</b><span id="state-of-{{ step.id }}" data-live-part>{% if step.is_on %}{{ <badge label={step.state} tone="success" /> }}{% else %}{{ <badge label={step.state} /> }}{% endif %}</span></span><small>{{ step.description }}</small></a></li>
-    {% endfor %}
-  </ol>
+    <h2 id="regulation-steps">{{ text.regulation_flow_title }}</h2>
+    <p>{{ text.regulation_flow_desc }}</p>
+    <ol>
+        {% for step in arrival.steps %}
+            <li>
+                <a href="#{{ step.id }}"><span class="regulation-steps__title"><i>{{ loop.index }}</i><b>{{ step.title }}</b><span id="state-of-{{ step.id }}" data-live-part>
+                    {% if step.is_on %}
+                        {{ <badge label={step.state} tone="success" /> }}
+                    {% else %}
+                        {{ <badge label={step.state} /> }}
+                    {% endif %}
+                </span></span><small>{{ step.description }}</small></a>
+            </li>
+        {% endfor %}
+    </ol>
 </section>
 {{ <callout text={text.regulation_flow_shared} /> }}
 {% set captcha = arrival.steps[0] %}{% set identity = arrival.steps[1] %}{% set rules = arrival.steps[2] %}
-{% set captcha_page %}<a class="btn btn-ghost btn-sm" href="{{ arrival.captcha_page }}">{{ text.regulation_open_antiraid }}{{ <icon name="external-link" size={14} /> }}</a>{% endset %}
-{% set identity_page %}<a class="btn btn-ghost btn-sm" href="{{ arrival.identity_page }}">{{ text.regulation_open_accounts }}{{ <icon name="external-link" size={14} /> }}</a>{% endset %}
-<div class="regulation-step" id="{{ captcha.id }}">{% <section_card title={"1. " ~ captcha.title} description={captcha.description} icon={captcha.icon} actions={captcha_page}> %}{% if arrival.captcha %}{{ <regulation_captcha captcha={arrival.captcha} server={server} text={text} /> }}{% else %}{{ <callout text={text.regulation_captcha_unavailable} level="warning" /> }}{% endif %}{% </section_card> %}</div>
-<div class="regulation-step" id="{{ identity.id }}">{% <section_card title={"2. " ~ identity.title} description={identity.description} icon={identity.icon} actions={identity_page}> %}{% if arrival.identity %}{{ <regulation_identity identity={arrival.identity} server={server} guild_id={guild_id} text={text} /> }}{% else %}{{ <callout text={text.regulation_identity_unavailable} level="warning" /> }}{% endif %}{% </section_card> %}</div>
-<div class="regulation-step" id="{{ rules.id }}">{% <section_card title={"3. " ~ rules.title} description={rules.description} icon={rules.icon}> %}<div id="regulation-acceptance" data-live-part>{{ <regulation_acceptance acceptance={arrival.acceptance} server={server} text={text} /> }}</div>{% </section_card> %}</div>
+{% set captcha_page -%}
+    <a class="btn btn-ghost btn-sm" href="{{ arrival.captcha_page }}">{{ text.regulation_open_antiraid }}{{ <icon name="external-link" size={14} /> }}</a>
+{%- endset %}
+{% set identity_page -%}
+    <a class="btn btn-ghost btn-sm" href="{{ arrival.identity_page }}">{{ text.regulation_open_accounts }}{{ <icon name="external-link" size={14} /> }}</a>
+{%- endset %}
+<div class="regulation-step" id="{{ captcha.id }}">
+    {% <section_card title={"1. " ~ captcha.title} description={captcha.description} icon={captcha.icon} actions={captcha_page}> %}
+    {% if arrival.captcha %}
+        {{ <regulation_captcha captcha={arrival.captcha} server={server} text={text} /> }}
+    {% else %}
+        {{ <callout text={text.regulation_captcha_unavailable} level="warning" /> }}
+    {% endif %}
+    {% </section_card> %}
+</div>
+<div class="regulation-step" id="{{ identity.id }}">
+    {% <section_card title={"2. " ~ identity.title} description={identity.description} icon={identity.icon} actions={identity_page}> %}
+    {% if arrival.identity %}
+        {{ <regulation_identity identity={arrival.identity} server={server} guild_id={guild_id} text={text} /> }}
+    {% else %}
+        {{ <callout text={text.regulation_identity_unavailable} level="warning" /> }}
+    {% endif %}
+    {% </section_card> %}
+</div>
+<div class="regulation-step" id="{{ rules.id }}">
+    {% <section_card title={"3. " ~ rules.title} description={rules.description} icon={rules.icon}> %}
+    <div id="regulation-acceptance" data-live-part>
+        {{ <regulation_acceptance acceptance={arrival.acceptance} server={server} text={text} /> }}
+    </div>
+    {% </section_card> %}
+</div>
 {% endcomponent regulation_arrival %}
-
 {# Written as soon as it is changed. #}
 {% component regulation_acceptance(acceptance, server: string, text) %}
 <div class="regulation-rows">
-  {% <settings_row label={text.regulation_accept_toggle} description={text.regulation_accept_toggle_desc}> %}<button class="toggle" type="button" role="switch" aria-checked="{{ acceptance.is_on }}" aria-label="{{ text.regulation_accept_toggle }}" data-writes="PATCH {{ server }}/settings" data-body='{"regulationVerificationEnabled": {{ not acceptance.is_on }}}'{% if not acceptance.is_on %} data-confirms="{{ acceptance.question }}"{% endif %} data-tells-why></button>{% </settings_row> %}
-  {% if acceptance.is_on %}
-  {% <settings_row label={text.regulation_verif_role_label} description={text.regulation_accept_role_desc} label_for="regulation-role" stacked={true}> %}
-  <form data-writes="PATCH {{ server }}/settings" data-nulls="regulationRoleId" data-submits-on-change data-tells-why><select class="input" id="regulation-role" name="regulationRoleId"><option value="">{{ text.regulation_verif_role_ph }}</option>{% for role in acceptance.roles %}<option value="{{ role.id }}"{% if role.id == acceptance.role_id %} selected{% endif %}>{{ role.name }}</option>{% endfor %}</select></form>
-  {% </settings_row> %}
-  {% <settings_row label={text.regulation_lock_desc} description={text.regulation_lock_row_desc}> %}<button class="toggle" type="button" role="switch" aria-checked="{{ acceptance.hides_channels }}" aria-label="{{ text.regulation_lock_desc }}" data-writes="PATCH {{ server }}/settings" data-body='{"regulationLockEnabled": {{ not acceptance.hides_channels }}}' data-tells-why></button>{% </settings_row> %}
-  {% endif %}
+    {% <settings_row label={text.regulation_accept_toggle} description={text.regulation_accept_toggle_desc}> %}
+    <button class="toggle"
+            type="button"
+            role="switch"
+            aria-checked="{{ acceptance.is_on }}"
+            aria-label="{{ text.regulation_accept_toggle }}"
+            data-writes="PATCH {{ server }}/settings"
+            data-body='{"regulationVerificationEnabled": {{ not acceptance.is_on }}}'
+            {% if not acceptance.is_on %}data-confirms="{{ acceptance.question }}"{% endif %}
+            data-tells-why></button>
+    {% </settings_row> %}
+    {% if acceptance.is_on %}
+        {% <settings_row label={text.regulation_verif_role_label} description={text.regulation_accept_role_desc} label_for="regulation-role" stacked={true}> %}
+        <form data-writes="PATCH {{ server }}/settings"
+              data-nulls="regulationRoleId"
+              data-submits-on-change
+              data-tells-why>
+            <select class="input" id="regulation-role" name="regulationRoleId">
+                <option value="">{{ text.regulation_verif_role_ph }}</option>
+                {% for role in acceptance.roles %}
+                    <option value="{{ role.id }}"
+                            {% if role.id == acceptance.role_id %}selected{% endif %}>{{ role.name }}</option>
+                {% endfor %}
+            </select>
+        </form>
+        {% </settings_row> %}
+        {% <settings_row label={text.regulation_lock_desc} description={text.regulation_lock_row_desc}> %}
+        <button class="toggle"
+                type="button"
+                role="switch"
+                aria-checked="{{ acceptance.hides_channels }}"
+                aria-label="{{ text.regulation_lock_desc }}"
+                data-writes="PATCH {{ server }}/settings"
+                data-body='{"regulationLockEnabled": {{ not acceptance.hides_channels }}}'
+                data-tells-why></button>
+        {% </settings_row> %}
+    {% endif %}
 </div>
 <p class="field__hint regulation-republish">{{ text.regulation_accept_republish_hint }}</p>
 {% endcomponent regulation_acceptance %}

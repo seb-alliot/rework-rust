@@ -1,90 +1,226 @@
 {# Bosses fought in a row. `dungeons`: a `DungeonsTab` of
    `pages/dashboard/economy/rpg/dungeons.rs`. #}
 {% component rpg_dungeons(dungeons, address: string, may_manage: bool, text) %}
-{% set actions %}{% if may_manage %}{{ <button label={text.eco_dungeon_new_btn} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" disabled={not dungeons.may_add} /> }}{% endif %}{% endset %}
+{% set actions -%}
+    {% if may_manage %}
+        {{ <button label={text.eco_dungeon_new_btn} href={address ~ "?new=1"} variant="primary" size="sm" icon="plus" disabled={not dungeons.may_add} /> }}
+    {% endif %}
+{%- endset %}
 {% <section_card title={text.eco_dungeon_title} description={text.eco_dungeon_desc} icon="door-open" actions={actions}> %}
 <div class="stack">
-{% if not dungeons.has_bosses %}{{ <empty_state title={text.eco_dungeon_no_boss} icon="door-open" /> }}
-{% elif not dungeons.dungeons %}{{ <empty_state title={text.eco_dungeon_empty} icon="door-open" /> }}{% endif %}
-<ul class="rpg-cards rpg-cards--wide">
-  {% for dungeon in dungeons.dungeons %}
-  <li>
-    <header>{{ <emoji_text segments={dungeon.emoji} class_name="rpg-card__emoji" /> }}<div><h3>{{ dungeon.name }}</h3>{% if dungeon.description %}<p>{{ dungeon.description }}</p>{% endif %}</div>{% if may_manage %}{{ <rpg_switch writes={dungeon.switches} name="enabled" is_on={dungeon.is_on} label={text.eco_dungeon_toggle_aria} /> }}{% endif %}</header>
-    {% if dungeon.is_broken %}<p class="rpg-warning">{{ <icon name="alert-triangle" size={13} /> }}{{ text.eco_dungeon_broken }}</p>{% endif %}
-    <ol class="rpg-floors">{% for floor in dungeon.floors %}<li>{% if floor.is_missing %}<span class="rpg-warning">{{ floor.name }}</span>{% else %}{{ <emoji_text segments={floor.emoji} /> }}<b>{{ floor.name }}</b><small>{{ floor.level }}</small>{% if floor.is_exclusive %}{{ <badge label={text.eco_dungeon_boss_exclusive} /> }}{% endif %}{% endif %}</li>{% endfor %}</ol>
-    {{ <rpg_facts facts={dungeon.needs} /> }}
-    <section class="rpg-loot"><h4>{{ text.eco_dungeon_chest }}</h4>{{ <rpg_facts facts={dungeon.chest} empty={text.eco_dungeon_chest_empty} /> }}</section>
-    <section class="rpg-loot">
-      <h4>{{ text.eco_dungeon_first_clear }}</h4>
-      {% if dungeon.winner %}<div class="rpg-winner"><span>{{ <icon name="trophy" size={13} /> }}{{ dungeon.winner.name }}</span>{% if may_manage %}<button class="btn btn-ghost btn-sm" type="button" data-writes="{{ dungeon.winner.resets }}" data-confirms="{{ dungeon.winner.question }}" data-tells-why>{{ <icon name="rotate-ccw" size={13} /> }}{{ text.eco_dungeon_first_clear_reset_btn }}</button>{% endif %}</div>
-      {% else %}{{ <rpg_facts facts={dungeon.first_clear} empty={text.eco_dungeon_first_clear_none} /> }}{% endif %}
-    </section>
-    <small>{{ dungeon.stats }}</small>
-    {% if may_manage %}
-    <footer>
-      {{ <button label={text.eco_btn_edit} href={dungeon.edit} variant="ghost" size="sm" icon="edit-3" /> }}
-      <button class="btn btn-ghost btn-sm" type="button" data-writes="{{ dungeon.delete }}" data-confirms="{{ dungeon.question }}" data-tells-why>{{ <icon name="trash-2" size={15} /> }}{{ text.eco_dungeon_delete_btn }}</button>
-    </footer>
+    {% if not dungeons.has_bosses %}
+        {{ <empty_state title={text.eco_dungeon_no_boss} icon="door-open" /> }}
+    {% elif not dungeons.dungeons %}
+        {{ <empty_state title={text.eco_dungeon_empty} icon="door-open" /> }}
     {% endif %}
-  </li>
-  {% endfor %}
-</ul>
+    <ul class="rpg-cards rpg-cards--wide">
+        {% for dungeon in dungeons.dungeons %}
+            <li>
+                <header>
+                    {{ <emoji_text segments={dungeon.emoji} class_name="rpg-card__emoji" /> }}
+                    <div>
+                        <h3>{{ dungeon.name }}</h3>
+                        {% if dungeon.description %}<p>{{ dungeon.description }}</p>{% endif %}
+                    </div>
+                    {% if may_manage %}
+                        {{ <rpg_switch writes={dungeon.switches} name="enabled" is_on={dungeon.is_on} label={text.eco_dungeon_toggle_aria} /> }}
+                    {% endif %}
+                </header>
+                {% if dungeon.is_broken %}
+                    <p class="rpg-warning">
+                        {{ <icon name="alert-triangle" size={13} /> }}{{ text.eco_dungeon_broken }}
+                    </p>
+                {% endif %}
+                <ol class="rpg-floors">
+                    {% for floor in dungeon.floors %}
+                        <li>
+                            {% if floor.is_missing %}
+                                <span class="rpg-warning">{{ floor.name }}</span>
+                            {% else %}
+                                {{ <emoji_text segments={floor.emoji} /> }}<b>{{ floor.name }}</b><small>{{ floor.level }}</small>
+                                {% if floor.is_exclusive %}{{ <badge label={text.eco_dungeon_boss_exclusive} /> }}{% endif %}
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+                {{ <rpg_facts facts={dungeon.needs} /> }}
+                <section class="rpg-loot">
+                    <h4>{{ text.eco_dungeon_chest }}</h4>
+                    {{ <rpg_facts facts={dungeon.chest} empty={text.eco_dungeon_chest_empty} /> }}
+                </section>
+                <section class="rpg-loot">
+                    <h4>{{ text.eco_dungeon_first_clear }}</h4>
+                    {% if dungeon.winner %}
+                        <div class="rpg-winner">
+                            <span>{{ <icon name="trophy" size={13} /> }}{{ dungeon.winner.name }}</span>
+                            {% if may_manage %}
+                                <button class="btn btn-ghost btn-sm"
+                                        type="button"
+                                        data-writes="{{ dungeon.winner.resets }}"
+                                        data-confirms="{{ dungeon.winner.question }}"
+                                        data-tells-why>
+                                    {{ <icon name="rotate-ccw" size={13} /> }}{{ text.eco_dungeon_first_clear_reset_btn }}
+                                </button>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        {{ <rpg_facts facts={dungeon.first_clear} empty={text.eco_dungeon_first_clear_none} /> }}
+                    {% endif %}
+                </section>
+                <small>{{ dungeon.stats }}</small>
+                {% if may_manage %}
+                    <footer>
+                        {{ <button label={text.eco_btn_edit} href={dungeon.edit} variant="ghost" size="sm" icon="edit-3" /> }}
+                        <button class="btn btn-ghost btn-sm"
+                                type="button"
+                                data-writes="{{ dungeon.delete }}"
+                                data-confirms="{{ dungeon.question }}"
+                                data-tells-why>
+                            {{ <icon name="trash-2" size={15} /> }}{{ text.eco_dungeon_delete_btn }}
+                        </button>
+                    </footer>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
 </div>
 {% </section_card> %}
 {% endcomponent rpg_dungeons %}
-
 {# The number of floors and what a whole run gives are written by
    `js/pages/dashboard/economy/rpg.js`. #}
 {% component rpg_dungeon_form(form, address: string, text) %}
-<form class="stack" data-writes="{{ form.writes }}" data-body="{{ form.kept }}" data-lists="bossNames" data-nulls="completionItemName completionTitleId completionRoleId firstClearItemName firstClearTitleId firstClearRoleId" data-goes-to="{{ address }}" data-tells-why data-guards data-live-errors data-dungeon-form>
-  {% <section_card title={form.title} icon="door-open"> %}
-  <div class="stack">
-    <div class="rpg-named">
-      <div class="field"><span class="field__label">{{ text.eco_item_emoji }}</span>{{ <emoji_field name="emoji" emojis={form.emojis} value={form.emoji} /> }}</div>
-      {% <field id="dungeon-name" label={text.eco_dungeon_field_name} required={true}> %}<input class="input" id="dungeon-name" name="name" required pattern=".*\S.*" data-refused="{{ text.common_reason_fill_field }}" maxlength="50" value="{{ form.name }}">{% </field> %}
-    </div>
-    {% <field id="dungeon-text" label={text.eco_dungeon_field_description}> %}<textarea class="input" id="dungeon-text" name="description" rows="2" maxlength="300">{{ form.description }}</textarea>{% </field> %}
-    <div class="rpg-figures">{{ <rpg_figures figures={form.figures} prefix="dungeon" /> }}</div>
-    {% <settings_row label={text.eco_dungeon_enabled_title} description={text.eco_dungeon_enabled_desc}> %}{{ <toggle name="enabled" label={text.eco_dungeon_enabled_title} checked={form.is_on} /> }}{% </settings_row> %}
-  </div>
-  {% </section_card> %}
-  {% <section_card> %}
-  <div class="stack">
-    <div class="rpg-heading"><h2 data-floor-count="{{ form.floors_title }}"></h2><p>{{ text.eco_dungeon_floors_hint }}</p></div>
-    <div class="stack" data-rows data-least="1" data-most="{{ form.most_floors }}">
-      {% for floor in form.floors %}{{ <rpg_floor form={form} text={text} boss={floor} /> }}{% endfor %}
-      {% if not form.floors %}{{ <rpg_floor form={form} text={text} /> }}{% endif %}
-      <template>{{ <rpg_floor form={form} text={text} /> }}</template>
-      <p><button class="btn btn-secondary btn-sm" type="button" data-adds>{{ <icon name="plus" size={14} /> }}{{ text.eco_dungeon_floor_add }}</button></p>
-    </div>
-    <p class="field__hint" data-dungeon-totals="{{ form.totals }}" aria-live="polite" hidden></p>
-  </div>
-  {% </section_card> %}
-  {% <section_card title={text.eco_dungeon_chest} description={text.eco_dungeon_chest_hint} icon="package"> %}
-  <div class="field-pair">{{ <rpg_prizes prizes={form.chest} offered={form.offered} prefix="chest" text={text} /> }}</div>
-  {% </section_card> %}
-  {% <section_card> %}
-  <div class="stack">
-    {% <settings_row label={text.eco_dungeon_first_clear} description={text.eco_dungeon_first_clear_hint}> %}<input class="toggle" type="checkbox" role="switch" name="hasFirstClear" data-unsent aria-label="{{ text.eco_dungeon_first_clear_toggle_aria }}"{% if form.has_first_clear %} checked{% endif %}>{% </settings_row> %}
-    <fieldset class="settings-form" data-when="hasFirstClear" data-is="*"{% if not form.has_first_clear %} hidden disabled{% endif %}><div class="field-pair">{{ <rpg_prizes prizes={form.first_clear} offered={form.offered} prefix="first" text={text} /> }}</div></fieldset>
-  </div>
-  {% </section_card> %}
-  {{ <rpg_form_end address={address} text={text} /> }}
-</form>
+<form class="stack"
+      data-writes="{{ form.writes }}"
+      data-body="{{ form.kept }}"
+      data-lists="bossNames"
+      data-nulls="completionItemName completionTitleId completionRoleId firstClearItemName firstClearTitleId firstClearRoleId"
+      data-goes-to="{{ address }}"
+      data-tells-why
+      data-guards
+      data-live-errors
+      data-dungeon-form>
+    {% <section_card title={form.title} icon="door-open"> %}
+    <div class="stack">
+        <div class="rpg-named">
+            <div class="field">
+                <span class="field__label">{{ text.eco_item_emoji }}</span>{{ <emoji_field name="emoji" emojis={form.emojis} value={form.emoji} /> }}
+                </div>
+                {% <field id="dungeon-name" label={text.eco_dungeon_field_name} required={true}> %}
+                <input class="input"
+                       id="dungeon-name"
+                       name="name"
+                       required
+                       pattern=".*\S.*"
+                       data-refused="{{ text.common_reason_fill_field }}"
+                       maxlength="50"
+                       value="{{ form.name }}">
+                {% </field> %}
+            </div>
+            {% <field
+                id="dungeon-text"
+                label={text.eco_dungeon_field_description}
+            > %}<textarea class="input" id="dungeon-text" name="description" rows="2" maxlength="300">{{ form.description }}</textarea>{% </field> %}
+            <div class="rpg-figures">
+                {{ <rpg_figures figures={form.figures} prefix="dungeon" /> }}
+            </div>
+            {% <settings_row
+                label={text.eco_dungeon_enabled_title}
+                description={text.eco_dungeon_enabled_desc}
+            > %}{{ <toggle
+                name="enabled"
+                label={text.eco_dungeon_enabled_title}
+                checked={form.is_on}
+            /> }}{% </settings_row> %}
+        </div>
+        {% </section_card> %}
+        {% <section_card> %}
+        <div class="stack">
+            <div class="rpg-heading">
+                <h2 data-floor-count="{{ form.floors_title }}"></h2>
+                <p>{{ text.eco_dungeon_floors_hint }}</p>
+            </div>
+            <div class="stack"
+                 data-rows
+                 data-least="1"
+                 data-most="{{ form.most_floors }}">
+                {% for floor in form.floors %}{{ <rpg_floor form={form} text={text} boss={floor} /> }}{% endfor %}
+                {% if not form.floors %}{{ <rpg_floor form={form} text={text} /> }}{% endif %}
+                <template>{{ <rpg_floor form={form} text={text} /> }}</template>
+                <p>
+                    <button class="btn btn-secondary btn-sm" type="button" data-adds>
+                        {{ <icon name="plus" size={14} /> }}{{ text.eco_dungeon_floor_add }}
+                    </button>
+                </p>
+            </div>
+            <p class="field__hint"
+               data-dungeon-totals="{{ form.totals }}"
+               aria-live="polite"
+               hidden></p>
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.eco_dungeon_chest} description={text.eco_dungeon_chest_hint} icon="package"> %}
+        <div class="field-pair">
+            {{ <rpg_prizes prizes={form.chest} offered={form.offered} prefix="chest" text={text} /> }}
+        </div>
+        {% </section_card> %}
+        {% <section_card> %}
+        <div class="stack">
+            {% <settings_row label={text.eco_dungeon_first_clear} description={text.eco_dungeon_first_clear_hint}> %}
+            <input class="toggle"
+                   type="checkbox"
+                   role="switch"
+                   name="hasFirstClear"
+                   data-unsent
+                   aria-label="{{ text.eco_dungeon_first_clear_toggle_aria }}"
+                   {% if form.has_first_clear %}checked{% endif %}>
+            {% </settings_row> %}
+            <fieldset class="settings-form"
+                      data-when="hasFirstClear"
+                      data-is="*"
+                      {% if not form.has_first_clear %}hidden disabled{% endif %}>
+                <div class="field-pair">
+                    {{ <rpg_prizes prizes={form.first_clear} offered={form.offered} prefix="first" text={text} /> }}
+                </div>
+            </fieldset>
+        </div>
+        {% </section_card> %}
+        {{ <rpg_form_end address={address} text={text} /> }}
+    </form>
 {% endcomponent rpg_dungeon_form %}
-
 {# The script sums what the picked bosses hold. #}
 {% component rpg_floor(form, text, boss: string = "") %}
 <div class="rpg-row rpg-row--floor" data-row>
-  <select class="input" name="bossNames" required data-refused="{{ text.eco_dungeon_floors_empty }}" aria-label="{{ text.eco_dungeon_floor_add }}">
-    <option value="">{{ text.eco_dungeon_floor_add }}</option>
-    {% for one in form.bosses %}<option value="{{ one.name }}" data-level="{{ one.level }}" data-health="{{ one.health }}" data-xp="{{ one.xp }}" data-coins="{{ one.coins }}"{% if one.name == boss %} selected{% endif %}>{{ one.label }}</option>
-    {% endfor %}
-  </select>
-  <span class="rpg-actions">
-    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-moves="up" aria-label="{{ text.eco_dungeon_floor_up }}" title="{{ text.eco_dungeon_floor_up }}">{{ <icon name="arrow-up" size={15} /> }}</button>
-    <button class="btn btn-ghost btn-sm btn-icon" type="button" data-moves="down" aria-label="{{ text.eco_dungeon_floor_down }}" title="{{ text.eco_dungeon_floor_down }}">{{ <icon name="arrow-down" size={15} /> }}</button>
-    {{ <rpg_removes label={text.eco_dungeon_floor_remove} /> }}
-  </span>
+    <select class="input"
+            name="bossNames"
+            required
+            data-refused="{{ text.eco_dungeon_floors_empty }}"
+            aria-label="{{ text.eco_dungeon_floor_add }}">
+        <option value="">{{ text.eco_dungeon_floor_add }}</option>
+        {% for one in form.bosses %}
+            <option value="{{ one.name }}"
+                    data-level="{{ one.level }}"
+                    data-health="{{ one.health }}"
+                    data-xp="{{ one.xp }}"
+                    data-coins="{{ one.coins }}"
+                    {% if one.name == boss %}selected{% endif %}>{{ one.label }}</option>
+        {% endfor %}
+    </select>
+    <span class="rpg-actions">
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-moves="up"
+                aria-label="{{ text.eco_dungeon_floor_up }}"
+                title="{{ text.eco_dungeon_floor_up }}">
+            {{ <icon name="arrow-up" size={15} /> }}
+        </button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-moves="down"
+                aria-label="{{ text.eco_dungeon_floor_down }}"
+                title="{{ text.eco_dungeon_floor_down }}">
+            {{ <icon name="arrow-down" size={15} /> }}
+        </button>
+        {{ <rpg_removes label={text.eco_dungeon_floor_remove} /> }}
+    </span>
 </div>
 {% endcomponent rpg_floor %}

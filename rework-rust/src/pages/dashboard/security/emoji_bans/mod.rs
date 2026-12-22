@@ -185,7 +185,9 @@ pub async fn emoji_bans(
     let query = asked.q.trim().chars().take(100).collect::<String>();
     let source = Some(asked.source).filter(|source| is_discord_id(source));
     let search_path = format!("/emoji-bans/search?q={}", urlencoding::encode(&query));
-    let source_path = source.as_ref().map(|source| format!("/emoji-bans/sources/{source}"));
+    let source_path = source
+        .as_ref()
+        .map(|source| format!("/emoji-bans/sources/{source}"));
     let (shell, answer, servers, assets) = tokio::join!(
         page_frame::load(&engine, &visit.member, FILTERS),
         visit.ask_bot::<Answer>("/emoji-bans"),
@@ -215,7 +217,8 @@ pub async fn emoji_bans(
             .iter()
             .map(|rule| (rule.kind.clone(), rule.key.clone()))
             .collect();
-        let is_banned = |kind: &str, key: &str| banned.contains(&(kind.to_string(), key.to_string()));
+        let is_banned =
+            |kind: &str, key: &str| banned.contains(&(kind.to_string(), key.to_string()));
         let mut assets = assets;
         let servers = (!query.is_empty()).then(|| {
             servers
@@ -235,7 +238,12 @@ pub async fn emoji_bans(
                         }));
                         shown.extend(opened.stickers.into_iter().map(|sticker| ShownAsset {
                             banned: is_banned("STICKER", &sticker.id),
-                            body: draft("STICKER", &sticker.id, Some(&sticker.name), Some(&sticker.url)),
+                            body: draft(
+                                "STICKER",
+                                &sticker.id,
+                                Some(&sticker.name),
+                                Some(&sticker.url),
+                            ),
                             title: sticker.name,
                             url: sticker.url,
                         }));
@@ -243,9 +251,18 @@ pub async fn emoji_bans(
                     let searched = format!("{here}?q={}", urlencoding::encode(&query));
                     ShownServer {
                         banned: is_banned("SOURCE_GUILD", &server.guild_id),
-                        body: draft("SOURCE_GUILD", &server.guild_id, Some(&server.name), server.icon_url.as_deref()),
+                        body: draft(
+                            "SOURCE_GUILD",
+                            &server.guild_id,
+                            Some(&server.name),
+                            server.icon_url.as_deref(),
+                        ),
                         kotbo_present: server.kotbo_present,
-                        toggle: if is_open { searched } else { format!("{searched}&source={}", server.guild_id) },
+                        toggle: if is_open {
+                            searched
+                        } else {
+                            format!("{searched}&source={}", server.guild_id)
+                        },
                         is_open,
                         assets: shown,
                         name: server.name,
@@ -256,12 +273,21 @@ pub async fn emoji_bans(
         });
         let rules_title = text_with(
             "eb_rules_title",
-            &[("count", &answer.rules.len().to_string()), ("max", &answer.max_rules.to_string())],
+            &[
+                ("count", &answer.rules.len().to_string()),
+                ("max", &answer.max_rules.to_string()),
+            ],
         );
         let rules = answer.rules.into_iter().map(shown_rule).collect();
         Content {
             may_manage,
-            actions: ACTIONS.into_iter().map(|(value, label)| Action { value, label: text(label) }).collect(),
+            actions: ACTIONS
+                .into_iter()
+                .map(|(value, label)| Action {
+                    value,
+                    label: text(label),
+                })
+                .collect(),
             jail_configured: answer.jail_configured,
             query: query.clone(),
             servers,
@@ -291,9 +317,21 @@ fn shown_rule(rule: Rule) -> ShownRule {
     ShownRule {
         id: rule.id,
         kind,
-        unicode: if kind == "UNICODE" { rule.key.clone() } else { String::new() },
-        icon: if kind == "SOURCE_GUILD" { "globe" } else { "smile" },
-        name: if kind == "EMOJI" { format!(":{named}:") } else { named },
+        unicode: if kind == "UNICODE" {
+            rule.key.clone()
+        } else {
+            String::new()
+        },
+        icon: if kind == "SOURCE_GUILD" {
+            "globe"
+        } else {
+            "smile"
+        },
+        name: if kind == "EMOJI" {
+            format!(":{named}:")
+        } else {
+            named
+        },
         kind_label: text(kind_label),
         duration: match (has_duration, rule.duration_min) {
             (_, Some(minutes)) => minutes.to_string(),
@@ -301,7 +339,12 @@ fn shown_rule(rule: Rule) -> ShownRule {
             (false, None) => "60".to_string(),
         },
         has_duration,
-        body: draft(&rule.kind, &rule.key, rule.name.as_deref(), rule.icon_url.as_deref()),
+        body: draft(
+            &rule.kind,
+            &rule.key,
+            rule.name.as_deref(),
+            rule.icon_url.as_deref(),
+        ),
         icon_url: rule.icon_url,
         action: rule.action,
     }

@@ -1,0 +1,250 @@
+{# Moderation. `moderation`: a `Moderation` of
+   `pages/dashboard/general/server_analytics/moderation.rs`; `text`: the texts
+   of the page. The whole lists open in dialogs `detail_list.js` drives. #}
+{% component moderation_counted(lines, first_lines, tone, subtitle, empty) %}
+<ul class="mod-audit__lines">
+    {% for line in lines %}
+        {% if loop.index <= first_lines %}
+            <li class="mod-audit__line">
+                {{ <linked_user
+                    member={line.member}
+                    detail={subtitle}
+                    size="md"
+                /> }}<strong class="mod-audit__count mod-audit__count--{{ tone }}">{{ line.label }}</strong>
+            </li>
+        {% endif %}
+    {% endfor %}
+</ul>
+{% if not lines %}<p class="mod-audit__none">{{ empty }}</p>{% endif %}
+{% endcomponent moderation_counted %}
+{% component moderation_counted_all(lines, tone, unit) %}
+{% for line in lines %}
+    <li class="detail-list__line"
+        data-name="{{ line.name }}"
+        data-volume="{{ line.volume }}">
+        <span class="detail-list__who"><span class="detail-list__rank" data-rank></span>{{ <linked_user member={line.member} size="lg" /> }}</span>
+        <span class="detail-list__value detail-list__value--{{ tone }}"><small>{{ unit }}</small><strong>{{ line.count }}</strong></span>
+    </li>
+{% endfor %}
+{% endcomponent moderation_counted_all %}
+{% component moderation(moderation, text) %}
+{% set audit = moderation.audit %}
+<div class="anx-stack">
+    {{ <figures figures={moderation.figures} /> }}
+    {% if moderation.trends_failed %}
+        {{ <callout text={text.an_error_generic} level="danger" /> }}
+    {% elif moderation.trends %}
+        {% set trends = moderation.trends %}
+        {{ <figures figures={trends.figures} compared_to={text.anx_delta_title} /> }}
+        {% if trends.by_type %}
+            {% <section_card title={text.anx_modt_by_type}> %}
+            {{ <series_chart chart={trends.by_type} /> }}
+            {% </section_card> %}
+        {% endif %}
+        <div class="mod-trends__grid">
+            {% <section_card title={text.anx_modt_moderators} description={text.anx_modt_moderators_desc} flush={true}> %}
+            <div class="mod-trends__wrap">
+                <table class="mod-trends__table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.anx_modt_moderator }}</th>
+                            <th scope="col" class="mod-trends__num">{{ text.anx_fact_sanctions }}</th>
+                            <th scope="col" class="mod-trends__num">{{ text.anx_top_share }}</th>
+                            {% if trends.compare %}<th scope="col" class="mod-trends__num">{{ text.anx_table_delta }}</th>{% endif %}
+                            <th scope="col">{{ text.anx_modt_mix }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in trends.moderators %}
+                            <tr>
+                                <th scope="row">
+                                    {% if row.member.file %}
+                                        <a class="mod-trends__link" href="{{ row.member.file }}">{{ row.member.name }}</a>
+                                    {% else %}
+                                        {{ row.member.name }}
+                                    {% endif %}
+                                </th>
+                                <td class="mod-trends__num">{{ row.count }}</td>
+                                <td class="mod-trends__num">{{ row.share }}</td>
+                                {% if trends.compare %}<td class="mod-trends__num">{{ row.change }}</td>{% endif %}
+                                <td>
+                                    <span class="mod-trends__mix" role="img" aria-label="{{ row.mix_label }}">
+                                        {% for part in row.mix %}
+                                            <span data-style="flex: {{ part.count }}; background: {{ part.color }};"
+                                                  title="{{ part.title }}"></span>
+                                        {% endfor %}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% </section_card> %}
+            {% <section_card title={text.anx_modt_offenders} description={text.anx_modt_offenders_desc}> %}
+            {% if trends.offenders %}
+                <ul class="mod-trends__offenders">
+                    {% for offender in trends.offenders %}
+                        <li>
+                            {% if offender.member.file %}
+                                <a class="mod-trends__offender" href="{{ offender.member.file }}">
+                                {% else %}
+                                    <div class="mod-trends__offender">
+                                    {% endif %}
+                                    <span class="mod-trends__name">{{ offender.member.name }}</span><span class="mod-trends__meta">{{ offender.meta }}</span>
+                                    {% if offender.member.file %}
+                                    </a>
+                                {% else %}
+                                </div>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="mod-audit__none">{{ text.anx_modt_offenders_empty }}</p>
+            {% endif %}
+            {% </section_card> %}
+        </div>
+        {% <section_card title={text.dam_tab}> %}
+        {% if trends.automod %}
+            {{ <automod_triggers content={trends.automod} text={text} compact={true} /> }}
+        {% else %}
+            <p class="mod-audit__error" role="alert">{{ text.dam_error }}</p>
+        {% endif %}
+        {% </section_card> %}
+    {% endif %}
+    <div class="mod-audit__kinds">
+        {% for kind in audit.kinds %}
+            <div class="mod-audit__kind mod-audit--{{ kind.tone }}">
+                <span class="mod-audit__kind-icon">{{ <icon name="gavel" size={20} /> }}</span>
+                <strong>{{ kind.value }}</strong>
+                <span class="mod-audit__kind-label">{{ kind.label }}</span>
+            </div>
+        {% endfor %}
+    </div>
+    <div class="mod-audit__halves">
+        <div class="mod-audit__card mod-audit__card--centered">
+            <h3 class="mod-audit__title">
+                <span class="mod-audit__title-icon mod-audit__title-icon--warning">{{ <icon name="pie-chart" size={18} /> }}</span>{{ text.d4_distribution }}
+            </h3>
+            <div class="mod-audit__ring">
+                <svg viewBox="0 0 36 36"
+                     role="img"
+                     aria-label="{{ text.d4_distribution }}">
+                    <circle class="mod-audit__ring-track" cx="18" cy="18" r="15.9155"></circle>
+                    {% for kind in audit.kinds %}
+                        {% if kind.arc > 0 %}
+                            <circle class="mod-audit__arc mod-audit--{{ kind.tone }}" cx="18" cy="18" r="15.9155" pathLength="100" stroke-dasharray="{{ kind.arc }} 100" stroke-dashoffset="-{{ kind.starts }}"><title>{{ kind.label }} : {{ kind.value }}</title></circle>
+                        {% endif %}
+                    {% endfor %}
+                </svg>
+                <div class="mod-audit__ring-total">
+                    <strong>{{ audit.total }}</strong><span>{{ text.d4_total }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="mod-audit__card">
+            <h3 class="mod-audit__title">
+                <span class="mod-audit__title-icon mod-audit__title-icon--error">{{ <icon name="line-chart" size={18} /> }}</span>{{ text.d4_trend }}
+            </h3>
+            {% if audit.trend %}{{ <series_chart chart={audit.trend} /> }}{% endif %}
+        </div>
+    </div>
+    <div class="mod-audit__halves">
+        <div class="mod-audit__card">
+            <div class="mod-audit__head">
+                <h3 class="mod-audit__title mod-audit__title--large">
+                    <span class="mod-audit__title-icon">{{ <icon name="shield-check" size={20} /> }}</span>{{ text.d4_top_moderators }}
+                </h3>
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-opens="mod-all-moderators">{{ text.d4_see_more }}</button>
+            </div>
+            {{ <moderation_counted
+                lines={audit.moderators}
+                first_lines={audit.first_lines}
+                tone="primary"
+                subtitle={text.d4_moderation_activity}
+                empty={text.d4_no_data_available}
+            /> }}
+        </div>
+        <div class="mod-audit__card">
+            <div class="mod-audit__head">
+                <h3 class="mod-audit__title mod-audit__title--large">
+                    <span class="mod-audit__title-icon mod-audit__title-icon--error">{{ <icon
+                        name="scan-face"
+                        size={20}
+                    /> }}</span>{{ text.d4_sanctioned_members }}
+                </h3>
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-opens="mod-all-sanctioned">{{ text.d4_see_more }}</button>
+            </div>
+            {{ <moderation_counted
+                lines={audit.sanctioned}
+                first_lines={audit.first_lines}
+                tone="error"
+                subtitle={text.d4_recidivism}
+                empty={text.d4_no_sanctioned_member}
+            /> }}
+        </div>
+    </div>
+    <div class="mod-audit__card">
+        <div class="mod-audit__head">
+            <div class="mod-audit__heading">
+                <span class="mod-audit__title-icon mod-audit__title-icon--error mod-audit__title-icon--large">{{ <icon name="gavel" size={24} /> }}</span>
+                <div>
+                    <h3 class="mod-audit__title mod-audit__title--largest">{{ text.d4_recent_history }}</h3>
+                    <p class="mod-audit__sub">{{ text.d4_latest_recorded_actions }}</p>
+                </div>
+            </div>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-opens="mod-all-recent">{{ text.d4_see_more }}</button>
+        </div>
+        {% if audit.recent %}
+            <ul class="mod-audit__lines">
+                {% for sanction in audit.recent %}
+                    {% if loop.index <= audit.first_lines %}
+                        <li class="mod-audit__sanction">
+                            <span class="mod-audit__target">
+                                {{ <linked_user member={sanction.target} detail={sanction.reason} size="lg" /> }}
+                                <span class="mod-audit__badge mod-audit--{{ sanction.tone }}">{{ sanction.kind }}</span>
+                            </span>
+                            <span class="mod-audit__by"><small>{{ text.d4_moderator }}</small>{{ <linked_user member={sanction.moderator} size="sm" /> }}</span>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="mod-audit__clean">
+                {{ <icon name="shield-check" size={48} /> }}
+                <p>{{ text.d4_clean_moderation_record }}</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% <detail_list id="mod-all-moderators" title={text.d4_top_moderators} subtitle={text.d4_mod_ranking_by_actions} text={text}> %}
+{{ <moderation_counted_all lines={audit.moderators} tone="primary" unit={text.d7_dam_actions} /> }}
+{% </detail_list> %}
+{% <detail_list id="mod-all-sanctioned" title={text.d4_sanctioned_members} subtitle={text.d4_mod_ranking_by_recidivism} text={text}> %}
+{{ <moderation_counted_all lines={audit.sanctioned} tone="error" unit={text.d7_dam_sanctions} /> }}
+{% </detail_list> %}
+{% <detail_list id="mod-all-recent" title={text.d4_recent_history} subtitle={text.d4_latest_moderation_actions} text={text}> %}
+{% for sanction in audit.recent %}
+    <li class="detail-list__line mod-audit__sanction"
+        data-name="{{ sanction.name }}"
+        data-volume="{{ sanction.volume }}">
+        <span class="detail-list__who">
+            <span class="detail-list__rank" data-rank></span>
+            <span class="mod-audit__target">
+                {{ <linked_user member={sanction.target} detail={sanction.reason} size="lg" /> }}
+                <span class="mod-audit__badge mod-audit--{{ sanction.tone }}">{{ sanction.kind }}</span>
+                <span class="mod-audit__date">{{ sanction.date }}</span>
+            </span>
+        </span>
+        <span class="mod-audit__by"><small>{{ text.d7_dam_moderator }}</small>{{ <linked_user member={sanction.moderator} size="sm" /> }}</span>
+    </li>
+{% endfor %}
+{% </detail_list> %}
+{% endcomponent moderation %}

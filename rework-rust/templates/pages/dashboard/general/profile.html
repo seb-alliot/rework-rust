@@ -1,0 +1,99 @@
+{# `profile`: a `ProfilePage` of `pages/dashboard/general/profile/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ profile.identity.name }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/general/profile.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = profile.text %}
+    {% set who = profile.identity %}
+    <div class="pf">
+        {% if profile.has_failed %}
+            <section class="section-card pf-failed">
+                {{ <icon name="alert-triangle" size={22} /> }}
+                <h3>{{ text.pf_error_label }}</h3>
+                <p>{{ text.pf_load_error }}</p>
+            </section>
+        {% else %}
+            <header class="section-card pf-who">
+                {% if who.avatar_url %}
+                    <img class="pf-who__avatar"
+                         src="{{ who.avatar_url }}"
+                         alt=""
+                         width="80"
+                         height="80"
+                         crossorigin="anonymous">
+                {% else %}
+                    <span class="pf-who__avatar pf-who__avatar--initial"
+                          data-style="background: {{ who.color }};"
+                          aria-hidden="true">{{ who.initial }}</span>
+                {% endif %}
+                <div class="pf-who__text">
+                    <div class="pf-who__names">
+                        <h1>{{ who.name }}</h1>
+                        {% if who.grade %}
+                            <span class="pf-chip">{{ <icon name={who.grade.icon} size={13} /> }}{{ who.grade.name }}</span>
+                        {% endif %}
+                        {% if profile.is_restricted %}
+                            <span class="pf-chip pf-chip--danger">{{ <icon name="slash" size={13} /> }}{{ text.pf_restricted_account }}</span>
+                        {% endif %}
+                    </div>
+                    <p class="pf-who__ids">
+                        <span class="pf-who__username">@{{ who.username }}</span>
+                        <button class="pf-who__id"
+                                type="button"
+                                data-copies="pf-member-id"
+                                data-copied="{{ text.pf_copied }}"
+                                title="{{ text.pf_copy_id }}"
+                                aria-label="{{ text.pf_copy_id }}">
+                            <span id="pf-member-id">{{ who.id }}</span>{{ <icon name="copy" size={12} /> }}
+                            </button>
+                        </p>
+                    </div>
+                    {% if profile.is_own %}
+                        <a class="btn btn-primary btn-sm" href="{{ profile.edit_href }}">{{ <icon name="pencil" size={14} /> }}{{ text.me_edit_profile }}</a>
+                    {% endif %}
+                </header>
+                <div class="pf-tabs">
+                    {{ <page_tabs label={text.nav_my_profile} tabs={profile.tabs} /> }}
+                </div>
+                {% if profile.staff_overview %}
+                    {{ <profile_staff_overview file={profile.staff_overview} text={text} /> }}
+                {% elif profile.staff_activity %}
+                    {{ <profile_staff_activity activity={profile.staff_activity} text={text} /> }}
+                {% elif profile.community %}
+                    {{ <profile_community member={profile.community} text={text} /> }}
+                {% elif profile.rank_card %}
+                    {{ <profile_rank_card card={profile.rank_card} text={text} /> }}
+                {% elif profile.api_keys %}
+                    {{ <profile_api_keys keys={profile.api_keys} text={text} /> }}
+                {% endif %}
+            {% endif %}
+        </div>
+    {% endblock content %}
+    {% block scripts %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/actions/copy.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/general/profile.js" %}'></script>
+        {% if profile.rank_card %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/general/profile_rank_card.js" %}'></script>
+        {% endif %}
+    {% endblock scripts %}

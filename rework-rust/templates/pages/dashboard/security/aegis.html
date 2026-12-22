@@ -1,231 +1,443 @@
 {# `aegis`: an `AegisPage` of `pages/dashboard/security/aegis/mod.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ aegis.text.aegis_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ aegis.text.aegis_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
-    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/segmented.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
     <link rel="stylesheet" href='{% static "components/aegis/scale.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/multi_select.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
     <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/section_card.css" %}'>
-    <link rel="stylesheet" href='{% static "components/security/settings_cards.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/security/aegis.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/security/settings_cards.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/security/aegis.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = aegis.text %}
-{% set content = aegis.content %}
-{% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/aegis" %}
-{{ <page_header title={text.aegis_title} description={text.aegis_subtitle} /> }}
-<div class="stack">
-{% if aegis.on_free_plan %}
-{% <callout title={text.aex_plan_title} text={text.aex_plan_desc}> %}<a class="btn btn-primary btn-sm" href="{{ aegis.plans }}">{{ text.aex_see_plans }}{{ <icon name="arrow-right" size={14} /> }}</a>{% </callout> %}
-{% endif %}
-
-{% if aegis.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={aegis.modules} /> }}
-{% elif not content %}{% <section_card> %}{% <empty_state title={text.aegis_title} icon="alert-triangle"> %}<a class="btn btn-secondary btn-sm" href="">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
-{% else %}
-<section class="aegis-hero">
-  <div class="aegis-hero__brand">
-    <span class="aegis-hero__logo" aria-hidden="true">{{ <icon name="shield-check" size={22} /> }}</span>
-    <div>
-      <h2 class="aegis-hero__title">{{ text.aegis_enable_label }}</h2>
-      <div class="aegis-hero__status">
-        <span class="aegis-pill aegis-pill--{{ content.api_tone }}"><span class="aegis-pill__dot" aria-hidden="true"></span>{{ content.api_label }}</span>
-        {% if content.queue %}<span class="aegis-pill">{{ content.queue }}</span>{% endif %}
-      </div>
-    </div>
-  </div>
-  {# Saved at once: the save bar doesn't follow it. Never asked about the
-     training: the question comes first. #}
-  <form class="aegis-hero__toggle" data-writes="PATCH {{ api }}" data-submits-on-change data-says="{% if content.enabled %}{{ text.aegis_disabled_toast }}{% else %}{{ text.aegis_enabled_toast }}{% endif %}" data-tells-why>
-    <input class="toggle" type="checkbox" role="switch" name="enabled" aria-label="{{ text.aegis_enable_label }}"{% if content.enabled %} checked{% endif %}{% if not content.may_edit or not content.configured %} disabled{% endif %}{% if content.asks_consent and not content.enabled %} data-asks-consent="aegis-consent" data-unsent{% endif %}>
-  </form>
-</section>
-
-{% if not content.configured %}{{ <callout text={text.aegis_off_api} level="warning" /> }}
-{% elif not content.enabled %}{{ <callout title={text.aegis_disabled_title} text={text.aegis_disabled_desc} /> }}
-{% endif %}
-
-{{ <page_tabs label={text.aegis_title} tabs={content.tabs} /> }}
-
-{% if content.sub == "review" %}
-{% set review = content.review %}
-{% <section_card title={text.aegis_sub_review} description={text.aegis_review_desc} icon="inbox"> %}
-<div class="aegis-queue">
-  <div class="aegis-queue__toolbar">
-    {{ <filters label={text.aegis_filter_label} filters={review.filters} /> }}
-    <a class="btn btn-ghost btn-sm btn-icon" href="" aria-label="{{ text.common_refresh }}">{{ <icon name="refresh-cw" size={15} /> }}</a>
-  </div>
-  {% if review.detections is none %}
-  {{ <callout text={text.common_error} level="danger" /> }}
-  {% elif not review.detections %}
-    {% if review.status == "PENDING" %}{{ <empty_state title={text.aegis_empty_pending_title} description={text.aegis_empty_pending_desc} icon="check-circle" /> }}
-    {% else %}{{ <empty_state title={text.aegis_empty_title} description={text.aegis_empty_desc} icon="inbox" /> }}{% endif %}
-  {% else %}
-  <ul class="aegis-queue__list">
-    {% for d in review.detections %}
-    <li class="aegis-card">
-      <div class="aegis-card__head">
-        <div class="aegis-card__who">
-          {{ <linked_user member={d.author} /> }}
-          <p class="aegis-card__meta"><span class="aegis-badge aegis-badge--{{ d.kind }}">{{ d.kind_label }}</span>{% for part in d.meta %}<span>· {{ part }}</span>{% endfor %}</p>
-        </div>
-        <span class="aegis-card__status">{{ d.status }}</span>
-      </div>
-      <div class="aegis-card__facts">
-        {% if d.score is not none %}
-        <span class="aegis-fact">
-          <span class="aegis-fact__label">{{ text.aegis_test_toxicity }}</span>
-          <span class="aegis-fact__bar" aria-hidden="true"><span class="aegis-fact__fill aegis-fact__fill--{{ d.zone }}" data-style="width: {{ d.score }}%;"></span></span>
-          <span class="aegis-fact__value aegis-zone--{{ d.zone }}">{{ d.score }}</span>
-        </span>
-        {% elif d.fallback %}<span class="aegis-fact aegis-fact__note">{{ text.aegis_fallback }}</span>
+    {% set text = aegis.text %}
+    {% set content = aegis.content %}
+    {% set api = "/api/dashboard/guilds/" ~ shell.guild_id ~ "/aegis" %}
+    {{ <page_header title={text.aegis_title} description={text.aegis_subtitle} /> }}
+    <div class="stack">
+        {% if aegis.on_free_plan %}
+            {% <callout
+                title={text.aex_plan_title}
+                text={text.aex_plan_desc}
+            > %}<a class="btn btn-primary btn-sm" href="{{ aegis.plans }}">{{ text.aex_see_plans }}{{ <icon
+                name="arrow-right"
+                size={14}
+            /> }}</a>{% </callout> %}
         {% endif %}
-        {% if d.emotion %}<span class="aegis-fact"><span class="aegis-emotion aegis-emotion--{{ d.emotion }}" aria-hidden="true"></span>{{ d.emotion_label }}{% if d.emotion_score %}<span class="aegis-fact__note">{{ d.emotion_score }}</span>{% endif %}</span>{% endif %}
-        {% if d.target %}<span class="aegis-fact">{{ d.target }}</span>{% endif %}
-        {% if d.late %}<span class="aegis-fact aegis-fact--late">{{ <icon name="clock" size={13} /> }} {{ text.aegis_late }}</span>{% endif %}
-      </div>
-      {% if d.excerpt %}<blockquote class="aegis-card__excerpt">{{ d.excerpt }}</blockquote>
-      {% elif d.excerpt_missing %}<p class="aegis-card__missing">{{ d.excerpt_missing }}</p>{% endif %}
-      {% if d.can_confirm or d.can_dismiss or d.can_unslow or d.message_url or d.evidence_url %}
-      <div class="aegis-card__actions">
-        {% if d.can_confirm %}<button class="btn btn-{% if d.kind == "toxic" %}danger{% else %}primary{% endif %} btn-sm" type="button" data-writes="POST {{ api }}/detections/{{ d.id }}/confirm" data-says="{{ text.aegis_decided_confirm }}" data-tells-why>{{ d.confirm }}</button>{% endif %}
-        {% if d.can_unslow %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ api }}/detections/{{ d.id }}/unslow" data-says="{{ text.aegis_decided_unslow }}" data-tells-why>{{ text.aegis_unslow }}</button>{% endif %}
-        {% if d.can_dismiss %}<button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ api }}/detections/{{ d.id }}/dismiss" data-says="{{ text.aegis_decided_dismiss }}" data-tells-why>{{ d.dismiss }}</button>{% endif %}
-        {% if d.message_url %}<a class="btn btn-ghost btn-sm" href="{{ d.message_url }}" target="_blank" rel="noopener">{{ text.aegis_open_message }}{{ <icon name="external-link" size={14} /> }}</a>{% endif %}
-        {% if d.evidence_url %}<a class="btn btn-ghost btn-sm" href="{{ d.evidence_url }}" target="_blank" rel="noopener">{{ <icon name="file-text" size={14} /> }}{{ text.aegis_evidence }}</a>{% endif %}
-      </div>
-      {% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-  {% if review.more %}<div class="aegis-queue__more"><a class="btn btn-ghost" href="{{ review.more }}">{{ text.aegis_load_more }}</a></div>{% endif %}
-  {% endif %}
-</div>
-{% </section_card> %}
-
-{% elif content.sub == "settings" %}
-{% set settings = content.settings %}
-<form id="aegis-settings" data-writes="PATCH {{ api }}" data-says="{{ text.aegis_saved }}" data-tells-why data-guards>
-<fieldset class="aegis-grid settings-form"{% if not content.may_edit %} disabled{% endif %}>
-  <div class="aegis-col">
-    {% <section_card title={text.aegis_sensitivity_title} description={text.aegis_sensitivity_desc} icon="sliders"> %}
-    <div class="aegis-sensitivity" data-aegis-sensitivity data-presets='{ {% for preset in settings.presets %}"{{ preset.value }}": [{{ preset.review }}, {{ preset.auto }}]{% if not loop.last %}, {% endif %}{% endfor %} }'>
-      {{ <segmented name="preset" label={text.aegis_preset_label} options={settings.presets} value={settings.preset} unsent={true} /> }}
-      <div data-aegis-scale>{{ <aegis_scale review_width={settings.scale.review_width} auto_width={settings.scale.auto_width} labels={settings.scale.labels} zone_labels={settings.scale.zone_labels} aria_label={settings.scale.aria_label} /> }}</div>
-      <div class="aegis-pair">
-        <div class="field">
-          <label class="field__label" for="reviewThreshold">{{ text.aegis_review_threshold }}</label>
-          <div class="aegis-range"><input class="sc-range" id="reviewThreshold" type="range" name="reviewThreshold" min="50" max="99" value="{{ settings.review }}" data-number aria-describedby="reviewThreshold-help"><output for="reviewThreshold">{{ settings.review }}</output></div>
-          <p class="field__hint" id="reviewThreshold-help">{{ text.aegis_review_threshold_hint }}</p>
-        </div>
-        <div class="field">
-          <label class="field__label" for="autoThreshold">{{ text.aegis_auto_threshold }}</label>
-          <div class="aegis-range"><input class="sc-range" id="autoThreshold" type="range" name="autoThreshold" min="51" max="100" value="{{ settings.auto }}" data-number aria-describedby="autoThreshold-help"><output for="autoThreshold">{{ settings.auto }}</output></div>
-          <p class="field__hint" id="autoThreshold-help">{{ text.aegis_auto_threshold_hint }}</p>
-          <p class="field__error" data-threshold-error hidden>{{ text.aegis_threshold_error }}</p>
-        </div>
-      </div>
-      {# The test is a form of its own, after the settings: its fields name it. #}
-      <div class="aegis-tester" data-aegis-tester data-says-auto="{{ text.aegis_test_result_auto }}" data-says-review="{{ text.aegis_test_result_review }}" data-says-none="{{ text.aegis_test_result_none }}" data-emotions='{"joy": "{{ text.aegis_emotion_joy }}", "sad": "{{ text.aegis_emotion_sad }}", "anger": "{{ text.aegis_emotion_anger }}", "fear": "{{ text.aegis_emotion_fear }}", "surprise": "{{ text.aegis_emotion_surprise }}", "neutral": "{{ text.aegis_emotion_neutral }}"}'>
-        <div class="field">
-          <label class="field__label" for="aegis-test-text">{{ text.aegis_test_title }}</label>
-          <div class="aegis-tester__row">
-            <input class="input" id="aegis-test-text" form="aegis-test" type="text" name="text" maxlength="2000" placeholder="{{ text.aegis_test_placeholder }}" aria-describedby="aegis-test-help" required{% if not content.may_review or not content.configured %} disabled{% endif %}>
-            <button class="btn btn-secondary" form="aegis-test" type="submit"{% if not content.may_review or not content.configured %} disabled{% endif %}>{{ <icon name="sparkles" size={15} /> }}{{ text.aegis_test_button }}</button>
-          </div>
-          <p class="field__hint" id="aegis-test-help">{{ text.aegis_test_desc }}</p>
-        </div>
-        <div class="aegis-tester__result" data-test-result aria-live="polite" hidden>
-          <div data-aegis-scale>{{ <aegis_scale review_width={settings.scale.review_width} auto_width={settings.scale.auto_width} marker={0} labels={settings.scale.labels} zone_labels={settings.scale.zone_labels} aria_label={settings.scale.aria_label} /> }}</div>
-          <div class="aegis-tester__facts">
-            <p class="aegis-tester__verdict" data-verdict></p>
-            <p class="aegis-tester__shared" data-shared hidden>{{ text.aegis_test_shared }}</p>
-            <dl>
-              <div><dt>{{ text.aegis_test_toxicity }}</dt><dd data-toxicity></dd></div>
-              <div><dt>{{ text.aegis_test_emotion }}</dt><dd><span class="aegis-emotion" data-emotion-dot aria-hidden="true"></span><span data-emotion></span><span class="aegis-fact__note" data-emotion-score></span></dd></div>
-            </dl>
-          </div>
-        </div>
-      </div>
+        {% if aegis.is_off %}
+            {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={aegis.modules} /> }}
+        {% elif not content %}
+            {% <section_card> %}{% <empty_state
+                title={text.aegis_title}
+                icon="alert-triangle"
+            > %}<a class="btn btn-secondary btn-sm" href="">{{ <icon
+                name="refresh-cw"
+                size={15}
+            /> }}{{ text.common_retry }}</a>{% </empty_state> %}{% </section_card> %}
+        {% else %}
+            <section class="aegis-hero">
+                <div class="aegis-hero__brand">
+                    <span class="aegis-hero__logo" aria-hidden="true">{{ <icon name="shield-check" size={22} /> }}</span>
+                    <div>
+                        <h2 class="aegis-hero__title">{{ text.aegis_enable_label }}</h2>
+                        <div class="aegis-hero__status">
+                            <span class="aegis-pill aegis-pill--{{ content.api_tone }}"><span class="aegis-pill__dot" aria-hidden="true"></span>{{ content.api_label }}</span>
+                            {% if content.queue %}<span class="aegis-pill">{{ content.queue }}</span>{% endif %}
+                        </div>
+                    </div>
+                </div>
+                {# Saved at once: the save bar doesn't follow it. Never asked about the
+     training: the question comes first. #}
+                <form class="aegis-hero__toggle"
+                      data-writes="PATCH {{ api }}"
+                      data-submits-on-change
+                      data-says="{% if content.enabled %}{{ text.aegis_disabled_toast }}{% else %}{{ text.aegis_enabled_toast }}{% endif %}"
+                      data-tells-why>
+                    <input class="toggle"
+                           type="checkbox"
+                           role="switch"
+                           name="enabled"
+                           aria-label="{{ text.aegis_enable_label }}"
+                           {% if content.enabled %}checked{% endif %}
+                           {% if not content.may_edit or not content.configured %}disabled{% endif %}
+                           {% if content.asks_consent and not content.enabled %}data-asks-consent="aegis-consent" data-unsent{% endif %}>
+                </form>
+            </section>
+            {% if not content.configured %}
+                {{ <callout text={text.aegis_off_api} level="warning" /> }}
+            {% elif not content.enabled %}
+                {{ <callout title={text.aegis_disabled_title} text={text.aegis_disabled_desc} /> }}
+            {% endif %}
+            {{ <page_tabs label={text.aegis_title} tabs={content.tabs} /> }}
+            {% if content.sub == "review" %}
+                {% set review = content.review %}
+                {% <section_card title={text.aegis_sub_review} description={text.aegis_review_desc} icon="inbox"> %}
+                <div class="aegis-queue">
+                    <div class="aegis-queue__toolbar">
+                        {{ <filters label={text.aegis_filter_label} filters={review.filters} /> }}
+                        <a class="btn btn-ghost btn-sm btn-icon"
+                           href=""
+                           aria-label="{{ text.common_refresh }}">{{ <icon name="refresh-cw" size={15} /> }}</a>
+                    </div>
+                    {% if review.detections is none %}
+                        {{ <callout text={text.common_error} level="danger" /> }}
+                    {% elif not review.detections %}
+                        {% if review.status == "PENDING" %}
+                            {{ <empty_state title={text.aegis_empty_pending_title} description={text.aegis_empty_pending_desc} icon="check-circle" /> }}
+                        {% else %}
+                            {{ <empty_state title={text.aegis_empty_title} description={text.aegis_empty_desc} icon="inbox" /> }}
+                        {% endif %}
+                    {% else %}
+                        <ul class="aegis-queue__list">
+                            {% for d in review.detections %}
+                                <li class="aegis-card">
+                                    <div class="aegis-card__head">
+                                        <div class="aegis-card__who">
+                                            {{ <linked_user member={d.author} /> }}
+                                            <p class="aegis-card__meta">
+                                                <span class="aegis-badge aegis-badge--{{ d.kind }}">{{ d.kind_label }}</span>
+                                                {% for part in d.meta %}<span>· {{ part }}</span>{% endfor %}
+                                            </p>
+                                        </div>
+                                        <span class="aegis-card__status">{{ d.status }}</span>
+                                    </div>
+                                    <div class="aegis-card__facts">
+                                        {% if d.score is not none %}
+                                            <span class="aegis-fact">
+                                                <span class="aegis-fact__label">{{ text.aegis_test_toxicity }}</span>
+                                                <span class="aegis-fact__bar" aria-hidden="true"><span class="aegis-fact__fill aegis-fact__fill--{{ d.zone }}"
+      data-style="width: {{ d.score }}%;"></span></span>
+                                                <span class="aegis-fact__value aegis-zone--{{ d.zone }}">{{ d.score }}</span>
+                                            </span>
+                                        {% elif d.fallback %}
+                                            <span class="aegis-fact aegis-fact__note">{{ text.aegis_fallback }}</span>
+                                        {% endif %}
+                                        {% if d.emotion %}
+                                            <span class="aegis-fact"><span class="aegis-emotion aegis-emotion--{{ d.emotion }}"
+      aria-hidden="true"></span>{{ d.emotion_label }}
+                                            {% if d.emotion_score %}<span class="aegis-fact__note">{{ d.emotion_score }}</span>{% endif %}
+                                        </span>
+                                    {% endif %}
+                                    {% if d.target %}<span class="aegis-fact">{{ d.target }}</span>{% endif %}
+                                    {% if d.late %}
+                                        <span class="aegis-fact aegis-fact--late">{{ <icon name="clock" size={13} /> }} {{ text.aegis_late }}</span>
+                                    {% endif %}
+                                </div>
+                                {% if d.excerpt %}
+                                    <blockquote class="aegis-card__excerpt">
+                                        {{ d.excerpt }}
+                                    </blockquote>
+                                {% elif d.excerpt_missing %}
+                                    <p class="aegis-card__missing">{{ d.excerpt_missing }}</p>
+                                {% endif %}
+                                {% if d.can_confirm or d.can_dismiss or d.can_unslow or d.message_url or d.evidence_url %}
+                                    <div class="aegis-card__actions">
+                                        {% if d.can_confirm %}
+                                            <button class="btn btn-{% if d.kind == "toxic" %}danger{% else %}primary{% endif %} btn-sm"
+                                                    type="button"
+                                                    data-writes="POST {{ api }}/detections/{{ d.id }}/confirm"
+                                                    data-says="{{ text.aegis_decided_confirm }}"
+                                                    data-tells-why>{{ d.confirm }}</button>
+                                        {% endif %}
+                                        {% if d.can_unslow %}
+                                            <button class="btn btn-secondary btn-sm"
+                                                    type="button"
+                                                    data-writes="POST {{ api }}/detections/{{ d.id }}/unslow"
+                                                    data-says="{{ text.aegis_decided_unslow }}"
+                                                    data-tells-why>{{ text.aegis_unslow }}</button>
+                                        {% endif %}
+                                        {% if d.can_dismiss %}
+                                            <button class="btn btn-secondary btn-sm"
+                                                    type="button"
+                                                    data-writes="POST {{ api }}/detections/{{ d.id }}/dismiss"
+                                                    data-says="{{ text.aegis_decided_dismiss }}"
+                                                    data-tells-why>{{ d.dismiss }}</button>
+                                        {% endif %}
+                                        {% if d.message_url %}
+                                            <a class="btn btn-ghost btn-sm"
+                                               href="{{ d.message_url }}"
+                                               target="_blank"
+                                               rel="noopener">{{ text.aegis_open_message }}{{ <icon name="external-link" size={14} /> }}</a>
+                                        {% endif %}
+                                        {% if d.evidence_url %}
+                                            <a class="btn btn-ghost btn-sm"
+                                               href="{{ d.evidence_url }}"
+                                               target="_blank"
+                                               rel="noopener">{{ <icon name="file-text" size={14} /> }}{{ text.aegis_evidence }}</a>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% if review.more %}
+                        <div class="aegis-queue__more">
+                            <a class="btn btn-ghost" href="{{ review.more }}">{{ text.aegis_load_more }}</a>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+            {% </section_card> %}
+        {% elif content.sub == "settings" %}
+            {% set settings = content.settings %}
+            <form id="aegis-settings"
+                  data-writes="PATCH {{ api }}"
+                  data-says="{{ text.aegis_saved }}"
+                  data-tells-why
+                  data-guards>
+                <fieldset class="aegis-grid settings-form"
+                          {% if not content.may_edit %}disabled{% endif %}>
+                    <div class="aegis-col">
+                        {% <section_card title={text.aegis_sensitivity_title} description={text.aegis_sensitivity_desc} icon="sliders"> %}
+                        <div class="aegis-sensitivity" data-aegis-sensitivity data-presets='{
+                            {% for preset in settings.presets %}
+                                "{{ preset.value }}": [{{ preset.review }}, {{ preset.auto }}]{% if not loop.last %}, {% endif %}{% endfor %} }'>
+                                {{ <segmented
+                                    name="preset"
+                                    label={text.aegis_preset_label}
+                                    options={settings.presets}
+                                    value={settings.preset}
+                                    unsent={true}
+                                /> }}
+                                <div data-aegis-scale>
+                                    {{ <aegis_scale
+                                        review_width={settings.scale.review_width}
+                                        auto_width={settings.scale.auto_width}
+                                        labels={settings.scale.labels}
+                                        zone_labels={settings.scale.zone_labels}
+                                        aria_label={settings.scale.aria_label}
+                                    /> }}
+                                </div>
+                                <div class="aegis-pair">
+                                    <div class="field">
+                                        <label class="field__label" for="reviewThreshold">{{ text.aegis_review_threshold }}</label>
+                                        <div class="aegis-range">
+                                            <input class="sc-range"
+                                                   id="reviewThreshold"
+                                                   type="range"
+                                                   name="reviewThreshold"
+                                                   min="50"
+                                                   max="99"
+                                                   value="{{ settings.review }}"
+                                                   data-number
+                                                   aria-describedby="reviewThreshold-help">
+                                            <output for="reviewThreshold">{{ settings.review }}</output>
+                                        </div>
+                                        <p class="field__hint" id="reviewThreshold-help">{{ text.aegis_review_threshold_hint }}</p>
+                                    </div>
+                                    <div class="field">
+                                        <label class="field__label" for="autoThreshold">{{ text.aegis_auto_threshold }}</label>
+                                        <div class="aegis-range">
+                                            <input class="sc-range"
+                                                   id="autoThreshold"
+                                                   type="range"
+                                                   name="autoThreshold"
+                                                   min="51"
+                                                   max="100"
+                                                   value="{{ settings.auto }}"
+                                                   data-number
+                                                   aria-describedby="autoThreshold-help">
+                                            <output for="autoThreshold">{{ settings.auto }}</output>
+                                        </div>
+                                        <p class="field__hint" id="autoThreshold-help">{{ text.aegis_auto_threshold_hint }}</p>
+                                        <p class="field__error" data-threshold-error hidden>{{ text.aegis_threshold_error }}</p>
+                                    </div>
+                                </div>
+                                {# The test is a form of its own, after the settings: its fields name it. #}
+                                <div class="aegis-tester"
+                                     data-aegis-tester
+                                     data-says-auto="{{ text.aegis_test_result_auto }}"
+                                     data-says-review="{{ text.aegis_test_result_review }}"
+                                     data-says-none="{{ text.aegis_test_result_none }}"
+                                     data-emotions='{"joy": "{{ text.aegis_emotion_joy }}", "sad": "{{ text.aegis_emotion_sad }}", "anger": "{{ text.aegis_emotion_anger }}", "fear": "{{ text.aegis_emotion_fear }}", "surprise": "{{ text.aegis_emotion_surprise }}", "neutral": "{{ text.aegis_emotion_neutral }}"}'>
+                                    <div class="field">
+                                        <label class="field__label" for="aegis-test-text">{{ text.aegis_test_title }}</label>
+                                        <div class="aegis-tester__row">
+                                            <input class="input"
+                                                   id="aegis-test-text"
+                                                   form="aegis-test"
+                                                   type="text"
+                                                   name="text"
+                                                   maxlength="2000"
+                                                   placeholder="{{ text.aegis_test_placeholder }}"
+                                                   aria-describedby="aegis-test-help"
+                                                   required
+                                                   {% if not content.may_review or not content.configured %}disabled{% endif %}>
+                                            <button class="btn btn-secondary"
+                                                    form="aegis-test"
+                                                    type="submit"
+                                                    {% if not content.may_review or not content.configured %}disabled{% endif %}>
+                                                {{ <icon name="sparkles" size={15} /> }}{{ text.aegis_test_button }}
+                                            </button>
+                                        </div>
+                                        <p class="field__hint" id="aegis-test-help">{{ text.aegis_test_desc }}</p>
+                                    </div>
+                                    <div class="aegis-tester__result"
+                                         data-test-result
+                                         aria-live="polite"
+                                         hidden>
+                                        <div data-aegis-scale>
+                                            {{ <aegis_scale
+                                                review_width={settings.scale.review_width}
+                                                auto_width={settings.scale.auto_width}
+                                                marker={0}
+                                                labels={settings.scale.labels}
+                                                zone_labels={settings.scale.zone_labels}
+                                                aria_label={settings.scale.aria_label}
+                                            /> }}
+                                        </div>
+                                        <div class="aegis-tester__facts">
+                                            <p class="aegis-tester__verdict" data-verdict></p>
+                                            <p class="aegis-tester__shared" data-shared hidden>{{ text.aegis_test_shared }}</p>
+                                            <dl>
+                                                <div>
+                                                    <dt>{{ text.aegis_test_toxicity }}</dt>
+                                                    <dd data-toxicity>
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt>{{ text.aegis_test_emotion }}</dt>
+                                                    <dd>
+                                                        <span class="aegis-emotion" data-emotion-dot aria-hidden="true"></span><span data-emotion></span><span class="aegis-fact__note" data-emotion-score></span>
+                                                    </dd>
+                                                </div>
+                                            </dl>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% </section_card> %}
+                            {{ <settings_card card={settings.action} /> }}
+                        </div>
+                        <div class="aegis-col">
+                            {{ <settings_card card={settings.scope} /> }}
+                            {{ <settings_card card={settings.exempt} /> }}
+                            {% <section_card title={text.aegis_privacy_title} icon="lock"> %}
+                            <div class="aegis-privacy">
+                                <ul>
+                                    <li>
+                                        {{ <icon name="send" size={14} /> }}<span>{{ text.aegis_privacy_sent }}</span>
+                                    </li>
+                                    <li>
+                                        {{ <icon name="database" size={14} /> }}<span>{{ text.aegis_privacy_kept }}</span>
+                                    </li>
+                                </ul>
+                                <div class="field">
+                                    <p class="field__label" id="aegis-training">{{ text.aegis_training_label }}</p>
+                                    {# Saved at once, as the switch of the module. #}
+                                    <div class="aegis-pills"
+                                         role="group"
+                                         aria-labelledby="aegis-training"
+                                         aria-describedby="aegis-training-help">
+                                        <button class="aegis-pills__pill"
+                                                type="button"
+                                                aria-pressed="{% if content.consent == "yes" %}true{% else %}false{% endif %}"
+                                                data-writes="PATCH {{ api }}"
+                                                data-body='{"trainingConsent": true}'
+                                                data-says="{{ text.aegis_consent_saved }}"
+                                                data-tells-why>{{ text.aegis_training_yes }}</button>
+                                        <button class="aegis-pills__pill"
+                                                type="button"
+                                                aria-pressed="{% if content.consent == "no" %}true{% else %}false{% endif %}"
+                                                data-writes="PATCH {{ api }}"
+                                                data-body='{"trainingConsent": false}'
+                                                data-says="{{ text.aegis_consent_saved }}"
+                                                data-tells-why>{{ text.aegis_training_no }}</button>
+                                    </div>
+                                    <p class="field__hint" id="aegis-training-help">{{ text.aegis_training_desc }}</p>
+                                </div>
+                                {% if not content.consent %}<p class="aegis-privacy__unset">{{ text.aegis_training_unset }}</p>{% endif %}
+                            </div>
+                            {% </section_card> %}
+                        </div>
+                    </fieldset>
+                    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_edit} /> }}
+                </form>
+                <form id="aegis-test"
+                      data-writes="POST {{ api }}/test"
+                      data-tells-why
+                      hidden>
+                </form>
+            {% else %}
+                <form data-writes="PATCH {{ api }}"
+                      data-says="{{ text.aegis_saved }}"
+                      data-tells-why
+                      data-guards>
+                    <fieldset class="aegis-grid aegis-grid--3 aegis-modules settings-form"
+                              {% if not content.may_edit %}disabled{% endif %}>
+                        {% for card in content.modules %}{{ <settings_card card={card} /> }}{% endfor %}
+                    </fieldset>
+                    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_edit} /> }}
+                </form>
+            {% endif %}
+            <p class="aegis-powered">{{ text.aegis_powered }}</p>
+            {% if content.asks_consent and content.may_edit %}
+                {% set consent_footer -%}
+                    <button class="btn btn-secondary"
+                            type="button"
+                            data-writes="PATCH {{ api }}"
+                            data-body='{"trainingConsent": false, "enabled": true}'
+                            data-says="{{ text.aegis_enabled_toast }}"
+                            data-tells-why>{{ text.aegis_consent_no }}</button>
+                    <button class="btn btn-primary"
+                            type="button"
+                            data-writes="PATCH {{ api }}"
+                            data-body='{"trainingConsent": true, "enabled": true}'
+                            data-says="{{ text.aegis_enabled_toast }}"
+                            data-tells-why>{{ text.aegis_consent_yes }}</button>
+                {%- endset %}
+                {% <modal id="aegis-consent" title={text.aegis_consent_title} close_label={text.common_close} footer={consent_footer}> %}
+                <div class="aegis-consent">
+                    <p>{{ text.aegis_consent_intro }}</p>
+                    <ul>
+                        <li>
+                            <span class="aegis-consent__yes">{{ <icon name="check-circle" size={16} /> }}</span><span>{{ text.aegis_consent_yes_desc }}</span>
+                        </li>
+                        <li>
+                            <span class="aegis-consent__no">{{ <icon name="lock" size={16} /> }}</span><span>{{ text.aegis_consent_no_desc }}</span>
+                        </li>
+                    </ul>
+                    <p class="aegis-consent__note">{{ text.aegis_consent_note }}</p>
+                </div>
+                {% </modal> %}
+            {% endif %}
+        {% endif %}
     </div>
-    {% </section_card> %}
-    {{ <settings_card card={settings.action} /> }}
-  </div>
-  <div class="aegis-col">
-    {{ <settings_card card={settings.scope} /> }}
-    {{ <settings_card card={settings.exempt} /> }}
-    {% <section_card title={text.aegis_privacy_title} icon="lock"> %}
-    <div class="aegis-privacy">
-      <ul>
-        <li>{{ <icon name="send" size={14} /> }}<span>{{ text.aegis_privacy_sent }}</span></li>
-        <li>{{ <icon name="database" size={14} /> }}<span>{{ text.aegis_privacy_kept }}</span></li>
-      </ul>
-      <div class="field">
-        <p class="field__label" id="aegis-training">{{ text.aegis_training_label }}</p>
-        {# Saved at once, as the switch of the module. #}
-        <div class="aegis-pills" role="group" aria-labelledby="aegis-training" aria-describedby="aegis-training-help">
-          <button class="aegis-pills__pill" type="button" aria-pressed="{% if content.consent == "yes" %}true{% else %}false{% endif %}" data-writes="PATCH {{ api }}" data-body='{"trainingConsent": true}' data-says="{{ text.aegis_consent_saved }}" data-tells-why>{{ text.aegis_training_yes }}</button>
-          <button class="aegis-pills__pill" type="button" aria-pressed="{% if content.consent == "no" %}true{% else %}false{% endif %}" data-writes="PATCH {{ api }}" data-body='{"trainingConsent": false}' data-says="{{ text.aegis_consent_saved }}" data-tells-why>{{ text.aegis_training_no }}</button>
-        </div>
-        <p class="field__hint" id="aegis-training-help">{{ text.aegis_training_desc }}</p>
-      </div>
-      {% if not content.consent %}<p class="aegis-privacy__unset">{{ text.aegis_training_unset }}</p>{% endif %}
-    </div>
-    {% </section_card> %}
-  </div>
-</fieldset>
-{{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_edit} /> }}
-</form>
-<form id="aegis-test" data-writes="POST {{ api }}/test" data-tells-why hidden></form>
-
-{% else %}
-<form data-writes="PATCH {{ api }}" data-says="{{ text.aegis_saved }}" data-tells-why data-guards>
-<fieldset class="aegis-grid aegis-grid--3 aegis-modules settings-form"{% if not content.may_edit %} disabled{% endif %}>
-  {% for card in content.modules %}{{ <settings_card card={card} /> }}{% endfor %}
-</fieldset>
-{{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={content.may_edit} /> }}
-</form>
-{% endif %}
-
-<p class="aegis-powered">{{ text.aegis_powered }}</p>
-
-{% if content.asks_consent and content.may_edit %}
-{% set consent_footer %}
-<button class="btn btn-secondary" type="button" data-writes="PATCH {{ api }}" data-body='{"trainingConsent": false, "enabled": true}' data-says="{{ text.aegis_enabled_toast }}" data-tells-why>{{ text.aegis_consent_no }}</button>
-<button class="btn btn-primary" type="button" data-writes="PATCH {{ api }}" data-body='{"trainingConsent": true, "enabled": true}' data-says="{{ text.aegis_enabled_toast }}" data-tells-why>{{ text.aegis_consent_yes }}</button>
-{% endset %}
-{% <modal id="aegis-consent" title={text.aegis_consent_title} close_label={text.common_close} footer={consent_footer}> %}
-<div class="aegis-consent">
-  <p>{{ text.aegis_consent_intro }}</p>
-  <ul>
-    <li><span class="aegis-consent__yes">{{ <icon name="check-circle" size={16} /> }}</span><span>{{ text.aegis_consent_yes_desc }}</span></li>
-    <li><span class="aegis-consent__no">{{ <icon name="lock" size={16} /> }}</span><span>{{ text.aegis_consent_no_desc }}</span></li>
-  </ul>
-  <p class="aegis-consent__note">{{ text.aegis_consent_note }}</p>
-</div>
-{% </modal> %}
-{% endif %}
-{% endif %}
-</div>
 {% endblock content %}
-
 {% block scripts %}
     {% if aegis.content %}
-    <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/layout/modal.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/security/settings_cards.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/security/aegis.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/dependent_fields.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/multi_select.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/layout/modal.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/security/settings_cards.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/security/aegis.js" %}'></script>
     {% endif %}
 {% endblock scripts %}

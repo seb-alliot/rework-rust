@@ -1,0 +1,89 @@
+{# The candidatures: the filters, the list and the open one. `board`: a `Board`
+   of `pages/dashboard/staff/recruitment/candidates.rs`. The filters and the
+   rows are links: `live_parts.js` reads the parts again in place.
+   `recruitment.js` applies the search and the two choices. #}
+{% component recruitment_board(board, text) %}
+<div class="stack rc">
+    <div id="rc-pills" data-live-part>
+        {{ <filters label={text.recruit_tab_applications} filters={board.pills} /> }}
+    </div>
+    <div class="rc__tools">
+        <label class="rc__search">
+            {{ <icon name="search" size={14} /> }}
+            <input class="input"
+                   type="search"
+                   name="q"
+                   value="{{ board.search }}"
+                   placeholder="{{ text.recruit_search_ph }}"
+                   aria-label="{{ text.recruit_search_ph }}"
+                   autocomplete="off"
+                   data-filter>
+        </label>
+        {% if board.forms | length > 1 %}
+            <select class="input rc__choice"
+                    name="form"
+                    aria-label="{{ text.recruit_filter_form_aria }}"
+                    data-filter>
+                <option value="">{{ text.recruit_filter_form_all }}</option>
+                {% for form in board.forms %}
+                    <option value="{{ form.id }}"
+                            {% if form.id == board.form %}selected{% endif %}>{{ form.name }}</option>
+                {% endfor %}
+            </select>
+        {% endif %}
+        <select class="input rc__choice"
+                name="sort"
+                aria-label="{{ text.recruit_sort_aria }}"
+                data-filter>
+            <option value="">{{ text.recruit_sort_newest }}</option>
+            <option value="oldest"{% if board.oldest_first %} selected{% endif %}>{{ text.recruit_sort_oldest }}</option>
+        </select>
+        <div id="rc-exports" data-live-part>
+            {{ <menu id="rc-export" label={text.an_export_button} items={board.export} icon="download" /> }}
+        </div>
+    </div>
+    <div class="rc__board"
+         id="rc-board"
+         data-live-part
+         data-picked="{{ board.picked }}">
+        {% if board.none %}
+            <section class="section-card section-card--flush rc__none">
+                {% <empty_state
+                    title={board.none.title}
+                    description={text.recruit_empty_filtered_hint}
+                    icon={board.none.icon}
+                > %}<a class="btn btn-secondary btn-sm" href="{{ board.none.all }}">{{ <icon
+                    name="list-filter"
+                    size={15}
+                /> }}{{ text.recruit_show_all }}</a>{% </empty_state> %}
+            </section>
+        {% else %}
+            <section class="section-card section-card--flush rc__list">
+                <ul class="rc-list"
+                    aria-label="{{ text.recruit_tab_applications }}"
+                    data-candidates>
+                    {% for row in board.rows %}
+                        <li>
+                            <a class="rc-row"
+                               id="cand-{{ row.id }}"
+                               href="{{ row.href }}"
+                               {% if row.is_open %}aria-current="true"{% endif %}>
+                                <span class="rc-avatar" aria-hidden="true">{{ row.initial }}</span>
+                                <span class="rc-row__who">
+                                    <span class="rc-row__name"><span>{{ row.name }}</span>
+                                    {% if row.has_notes %}{{ <icon name="message-square" size={12} /> }}{% endif %}
+                                </span>
+                                <span class="rc-row__about">{{ row.about }}</span>
+                            </span>
+                            {% if row.status %}{{ <badge label={row.status.label} tone={row.status.tone} /> }}{% endif %}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+            <p class="rc__keys">{{ text.recruit_keyboard_hint }}</p>
+        </section>
+        {% if board.file %}{{ <recruitment_file file={board.file} text={text} /> }}{% endif %}
+    {% endif %}
+</div>
+</div>
+{% endcomponent recruitment_board %}

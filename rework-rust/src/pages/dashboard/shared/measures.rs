@@ -4,7 +4,7 @@ use runique::prelude::Serialize;
 
 use crate::pages::dashboard::shared::{
     charts,
-    translated_texts::{change_in, text},
+    translated_texts::{change_in, decimal, text},
 };
 
 /// Under it, a change is none.
@@ -64,6 +64,11 @@ impl Figure {
         Self { hint, ..self }
     }
 
+    /// Says how it moved, worked out by the page: in points, inverted…
+    pub fn changed(self, change: Option<Change>) -> Self {
+        Self { change, ..self }
+    }
+
     /// Compares `now` with the day before, if there is one.
     pub fn since(self, now: f64, before: Option<f64>) -> Self {
         let change = before.map(|before| Change::since(now, before));
@@ -93,6 +98,23 @@ impl Change {
 
     pub fn points(delta: f64) -> Self {
         Self::new(delta, "anx_unit_points", "value")
+    }
+
+    /// In the measure's own unit, a count: `+12`.
+    pub fn absolute(delta: f64) -> Self {
+        let written = decimal(delta.abs(), 1);
+        let (text, direction) = if written == "0" {
+            ("=".to_string(), "flat")
+        } else if delta > 0.0 {
+            (format!("+{written}"), "up")
+        } else {
+            (format!("−{written}"), "down")
+        };
+        Self {
+            text,
+            direction,
+            verdict: direction,
+        }
     }
 
     /// For a measure better lower: going up is bad news.

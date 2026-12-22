@@ -216,9 +216,11 @@ pub async fn quick_setup(
 
 fn setup_of(filters: &Map<String, Value>, raid: &Map<String, Value>, detail: String) -> Setup {
     let holds = |level: &Value, saved: &Map<String, Value>| {
-        level
-            .as_object()
-            .is_some_and(|level| level.iter().all(|(key, value)| saved.get(key) == Some(value)))
+        level.as_object().is_some_and(|level| {
+            level
+                .iter()
+                .all(|(key, value)| saved.get(key) == Some(value))
+        })
     };
     let levels = levels();
     let active = levels
@@ -258,9 +260,14 @@ fn setup_of(filters: &Map<String, Value>, raid: &Map<String, Value>, detail: Str
 }
 
 fn tiles(filters: &Map<String, Value>, raid: &Map<String, Value>) -> Tiles {
-    let is_on = |values: &Map<String, Value>, key: &str| values.get(key) == Some(&Value::Bool(true));
+    let is_on =
+        |values: &Map<String, Value>, key: &str| values.get(key) == Some(&Value::Bool(true));
     let number = |values: &Map<String, Value>, key: &str| {
-        values.get(key).and_then(Value::as_i64).unwrap_or(0).to_string()
+        values
+            .get(key)
+            .and_then(Value::as_i64)
+            .unwrap_or(0)
+            .to_string()
     };
     let on = [
         "spamEnabled",
@@ -276,10 +283,14 @@ fn tiles(filters: &Map<String, Value>, raid: &Map<String, Value>) -> Tiles {
     .iter()
     .filter(|key| is_on(filters, key))
     .count()
-        + ["antiRaidEnabled", "scamFilterEnabled", "scamImageFilterEnabled"]
-            .iter()
-            .filter(|key| is_on(raid, key))
-            .count();
+        + [
+            "antiRaidEnabled",
+            "scamFilterEnabled",
+            "scamImageFilterEnabled",
+        ]
+        .iter()
+        .filter(|key| is_on(raid, key))
+        .count();
     let off = || text("am_presets_tile_off");
     let spam_on = is_on(filters, "spamEnabled");
     let action = filters

@@ -1,0 +1,100 @@
+{# Segments side by side. `compare`: a `Compare` of
+   `pages/dashboard/general/server_analytics/compare.rs`; `text`: the texts of
+   the page. The form of the segments is sent as soon as one changes. #}
+{% component compare(compare, text) %}
+{% set form = compare.form %}
+<div class="anx-stack">
+    {% <section_card title={text.anx_cmp_title} description={text.anx_cmp_desc}> %}
+    <div class="compare">
+        <div class="compare__toolbar">
+            <nav class="anx-pills" aria-label="{{ text.anx_cmp_kind }}">
+                {% for kind in compare.kinds %}
+                    <a class="anx-pill"
+                       href="{{ kind.href }}"
+                       {% if kind.active %}aria-current="true"{% endif %}>{{ kind.label }}</a>
+                {% endfor %}
+            </nav>
+            <nav class="anx-pills" aria-label="{{ text.anx_conc_metric }}">
+                {% for metric in compare.metrics %}
+                    <a class="anx-pill"
+                       href="{{ metric.href }}"
+                       {% if metric.active %}aria-current="true"{% endif %}>{{ metric.label }}</a>
+                {% endfor %}
+            </nav>
+        </div>
+        <form class="compare__picks"
+              method="get"
+              action="{{ form.action }}"
+              data-submits-on-change>
+            {% for field in form.kept %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+            {% if form.is_period %}
+                <p class="compare__hint">{{ text.anx_cmp_period_a_hint }}</p>
+                <label class="compare__field">
+                    <span>{{ text.anx_cmp_period_b_start }}</span>
+                    <input class="input" type="date" name="since" value="{{ form.since }}">
+                </label>
+                <label class="compare__field">
+                    <span>{{ text.anx_cmp_period_b_end }}</span>
+                    <input class="input"
+                           type="date"
+                           name="until"
+                           value="{{ form.until }}"
+                           {% if form.since %}min="{{ form.since }}"{% endif %}>
+                </label>
+            {% else %}
+                {% for pick in form.picks %}
+                    <div class="compare__field">
+                        <label for="{{ pick.id }}">
+                            <span class="compare__dot" data-style="background: {{ pick.color }};"></span>{{ pick.label }}
+                        </label>
+                        {{ <searchable_select
+                            id={pick.id}
+                            name={pick.name}
+                            options={form.choices}
+                            value={pick.value}
+                            placeholder={form.placeholder}
+                            show_id={false}
+                        /> }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </form>
+    </div>
+    {% </section_card> %}
+    {% if compare.missing %}
+        {{ <callout text={compare.missing} /> }}
+    {% else %}
+        {% if compare.voice_unavailable %}{{ <callout text={text.anx_voice_unavailable} /> }}{% endif %}
+        {% <section_card title={text.anx_cmp_chart}> %}
+        {% if compare.chart %}{{ <series_chart chart={compare.chart} /> }}{% endif %}
+        {% </section_card> %}
+        {% <section_card title={text.anx_cmp_table}> %}
+        <div class="table-scroll">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ text.anx_cmp_metric }}</th>
+                        {% for head in compare.heads %}
+                            <th scope="col" class="table__number">
+                                <span class="compare__dot" data-style="background: {{ head.color }};"></span>{{ head.label }}
+                            </th>
+                        {% endfor %}
+                        <th scope="col" class="table__number">{{ text.anx_cmp_diff }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in compare.rows %}
+                        <tr>
+                            <th scope="row">{{ row.label }}</th>
+                            {% for value in row.values %}<td class="table__number">{{ value }}</td>{% endfor %}
+                            <td class="table__number">{{ row.change }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="compare__hint">{{ text.anx_cmp_diff_hint }}</p>
+        {% </section_card> %}
+    {% endif %}
+</div>
+{% endcomponent compare %}

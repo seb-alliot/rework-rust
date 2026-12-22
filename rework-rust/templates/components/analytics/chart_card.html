@@ -1,0 +1,208 @@
+{# The card of a curve. `card`: a `ChartCard` of
+   `pages/dashboard/general/server_analytics/chart_card.rs`; `text`: the texts of
+   the page. Its links keep the period and the filters: the page reloads with
+   the measure, the step or the drawing picked. #}
+{% component chart_card(card, text) %}
+<section class="chart-card">
+    <nav class="metric-tabs chart-card__tiles"
+         aria-label="{{ text.anx_metrics_label }}">
+        {% for tile in card.tiles %}
+            <a class="metric-tab"
+               href="{{ tile.href }}"
+               data-style="--metric-color: {{ tile.color }};"
+               {% if tile.hint %}title="{{ tile.hint }}"{% endif %}
+               {% if tile.active %}aria-current="true"{% endif %}>
+                <span class="metric-tab__label">{{ tile.label }}
+                    {% if tile.tag %}{{ <server_tag tag={tile.tag.text} badge_url={tile.tag.badge_url} /> }}{% endif %}
+                </span>
+                <span class="metric-tab__row"><span class="metric-tab__value">{{ tile.value }}</span></span>
+                {% if tile.previous %}<span class="metric-tab__hint">{{ tile.previous }}</span>{% endif %}
+            </a>
+        {% endfor %}
+    </nav>
+    {# On a phone: one measure at a time, picked or swiped. #}
+    <div class="chart-card__phone">
+        <nav class="chart-card__rail" aria-label="{{ text.anx_metrics_label }}">
+            {% for tile in card.tiles %}
+                <a href="{{ tile.href }}"
+                   {% if tile.active %}aria-current="true"{% endif %}>{{ tile.short }}</a>
+            {% endfor %}
+        </nav>
+        <div class="chart-card__hero"
+             data-swipe-before="{{ card.hero.before or "" }}"
+             data-swipe-after="{{ card.hero.after or "" }}">
+            <span class="chart-card__hero-value">{{ card.hero.value }}</span>
+            <span class="chart-card__hero-label">{{ card.hero.label }}</span>
+            {% if card.hero.delta %}
+                <span class="chart-card__hero-delta chart-card__hero-delta--pill{% if card.hero.tone %} chart-card__tone--{{ card.hero.tone }}{% endif %}">{{ card.hero.delta }}</span>
+            {% elif card.hero.previous %}
+                <span class="chart-card__hero-delta">{{ card.hero.previous }}</span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="chart-card__toolbar">
+        <nav class="chart-card__pills" aria-label="{{ text.anx_gran_label }}">
+            {% for step in card.steps %}
+                <a class="chart-card__pill"
+                   href="{{ step.href }}"
+                   {% if step.active %}aria-current="true"{% endif %}>{{ step.label }}</a>
+            {% endfor %}
+        </nav>
+        <div class="chart-card__views"
+             role="group"
+             aria-label="{{ text.anx_view_label }}">
+            {% for view in card.views %}
+                {% if view.disabled %}
+                    <span class="chart-card__view{% if view.is_wide_only %} chart-card__wide{% endif %}"
+                          aria-disabled="true"
+                          title="{{ view.label }}">{{ <icon name={view.icon} size={16} /> }}<span class="sr-only">{{ view.label }}</span></span>
+                {% else %}
+                    <a class="chart-card__view{% if view.is_wide_only %} chart-card__wide{% endif %}"
+                       href="{{ view.href }}"
+                       title="{{ view.label }}"
+                       {% if view.active %}aria-current="true"{% endif %}>{{ <icon
+                           name={view.icon}
+                           size={16}
+                       /> }}<span class="sr-only">{{ view.label }}</span></a>
+                {% endif %}
+            {% endfor %}
+        </div>
+        <div class="chart-card__layers">
+            {% for layer in [card.smooth, card.previous, card.forecast] %}
+                {% if layer %}
+                    {% if layer.disabled %}
+                        <span class="chart-card__pill"
+                              aria-disabled="true"
+                              {% if layer.title %}title="{{ layer.title }}"{% endif %}>{{ layer.label }}</span>
+                    {% else %}
+                        <a class="chart-card__pill"
+                           href="{{ layer.href }}"
+                           aria-pressed="{{ layer.active }}"
+                           {% if layer.active %}aria-current="true"{% endif %}>{{ layer.label }}</a>
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+            {% if card.note %}
+                <button class="btn btn-ghost btn-sm chart-card__add-note chart-card__wide"
+                        type="button"
+                        data-toggles-note
+                        aria-expanded="false">
+                    {{ <icon name="plus" size={15} /> }}{{ text.anx_note_add }}
+                </button>
+            {% endif %}
+        </div>
+    </div>
+    {% if card.note %}
+        <form class="chart-card__note"
+              hidden
+              data-writes="{{ card.note.writes }}"
+              data-tells-why>
+            <label class="chart-card__note-field">
+                <span>{{ text.anx_note_date }}</span>
+                <input class="input"
+                       type="date"
+                       name="dateKey"
+                       value="{{ card.note.date }}"
+                       min="{{ card.note.min }}"
+                       max="{{ card.note.max }}"
+                       required>
+            </label>
+            <label class="chart-card__note-field chart-card__note-field--grow">
+                <span>{{ text.anx_note_label }}</span>
+                <input class="input"
+                       type="text"
+                       name="label"
+                       maxlength="80"
+                       placeholder="{{ text.anx_note_placeholder }}"
+                       required>
+            </label>
+            <div class="chart-card__note-actions">
+                <button class="btn btn-ghost btn-sm" type="button" data-toggles-note>{{ text.anx_note_cancel }}</button>
+                <button class="btn btn-primary btn-sm" type="submit">{{ text.anx_note_save }}</button>
+            </div>
+            <p class="chart-card__note-hint">{{ text.anx_note_hint }}</p>
+        </form>
+    {% endif %}
+    {% if card.hour_fallback %}{{ <callout text={text.anx_hourly_unavailable} /> }}{% endif %}
+    <div class="chart-card__plot">
+        {% if card.table %}
+            <div class="table-scroll">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.anx_table_period }}</th>
+                            <th scope="col" class="table__number">{{ card.table.head }}</th>
+                            {% if card.previous.active %}<th scope="col" class="table__number">{{ text.anx_table_previous }}</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in card.table.rows %}
+                            <tr>
+                                <th scope="row">{{ row.label }}</th>
+                                <td class="table__number">{{ row.value }}</td>
+                                {% if card.previous.active %}<td class="table__number chart-card__muted">{{ row.previous }}</td>{% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% elif card.stack %}
+            {% if card.stack.is_unavailable %}
+                {{ <callout text={text.anx_breakdown_unavailable} /> }}
+            {% elif card.stack.chart %}
+                {{ <series_chart chart={card.stack.chart} /> }}
+            {% else %}
+                <p class="chart-card__empty">{{ text.anx_breakdown_empty }}</p>
+            {% endif %}
+        {% elif card.chart %}
+            {{ <series_chart chart={card.chart} /> }}
+        {% endif %}
+    </div>
+    <dl class="chart-card__facts">
+        {% for fact in card.facts %}
+            <div>
+                <dt {% if fact.title %}title="{{ fact.title }}"{% endif %}>{{ fact.label }}</dt>
+                <dd {% if fact.tone %}class="chart-card__tone--{{ fact.tone }}"{% endif %}>
+                    {{ fact.value }}
+                    {% if fact.sub %}<span class="chart-card__sub">{{ fact.sub }}</span>{% endif %}
+                </dd>
+            </div>
+        {% endfor %}
+        {% if card.outlook %}
+            <div class="chart-card__outlook">
+                <dt>{{ card.forecast.label }}</dt>
+                <dd>
+                    {{ card.outlook }}
+                </dd>
+            </div>
+        {% endif %}
+    </dl>
+    {% if card.markers %}
+        <div class="chart-card__markers">
+            <h4>{{ text.anx_markers_title }}</h4>
+            <ul>
+                {% for marker in card.markers %}
+                    <li>
+                        <span class="chart-card__marker-icon{% if marker.is_note %} chart-card__marker-icon--note{% endif %}"
+                              aria-hidden="true">{{ <icon name={marker.icon} size={14} /> }}</span>
+                        <span class="chart-card__marker-date">{{ marker.date }}</span>
+                        <span class="chart-card__marker-text">{{ marker.text }}
+                            {% if marker.author %}<span class="chart-card__muted">{{ marker.author }}</span>{% endif %}
+                        </span>
+                        {% if marker.deletes %}
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    data-writes="{{ marker.deletes }}"
+                                    data-tells-why
+                                    aria-label="{{ text.anx_note_delete }}"
+                                    title="{{ text.anx_note_delete }}">
+                                {{ <icon name="x" size={14} /> }}
+                            </button>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+</section>
+{% endcomponent chart_card %}

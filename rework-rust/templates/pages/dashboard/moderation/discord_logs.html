@@ -1,50 +1,75 @@
 {# `logs`: a `DiscordLogsPage` of `pages/dashboard/moderation/discord_logs/mod.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ logs.text.lg_page_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ logs.text.lg_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
-    <link rel="stylesheet" href='{% static "components/analytics/bar_list.css" %}'>
-    <link rel="stylesheet" href='{% static "components/analytics/kpi_tile.css" %}'>
-    <link rel="stylesheet" href='{% static "components/dashboard/journal_table.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/dashboard/journal_table.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/callout.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/multi_select.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/role_rights.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/multi_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/role_rights.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/moderation/discord_logs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/moderation/discord_logs.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = logs.text %}
-{{ <page_header title={text.lg_page_title} description={text.lg_page_desc} /> }}
-{% if logs.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={logs.modules} /> }}
-{% else %}
-<div class="stack">
-{{ <page_tabs label={text.lg_page_title} tabs={logs.tabs} /> }}
-{% if logs.journal %}{{ <journal_table table={logs.journal} /> }}
-{% elif logs.changes %}{{ <structural_changes content={logs.changes} api={logs.api} text={text} /> }}
-{% elif logs.publication %}{{ <log_publication content={logs.publication} api={logs.api} failure={logs.failure} text={text} /> }}
-{% elif logs.automod %}{{ <automod_triggers content={logs.automod} text={text} /> }}
-{% else %}{% <section_card flush={true}> %}{{ <empty_state title={logs.failure} icon="list" /> }}{% </section_card> %}{% endif %}
-</div>
-{% endif %}
+    {% set text = logs.text %}
+    {{ <page_header title={text.lg_page_title} description={text.lg_page_desc} /> }}
+    {% if logs.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={logs.modules} /> }}
+    {% else %}
+        <div class="stack">
+            {{ <page_tabs label={text.lg_page_title} tabs={logs.tabs} /> }}
+            {% if logs.journal %}
+                {{ <journal_table table={logs.journal} /> }}
+            {% elif logs.changes %}
+                {{ <structural_changes content={logs.changes} api={logs.api} text={text} /> }}
+            {% elif logs.publication %}
+                {{ <log_publication content={logs.publication} api={logs.api} failure={logs.failure} text={text} /> }}
+            {% elif logs.automod %}
+                {{ <automod_triggers content={logs.automod} text={text} /> }}
+            {% else %}
+                {% <section_card flush={true}> %}{{ <empty_state title={logs.failure} icon="list" /> }}{% </section_card> %}
+            {% endif %}
+        </div>
+    {% endif %}
 {% endblock content %}
-
 {% block scripts %}
     {% if logs.publication %}
-    {# Before `search_select.js`, which reads the channels it adds. #}
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/moderation/event_routing.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/search_select.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/forms/repeated_rows.js" %}'></script>
+        {# Before `search_select.js`, which reads the channels it adds. #}
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/moderation/event_routing.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/search_select.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/repeated_rows.js" %}'></script>
     {% endif %}
-    {% if logs.publication or logs.changes %}<script {% csp %} type="module" src='{% static "components/forms/multi_select.js" %}'></script>{% endif %}
+    {% if logs.publication or logs.changes %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/forms/multi_select.js" %}'></script>
+    {% endif %}
 {% endblock scripts %}

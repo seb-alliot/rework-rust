@@ -3,14 +3,19 @@
 {% set shown_message = message %}
 {% set shown_error = error %}
 {% if state %}
-  {% set shown_message = state.state.message %}
-  {% set shown_error = state.state.error %}
+    {% set shown_message = state.state.message %}
+    {% set shown_error = state.state.error %}
 {% endif %}
 {% if shown_error or shown_message or idle_text %}
-<div class="inline-feedback{% if shown_error %} inline-feedback--error{% elif shown_message %} inline-feedback--success{% endif %}"{% if shown_error %} role="alert"{% else %} role="status"{% endif %}>
-  {% if shown_error %}<span>{{ shown_error }}</span>
-  {% elif shown_message %}<span>{{ shown_message }}</span>
-  {% else %}<span>{{ idle_text }}</span>{% endif %}
-</div>
+    <div class="inline-feedback{% if shown_error %} inline-feedback--error{% elif shown_message %} inline-feedback--success{% endif %}"
+         {% if shown_error %} role="alert"{% else %} role="status"{% endif %}>
+        {% if shown_error %}
+            <span>{{ shown_error }}</span>
+        {% elif shown_message %}
+            <span>{{ shown_message }}</span>
+        {% else %}
+            <span>{{ idle_text }}</span>
+        {% endif %}
+    </div>
 {% endif %}
 {% endcomponent inline_feedback %}

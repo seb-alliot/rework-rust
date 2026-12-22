@@ -1,0 +1,205 @@
+{# The content of a community site. `content`: a `Content` of
+   `pages/dashboard/community/site/content.rs`; `api`: the site's API. #}
+{% component site_content(content, api: string, text) %}
+{% if content.views | length > 1 %}{{ <filters label={text.ste_tab_content} filters={content.views} /> }}{% endif %}
+{# ── Pages of one kind ───────────────────────────────────────────────────── #}
+{% if content.pages %}
+    {% set pages = content.pages %}
+    <section class="section-card section-card--flush st-pages">
+        <header class="st-pages__head">
+            <div>
+                <h2 class="st-strong">{{ pages.title }}</h2>
+                <p class="st-quiet">{{ pages.description }}</p>
+            </div>
+            <div class="st-pages__tools">
+                <form data-submits-on-change>
+                    <input class="input input--sm st-pages__search"
+                           type="search"
+                           name="q"
+                           value="{{ pages.search }}"
+                           placeholder="{{ text.ste_search_pages }}"
+                           aria-label="{{ text.ste_search_pages }}">
+                </form>
+                <button class="btn btn-primary btn-sm" type="button" data-opens="st-new-page">
+                    {{ <icon name="plus" size={15} /> }}{{ pages.new_label }}
+                </button>
+            </div>
+        </header>
+        {% if pages.rows %}
+            <ul class="st-page-list">
+                {% for row in pages.rows %}
+                    <li data-style="--depth: {{ row.depth }};">
+                        <a class="st-entry" href="{{ row.edits }}">
+                            <span class="st-entry__visibility" title="{{ row.visibility.label }}">{{ <icon name={row.visibility.icon} size={16} /> }}</span>
+                            <span class="st-entry__text">
+                                <span class="st-entry__title">{{ row.title }}
+                                    {% if row.is_home %}<span class="st-entry__home">{{ text.ste_home_badge }}</span>{% endif %}
+                                </span>
+                                <span class="st-entry__said">{{ row.said }}</span>
+                            </span>
+                        </a>
+                        <span class="st-pill st-pill--{{ row.status.tone }}">{{ row.status.label }}</span>
+                        <div class="st-entry__actions">
+                            {% if row.up %}
+                                <button class="btn btn-ghost btn-sm btn-icon"
+                                        type="button"
+                                        aria-label="{{ text.ste_move_up }}"
+                                        data-writes="POST {{ api }}/pages/reorder"
+                                        data-body="{{ row.up }}"
+                                        data-tells-why>
+                                    {{ <icon name="arrow-up" size={15} /> }}
+                                </button>
+                            {% endif %}
+                            {% if row.down %}
+                                <button class="btn btn-ghost btn-sm btn-icon"
+                                        type="button"
+                                        aria-label="{{ text.ste_move_down }}"
+                                        data-writes="POST {{ api }}/pages/reorder"
+                                        data-body="{{ row.down }}"
+                                        data-tells-why>
+                                    {{ <icon name="arrow-down" size={15} /> }}
+                                </button>
+                            {% endif %}
+                            {% if row.can_be_home %}
+                                <button class="btn btn-ghost btn-sm btn-icon"
+                                        type="button"
+                                        aria-label="{{ text.ste_set_home }}"
+                                        title="{{ text.ste_set_home }}"
+                                        data-writes="PATCH {{ api }}"
+                                        data-body='{"homePageId": "{{ row.id }}"}'
+                                        data-says="{{ text.ste_home_set }}"
+                                        data-tells-why>
+                                    {{ <icon name="home" size={15} /> }}
+                                </button>
+                            {% endif %}
+                            {% if row.public_url %}
+                                <a class="btn btn-ghost btn-sm btn-icon"
+                                   href="{{ row.public_url }}"
+                                   target="_blank"
+                                   rel="noopener"
+                                   aria-label="{{ text.ste_view }}">{{ <icon name="external-link" size={15} /> }}</a>
+                            {% endif %}
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    aria-label="{{ text.common_delete }}"
+                                    data-writes="DELETE {{ api }}/pages/{{ row.id }}"
+                                    data-confirms="{{ row.delete_question }}"
+                                    data-tells-why>
+                                {{ <icon name="trash-2" size={15} /> }}
+                            </button>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% elif pages.search %}
+            {% <empty_state
+                title={text.ste_search_none}
+                icon="file-text"
+            > %}<a class="btn btn-secondary btn-sm" href="{{ pages.unfiltered }}">{{ <icon
+                name="eraser"
+                size={15}
+            /> }}{{ text.common_clear_search }}</a>{% </empty_state> %}
+        {% else %}
+            {% <empty_state title={text.ste_pages_empty} description={text.ste_pages_empty_desc} icon="file-text"> %}
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-opens="st-new-page">{{ pages.new_label }}</button>
+            {% </empty_state> %}
+        {% endif %}
+    </section>
+    {% set footer -%}
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-primary" type="submit" form="st-new-page-form">{{ text.ste_create_and_edit }}</button>
+    {%- endset %}
+    {% <modal id="st-new-page" title={pages.new_label} close_label={text.common_close} size="sm" footer={footer}> %}
+    <form class="stack"
+          id="st-new-page-form"
+          data-writes="POST {{ api }}/pages"
+          data-body='{"kind": "{{ pages.kind }}"}'
+          data-goes-to="{{ pages.edits_new }}"
+          data-tells-why>
+        {% <field id="st-new-title" label={text.ste_page_title} required={true}> %}
+        <input class="input"
+               id="st-new-title"
+               name="title"
+               maxlength="140"
+               required
+               autofocus>
+        {% </field> %}
+        {% if pages.kind == "WIKI" %}
+            {% <field id="st-new-parent" label={text.ste_parent}> %}
+            <select class="input" id="st-new-parent" name="parentId" data-or-null>
+                <option value="">{{ text.ste_parent_root }}</option>
+                {% for parent in pages.parents %}<option value="{{ parent.id }}">{{ parent.title }}</option>{% endfor %}
+            </select>
+            {% </field> %}
+        {% endif %}
+    </form>
+    {% </modal> %}
+{% endif %}
+{# ── Comments the moderation held back ───────────────────────────────────── #}
+{% if content.comments %}
+    {% set comments = content.comments %}
+    <section class="section-card section-card--flush st-pages">
+        <header class="st-pages__head">
+            <div>
+                <h2 class="st-strong">{{ text.ste_comments_title }}</h2>
+                <p class="st-quiet">{{ text.ste_comments_desc }}</p>
+            </div>
+            {{ <filters label={text.ste_comments_filter} filters={comments.statuses} /> }}
+        </header>
+        {% if comments.rows %}
+            <ul class="st-comments">
+                {% for comment in comments.rows %}
+                    <li>
+                        {% if comment.avatar_url %}
+                            <img class="st-comment__avatar"
+                                 src="{{ comment.avatar_url }}"
+                                 alt=""
+                                 loading="lazy">
+                        {% else %}
+                            <span class="st-comment__avatar"></span>
+                        {% endif %}
+                        <div class="st-comment__text">
+                            <p class="st-small">
+                                <strong>{{ comment.author }}</strong> · {{ comment.said }}
+                            </p>
+                            <p class="st-comment__content">{{ comment.content }}</p>
+                            {% if comment.reason %}<p class="st-comment__reason">{{ comment.reason }}</p>{% endif %}
+                        </div>
+                        <div class="st-comment__actions">
+                            {% if comment.can_show %}
+                                <button class="btn btn-secondary btn-sm"
+                                        type="button"
+                                        data-writes="PATCH {{ api }}/comments/{{ comment.id }}"
+                                        data-body='{"status": "VISIBLE"}'
+                                        data-tells-why>
+                                    {{ <icon name="eye" size={15} /> }}{{ text.ste_comment_show }}
+                                </button>
+                            {% endif %}
+                            {% if comment.can_hide %}
+                                <button class="btn btn-ghost btn-sm"
+                                        type="button"
+                                        data-writes="PATCH {{ api }}/comments/{{ comment.id }}"
+                                        data-body='{"status": "HIDDEN"}'
+                                        data-tells-why>
+                                    {{ <icon name="eye-off" size={15} /> }}{{ text.ste_comment_hide }}
+                                </button>
+                            {% endif %}
+                            <button class="btn btn-ghost btn-sm btn-icon"
+                                    type="button"
+                                    aria-label="{{ text.common_delete }}"
+                                    data-writes="DELETE {{ api }}/comments/{{ comment.id }}"
+                                    data-tells-why>
+                                {{ <icon name="trash-2" size={15} /> }}
+                            </button>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            {{ <empty_state title={text.ste_comments_empty} icon="message-square" /> }}
+        {% endif %}
+    </section>
+{% endif %}
+{% endcomponent site_content %}

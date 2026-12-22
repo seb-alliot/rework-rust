@@ -1,0 +1,84 @@
+{# `events`: an `Events` of `pages/dashboard/leveling/prestige/events.rs`. #}
+{% component prestige_events(events, api: string, may_manage: bool, text) %}
+{% set adds -%}
+    {% if may_manage %}
+        {{ <button label={text.prg_btn_new_event} variant="primary" size="sm" icon="plus" opens="event-window" /> }}
+    {% endif %}
+{%- endset %}
+{% <section_card title={text.prg_section_events} description={text.prg_events_hint} icon="zap" actions={adds}> %}
+{% if not events.rows %}
+    {{ <empty_state title={text.prg_event_empty} icon="zap" /> }}
+{% else %}
+    <ul class="prestige-events">
+        {% for event in events.rows %}
+            <li>
+                <span class="prestige-status prestige-status--{{ event.tone }}">{{ event.status }}</span>
+                <div>
+                    <b>{{ event.title }}</b><small>{{ event.period }}</small>
+                </div>
+                <span class="prestige-events__result">{{ event.result }}</span>
+                {% if may_manage and event.may_cancel %}
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-writes="DELETE {{ api }}/events/{{ event.id }}"
+                            data-tells-why>{{ text.prg_btn_cancel_event }}</button>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}
+{% </section_card> %}
+{% if may_manage %}
+    {% set footer -%}
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.prg_btn_cancel }}</button>
+        <button class="btn btn-primary" type="submit" form="event-form">{{ text.prg_btn_create }}</button>
+    {%- endset %}
+    {% <modal id="event-window" title={text.prg_btn_new_event} close_label={text.prg_btn_cancel} footer={footer}> %}
+    <form class="stack"
+          id="event-form"
+          data-writes="POST {{ api }}/events"
+          data-omits="announceChannelId"
+          data-tells-why>
+        <div class="field-pair">
+            {% <field id="event-type" label={text.prg_event_type}> %}
+            <select class="input" id="event-type" name="type">
+                {% for kind in events.kinds %}<option value="{{ kind[0] }}">{{ kind[1] }}</option>{% endfor %}
+            </select>
+            {% </field> %}
+            {% <field id="event-name" label={text.prg_event_name}> %}
+            <input class="input" id="event-name" name="name" maxlength="80">
+            {% </field> %}
+            {% <field id="event-multiplier" label={text.prg_event_multiplier}> %}
+            <input class="input"
+                   id="event-multiplier"
+                   type="number"
+                   name="multiplier"
+                   min="1"
+                   max="10"
+                   step="0.5"
+                   value="2"
+                   required
+                   data-number>
+            {% </field> %}
+            {% <field id="event-duration" label={text.prg_event_duration}> %}
+            <input class="input"
+                   id="event-duration"
+                   type="number"
+                   name="durationMinutes"
+                   min="5"
+                   max="1440"
+                   value="60"
+                   required
+                   data-number>
+            {% </field> %}
+        </div>
+        {% <field id="event-channel" label={text.prg_event_channel}> %}
+        <select class="input" id="event-channel" name="announceChannelId">
+            <option value="">-</option>
+            {% for channel in events.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
+        </select>
+        {% </field> %}
+    </form>
+    {% </modal> %}
+{% endif %}
+{% endcomponent prestige_events %}

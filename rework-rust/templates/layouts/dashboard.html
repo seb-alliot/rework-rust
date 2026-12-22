@@ -1,41 +1,64 @@
 {# The dashboard's pages: the menu, the top bar, and the content between.
    `shell`: a `Shell` of `pages/dashboard/layout/page_frame.rs`. #}
-<!doctype html>
+<!DOCTYPE html>
 <html lang="{{ lang }}">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}{{ shell.guild.name }}{% endblock title %} · Kotbo</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    {% include "includes/import_map.html" %}
-    {# Before the styles: the page is never painted in the wrong theme. #}
-    <script {% csp %} src='{% static "js/shared/theme.js" %}'></script>
-    <link rel="stylesheet" href='{% static "css/shared/base.css" %}'>
-    <link rel="stylesheet" href='{% static "css/layouts/dashboard.css" %}'>
-    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
-    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
-    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
-    <link rel="stylesheet" href='{% static "components/dashboard/sidebar.css" %}'>
-    <link rel="stylesheet" href='{% static "components/dashboard/topbar.css" %}'>
-    <link rel="stylesheet" href='{% static "components/dashboard/page_header.css" %}'>
-    <link rel="stylesheet" href='{% static "components/layout/section_card.css" %}'>
-    {% block styles %}{% endblock styles %}
-  </head>
-  <body class="dashboard" data-guild="{{ shell.guild_id }}" data-save-failed="{{ shell.text.save_failed }}">
-    <a class="skip-link" href="#main-content">{{ shell.text.mlx_skip }}</a>
-    {% csrf %}
-    {{ <sidebar shell={shell} /> }}
-    <div class="dashboard__content">
-      {{ <topbar shell={shell} lang={lang} /> }}
-      <main class="dashboard__main" id="main-content" tabindex="-1">
-        {% block content %}{% endblock content %}
-      </main>
-    </div>
-    <script {% csp %} type="module" src='{% static "components/actions/menu.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/dashboard/sidebar.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "components/dashboard/topbar.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/shared/computed_styles.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/shared/declared_actions.js" %}'></script>
-    {% block scripts %}{% endblock scripts %}
-  </body>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>
+            {% block title %}
+                {{ shell.guild.name }}
+            {% endblock title %}
+        · Kotbo</title>
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        {% include "includes/import_map.html" %}
+        {# Before the styles: the page is never painted in the wrong theme. #}
+        <script {% csp %} src='{% static "js/shared/theme.js" %}'></script>
+        <link rel="stylesheet" href='{% static "css/shared/base.css" %}'>
+        <link rel="stylesheet" href='{% static "css/layouts/dashboard.css" %}'>
+        <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+        <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+        <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/dashboard/sidebar.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/dashboard/topbar.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/dashboard/page_header.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/layout/section_card.css" %}'>
+        {% block styles %}
+        {% endblock styles %}
+    </head>
+    <body class="dashboard"
+          data-guild="{{ shell.guild_id }}"
+          data-save-failed="{{ shell.text.save_failed }}">
+        <a class="skip-link" href="#main-content">{{ shell.text.mlx_skip }}</a>
+        {% csrf %}
+        {{ <sidebar shell={shell} /> }}
+        <div class="dashboard__content">
+            {{ <topbar shell={shell} lang={lang} /> }}
+            <main class="dashboard__main" id="main-content" tabindex="-1">
+                {% block content %}
+                {% endblock content %}
+            </main>
+        </div>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/actions/menu.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/dashboard/sidebar.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/dashboard/topbar.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/shared/computed_styles.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/shared/declared_actions.js" %}'></script>
+        {% block scripts %}
+        {% endblock scripts %}
+    </body>
 </html>

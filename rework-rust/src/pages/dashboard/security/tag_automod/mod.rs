@@ -14,7 +14,9 @@ use runique::prelude::*;
 use serde_json::{Map, Value, json};
 
 use self::{
-    labels::{Action, action_label, action_text, actions, minutes_written, status_of, trigger_label},
+    labels::{
+        Action, action_label, action_text, actions, minutes_written, status_of, trigger_label,
+    },
     wizard::Wizard,
 };
 use super::{
@@ -42,10 +44,26 @@ const MOST_EVENTS: u32 = 100;
 
 /// The lists kept by Kotbo, as `@kotbo/shared` names them.
 const PRESET_CATEGORIES: [(&str, &str, &str); 4] = [
-    ("HATE", "tam_preset_cat_hate", "1488 · 14 · 88 · HH · SS · KKK · AKIA · WPWW"),
-    ("ANTISEMITISM", "tam_preset_cat_antisemitism", "ZOG · JQ · 6MWE"),
-    ("EXTREMISM", "tam_preset_cat_extremism", "ISIS · ISIL · AWD · NSM · NRM"),
-    ("POLITICS", "tam_preset_cat_politics", "RN · LFI · PS · LR · EELV · PCF · REC · NPA · MAGA · GOP"),
+    (
+        "HATE",
+        "tam_preset_cat_hate",
+        "1488 · 14 · 88 · HH · SS · KKK · AKIA · WPWW",
+    ),
+    (
+        "ANTISEMITISM",
+        "tam_preset_cat_antisemitism",
+        "ZOG · JQ · 6MWE",
+    ),
+    (
+        "EXTREMISM",
+        "tam_preset_cat_extremism",
+        "ISIS · ISIL · AWD · NSM · NRM",
+    ),
+    (
+        "POLITICS",
+        "tam_preset_cat_politics",
+        "RN · LFI · PS · LR · EELV · PCF · REC · NPA · MAGA · GOP",
+    ),
 ];
 
 #[derive(Deserialize, Default)]
@@ -308,7 +326,10 @@ pub async fn tag_automod(
     Query(asked): Query<Asked>,
     visit: Visit,
 ) -> Result<Response, Failure> {
-    let shown_events = asked.events.unwrap_or(EVENTS_PAGE).clamp(EVENTS_PAGE, MOST_EVENTS);
+    let shown_events = asked
+        .events
+        .unwrap_or(EVENTS_PAGE)
+        .clamp(EVENTS_PAGE, MOST_EVENTS);
     let events_path = format!("/tag-automod/events?limit={shown_events}");
     let (shell, answer, events, channels, roles, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, FILTERS),
@@ -327,9 +348,18 @@ pub async fn tag_automod(
     let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
     let content = answer.map(|answer| {
         let config = answer.config;
-        let (rules, wave_rules): (Vec<Rule>, Vec<Rule>) = answer.rules.into_iter().partition(|rule| rule.source != "WAVE");
+        let (rules, wave_rules): (Vec<Rule>, Vec<Rule>) = answer
+            .rules
+            .into_iter()
+            .partition(|rule| rule.source != "WAVE");
         let is_new = !answer.configured && rules.is_empty() && wave_rules.is_empty();
-        let text_of = |name: &str| config.get(name).and_then(Value::as_str).unwrap_or_default().to_string();
+        let text_of = |name: &str| {
+            config
+                .get(name)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string()
+        };
         let number_of = |name: &str| config.get(name).and_then(Value::as_i64);
         let enabled = is_on(&config, "enabled");
         let testing = is_on(&config, "testMode");
@@ -340,20 +370,38 @@ pub async fn tag_automod(
         };
         let wizard_rule = asked.rule.as_deref().and_then(|asked| match asked {
             "new" => Some(None),
-            id => rules.iter().find(|rule| rule.id == id).map(|rule| Some(rule.clone())),
+            id => rules
+                .iter()
+                .find(|rule| rule.id == id)
+                .map(|rule| Some(rule.clone())),
         });
         let templates = (is_new || asked.templates.is_some()).then(|| Templates {
-            title: text(if is_new { "tam_start_title" } else { "tam_templates_title" }),
-            description: text(if is_new { "tam_start_desc" } else { "tam_templates_desc" }),
+            title: text(if is_new {
+                "tam_start_title"
+            } else {
+                "tam_templates_title"
+            }),
+            description: text(if is_new {
+                "tam_start_desc"
+            } else {
+                "tam_templates_desc"
+            }),
             list: templates(&here),
         });
         let mode = text_of("waveMode");
         let threshold = number_of("waveThreshold");
         let window = number_of("waveWindowSec");
         let ticked = listed(&config, "presetCategories");
-        let alert = config.get("alertChannelId").and_then(Value::as_str).map(str::to_string);
+        let alert = config
+            .get("alertChannelId")
+            .and_then(Value::as_str)
+            .map(str::to_string);
         let channels = keeping(channels.unwrap_or_default(), &[&alert], "");
-        let mut channel_picks = vec![Pick { value: String::new(), label: text("tam_alert_channel_ph"), picked: alert.is_none() }];
+        let mut channel_picks = vec![Pick {
+            value: String::new(),
+            label: text("tam_alert_channel_ph"),
+            picked: alert.is_none(),
+        }];
         channel_picks.extend(channels.iter().map(|channel| Pick {
             picked: Some(&channel.id) == alert.as_ref(),
             value: channel.id.clone(),
@@ -363,15 +411,28 @@ pub async fn tag_automod(
             .unwrap_or_default()
             .into_iter()
             .filter(|role| role.name != "@@everyone" && role.name != "@everyone")
-            .map(|role| Choice { name: role.name.trim_start_matches('@').to_string(), id: role.id })
+            .map(|role| Choice {
+                name: role.name.trim_start_matches('@').to_string(),
+                id: role.id,
+            })
             .collect();
         let events = events.unwrap_or_default();
         let wizard = wizard_rule.map(|editing| {
-            Wizard::of(editing, asked.template.as_deref(), answer.jail_configured, &roles, &here, id)
+            Wizard::of(
+                editing,
+                asked.template.as_deref(),
+                answer.jail_configured,
+                &roles,
+                &here,
+                id,
+            )
         });
         Content {
             may_manage,
-            state: Shown { title: text(state.0), description: text(state.1) },
+            state: Shown {
+                title: text(state.0),
+                description: text(state.1),
+            },
             own_tag: answer.own_tag,
             own_badge_url: answer.own_badge_url,
             other_tags: answer.stats.members_with_other_tag,
@@ -379,8 +440,26 @@ pub async fn tag_automod(
             events_hint: text_with(
                 "tam_stat_events_hint",
                 &[
-                    ("applied", &answer.stats.by_status.get("APPLIED").copied().unwrap_or(0).to_string()),
-                    ("test", &answer.stats.by_status.get("DRY_RUN").copied().unwrap_or(0).to_string()),
+                    (
+                        "applied",
+                        &answer
+                            .stats
+                            .by_status
+                            .get("APPLIED")
+                            .copied()
+                            .unwrap_or(0)
+                            .to_string(),
+                    ),
+                    (
+                        "test",
+                        &answer
+                            .stats
+                            .by_status
+                            .get("DRY_RUN")
+                            .copied()
+                            .unwrap_or(0)
+                            .to_string(),
+                    ),
                 ],
             ),
             no_jail: !answer.jail_configured && rules.iter().any(|rule| rule.action == "JAIL"),
@@ -388,7 +467,10 @@ pub async fn tag_automod(
             templates,
             rules_desc: text_with(
                 "tam_rules_desc",
-                &[("count", &rules.len().to_string()), ("max", &answer.max_rules.to_string())],
+                &[
+                    ("count", &rules.len().to_string()),
+                    ("max", &answer.max_rules.to_string()),
+                ],
             ),
             may_add: rules.len() < answer.max_rules,
             new_rule: format!("{here}?rule=new"),
@@ -400,10 +482,19 @@ pub async fn tag_automod(
                     id: rule.id.clone(),
                     text: format!(
                         "{} · {}",
-                        rule.target_name.clone().or_else(|| rule.target_guild_id.clone()).unwrap_or_default(),
+                        rule.target_name
+                            .clone()
+                            .or_else(|| rule.target_guild_id.clone())
+                            .unwrap_or_default(),
                         text_with(
                             "tam_until",
-                            &[("date", &rule.expires_at.map(|date| day_and_time(&date, &zone)).unwrap_or_default())]
+                            &[(
+                                "date",
+                                &rule
+                                    .expires_at
+                                    .map(|date| day_and_time(&date, &zone))
+                                    .unwrap_or_default()
+                            )]
                         )
                     ),
                     delete_label: text_with("tam_delete_rule", &[("name", &rule.name)]),
@@ -420,7 +511,9 @@ pub async fn tag_automod(
             .map(|(value, label, detail, count, seconds)| WavePreset {
                 label: text(label),
                 detail,
-                body: json!({ "wavePreset": value, "waveThreshold": count, "waveWindowSec": seconds }).to_string(),
+                body:
+                    json!({ "wavePreset": value, "waveThreshold": count, "waveWindowSec": seconds })
+                        .to_string(),
                 active: if mode == "ADAPTIVE" {
                     text_of("wavePreset") == value
                 } else {
@@ -432,17 +525,29 @@ pub async fn tag_automod(
                 .into_iter()
                 .map(|hours: i64| Pick {
                     value: hours.to_string(),
-                    label: if hours == 0 { text("tam_wave_block_none") } else { minutes_written(hours * 60) },
+                    label: if hours == 0 {
+                        text("tam_wave_block_none")
+                    } else {
+                        minutes_written(hours * 60)
+                    },
                     picked: number_of("waveBlockHours") == Some(hours),
                 })
                 .collect(),
             preset_on: !ticked.is_empty(),
             presets: PRESET_CATEGORIES
                 .into_iter()
-                .map(|(value, label, tags)| Preset { value, label: text(label), tags, ticked: ticked.iter().any(|tick| tick == value) })
+                .map(|(value, label, tags)| Preset {
+                    value,
+                    label: text(label),
+                    tags,
+                    ticked: ticked.iter().any(|tick| tick == value),
+                })
                 .collect(),
             preset_excluded: listed(&config, "presetExcluded").join(", "),
-            shared_hint: text_with("tam_shared_hint", &[("count", &answer.fleet_min_reporters.max(1).to_string())]),
+            shared_hint: text_with(
+                "tam_shared_hint",
+                &[("count", &answer.fleet_min_reporters.max(1).to_string())],
+            ),
             channels: channel_picks,
             exempt_roles: listed(&config, "exemptRoleIds"),
             roles,
@@ -462,10 +567,14 @@ pub async fn tag_automod(
                         tag: event.tag.unwrap_or_else(|| "?".to_string()),
                         trigger: trigger_label(&event.trigger),
                         action: action_label(&event.action),
-                        pending: match (event.status.as_str(), event.due_at, event.escalate_action) {
+                        pending: match (event.status.as_str(), event.due_at, event.escalate_action)
+                        {
                             ("PENDING", Some(due), Some(next)) => text_with(
                                 "tam_pending_until",
-                                &[("action", &action_label(&next)), ("date", &day_and_time(&due, &zone))],
+                                &[
+                                    ("action", &action_label(&next)),
+                                    ("date", &day_and_time(&due, &zone)),
+                                ],
                             ),
                             _ => String::new(),
                         },
@@ -481,7 +590,11 @@ pub async fn tag_automod(
                 .into_iter()
                 .map(|wave| ShownWave {
                     kind: text_with(
-                        if wave.kind == "ARRIVALS" { "tam_wave_arrivals" } else { "tam_wave_adopt" },
+                        if wave.kind == "ARRIVALS" {
+                            "tam_wave_arrivals"
+                        } else {
+                            "tam_wave_adopt"
+                        },
                         &[("count", &wave.user_ids.len().to_string())],
                     ),
                     tag: wave.tag.unwrap_or_else(|| "?".to_string()),
@@ -513,19 +626,29 @@ pub async fn tag_automod(
 fn shown_rule(rule: &Rule, here: &str) -> ShownRule {
     let is_server = rule.target_type == "SERVER";
     let target = if is_server {
-        rule.target_name.clone().or_else(|| rule.target_guild_id.clone()).unwrap_or_default()
+        rule.target_name
+            .clone()
+            .or_else(|| rule.target_guild_id.clone())
+            .unwrap_or_default()
     } else {
         let mode = text(match rule.match_mode.as_str() {
             "REGEX" => "tam_wiz_match_regex",
             "CONTAINS" => "tam_wiz_match_contains",
             _ => "tam_wiz_match_exact",
         });
-        format!("{} · {}", rule.pattern.clone().unwrap_or_default(), mode.to_lowercase())
+        format!(
+            "{} · {}",
+            rule.pattern.clone().unwrap_or_default(),
+            mode.to_lowercase()
+        )
     };
     let escalation = match (&rule.escalate_action, rule.escalate_after_min) {
         (Some(action), Some(after)) if after > 0 => text_with(
             "tam_badge_escalate",
-            &[("action", &action_label(action)), ("delay", &minutes_written(after))],
+            &[
+                ("action", &action_label(action)),
+                ("delay", &minutes_written(after)),
+            ],
         ),
         _ => String::new(),
     };
@@ -540,7 +663,10 @@ fn shown_rule(rule: &Rule, here: &str) -> ShownRule {
         action: action_text(&rule.action, rule.duration_min),
         escalation,
         fleet: if rule.fleet_blocks > 1 {
-            text_with("tam_fleet_blocks", &[("count", &rule.fleet_blocks.to_string())])
+            text_with(
+                "tam_fleet_blocks",
+                &[("count", &rule.fleet_blocks.to_string())],
+            )
         } else {
             String::new()
         },
@@ -555,37 +681,69 @@ fn templates(here: &str) -> Vec<Template> {
     let opens = |template: &str| format!("{here}?rule=new&template={template}");
     let saves = |body: Value| body.to_string();
     vec![
-        Template { icon: "ticket", title: text("tam_tpl_soft"), description: text("tam_tpl_soft_desc"), href: opens("soft"), body: String::new() },
-        Template { icon: "ban", title: text("tam_tpl_ban"), description: text("tam_tpl_ban_desc"), href: opens("ban"), body: String::new() },
-        Template { icon: "tag", title: text("tam_tpl_text"), description: text("tam_tpl_text_desc"), href: opens("text"), body: String::new() },
-        Template { icon: "shield-check", title: text("tam_tpl_friends"), description: text("tam_tpl_friends_desc"), href: opens("friends"), body: String::new() },
+        Template {
+            icon: "ticket",
+            title: text("tam_tpl_soft"),
+            description: text("tam_tpl_soft_desc"),
+            href: opens("soft"),
+            body: String::new(),
+        },
+        Template {
+            icon: "ban",
+            title: text("tam_tpl_ban"),
+            description: text("tam_tpl_ban_desc"),
+            href: opens("ban"),
+            body: String::new(),
+        },
+        Template {
+            icon: "tag",
+            title: text("tam_tpl_text"),
+            description: text("tam_tpl_text_desc"),
+            href: opens("text"),
+            body: String::new(),
+        },
+        Template {
+            icon: "shield-check",
+            title: text("tam_tpl_friends"),
+            description: text("tam_tpl_friends_desc"),
+            href: opens("friends"),
+            body: String::new(),
+        },
         Template {
             icon: "zap",
             title: text("tam_tpl_wave"),
             description: text("tam_tpl_wave_desc"),
             href: String::new(),
-            body: saves(json!({ "enabled": true, "waveEnabled": true, "waveMode": "ADAPTIVE", "wavePreset": "NORMAL", "waveAction": "JAIL", "waveBlockHours": 24, "waveReportFleet": true })),
+            body: saves(
+                json!({ "enabled": true, "waveEnabled": true, "waveMode": "ADAPTIVE", "wavePreset": "NORMAL", "waveAction": "JAIL", "waveBlockHours": 24, "waveReportFleet": true }),
+            ),
         },
         Template {
             icon: "globe",
             title: text("tam_tpl_shared"),
             description: text("tam_tpl_shared_desc"),
             href: String::new(),
-            body: saves(json!({ "enabled": true, "sharedListEnabled": true, "sharedListAction": "JAIL" })),
+            body: saves(
+                json!({ "enabled": true, "sharedListEnabled": true, "sharedListAction": "JAIL" }),
+            ),
         },
         Template {
             icon: "shield",
             title: text("tam_tpl_mine"),
             description: text("tam_tpl_mine_desc"),
             href: String::new(),
-            body: saves(json!({ "enabled": true, "impersonationEnabled": true, "impersonationAction": "JAIL" })),
+            body: saves(
+                json!({ "enabled": true, "impersonationEnabled": true, "impersonationAction": "JAIL" }),
+            ),
         },
         Template {
             icon: "hourglass",
             title: text("tam_tpl_young"),
             description: text("tam_tpl_young_desc"),
             href: String::new(),
-            body: saves(json!({ "enabled": true, "newAccountEnabled": true, "newAccountDays": 7, "newAccountAction": "ALERT" })),
+            body: saves(
+                json!({ "enabled": true, "newAccountEnabled": true, "newAccountDays": 7, "newAccountAction": "ALERT" }),
+            ),
         },
     ]
 }
@@ -633,12 +791,30 @@ fn scan_texts() -> String {
         "tam_wiz_created",
         "tam_wiz_updated",
     ];
-    let mut said: Map<String, Value> = names.iter().map(|name| ((*name).to_string(), Value::String(text(name)))).collect();
+    let mut said: Map<String, Value> = names
+        .iter()
+        .map(|name| ((*name).to_string(), Value::String(text(name))))
+        .collect();
     for (value, label, _) in labels::ACTIONS {
         said.insert(format!("action_{value}"), Value::String(text(label)));
     }
-    for trigger in ["JOIN", "TAG_CHANGE", "RESCAN", "WAVE", "NEW_ACCOUNT", "MASS_ADOPT", "IMPERSONATION", "SHARED_LIST", "PRESET_LIST", "ALLOWLIST", "ESCALATION"] {
-        said.insert(format!("trigger_{trigger}"), Value::String(trigger_label(trigger)));
+    for trigger in [
+        "JOIN",
+        "TAG_CHANGE",
+        "RESCAN",
+        "WAVE",
+        "NEW_ACCOUNT",
+        "MASS_ADOPT",
+        "IMPERSONATION",
+        "SHARED_LIST",
+        "PRESET_LIST",
+        "ALLOWLIST",
+        "ESCALATION",
+    ] {
+        said.insert(
+            format!("trigger_{trigger}"),
+            Value::String(trigger_label(trigger)),
+        );
     }
     Value::Object(said).to_string()
 }

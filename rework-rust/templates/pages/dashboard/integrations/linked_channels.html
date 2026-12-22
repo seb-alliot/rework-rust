@@ -1,154 +1,342 @@
 {# `linked_channels`: a `LinkedChannelsPage` of `pages/dashboard/integrations/linked_channels.rs`. #}
 {% extends "layouts/dashboard.html" %}
-
-{% block title %}{{ linked_channels.text.channel_links_page_title }} · {{ shell.guild.name }}{% endblock title %}
-
+{% block title %}
+    {{ linked_channels.text.channel_links_page_title }} · {{ shell.guild.name }}
+{% endblock title %}
 {% block styles %}
-    <link rel="stylesheet" href='{% static "components/analytics/sparkline.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/sparkline.css" %}'>
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
-    <link rel="stylesheet" href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/search_select.css" %}'>
-    <link rel="stylesheet" href='{% static "components/forms/settings_row.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
-    <link rel="stylesheet" href='{% static "css/pages/dashboard/integrations/linked_channels.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/integrations/linked_channels.css" %}'>
 {% endblock styles %}
-
 {% block content %}
-{% set text = linked_channels.text %}
-{% set may_manage = linked_channels.may_manage %}
-{% <page_header title={text.channel_links_page_title} description={text.channel_links_page_desc}> %}{% if may_manage and linked_channels.links is not none and not linked_channels.is_off and not linked_channels.form %}{{ <button label={text.channel_links_create_btn} href={linked_channels.address ~ "?new=1"} variant="primary" icon="plus" /> }}{% endif %}{% </page_header> %}
-{% if linked_channels.is_off %}{{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={linked_channels.modules} /> }}
-{% else %}
-<div class="stack">
-{% if linked_channels.form %}
-{% set form = linked_channels.form %}
-{% <section_card title={text.channel_links_modal_create_title} icon="link"> %}
-<form class="stack" data-writes="POST {{ linked_channels.api }}/direct" data-needs-one="channelId createChannel" data-needs-one-text="{{ text.channel_links_err_target_required }}" data-offers="serverInviteUrl" data-offers-text="{{ text.channel_links_invite_created_hint }}" data-goes-to="{{ linked_channels.address }}?link={id}" data-tells-why data-link-form>
-  <div class="field-pair">
-    {{ <text_field name="name" label={text.channel_links_group_name_label} placeholder={text.channel_links_group_name_ph} max_length={100} /> }}
-    {% <field id="source" label={text.channel_links_source_channel_label} required={true}> %}<select class="input" id="source" name="sourceChannelId" required><option value="">{{ text.channel_links_select_channel_ph }}</option>{% for channel in form.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}</select>{% </field> %}
-    {{ <options id="own-mode" name="ownerMode" label={text.channel_links_field_member_mode} options={form.modes} /> }}
-    {{ <options id="written" name="relayMode" label={text.channel_links_field_relay_mode} options={form.written} /> }}
-  </div>
-  <div>
-    <h3>{{ text.channel_links_targets_label }}</h3>
-    <p class="field__hint">{{ text.channel_links_targets_hint }}</p>
-  </div>
-  {% if form.servers is none %}<p class="field__error">{{ text.channel_links_load_guilds_error }}</p>
-  {% elif form.servers %}
-  <ul class="link-targets">
-    {% for server in form.servers %}
-    <li>
-      {{ <linked_server icon_url={server.icon or ""} name={server.name} /> }}
-      <select class="input" data-target-of="{{ server.id }}" aria-label="{{ server.label }}">
-        <option value="">{{ text.channel_links_select_channel_ph }}</option>
-        <option value="new">{{ text.channel_links_create_channel_option }}</option>
-        {% for channel in server.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
-      </select>
-      <fieldset hidden disabled data-item="targets"><input type="hidden" name="guildId" value="{{ server.id }}"><input type="hidden" name="channelId"><input type="hidden" name="mode"><input type="checkbox" name="createChannel"></fieldset>
-    </li>
-    {% endfor %}
-  </ul>
-  {% else %}<div class="field__hint"><p>{{ text.channel_links_no_guilds_title }}</p><p>{{ text.channel_links_no_guilds_desc }}</p></div>{% endif %}
-  {% <settings_row label={text.channel_links_option_invite_title} description={text.channel_links_option_invite_desc}> %}{{ <toggle name="createServerInvite" label={text.channel_links_option_invite_title} /> }}{% </settings_row> %}
-  <div class="form-buttons">{{ <button label={text.common_cancel} href={linked_channels.address} variant="ghost" /> }}{{ <button label={text.channel_links_create_submit} kind="submit" variant="primary" /> }}</div>
-</form>
-{% </section_card> %}
-{% endif %}
-
-{% if linked_channels.links is none %}{% <section_card flush={true}> %}{{ <empty_state title={text.channel_links_load_error} icon="link" /> }}{% </section_card> %}
-{% elif linked_channels.links %}
-<p class="link-count">{{ linked_channels.count }}</p>
-{% for link in linked_channels.links %}
-{% set api = linked_channels.api ~ "/" ~ link.id %}
-{% <section_card> %}
-<div class="stack">
-  <header class="link-head">
-    <div><h2>{{ link.title }}</h2><p class="field__hint">{{ link.servers }}</p></div>
-    <div class="link-actions">
-      <button class="toggle" type="button" role="switch" aria-checked="{{ link.is_on }}" aria-label="{{ link.title }}" data-writes="PATCH {{ api }}" data-body='{"enabled": {{ not link.is_on }}}' data-tells-why{% if not may_manage %} disabled title="{{ text.common_reason_no_permission }}"{% endif %}></button>
-      {% if may_manage %}
-      {% if not link.is_open %}{{ <button label={text.channel_links_config_tooltip} href={linked_channels.address ~ "?link=" ~ link.id} size="sm" icon="settings" /> }}{% endif %}
-      <button class="btn btn-danger btn-sm btn-icon" type="button" data-writes="DELETE {{ api }}" data-confirms="{{ link.delete_question }}" data-goes-to="{{ linked_channels.address }}" data-tells-why aria-label="{{ text.common_delete }}" title="{{ text.common_delete }}">{{ <icon name="trash-2" size={15} /> }}</button>
-      {% endif %}
-    </div>
-  </header>
-
-  {% set is_edited = link.is_open and may_manage %}
-  {% if is_edited %}<h3>{{ text.channel_links_members_heading }}</h3>{% endif %}
-  <ul class="link-members{% if is_edited %} link-members--edited{% endif %}">
-    {% for member in link.members %}
-    <li>
-      {{ <linked_server icon_url={member.icon_url or ""} name={member.server} channel={member.channel} /> }}
-      {% if is_edited %}
-      <div class="link-actions">
-        <form data-writes="PATCH {{ api }}/members/{{ member.id }}" data-submits-on-change data-tells-why>
-          <select class="input" name="mode" aria-label="{{ text.channel_links_field_member_mode }}">{% for option in member.modes %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>
-          <select class="input" name="relayMode" aria-label="{{ text.channel_links_field_relay_mode }}">{% for option in member.written %}<option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>{% endfor %}</select>
-        </form>
-        <button class="toggle" type="button" role="switch" aria-checked="{{ member.is_on }}" aria-label="{{ member.server }} {{ member.channel }}" data-writes="PATCH {{ api }}/members/{{ member.id }}" data-body='{"enabled": {{ not member.is_on }}}' data-tells-why></button>
-        <button class="btn btn-ghost btn-sm btn-icon" type="button" data-writes="DELETE {{ api }}/members/{{ member.id }}"{% if link.is_smallest %} data-confirms="{{ text.channel_links_last_members_notice }}"{% endif %} data-tells-why aria-label="{{ text.channel_links_remove_member_tooltip }}" title="{{ text.channel_links_remove_member_tooltip }}">{{ <icon name="trash-2" size={14} /> }}</button>
-      </div>
-      {% for warning in member.warnings %}<p class="link-warning">{{ warning }}</p>{% endfor %}
-      {% else %}
-      <span title="{{ member.mode }}" aria-label="{{ member.mode }}" role="img">{{ member.arrow }}</span>
-      {% if member.traffic %}<span class="link-traffic" title="{{ member.traffic.detail }}">{{ member.traffic.text }}</span>{% endif %}
-      {% if not member.is_on %}{{ <badge label={text.channel_links_member_paused} /> }}{% endif %}
-      {% if member.warnings %}<span title="{{ member.warnings | join(sep=" ") }}">{{ <badge label={text.channel_links_perm_badge} tone="warning" /> }}</span>{% endif %}
-      {% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-
-  {% if is_edited %}
-  {% if link.is_smallest %}<p class="field__hint">{{ text.channel_links_last_members_notice }}</p>{% endif %}
-  {% if link.servers_to_add is none %}<p class="field__error">{{ text.channel_links_load_guilds_error }}</p>
-  {% elif link.servers_to_add %}
-  <form class="link-add" data-writes="POST {{ api }}/members" data-tells-why aria-label="{{ text.channel_links_add_member_heading }}">
-    <h3>{{ text.channel_links_add_member_heading }}</h3>
-    {% <field id="server" label={text.channel_links_add_server}> %}<select class="input" id="server" name="guildId" required><option value="">{{ text.channel_links_select_guild_ph }}</option>{% for server in link.servers_to_add %}<option value="{{ server.id }}">{{ server.name }}</option>{% endfor %}</select>{% </field> %}
-    {% for server in link.servers_to_add %}
-    <fieldset data-when="guildId" data-is="{{ server.id }}" hidden disabled>{% <field id={"channel-" ~ server.id} label={text.channel_links_add_channel}> %}<select class="input" id="channel-{{ server.id }}" name="channelId" required><option value="">{{ text.channel_links_select_channel_ph }}</option>{% for channel in server.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}</select>{% </field> %}</fieldset>
-    {% endfor %}
-    {{ <options id="add-mode" name="mode" label={text.channel_links_field_member_mode} options={link.modes} /> }}
-    {{ <button label={text.channel_links_add_member_btn} kind="submit" icon="plus" /> }}
-  </form>
-  {% endif %}
-
-  <form data-writes="PATCH {{ api }}" data-nulls="name" data-tells-why data-guards>
-  <fieldset class="settings-form stack">
-    {{ <text_field name="name" label={text.channel_links_group_name_label} value={link.name} placeholder={text.channel_links_group_name_ph} max_length={100} /> }}
-    <h3>{{ text.channel_links_relayed_content_heading }}</h3>
-    <div class="link-relays">
-      {% for relay in link.relays %}<label>{{ relay.label }}{{ <toggle name={relay.name} label={relay.label} checked={relay.is_on} /> }}</label>{% endfor %}
-    </div>
-    <p class="field__hint">{% if link.keeps_copies %}{{ text.channel_links_storage_notice_on }}{% else %}{{ text.channel_links_storage_notice_off }}{% endif %}</p>
-    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
-  </fieldset>
-  </form>
-
-  <div class="link-invite">
-    <div><h3>{{ text.channel_links_invite_section_title }}</h3><p class="field__hint">{{ text.channel_links_invite_section_desc }}</p></div>
-    <button class="btn btn-secondary btn-sm" type="button" data-writes="POST {{ api }}/invite" data-says-if="topicUpdated" data-says="{{ text.channel_links_invite_added_topic }}" data-warns-if="!topicUpdated" data-warning="{{ text.channel_links_invite_manual_hint }}" data-offers="inviteUrl" data-offers-text="{{ text.channel_links_invite_section_title }}" data-stays data-tells-why>{{ <icon name="link" size={15} /> }}{{ text.channel_links_generate_invite_btn }}</button>
-  </div>
-  {% else %}
-  <div class="link-month">
-    {% if link.traffic %}{% if link.traffic.curve %}{{ <sparkline id={link.id} points={link.traffic.curve} fill={false} /> }}{% endif %}<span>{{ link.traffic.detail }}</span>{% if link.traffic.failed %}<strong>{{ link.traffic.failed }}</strong>{% endif %}
-    {% else %}<span>{{ text.channel_links_stats_empty }}</span>{% endif %}
-  </div>
-  <p class="link-badges">{% for relay in link.relays %}{% if relay.is_on %}{{ <badge label={relay.label} tone="primary" /> }}{% endif %}{% endfor %}</p>
-  {% endif %}
-</div>
-{% </section_card> %}
-{% endfor %}
-{% elif not linked_channels.form %}{% <section_card flush={true}> %}{% <empty_state title={text.channel_links_empty_title} description={text.channel_links_empty_desc} icon="link"> %}{% if may_manage %}{{ <button label={text.channel_links_create_btn} href={linked_channels.address ~ "?new=1"} variant="primary" icon="plus" size="sm" /> }}{% endif %}{% </empty_state> %}{% </section_card> %}{% endif %}
-</div>
-{% endif %}
+    {% set text = linked_channels.text %}
+    {% set may_manage = linked_channels.may_manage %}
+    {% <page_header title={text.channel_links_page_title} description={text.channel_links_page_desc}> %}
+    {% if may_manage and linked_channels.links is not none and not linked_channels.is_off and not linked_channels.form %}
+        {{ <button label={text.channel_links_create_btn} href={linked_channels.address ~ "?new=1"} variant="primary" icon="plus" /> }}
+    {% endif %}
+    {% </page_header> %}
+    {% if linked_channels.is_off %}
+        {{ <module_off title={text.mp_module_off_title} action={text.nav_modules} modules={linked_channels.modules} /> }}
+    {% else %}
+        <div class="stack">
+            {% if linked_channels.form %}
+                {% set form = linked_channels.form %}
+                {% <section_card title={text.channel_links_modal_create_title} icon="link"> %}
+                <form class="stack"
+                      data-writes="POST {{ linked_channels.api }}/direct"
+                      data-needs-one="channelId createChannel"
+                      data-needs-one-text="{{ text.channel_links_err_target_required }}"
+                      data-offers="serverInviteUrl"
+                      data-offers-text="{{ text.channel_links_invite_created_hint }}"
+                      data-goes-to="{{ linked_channels.address }}?link={id}"
+                      data-tells-why
+                      data-link-form>
+                    <div class="field-pair">
+                        {{ <text_field
+                            name="name"
+                            label={text.channel_links_group_name_label}
+                            placeholder={text.channel_links_group_name_ph}
+                            max_length={100}
+                        /> }}
+                        {% <field id="source" label={text.channel_links_source_channel_label} required={true}> %}
+                        <select class="input" id="source" name="sourceChannelId" required>
+                            <option value="">{{ text.channel_links_select_channel_ph }}</option>
+                            {% for channel in form.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
+                        </select>
+                        {% </field> %}
+                        {{ <options id="own-mode" name="ownerMode" label={text.channel_links_field_member_mode} options={form.modes} /> }}
+                        {{ <options id="written" name="relayMode" label={text.channel_links_field_relay_mode} options={form.written} /> }}
+                    </div>
+                    <div>
+                        <h3>{{ text.channel_links_targets_label }}</h3>
+                        <p class="field__hint">{{ text.channel_links_targets_hint }}</p>
+                    </div>
+                    {% if form.servers is none %}
+                        <p class="field__error">{{ text.channel_links_load_guilds_error }}</p>
+                    {% elif form.servers %}
+                        <ul class="link-targets">
+                            {% for server in form.servers %}
+                                <li>
+                                    {{ <linked_server icon_url={server.icon or ""} name={server.name} /> }}
+                                    <select class="input"
+                                            data-target-of="{{ server.id }}"
+                                            aria-label="{{ server.label }}">
+                                        <option value="">{{ text.channel_links_select_channel_ph }}</option>
+                                        <option value="new">{{ text.channel_links_create_channel_option }}</option>
+                                        {% for channel in server.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
+                                    </select>
+                                    <fieldset hidden disabled data-item="targets">
+                                        <input type="hidden" name="guildId" value="{{ server.id }}">
+                                        <input type="hidden" name="channelId">
+                                        <input type="hidden" name="mode">
+                                        <input type="checkbox" name="createChannel">
+                                    </fieldset>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <div class="field__hint">
+                            <p>{{ text.channel_links_no_guilds_title }}</p>
+                            <p>{{ text.channel_links_no_guilds_desc }}</p>
+                        </div>
+                    {% endif %}
+                    {% <settings_row
+                        label={text.channel_links_option_invite_title}
+                        description={text.channel_links_option_invite_desc}
+                    > %}{{ <toggle
+                        name="createServerInvite"
+                        label={text.channel_links_option_invite_title}
+                    /> }}{% </settings_row> %}
+                    <div class="form-buttons">
+                        {{ <button
+                            label={text.common_cancel}
+                            href={linked_channels.address}
+                            variant="ghost"
+                        /> }}{{ <button
+                            label={text.channel_links_create_submit}
+                            kind="submit"
+                            variant="primary"
+                        /> }}
+                    </div>
+                </form>
+                {% </section_card> %}
+            {% endif %}
+            {% if linked_channels.links is none %}
+                {% <section_card flush={true}> %}{{ <empty_state title={text.channel_links_load_error} icon="link" /> }}{% </section_card> %}
+            {% elif linked_channels.links %}
+                <p class="link-count">{{ linked_channels.count }}</p>
+                {% for link in linked_channels.links %}
+                    {% set api = linked_channels.api ~ "/" ~ link.id %}
+                    {% <section_card> %}
+                    <div class="stack">
+                        <header class="link-head">
+                            <div>
+                                <h2>{{ link.title }}</h2>
+                                <p class="field__hint">{{ link.servers }}</p>
+                            </div>
+                            <div class="link-actions">
+                                <button class="toggle"
+                                        type="button"
+                                        role="switch"
+                                        aria-checked="{{ link.is_on }}"
+                                        aria-label="{{ link.title }}"
+                                        data-writes="PATCH {{ api }}"
+                                        data-body='{"enabled": {{ not link.is_on }}}'
+                                        data-tells-why
+                                        {% if not may_manage %}disabled title="{{ text.common_reason_no_permission }}"{% endif %}>
+                                </button>
+                                {% if may_manage %}
+                                    {% if not link.is_open %}
+                                        {{ <button
+                                            label={text.channel_links_config_tooltip}
+                                            href={linked_channels.address ~ "?link=" ~ link.id}
+                                            size="sm"
+                                            icon="settings"
+                                        /> }}
+                                    {% endif %}
+                                    <button class="btn btn-danger btn-sm btn-icon"
+                                            type="button"
+                                            data-writes="DELETE {{ api }}"
+                                            data-confirms="{{ link.delete_question }}"
+                                            data-goes-to="{{ linked_channels.address }}"
+                                            data-tells-why
+                                            aria-label="{{ text.common_delete }}"
+                                            title="{{ text.common_delete }}">
+                                        {{ <icon name="trash-2" size={15} /> }}
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </header>
+                        {% set is_edited = link.is_open and may_manage %}
+                        {% if is_edited %}<h3>{{ text.channel_links_members_heading }}</h3>{% endif %}
+                        <ul class="link-members{% if is_edited %} link-members--edited{% endif %}">
+                            {% for member in link.members %}
+                                <li>
+                                    {{ <linked_server icon_url={member.icon_url or ""} name={member.server} channel={member.channel} /> }}
+                                    {% if is_edited %}
+                                        <div class="link-actions">
+                                            <form data-writes="PATCH {{ api }}/members/{{ member.id }}"
+                                                  data-submits-on-change
+                                                  data-tells-why>
+                                                <select class="input"
+                                                        name="mode"
+                                                        aria-label="{{ text.channel_links_field_member_mode }}">
+                                                    {% for option in member.modes %}
+                                                        <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                                <select class="input"
+                                                        name="relayMode"
+                                                        aria-label="{{ text.channel_links_field_relay_mode }}">
+                                                    {% for option in member.written %}
+                                                        <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </form>
+                                            <button class="toggle"
+                                                    type="button"
+                                                    role="switch"
+                                                    aria-checked="{{ member.is_on }}"
+                                                    aria-label="{{ member.server }} {{ member.channel }}"
+                                                    data-writes="PATCH {{ api }}/members/{{ member.id }}"
+                                                    data-body='{"enabled": {{ not member.is_on }}}'
+                                                    data-tells-why></button>
+                                            <button class="btn btn-ghost btn-sm btn-icon"
+                                                    type="button"
+                                                    data-writes="DELETE {{ api }}/members/{{ member.id }}"
+                                                    {% if link.is_smallest %}data-confirms="{{ text.channel_links_last_members_notice }}"{% endif %}
+                                                    data-tells-why
+                                                    aria-label="{{ text.channel_links_remove_member_tooltip }}"
+                                                    title="{{ text.channel_links_remove_member_tooltip }}">
+                                                {{ <icon name="trash-2" size={14} /> }}
+                                            </button>
+                                        </div>
+                                        {% for warning in member.warnings %}<p class="link-warning">{{ warning }}</p>{% endfor %}
+                                    {% else %}
+                                        <span title="{{ member.mode }}" aria-label="{{ member.mode }}" role="img">{{ member.arrow }}</span>
+                                        {% if member.traffic %}
+                                            <span class="link-traffic" title="{{ member.traffic.detail }}">{{ member.traffic.text }}</span>
+                                        {% endif %}
+                                        {% if not member.is_on %}{{ <badge label={text.channel_links_member_paused} /> }}{% endif %}
+                                        {% if member.warnings %}
+                                            <span title="{{ member.warnings | join(sep=' ') }}">{{ <badge
+                                                label={text.channel_links_perm_badge}
+                                                tone="warning"
+                                            /> }}</span>
+                                        {% endif %}
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        {% if is_edited %}
+                            {% if link.is_smallest %}<p class="field__hint">{{ text.channel_links_last_members_notice }}</p>{% endif %}
+                            {% if link.servers_to_add is none %}
+                                <p class="field__error">{{ text.channel_links_load_guilds_error }}</p>
+                            {% elif link.servers_to_add %}
+                                <form class="link-add"
+                                      data-writes="POST {{ api }}/members"
+                                      data-tells-why
+                                      aria-label="{{ text.channel_links_add_member_heading }}">
+                                    <h3>{{ text.channel_links_add_member_heading }}</h3>
+                                    {% <field id="server" label={text.channel_links_add_server}> %}
+                                    <select class="input" id="server" name="guildId" required>
+                                        <option value="">{{ text.channel_links_select_guild_ph }}</option>
+                                        {% for server in link.servers_to_add %}<option value="{{ server.id }}">{{ server.name }}</option>{% endfor %}
+                                    </select>
+                                    {% </field> %}
+                                    {% for server in link.servers_to_add %}
+                                        <fieldset data-when="guildId" data-is="{{ server.id }}" hidden disabled>
+                                            {% <field id={"channel-" ~ server.id} label={text.channel_links_add_channel}> %}
+                                            <select class="input" id="channel-{{ server.id }}" name="channelId" required>
+                                                <option value="">{{ text.channel_links_select_channel_ph }}</option>
+                                                {% for channel in server.channels %}<option value="{{ channel.id }}">{{ channel.name }}</option>{% endfor %}
+                                            </select>
+                                            {% </field> %}
+                                        </fieldset>
+                                    {% endfor %}
+                                    {{ <options id="add-mode" name="mode" label={text.channel_links_field_member_mode} options={link.modes} /> }}
+                                    {{ <button label={text.channel_links_add_member_btn} kind="submit" icon="plus" /> }}
+                                </form>
+                            {% endif %}
+                            <form data-writes="PATCH {{ api }}"
+                                  data-nulls="name"
+                                  data-tells-why
+                                  data-guards>
+                                <fieldset class="settings-form stack">
+                                    {{ <text_field
+                                        name="name"
+                                        label={text.channel_links_group_name_label}
+                                        value={link.name}
+                                        placeholder={text.channel_links_group_name_ph}
+                                        max_length={100}
+                                    /> }}
+                                    <h3>{{ text.channel_links_relayed_content_heading }}</h3>
+                                    <div class="link-relays">
+                                        {% for relay in link.relays %}
+                                            <label>
+                                                {{ relay.label }}{{ <toggle name={relay.name} label={relay.label} checked={relay.is_on} /> }}
+                                            </label>
+                                        {% endfor %}
+                                    </div>
+                                    <p class="field__hint">
+                                        {% if link.keeps_copies %}
+                                            {{ text.channel_links_storage_notice_on }}
+                                        {% else %}
+                                            {{ text.channel_links_storage_notice_off }}
+                                        {% endif %}
+                                    </p>
+                                    {{ <save_bar label={text.common_save} refused={text.common_reason_no_permission} may_save={may_manage} /> }}
+                                </fieldset>
+                            </form>
+                            <div class="link-invite">
+                                <div>
+                                    <h3>{{ text.channel_links_invite_section_title }}</h3>
+                                    <p class="field__hint">{{ text.channel_links_invite_section_desc }}</p>
+                                </div>
+                                <button class="btn btn-secondary btn-sm"
+                                        type="button"
+                                        data-writes="POST {{ api }}/invite"
+                                        data-says-if="topicUpdated"
+                                        data-says="{{ text.channel_links_invite_added_topic }}"
+                                        data-warns-if="!topicUpdated"
+                                        data-warning="{{ text.channel_links_invite_manual_hint }}"
+                                        data-offers="inviteUrl"
+                                        data-offers-text="{{ text.channel_links_invite_section_title }}"
+                                        data-stays
+                                        data-tells-why>
+                                    {{ <icon name="link" size={15} /> }}{{ text.channel_links_generate_invite_btn }}
+                                </button>
+                            </div>
+                        {% else %}
+                            <div class="link-month">
+                                {% if link.traffic %}
+                                    {% if link.traffic.curve %}{{ <sparkline id={link.id} points={link.traffic.curve} fill={false} /> }}{% endif %}
+                                    <span>{{ link.traffic.detail }}</span>
+                                    {% if link.traffic.failed %}<strong>{{ link.traffic.failed }}</strong>{% endif %}
+                                {% else %}
+                                    <span>{{ text.channel_links_stats_empty }}</span>
+                                {% endif %}
+                            </div>
+                            <p class="link-badges">
+                                {% for relay in link.relays %}
+                                    {% if relay.is_on %}{{ <badge label={relay.label} tone="primary" /> }}{% endif %}
+                                {% endfor %}
+                            </p>
+                        {% endif %}
+                    </div>
+                    {% </section_card> %}
+                {% endfor %}
+            {% elif not linked_channels.form %}
+                {% <section_card flush={true}> %}{% <empty_state
+                    title={text.channel_links_empty_title}
+                    description={text.channel_links_empty_desc}
+                    icon="link"
+                > %}
+                {% if may_manage %}
+                    {{ <button label={text.channel_links_create_btn} href={linked_channels.address ~ "?new=1"} variant="primary" icon="plus" size="sm" /> }}
+                {% endif %}
+                {% </empty_state> %}{% </section_card> %}
+            {% endif %}
+        </div>
+    {% endif %}
 {% endblock content %}
-
 {% block scripts %}
-    <script {% csp %} type="module" src='{% static "components/forms/dependent_fields.js" %}'></script>
-    <script {% csp %} type="module" src='{% static "js/pages/dashboard/integrations/link_targets.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/dependent_fields.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/integrations/link_targets.js" %}'></script>
 {% endblock scripts %}

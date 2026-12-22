@@ -1,29 +1,113 @@
 {# Short texts, added one by one: `text_list.js` keeps them, each one sent under
-   `name`, which the form lists in `data-lists`. #}
-
+`name`, which the form lists in `data-lists`. #}
 {# `removes`: what the button of an item reads out, with its `{name}`. #}
 {% component text_list(id: string, name: string, values, label: string, add: string, removes: string, placeholder: string = "", most: integer = 0, longest: integer = 0, disabled: bool = false) %}
-<div class="text-list" data-text-list data-most="{{ most }}" data-removes="{{ removes }}">
-  <ul class="text-list__items">{% for value in values %}<li><input type="hidden" name="{{ name }}" value="{{ value }}"><span>{{ value }}</span>{% if not disabled %}<button type="button" data-drops aria-label="{{ removes | replace(from="{name}", to=value) }}">{{ <icon name="x" size={12} /> }}</button>{% endif %}</li>{% endfor %}</ul>
-  {% if not disabled %}
-  <label class="field__label" for="{{ id }}">{{ label }}</label>
-  <div class="text-list__adder"><input class="input" id="{{ id }}" type="text" autocomplete="off"{% if longest %} maxlength="{{ longest }}"{% endif %} placeholder="{{ placeholder }}" name="{{ id }}-draft" data-unsent data-draft><button class="btn btn-secondary btn-sm" type="button" data-adds-text disabled>{{ <icon name="plus" size={14} /> }}{{ add }}</button></div>
-  <template><li><input type="hidden" name="{{ name }}"><span></span><button type="button" data-drops>{{ <icon name="x" size={12} /> }}</button></li></template>
-  {% endif %}
+<div class="text-list"
+     data-text-list
+     data-most="{{ most }}"
+     data-removes="{{ removes }}">
+    <ul class="text-list__items">
+        {% for value in values %}
+            <li>
+                <input type="hidden" name="{{ name }}" value="{{ value }}">
+                <span>{{ value }}</span>
+                {% if not disabled %}
+                    <button type="button"
+                            data-drops
+                            aria-label="{{ removes | replace(from='{name}', to=value) }}">
+                        {{ <icon name="x" size={12} /> }}
+                    </button>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    {% if not disabled %}
+        <label class="field__label" for="{{ id }}">{{ label }}</label>
+        <div class="text-list__adder">
+            <input class="input"
+                   id="{{ id }}"
+                   type="text"
+                   autocomplete="off"
+                   {% if longest %}maxlength="{{ longest }}"{% endif %}
+                   placeholder="{{ placeholder }}"
+                   name="{{ id }}-draft"
+                   data-unsent
+                   data-draft>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-adds-text
+                    disabled>
+                {{ <icon name="plus" size={14} /> }}{{ add }}
+            </button>
+        </div>
+        <template>
+            <li>
+                <input type="hidden" name="{{ name }}">
+                <span></span>
+                <button type="button" data-drops>
+                    {{ <icon name="x" size={12} /> }}
+                </button>
+            </li>
+        </template>
+    {% endif %}
 </div>
 {% endcomponent text_list %}
-
 {# The same for emojis, one of the server being kept as its id alone. `emojis`:
    the `Emojis` of the page, which also holds the panel. `text`: the
    `starboard_emoji_*` texts. `tone`: `primary`, `success` or `danger`.
    `required`: what to say when there is none, only while the switch
    `required_when` of the form is on, if one is named. #}
 {% component emoji_list(id: string, name: string, values, emojis, text, placeholder: string = "", tone: string = "primary", most: integer = 0, disabled: bool = false, described_by: string = "", required: string = "", required_when: string = "") %}
-<div class="text-list text-list--{{ tone }}" data-text-list="emojis" data-most="{{ most }}" data-removes="{{ text.starboard_emoji_remove }}"{% if required %} data-required="{{ required }}"{% endif %}{% if required_when %} data-required-when="{{ required_when }}"{% endif %}>
-  <ul class="text-list__items text-list__items--framed">{% for value in values %}<li><input type="hidden" name="{{ name }}" value="{{ value }}"><span>{{ value }}</span>{% if not disabled %}<button type="button" data-drops aria-label="{{ text.starboard_emoji_remove | replace(from="{emoji}", to=value) }}">{{ <icon name="x" size={12} /> }}</button>{% endif %}</li>{% endfor %}<li class="text-list__none">{{ text.starboard_emoji_empty }}</li></ul>
-  {% if disabled %}<input id="{{ id }}" type="hidden" disabled>{% else %}
-  <div class="text-list__adder"><input class="input" id="{{ id }}" type="text" autocomplete="off" placeholder="{{ placeholder }}"{% if described_by %} aria-describedby="{{ described_by }}"{% endif %} name="{{ id }}-draft" data-unsent data-draft>{{ <emoji_field name="" emojis={emojis} /> }}<button class="btn btn-secondary btn-sm" type="button" data-adds-text disabled>{{ text.starboard_emoji_add }}</button></div>
-  <template><li><input type="hidden" name="{{ name }}"><span></span><button type="button" data-drops>{{ <icon name="x" size={12} /> }}</button></li></template>
-  {% endif %}
+<div class="text-list text-list--{{ tone }}"
+     data-text-list="emojis"
+     data-most="{{ most }}"
+     data-removes="{{ text.starboard_emoji_remove }}"
+     {% if required %}data-required="{{ required }}"{% endif %}
+     {% if required_when %}data-required-when="{{ required_when }}"{% endif %}>
+    <ul class="text-list__items text-list__items--framed">
+        {% for value in values %}
+            <li>
+                <input type="hidden" name="{{ name }}" value="{{ value }}">
+                <span>{{ value }}</span>
+                {% if not disabled %}
+                    <button type="button"
+                            data-drops
+                            aria-label="{{ text.starboard_emoji_remove | replace(from='{emoji}', to=value) }}">
+                        {{ <icon name="x" size={12} /> }}
+                    </button>
+                {% endif %}
+            </li>
+        {% endfor %}
+        <li class="text-list__none">{{ text.starboard_emoji_empty }}</li>
+    </ul>
+    {% if disabled %}
+        <input id="{{ id }}" type="hidden" disabled>
+    {% else %}
+        <div class="text-list__adder">
+            <input class="input"
+                   id="{{ id }}"
+                   type="text"
+                   autocomplete="off"
+                   placeholder="{{ placeholder }}"
+                   {% if described_by %}aria-describedby="{{ described_by }}"{% endif %}
+                   name="{{ id }}-draft"
+                   data-unsent
+                   data-draft>
+            {{ <emoji_field name="" emojis={emojis} /> }}
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-adds-text
+                    disabled>{{ text.starboard_emoji_add }}</button>
+        </div>
+        <template>
+            <li>
+                <input type="hidden" name="{{ name }}">
+                <span></span>
+                <button type="button" data-drops>
+                    {{ <icon name="x" size={12} /> }}
+                </button>
+            </li>
+        </template>
+    {% endif %}
 </div>
 {% endcomponent emoji_list %}

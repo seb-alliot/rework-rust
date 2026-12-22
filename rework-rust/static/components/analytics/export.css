@@ -1,0 +1,32 @@
+/* The export of Analytics, in its dialog. */
+.export { display: flex; flex-direction: column; gap: 1rem; min-height: 16rem; }
+.export [hidden] { display: none !important; }
+.export__tabs { align-self: flex-start; }
+.export__halves { display: grid; gap: 1.25rem; }
+@media (min-width: 768px) { .export__halves { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.export__what { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.export__what:disabled { opacity: 0.5; }
+.export__how { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.export__sheets { display: flex; flex-direction: column; gap: 0.75rem; }
+.export__legend { margin: 0 0 0.5rem; padding: 0; font-size: 0.875rem; font-weight: 600; color: var(--on-surface); }
+.export__how > .export__legend { margin: 0; }
+.export__list { overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.export__row { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.5rem 0.75rem; cursor: pointer; }
+.export__row--apart { justify-content: space-between; }
+.export__row + .export__row { border-top: 1px solid var(--outline-variant); }
+.export__row:has(input[type="radio"]:checked) { background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
+.export__row input[type="radio"] { width: 1rem; height: 1rem; accent-color: var(--primary-color); }
+.export__about { display: flex; flex-direction: column; min-width: 0; }
+.export__name { font-size: 0.875rem; font-weight: 600; color: var(--on-surface); }
+.export__hint { margin: 0; font-size: 0.75rem; color: var(--on-surface-variant); }
+.export__pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.export__pill { display: inline-flex; align-items: center; padding: 0.25rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 9999px; color: var(--on-surface-variant); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.export__pill input { position: absolute; opacity: 0; pointer-events: none; }
+.export__pill:hover { background: var(--surface-hover); color: var(--on-surface); }
+.export__pill:has(:focus-visible) { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+.export__pill:has(:checked) { border-color: color-mix(in srgb, var(--primary-color) 35%, transparent); background: var(--primary-container-color); color: var(--on-primary-container-color); }
+.export__end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--outline-variant); }
+.export__file { min-width: 0; margin-right: auto; font-size: 0.75rem; color: var(--on-surface-variant); word-break: break-all; }
+@media (max-width: 639px) { .anx-export-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+.export__said { margin: 0; font-size: 0.8125rem; color: var(--on-surface); }
+.export__said--failed { color: var(--error-color); }

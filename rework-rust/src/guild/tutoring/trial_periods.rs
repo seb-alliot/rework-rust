@@ -94,7 +94,7 @@ pub async fn read(
     Ok(Json(json!({ "periods": periods })).into_response())
 }
 
-pub(super) fn shown_period(period: &period::Model) -> Value {
+pub(in crate::guild) fn shown_period(period: &period::Model) -> Value {
     json!({
         "id": period.id,
         "guildId": period.guild_id,
@@ -115,7 +115,7 @@ pub(super) fn shown_period(period: &period::Model) -> Value {
     })
 }
 
-pub(super) fn shown_report(report: &report::Model) -> Value {
+pub(in crate::guild) fn shown_report(report: &report::Model) -> Value {
     json!({
         "id": report.id,
         "testingPeriodId": report.period_id,

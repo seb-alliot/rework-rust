@@ -3,16 +3,16 @@
    edges, such as a `list_row`. #}
 {% component section_card(title: string = "", description: string = "", icon: string = "", actions = "", flush: bool = false) %}
 <section class="section-card{% if flush %} section-card--flush{% endif %}">
-  {% if title or actions %}
-  <header class="section-card__header">
-    {% if icon %}<span class="section-card__icon">{{ <icon name={icon} /> }}</span>{% endif %}
-    <div class="section-card__titles">
-      <h2 class="section-card__title">{{ title }}</h2>
-      {% if description %}<p class="section-card__description">{{ description }}</p>{% endif %}
-    </div>
-    {% if actions %}<div class="section-card__actions">{{ actions }}</div>{% endif %}
-  </header>
-  {% endif %}
-  <div class="section-card__body">{{ body }}</div>
+    {% if title or actions %}
+        <header class="section-card__header">
+            {% if icon %}<span class="section-card__icon">{{ <icon name={icon} /> }}</span>{% endif %}
+            <div class="section-card__titles">
+                <h2 class="section-card__title">{{ title }}</h2>
+                {% if description %}<p class="section-card__description">{{ description }}</p>{% endif %}
+            </div>
+            {% if actions %}<div class="section-card__actions">{{ actions }}</div>{% endif %}
+        </header>
+    {% endif %}
+    <div class="section-card__body">{{ body }}</div>
 </section>
 {% endcomponent section_card %}

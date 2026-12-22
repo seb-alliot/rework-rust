@@ -1,6 +1,12 @@
 {# The contract layer computes the current boost step and translated tooltip. #}
 {% component booster_badge(step: integer, title: string, size: integer = 13) %}
-<span class="booster-badge" title="{{ title }}" role="img" aria-label="{{ title }}">
-  <img src="/boost-badges/{{ step }}.png" alt="" width="{{ size }}" height="{{ size }}">
+<span class="booster-badge"
+      title="{{ title }}"
+      role="img"
+      aria-label="{{ title }}">
+    <img src="/boost-badges/{{ step }}.png"
+         alt=""
+         width="{{ size }}"
+         height="{{ size }}">
 </span>
 {% endcomponent booster_badge %}

@@ -1,0 +1,20 @@
+/* The words: three columns of words going up, new and down, then the words
+   used most, larger as they are more used. */
+.words__columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); align-items: start; gap: 1rem; }
+.words__list { display: flex; flex-direction: column; gap: 0.125rem; max-height: 24rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.words__list li { display: flex; align-items: baseline; gap: 0.75rem; padding: 0.3125rem 0.25rem; border-bottom: 1px solid var(--outline-variant); font-size: 0.875rem; }
+.words__word { flex: 1; min-width: 0; overflow: hidden; color: var(--on-surface); text-overflow: ellipsis; white-space: nowrap; }
+.words__count { color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+.words__change { min-width: 3.75rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+.words__change--up { color: var(--success-color); }
+.words__change--down { color: var(--error-color); }
+.words__none { margin: 0; padding: 1rem 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.words__backfill { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 2.5rem 1.5rem; text-align: center; }
+.words__backfill p { margin: 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.words__backfill .words__backfill-title { color: var(--on-surface); font-size: 0.875rem; font-weight: 500; }
+.words__progress { display: block; width: min(100%, 24rem); height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--surface-container); }
+.words__progress span { display: block; height: 100%; border-radius: inherit; background: var(--primary-color); }
+.words__backfill .words__hint { font-size: 0.6875rem; }
+.words__cloud { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.words__cloud-word { padding: 0.25rem 0.625rem; border-radius: 0.5rem; background: var(--surface-container); color: var(--on-surface); opacity: var(--word-opacity, 1); cursor: default; }
+.words__cloud-word:hover { background: var(--surface-container-high); }

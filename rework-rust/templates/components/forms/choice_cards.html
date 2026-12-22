@@ -3,15 +3,22 @@
    name it is sent as, when `name` must be the only one of its kind in the page. #}
 {% component choice_cards(name: string, label: string, options, value: string = "", field: string = "", hint: string = "", description: string = "", stacked: bool = false) %}
 <fieldset class="choice-cards{% if stacked %} choice-cards--stacked{% endif %}">
-  <legend class="field__label">{{ label }}</legend>
-  {% if description %}<p class="field__hint">{{ description }}</p>{% endif %}
-  <div class="choice-cards__list">
-    {% for option in options %}<label class="choice-card">
-      <input type="radio" name="{{ name }}" value="{{ option.value }}"{% if field %} data-field="{{ field }}"{% endif %}{% if option.value == value %} checked{% endif %}>
-      <span><span class="choice-card__label">{{ option.label }}</span>{% for each in option.hints %}<span class="choice-card__hint">{{ each }}</span>{% endfor %}</span>
-    </label>
+    <legend class="field__label">{{ label }}</legend>
+    {% if description %}<p class="field__hint">{{ description }}</p>{% endif %}
+    <div class="choice-cards__list">
+        {% for option in options %}
+            <label class="choice-card">
+                <input type="radio"
+                       name="{{ name }}"
+                       value="{{ option.value }}"
+                       {% if field %}data-field="{{ field }}"{% endif %}
+                       {% if option.value == value %}checked{% endif %}>
+                <span><span class="choice-card__label">{{ option.label }}</span>
+                {% for each in option.hints %}<span class="choice-card__hint">{{ each }}</span>{% endfor %}
+            </span>
+        </label>
     {% endfor %}
-  </div>
-  {% if hint %}<p class="field__hint">{{ hint }}</p>{% endif %}
+</div>
+{% if hint %}<p class="field__hint">{{ hint }}</p>{% endif %}
 </fieldset>
 {% endcomponent choice_cards %}

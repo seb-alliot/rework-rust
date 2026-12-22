@@ -3,29 +3,117 @@
 {% component tournament_format_picker(picker, text) %}
 {% set guide = picker.guide %}
 {% if guide.isOpen %}
-<section class="tournament-guide" aria-labelledby="guide-title">
-  <div class="tournament-bar"><h4 id="guide-title">{{ <icon name="sparkles" size={15} /> }}{{ text.trn_guide_title }}</h4><button class="btn btn-ghost btn-sm tournament-last" type="button" id="guide" data-does="guide">{{ <icon name="x" size={15} /> }}{{ text.trn_guide_close }}</button></div>
-  <div class="tournament-guide__questions">
-    {% <field id="guide-players" label={text.trn_guide_players}> %}<input class="input" id="guide-players" type="number" min="2" max="1024" value="{{ guide.players }}" data-sets="guide.players" data-keeps-quiet>{% </field> %}
-    <fieldset><legend>{{ text.trn_guide_style }}</legend>
-      <label><input type="radio" id="guide-duel" name="guide-style" data-sets="guide.isDuel" data-on="true" data-keeps-quiet{% if guide.isDuel %} checked{% endif %}>{{ text.trn_guide_style_duel }}</label>
-      <label><input type="radio" id="guide-lobby" name="guide-style" data-sets="guide.isDuel" data-on="false" data-keeps-quiet{% if not guide.isDuel %} checked{% endif %}>{{ text.trn_guide_style_ffa }}</label>
-    </fieldset>
-    <fieldset><legend>{{ text.trn_guide_several }}</legend>
-      <label><input type="radio" id="guide-several" name="guide-several" data-sets="guide.everyoneSeveral" data-on="true" data-keeps-quiet{% if guide.everyoneSeveral %} checked{% endif %}>{{ text.trn_guide_several_yes }}</label>
-      <label><input type="radio" id="guide-once" name="guide-several" data-sets="guide.everyoneSeveral" data-on="false" data-keeps-quiet{% if not guide.everyoneSeveral %} checked{% endif %}>{{ text.trn_guide_several_no }}</label>
-    </fieldset>
-  </div>
-  <div class="tournament-bar"><button class="btn btn-secondary btn-sm" type="button" id="advise" data-does="advise">{{ <icon name="sparkles" size={15} /> }}{{ text.trn_guide_submit }}</button>{% if picker.advised %}<p role="status">{{ picker.advised }}</p>{% endif %}</div>
-</section>
-{% else %}<p><button class="btn btn-ghost btn-sm" type="button" id="guide" data-does="guide">{{ <icon name="sparkles" size={15} /> }}{{ text.trn_guide_open }}</button></p>{% endif %}
-<div class="tournament-formats" role="group" aria-label="{{ text.trn_presets_label }}">
-  {% for format in picker.formats %}
-  <button class="tournament-option" type="button" id="format-{{ format.id }}" data-does="format.{{ format.id }}" aria-pressed="{{ format.is_picked }}">
-    {{ <tournament_mini_graph width={format.schema.width} height={format.schema.height} entrants_x={format.schema.entrants_x} entrants_y={format.schema.entrants_y} phases={format.schema.phases} /> }}
-    <b>{% if format.is_picked %}{{ <icon name="check" size={14} /> }}{% endif %}{{ format.label }}</b>
-    <small>{{ format.hint }}</small>
-  </button>
-  {% endfor %}
+    <section class="tournament-guide" aria-labelledby="guide-title">
+        <div class="tournament-bar">
+            <h4 id="guide-title">
+                {{ <icon name="sparkles" size={15} /> }}{{ text.trn_guide_title }}
+            </h4>
+            <button class="btn btn-ghost btn-sm tournament-last"
+                    type="button"
+                    id="guide"
+                    data-does="guide">
+                {{ <icon name="x" size={15} /> }}{{ text.trn_guide_close }}
+            </button>
+        </div>
+        <div class="tournament-guide__questions">
+            {% <field id="guide-players" label={text.trn_guide_players}> %}
+            <input class="input"
+                   id="guide-players"
+                   type="number"
+                   min="2"
+                   max="1024"
+                   value="{{ guide.players }}"
+                   data-sets="guide.players"
+                   data-keeps-quiet>
+            {% </field> %}
+            <fieldset>
+                <legend>{{ text.trn_guide_style }}</legend>
+                <label>
+                    <input type="radio"
+                           id="guide-duel"
+                           name="guide-style"
+                           data-sets="guide.isDuel"
+                           data-on="true"
+                           data-keeps-quiet
+                           {% if guide.isDuel %}checked{% endif %}>
+                    {{ text.trn_guide_style_duel }}
+                </label>
+                <label>
+                    <input type="radio"
+                           id="guide-lobby"
+                           name="guide-style"
+                           data-sets="guide.isDuel"
+                           data-on="false"
+                           data-keeps-quiet
+                           {% if not guide.isDuel %}checked{% endif %}>
+                    {{ text.trn_guide_style_ffa }}
+                </label>
+            </fieldset>
+            <fieldset>
+                <legend>{{ text.trn_guide_several }}</legend>
+                <label>
+                    <input type="radio"
+                           id="guide-several"
+                           name="guide-several"
+                           data-sets="guide.everyoneSeveral"
+                           data-on="true"
+                           data-keeps-quiet
+                           {% if guide.everyoneSeveral %}checked{% endif %}>
+                    {{ text.trn_guide_several_yes }}
+                </label>
+                <label>
+                    <input type="radio"
+                           id="guide-once"
+                           name="guide-several"
+                           data-sets="guide.everyoneSeveral"
+                           data-on="false"
+                           data-keeps-quiet
+                           {% if not guide.everyoneSeveral %}checked{% endif %}>
+                    {{ text.trn_guide_several_no }}
+                </label>
+            </fieldset>
+        </div>
+        <div class="tournament-bar">
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    id="advise"
+                    data-does="advise">
+                {{ <icon name="sparkles" size={15} /> }}{{ text.trn_guide_submit }}
+            </button>
+            {% if picker.advised %}<p role="status">{{ picker.advised }}</p>{% endif %}
+        </div>
+    </section>
+{% else %}
+    <p>
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                id="guide"
+                data-does="guide">
+            {{ <icon name="sparkles" size={15} /> }}{{ text.trn_guide_open }}
+        </button>
+    </p>
+{% endif %}
+<div class="tournament-formats"
+     role="group"
+     aria-label="{{ text.trn_presets_label }}">
+    {% for format in picker.formats %}
+        <button class="tournament-option"
+                type="button"
+                id="format-{{ format.id }}"
+                data-does="format.{{ format.id }}"
+                aria-pressed="{{ format.is_picked }}">
+            {{ <tournament_mini_graph
+                width={format.schema.width}
+                height={format.schema.height}
+                entrants_x={format.schema.entrants_x}
+                entrants_y={format.schema.entrants_y}
+                phases={format.schema.phases}
+            /> }}
+            <b>
+                {% if format.is_picked %}{{ <icon name="check" size={14} /> }}{% endif %}
+            {{ format.label }}</b>
+            <small>{{ format.hint }}</small>
+        </button>
+    {% endfor %}
 </div>
 {% endcomponent tournament_format_picker %}
