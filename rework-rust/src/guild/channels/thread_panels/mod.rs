@@ -1,19 +1,22 @@
-//! `POST /api/dashboard/guilds/{guild_id}/auto-thread/panels`: a new panel,
-//! a message whose buttons each open a thread or a forum post after a form.
+//! `/api/dashboard/guilds/{guild_id}/auto-thread/panels`: the panels, messages
+//! whose buttons each open a thread or a forum post after a form, and a new
+//! one.
 //!
-//! Listing them names the tags of the forums, and publishing, changing or
-//! removing one touches its message on Discord: the bot keeps those.
+//! Publishing, changing or removing one touches its message on Discord: the
+//! bot keeps those.
+pub mod overview;
 mod sent_panel;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::{
     prelude::*,
     translation::{t, tf},
 };
-use serde_json::{Value, json};
 
 use self::sent_panel::{Aim, MOST_BUTTONS, Panel, Wrong, panel_in};
 use super::auto_threads::{Doing, enter};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{format::iso_date, request::JsonBody, response::Failure},
     discord::server::{self, Server, kind},
     entities::thread_panel::{ActiveModel, Column, Entity, Model},
@@ -147,5 +150,6 @@ pub async fn add(
         channel_id: Some(&panel.channel_id),
     };
     journal::note(db, &member, entry).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true, "panel": shown_new(&panel) })).into_response())
 }

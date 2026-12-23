@@ -1,0 +1,223 @@
+{# Running a tournament. `panel`: a `Panel` of
+   `pages/dashboard/moderation/event_control/tournament_panel.rs`. The
+   registrations go between the tags of `bracket_panel`: its last tab. The
+   script of the page exports the board, copies the link and fills the dialog of
+   a match. #}
+{% component bracket_standings(standings, text) %}
+<div class="section-card section-card--flush">
+    <div class="table-scroll">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>{{ text.tn_col_place }}</th>
+                    <th>{{ standings.who }}</th>
+                    <th class="tournament-panel__figure">{{ text.tn_col_wins }}</th>
+                    <th class="tournament-panel__figure">{{ text.tn_col_losses }}</th>
+                    <th class="tournament-panel__figure">{{ text.tn_col_sets }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in standings.rows %}
+                    <tr>
+                        <td>
+                            {% if row.place %}
+                                <b>{{ row.place }}</b>
+                            {% else %}
+                                {{ <badge label={text.tn_still_in} tone="success" /> }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <b>{{ row.name }}</b> <span class="table__quiet">{{ row.seed }}</span>
+                            {% if row.members %}<p class="table__quiet">{{ row.members }}</p>{% endif %}
+                        </td>
+                        <td class="tournament-panel__figure">{{ row.wins }}</td>
+                        <td class="tournament-panel__figure">{{ row.losses }}</td>
+                        <td class="tournament-panel__figure table__quiet">{{ row.sets }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endcomponent bracket_standings %}
+{# Each seed with the list of the others, to take the place of one of them. #}
+{% component bracket_seeds(seeds, text) %}
+{% <section_card title={text.tn_tab_seeds} description={text.tn_seeds_desc} icon="hash" flush={true}> %}
+{% if seeds.is_played %}
+    <div class="tournament-seeds__warning">{{ <callout text={text.tn_seeds_played_warning} level="warning" /> }}</div>
+{% endif %}
+<ul class="tournament-seeds">
+    {% for entrant in seeds.entrants %}
+        <li>
+            <b class="tournament-seeds__seed">{{ entrant.seed }}</b>
+            <span class="tournament-seeds__name">{{ entrant.name }}</span>
+            <form data-writes="{{ seeds.swaps }}"
+                  data-body="{{ entrant.body }}"
+                  data-says="{{ text.tn_seeds_swapped }}"
+                  data-tells-why
+                  data-swaps-seeds>
+                <label class="sr-only" for="swap-{{ entrant.seed }}">{{ entrant.label }}</label>
+                <select class="input" id="swap-{{ entrant.seed }}" name="seedB" data-number>
+                    <option value="">{{ text.tn_swap_placeholder }}</option>
+                    {% for other in seeds.entrants %}
+                        {% if other.seed != entrant.seed %}<option value="{{ other.seed }}">{{ other.choice }}</option>{% endif %}
+                    {% endfor %}
+                </select>
+            </form>
+        </li>
+    {% endfor %}
+</ul>
+{% </section_card> %}
+{% endcomponent bracket_seeds %}
+{% component bracket_panel(panel, text) %}
+<div class="stack tournament-panel"
+     data-said="{{ panel.said | json_encode }}"
+     data-public="{{ panel.public }}"
+     data-file-name="{{ panel.file_name }}"
+     data-board="{{ panel.board_address }}"
+     data-matches="{{ panel.matches }}"
+     {% if panel.has_set_detail %}data-set-detail{% endif %}>
+    <div class="tournament-panel__top">
+        <p class="event-control__quiet">{{ panel.summary }}</p>
+        <div class="tournament-panel__actions">
+            {% if panel.is_seeded %}
+                <button class="btn btn-secondary btn-md" type="button" data-exports-board>
+                    {{ <icon name="image" size={15} /> }}{{ text.tn_export_png }}
+                </button>
+                <button class="btn btn-secondary btn-md" type="button" data-copies-link>
+                    {{ <icon name="link" size={15} /> }}{{ text.tn_copy_link }}
+                </button>
+                <a class="btn btn-ghost btn-md"
+                   href="{{ panel.public }}"
+                   target="_blank"
+                   rel="noopener">{{ <icon name="external-link" size={15} /> }}{{ text.tn_open_public }}</a>
+                {{ <menu id="tournament-more" label={text.tn_more_actions} items={panel.more} /> }}
+            {% else %}
+                <button class="btn btn-secondary btn-md"
+                        type="button"
+                        data-writes="POST {{ panel.generates }}"
+                        data-body='{"shuffle": true}'
+                        data-says="{{ text.tn_generated_toast }}"
+                        data-goes-to="{{ panel.board_address }}"
+                        data-tells-why
+                        {% if not panel.may_generate %}disabled title="{{ text.tn_need_two }}"{% endif %}>
+                    {{ <icon name="refresh-cw" size={15} /> }}{{ text.tn_generate_random }}
+                </button>
+                <button class="btn btn-primary btn-md"
+                        type="button"
+                        data-writes="POST {{ panel.generates }}"
+                        data-body='{"shuffle": false}'
+                        data-says="{{ text.tn_generated_toast }}"
+                        data-goes-to="{{ panel.board_address }}"
+                        data-tells-why
+                        {% if not panel.may_generate %}disabled title="{{ text.tn_need_two }}"{% endif %}>
+                    {{ <icon name="git-branch" size={15} /> }}{{ text.tn_generate_ordered }}
+                </button>
+            {% endif %}
+        </div>
+    </div>
+    {% if not panel.is_seeded %}
+        {{ <callout text={panel.not_generated} title={text.tn_not_generated_title} /> }}
+    {% endif %}
+    <nav class="tabs" aria-label="{{ text.tn_tabs_label }}">
+        {% for tab in panel.tabs %}
+            {% if tab.is_off %}
+                <span class="tabs__tab tournament-panel__off" aria-disabled="true">{{ <icon name={tab.icon} size={14} /> }}{{ tab.label }}</span>
+            {% else %}
+                <a class="tabs__tab"
+                   href="{{ tab.href }}"
+                   {% if tab.active %}aria-current="page"{% endif %}>
+                    {{ <icon name={tab.icon} size={14} /> }}
+                    {{ tab.label }}
+                    {% if tab.count %}<span class="tabs__count">{{ tab.count }}</span>{% endif %}
+                </a>
+            {% endif %}
+        {% endfor %}
+    </nav>
+    {% if panel.shown == "board" %}
+        <p class="event-control__quiet">{{ text.tn_board_hint }}</p>
+        <div class="tournament-panel__board">{{ <bracket_board board={panel.board} /> }}</div>
+    {% elif panel.shown == "standings" %}
+        {{ <bracket_standings standings={panel.standings} text={text} /> }}
+    {% elif panel.shown == "seeds" %}
+        {{ <bracket_seeds seeds={panel.seeds} text={text} /> }}
+    {% elif panel.shown == "registrations" %}
+        {{ body }}
+    {% else %}
+        {% <section_card flush={true}> %}{{ <empty_state title={text.tn_not_generated_title} description={panel.not_generated} icon="git-branch" /> }}{% </section_card> %}
+    {% endif %}
+</div>
+{% endcomponent bracket_panel %}
+{# The score of a match: the sets won by each, or the score of each set when
+   the tournament asks for it. Outside what is read again: it stays open while
+   the board changes. #}
+{% component bracket_match_dialog(text) %}
+<dialog class="modal modal--md"
+        id="tournament-match"
+        aria-labelledby="tournament-match-title"
+        data-changes-parts>
+    <header class="modal__header">
+        <div class="modal__titles">
+            <h2 class="modal__title" id="tournament-match-title"></h2>
+            <p class="modal__description" data-match-subtitle></p>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-closes
+                aria-label="{{ text.sbx_close }}">{{ <icon name="x" size={14} /> }}</button>
+    </header>
+    <div class="modal__body">
+        <form class="stack"
+              id="tournament-match-form"
+              data-says="{{ text.tn_score_saved_toast }}"
+              data-tells-why>
+            <div data-match-sets hidden>
+                <div class="tournament-sets">
+                    <span></span>
+                    <b data-match-first></b>
+                    <b data-match-second></b>
+                    <span></span>
+                </div>
+                <div class="tournament-sets__foot">
+                    <button class="btn btn-ghost btn-sm" type="button" data-adds-set>
+                        {{ <icon name="plus" size={15} /> }}{{ text.tn_add_set }}
+                    </button>
+                    <span class="event-control__quiet" data-match-sets-won></span>
+                </div>
+            </div>
+            <div data-match-scores hidden>
+                <div class="tournament-scores">
+                    <label>
+                        <span data-match-first></span>
+                        <input class="input" type="number" min="0" name="score1">
+                    </label>
+                    <label>
+                        <span data-match-second></span>
+                        <input class="input" type="number" min="0" name="score2">
+                    </label>
+                </div>
+                <p class="event-control__quiet" data-match-hint></p>
+            </div>
+        </form>
+    </div>
+    <footer class="modal__footer tournament-match__foot">
+        <button class="btn btn-ghost btn-md"
+                type="button"
+                data-clears-match
+                data-tells-why
+                hidden>{{ <icon name="rotate-ccw" size={15} /> }}{{ text.tn_clear_score }}</button>
+        <span>
+            <button class="btn btn-secondary btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+            <button class="btn btn-primary btn-md"
+                    type="submit"
+                    form="tournament-match-form">{{ text.common_save }}</button>
+        </span>
+    </footer>
+    <template data-set-row>
+        <span class="event-control__quiet" data-set-name></span>
+        <input class="input" type="number" min="0" value="0">
+        <input class="input" type="number" min="0" value="0">
+        <button class="btn btn-ghost btn-sm btn-icon" type="button" data-removes-set>{{ <icon name="x" size={14} /> }}</button>
+    </template>
+</dialog>
+{% endcomponent bracket_match_dialog %}

@@ -3,6 +3,8 @@
 use runique::prelude::*;
 
 use super::{Asked, clearances::Level, organisation::Pole, roles::Known};
+use crate::guild::staff::list_panels;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     emojis::Emojis,
     form_choices::{Choice, Color},
@@ -187,7 +189,9 @@ struct PanelForm {
 
 impl Panels {
     pub async fn ask(visit: &crate::pages::dashboard::shared::member_visit::Visit) -> Vec<Panel> {
-        let answer = visit.ask_bot::<PanelsAnswer>("/staff/list-panels").await;
+        let answer =
+            read_answer::<PanelsAnswer>(list_panels::read(visit.engine(), visit.member.clone()))
+                .await;
         answer.map_or_else(Vec::new, |answer| answer.panels)
     }
 

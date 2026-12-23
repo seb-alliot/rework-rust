@@ -1,6 +1,6 @@
 //! `GET /staff/roles`: the grades of the staff.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{
@@ -9,7 +9,7 @@ use crate::{
     guild::{access::InGuild, network::data_server},
 };
 
-pub(super) fn shown(role: &Model) -> Value {
+pub(in crate::guild) fn shown(role: &Model) -> Value {
     json!({
         "id": role.id,
         "guildId": role.guild_id,

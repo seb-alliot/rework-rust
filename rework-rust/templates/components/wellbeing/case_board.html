@@ -8,7 +8,8 @@
          data-api="{{ api }}"
          data-update-failed="{{ text.toast_wb_update_failed }}"
          data-saved="{{ text.toast_wb_board_saved }}"
-         data-removes="{{ text.wb_board_stage_remove_q }} {{ text.wb_board_stage_remove_warn }}"
+         data-removes-label="{{ text.wb_board_stage_remove_confirm }}"
+         data-removes="{{ text.wb_board_stage_remove_q }}&#10;{{ text.wb_board_stage_remove_warn }}"
          {% if board.may_write %}data-may-write{% endif %}
          hidden>
     <div class="wb-board__tools">

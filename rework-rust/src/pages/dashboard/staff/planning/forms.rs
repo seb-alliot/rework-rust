@@ -1,8 +1,8 @@
 //! What is written over the planning: a new item of each kind, a meeting's
 //! changes, the rights on calls.
 use chrono::TimeDelta;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     Rights,

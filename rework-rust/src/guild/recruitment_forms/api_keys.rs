@@ -1,13 +1,13 @@
 //! The key a Google form signs its answers with. Only its SHA-256 is kept:
 //! the key itself is given once, when it is made.
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::{DatabaseTransaction, TransactionTrait};
-use serde_json::json;
 
 use super::{Doing, FOR_GOOGLE, FormInPath, enter, not_found, refused};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        bot_cache::forget_server,
         crypto::{hex, random_bytes, sha256_hex},
         response::Failure,
     },
@@ -132,6 +132,6 @@ pub async fn regenerate(
     form.api_key_id = Set(Some(key.id));
     form.update(&transaction).await?;
     transaction.commit().await?;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "apiKey": key.secret, "displayKey": key.shown })).into_response())
 }

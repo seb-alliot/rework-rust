@@ -1,7 +1,7 @@
-//! What the bot answers about a community site, as `/api/site-admin/{guild}` gives it.
+//! What is known of a community site, as `/api/site-admin/{guild}` gives it.
 use chrono::{DateTime, Utc};
 use runique::prelude::Deserialize;
-use runique::serde_json::Value;
+use runique::prelude::serde_json::Value;
 
 /// `GET /api/site-admin/{guild}`.
 #[derive(Deserialize, Default)]
@@ -174,7 +174,8 @@ pub struct Comment {
     /// Why the moderation held it: `scam_link:<domain>`, `scam_text`, `toxicity:<score>`.
     pub moderation_reason: Option<String>,
     pub created_at: Option<DateTime<Utc>>,
-    pub page: CommentedPage,
+    /// None once the page is gone.
+    pub page: Option<CommentedPage>,
 }
 
 #[derive(Deserialize, Default)]

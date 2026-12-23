@@ -1,14 +1,19 @@
 //! The settings of the channels, as the bot answers them. The templates take
 //! them by their Rust names.
+use runique::prelude::serde_json::{Map, Value};
 use runique::prelude::*;
-use serde_json::{Map, Value};
 
+use crate::guild::access::Own;
+use crate::guild::channels::management_settings;
 use crate::pages::dashboard::shared::member_visit::Visit;
-
-const API: &str = "/channels-management";
+use crate::pages::dashboard::shared::route_answers::read_answer;
 
 pub async fn ask(visit: &Visit) -> Option<Answer> {
-    visit.ask_bot(API).await
+    read_answer(management_settings::read(
+        visit.engine(),
+        Own(visit.member.clone()),
+    ))
+    .await
 }
 
 /// `/channels-management`, as the bot answers it.

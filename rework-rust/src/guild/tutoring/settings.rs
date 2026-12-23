@@ -1,10 +1,11 @@
 //! `/tutoring/config`: how often a tutor reports, how long a trial lasts at
 //! least and what the tutor sees of the newcomer's activity.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::{Doing, enter, note};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{db::now, format::iso_date, request::JsonBody, response::Failure},
     entities::tutoring_config::{ActiveModel, Column, Entity, Model},
     guild::access::{InGuild, Own},
@@ -136,5 +137,6 @@ pub async fn configure(
     let settings = of_server(db, &data_id).await?;
 
     note(db, &member, "Réglages du tutorat", &changed.join(", ")).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "config": shown(&settings) })).into_response())
 }

@@ -9,9 +9,9 @@ pub mod api_keys;
 pub mod google_script;
 mod templates;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::{ConnectionTrait, TransactionTrait};
-use serde_json::{Value, json};
 
 pub use self::answers::read as read_answers;
 use super::{
@@ -22,9 +22,8 @@ use super::{
     network::data_server,
 };
 use crate::{
-    common::{
-        bot_cache::forget_server, db::now, format::iso_date, request::JsonBody, response::Failure,
-    },
+    cache::shared_with_bot::forget_server_at_once,
+    common::{db::now, format::iso_date, request::JsonBody, response::Failure},
     entities::{
         api_key, custom_form, guild, recruitment_candidature as candidature,
         recruitment_form as form,
@@ -244,7 +243,7 @@ pub async fn create(
     .insert(&transaction)
     .await?;
     transaction.commit().await?;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     let answer = json!({
         "form": shown(&form),
         "apiKey": key.as_ref().map(|key| key.secret.as_str()),
@@ -295,7 +294,7 @@ pub async fn change(
         .filter(form::Column::GuildId.eq(data_id))
         .exec(db)
         .await?;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(done())
 }
 
@@ -325,7 +324,7 @@ pub async fn remove(
             .await?;
     }
     transaction.commit().await?;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(done())
 }
 

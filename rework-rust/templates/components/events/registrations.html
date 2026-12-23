@@ -1,0 +1,69 @@
+{# Those who signed up to an event. `registrations`: a `Registrations` of
+   `pages/dashboard/moderation/event_control/registrations.rs`. #}
+{% component event_registrations(registrations, text) %}
+{% <section_card title={registrations.title} icon="users" flush={true}> %}
+{% if not registrations.rows %}
+    {{ <empty_state title={text.evc_no_registrations} description={text.evc_no_registrations_desc} icon="user-plus" /> }}
+{% else %}
+    <div class="table-scroll">
+        <table class="table">
+            <thead>
+                <tr>
+                    {% if registrations.is_tournament %}<th>{{ text.tn_col_seed }}</th>{% endif %}
+                    <th>{{ text.evc_col_user }}</th>
+                    <th>{{ text.evc_col_registered_at }}</th>
+                    {% if registrations.has_form %}<th>{{ text.evc_col_form }}</th>{% endif %}
+                    <th>
+                        <span class="sr-only">{{ text.evc_col_actions }}</span>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in registrations.rows %}
+                    <tr>
+                        {% if registrations.is_tournament %}
+                            <td>
+                                <b>{{ row.seed }}</b>
+                            </td>
+                        {% endif %}
+                        <td>
+                            {% if row.team %}<p class="event-registration__team">{{ row.team }}</p>{% endif %}
+                            {{ <linked_user member={row.member} /> }}
+                            {% if row.with %}<p class="event-registration__with">{{ row.with }}</p>{% endif %}
+                        </td>
+                        <td class="table__quiet">{{ row.date }}</td>
+                        {% if registrations.has_form %}
+                            <td>
+                                {% if row.has_answers %}
+                                    <dl class="event-registration__answers">
+                                        {% for written in row.answers %}
+                                            <div>
+                                                <dt>{{ written.question }} :</dt>
+                                                <dd>
+                                                    {{ written.answer }}
+                                                </dd>
+                                            </div>
+                                        {% endfor %}
+                                    </dl>
+                                {% else %}
+                                    <span class="table__quiet">{{ text.evc_no_form_data }}</span>
+                                {% endif %}
+                            </td>
+                        {% endif %}
+                        <td class="event-registration__actions">
+                            <button class="btn btn-ghost btn-sm"
+                                    type="button"
+                                    data-writes="DELETE {{ row.removes }}"
+                                    data-confirms-label="{{ text.evc_confirm_remove_reg_btn }}"
+                                    data-confirms="{{ registrations.removal }}"
+                                    data-says="{{ text.evc_reg_removed_toast }}"
+                                    data-tells-why>{{ <icon name="user-minus" size={15} /> }}{{ text.evc_btn_remove_reg }}</button>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% </section_card> %}
+{% endcomponent event_registrations %}

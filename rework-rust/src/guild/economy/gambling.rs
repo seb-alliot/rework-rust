@@ -1,10 +1,11 @@
 //! `/economy/gambling`: which gambling games are open. A game is a command of
 //! the bot, turned on or off in the rules of command access.
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Map, Value, json};
 
 use super::{command_rules, enter, note};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{request::JsonBody, response::Failure},
     guild::access::InGuild,
 };
@@ -88,5 +89,6 @@ pub async fn write(
         format!("Jeux fermés : {}.", closed.join(", "))
     };
     note(db, &member, "Mise à jour jeux d'argent", &details).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "games": shown(&games) })).into_response())
 }

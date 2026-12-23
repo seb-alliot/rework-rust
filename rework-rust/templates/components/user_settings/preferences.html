@@ -1,0 +1,295 @@
+{# The preferences tab. `prefs`: a `Preferences` of
+   `pages/dashboard/general/user_settings/preferences.rs`. Nothing is picked
+   here but the language: `preferences.js` shows what the browser keeps. #}
+{% component user_preferences(prefs, text, api: string, lang: string) %}
+<div class="us-layout"
+     data-preferences
+     data-api="{{ api }}"
+     data-language="{{ lang }}"
+     data-said="{{ prefs.said | json_encode }}">
+    <input type="file" accept="application/json" hidden data-imported>
+    <nav class="us-sections" aria-label="{{ text.us_sections }}">
+        {% for section in prefs.sections %}
+            <button class="us-sections__link"
+                    type="button"
+                    data-section="{{ section.id }}">
+                <span class="us-sections__icon" aria-hidden="true">{{ <icon name={section.icon} size={15} /> }}</span>
+                <span class="us-sections__label">{{ section.label }}</span>
+            </button>
+        {% endfor %}
+        {# The preferences save themselves: this line says so, and confirms. #}
+        <p class="us-saved" data-saved aria-live="polite">
+            {{ <icon name="check" size={14} /> }}<span>{{ text.us_autosave }}</span>
+        </p>
+    </nav>
+    <div class="us-groups">
+        {% <list_group id="us-appearance" title={text.us_appearance}> %}
+        <div class="us-block">
+            <p class="list-row__label">{{ text.us_theme }}</p>
+            <div class="us-themes">
+                {% for theme in prefs.themes %}
+                    <button class="us-theme"
+                            type="button"
+                            aria-pressed="false"
+                            data-picks-theme="{{ theme.id }}">
+                        {% if theme.id == "custom" %}
+                            <span class="us-theme__swatch us-theme__swatch--custom">{{ <icon name="palette" size={16} /> }}</span>
+                        {% else %}
+                            <span class="us-theme__swatch" aria-hidden="true"><i></i><i></i><i></i></span>
+                        {% endif %}
+                        <span class="us-theme__name">{{ theme.label }}</span>
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="us-block us-custom" data-custom-theme hidden>
+            <div class="us-custom__head">
+                <p class="us-custom__title">{{ text.us_custom_theme }}</p>
+                <button class="us-custom__close"
+                        type="button"
+                        aria-label="{{ text.common_close }}"
+                        data-closes-custom>{{ <icon name="x" size={14} /> }}</button>
+            </div>
+            <div class="us-custom__field us-custom__mode">
+                <span class="us-custom__label">{{ text.us_mode }}</span>
+                <div class="us-custom__modes">
+                    <button type="button" aria-pressed="false" data-custom-mode="dark">{{ text.us_dark }}</button>
+                    <button type="button" aria-pressed="false" data-custom-mode="light">{{ text.us_light }}</button>
+                </div>
+            </div>
+            <div class="us-custom__colors">
+                {% for color in prefs.custom_colors %}
+                    <label class="us-custom__field">
+                        <input type="color" data-custom-color="{{ color.id }}">
+                        <span class="us-custom__label">{{ color.label }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+            <p class="us-note">{{ text.us_accent_note }}</p>
+            <div class="us-preview" data-custom-preview aria-hidden="true">
+                <span class="us-preview__side"><i></i></span>
+                <span class="us-preview__lines"><i></i><i></i></span>
+                <span class="us-preview__action"><i></i></span>
+            </div>
+            <button class="btn btn-primary btn-sm btn-full"
+                    type="button"
+                    data-applies-custom>{{ text.us_apply }}</button>
+        </div>
+        <div class="us-block">
+            <p class="list-row__label">{{ text.us_accent_color }}</p>
+            <div class="us-accents">
+                {% for accent in prefs.accents %}
+                    <button class="us-accent"
+                            type="button"
+                            aria-label="{{ accent.label }}"
+                            aria-pressed="false"
+                            title="{{ accent.label }}"
+                            data-picks-accent="{{ accent.id }}">{{ <icon name="check" size={16} /> }}</button>
+                {% endfor %}
+            </div>
+        </div>
+        {% <list_row icon="layout" label={text.us_compact_mode} description={text.us_compact_mode_desc}> %}
+        {{ <toggle name="compactMode" label={text.us_compact_mode} /> }}
+        {% </list_row> %}
+        {% <list_row icon="activity" label={text.us_animations} description={text.us_animations_desc}> %}
+        {{ <toggle name="animationsEnabled" label={text.us_animations} checked={true} /> }}
+        {% </list_row> %}
+        {% <list_row icon="crown" label={text.us_plan_crowns} description={text.us_plan_crowns_desc}> %}
+        {{ <toggle name="showPlanCrowns" label={text.us_plan_crowns} checked={true} /> }}
+        {% </list_row> %}
+        {% <list_row icon="sparkles" label={text.us_seasonal_skin} description={text.us_seasonal_skin_desc}> %}
+        {{ <toggle name="seasonalSkin" label={text.us_seasonal_skin} checked={true} /> }}
+        {% </list_row> %}
+        {% </list_group> %}
+        {% <list_group id="us-region" title={text.us_language_region}> %}
+        {% <list_row icon="globe" label={text.us_interface_language}> %}
+        {{ <segmented
+            name="language"
+            label={text.us_interface_language}
+            options={prefs.languages}
+            value={lang} /> }}
+        {% </list_row> %}
+        <div class="list-row us-row--stacked"
+             data-describes="dateFormat"
+             data-descriptions="{{ prefs.date_formats.descriptions | json_encode }}">
+            <span class="list-row__icon">{{ <icon name="calendar" /> }}</span>
+            <span class="list-row__text">
+                <span class="list-row__label">{{ text.us_date_format }}</span>
+                <span class="list-row__description">{{ prefs.date_formats.first }}</span>
+            </span>
+            <div class="us-row__control">
+                {{ <segmented
+                    name="dateFormat"
+                    label={text.us_date_format}
+                    options={prefs.date_formats.options}
+                    value="relative"
+                    stretch={true} /> }}
+            </div>
+        </div>
+        <div class="list-row us-row--stacked">
+            <span class="list-row__icon">{{ <icon name="clock" /> }}</span>
+            <span class="list-row__text">
+                <span class="list-row__label">{{ text.us_timezone }}</span>
+                <span class="list-row__description"></span>
+            </span>
+            <div class="us-row__control">
+                <select class="input" name="timezone" aria-label="{{ text.us_timezone }}">
+                    <option value="auto"></option>
+                </select>
+            </div>
+        </div>
+        {% </list_group> %}
+        {% <list_group id="us-navigation" title={text.us_navigation}> %}
+        <div class="list-row us-row--stacked"
+             data-describes="sidebarBehavior"
+             data-descriptions="{{ prefs.sidebar_behaviors.descriptions | json_encode }}">
+            <span class="list-row__icon">{{ <icon name="menu" /> }}</span>
+            <span class="list-row__text">
+                <span class="list-row__label">{{ text.us_sidebar_behavior }}</span>
+                <span class="list-row__description">{{ prefs.sidebar_behaviors.first }}</span>
+            </span>
+            <div class="us-row__control">
+                {{ <segmented
+                    name="sidebarBehavior"
+                    label={text.us_sidebar_behavior}
+                    options={prefs.sidebar_behaviors.options}
+                    value="auto"
+                    stretch={true} /> }}
+            </div>
+        </div>
+        <button class="list-row us-row--button" type="button" data-opens-shortcuts>
+            <span class="list-row__icon">{{ <icon name="keyboard" /> }}</span>
+            <span class="list-row__text"><span class="list-row__label">{{ text.us_keyboard_shortcuts }}</span></span>
+            {{ <icon name="chevron-right" size={15} /> }}
+        </button>
+        {% </list_group> %}
+        {% <list_group id="us-notifications" title={text.us_notifications}> %}
+        {% <list_row icon="bell" label={text.us_sound_notif} description={text.us_sound_notif_desc}> %}
+        {{ <toggle name="soundNotifications" label={text.us_sound_notif} /> }}
+        {% </list_row> %}
+        <div class="us-sounds" data-sound-previews hidden>
+            <span class="us-sounds__label">{{ text.us_sound_preview }}</span>
+            {% for sound in prefs.sounds %}
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-plays="{{ sound.id }}">{{ <icon name="play" size={15} /> }}{{ sound.label }}</button>
+            {% endfor %}
+        </div>
+        {% <list_row icon="monitor" label={text.us_desktop_notif} description={text.us_desktop_notif_desc}> %}
+        {{ <toggle name="desktopNotifications" label={text.us_desktop_notif} /> }}
+        {% </list_row> %}
+        <button class="list-row us-row--button"
+                type="button"
+                data-tests-notifications>
+            <span class="list-row__icon">{{ <icon name="send" /> }}</span>
+            <span class="list-row__text"><span class="list-row__label">{{ text.us_test_notifications }}</span></span>
+            {{ <icon name="chevron-right" size={15} /> }}
+        </button>
+        <div class="us-block us-families">
+            <div>
+                <p class="us-families__title">{{ text.ntf_prefs_title }}</p>
+                <p class="us-families__description">{{ text.ntf_prefs_desc }}</p>
+            </div>
+            <div class="us-grid" role="table" aria-label="{{ text.ntf_prefs_title }}">
+                <div class="us-grid__row us-grid__head" role="row">
+                    <span role="columnheader"></span>
+                    <span role="columnheader">{{ text.ntf_prefs_dashboard }}</span>
+                    <span role="columnheader">{{ text.ntf_prefs_dm }}</span>
+                    <span role="columnheader" title="{{ text.ntf_prefs_digest_hint }}">{{ text.ntf_prefs_digest }}</span>
+                </div>
+                {% for family in prefs.families %}
+                    <div class="us-grid__row"
+                         role="row"
+                         aria-busy="false"
+                         data-family="{{ family.category }}">
+                        <span class="us-grid__label" role="rowheader">
+                            {{ <icon name={family.icon} size={14} /> }}
+                            <span>{{ family.label }}</span>
+                        </span>
+                        <span role="cell">
+                            {% set label = family.label ~ " · " ~ text.ntf_prefs_dashboard %}
+                            {{ <toggle name="dashboard" label={label} checked={family.dashboard} /> }}
+                        </span>
+                        <span role="cell">
+                            {% set label = family.label ~ " · " ~ text.ntf_prefs_dm %}
+                            {{ <toggle name="dm" label={label} checked={family.dm} /> }}
+                        </span>
+                        <span role="cell">
+                            {% set label = family.label ~ " · " ~ text.ntf_prefs_digest %}
+                            {% set no_dm = not family.dm %}
+                            {{ <toggle
+                                name="digest"
+                                label={label}
+                                checked={family.digest}
+                                disabled={no_dm} /> }}
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
+            <p class="us-note">{{ text.ntf_prefs_digest_hint }}</p>
+        </div>
+        {% </list_group> %}
+        {% <list_group id="us-privacy" title={text.us_privacy}> %}
+        {% <list_row icon="user" label={text.us_online_status} description={text.us_online_status_desc}> %}
+        {{ <toggle name="showOnlineStatus" label={text.us_online_status} checked={true} /> }}
+        {% </list_row> %}
+        <a class="list-row"
+           href="https://kotbo.fr/terms"
+           target="_blank"
+           rel="noopener noreferrer">
+            <span class="list-row__icon">{{ <icon name="file-text" /> }}</span>
+            <span class="list-row__text">
+                <span class="list-row__label">{{ text.us_privacy_policy }}</span>
+                <span class="list-row__description">{{ text.us_privacy_policy_desc }}</span>
+            </span>
+            {{ <icon name="external-link" size={15} /> }}
+        </a>
+        <a class="list-row"
+           href="https://kotbo.fr/cookies"
+           target="_blank"
+           rel="noopener noreferrer">
+            <span class="list-row__icon">{{ <icon name="file-text" /> }}</span>
+            <span class="list-row__text">
+                <span class="list-row__label">{{ text.us_cookies }}</span>
+                <span class="list-row__description">{{ text.us_cookies_desc }}</span>
+            </span>
+            {{ <icon name="external-link" size={15} /> }}
+        </a>
+        {{ <list_row
+            icon="shield"
+            label={text.us_gdpr_rights}
+            description={text.us_gdpr_rights_desc}
+            href="mailto:privacy@kotbo.fr?subject=Demande%20RGPD%20Kotbo" /> }}
+        {% </list_group> %}
+        {% <list_group id="us-data" title={text.us_data}> %}
+        <button class="list-row us-row--button" type="button" data-exports>
+            <span class="list-row__icon">{{ <icon name="download" /> }}</span>
+            <span class="list-row__text">
+                <span class="list-row__label">{{ text.common_export }}</span>
+                <span class="list-row__description">{{ text.us_export_desc }}</span>
+            </span>
+            {{ <icon name="chevron-right" size={15} /> }}
+        </button>
+        <button class="list-row us-row--button" type="button" data-imports>
+            <span class="list-row__icon">{{ <icon name="upload" /> }}</span>
+            <span class="list-row__text">
+                <span class="list-row__label">{{ text.common_import }}</span>
+                <span class="list-row__description">{{ text.us_import_desc }}</span>
+            </span>
+            {{ <icon name="chevron-right" size={15} /> }}
+        </button>
+        <div class="list-row us-row--danger">
+            <span class="list-row__icon">{{ <icon name="refresh-cw" /> }}</span>
+            <span class="list-row__text">
+                <span class="list-row__label">{{ text.us_reset_zone }}</span>
+                <span class="list-row__description">{{ text.us_reset_desc }}</span>
+            </span>
+            <button class="btn btn-danger btn-sm" type="button" data-resets>{{ text.us_reset_button }}</button>
+        </div>
+        {% </list_group> %}
+        <p class="us-saved us-saved--below" data-saved aria-live="polite">
+            <span>{{ text.us_autosave }}</span>
+        </p>
+    </div>
+</div>
+{% endcomponent user_preferences %}

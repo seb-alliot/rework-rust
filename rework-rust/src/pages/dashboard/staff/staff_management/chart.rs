@@ -4,8 +4,8 @@
 //! the cards and exports them.
 use std::collections::HashMap;
 
+use runique::prelude::serde_json::{self, json};
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{Staff, Tab, address, organisation::PoleLook};
 use crate::pages::dashboard::shared::{
@@ -69,7 +69,7 @@ struct SchemaGrade {
 #[serde(rename_all = "camelCase")]
 struct SchemaMember {
     user_id: String,
-    username: String,
+    username: Option<String>,
     display_name: Option<String>,
     avatar_url: Option<String>,
     grade: String,
@@ -77,10 +77,12 @@ struct SchemaMember {
 
 impl SchemaMember {
     fn name(&self) -> String {
-        self.display_name
+        [&self.display_name, &self.username]
+            .into_iter()
+            .flatten()
+            .find(|name| !name.is_empty())
+            .unwrap_or(&self.user_id)
             .clone()
-            .filter(|name| !name.is_empty())
-            .unwrap_or_else(|| self.username.clone())
     }
 }
 

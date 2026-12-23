@@ -12,7 +12,11 @@ pub struct MenuItem {
     pub opens: &'static str,
     pub writes: String,
     pub body: String,
+    /// The question, then what its button says and its tone, as
+    /// `declared_actions.js` reads them.
     pub confirms: String,
+    pub confirm_label: String,
+    pub tone: &'static str,
     pub goes_to: String,
     /// What the page's script does: `data-does` on the item.
     pub step: &'static str,

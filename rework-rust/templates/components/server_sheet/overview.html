@@ -1,0 +1,127 @@
+{# What a server is, and what comes from it here. `overview`: an `OverviewTab` of
+   `pages/dashboard/general/server_analytics/server_sheet/overview.rs`. #}
+{% component server_overview(overview, text) %}
+{{ <figures figures={overview.figures} /> }}
+<div class="sheet-split sheet-split--wide-first">
+    {% <section_card title={text.svd_usage_title}> %}
+    {% if overview.usage %}
+        {{ <series_chart chart={overview.usage} /> }}
+    {% else %}
+        {{ <empty_state icon="smile" title={text.svd_usage_empty} /> }}
+    {% endif %}
+    {% </section_card> %}
+    {% set all_assets -%}
+        {% if overview.assets_href %}{{ <button label={text.svd_see_all} href={overview.assets_href} variant="ghost" size="sm" /> }}{% endif %}
+    {%- endset %}
+    {% <section_card title={text.svd_top_assets} actions={all_assets}> %}
+    {{ <content_bars items={overview.assets} empty={text.svd_usage_empty} /> }}
+    {% </section_card> %}
+</div>
+<div class="sheet-split sheet-split--wide-first">
+    {% set all_wearers -%}
+        {% if overview.wearers_href %}{{ <button label={text.svd_see_all} href={overview.wearers_href} variant="ghost" size="sm" /> }}{% endif %}
+    {%- endset %}
+    {% <section_card title={text.svd_kpi_holders} actions={all_wearers} flush={true}> %}
+    {% if overview.wearers %}
+        {{ <server_wearers wearers={overview.wearers} /> }}
+    {% else %}
+        {{ <empty_state icon="users" title={text.svd_holders_empty} /> }}
+    {% endif %}
+    {% </section_card> %}
+    {% <section_card title={text.svd_about_title}> %}
+    {% if overview.description %}
+        <p class="sheet-text">{{ overview.description }}</p>
+    {% else %}
+        <p class="member-none">{{ text.svd_about_empty }}</p>
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% if overview.about %}
+    {% set about = overview.about %}
+    <div class="sheet-split sheet-split--wide-first">
+        {% <section_card title={text.svd_links_title}> %}
+        <div class="sheet-links">
+            <div>
+                <h3>{{ text.svd_default_invite }}</h3>
+                {% if about.invite %}
+                    <code>{{ about.invite.url }}</code>
+                    <p class="case-quiet">{{ about.invite.kind }}</p>
+                    <div class="sheet-links__buttons">
+                        {{ <copy_link copies="server-invite" text={text} /> }}
+                        {{ <outside_link label={text.svd_open_link} href={about.invite.url} /> }}
+                        {% if about.invite.numbers %}
+                            {{ <button label={text.svd_invite_stats} href={about.invite.numbers} variant="ghost" size="sm" icon="bar-chart" /> }}
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <p class="case-quiet">{{ text.svd_default_invite_none }}</p>
+                {% endif %}
+            </div>
+            <div>
+                <h3>{{ text.svd_discovery_page }}</h3>
+                {% if about.discovery %}
+                    <span id="server-discovery" hidden>{{ about.discovery }}</span>
+                    <div class="sheet-links__buttons">
+                        {{ <outside_link label={text.svd_open_link} href={about.discovery} /> }}
+                        {{ <copy_link copies="server-discovery" text={text} variant="ghost" /> }}
+                    </div>
+                {% else %}
+                    <p class="case-quiet">{{ text.svd_discovery_none }}</p>
+                {% endif %}
+            </div>
+            {% if about.site %}
+                <div>
+                    <h3>{{ text.svd_site_page }}</h3>
+                    <div class="sheet-links__buttons">{{ <outside_link label={text.svd_open_link} href={about.site} /> }}</div>
+                </div>
+            {% endif %}
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.svd_info_title}> %}
+        {{ <sheet_facts rows={about.facts} /> }}
+        <p class="case-quiet sheet-apart">{{ text.svd_tags_title }}</p>
+        {% if about.features %}
+            <ul class="sheet-features">
+                {% for feature in about.features %}<li>{{ <badge label={feature} /> }}</li>{% endfor %}
+            </ul>
+        {% else %}
+            <p class="case-quiet">{{ text.svd_tags_empty }}</p>
+        {% endif %}
+        {% </section_card> %}
+    </div>
+{% endif %}
+{% endcomponent server_overview %}
+{# Its emojis and its stickers used here. `assets`: an `AssetsTab` of
+   `pages/dashboard/general/server_analytics/server_sheet/mod.rs`. #}
+{% component server_assets(assets, text) %}
+{% if not assets.emojis and not assets.stickers %}
+    {% <section_card> %}
+    {{ <empty_state icon="smile" title={text.svd_assets_empty} /> }}
+    {% </section_card> %}
+{% endif %}
+{% if assets.emojis %}
+    {% <section_card title={assets.emojis_title}> %}
+    {{ <asset_grid assets={assets.emojis} /> }}
+    {% </section_card> %}
+{% endif %}
+{% if assets.stickers %}
+    {% <section_card title={assets.stickers_title}> %}
+    {{ <asset_grid assets={assets.stickers} is_large={true} /> }}
+    {% </section_card> %}
+{% endif %}
+{% endcomponent server_assets %}
+{% component asset_grid(assets, is_large: bool = false) %}
+<ul class="sheet-assets{% if is_large %} sheet-assets--large{% endif %}">
+    {% for asset in assets %}
+        <li>
+            {% if asset.image_url %}
+                <img src="{{ asset.image_url }}"
+                     alt=""
+                     loading="lazy"
+                     crossorigin="anonymous">
+            {% endif %}
+            <span><b>{{ asset.name }}</b><small>{{ asset.uses }}</small></span>
+        </li>
+    {% endfor %}
+</ul>
+{% endcomponent asset_grid %}

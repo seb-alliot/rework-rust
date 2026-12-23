@@ -5,8 +5,8 @@
 //! Everyone reads their own sheet whole. A colleague's needs the directory,
 //! and shows the warnings and the trial periods only to who may see those
 //! sections.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{DIRECTORY, line_named, section_closed};
 use crate::{
@@ -158,7 +158,7 @@ pub async fn read(
     .into_response())
 }
 
-fn shown_warning(warning: &warning::Model) -> Value {
+pub(super) fn shown_warning(warning: &warning::Model) -> Value {
     json!({
         "id": warning.id,
         "guildId": warning.guild_id,

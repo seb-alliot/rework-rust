@@ -2,10 +2,10 @@
 //! too many messages or too few, what the bot suggests doing about each, and
 //! the thresholds it judges them with.
 //!
-//! Analysing the channels now, splitting one and archiving one stay with the
-//! bot: it reads and changes them on Discord.
+//! Splitting a channel and archiving one stay with the bot, which changes them
+//! on Discord.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use crate::guild::{
     access::{InGuild, Own},
@@ -13,8 +13,9 @@ use crate::guild::{
     network::data_server,
 };
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::{now, read_column},
+        db::{create_or_change, now, read_column},
         format::iso_date,
         request::JsonBody,
         response::Failure,
@@ -31,12 +32,12 @@ const CHANNEL_HEALTH: &str = "channel_health";
 const MOST_WAITING: u64 = 50;
 const MOST_OF_HISTORY: u64 = 100;
 
-enum Doing {
+pub(super) enum Doing {
     Reading,
     Writing,
 }
 
-async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> {
+pub(super) async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> {
     let rights = Sections::of(db, member, CHANNEL_HEALTH)
         .await?
         .rights(CHANNEL_HEALTH);
@@ -192,10 +193,11 @@ pub async fn configure(
         row.weekly_digest_day = Set(day);
     }
     let saved = if is_new {
-        row.insert(db).await?
+        create_or_change(db, row, &[settings::Column::GuildId]).await?
     } else {
         row.update(db).await?
     };
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(shown(&saved)).into_response())
 }
 
@@ -249,6 +251,7 @@ pub async fn resolve(
         let why = t("api.channel_health_alert_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     }
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }
 

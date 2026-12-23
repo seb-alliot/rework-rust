@@ -2,6 +2,7 @@
 // trimmed and refused when blank, the form of a resignation and the one of an
 // API key open on their button, and a new key is shown once, above the list
 // `live_parts.js` reads again.
+import { notices } from 'kotbo/notices';
 import 'kotbo/live-parts';
 
 /** Refuses a form whose field `name` is blank, before anything is written. */
@@ -69,7 +70,7 @@ if (keyForm) {
     if (keyForm.querySelector('[name="permissions"]:checked')) return;
     event.preventDefault();
     event.stopPropagation();
-    alert(keyForm.dataset.needsRight);
+    notices.error(keyForm.dataset.needsRight);
   }, true);
   keyForm.addEventListener('kotbo:written', ({ detail }) => {
     const key = detail.answer?.fullKey;

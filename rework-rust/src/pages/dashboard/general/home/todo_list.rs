@@ -1,5 +1,5 @@
 //! "To do" on the home page: what waits for the staff, and what is left to set
-//! up, without what the member put aside. The bot counts them.
+//! up, without what the member put aside.
 use chrono::TimeDelta;
 use runique::prelude::*;
 
@@ -16,7 +16,7 @@ const PREVIEWS: usize = 2;
 /// A snoozed subject comes back after three days.
 const LONGEST_SNOOZE_DAYS: i64 = 3;
 
-/// `/home-tasks`, as the bot answers it.
+/// What `/home-tasks` answers.
 #[derive(Deserialize)]
 pub struct HomeTasks {
     tasks: Vec<Task>,

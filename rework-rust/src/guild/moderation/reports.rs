@@ -1,6 +1,6 @@
 //! The reports the staff writes on sanctions.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::MAX;
 use crate::{common::format::iso_date, entities::sanction_report};

@@ -16,12 +16,14 @@ use self::{
     sheet::{Opened, Sheet},
 };
 use crate::common::response::Failure;
+use crate::guild::{analytics::members_overview, members::invitations};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         measures::CountedTab,
         member_visit::Visit,
         page_links::link_to,
+        route_answers::{query_in, read_answer},
         shown_members::MemberFiles,
         translated_texts::{Texts, number, text, text_with, texts},
     },
@@ -162,15 +164,19 @@ pub async fn invitations(
     let may_moderate = access.can_moderate() || state.may_moderate(MODULE);
     let members = MemberFiles::of(&visit, &state);
     let zone = visit.timezone(&engine).await?;
-    let (listed, overview) = tokio::join!(visit.ask_bot::<Listed>("/invitations"), async {
-        if tab == "sources" {
-            visit
-                .ask_bot::<MemberOverview>("/analytics/members/overview?period=30")
-                .await
-        } else {
-            None
+    let (listed, overview) = tokio::join!(
+        read_answer::<Listed>(invitations::read(visit.engine(), visit.member.clone())),
+        async {
+            if tab != "sources" {
+                return None;
+            }
+            read_answer::<MemberOverview>(async {
+                let month = query_in("/analytics/members/overview?period=30")?;
+                members_overview::read(visit.engine(), visit.member.clone(), month).await
+            })
+            .await
         }
-    });
+    );
     let api = format!("/api/dashboard/guilds/{id}");
     let at = Where {
         asked: &asked,

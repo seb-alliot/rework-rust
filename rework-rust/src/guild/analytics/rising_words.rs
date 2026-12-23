@@ -1,8 +1,8 @@
 //! `GET /analytics/insights/words`: the words that rise, those that fall and
 //! the new ones, by their share of everything written against the share they
 //! had over the days before.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{
     Asked, enter_paid_analysis,
@@ -72,6 +72,7 @@ pub async fn read(
             .filter(Column::DateKey.lte(end))
             .group_by(Column::Word)
             .order_by_desc(Column::Count.sum())
+            .order_by_asc(Column::Word)
             .limit(MOST_WORDS)
             .into_tuple::<(String, Option<i64>)>()
             .all(db)

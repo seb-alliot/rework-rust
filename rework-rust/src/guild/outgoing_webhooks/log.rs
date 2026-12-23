@@ -1,7 +1,7 @@
 //! What became of the events sent to a webhook.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
-use serde_json::{Value, json};
 
 use super::sending::{FAILED, PENDING, SUCCESS};
 use crate::{

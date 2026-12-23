@@ -1,0 +1,8 @@
+/* On the way to the server opened last: `pages/last_server.html`. */
+.last-server { display: grid; gap: 1rem; min-height: 100vh; place-content: center; justify-items: center; }
+/* Only for who waits: the server usually opens at once. */
+.last-server p { display: flex; align-items: center; gap: 0.625rem; color: var(--on-surface-variant); font-size: 0.875rem; animation: last-server-shown 0.2s 0.4s both; }
+.last-server i { width: 1rem; height: 1rem; border: 2px solid var(--outline-variant); border-top-color: var(--primary-color); border-radius: 50%; animation: last-server-turn 0.8s linear infinite; }
+.last-server a { color: var(--primary-color); }
+@keyframes last-server-shown { from { opacity: 0; } }
+@keyframes last-server-turn { to { transform: rotate(360deg); } }

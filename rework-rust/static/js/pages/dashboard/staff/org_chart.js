@@ -2,6 +2,7 @@
 // shows it: three organisations and three layouts of the same cards, both kept
 // on this browser; « Réorganiser » drags poles, grades and members, each move
 // also in the menu of what moves; the exports of what is shown.
+import { confirms, notices } from 'kotbo/notices';
 import { canAttach, moveGrade, moveHierarchy, moveMember, siblingsOf } from 'kotbo/staff-moves';
 import { downloadSheet } from 'kotbo/xlsx';
 
@@ -97,7 +98,7 @@ if (chart) {
     try {
       if (!(await move())) return;
     } catch {
-      alert(texts.failedText);
+      notices.error(texts.failedText);
     }
     location.reload();
   }
@@ -122,7 +123,12 @@ if (chart) {
   async function moveMemberTo(member, pole, grade) {
     const name = gradeName(pole, grade);
     const impacts = [texts.impactRolesText, ...((memberPoles[member.id] ?? 0) > 1 ? [texts.impactPolesText] : [])];
-    if (!confirm([filled(texts.confirmMoveText, { name: member.name, grade: name }), ...impacts.map((impact) => `• ${impact}`)].join('\n\n'))) return false;
+    if (!await confirms({
+      title: filled(texts.confirmMoveText, { name: member.name, grade: name }),
+      impacts,
+      confirmLabel: texts.confirmMoveLabel,
+      tone: 'warning',
+    })) return false;
     await moveMember(server, member.id, member.pole, pole, name);
     return true;
   }
@@ -291,7 +297,7 @@ if (chart) {
         else await savePng(drawn, file);
       }
     } catch {
-      alert(texts.exportFailedText);
+      notices.error(texts.exportFailedText);
     }
   });
 }

@@ -1,0 +1,48 @@
+{# A line of the journal, with what the window beside it shows once it is opened.
+   `line`: a `Line` of `pages/administration/audit/mod.rs`. #}
+{% component audit_line(line, text) %}
+<li data-actor="{{ line.actor_id }}"
+    data-cells="{{ line.cells | json_encode }}"
+    {% if line.has_failed %}data-failed{% endif %}>
+    <button class="audit-line" type="button" data-opens-line>
+        <span class="audit-line__icon audit-line__icon--{{ line.tone }}">{{ <icon name={line.icon} size={14} /> }}</span>
+        <span class="audit-line__text">
+            <b>{{ line.title }}</b>
+            <span>{{ line.summary }}</span>
+            <small>
+                {{ text.cns_aud_by }} <b>{{ line.actor }}</b>
+                {% if line.target %}
+                    <span aria-hidden="true">·</span>
+                    {{ line.target.kind }} <code>{{ line.target.id }}</code>
+                {% endif %}
+            </small>
+        </span>
+        <span class="audit-line__end">
+            <small>{{ <local_date date={line.time} /> }}</small>
+            {% if line.has_failed %}{{ <admin_badge label={text.cns_aud_failed} tone="danger" size="sm" /> }}{% endif %}
+        </span>
+    </button>
+    <template>
+        <header class="modal__header">
+            <div class="modal__titles">
+                <h2 class="modal__title" id="audit-drawer-title">{{ line.title }}</h2>
+                <p class="modal__description">{{ line.domain }}</p>
+            </div>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-closes
+                    aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+        </header>
+        <div class="modal__body audit-panel">
+            <p>{{ line.summary }}</p>
+            {{ <admin_facts facts={line.facts} /> }}
+            {% if line.metadata %}
+                <div>
+                    <h3>{{ text.cns_aud_metadata }}</h3>
+                    <pre>{{ line.metadata }}</pre>
+                </div>
+            {% endif %}
+        </div>
+    </template>
+</li>
+{% endcomponent audit_line %}

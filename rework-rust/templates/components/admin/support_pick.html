@@ -1,0 +1,14 @@
+{# A pick of `/admin/support-server`, which may be left empty. `options`: a list of
+   `Pick` of `pages/administration/support_server.rs`. #}
+{% component support_pick(name: string, label: string, none: string, options) %}
+{% <field id={name} label={label}> %}
+<select class="input" id="{{ name }}" name="{{ name }}">
+    <option value="">{{ none }}</option>
+    {% for option in options %}
+        <option value="{{ option.id }}"
+                {% if option.picked %}selected{% endif %}
+                {% if option.disabled %}disabled{% endif %}>{{ option.name }}</option>
+    {% endfor %}
+</select>
+{% </field> %}
+{% endcomponent support_pick %}

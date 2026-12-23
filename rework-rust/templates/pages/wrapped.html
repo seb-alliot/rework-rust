@@ -1,0 +1,76 @@
+{# `wrapped`: a `WrappedPage` of `pages/public_pages/wrapped/mod.rs`. The Wrapped
+   is read by `js/pages/wrapped.js`. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {{ wrapped.text.wr_title }}
+{% endblock title %}
+{% block styles %}
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/list_group.css" %}'>
+    <link rel="stylesheet" href='{% static "components/public/preview.css" %}'>
+    <link rel="stylesheet" href='{% static "components/public/shell.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/page.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/slides.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/player.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/recap.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/sticker.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/portal.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = wrapped.text %}
+    <div data-wrapped
+         data-mode="{{ wrapped.mode }}"
+         data-key="{{ wrapped.key }}"
+         data-said="{{ wrapped.said | json_encode }}">
+        <div data-wrapped-state="ready" hidden>
+            {% <public_shell text={text} lang={lang} icon="trophy" subtitle={text.wr_title} width="narrow"> %}
+            <section class="pub-card wr-launch" data-wrapped-card>
+                <img alt="" crossorigin="anonymous" data-wrapped-face hidden>
+                <p class="wr-launch__server">
+                    <span data-wrapped-guild></span> · 2026
+                </p>
+                <h1 data-wrapped-name></h1>
+                <p data-wrapped-note data-words="{{ text.wr_public_note }}" hidden></p>
+                <button type="button" class="btn btn-primary btn-md" data-wrapped-launch>{{ text.wr_launch }}</button>
+            </section>
+            <div data-wrapped-stage></div>
+            {% </public_shell> %}
+        </div>
+        <main class="wr-alone" aria-live="polite">
+            <section data-wrapped-state="loading" {% if wrapped.mode == "none" %}hidden{% endif %}>
+                <p>{{ text.wr_loading }}</p>
+            </section>
+            <section data-wrapped-state="locked" hidden>
+                <h1>{{ text.wr_locked_title }}</h1>
+                <p>{{ text.wr_locked_desc_nodate }}</p>
+            </section>
+            <section data-wrapped-state="not_found" {% if wrapped.mode != "none" %}hidden{% endif %}>
+                <h1>{{ text.wr_notfound_title }}</h1>
+                <p>{{ text.wr_notfound_desc }}</p>
+            </section>
+            <section data-wrapped-state="error" hidden>
+                <h1>{{ text.wr_error_title }}</h1>
+                <p>{{ text.wr_error_desc }}</p>
+                <button type="button" class="btn btn-primary btn-md" data-wrapped-retry>{{ text.wr_retry }}</button>
+            </section>
+        </main>
+
+        {{ <wrapped_parts text={text} /> }}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/wrapped.js" %}'></script>
+{% endblock scripts %}

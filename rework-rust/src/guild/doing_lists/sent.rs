@@ -7,7 +7,10 @@ use runique::prelude::{
     serde_json::{Value, json},
 };
 
-use crate::common::sent_values::{cut, date_in, text};
+use crate::common::{
+    format::base36,
+    sent_values::{cut, date_in, text},
+};
 
 /// The modules whose elements a list may pin, one by one, once it is linked to
 /// them (`DOING_LIST_MODULES` of `packages/contracts`).
@@ -130,21 +133,4 @@ fn is_emptied(value: &Value) -> bool {
 
 fn listed(value: Option<&Value>) -> impl Iterator<Item = &Value> {
     value.and_then(Value::as_array).into_iter().flatten()
-}
-
-fn base36(mut number: u64) -> String {
-    const DIGITS: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
-    let mut digits = Vec::new();
-    loop {
-        digits.push(DIGITS[(number % 36) as usize]);
-        number /= 36;
-        if number == 0 {
-            break;
-        }
-    }
-    digits
-        .iter()
-        .rev()
-        .map(|digit| char::from(*digit))
-        .collect()
 }

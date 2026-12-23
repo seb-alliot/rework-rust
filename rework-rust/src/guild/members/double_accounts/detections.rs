@@ -1,7 +1,7 @@
 //! `/detections/{user_id}/link`, `/dismiss` and `/restore`: what the staff
 //! decides about a member suspected of being another one's second account.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::{
     Doing, MemberInPath,
@@ -11,6 +11,7 @@ use super::{
     refused,
 };
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
         db::now, format::is_discord_id, request::JsonBody, response::Failure, sent_values::text,
     },
@@ -56,6 +57,7 @@ pub async fn link(
     if let Err(error) = suspect(db, &data_id, &[user_id.as_str(), other], false).await {
         tracing::warn!(%error, "soupçon non levé après la liaison");
     }
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(succeeded())
 }
 
@@ -83,6 +85,7 @@ pub async fn dismiss(
         moderator_id,
     )
     .await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(succeeded())
 }
 
@@ -102,6 +105,7 @@ pub async fn restore(
 
     suspect(db, &data_id, &[user_id.as_str()], true).await?;
     decisions::dismissal_undone(db, server, &user_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(succeeded())
 }
 

@@ -1,0 +1,16 @@
+/* `/admin/wrapped`. */
+.wrapped-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.wrapped-tools__fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; }
+.wrapped-tools__fields > .field { min-width: 13.75rem; flex: 1; }
+.wrapped-tools__fields > .field:has([type="date"]) { min-width: 0; flex: none; }
+.wrapped-tools__kind { display: grid; min-width: 0; justify-items: start; }
+.wrapped-tools__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.wrapped-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; font-size: 0.875rem; }
+.wrapped-title { margin-bottom: 0.25rem; font-size: 0.875rem; font-weight: 600; }
+.wrapped-table th:first-child, .wrapped-table td:first-child { padding-left: 0; }
+.wrapped-journal { display: grid; gap: 0.25rem; margin: 0; padding: 0; color: var(--on-surface-variant); font-size: 0.875rem; list-style: none; }
+.wrapped-journal .has-failed { color: var(--error-color); }
+.wrapped-journal time { margin-right: 0.25rem; font-family: ui-monospace, monospace; font-size: 0.6875rem; }
+.wrapped-gaps { display: grid; gap: 0.25rem; color: var(--on-surface-variant); font-size: 0.875rem; }
+.wrapped-gaps b { color: var(--on-surface); }
+.wrapped-json { max-height: 26.25rem; margin: 0; overflow: auto; padding: 1rem; border-radius: 0.75rem; background: var(--surface-container); font-family: ui-monospace, monospace; font-size: 0.75rem; line-height: 1.625; }

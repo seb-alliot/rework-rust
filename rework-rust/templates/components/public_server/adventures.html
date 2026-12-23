@@ -1,0 +1,47 @@
+{# The raid, the quests and the players of the RPG. Their data is in
+   `pages/public_pages/server/clans/adventures.rs`. #}
+{# The time left in a sentence. `clock`: a `Clock`. #}
+{% component public_clock(clock) %}
+<span class="adv-clock"
+      data-until="{{ clock.until }}"
+      data-sentence="{{ clock.sentence }}"
+      data-over="{{ clock.over }}">…</span>
+{% endcomponent public_clock %}
+{# `quest`: a `QuestShown`. #}
+{% component adventure_quest(quest) %}
+<div class="adv-quest">
+    <p>
+        <b>{{ <icon name={quest.icon} size={14} /> }}{{ quest.name }}</b>
+        {{ <public_clock clock={quest.clock} /> }}
+    </p>
+    <p>{{ quest.description }}</p>
+    <p>{{ quest.goal }}</p>
+</div>
+{% endcomponent adventure_quest %}
+{# How far a clan is. `bar`: a `RaidBar` or a `QuestBar`. #}
+{% component adventure_bar(bar, name: string, icon: string, text, is_raid: bool = false) %}
+<div class="adv-bar{% if is_raid %} adv-bar--raid{% endif %}" {% if bar.is_done %}data-done{% endif %}>
+    <p>
+        <b>{{ <icon name={icon} size={12} /> }}{{ name }}</b>
+        <span>{{ bar.said }}
+            {% if bar.is_done and not is_raid %}<em>{{ text.rpg_public_quest_done }}</em>{% endif %}
+        </span>
+    </p>
+    <span class="pub-bar"><i data-style="width: {{ bar.percent }}%;"></i></span>
+</div>
+{% endcomponent adventure_bar %}
+{# Lines of `PlayerRow`s. #}
+{% component adventure_players(players) %}
+<ol class="adv-players">
+    {% for player in players %}
+        <li>
+            <span>{{ player.rank }}</span>
+            {{ <public_member face={player.face} size="md" /> }}
+            <small>{{ player.line }}</small>
+        </li>
+    {% endfor %}
+</ol>
+{% endcomponent adventure_players %}
+{% component adventures_refresh(text) %}
+<p class="adv-refresh">{{ <icon name="clock" size={12} /> }}{{ text.rpg_public_refresh }}</p>
+{% endcomponent adventures_refresh %}

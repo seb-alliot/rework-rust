@@ -1,0 +1,20 @@
+.search-focus__door { display: flex; width: 100%; min-height: 2.75rem; align-items: center; gap: 0.625rem; text-align: left; cursor: text; }
+.search-focus__door span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-focus__door.is-empty { color: var(--on-surface-variant); }
+.search-focus { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: calc(0.75rem + env(safe-area-inset-top)) 0.75rem 0; border: 0; background: var(--surface); color: var(--on-surface); }
+.search-focus[open] { display: flex; flex-direction: column; gap: 0.75rem; animation: search-focus-rises 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+.search-focus::backdrop { background: rgb(0 0 0 / 0.6); animation: search-focus-fades 0.18s ease-out; }
+/* The page behind stays where it is. */
+html:has(.search-focus[open]) { overflow: hidden; }
+@media (min-width: 768px) {
+  .search-focus { max-width: 48rem; height: calc(100dvh - 4rem); margin: 2rem auto 0; padding: 1rem 1rem 0; border: 1px solid var(--outline-variant); border-radius: 1.25rem; }
+}
+.search-focus__bar { display: flex; align-items: center; gap: 0.5rem; }
+.search-focus__field { display: flex; flex: 1; min-width: 0; min-height: 3rem; align-items: center; gap: 0.625rem; padding: 0 1rem; border: 1px solid var(--primary-color); border-radius: 999px; background: var(--surface-container-lowest); color: var(--on-surface-variant); }
+.search-focus__field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--on-surface); font-size: 1rem; }
+/* Two filters a line on a phone, not a pile that pushes the results away. */
+.search-focus__filters select.input { flex: 1 1 40%; width: auto; min-width: 0; }
+.search-focus__results { flex: 1; min-height: 0; padding-bottom: 1.5rem; overflow-y: auto; overscroll-behavior: contain; }
+@keyframes search-focus-fades { from { opacity: 0; } }
+@keyframes search-focus-rises { from { opacity: 0; transform: translateY(3rem); } }
+@media (prefers-reduced-motion: reduce) { .search-focus[open], .search-focus::backdrop { animation: none; } }

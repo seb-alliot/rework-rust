@@ -105,6 +105,7 @@ pub const TEXTS: &[&str] = &[
     "regulation_title_desc_required",
     "regulation_verif_role_label",
     "regulation_verif_role_ph",
+    "regulation_warning_modal_confirm",
     "sea_load_error",
     "sea_retry",
     "sff_mode",

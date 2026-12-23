@@ -8,11 +8,13 @@ use super::{
     queue::Filter,
 };
 use crate::{
-    common::format::is_discord_id,
+    common::{format::is_discord_id, response::Failure},
+    guild::suggestions::history as guild_history,
     pages::dashboard::shared::{
         form_choices::{Select, SelectOption},
         member_visit::Visit,
         page_links::query_of,
+        route_answers::{query_in, read_answer},
         translated_texts::{text, text_with},
     },
 };
@@ -29,7 +31,7 @@ pub struct History {
     /// The filters the choice of a category keeps.
     kept: Vec<(&'static str, String)>,
     member: Option<OneMember>,
-    /// `None` when the bot doesn't answer.
+    /// `None` when it can't be read.
     cards: Option<Vec<Card>>,
     /// What to say when there is none.
     none: String,
@@ -70,9 +72,12 @@ pub async fn load(visit: &Visit, answer: &Answer, reader: &Reader<'_>, asked: &A
         ("userId", filters.member),
         ("cursor", asked.cursor.as_deref().unwrap_or_default()),
     ];
-    let page = visit
-        .ask_bot::<Page>(&format!("/suggestions/list{}", query_of(&query)))
-        .await;
+    let page = read_answer::<Page>(async {
+        let query = query_in(&format!("/suggestions/list{}", query_of(&query)))?;
+        let answer = guild_history::read(visit.engine(), visit.member.clone(), query);
+        Ok::<_, Failure>(answer.await)
+    })
+    .await;
     let is_filtered =
         filters.status.is_some() || !filters.category.is_empty() || !filters.member.is_empty();
     History {

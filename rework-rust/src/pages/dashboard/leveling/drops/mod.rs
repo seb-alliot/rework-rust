@@ -10,11 +10,8 @@ mod saved;
 mod steps;
 mod texts;
 
-use runique::{
-    axum::extract::rejection::QueryRejection,
-    prelude::*,
-    serde_json::{Value as Json, json},
-};
+use runique::prelude::serde_json::{Value as Json, json};
+use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use self::{
     global_form::GlobalForm,
@@ -23,6 +20,9 @@ use self::{
     saved::{Answer, Catalogue, Economy, HistoryAnswer, WinnersAnswer},
 };
 use crate::common::response::Failure;
+use crate::guild::drops;
+use crate::guild::economy;
+use crate::pages::dashboard::shared::route_answers::{path_with, query_in, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -98,7 +98,7 @@ struct HistoryPart {
 /// What `pages/dashboard/leveling/drops_winners.html` shows.
 #[derive(Serialize)]
 struct WinnersPart {
-    /// The bot doesn't give them.
+    /// They can't be read.
     has_failed: bool,
     winners: Vec<WinnerChip>,
     text: Texts,
@@ -111,10 +111,16 @@ pub async fn drops(
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
     if let (Some(drop_id), Some(_)) = (&asked.winners, &asked.part) {
-        let path = format!("{PATH}/history/{}", urlencoding::encode(drop_id));
         let (shell, answer) = tokio::join!(
             page_frame::load(&engine, &visit.member, PATH),
-            visit.ask_bot::<WinnersAnswer>(&path),
+            read_answer::<WinnersAnswer>(async {
+                drops::winners::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                    path_with("drop_id", drop_id)?,
+                )
+                .await
+            }),
         );
         if shell?.is_none() {
             return Ok(StatusCode::NOT_FOUND.into_response());
@@ -147,7 +153,13 @@ pub async fn drops(
     });
     let older = async {
         match &history_path {
-            Some(path) => visit.ask_bot::<HistoryAnswer>(path).await,
+            Some(path) => {
+                read_answer::<HistoryAnswer>(async {
+                    let asked = query_in(path)?;
+                    drops::history::read(visit.engine(), visit.member.clone(), asked).await
+                })
+                .await
+            }
             None => None,
         }
     };
@@ -174,12 +186,15 @@ pub async fn drops(
     let (shell, zone, answer, older, channels, roles, catalogue, economy) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
         visit.timezone(&engine),
-        visit.ask_bot::<Answer>(PATH),
+        read_answer::<Answer>(drops::settings::read(visit.engine(), visit.member.clone())),
         older,
         text_channels(&visit),
         roles(&visit),
-        visit.ask_bot::<Catalogue>("/economy/items"),
-        visit.ask_bot::<Economy>("/economy/config"),
+        read_answer::<Catalogue>(economy::items::read(visit.engine(), visit.member.clone())),
+        read_answer::<Economy>(economy::settings::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());

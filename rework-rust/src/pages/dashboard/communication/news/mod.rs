@@ -18,6 +18,8 @@ use self::{
     editor::Editor,
     saved::{Article, CategoryChannel},
 };
+use crate::guild::news;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::{
     common::response::Failure,
     discord::server,
@@ -90,7 +92,7 @@ pub async fn news(
     let shows_channels = tab.as_deref() == Some(CHANNELS_TAB);
     let (shell, articles, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Vec<Article>>(PATH),
+        read_answer::<Vec<Article>>(news::read(visit.engine(), visit.member.clone())),
         visit.timezone(&engine),
     );
     let Some((shell, state)) = shell? else {
@@ -115,7 +117,10 @@ pub async fn news(
     let editor = writes.then(|| Editor::of(edited, &api));
     let category_channels = if shows_channels && editor.is_none() {
         let (saved, server) = tokio::join!(
-            visit.ask_bot::<Vec<CategoryChannel>>("/news/category-configs"),
+            read_answer::<Vec<CategoryChannel>>(news::read_category_channels(
+                visit.engine(),
+                visit.member.clone()
+            )),
             server::server(id),
         );
         let server = server.ok();

@@ -5,7 +5,6 @@
 {% for request in requests %}
     {% set decides = "POST " ~ api ~ "/break-glass/" ~ request.id ~ "/decide" %}
     {% set ends = "POST " ~ api ~ "/break-glass/" ~ request.id ~ "/end" %}
-    {% set ending = text.wb_bg_end_q ~ " " ~ text.wb_bg_end_desc %}
     {% <callout text={request.reason} level="warning" title={request.title}> %}
     <div class="wb-request">
         {% if request.subject %}
@@ -18,7 +17,8 @@
             <button class="btn btn-ghost btn-sm"
                     type="button"
                     data-writes="{{ ends }}"
-                    data-confirms="{{ ending }}"
+                    data-confirms-label="{{ text.wb_bg_end_confirm }}"
+                    data-confirms="{{ text.wb_bg_end_q }}&#10;{{ text.wb_bg_end_desc }}"
                     data-says="{{ text.toast_wb_bg_ended }}"
                     data-tells-why>
                 {{ <icon name="x" size={15} /> }}{{ text.wb_bg_cancel_request }}

@@ -1,7 +1,10 @@
 //! The messages the bot posts again to keep them the last of a channel.
+use runique::prelude::serde_json::{self, json};
 use runique::prelude::*;
-use serde_json::json;
 
+use crate::guild::access::Own;
+use crate::guild::channels::sticky_messages;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     form_choices::{self, Choice, keeping},
     member_visit::Visit,
@@ -92,7 +95,10 @@ pub struct PinnedMessages {
 
 pub async fn load(visit: &Visit) -> Option<PinnedMessages> {
     let (answer, channels) = tokio::join!(
-        visit.ask_bot::<Answer>("/channels-management/sticky"),
+        read_answer::<Answer>(sticky_messages::read(
+            visit.engine(),
+            Own(visit.member.clone())
+        )),
         form_choices::text_channels(visit),
     );
     let messages = answer?.stickies;

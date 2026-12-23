@@ -1,15 +1,16 @@
 //! `/analytics/views`: a tab, a period and filters kept under a name, to
 //! come back to in one click. Private to their author, or shared with the
 //! team.
+use runique::prelude::serde_json::{Value, json};
 use runique::{
     prelude::*,
     translation::{t, tf},
 };
 use sea_orm::Condition;
-use serde_json::{Value, json};
 
 use super::{enter, enter_to_write};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
         format::iso_date,
         request::JsonBody,
@@ -106,6 +107,7 @@ pub async fn save(
     }
     .insert(db)
     .await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok((StatusCode::CREATED, Json(shown(&view, reader_id))).into_response())
 }
 
@@ -131,5 +133,6 @@ pub async fn remove(
         return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
     }
     Entity::delete_by_id(view.id).exec(db).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

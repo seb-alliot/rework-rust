@@ -5,60 +5,106 @@
 {% endblock title %}
 {% block styles %}
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
     <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/settings_row.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/todo.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/dashboard/figures.css" %}'>
+    {% if home.agenda %}
+        <link rel="stylesheet"
+              href='{% static "components/dashboard/wellbeing_agenda.css" %}'>
+    {% endif %}
     <link rel="stylesheet"
           href='{% static "components/dashboard/activity.css" %}'>
     <link rel="stylesheet"
           href='{% static "components/analytics/series_chart.css" %}'>
     <link rel="stylesheet"
+          href='{% static "components/analytics/top_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/sparkline.css" %}'>
+    <link rel="stylesheet" href='{% static "components/home/blocks.css" %}'>
+    <link rel="stylesheet" href='{% static "components/home/studio.css" %}'>
+    <link rel="stylesheet"
           href='{% static "css/pages/dashboard/general/home.css" %}'>
 {% endblock styles %}
 {% block content %}
-    <div class="home">
-        <header class="home__greeting">
-            <img class="home__picture" src="{{ home.picture.src }}" alt="">
-            <h1>{{ home.greeting }}</h1>
-            <p>{{ home.summary }}</p>
-            <a class="home__credit"
-               href="{{ home.picture.href }}"
-               target="_blank"
-               rel="noopener noreferrer">{{ home.picture.credit }}</a>
-        </header>
-        <div class="home__todo">
-            {% <section_card title={home.text.home_todo_title} icon="list-checks"> %}
-            {{ <todo_list todo={home.todo} text={home.text} /> }}
-            {% </section_card> %}
-            {% if home.todo and home.todo.setup %}{{ <setup_card setup={home.todo.setup} text={home.text} /> }}{% endif %}
-        </div>
-        {% if home.figures %}
-            <div class="home__wide">
-                {% <section_card> %}{{ <figures_row figures={home.figures} /> }}{% </section_card> %}
+    <div class="home"
+         data-home
+         data-api="{{ home.studio.api }}"
+         data-layout="{{ home.studio.layout }}"
+         data-usual="{{ home.studio.usual }}"
+         data-says="{{ home.studio.says | json_encode }}">
+        <div class="home__top">
+            <header class="home__greeting">
+                <img class="home__picture" src="{{ home.picture.src }}" alt="">
+                <div data-while-reading>
+                    <h1>{{ home.greeting }}</h1>
+                    <p>{{ home.summary }}</p>
+                </div>
+                <div data-while-editing hidden>
+                    <h1>{{ home.text.home_edit_title }}</h1>
+                    <p>{{ home.text.home_edit_hint }}</p>
+                </div>
+                <div class="home__actions" data-while-reading>
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-does="starts-layout">{{ <icon name="sliders" size={15} /> }}{{ home.text.home_customize }}</button>
+                    <a class="btn btn-ghost btn-sm"
+                       href="{{ home.vote }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       title="{{ home.text.navbar_vote_topgg }}">
+                        {{ <icon name="star" size={15} /> }}
+                        <span class="home__vote">{{ home.text.home_vote }}</span>
+                        <span class="home__vote home__vote--short">{{ home.text.home_vote_short }}</span>
+                    </a>
+                    <a class="home__credit"
+                       href="{{ home.picture.href }}"
+                       target="_blank"
+                       rel="noopener noreferrer">{{ home.picture.credit }}</a>
+                </div>
+            </header>
+            <div class="home__todo">
+                {% <section_card title={home.text.home_todo_title} icon="list-checks"> %}
+                {{ <todo_list todo={home.todo} text={home.text} /> }}
+                {% </section_card> %}
+                {% if home.todo and home.todo.setup %}{{ <setup_card setup={home.todo.setup} text={home.text} /> }}{% endif %}
             </div>
-        {% endif %}
-        <div class="home__health">
-            {% set open_health -%}
-                {% if home.health %}<a class="home__more" href="{{ home.health.href }}">{{ home.text.home_pulse_open }}</a>{% endif %}
-            {%- endset %}
-            {% <section_card title={home.text.home_mod_pulse_title} icon="activity" actions={open_health}> %}
-            {{ <health_card health={home.health} text={home.text} /> }}
-            {% </section_card> %}
         </div>
-        <div class="home__activity">
-            {% set details -%}
-                {% if home.activity %}
-                    <a class="home__more" href="{{ home.activity.details }}">{{ home.text.home_details }}</a>
-                {% endif %}
-            {%- endset %}
-            {% <section_card title={home.text.home_mod_analytics_title} icon="trending-up" actions={details}> %}
-            {% if home.activity %}
-                {{ <activity_card activity={home.activity} text={home.text} /> }}
-            {% else %}
-                <p class="todo__note">{{ home.text.home_no_data }}</p>
-            {% endif %}
-            {% </section_card> %}
+        {% if home.agenda %}{{ <wellbeing_agenda agenda={home.agenda} privacy={home.text.wb_agenda_privacy} /> }}{% endif %}
+        <div class="section-card home__no-block"
+             data-no-block
+             {% if home.blocks %}hidden{% endif %}>
+            <p>{{ home.text.home_grid_empty }}</p>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-does="starts-layout-empty">{{ <icon name="plus" size={15} /> }}{{ home.text.home_add_module }}</button>
         </div>
+        <div class="home-blocks" data-blocks>
+            {% for block in home.blocks %}{{ <home_block block={block} api={home.studio.api} text={home.text} /> }}{% endfor %}
+        </div>
+        {{ <home_studio studio={home.studio} text={home.text} /> }}
     </div>
 {% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/local_dates.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/analytics/top_list.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/general/home.js" %}'></script>
+{% endblock scripts %}

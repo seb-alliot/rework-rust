@@ -93,6 +93,7 @@ pub const TEXTS: &[&str] = &[
     "clan_col_role",
     "clan_col_total_xp",
     "clan_config_heading",
+    "clan_confirm_btn",
     "clan_confirm_cancel_planning",
     "clan_current_season_heading",
     "clan_delete_title",

@@ -1,0 +1,62 @@
+/* What the public pages of a server share under their frame: a figure, a state
+   with nothing to show, a member, a search, a pill, a list. */
+.pub-page-content, .pub-stack { display: grid; gap: 1.5rem; min-width: 0; }
+.pub-page-content > *, .pub-stack > * { min-width: 0; }
+.pub-stack--tight { gap: 0.5rem; }
+.pub-shell :is(h2, h3, h4, ul, ol, p) { margin: 0; }
+.pub-shell :is(ul, ol) { padding: 0; list-style: none; }
+
+.pub-state { display: grid; justify-items: center; gap: 0.5rem; padding: 3.5rem 1.5rem; text-align: center; }
+.pub-state__icon { display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: 0.5rem; border-radius: 50%; background: var(--surface-container); color: var(--on-surface-variant); }
+.pub-state--failure .pub-state__icon { background: color-mix(in srgb, var(--error-color) 10%, transparent); color: var(--error-color); }
+.pub-state h2 { font-size: 1.125rem; font-weight: 600; }
+.pub-state p { max-width: 28rem; color: var(--on-surface-variant); font-size: 0.875rem; }
+
+.pub-face { display: inline-grid; flex: none; place-items: center; width: var(--face); height: var(--face); border-radius: 50%; color: #f8fafc; font-size: calc(var(--face) * 0.45); font-weight: 700; object-fit: cover; }
+.pub-face--xs { --face: 1.25rem; }
+.pub-face--sm { --face: 1.5rem; }
+.pub-face--md { --face: 2rem; }
+.pub-face--lg { --face: 3rem; }
+.pub-member { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.pub-member__name { overflow: hidden; font-size: 0.8125rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+.pub-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+@media (min-width: 640px) { .pub-numbers { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); } }
+.pub-numbers > p { padding: 1.25rem 1rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; text-align: center; }
+.pub-numbers b { display: block; overflow: hidden; margin-bottom: 0.25rem; color: var(--on-surface); font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+
+.pub-label { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.pub-heading { display: flex; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.875rem; font-weight: 600; }
+.pub-heading .icon { flex: none; color: var(--primary-color); }
+.pub-quiet { color: var(--on-surface-variant); font-size: 0.8125rem; }
+.pub-quiet--none { font-style: italic; }
+.pub-back { display: inline-flex; align-items: center; gap: 0.5rem; justify-self: start; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; text-decoration: none; }
+.pub-back:hover { color: var(--on-surface); }
+.pub-hint { display: flex; align-items: center; gap: 0.5rem; padding: 0.625rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container); color: var(--on-surface-variant); font-size: 0.75rem; }
+.pub-hint .icon { flex: none; }
+
+/* `--tone`: its color. */
+.pub-pill { --tone: var(--on-surface-variant); display: inline-flex; flex: none; align-items: center; gap: 0.375rem; padding: 0.25rem 0.625rem; border: 1px solid color-mix(in srgb, var(--tone) 20%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--tone) 10%, transparent); color: var(--tone); font-size: 0.75rem; font-weight: 600; }
+.pub-pill--primary { --tone: var(--primary-color); }
+.pub-pill--success { --tone: var(--success-color); }
+.pub-pill--warning { --tone: var(--warning-color); }
+.pub-pill--danger { --tone: var(--error-color); }
+.pub-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+.pub-search { position: relative; display: block; width: 100%; }
+.pub-search > .icon { position: absolute; top: 50%; left: 0.875rem; color: var(--on-surface-variant); transform: translateY(-50%); pointer-events: none; }
+.pub-search input { width: 100%; padding: 0.625rem 1rem 0.625rem 2.5rem; border: 1px solid var(--field-border-color); border-radius: 0.75rem; background: var(--surface-container); color: var(--on-surface); font: inherit; font-size: 0.875rem; }
+.pub-search input::placeholder { color: var(--on-surface-variant); }
+.pub-clear { padding: 0; border: 0; background: none; color: var(--primary-color); font: inherit; font-size: 0.75rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.pub-none { display: grid; justify-items: center; gap: 0.5rem; padding: 3.5rem 1.5rem; color: var(--on-surface-variant); font-size: 0.875rem; font-weight: 600; text-align: center; }
+
+.pub-bar { display: block; height: 0.375rem; overflow: hidden; border-radius: 999px; background: var(--surface-container-high); }
+.pub-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--bar, var(--primary-color)); }
+
+.pub-tiles { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.pub-tiles > div { min-width: 0; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container); }
+.pub-tiles > div > p:last-child { overflow: hidden; margin-top: 0.25rem; font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; text-overflow: ellipsis; }
+.pub-cards { display: grid; gap: 1rem; }
+@media (min-width: 768px) { .pub-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+a.pub-card { color: inherit; text-decoration: none; transition: border-color 0.15s; }
+a.pub-card:hover { border-color: color-mix(in srgb, var(--primary-color) 40%, transparent); }

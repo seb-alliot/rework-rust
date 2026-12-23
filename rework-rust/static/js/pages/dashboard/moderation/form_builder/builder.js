@@ -1,5 +1,6 @@
 // The form under edit. What it holds is kept here, saved two seconds after each
 // change; `questions.js` draws a question, `preview.js` the form as it is answered.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { changeIn, drawParts, drawQuestion, writeIn } from 'kotbo/form-questions';
 import { hidePreview, numbered, showPreview } from 'kotbo/form-preview';
@@ -64,7 +65,7 @@ function save(isAsked) {
     isFailed = true;
     const why = (typeof reason === 'string' && reason) || document.body.dataset.saveFailed;
     state.textContent = why;
-    if (isAsked) alert(why);
+    if (isAsked) notices.error(why);
   }).finally(() => {
     state.classList.toggle('is-failed', isFailed);
     setSaving(false);

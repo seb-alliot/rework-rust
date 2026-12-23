@@ -3,21 +3,18 @@
 //! member's own, on every server.
 use std::collections::HashSet;
 
-use runique::{
-    prelude::*,
-    serde_json::{self, Value as Json},
-    translation::current_lang,
-};
+use runique::prelude::serde_json::{self, Value as Json};
+use runique::{prelude::*, translation::current_lang};
 
-use super::{
-    rank_card_catalogue::{
+use super::saved::{Earned, RankCardAnswer};
+use crate::{
+    pages::dashboard::shared::translated_texts::{number, text, text_with},
+    user::rank_card::catalogue::{
         ACHIEVEMENTS, Achievement, BACKGROUNDS, BAR_STYLES, Decor, EMOJIS, FONTS, FRAMES, Label,
         MANUAL, MAX_BADGES, MAX_EMOJIS, PATTERNS, TIERS, USUAL_BACKGROUND, USUAL_BAR_STYLE,
         USUAL_FONT, USUAL_FRAME, USUAL_PATTERN,
     },
-    saved::{Earned, RankCardAnswer},
 };
-use crate::pages::dashboard::shared::translated_texts::{number, text, text_with};
 
 const API: &str = "/api/user/rank-card";
 

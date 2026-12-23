@@ -47,7 +47,9 @@
                         <button class="btn btn-ghost btn-sm btn-icon"
                                 type="button"
                                 data-writes="PATCH {{ server }}/polls/{{ poll.id }}/close"
-                                data-confirms="{{ text.sm_confirm_close_poll_title }}  {{ text.sm_confirm_close_poll_desc }}"
+                                data-confirms-label="{{ text.sm_confirm_close_poll_btn }}"
+                                data-confirms-tone="warning"
+                                data-confirms="{{ text.sm_confirm_close_poll_title }}&#10;{{ text.sm_confirm_close_poll_desc }}"
                                 data-tells-why
                                 aria-label="{{ text.sm_title_close_now }}"
                                 title="{{ text.sm_title_close_now }}">

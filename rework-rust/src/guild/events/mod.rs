@@ -2,11 +2,14 @@
 //! hunts and other events of a server.
 //!
 //! Only what the database alone answers is here: reading the events, the
-//! statistics of one and the removal of a registration. Creating, publishing
+//! statistics of one, the removal of a registration, the board of a
+//! tournament and the public state of a quiz. Creating, publishing
 //! and running an event stay with the bot, which posts it on Discord.
+pub mod public_quiz;
 pub mod reading;
 pub mod registrations;
 pub mod statistics;
+pub mod tournament;
 
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 

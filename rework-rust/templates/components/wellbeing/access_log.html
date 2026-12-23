@@ -38,7 +38,8 @@
                             <button class="btn btn-danger btn-sm"
                                     type="button"
                                     data-writes="POST {{ api }}/break-glass/{{ access.id }}/end"
-                                    data-confirms="{{ text.wb_bg_end_q }} {{ text.wb_bg_end_desc }}"
+                                    data-confirms-label="{{ text.wb_bg_end_confirm }}"
+                                    data-confirms="{{ text.wb_bg_end_q }}&#10;{{ text.wb_bg_end_desc }}"
                                     data-says="{{ text.toast_wb_bg_ended }}"
                                     data-tells-why>
                                 {{ <icon name="x" size={15} /> }}

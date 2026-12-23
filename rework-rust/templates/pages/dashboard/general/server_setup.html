@@ -7,49 +7,81 @@
     <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
     <link rel="stylesheet" href='{% static "components/dashboard/todo.css" %}'>
     <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/choice_cards.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/checkbox.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
           href='{% static "css/pages/dashboard/general/server_setup.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/general/server_structure.css" %}'>
 {% endblock styles %}
 {% block content %}
     {{ <page_header title={setup.text.setup_page_title} description={setup.text.setup_page_desc} /> }}
     <div class="setup-page">
-        <div class="setup-page__progress">
-            <progress class="setup__bar"
-                      value="{{ setup.done }}"
-                      max="{{ setup.total }}"
-                      aria-label="{{ setup.text.setup_progress }}"></progress>
-            <p>
-                {% if setup.next %}
-                    {{ setup.progress }}
-                {% else %}
-                    {{ setup.text.setup_all_done }}
-                {% endif %}
-            </p>
-        </div>
-        {% if setup.next %}
-            <div class="setup-page__next">
-                {% for step in setup.next %}
-                    <a class="section-card setup-page__action" href="{{ step.href }}">
-                        <span class="setup-page__action-top">{{ <icon name="arrow-right" size={15} /> }}
-                            {% if loop.first %}{{ <badge label={setup.text.setup_do_now} tone="primary" /> }}{% endif %}
-                        </span>
-                        <strong>{{ step.title }}</strong>
-                        {% if step.why %}<span class="setup__why">{{ step.why }}</span>{% endif %}
-                        {% if step.detail %}<span>{{ <badge label={step.detail} tone="danger" /> }}</span>{% endif %}
-                    </a>
-                {% endfor %}
+        <div class="setup-page__part" id="setup-progress" data-live-part>
+            <div class="setup-page__progress">
+                <progress class="setup__bar"
+                          value="{{ setup.done }}"
+                          max="{{ setup.total }}"
+                          aria-label="{{ setup.text.setup_progress }}"></progress>
+                <p>
+                    {% if setup.next %}
+                        {{ setup.progress }}
+                    {% else %}
+                        {{ setup.text.setup_all_done }}
+                    {% endif %}
+                </p>
             </div>
-        {% endif %}
-        {% set open_structure -%}
-            {{ <button label={setup.text.st_title} href={setup.structure} size="sm" /> }}
+            {% if setup.next %}
+                <div class="setup-page__next">
+                    {% for step in setup.next %}
+                        <a class="section-card setup-page__action" href="{{ step.href }}">
+                            <span class="setup-page__action-top">{{ <icon name="arrow-right" size={15} /> }}
+                                {% if loop.first %}{{ <badge label={setup.text.setup_do_now} tone="primary" /> }}{% endif %}
+                            </span>
+                            <strong>{{ step.title }}</strong>
+                            {% if step.why %}<span class="setup__why">{{ step.why }}</span>{% endif %}
+                            {% if step.detail %}<span>{{ <badge label={step.detail} tone="danger" /> }}</span>{% endif %}
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        {% set fold_structure -%}
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-does="folds-structure"
+                    aria-expanded="true"
+                    aria-controls="structure-panel"
+                    data-hide="{{ setup.text.setup_hide }}"
+                    data-review="{{ setup.text.setup_review }}"
+                    data-open="{{ setup.text.st_title }}">{{ setup.text.setup_hide }}</button>
         {%- endset %}
-        {% <section_card
-            title={setup.text.st_title}
-            description={setup.text.st_description}
-            icon="layers"
-            actions={open_structure}
-            flush={true}
-        > %}{% </section_card> %}
-        <div class="setup-page__groups">
+        <div id="structure" data-structure>
+            {% <section_card
+                title={setup.text.st_title}
+                description={setup.text.st_description}
+                icon="layers"
+                actions={fold_structure}
+            > %}
+            <p class="plan-note"
+               data-folded
+               data-done="{{ setup.text.setup_structure_done }}"
+               hidden>{{ setup.text.st_description }}</p>
+            <div id="structure-panel">
+                <div data-asked aria-busy="true"
+                     data-offers="{{ setup.plans }}"
+                     data-failed="{{ setup.text.st_err_load }}">
+                    <p class="plan-note">{{ setup.text.common_loading }}</p>
+                </div>
+            </div>
+            {% </section_card> %}
+        </div>
+        <div class="setup-page__groups" id="setup-groups" data-live-part>
             {% for group in setup.groups %}
                 {% set count -%}
                     {% if group.is_done %}
@@ -105,3 +137,21 @@
         </div>
     </div>
 {% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
+    {# The first fills the lists the second dresses. #}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/shared_options.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/live_parts.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/general/server_setup.js" %}'></script>
+{% endblock scripts %}

@@ -1,0 +1,210 @@
+{# `servers`: a `ServersPage` of `pages/my_servers/mod.rs`. The list is read
+   and drawn by `js/pages/my_servers.js`, from the rows of the `<template>`. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {{ servers.text.srv_title_list }} · Kotbo
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/list_group.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/notices.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/my_servers.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = servers.text %}
+    <main class="servers" data-said="{{ servers.said | json_encode }}">
+        {% csrf %}
+        {# The page has no menu around it: its head holds the way out too. #}
+        <section class="section-card servers__head">
+            <img class="servers__mark"
+                 src="/favicon.svg"
+                 alt="Kotbo"
+                 width="46"
+                 height="46">
+            <div class="servers__titles">
+                <h1 data-servers-title>{{ text.srv_title_list }}</h1>
+                <p role="status" data-servers-sub>{{ text.srv_loading }}</p>
+            </div>
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    aria-label="{{ text.cp_logout }}"
+                    data-signs-out>
+                {{ <icon name="log-out" size={15} /> }}<span class="servers__wide">{{ text.cp_logout }}</span>
+            </button>
+        </section>
+        {# The list comes from Discord: a skeleton, not « no server ». #}
+        <section class="section-card section-card--flush servers__skeleton"
+                 role="status"
+                 aria-label="{{ text.srv_loading }}"
+                 data-servers-loading>
+            <div>
+                <i></i><span><b></b><small></small></span>
+            </div>
+            <div>
+                <i></i><span><b></b><small></small></span>
+            </div>
+            <div>
+                <i></i><span><b></b><small></small></span>
+            </div>
+        </section>
+        <div data-servers-unavailable hidden>
+            {% <empty_state title={text.srv_oauth_title} description={text.srv_oauth_desc} icon="alert-triangle"> %}
+            <button class="btn btn-secondary btn-sm" type="button" data-refreshes>{{ text.common_retry }}</button>
+            {% </empty_state> %}
+        </div>
+        <div class="servers__list" data-servers-list hidden>
+            <section class="section-card section-card--flush" data-servers-swiped>
+                <div class="servers__bar">
+                    <div class="tabs servers__tabs"
+                         role="tablist"
+                         aria-label="{{ text.srv_tabs_label }}">
+                        <button class="tabs__tab" type="button" role="tab" data-tab="with"></button>
+                        <button class="tabs__tab" type="button" role="tab" data-tab="add"></button>
+                    </div>
+                    <button class="btn btn-secondary btn-md"
+                            type="button"
+                            aria-label="{{ text.srv_search_title }}"
+                            data-opens="server-search"
+                            aria-haspopup="dialog">
+                        {{ <icon name="search" size={15} /> }}<span class="servers__wide">{{ text.srv_search }}</span>
+                    </button>
+                </div>
+                <div class="servers__rows" data-servers-rows></div>
+                <div class="servers__none" data-servers-none hidden>
+                    <p></p>
+                    <button class="btn btn-secondary btn-sm" type="button" data-other-tab></button>
+                </div>
+            </section>
+            <section class="section-card servers__missing">
+                <div>
+                    <b>{{ text.srv_miss_title }}</b>
+                    <p data-first="{{ text.srv_miss_desc_first }}"
+                       data-usual="{{ text.srv_miss_desc }}"
+                       data-servers-missing></p>
+                </div>
+                <div class="servers__missing-actions">
+                    <button class="btn btn-secondary btn-sm" type="button" data-refreshes>
+                        {{ <icon name="refresh-cw" size={15} /> }}{{ text.srv_refresh }}
+                    </button>
+                    <button class="btn btn-secondary btn-sm" type="button" data-invites hidden>
+                        {{ <icon name="shield" size={15} /> }}{{ text.srv_permissions }}
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+    {# The search: the recent servers first, then those that match. #}
+    {% <modal id="server-search" title={text.srv_search_title} close_label={text.common_close}> %}
+    <div class="servers-search">
+        <div class="servers-search__field">
+            {{ <icon name="search" size={16} /> }}
+            <input type="search"
+                   inputmode="search"
+                   enterkeyhint="go"
+                   autocomplete="off"
+                   autocorrect="off"
+                   spellcheck="false"
+                   placeholder="{{ text.srv_search_title }}"
+                   aria-label="{{ text.srv_search_title }}"
+                   data-servers-query>
+            <button type="button"
+                    aria-label="{{ text.common_clear }}"
+                    data-clears-query
+                    hidden>{{ <icon name="x" size={16} /> }}</button>
+        </div>
+        <p class="servers-search__none" role="status" data-servers-no-result hidden>{{ text.d7_no_server_found }}</p>
+        <div data-servers-results></div>
+    </div>
+    {% </modal> %}
+    {# Which rights the bot is added with. #}
+    {% <modal id="bot-invite" title={text.bim_title} description={text.bim_subtitle} close_label={text.common_close}> %}
+    <div class="bot-invite">
+        <div class="section-card bot-invite__usual">
+            <div class="bot-invite__about">
+                <span class="bot-invite__icon">{{ <icon name="shield" size={17} /> }}</span>
+                <div>
+                    <h3>
+                        {{ text.bim_admin_title }} <span class="bot-invite__advised">{{ text.bim_recommended }}</span>
+                    </h3>
+                    <p>{{ text.bim_admin_desc }}</p>
+                </div>
+            </div>
+            <button class="btn btn-primary btn-md btn-full" type="button" data-installs="admin">
+                {{ text.bim_continue_discord }}{{ <icon name="external-link" size={15} /> }}
+            </button>
+        </div>
+        <div class="bot-invite__detailed">
+            <button class="bot-invite__toggle" type="button" data-shows-detailed>{{ text.bim_detailed_toggle }}</button>
+            <div class="bot-invite__risks" data-detailed hidden>
+                {{ <callout text={text.bim_detailed_desc} level="warning" title={text.bim_detailed_title} /> }}
+                <label>
+                    <input type="checkbox" data-knows-risks>
+                    <span>{{ text.bim_detailed_ack }}</span>
+                </label>
+                <div class="bot-invite__actions">
+                    <button class="btn btn-ghost btn-sm" type="button" data-hides-detailed>{{ text.common_cancel }}</button>
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-installs="detailed"
+                            disabled>
+                        {{ text.bim_install_restricted }}{{ <icon name="external-link" size={15} /> }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% </modal> %}
+    {# A server. The script makes it a link to its dashboard when the bot is on
+       it, and keeps the button that adds it otherwise. #}
+    <template data-server-row>
+        <div class="list-row servers__row">
+            <img class="servers__icon"
+                 alt=""
+                 referrerpolicy="no-referrer"
+                 crossorigin="anonymous"
+                 hidden>
+            <span class="servers__icon" aria-hidden="true" hidden></span>
+            <span class="list-row__text">
+                <span class="list-row__label"></span>
+                <span class="list-row__description"></span>
+            </span>
+            <span class="servers__waiting" data-waiting hidden>
+                <button class="btn btn-secondary btn-sm" type="button" disabled>{{ text.srv_waiting }}</button>
+                <button class="btn btn-ghost btn-sm btn-icon"
+                        type="button"
+                        aria-label="{{ text.srv_cancel_add }}"
+                        data-cancels-adding>{{ <icon name="x" size={15} /> }}</button>
+            </span>
+            <button class="btn btn-secondary btn-sm" type="button" data-adds hidden>
+                {{ <icon name="plus" size={15} /> }}<span></span>
+            </button>
+        </div>
+    </template>
+    <template data-server-group>
+        <section class="list-group">
+            <h2 class="list-group__title"></h2>
+            <div class="section-card section-card--flush list-group__rows"></div>
+        </section>
+    </template>
+    {{ <notices text={servers.text} /> }}
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/my_servers.js" %}'></script>
+{% endblock scripts %}

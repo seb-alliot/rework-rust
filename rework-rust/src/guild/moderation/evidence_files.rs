@@ -1,22 +1,27 @@
 //! `/api/dashboard/guilds/{guild_id}/sanctions/evidence-files/{file_id}`: the
 //! files attached to a sanction report as evidence. A file is read through a
 //! link signed for an hour, which the public route checks.
-//!
-//! Sending a file stays with the bot.
+use runique::prelude::serde_json::{Value, json};
 use runique::{
     axum::http::{HeaderValue, header},
     prelude::*,
-    translation::t,
+    translation::{t, tf},
     utils::aliases::ADb,
 };
-use serde_json::json;
 
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
+        node_base64::bytes_in,
+        request::JsonBody,
         response::Failure,
+        sent_values,
         signed_links::{end_of, framed_by_dashboard, signature},
     },
-    entities::sanction_evidence_file::{Column, Entity},
+    entities::{
+        sanction,
+        sanction_evidence_file::{ActiveModel, Column, Entity},
+    },
     guild::{
         access::{InGuild, Own},
         features::sections::Sections,
@@ -27,6 +32,12 @@ use crate::{
 
 const SANCTIONS: &str = "sanctions";
 const SECONDS_SIGNED: i64 = 3600;
+
+const LARGEST_FILE: usize = 10 * 1024 * 1024;
+/// What all the evidence of a server may weigh.
+const LARGEST_TOTAL: i64 = 50 * 1024 * 1024;
+const MOST_FILES: u64 = 6;
+const USUAL_NAME: &str = "unnamed_file";
 
 #[derive(Deserialize)]
 pub struct FileInPath {
@@ -90,6 +101,118 @@ pub async fn read_link(
     Ok(Json(json!({ "signedUrl": link })).into_response())
 }
 
+/// Whether the bytes start as a file of the type `kind` does; `None` for a
+/// type that isn't taken.
+fn starts_as(bytes: &[u8], kind: &str) -> Option<bool> {
+    let at = |start: usize, mark: &[u8]| {
+        bytes
+            .get(start..)
+            .is_some_and(|bytes| bytes.starts_with(mark))
+    };
+    Some(match kind {
+        "image/png" => at(0, b"\x89PNG"),
+        "image/jpeg" => at(0, b"\xFF\xD8\xFF"),
+        "image/gif" => at(0, b"GIF8"),
+        "image/webp" => at(0, b"RIFF") && at(8, b"WEBP"),
+        "application/pdf" => at(0, b"%PDF"),
+        "video/mp4" => at(4, b"ftyp"),
+        "video/webm" => at(0, b"\x1A\x45\xDF\xA3"),
+        "video/quicktime" => at(4, b"ftyp") || at(4, b"moov") || at(4, b"mdat"),
+        _ => return None,
+    })
+}
+
+/// Refuses those who don't moderate sanctions.
+async fn moderating(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    let rights = Sections::of(db, member, SANCTIONS).await?.rights(SANCTIONS);
+    if member.access.can_manage_settings() || rights.can_moderate {
+        return Ok(());
+    }
+    let why = t("api.sanctions_moderators_only");
+    Err(Failure::refused(StatusCode::FORBIDDEN, &why))
+}
+
+/// `POST /sanctions/evidence-files`: a picture, a PDF or a short video sent in
+/// base64, attached to a sanction or waiting for its report.
+pub async fn add(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    JsonBody(body): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    moderating(db, &member).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+
+    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, why);
+    let said = |name: &str| sent_values::text(body.get(name));
+    let (sanction_id, name, kind) = (said("sanctionId"), said("fileName"), said("mimeType"));
+    let encoded = body.get("data").and_then(Value::as_str).unwrap_or_default();
+    if kind.is_empty() || encoded.is_empty() {
+        return Err(refused(&t("api.evidence_file_missing_fields")));
+    }
+    if starts_as(&[], kind).is_none() {
+        return Err(refused(&tf("api.evidence_file_type_refused", &[kind])));
+    }
+    let bytes = bytes_in(encoded);
+    if bytes.len() > LARGEST_FILE {
+        return Err(refused(&t("api.evidence_file_too_large")));
+    }
+    if starts_as(&bytes, kind) != Some(true) {
+        return Err(refused(&tf("api.evidence_file_type_wrong", &[kind])));
+    }
+
+    if !sanction_id.is_empty() {
+        let known: Option<String> = sanction::Entity::find_by_id(sanction_id)
+            .select_only()
+            .column(sanction::Column::Id)
+            .filter(sanction::Column::GuildId.eq(data_id.as_str()))
+            .into_tuple()
+            .one(db)
+            .await?;
+        if known.is_none() {
+            let why = t("api.evidence_sanction_not_found");
+            return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
+        }
+        let attached = Entity::find()
+            .filter(Column::SanctionId.eq(sanction_id))
+            .count(db)
+            .await?;
+        if attached >= MOST_FILES {
+            return Err(refused(&t("api.evidence_files_too_many")));
+        }
+    }
+    let total: Option<Option<i64>> = Entity::find()
+        .select_only()
+        .column_as(Column::Size.sum(), "total")
+        .filter(Column::GuildId.eq(data_id.as_str()))
+        .into_tuple()
+        .one(db)
+        .await?;
+    // At most `LARGEST_FILE`.
+    let size = bytes.len() as i32;
+    if total.flatten().unwrap_or(0) + i64::from(size) > LARGEST_TOTAL {
+        let why = json!({ "error": t("api.evidence_quota_exceeded"), "quotaExceeded": true });
+        return Err(Failure::Refused(StatusCode::BAD_REQUEST, why));
+    }
+
+    // The bytes just sent aren't read back.
+    let id = Uuid::now_v7().to_string();
+    let row = ActiveModel {
+        id: Set(id.clone()),
+        guild_id: Set(data_id),
+        sanction_id: Set((!sanction_id.is_empty()).then(|| sanction_id.to_string())),
+        file_name: Set(if name.is_empty() { USUAL_NAME } else { name }.to_string()),
+        mime_type: Set(kind.to_string()),
+        size: Set(size),
+        data: Set(bytes),
+        uploaded_by_user_id: Set(member.session.user_id.clone()),
+        ..Default::default()
+    };
+    Entity::insert(row).exec_without_returning(db).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
+    Ok((StatusCode::CREATED, Json(json!({ "ok": true, "id": id }))).into_response())
+}
+
 /// `DELETE`: for those who moderate sanctions.
 pub async fn remove(
     Extension(engine): Extension<AEngine>,
@@ -97,18 +220,13 @@ pub async fn remove(
     Path(FileInPath { file_id }): Path<FileInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let rights = Sections::of(db, &member, SANCTIONS)
-        .await?
-        .rights(SANCTIONS);
-    if !member.access.can_manage_settings() && !rights.can_moderate {
-        let why = t("api.sanctions_moderators_only");
-        return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
-    }
+    moderating(db, &member).await?;
     if !is_held(db, &member.guild_id, &file_id).await? {
         return Err(not_found());
     }
 
     Entity::delete_by_id(file_id).exec(db).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }
 

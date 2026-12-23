@@ -17,6 +17,8 @@
         <button class="btn btn-ghost btn-sm"
                 type="button"
                 data-writes="POST {{ api }}/templates/undo"
+                data-confirms-label="{{ text.ste_gal_undo }}"
+                data-confirms-tone="danger"
                 data-confirms="{{ templates.undo_question }}"
                 data-says="{{ text.ste_gal_undone }}"
                 data-tells-why>

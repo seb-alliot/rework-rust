@@ -3,8 +3,8 @@
 //!
 //! The settings are the server's own, even inside a network. Changing them
 //! stays with the bot: it applies them on Discord.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::{Doing, enter};
 use crate::{

@@ -71,6 +71,8 @@ pub struct Bar {
     /// Said after it, small.
     pub tag: Option<String>,
     pub ban: Option<Ban>,
+    /// The sheet of the channel or of the server it is about.
+    pub href: Option<String>,
 }
 
 /// The button that forbids an emoji or a sticker, or lifts it.

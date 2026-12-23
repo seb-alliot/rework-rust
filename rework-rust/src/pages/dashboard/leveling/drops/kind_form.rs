@@ -1,8 +1,6 @@
 //! One kind of drop, as its tab shows it.
-use runique::{
-    prelude::*,
-    serde_json::{Value as Json, json},
-};
+use runique::prelude::serde_json::{Value as Json, json};
+use runique::prelude::*;
 
 use super::{
     rules::{self, ACTIVITY_OFF, ITEM, Range},

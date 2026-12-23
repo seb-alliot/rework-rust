@@ -58,7 +58,9 @@
                         type="button"
                         title="{{ text.giv_title_reroll }}"
                         data-writes="POST {{ api }}/{{ card.id }}/reroll"
-                        data-confirms="{{ text.e8_giveaways_confirm_reroll_title }}  {{ text.e8_giveaways_confirm_reroll_desc }}">
+                        data-confirms-label="{{ text.e8_giveaways_confirm_reroll_button }}"
+                        data-confirms-tone="warning"
+                        data-confirms="{{ text.e8_giveaways_confirm_reroll_title }}&#10;{{ text.e8_giveaways_confirm_reroll_desc }}">
                     {{ <icon name="refresh-cw" size={11} /> }}{{ text.giv_btn_reroll }}
                 </button>
             {% else %}
@@ -66,7 +68,9 @@
                         type="button"
                         title="{{ text.giv_title_pick_winner }}"
                         data-writes="POST {{ api }}/{{ card.id }}/end"
-                        data-confirms="{{ text.e8_giveaways_confirm_end_title }}  {{ text.e8_giveaways_confirm_end_desc }}">
+                        data-confirms-label="{{ text.e8_giveaways_confirm_end_button }}"
+                        data-confirms-tone="warning"
+                        data-confirms="{{ text.e8_giveaways_confirm_end_title }}&#10;{{ text.e8_giveaways_confirm_end_desc }}">
                     {{ <icon name="sparkles" size={11} /> }}{{ text.giv_btn_pick_winner }}
                 </button>
             {% endif %}
@@ -75,7 +79,7 @@
                     title="{{ text.giv_title_delete }}"
                     aria-label="{{ text.giv_title_delete }}"
                     data-writes="DELETE {{ api }}/{{ card.id }}"
-                    data-confirms="{{ text.e8_giveaways_confirm_delete_title }}  {{ text.e8_giveaways_confirm_delete_desc }}">
+                    data-confirms="{{ text.e8_giveaways_confirm_delete_title }}&#10;{{ text.e8_giveaways_confirm_delete_desc }}">
                 {{ <icon name="trash" size={16} /> }}
             </button>
         </footer>

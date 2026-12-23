@@ -1,13 +1,20 @@
-//! `GET /economy/quests`: the quests of the server as the page of the game
-//! lists them, with what a quest may ask for.
+//! `/economy/quests`: the quests of the server as the page of the game lists
+//! and writes them, with what a quest may ask for.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
-use super::enter;
+use super::{enter, refused, written};
 use crate::{
-    common::{format::iso_date, response::Failure},
+    common::{db::read_column, format::iso_date, request::JsonBody, response::Failure},
     entities::rpg_quest::{Column, Entity},
-    guild::{access::InGuild, network::data_server, quests::storage::shown},
+    guild::{
+        access::InGuild,
+        network::data_server,
+        quests::{
+            storage::{self, shown},
+            write_sent,
+        },
+    },
 };
 
 /// What a quest counts, in the order the form offers it.
@@ -93,4 +100,55 @@ pub async fn read(
         "scopes": SCOPES,
     }))
     .into_response())
+}
+
+#[derive(Deserialize)]
+pub struct QuestInPath {
+    quest_id: String,
+}
+
+/// `POST /economy/quests`: adds a quest, or writes the one whose `id` is sent.
+pub async fn write(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    JsonBody(body): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member).await?;
+    if body.is_null() {
+        return Err(refused(StatusCode::BAD_REQUEST, "api.body_missing"));
+    }
+    let (status, quest) = write_sent(db, &member.guild_id, body).await?;
+
+    let action = if status == StatusCode::CREATED {
+        "Création quête RPG"
+    } else {
+        "Modification quête RPG"
+    };
+    let field = |name: &str| quest[name].as_str().unwrap_or_default();
+    let team = if field("scope") == "TEAM" {
+        " (équipe)"
+    } else {
+        ""
+    };
+    let (name, objective, target) = (field("name"), field("objective"), &quest["target"]);
+    let details = format!("{name} - {objective} x{target}{team}");
+    written(&engine, &member, "Manuel", action, &details).await;
+    Ok(Json(json!({ "quest": quest })).into_response())
+}
+
+/// `DELETE /economy/quests/{quest_id}`.
+pub async fn remove(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Path(QuestInPath { quest_id }): Path<QuestInPath>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member).await?;
+    let name = read_column::<Entity, String>(db, Column::Name, (Column::Id, &quest_id)).await?;
+    storage::remove(db, &member.guild_id, &quest_id).await?;
+
+    let name = name.unwrap_or_default();
+    written(&engine, &member, "Manuel", "Suppression quête RPG", &name).await;
+    Ok(Json(json!({ "success": true })).into_response())
 }

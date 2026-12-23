@@ -47,7 +47,6 @@
     {% elif wellbeing.has_failed %}
         {{ <callout text={text.toast_wb_load_failed} level="danger" /> }}
     {% elif cell %}
-        {% set ending = text.wb_bg_end_q ~ " " ~ text.wb_bg_end_desc %}
         <div class="wb stack" id="wb" data-shown="{{ cell.shown }}">
             {% if cell.emergency %}
                 {% <callout text={cell.emergency.lasts} level="warning" title={text.wb_break_glass_active_title}> %}
@@ -55,7 +54,8 @@
                     <button class="btn btn-secondary btn-sm"
                             type="button"
                             data-writes="POST {{ cell.api }}/break-glass/{{ cell.emergency.id }}/end"
-                            data-confirms="{{ ending }}"
+                            data-confirms-label="{{ text.wb_bg_end_confirm }}"
+                            data-confirms="{{ text.wb_bg_end_q }}&#10;{{ text.wb_bg_end_desc }}"
                             data-says="{{ text.toast_wb_bg_ended }}"
                             data-tells-why>
                         {{ <icon name="lock" size={15} /> }}{{ text.wb_bg_end_now }}
@@ -182,12 +182,12 @@
                                      data-update-failed="{{ text.toast_wb_update_failed }}"
                                      data-updated="{{ text.toast_wb_case_updated }}"
                                      data-hidden-case="{{ text.toast_wb_case_hidden }}"
-                                     data-deletes="{{ text.wb_delete_case_q }} {{ text.wb_delete_case_warn }}"
+                                     data-deletes="{{ text.wb_delete_case_q }}&#10;{{ text.wb_delete_case_warn }}"
                                      data-deleted="{{ text.toast_wb_case_trashed }}"
                                      data-delete-failed="{{ text.toast_wb_delete_failed }}"
                                      data-note-failed="{{ text.toast_wb_note_failed }}"
                                      data-document-failed="{{ text.toast_wb_attachment_failed }}"
-                                     data-document-removes="{{ text.wb_attachment_remove_q }} {{ text.wb_attachment_remove_warn }}"
+                                     data-document-removes="{{ text.wb_attachment_remove_q }}&#10;{{ text.wb_attachment_remove_warn }}"
                                      data-print-blocked="{{ text.toast_wb_export_blocked }}"
                                      data-printed-css='{% static "css/pages/dashboard/staff/wellbeing_printed_copy.css" %}'
                                      data-printed-summary="{{ text.wb_summary }}"

@@ -1,6 +1,6 @@
 //! What earns XP, and what doesn't.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{
     answer::{Answer, Clans, Config},

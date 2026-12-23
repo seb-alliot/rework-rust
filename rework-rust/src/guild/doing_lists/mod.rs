@@ -12,6 +12,7 @@ mod sent;
 mod shown;
 pub mod steps;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::{
     db::sql_dialect::like_pattern,
     prelude::*,
@@ -19,7 +20,6 @@ use runique::{
     utils::aliases::ADb,
 };
 use sea_orm::{ActiveValue::Unchanged, Condition, TransactionTrait};
-use serde_json::{Value, json};
 use unicode_normalization::UnicodeNormalization;
 
 use self::sent::{LONGEST_NAME, MODULES, TASKS, written};
@@ -33,7 +33,6 @@ use super::{
     network::data_server,
 };
 use crate::{
-    bot::live_updates,
     common::{
         db::now,
         request::{JsonBody, non_empty},
@@ -44,6 +43,7 @@ use crate::{
         doing_list as list, doing_list_column as step, doing_list_event as event,
         doing_list_item as card, guild, staff_member,
     },
+    routes::bot_rust::live_updates,
 };
 
 /// The module, and its section.

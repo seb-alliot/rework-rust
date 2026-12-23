@@ -1,6 +1,7 @@
 //! What is around every page of the dashboard: the menu, the servers, the
 //! member's account.
 use chrono::TimeDelta;
+use runique::prelude::serde_json;
 use runique::prelude::*;
 
 use crate::pages::dashboard::{
@@ -29,7 +30,27 @@ const DISCORD_IMAGES: &str = "https://cdn.discordapp.com";
 const MOST_COUNTED: i64 = 99;
 
 const TEXTS: &[&str] = &[
+    "a11y_command_palette",
     "a11y_main_nav",
+    "channel_links_link_copied",
+    "common_close",
+    "common_copy",
+    "common_delete",
+    "confirm_impacts_title",
+    "cp_hint_navigate",
+    "cp_hint_open",
+    "cp_no_result",
+    "cp_search_ph",
+    "d7_cancel",
+    "d7_confirm",
+    "d7_confirm_required",
+    "d7_type_to_confirm_post",
+    "d7_type_to_confirm_pre",
+    "wr_banner_desc",
+    "wr_banner_dismiss",
+    "wr_banner_open",
+    "wr_banner_title",
+    "wr_nav",
     "me_title",
     "mlx_skip",
     "mp_module_off_title",
@@ -43,11 +64,13 @@ const TEXTS: &[&str] = &[
     "nav_theme_dark_short",
     "nav_theme_light_short",
     "navbar_documentation",
+    "navbar_feedback",
     "navbar_logout",
     "navbar_my_profile",
     "navbar_settings",
     "nbx_open_nav",
     "sbx_close",
+    "sbx_search",
     "save_failed",
 ];
 
@@ -64,6 +87,9 @@ pub struct Overview {
     pub sidebar_favorites: Vec<String>,
     pub is_staff_server: bool,
     /// Where the bot writes its logs, empty for nowhere.
+    /// The last changes, those the member may read.
+    #[serde(default)]
+    pub audit_trail: Vec<AuditEntry>,
     pub log_channel_id: String,
     pub log_ignored_channel_ids: Vec<String>,
     /// Whose members open the dashboard, empty for none.
@@ -71,6 +97,18 @@ pub struct Overview {
     #[serde(flatten)]
     pub rules: RulesSettings,
     member: Option<Member>,
+}
+
+/// A change of the server, from the dashboard or from Discord.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuditEntry {
+    pub user: String,
+    pub action: String,
+    pub module: String,
+    /// `discord` or `dashboard`.
+    pub source: String,
+    pub date_iso: Option<DateTime<Utc>>,
 }
 
 /// Where the rules are published, and what accepting them does; an empty id is
@@ -189,7 +227,7 @@ pub struct Shell {
     home: String,
     pub(in crate::pages::dashboard) menu: Menu,
     /// As saved, those of a closed page too: `sidebar.js` adds to them.
-    favorites: Vec<String>,
+    pub(super) favorites: Vec<String>,
     /// The days left of a free trial, for who sees the billing.
     trial: Option<Trial>,
     inbox: Inbox,
@@ -249,6 +287,13 @@ impl Shell {
 
     pub fn member_name(&self) -> &str {
         &self.account.name
+    }
+
+    /// Switching servers then stays on `page`, which isn't in the dashboard.
+    pub fn stay_on(&mut self, page: &str) {
+        for guild in &mut self.guilds {
+            guild.href = format!("{page}?guild={}", guild.id);
+        }
     }
 }
 
@@ -418,7 +463,7 @@ fn trial_text(ends_at: Option<DateTime<Utc>>) -> Option<String> {
 
 /// The image `hash` of a server (`icons`) or a member (`avatars`); an animated
 /// one starts with `a_`.
-fn image_url(kind: &str, id: &str, hash: Option<&str>) -> Option<String> {
+pub(in crate::pages) fn image_url(kind: &str, id: &str, hash: Option<&str>) -> Option<String> {
     let hash = hash.map(str::trim).filter(|hash| !hash.is_empty())?;
     let extension = if hash.starts_with("a_") { "gif" } else { "png" };
     Some(format!("{DISCORD_IMAGES}/{kind}/{id}/{hash}.{extension}"))

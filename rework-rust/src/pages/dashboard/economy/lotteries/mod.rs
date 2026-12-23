@@ -2,16 +2,18 @@
 //! winners. The address holds the tab (`?tab=history`, `?tab=overview`), the
 //! form (`?new=1`, `?copy={id}`, `?edit={id}`) and the sales of a lottery
 //! (`?stats={id}`), with the member looked for in them (`&member=`).
-mod answer;
+pub(in crate::pages) mod answer;
 mod cards;
 mod form;
-mod labels;
+pub(in crate::pages) mod labels;
 mod overview;
 mod sales;
 
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::lotteries::{self as lottery_routes, listing};
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -231,7 +233,7 @@ pub async fn lotteries(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, answer, channels, roles, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>(PATH),
+        read_answer::<Answer>(listing::read(visit.engine(), visit.member.clone())),
         form_choices::writable_channels(&visit),
         AssignableRoles::ask(&visit),
         visit.timezone(&engine),
@@ -281,7 +283,11 @@ pub async fn lotteries(
                     Shown::Sales(Box::new(sales.page(asked.member.as_deref()).await))
                 }
                 View::List(Tab::Overview) => {
-                    let totals = visit.ask_bot::<Totals>("/lotteries/overview").await;
+                    let totals = read_answer::<Totals>(lottery_routes::overview::read(
+                        visit.engine(),
+                        visit.member.clone(),
+                    ))
+                    .await;
                     Shown::Overview(
                         totals.map(|totals| Box::new(Overview::of(totals, &reader.labels, &zone))),
                     )

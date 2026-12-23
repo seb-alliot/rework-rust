@@ -1,0 +1,92 @@
+{# Where an event with registrations is announced, when it happens and how
+   one signs up. `announcement`: an `Announcement` of
+   `pages/dashboard/moderation/event_editor/sections.rs`. The dates are local
+   ones: `event_editor.js` sends them as instants. #}
+{% component event_announcement(announcement, channels, forms, text) %}
+{% <section_card title={text.eve_section_announcement} description={text.eve_section_announcement_desc} icon="megaphone" flush={true}> %}
+<div class="event-rows">
+    {% <settings_row label={text.eve_field_announcement_channel} description={text.eve_announcement_channel_desc} label_for="ev-channel"> %}
+    {{ <event_choice
+        id="ev-channel"
+        name="announcementChannelId"
+        choices={channels}
+        value={announcement.channel}
+        none={text.eve_channel_none} /> }}
+    {% </settings_row> %}
+    <div class="settings-row">
+        <div class="settings-row__text">
+            <label class="settings-row__label" for="ev-form">{{ text.eve_field_linked_form }}</label>
+            <p class="settings-row__description"
+               {% if announcement.is_tournament %}data-team-hint="{{ text.tn_form_team_hint }}" data-alone-hint="{{ text.eve_linked_form_desc }}"{% endif %}>
+                {{ text.eve_linked_form_desc }}
+            </p>
+        </div>
+        <div class="settings-row__control">
+            {{ <event_choice
+                id="ev-form"
+                name="formId"
+                choices={forms}
+                value={announcement.form}
+                none={text.eve_form_none} /> }}
+        </div>
+    </div>
+    {# With a date, the event starts by itself; without one, nothing starts it. #}
+    {% <settings_row label={text.eve_field_start_date} label_for="ev-start"> %}
+    <input type="hidden"
+           name="triggerType"
+           value="{{ announcement.trigger_type }}"
+           data-or-null>
+    <input class="input event-editor__wide"
+           id="ev-start"
+           type="datetime-local"
+           name="triggerValue"
+           data-local-instant
+           data-sets-trigger
+           {% if announcement.starts_at %}data-instant="{{ announcement.starts_at }}"{% endif %}>
+    {% </settings_row> %}
+    {% <settings_row label={text.eve_field_end_date} label_for="ev-end"> %}
+    <input class="input event-editor__wide"
+           id="ev-end"
+           type="datetime-local"
+           name="config.endTime"
+           data-local-instant
+           {% if announcement.ends_at %}data-instant="{{ announcement.ends_at }}"{% endif %}>
+    {% </settings_row> %}
+    {% <settings_row label={text.eve_field_location} label_for="ev-location"> %}
+    <input class="input event-editor__wide"
+           id="ev-location"
+           name="config.location"
+           placeholder="{{ text.eve_location_ph }}"
+           value="{{ announcement.location }}">
+    {% </settings_row> %}
+    {% if announcement.custom %}
+        {% <settings_row label={text.eve_field_max_entries} description={text.eve_field_max_entries_desc} label_for="ev-max"> %}
+        <input class="input event-editor__number"
+               id="ev-max"
+               type="number"
+               name="config.maxEntries"
+               min="0"
+               max="{{ announcement.custom.most_entries }}"
+               value="{{ announcement.custom.max_entries }}"
+               data-number>
+        {% </settings_row> %}
+        {% <settings_row label={text.eve_field_reminder} description={text.eve_field_reminder_desc} label_for="ev-reminder"> %}
+        <select class="input event-editor__wide"
+                id="ev-reminder"
+                name="config.reminderMinutes"
+                data-number>
+            {% for reminder in announcement.custom.reminders %}
+                <option value="{{ reminder.value }}"{% if reminder.picked %} selected{% endif %}>{{ reminder.label }}</option>
+            {% endfor %}
+        </select>
+        {% </settings_row> %}
+    {% endif %}
+    {% <settings_row label={text.eve_create_discord_event} description={text.eve_create_discord_event_desc}> %}
+    {{ <toggle name="config.createDiscordEvent" label={text.eve_create_discord_event} checked={announcement.creates_discord_event} /> }}
+    {% </settings_row> %}
+    {% <settings_row label={text.eve_send_announcement_embed} description={text.eve_send_announcement_embed_desc}> %}
+    {{ <toggle name="config.sendEmbed" label={text.eve_send_announcement_embed} checked={announcement.sends_embed} /> }}
+    {% </settings_row> %}
+</div>
+{% </section_card> %}
+{% endcomponent event_announcement %}

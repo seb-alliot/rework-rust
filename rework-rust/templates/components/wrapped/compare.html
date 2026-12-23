@@ -1,0 +1,28 @@
+{# The Wrapped of a friend who made theirs public, beside the member's. Filled by
+   `js/pages/wrapped/compare.js`. #}
+{% component wrapped_compare(text) %}
+{% <modal id="wrapped-compare" title={text.wr_cmp_title} close_label={text.wr_close} description={text.wr_cmp_sub}> %}
+<form class="wr-compare" novalidate>
+    <div class="wr-compare__asked">
+        <input class="input"
+               type="url"
+               name="link"
+               placeholder="https://…/w/…"
+               aria-label="{{ text.wr_cmp_paste }}">
+        <button type="submit" class="btn btn-primary">{{ text.wr_cmp_load }}</button>
+    </div>
+    <p class="wr-discord__quiet">{{ text.wr_cmp_paste_hint }}</p>
+    <p class="wr-share__error" role="alert" data-compare-error hidden></p>
+    <table class="wr-compare__rows" hidden>
+        <thead>
+            <tr>
+                <td></td>
+                <th scope="col">{{ text.wr_cmp_you }}</th>
+                <th scope="col" data-friend></th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</form>
+{% </modal> %}
+{% endcomponent wrapped_compare %}

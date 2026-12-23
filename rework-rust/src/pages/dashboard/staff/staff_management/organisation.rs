@@ -2,9 +2,13 @@
 //! and who may move whom.
 use std::collections::HashSet;
 
+use runique::prelude::serde_json::{self, json};
 use runique::prelude::*;
 
 use super::answer::Member;
+use crate::guild::staff;
+use crate::guild::staff::poles;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{icon_names::known_icon, member_visit::Visit};
 
 /// `/staff/roles`.
@@ -113,15 +117,15 @@ impl Organisation {
     /// Every grade from the highest, for the scripts that move them.
     pub fn order(&self) -> String {
         let grades = self.grades.iter().map(|grade| {
-            serde_json::json!({"id": grade.id, "level": grade.level.unwrap_or_default(), "pole": grade.hierarchy_id})
+            json!({"id": grade.id, "level": grade.level.unwrap_or_default(), "pole": grade.hierarchy_id})
         });
         serde_json::Value::from_iter(grades).to_string()
     }
 
     pub async fn ask(visit: &Visit) -> Self {
         let (grades, poles) = tokio::join!(
-            visit.ask_bot::<Grades>("/staff/roles"),
-            visit.ask_bot::<Hierarchies>("/staff/hierarchies"),
+            read_answer::<Grades>(staff::roles::read(visit.engine(), visit.member.clone())),
+            read_answer::<Hierarchies>(poles::read(visit.engine(), visit.member.clone())),
         );
         let mut grades = grades.map_or_else(Vec::new, |answer| answer.roles);
         grades.sort_by_key(|grade| {

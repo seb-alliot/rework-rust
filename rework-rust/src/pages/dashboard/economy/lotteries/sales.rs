@@ -2,6 +2,7 @@
 //! bought, for the staff to answer them.
 use chrono::{TimeDelta, Timelike};
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
@@ -9,6 +10,9 @@ use super::{
     labels::Labels,
 };
 use crate::common::format::is_discord_id;
+use crate::guild::lotteries::{member_purchases, sales};
+use crate::guild::members::search;
+use crate::pages::dashboard::shared::route_answers::{path_of, path_with, query_in, read_answer};
 use crate::pages::dashboard::shared::{
     charts::{Chart, Kind, Plot, Series},
     form_choices,
@@ -111,7 +115,7 @@ pub struct SalesPage {
     id: String,
     title: String,
     close: String,
-    /// `None` when the bot doesn't answer.
+    /// `None` when it can't be read.
     figures: Option<Figures>,
     lookup: Lookup,
 }
@@ -192,9 +196,11 @@ pub struct SalesReader<'a> {
 
 impl SalesReader<'_> {
     pub async fn page(self, member: Option<&str>) -> SalesPage {
-        let path = format!("/lotteries/{}/stats", self.lottery.id);
         let (stats, lookup) = tokio::join!(
-            self.visit.ask_bot::<Stats>(&path),
+            read_answer::<Stats>(async {
+                let id = path_with("lottery_id", &self.lottery.id)?;
+                sales::read(self.visit.engine(), self.visit.member.clone(), id).await
+            }),
             self.lookup(member.unwrap_or_default().trim()),
         );
         SalesPage {
@@ -341,7 +347,16 @@ impl SalesReader<'_> {
             "/members/search?q={}&limit={MOST_FOUND}&page=1",
             urlencoding::encode(asked)
         );
-        match self.visit.ask_bot::<Search>(&path).await {
+        match read_answer::<Search>(async {
+            search::read(
+                self.visit.engine(),
+                self.visit.member.clone(),
+                query_in(&path)?,
+            )
+            .await
+        })
+        .await
+        {
             None => lookup.message = Some(text("lot_member_error")),
             Some(search) if search.members.is_empty() => {
                 lookup.message = Some(text("member_search_no_results"));
@@ -374,10 +389,15 @@ impl SalesReader<'_> {
 
     /// The name of the message to show when there is nothing to list.
     async fn sheet(&self, id: &str) -> Result<MemberSheet, &'static str> {
-        let path = format!("/lotteries/{}/members/{id}", self.lottery.id);
         let ids = [id];
         let (sheet, names) = tokio::join!(
-            self.visit.ask_bot::<Sheet>(&path),
+            read_answer::<Sheet>(async {
+                let buyer = path_of(json!({
+                    "lottery_id": self.lottery.id,
+                    "user_id": id,
+                }))?;
+                member_purchases::read(self.visit.engine(), self.visit.member.clone(), buyer).await
+            }),
             form_choices::members(self.visit, &ids),
         );
         let sheet = sheet.ok_or("lot_member_error")?;

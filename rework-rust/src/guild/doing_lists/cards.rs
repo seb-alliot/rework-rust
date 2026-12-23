@@ -1,8 +1,8 @@
 //! `/doing-lists/{list_id}/items`: the cards of a list. A card is free, or
 //! pins an element of a linked module or a task of the planning.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
-use serde_json::{Value, json};
 
 use super::{
     Board, Doing, ListInPath, note, ok,
@@ -14,7 +14,6 @@ use super::{
     tell_thread,
 };
 use crate::{
-    bot::live_updates,
     common::{db::now, request::JsonBody, response::Failure, sent_values::cut},
     entities::{
         doing_list as list, doing_list_item as card, staff_member,
@@ -22,6 +21,7 @@ use crate::{
         suggestion, ticket,
     },
     guild::access::{InGuild, Own},
+    routes::bot_rust::live_updates,
 };
 
 const MOST_CARDS: u64 = 500;

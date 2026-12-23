@@ -1,15 +1,16 @@
 //! `POST /analytics/ask`: counts a question asked to the statistics. The
 //! free plan has a few each month for the whole server.
+use runique::prelude::serde_json::json;
 use runique::{
     prelude::*,
     translation::{t, tf},
 };
 use sea_orm::Condition;
 use sea_query::ExprTrait;
-use serde_json::json;
 
 use super::{enter, is_on_free_plan};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::response::Failure,
     entities::analytics_ask_usage::{ActiveModel, Column, Entity},
     guild::{access::Own, network::data_server},
@@ -64,6 +65,7 @@ pub async fn count(
         .await?;
     let used = used.unwrap_or(1);
 
+    forget_server_at_once(&engine, &member.guild_id).await;
     if used > FREE_QUESTIONS {
         let message = tf("api.analytics_questions_limit", &[FREE_QUESTIONS]);
         return Err(Failure::Refused(

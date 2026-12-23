@@ -3,14 +3,13 @@
 //!
 //! The shipped monsters belong to no server. A server changing one writes
 //! its own under the same name, which hides the original.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use sea_orm::Condition;
-use serde_json::{Value, json};
 
-use super::enter;
+use super::{bestiary::Bestiary, enter};
 use crate::{
     common::{format::iso_date, response::Failure, sent_values::number},
-    entities::rpg_monster::{Column, Entity, Model},
+    entities::rpg_monster::Model,
     guild::{access::InGuild, network::data_server},
 };
 
@@ -35,7 +34,7 @@ fn text(value: Option<&Value>) -> &str {
 /// What a monster drops. The first monsters stored it as JSON text, later
 /// ones as a list: both are read. A drop without a name or a chance is left
 /// out.
-fn drops(stored: &Value) -> Vec<Value> {
+pub(super) fn drops(stored: &Value) -> Vec<Value> {
     let parsed;
     let list = match stored {
         Value::String(text) => {
@@ -106,26 +105,8 @@ pub async fn read(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let monsters = Entity::find()
-        .filter(
-            Condition::any()
-                .add(Column::GuildId.is_null())
-                .add(Column::GuildId.eq(data_id)),
-        )
-        .order_by_asc(Column::Level)
-        .order_by_asc(Column::Name)
-        .all(db)
-        .await?;
-    let rewritten: HashSet<&str> = monsters
-        .iter()
-        .filter(|monster| monster.guild_id.is_some())
-        .map(|monster| monster.name.as_str())
-        .collect();
-    let monsters: Vec<Value> = monsters
-        .iter()
-        .filter(|monster| monster.guild_id.is_some() || !rewritten.contains(monster.name.as_str()))
-        .map(exported)
-        .collect();
+    let bestiary = Bestiary::of_server(db, &data_id).await?;
+    let monsters: Vec<Value> = bestiary.shown().map(exported).collect();
     Ok(Json(json!({
         "format": FORMAT,
         "version": VERSION,

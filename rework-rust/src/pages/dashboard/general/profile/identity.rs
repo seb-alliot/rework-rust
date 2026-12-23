@@ -2,17 +2,10 @@
 use runique::prelude::*;
 
 use super::saved::{CommunityProfile, StaffMember, filled};
-use crate::auth::session::Session;
-
-/// The page's policy refuses the images of anyone else.
-const DISCORD_IMAGES: &str = "https://cdn.discordapp.com/";
-/// The avatar Discord gives to who has none: the same for everyone.
-const NO_AVATAR: &str = "/embed/avatars/";
-/// Behind the initial of who has no avatar, picked by their id.
-const COLORS: [&str; 10] = [
-    "#7c3aed", "#2563eb", "#0891b2", "#059669", "#ca8a04", "#ea580c", "#dc2626", "#db2777",
-    "#4f46e5", "#475569",
-];
+use crate::{
+    auth::session::Session,
+    pages::dashboard::shared::initial_avatars::{DISCORD_IMAGES, color_of, initial_of, own_avatar},
+};
 
 #[derive(Serialize)]
 pub struct Identity {
@@ -63,19 +56,13 @@ impl Identity {
         let avatar_url = staff_avatar
             .or(community_avatar)
             .map(str::to_string)
-            .or(own)
-            .filter(|url| url.starts_with(DISCORD_IMAGES) && !url.contains(NO_AVATAR));
-        let initial = name
-            .trim()
-            .chars()
-            .next()
-            .map_or_else(|| "?".to_string(), |letter| letter.to_uppercase().collect());
+            .or(own);
         Self {
             name: name.to_string(),
             username: username.to_string(),
             id: id.to_string(),
-            avatar_url,
-            initial,
+            avatar_url: own_avatar(avatar_url.as_deref()),
+            initial: initial_of(name),
             color: color_of(id),
             grade: staff.map(|staff| Grade {
                 name: staff.grade.clone(),
@@ -83,14 +70,6 @@ impl Identity {
             }),
         }
     }
-}
-
-/// The same color as the Svelte dashboard draws for that id.
-fn color_of(seed: &str) -> &'static str {
-    let hash = seed.encode_utf16().fold(0x811c_9dc5_u32, |hash, unit| {
-        (hash ^ u32::from(unit)).wrapping_mul(0x0100_0193)
-    });
-    COLORS[hash as usize % COLORS.len()]
 }
 
 fn grade_icon(grade: &str) -> &'static str {

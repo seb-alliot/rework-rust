@@ -1,13 +1,11 @@
 //! `/simulation/scenarios`: the exercises an administrator composes.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Value, json};
 
 use super::{note, refused, scenario_rules::issues_of};
 use crate::{
-    common::{
-        bot_cache::forget_server, db::now, format::iso_date, request::JsonBody, response::Failure,
-        sent_values::cut,
-    },
+    cache::shared_with_bot::forget_server_at_once,
+    common::{db::now, format::iso_date, request::JsonBody, response::Failure, sent_values::cut},
     entities::simulation_scenario as scenario,
     guild::{access::InGuild, network::data_server},
 };
@@ -90,7 +88,7 @@ pub async fn create(
     }
     .insert(db)
     .await?;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     note(db, &member, "Création scénario", &details).await;
     let answer = json!({ "scenario": shown(&created) });
     Ok((StatusCode::CREATED, Json(answer)).into_response())
@@ -124,7 +122,7 @@ pub async fn change(
     if changed.rows_affected == 0 {
         return Err(not_found());
     }
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     // Removed meanwhile by someone else: there is nothing left to show.
     let changed = scenario::Entity::find_by_id(scenario_id)
         .one(db)
@@ -150,7 +148,7 @@ pub async fn remove(
     if removed.rows_affected == 0 {
         return Err(not_found());
     }
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     let details = format!("Scénario {scenario_id} supprimé.");
     note(db, &member, "Suppression scénario", &details).await;
     Ok(Json(json!({ "success": true })).into_response())

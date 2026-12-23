@@ -1,0 +1,169 @@
+{# What lays the home page out, moved by `js/pages/dashboard/general/home.js`.
+   `studio`: a `Studio` of `pages/dashboard/general/home/mod.rs`. #}
+{% component home_studio(studio, text) %}
+<div class="home-bar"
+     role="toolbar"
+     aria-label="{{ text.home_edit_title }}"
+     data-while-editing
+     hidden>
+    <button class="btn btn-secondary btn-sm"
+            type="button"
+            data-opens="home-library"
+            aria-haspopup="dialog"
+            aria-label="{{ text.home_add_module }}">
+        {{ <icon name="plus" size={15} /> }}<span class="home-bar__wide">{{ text.home_add_module }}</span>
+    </button>
+    <button class="btn btn-secondary btn-sm"
+            type="button"
+            data-opens="home-presets"
+            aria-haspopup="dialog"
+            aria-label="{{ text.home_layout_presets }}">
+        {{ <icon name="layers" size={15} /> }}<span class="home-bar__wide">{{ text.home_edit_presets }}</span>
+    </button>
+    {{ <menu id="home-edit-menu" label={text.home_edit_more} items={studio.menu} /> }}
+    <button class="btn btn-ghost btn-sm" type="button" data-does="cancels-layout">{{ text.common_cancel }}</button>
+    <button class="btn btn-primary btn-sm" type="button" data-does="saves-layout">{{ text.common_save }}</button>
+</div>
+<p class="home-said" role="status" data-said hidden></p>
+<template data-tools>
+    <div class="home-tools" data-block-tools>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-moves="-1"
+                title="{{ text.home_move_up }}"
+                aria-label="{{ text.home_move_up }}">{{ <icon name="arrow-up" size={12} /> }}</button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-moves="1"
+                title="{{ text.home_move_down }}"
+                aria-label="{{ text.home_move_down }}">{{ <icon name="arrow-down" size={12} /> }}</button>
+        <button class="btn btn-ghost btn-sm home-tools__size"
+                type="button"
+                data-widens="colSpan"
+                data-label="{{ text.home_width_cols }}"></button>
+        <button class="btn btn-ghost btn-sm home-tools__size"
+                type="button"
+                data-widens="rowSpan"
+                data-label="{{ text.home_height_rows }}"></button>
+        <button class="btn btn-ghost btn-sm btn-icon home-tone--danger"
+                type="button"
+                data-hides
+                title="{{ text.home_hide_module }}"
+                aria-label="{{ text.home_hide_module }}">{{ <icon name="trash-2" size={12} /> }}</button>
+    </div>
+    <span class="home-handle home-handle--cols"
+          data-block-tools
+          data-stretches="colSpan"
+          title="{{ text.home_resize_width }}"></span>
+    <span class="home-handle home-handle--rows"
+          data-block-tools
+          data-stretches="rowSpan"
+          title="{{ text.home_resize_height }}"></span>
+</template>
+{% <modal id="home-library" title={text.home_module_library} description={text.home_library_hint} close_label={text.common_close} size="lg"> %}
+<ul class="home-library">
+    {% for module in studio.library %}
+        <li class="home-choice" data-module="{{ module.id }}">
+            <p class="home-choice__title">
+                <span class="home-choice__icon">{{ <icon name={module.icon} size={16} /> }}</span>{{ module.title }}
+            </p>
+            <p class="home-block__note">{{ module.description }}</p>
+            <p class="home-choice__end">
+                <span data-is-shown hidden>{{ <badge label={text.home_already_visible} tone="success" icon="check" /> }}</span>
+                <button class="btn btn-primary btn-sm" type="button" data-adds="{{ module.id }}">{{ text.common_add }}</button>
+            </p>
+        </li>
+    {% endfor %}
+</ul>
+{% </modal> %}
+{% set reset_footer -%}
+    <button class="btn btn-ghost btn-sm" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-danger btn-sm" type="button" data-does="resets-layout">{{ text.home_edit_reset }}</button>
+{%- endset %}
+{% <modal id="home-reset" title={text.home_reset_layout_q} close_label={text.common_close} size="sm" footer={reset_footer}> %}
+<p>{{ text.home_reset_layout_warn }}</p>
+{% </modal> %}
+{% <modal id="home-presets" title={text.home_layout_presets} close_label={text.common_close} size="lg"> %}
+<div class="stack">
+    <section>
+        <h3 class="home-presets__title">{{ text.home_tpl_heading }}</h3>
+        <ul class="home-library home-library--templates">
+            {% for template in studio.templates %}
+                <li>
+                    <button class="home-choice home-choice--picks"
+                            type="button"
+                            data-lays-out="{{ template.layout }}"
+                            data-name="{{ template.title }}">
+                        <span class="home-choice__title"><span class="home-choice__icon">{{ <icon name={template.icon} size={14} /> }}</span>{{ template.title }}</span>
+                        <span class="home-block__note">{{ template.description }}</span>
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+    <form class="home-choice" data-keeps-preset novalidate>
+        <h3 class="home-presets__title">{{ text.home_save_current_layout }}</h3>
+        <div class="home-presets__fields">
+            <input class="input"
+                   name="name"
+                   aria-label="{{ text.home_preset_name_ph }}"
+                   placeholder="{{ text.home_preset_name_ph }}">
+            <input class="input"
+                   name="description"
+                   aria-label="{{ text.home_preset_desc_ph }}"
+                   placeholder="{{ text.home_preset_desc_ph }}">
+            <button class="btn btn-primary btn-sm" type="submit">{{ text.common_save }}</button>
+        </div>
+    </form>
+    <form class="home-choice" data-imports-preset novalidate>
+        <h3 class="home-presets__title">{{ text.home_import_preset_json }}</h3>
+        <div class="home-presets__fields">
+            <textarea class="input"
+                      name="written"
+                      rows="3"
+                      aria-label="{{ text.home_import_preset_json }}"
+                      placeholder='{{ text.home_paste_json_ph }} {"name": "...", "layout": [...]}'></textarea>
+            <button class="btn btn-secondary btn-sm" type="submit">{{ text.common_import }}</button>
+        </div>
+    </form>
+    <section>
+        <h3 class="home-presets__title">{{ text.home_my_presets }}</h3>
+        <ul class="home-presets" data-presets></ul>
+        <div class="home-empty" data-no-preset hidden>
+            {{ <icon name="layers" size={24} /> }}
+            <p>{{ text.home_no_presets }}</p>
+            <p class="home-block__note">{{ text.home_no_presets_hint }}</p>
+        </div>
+    </section>
+</div>
+<template data-preset>
+    <li class="home-preset">
+        <div>
+            <p class="home-line__title" data-name></p>
+            <p class="home-block__note" data-description></p>
+            <p class="home-block__note" data-detail></p>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-preset-does="apply"
+                title="{{ text.us_apply }}"
+                aria-label="{{ text.us_apply }}">{{ <icon name="check" size={12} /> }}</button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-preset-does="share"
+                title="{{ text.home_share_link }}"
+                aria-label="{{ text.home_share_link }}">{{ <icon name="share-2" size={12} /> }}</button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-preset-does="export"
+                title="{{ text.home_export_json }}"
+                aria-label="{{ text.home_export_json }}">{{ <icon name="download" size={12} /> }}</button>
+        <button class="btn btn-ghost btn-sm btn-icon home-tone--danger"
+                type="button"
+                data-preset-does="remove"
+                title="{{ text.common_delete }}"
+                aria-label="{{ text.common_delete }}">{{ <icon name="trash-2" size={12} /> }}</button>
+    </li>
+</template>
+{% </modal> %}
+{% endcomponent home_studio %}

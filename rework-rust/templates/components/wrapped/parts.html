@@ -1,0 +1,197 @@
+{# `text`: those of the page. `mine`: the member's own Wrapped, which they may
+   share, send and compare. Each `template` is a part the modules of
+   `js/pages/wrapped/` copy: the player of the slides, the recap, the control of
+   the sound and the portal between two parts. #}
+{% component wrapped_parts(text, mine: bool = false) %}
+{% <modal id="wrapped-share-slide" title={text.wr_share_title} close_label={text.wr_close} description={text.wr_share_sub_slide}> %}
+<p class="wr-share__error" role="alert" data-share-error hidden>{{ text.wr_share_image_error }}</p>
+{% <list_group> %}
+{% if mine %}{{ <wrapped_sending text={text} /> }}{% endif %}
+{% if mine %}{{ <wrapped_sharing text={text} name="layout-slide" /> }}{% endif %}
+{% <list_row label={text.wr_share_slide_image} description={text.wr_share_slide_image_desc}> %}
+<button type="button" class="btn btn-secondary btn-sm" data-shares="save">
+    {{ <icon name="download" size={15} /> }}{{ text.wr_share_download }}
+</button>
+{% </list_row> %}
+{% <list_row label={text.wr_share_video} description={text.wr_share_video_desc}> %}
+{{ <badge label={text.wr_share_soon} /> }}
+{% </list_row> %}
+{% </list_group> %}
+{% </modal> %}
+
+{% <modal id="wrapped-share-recap" title={text.wr_share_title} close_label={text.wr_close} description={text.wr_share_sub_recap} size="lg"> %}
+<fieldset class="wr-shapes" aria-label="{{ text.wr_share_fmt_aria }}">
+    {% for shape in [["portrait", text.wr_share_fmt_card], ["wide", text.wr_share_fmt_wide], ["list", text.wr_share_fmt_list]] %}
+        <label class="wr-shape wr-shape--{{ shape[0] }}">
+            <input type="radio"
+                   name="shape"
+                   value="{{ shape[0] }}"
+                   {% if shape[0] == "wide" %}checked{% endif %}>
+            <span class="wr-shape__art"><img alt="" data-preview="{{ shape[0] }}" hidden></span>
+            <span class="wr-shape__name">{{ shape[1] }}</span>
+        </label>
+    {% endfor %}
+</fieldset>
+<div class="wr-share__actions">
+    <button type="button" class="btn btn-primary btn-md" data-shares="transfer">
+        {{ <icon name="external-link" size={15} /> }}{{ text.wr_share_transfer }}
+    </button>
+    <button type="button" class="btn btn-secondary btn-md" data-shares="save">
+        {{ <icon name="download" size={15} /> }}{{ text.wr_share_save }}
+    </button>
+</div>
+<p class="wr-share__error" role="alert" data-share-error hidden>{{ text.wr_share_image_error }}</p>
+{% <list_group> %}
+{% if mine %}{{ <wrapped_sharing text={text} name="layout-recap" /> }}{% endif %}
+{% <list_row label={text.wr_share_video} description={text.wr_share_video_desc}> %}
+{{ <badge label={text.wr_share_soon} /> }}
+{% </list_row> %}
+{% </list_group> %}
+{% </modal> %}
+
+{% <modal id="wrapped-credits" title={text.wr_credits_title} close_label={text.wr_close} description={text.wr_credits_desc}> %}
+<div class="section-card section-card--flush wr-credits" data-credits></div>
+{% </modal> %}
+
+<template data-wrapped-part="player">
+    <div class="wr-overlay">
+        <div class="wr-stage"
+             role="region"
+             aria-roledescription="stories"
+             aria-label="{{ text.wr_player_label }}"
+             tabindex="0"
+             data-player="stage">
+            <div class="wr-top">
+                <div class="wr-who">
+                    <img alt="" crossorigin="anonymous" data-player="logo" hidden>
+                    <span data-player="who"></span>
+                </div>
+                <div class="wr-tools">
+                    <button type="button"
+                            class="wr-sq"
+                            aria-label="{{ text.wr_share }}"
+                            data-player="share">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" /></svg>
+                    </button>
+                    <span data-player="sound"></span>
+                    <button type="button"
+                            class="wr-sq"
+                            aria-label="{{ text.wr_close }}"
+                            data-player="close">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    </button>
+                </div>
+            </div>
+            <span class="badge wr-paused" data-player="paused" hidden>{{ text.wr_paused }}</span>
+            <div class="wr-scene" data-player="scene"></div>
+            <div class="wr-bottom">
+                <button type="button"
+                        class="wr-sq wr-sq--lg"
+                        aria-label="{{ text.wr_prev }}"
+                        data-player="previous">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" /></svg>
+                </button>
+                <ol class="wr-dots" aria-hidden="true" data-player="dots"></ol>
+                <button type="button"
+                        class="wr-sq wr-sq--lg wr-sq--solid"
+                        aria-label="{{ text.wr_next }}"
+                        data-player="next">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7" /></svg>
+                </button>
+            </div>
+            <p class="wr-sr" aria-live="polite" data-player="announce"></p>
+        </div>
+    </div>
+</template>
+
+<template data-wrapped-part="sound">
+    <div class="wr-sound">
+        <button type="button" class="wr-sq">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" /><path class="wr-sound__low" d="M16.5 8.5a5 5 0 0 1 0 7" /><path class="wr-sound__loud" d="M19 6a8.5 8.5 0 0 1 0 12" /><path class="wr-sound__none" d="M17 9l5 6M22 9l-5 6" /></svg>
+        </button>
+        <div class="wr-sound-pop">
+            <div>
+                <input type="range"
+                       min="0"
+                       max="1"
+                       step="0.01"
+                       aria-label="{{ text.wr_volume }}">
+            </div>
+        </div>
+    </div>
+</template>
+
+<template data-wrapped-part="recap">
+    <div class="wr-overlay wr-recap">
+        <div class="sc a-violet on">
+            <div class="wr-top">
+                <div class="wr-who">
+                    <span data-recap="who"></span>
+                </div>
+                <div class="wr-tools">
+                    <span data-recap="sound"></span>
+                    <button type="button"
+                            class="wr-sq"
+                            aria-label="{{ text.wr_close }}"
+                            data-recap="close">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="wr-recap-in">
+                <div class="wr-final">
+                    <div class="wr-final-side">
+                        <article class="wr-pass holo-sticker">
+                            <header class="wr-pass-head">
+                                <span class="wr-pass-guild"><span data-recap="who"></span></span>
+                            </header>
+                            <div class="wr-pass-seal">
+                                <span class="wr-sticker" aria-hidden="true" data-recap="sticker"></span>
+                            </div>
+                            <div class="wr-pass-who">
+                                <img alt=""
+                                     width="52"
+                                     height="52"
+                                     crossorigin="anonymous"
+                                     data-recap="face"
+                                     hidden>
+                                <div>
+                                    <h2 class="wr-final-title" data-recap="title"></h2>
+                                    <p class="wr-pass-type" data-recap="sub"></p>
+                                </div>
+                            </div>
+                        </article>
+                        <button type="button"
+                                class="btn btn-primary btn-md btn-full"
+                                data-recap="share">
+                            {{ <icon name="external-link" size={15} /> }}{{ text.wr_share }}
+                        </button>
+                        <div class="wr-final__actions">
+                            <button type="button" class="btn btn-secondary btn-md" data-recap="replay">
+                                {{ <icon name="play" size={15} /> }}{{ text.wr_recap_replay }}
+                            </button>
+                            {% if mine %}
+                                <button type="button" class="btn btn-secondary btn-md" data-recap="compare" hidden>
+                                    {{ <icon name="users" size={15} /> }}{{ text.wr_recap_compare }}
+                                </button>
+                                <button type="button" class="btn btn-secondary btn-md" data-recap="bonus" hidden>{{ text.wr_recap_bonus }}</button>
+                            {% endif %}
+                            <button type="button" class="btn btn-secondary btn-md" data-recap="back">{{ text.wr_back }}</button>
+                            <button type="button" class="btn btn-ghost btn-md" data-recap="home">{{ text.wr_home }}</button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="wr-recap-tiles" data-recap="tiles"></div>
+                        <div class="wr-final__credits">
+                            <button type="button" class="btn btn-ghost btn-sm" data-recap="credits">{{ text.wr_credits_open }}</button>
+                        </div>
+                        <div data-recap="reactions"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+
+{{ <wrapped_portal /> }}
+{% endcomponent wrapped_parts %}

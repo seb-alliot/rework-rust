@@ -1,7 +1,7 @@
 //! Linking two accounts as one member's and undoing it, from a detection or
 //! from the sheet of a member, and `/members/{user_id}/link`.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::{
     MemberInPath,
@@ -9,9 +9,9 @@ use super::{
     refused,
 };
 use crate::{
-    bot::after_write::{self, tell_bot_about},
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::now,
+        db::{create_or_change, now, set_if_present},
         format::{is_discord_id, iso_date},
         request::JsonBody,
         response::Failure,
@@ -22,6 +22,7 @@ use crate::{
     },
     guild::{access::InGuild, language, network::data_server},
     notifications::sending::{self, Kind, Notice, Severity},
+    routes::bot_rust::after_write::{self, tell_bot_about},
 };
 
 /// The reason kept when an administrator gives none.
@@ -75,40 +76,19 @@ pub async fn link(
     let moderator_id = member.session.user_id.as_str();
     let guild_id = member.guild_id.as_str();
 
-    let saved = Entity::find()
-        .filter(Column::GuildId.eq(data_id))
-        .filter(Column::User1Id.eq(first))
-        .filter(Column::User2Id.eq(second))
-        .one(db)
-        .await?;
-    match saved {
-        Some(saved) => {
-            let mut link: ActiveModel = saved.into();
-            link.kind = Set(linking.kind);
-            link.status = Set(LinkedAccountStatus::Validated);
-            link.reason = Set(Some(linking.reason.to_string()));
-            link.linked_by_user_id = Set(Some(moderator_id.to_string()));
-            if let Some(metadata) = linking.metadata {
-                link.metadata = Set(Some(metadata));
-            }
-            link.update(db).await?;
-        }
-        None => {
-            ActiveModel {
-                guild_id: Set(data_id.to_string()),
-                user1_id: Set(first.to_string()),
-                user2_id: Set(second.to_string()),
-                kind: Set(linking.kind),
-                status: Set(LinkedAccountStatus::Validated),
-                reason: Set(Some(linking.reason.to_string())),
-                linked_by_user_id: Set(Some(moderator_id.to_string())),
-                metadata: Set(linking.metadata),
-                ..Default::default()
-            }
-            .insert(db)
-            .await?;
-        }
-    }
+    let link = ActiveModel {
+        guild_id: Set(data_id.to_string()),
+        user1_id: Set(first.to_string()),
+        user2_id: Set(second.to_string()),
+        kind: Set(linking.kind),
+        status: Set(LinkedAccountStatus::Validated),
+        reason: Set(Some(linking.reason.to_string())),
+        linked_by_user_id: Set(Some(moderator_id.to_string())),
+        metadata: set_if_present(linking.metadata.map(Some)),
+        ..Default::default()
+    };
+    let key = [Column::GuildId, Column::User1Id, Column::User2Id];
+    create_or_change(db, link, &key).await?;
 
     // A link confirms the detections waiting on these accounts.
     let server = Server {
@@ -248,6 +228,7 @@ pub async fn link_member(
         metadata: Some(metadata),
     };
     link(db, &member, &data_id, linking).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "success": true })).into_response())
 }
 
@@ -262,5 +243,6 @@ pub async fn unlink_member(
     if let Some(pair) = Pair::of(bare(&user_id), &target_id) {
         unlink(db, &member.guild_id, &data_id, &pair).await?;
     }
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "success": true })).into_response())
 }

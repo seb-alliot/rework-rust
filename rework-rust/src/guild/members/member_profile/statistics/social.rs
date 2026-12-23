@@ -1,7 +1,7 @@
 //! Where a member talks, and with whom.
 use chrono::TimeDelta;
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::MOST_MESSAGES;
 use crate::{

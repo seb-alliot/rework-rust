@@ -9,7 +9,9 @@ mod advanced;
 mod answers;
 mod automation;
 mod boosts;
+pub mod category_sheet;
 mod channel_health;
+pub mod channel_sheet;
 mod channels;
 mod chart_card;
 mod churn;
@@ -27,8 +29,11 @@ mod funnel;
 mod ghosts;
 mod growth;
 mod heatmap;
+pub mod home_rankings;
 mod interactions;
 mod lifecycle;
+pub mod member_content;
+pub mod member_curve;
 mod members;
 mod moderation;
 mod moderation_advanced;
@@ -40,7 +45,9 @@ mod reaction_roles;
 mod responses;
 mod saved_views;
 mod sections;
+pub mod server_sheet;
 mod server_tags;
+mod sheet_parts;
 mod social;
 mod staff;
 mod texts;
@@ -83,11 +90,15 @@ use crate::pages::dashboard::{
         measures::PageTab,
         member_visit::Visit,
         page_links::link_to,
+        route_answers::read_answer,
         shown_members::MemberFiles,
         translated_texts::{Texts, text, text_with, texts},
     },
 };
-use crate::{common::response::Failure, guild::modules::plan::FREE};
+use crate::{
+    common::response::Failure,
+    guild::{analytics::filter_choices, modules::plan::FREE},
+};
 
 const TEMPLATE: &str = "pages/dashboard/general/server_analytics.html";
 const PATH: &str = "/analytics";
@@ -251,10 +262,10 @@ pub async fn analytics(
         .or_else(|| open.first())
         .copied();
     let current_id = current.map_or(asked_view.id, |view| view.id);
-    let options = visit
-        .ask_bot::<Options>("/analytics/filters")
-        .await
-        .unwrap_or_default();
+    let options =
+        read_answer::<Options>(filter_choices::read(visit.engine(), visit.member.clone()))
+            .await
+            .unwrap_or_default();
     let api = format!("/api/dashboard/guilds/{}", visit.guild_id());
     let mut page = AnalyticsPage {
         bar: Bar::of(&settings, section, &is_locked, visit.guild_id()),

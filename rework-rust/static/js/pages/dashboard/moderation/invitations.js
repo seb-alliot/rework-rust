@@ -7,6 +7,7 @@
 //   <button data-exports-people="csv|xlsx">             the invited of the sheet
 //   <input data-cancels-to="…">                         Escape goes there
 //   <input data-unchanged="…">                          its button waits for a change
+import { notices } from 'kotbo/notices';
 import { downloadSheet } from 'kotbo/xlsx';
 
 const page = document.querySelector('.iv-page');
@@ -24,7 +25,7 @@ async function copy(button, link) {
     await navigator.clipboard.writeText(link);
     sayOn(button, page.dataset.copied);
   } catch {
-    alert(page.dataset.copyFailed);
+    notices.warning(page.dataset.copyFailed);
   }
 }
 
@@ -43,7 +44,7 @@ const readJson = (id) => JSON.parse(document.getElementById(id)?.textContent ?? 
 
 function exportInvites() {
   const rows = readJson('iv-export');
-  if (rows.length === 0) return alert(page.dataset.emptyExport);
+  if (rows.length === 0) return notices.warning(page.dataset.emptyExport);
   const headers = ['code', 'provenance', 'inviter', 'createdAt', 'uses', 'joins', 'left', 'retention', 'status', 'expiresAt'];
   const csv = csvOf(rows, headers, (row) => [row.code, row.source, row.inviter, row.created_at, row.uses, row.joins, row.left, row.retention, row.status, row.expires_at]);
   download(`kotbo_invites_${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8;');
@@ -52,7 +53,7 @@ function exportInvites() {
 function exportPeople(kind) {
   const source = document.getElementById('iv-people');
   const rows = readJson('iv-people');
-  if (rows.length === 0) return alert(source.dataset.empty);
+  if (rows.length === 0) return notices.error(source.dataset.empty);
   const { file } = source.dataset;
   if (kind === 'xlsx') return downloadSheet(file, 'invites', rows);
   const headers = Object.keys(rows[0]);

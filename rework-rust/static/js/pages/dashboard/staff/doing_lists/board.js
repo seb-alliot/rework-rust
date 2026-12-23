@@ -2,6 +2,7 @@
 // cards and steps are moved with the mouse, the board being read again once the
 // server took the move. Also: the form of a step, and the one that adds a card
 // under a step.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { show } from 'kotbo/live-parts';
 
@@ -9,7 +10,7 @@ const search = document.getElementById('dl-search');
 const mine = document.getElementById('dl-mine');
 const stepsOf = () => [...document.querySelectorAll('.dl-step')];
 const cardsOf = (step) => [...step.querySelectorAll('.dl-card')];
-const tellWhy = ({ reason }) => alert((typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
+const tellWhy = ({ reason }) => notices.error((typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
 const readAgain = () => show(location.href, { isAsked: false });
 
 // The filters.
@@ -206,7 +207,7 @@ async function moveCard(card, step, index) {
     if (from < target) target -= 1;
     if (from === target) return;
   } else if (Number(step.dataset.limit) && ordered.length >= Number(step.dataset.limit)) {
-    alert(step.dataset.full);
+    notices.error(step.dataset.full);
     return;
   }
   // Shown at once; the server's answer draws the board again.

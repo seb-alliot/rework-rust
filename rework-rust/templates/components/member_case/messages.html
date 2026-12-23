@@ -1,0 +1,78 @@
+{# `messages`: a `MessagesTab` of `pages/dashboard/moderation/member_case/messages.rs`. Read
+   again by `member_case.js` as its filters change. #}
+{% component case_messages(messages, text) %}
+{{ <search_focus form="case-message-filters" results="case-message-results" label={text.mcm_search_messages} close_label={text.common_close} value={messages.q} /> }}
+<form class="case-toolbar"
+      id="case-message-filters"
+      method="get"
+      action="{{ messages.address }}"
+      data-message-filters>
+    <select class="input" name="channel" aria-label="{{ text.mcm_all_channels }}">
+        {% for channel in messages.channels %}
+            <option value="{{ channel.value }}"
+                    {% if channel.picked %}selected{% endif %}>{{ channel.label }}</option>
+        {% endfor %}
+    </select>
+    <label>
+        <span>{{ text.mcm_date_from }}</span>
+        <input class="input" type="date" name="from" value="{{ messages.from }}">
+    </label>
+    <label>
+        <span>{{ text.mcm_date_to }}</span>
+        <input class="input" type="date" name="to" value="{{ messages.to }}">
+    </label>
+    <label>
+        <input type="checkbox"
+               name="deleted"
+               value="1"
+               {% if messages.includes_deleted %}checked{% endif %}>
+        {{ text.mcm_show_deleted }}
+    </label>
+</form>
+<div class="case-results" id="case-message-results" data-live-part="">
+{% if messages.messages %}
+    <ul class="section-card case-messages">
+        {% for message in messages.messages %}
+            <li {% if message.deleted %}class="is-deleted"{% endif %}>
+                <div class="case-list__head">
+                    <p>
+                        <span class="case-channel">#{{ message.channel }}</span>
+                        {% if message.deleted %}
+                            <span data-dated-title="{{ text.mcm_deleted_on }}"
+                                  data-date="{{ message.deleted }}">{{ <badge label={text.mcm_deleted} tone="danger" /> }}</span>
+                        {% endif %}
+                    </p>
+                    {% if message.href %}
+                        <a class="btn btn-ghost btn-sm btn-icon"
+                           href="{{ message.href }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           title="{{ text.mcx_open_in_discord }}"
+                           aria-label="{{ text.mcx_open_in_discord }}">{{ <icon name="arrow-up-right" size={15} /> }}</a>
+                    {% endif %}
+                </div>
+                {{ <discord_conversation messages={message.drawn} text={text} /> }}
+                {% if message.is_empty %}
+                    <p class="case-quiet">
+                        <em>{% if message.has_files %}{{ text.mcm_empty_with_attachments }}{% else %}{{ text.mcm_empty_content }}{% endif %}</em>
+                    </p>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+    {% if messages.range %}
+        <div class="case-pages">
+            <span>{{ messages.range }}</span>
+            {{ <button label={text.mcx_previous} href={messages.before or ""} icon="chevron-left" size="sm" icon_only={true} disabled={not messages.before} /> }}
+            {{ <button label={text.mcx_next} href={messages.after or ""} icon="chevron-right" size="sm" icon_only={true} disabled={not messages.after} /> }}
+        </div>
+    {% endif %}
+{% else %}
+    {% <section_card flush={true}> %}
+    {% <empty_state title={text.mcm_no_message_found} description={text.mcm_no_message_found_desc} icon="message-square"> %}
+    <span data-clears-messages>{{ <button label={text.mcx_clear_filters} href={messages.address} icon="rotate-ccw" size="sm" /> }}</span>
+    {% </empty_state> %}
+    {% </section_card> %}
+{% endif %}
+</div>
+{% endcomponent case_messages %}

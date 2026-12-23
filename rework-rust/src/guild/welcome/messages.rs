@@ -1,6 +1,6 @@
 //! `GET /announcement`: the messages of arrival, departure and boost.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{

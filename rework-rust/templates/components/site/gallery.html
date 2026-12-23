@@ -76,6 +76,7 @@
                                 <button class="btn btn-primary btn-sm"
                                         type="button"
                                         data-writes="POST {{ api }}/templates/{{ card.id }}/apply"
+                                        data-confirms-label="{{ text.ste_gal_apply }}"
                                         data-confirms="{{ card.apply_question }}"
                                         data-says="{{ gallery.applied }}"
                                         data-goes-to="{{ gallery.closes_to }}"
@@ -96,6 +97,8 @@
                                         aria-label="{{ text.ste_gal_report }}"
                                         title="{{ text.ste_gal_report }}"
                                         data-writes="POST {{ api }}/templates/{{ card.id }}/report"
+                                        data-confirms-label="{{ text.ste_gal_report }}"
+                                        data-confirms-tone="danger"
                                         data-confirms="{{ gallery.report_question }}"
                                         data-says="{{ text.ste_gal_reported }}"
                                         data-stays

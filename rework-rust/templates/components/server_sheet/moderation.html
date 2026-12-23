@@ -1,0 +1,69 @@
+{# `moderation`: a `ModerationTab` of
+   `pages/dashboard/general/server_analytics/server_sheet/moderation.rs`; `rules`:
+   what leads to the tags' automod, for who may see it. #}
+{% component server_moderation(moderation, rules, text) %}
+{% if moderation.signal %}{{ <callout text={moderation.signal.text} level={moderation.signal.level} /> }}{% endif %}
+{% <section_card title={text.svdx_rule_title} description={text.svdx_rule_desc}> %}
+<div class="sheet-rule">
+    {% if moderation.rule %}
+        <p>
+            {{ moderation.rule.label }}
+            {% if moderation.rule.is_disabled %}<small>· {{ text.svdx_rule_disabled }}</small>{% endif %}
+            {% if moderation.rule.until %}<small>· {{ <dated_text said={moderation.rule.until} /> }}</small>{% endif %}
+        </p>
+        {% if rules %}{{ <button label={text.svdx_rule_manage} href={rules.all} size="sm" icon="settings" /> }}{% endif %}
+    {% else %}
+        <p>
+            <small>{{ text.svdx_rule_none }}</small>
+        </p>
+        {% if rules %}<span>{{ <server_rules rules={rules} text={text} /> }}</span>{% endif %}
+    {% endif %}
+</div>
+{% </section_card> %}
+<div class="sheet-split sheet-split--wide-first">
+    {% <section_card title={text.svdx_sanctions_title} description={text.svdx_sanctions_desc}> %}
+    {% if moderation.sanctions %}
+        {{ <bar_list items={moderation.sanctions} /> }}
+    {% else %}
+        {{ <empty_state icon="shield-check" title={text.svdx_sanctions_empty} /> }}
+    {% endif %}
+    {% </section_card> %}
+    {% <section_card title={text.svdx_recent_title} flush={true}> %}
+    {% if moderation.recent %}
+        <ul class="case-list">
+            {% for sanction in moderation.recent %}
+                <li class="sheet-sanction">
+                    {% if sanction.member.file %}
+                        <a class="linked-user" href="{{ sanction.member.file }}">{{ sanction.member.name }}</a>
+                    {% else %}
+                        <b>{{ sanction.member.name }}</b>
+                    {% endif %}
+                    <span>{{ sanction.kind }}</span>
+                    <small>{{ <local_date date={sanction.date} /> }}</small>
+                    {% if sanction.reason %}<p>{{ sanction.reason }}</p>{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        {{ <empty_state icon="shield-check" title={text.svdx_sanctions_empty} /> }}
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% <section_card title={text.svdx_journal_title} description={moderation.journal_description} flush={true}> %}
+{% if moderation.journal %}
+    <ul class="case-list">
+        {% for event in moderation.journal %}
+            <li class="sheet-event">
+                <b>{{ event.who }}</b>
+                <span class="case-quiet">{{ event.trigger }}</span>
+                <span>→ {{ event.action }}</span>
+                {{ <badge label={event.status} tone={event.tone} /> }}
+                <small>{{ <local_date date={event.date} /> }}</small>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    {{ <empty_state icon="shield-check" title={text.tam_journal_empty} /> }}
+{% endif %}
+{% </section_card> %}
+{% endcomponent server_moderation %}

@@ -2,6 +2,9 @@
 use runique::prelude::*;
 
 use super::{Known, answer::Config};
+use crate::guild::economy::gambling;
+use crate::guild::economy::rpg_channels;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     emojis::Emojis,
     form_choices::{self, Choice, SelectOption, keeping},
@@ -176,8 +179,8 @@ impl Settings {
         let visit = known.visit;
         let config = known.config;
         let (game_channels, gambling, channels) = tokio::join!(
-            visit.ask_bot::<GameChannels>("/economy/rpg-channels"),
-            visit.ask_bot::<Gambling>("/economy/gambling"),
+            read_answer::<GameChannels>(rpg_channels::read(visit.engine(), visit.member.clone())),
+            read_answer::<Gambling>(gambling::read(visit.engine(), visit.member.clone())),
             form_choices::writable_channels(visit),
         );
         let channels = channels.unwrap_or_default();

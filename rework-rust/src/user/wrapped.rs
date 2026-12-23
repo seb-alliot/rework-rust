@@ -1,9 +1,9 @@
 //! `/api/user/wrapped/status` and `…/guilds/{guild_id}/status`: the Wrapped's
 //! light status, for the dashboard's banner and menu. Indexed reads, never a
 //! computation: the snapshots are made by the bot (`wrappedStatus.ts`).
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
 use runique::translation::t;
-use serde_json::json;
 
 use super::access;
 use crate::{
@@ -13,6 +13,7 @@ use crate::{
         limits::rate_limiter,
         request::GuildInPath,
         response::{Failure, json_error},
+        sent_values::date_in,
     },
     discord::server,
     entities::{
@@ -23,7 +24,7 @@ use crate::{
 };
 
 /// The year the Wrapped tells (`WRAPPED_YEAR`).
-pub(super) const YEAR: i32 = 2026;
+pub const YEAR: i32 = 2026;
 
 /// 2026-12-24T23:00:00Z, midnight in Paris.
 const DEFAULT_PUBLIC_FROM: i64 = 1_798_153_200;
@@ -33,13 +34,18 @@ static READS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(60, 60));
 
 /// When everybody may read it (`WRAPPED_PUBLIC_FROM`): 25 December at Paris's
 /// midnight by default. Before, only the bot's administrators.
-static PUBLIC_FROM: LazyLock<DateTime<Utc>> = LazyLock::new(|| {
-    text("WRAPPED_PUBLIC_FROM")
-        .and_then(|date| DateTime::parse_from_rfc3339(&date).ok())
-        .map(|date| date.with_timezone(&Utc))
-        .or_else(|| DateTime::from_timestamp(DEFAULT_PUBLIC_FROM, 0))
+pub static PUBLIC_FROM: LazyLock<DateTime<Utc>> =
+    LazyLock::new(|| date_set("WRAPPED_PUBLIC_FROM", DEFAULT_PUBLIC_FROM));
+
+/// The date the variable `name` holds, `usual` (in seconds) without a
+/// readable one.
+pub fn date_set(name: &str, usual: i64) -> DateTime<Utc> {
+    text(name)
+        .and_then(|date| date_in(date.trim()))
+        .map(|date| date.and_utc())
+        .or_else(|| DateTime::from_timestamp(usual, 0))
         .unwrap_or_default()
-});
+}
 
 pub async fn guild_status(
     Extension(engine): Extension<AEngine>,
@@ -213,7 +219,7 @@ pub async fn global_status(
 
 /// The publication lock: before `PUBLIC_FROM`, only the bot's administrators
 /// read. A server's override opens or closes it for that server.
-pub(super) fn is_published(is_bot_admin: bool, lock_override: Option<bool>) -> bool {
+pub fn is_published(is_bot_admin: bool, lock_override: Option<bool>) -> bool {
     is_bot_admin
         || lock_override == Some(true)
         || (Utc::now() >= *PUBLIC_FROM && lock_override != Some(false))

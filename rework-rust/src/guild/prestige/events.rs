@@ -1,13 +1,13 @@
 //! `/ranked/events`: the windows of time during which prestige points count
 //! more, such as a rush of messages.
 use chrono::TimeDelta;
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Map, Value, json};
 
-use super::PRESTIGE;
+use super::{Doing, enter};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        bot_cache::forget_server_at_once,
         db::now,
         format::iso_date,
         request::JsonBody,
@@ -15,7 +15,7 @@ use crate::{
         sent_values::{cut, date, is_truthy, number},
     },
     entities::ranked_event::{ActiveModel, Column, Entity, Model, RankedEventStatus},
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
+    guild::{access::Own, network::data_server},
 };
 
 const KINDS: [&str; 4] = ["MESSAGE_RUSH", "REACTION_STORM", "VOCAL_TIME", "CUSTOM"];
@@ -45,10 +45,10 @@ fn number_or(value: Option<&Value>, usual: f64) -> f64 {
 /// `GET /ranked/events`: the latest to start first.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
-    member: InGuild,
+    Own(member): Own,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    Sections::of(db, &member, PRESTIGE).await?;
+    enter(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
     let events = Entity::find()
@@ -66,11 +66,11 @@ pub async fn read(
 /// durationMinutes?, announceChannelId? }`. Without a start, it starts now.
 pub async fn add(
     Extension(engine): Extension<AEngine>,
-    member: InGuild,
+    Own(member): Own,
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    Sections::of(db, &member, PRESTIGE).await?;
+    enter(db, &member, Doing::Writing).await?;
     let nothing = Map::new();
     let sent = body.as_object().unwrap_or(&nothing);
     let data_id = data_server(db, &member.guild_id).await;
@@ -128,11 +128,11 @@ pub async fn add(
 /// `DELETE /ranked/events/{event_id}`: cancels an event that hasn't ended.
 pub async fn cancel(
     Extension(engine): Extension<AEngine>,
-    member: InGuild,
+    Own(member): Own,
     Path(EventInPath { event_id }): Path<EventInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    Sections::of(db, &member, PRESTIGE).await?;
+    enter(db, &member, Doing::Removing).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
     let cancelled = Entity::update_many()

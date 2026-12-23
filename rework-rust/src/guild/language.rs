@@ -1,17 +1,13 @@
 //! `/api/dashboard/guilds/{guild_id}/language`: the language the bot answers in.
-//! Without a choice, it follows the one the server declares on Discord.
-use runique::translation::{Lang, t};
+//! Without a choice, it follows the one the server declares on Discord. The bot
+//! changes it: it writes its published panels again in the new language.
+use runique::prelude::serde_json::json;
+use runique::translation::Lang;
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
-use super::{access::InGuild, not_found, save};
+use super::access::InGuild;
 use crate::{
-    common::{
-        bot_cache::forget_server,
-        db::read_column,
-        request::JsonBody,
-        response::{Failure, json_error},
-    },
+    common::{db::read_column, response::Failure},
     discord::server::{self, Server},
     entities::guild,
 };
@@ -31,52 +27,17 @@ pub async fn read(
         (guild::Column::Id, &member.guild_id),
     )
     .await?;
-    let Some(chosen) = chosen else {
-        return Ok(not_found());
-    };
-    shown(&member.guild_id, chosen.as_deref().and_then(known)).await
-}
-
-pub async fn write(
-    Extension(engine): Extension<AEngine>,
-    member: InGuild,
-    JsonBody(body): JsonBody,
-) -> Result<Response, Failure> {
-    let asked = body.get("language");
-    let automatic = body.get("mode").and_then(Value::as_str) == Some("auto")
-        || asked.is_some_and(Value::is_null);
-    let chosen = if automatic {
-        None
-    } else {
-        let Some(language) = asked.and_then(Value::as_str).and_then(known) else {
-            return Ok(json_error(
-                StatusCode::BAD_REQUEST,
-                &t("api.language_invalid"),
-            ));
-        };
-        Some(language)
-    };
-    let changes = guild::ActiveModel {
-        language: Set(chosen.map(str::to_string)),
-        ..Default::default()
-    };
-    if !save(&engine.db, &member.guild_id, changes).await? {
-        return Ok(not_found());
-    }
-    forget_server(&engine, &member.guild_id).await;
-    shown(&member.guild_id, chosen).await
-}
-
-async fn shown(guild_id: &str, chosen: Option<&str>) -> Result<Response, Failure> {
-    // Discord out of reach only costs what it declares: the choice is saved.
-    let detected = of_discord_server(guild_id).await;
+    // A server the database doesn't know yet has chosen nothing.
+    let chosen = chosen.flatten();
+    let chosen = chosen.as_deref().and_then(known);
+    // Discord out of reach only costs what it declares.
+    let detected = of_discord_server(&member.guild_id).await;
     Ok(Json(json!({
         "mode": if chosen.is_some() { "manual" } else { "auto" },
         "locale": chosen.or(detected).unwrap_or(FALLBACK),
         "detected": detected,
         "available": AVAILABLE,
-        // The messages the bot left on the server, to write again in the new
-        // language: none is published from here yet.
+        // Only a change writes the bot's panels again.
         "rerender": null,
     }))
     .into_response())

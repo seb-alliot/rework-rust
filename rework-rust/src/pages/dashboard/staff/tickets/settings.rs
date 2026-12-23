@@ -1,10 +1,13 @@
 //! The settings of the tickets: one section at a time, beside the list of them,
 //! under what a member still lacks to open one. The bot puts back its usual
 //! value for each field it isn't sent: the form sends them all.
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::prelude::*;
-use serde_json::{Map, Value};
 
 use super::{PATH, Rights};
+use crate::guild::staff_server;
+use crate::guild::tickets;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     emojis::Emojis,
     form_choices::{self, Choice},
@@ -264,8 +267,14 @@ struct StaffAnswer {
 /// `None` when the bot doesn't answer.
 pub async fn load(visit: &Visit, rights: &Rights, asked: Asked) -> Option<Settings> {
     let (config, staff, places, roles) = tokio::join!(
-        visit.ask_bot::<Map<String, Value>>("/tickets/config"),
-        visit.ask_bot::<StaffAnswer>("/staff-server/channels"),
+        read_answer::<Map<String, Value>>(tickets::settings::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
+        read_answer::<StaffAnswer>(staff_server::channels::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
         form_choices::places(visit),
         form_choices::roles(visit),
     );
@@ -790,7 +799,7 @@ fn script_texts() -> String {
             .collect();
         text_with(name, &values)
     };
-    serde_json::json!({
+    json!({
         "active": text("e1_tickets_active_badge"),
         "activeOne": text("tq_active_one"),
         "activeMany": left("tq_active_many", &["count"]),

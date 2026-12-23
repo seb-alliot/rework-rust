@@ -1,11 +1,12 @@
 //! `/staff/polls`: what the staff votes on. Reading, voting and closing;
 //! opening a poll announces it on Discord and stays with the bot.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_query::OnConflict;
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{db::now, format::iso_date, request::JsonBody, response::Failure, sent_values::text},
     entities::{
         staff_member,
@@ -215,6 +216,7 @@ pub async fn cast_vote(
         .one(db)
         .await?
         .ok_or_else(|| DbErr::RecordNotFound(format!("staff_poll_votes of {}", poll.id)))?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "vote": {
         "id": cast.id,
         "pollId": cast.poll_id,
@@ -259,5 +261,6 @@ pub async fn close(
         channel_id: None,
     };
     journal::note(db, &member, entry).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

@@ -1,6 +1,7 @@
 // Takes over the tickets another bot left (`ticket_import` of
 // `components/tickets/settings.html`): the channels are read by batches, ticked,
 // then imported by batches.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const box = document.querySelector('[data-import]');
@@ -85,7 +86,7 @@ async function scan() {
     warning.hidden = unreadable === 0;
     warning.querySelector('.callout__text').textContent = fill(box.dataset.unreadable, { count: unreadable });
   } catch ({ reason }) {
-    alert(typeof reason === 'string' && reason ? reason : box.dataset.failed);
+    notices.error(typeof reason === 'string' && reason ? reason : box.dataset.failed);
   } finally {
     progress('');
     setBusy(false);
@@ -105,11 +106,11 @@ async function apply() {
       failed += result.failed.length;
       progress(box.dataset.importing, { done: Math.min(at + IMPORT_BATCH, ids.length), total: ids.length });
     }
-    alert(fill(box.dataset.done, { imported, failed }));
+    notices.success(fill(box.dataset.done, { imported, failed }));
     dialog.close();
   } catch ({ reason }) {
     // The batches already through stay imported; scanning again shows the rest.
-    alert(typeof reason === 'string' && reason ? reason : box.dataset.failed);
+    notices.error(typeof reason === 'string' && reason ? reason : box.dataset.failed);
   } finally {
     reset();
     progress('');

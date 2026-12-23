@@ -1,0 +1,56 @@
+{# `evidence`: an `EvidencePage` of `pages/evidence_file/mod.rs`. The file is
+   asked for and shown by `js/pages/evidence_file.js`. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {{ evidence.text.sef_default_name }} · Kotbo
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/evidence_file.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = evidence.text %}
+    <div class="evidence"
+         data-file="{{ evidence.file_id }}"
+         data-said="{{ evidence.said | json_encode }}">
+        <header class="evidence__head">
+            <div class="evidence__file">
+                <span class="evidence__icon">{{ <icon name="file" size={20} /> }}</span>
+                <div>
+                    <h1 data-evidence-name>{{ text.sef_loading }}</h1>
+                    <p data-evidence-kind>{{ text.sef_detecting }}</p>
+                </div>
+            </div>
+            <a class="btn btn-primary btn-md"
+               target="_blank"
+               rel="noopener noreferrer"
+               data-evidence-download
+               hidden>{{ <icon name="download" size={14} /> }}{{ text.sef_download }}</a>
+        </header>
+        <main class="evidence__body">
+            <div class="evidence__loading" data-evidence-loading>
+                <i></i>
+                <p>{{ text.sef_loading_evidence }}</p>
+            </div>
+            <div class="evidence__card evidence__card--error" data-evidence-error hidden>
+                <span class="evidence__badge">{{ <icon name="alert-octagon" size={28} /> }}</span>
+                <h2>{{ text.sef_error_title }}</h2>
+                <p data-evidence-reason></p>
+                <button type="button" data-closes-tab>{{ text.sef_close_tab }}</button>
+            </div>
+            <div class="evidence__shown" data-evidence-shown hidden></div>
+            <div class="evidence__card" data-evidence-other hidden>
+                <span class="evidence__badge">{{ <icon name="file-text" size={28} /> }}</span>
+                <h2 data-evidence-name></h2>
+                <p>{{ text.sef_no_preview }}</p>
+                <a class="btn btn-primary btn-md" data-evidence-download>{{ text.sef_download_file }}</a>
+            </div>
+        </main>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/evidence_file.js" %}'></script>
+{% endblock scripts %}

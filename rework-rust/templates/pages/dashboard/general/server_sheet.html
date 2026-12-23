@@ -1,0 +1,83 @@
+{# `page`: a `ServerPage` of
+   `pages/dashboard/general/server_analytics/server_sheet/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}{{ page.name }} · {{ shell.guild.name }}{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/server_tag.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/data/identity_card.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/content.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/moderation/member_sheet.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/moderation/member_case.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/general/analytics_sheets.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = page.text %}
+    {% if not page.sheet %}
+        {{ <callout text={page.refusal} title={text.an_error_generic} level="danger" /> }}
+    {% else %}
+        {% set sheet = page.sheet %}
+        {% set rail = sheet.rail %}
+        {% set badges -%}
+            {% if rail.tag %}{{ <server_tag tag={rail.tag.text} badge_url={rail.tag.badge_url} /> }}{% endif %}
+            {{ <badge label={rail.badge.label} tone={rail.badge.tone} icon={rail.badge.icon} /> }}
+        {%- endset %}
+        <div class="member-sheet">
+            <aside class="member-sheet__rail">
+                {{ <identity_card title={page.name} subtitle={rail.subtitle} banner_url={rail.banner_url} square={true} pictures={rail.pictures} badges_html={badges} facts={rail.facts} /> }}
+                {% if sheet.rules %}
+                    <div class="sheet-rules">
+                        {{ <server_rules rules={sheet.rules} text={text} /> }}
+                        {{ <button label={text.svdx_rule_manage} href={sheet.rules.all} variant="ghost" size="sm" icon="settings" /> }}
+                    </div>
+                {% endif %}
+                {% if sheet.invite %}
+                    <span id="server-invite" hidden>{{ sheet.invite }}</span>
+                    {{ <copy_link copies="server-invite" text={text} /> }}
+                {% endif %}
+            </aside>
+            <div class="member-sheet__main">
+                {{ <page_tabs label={page.name} tabs={sheet.tabs} /> }}
+                {% if sheet.overview %}
+                    {{ <server_overview overview={sheet.overview} text={text} /> }}
+                {% elif sheet.members %}
+                    {{ <server_members members={sheet.members} text={text} /> }}
+                {% elif sheet.moderation %}
+                    {{ <server_moderation moderation={sheet.moderation} rules={sheet.rules} text={text} /> }}
+                {% elif sheet.assets %}
+                    {{ <server_assets assets={sheet.assets} text={text} /> }}
+                {% else %}
+                    {{ <callout text={sheet.refusal} title={text.an_error_generic} level="danger" /> }}
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if page.sheet %}
+        <script {% csp %}
+                type="module"
+                src='{% static "js/shared/local_dates.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/actions/copy.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

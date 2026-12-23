@@ -1,10 +1,11 @@
 //! `/tutoring/items`: what a newcomer has to reach, for every tutoring or
 //! for those of one pole and grade.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Value, json};
 
 use super::{Doing, enter, note};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{format::iso_date, response::Failure},
     entities::tutoring_item::{Column, Entity, Model},
     guild::access::{InGuild, Own},
@@ -71,5 +72,6 @@ pub async fn remove(
 
     let details = format!("« {} ».", objective.title);
     note(db, &member, "Objectif de tutorat supprimé", &details).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

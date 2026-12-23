@@ -1,0 +1,48 @@
+{# What happened to a member, by month. `timeline`: a `Timeline` of
+   `pages/dashboard/moderation/member_sheet/timeline.rs`. Its link adds the
+   events before these under them, with `member_sheet.js`. #}
+{% component member_timeline(timeline, text) %}
+<div class="member-timeline" data-timeline>
+    {% for month in timeline.months %}
+        <section class="member-timeline__month" data-month="{{ month.key }}">
+            <h3>{{ month.name }}</h3>
+            <ol>
+                {% for event in month.events %}
+                    <li class="member-event member-event--{{ event.tone }}">
+                        <div class="member-event__head">
+                            <span class="member-event__title">
+                                {{ <icon name={event.icon} size={13} /> }}
+                                {% if event.href %}
+                                    <a href="{{ event.href }}">{{ event.title }}</a>
+                                {% else %}
+                                    {{ event.title }}
+                                {% endif %}
+                            </span>
+                            {{ <local_date date={event.date} /> }}
+                        </div>
+                        {% if event.description %}<p class="member-event__about">{{ event.description }}</p>{% endif %}
+                        {% if event.actor %}
+                            <p class="member-event__actor">
+                                {{ text.mp_by }}
+                                {% if event.actor.href %}
+                                    <a href="{{ event.actor.href }}">{{ event.actor.name }}</a>
+                                {% else %}
+                                    {{ event.actor.name }}
+                                {% endif %}
+                            </p>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+    {% endfor %}
+    {% if timeline.next %}
+        <p class="member-timeline__more">
+            <a class="btn btn-ghost btn-sm"
+               href="{{ timeline.next }}"
+               data-loads-more
+               data-fails="{{ text.mp_timeline_error }}">{{ text.mp_load_more }}</a>
+        </p>
+    {% endif %}
+</div>
+{% endcomponent member_timeline %}

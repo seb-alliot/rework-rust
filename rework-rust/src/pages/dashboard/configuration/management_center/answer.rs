@@ -1,6 +1,6 @@
 //! What the bot answers of the sections of the dashboard and of who may use them.
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
-use serde_json::Value;
 
 /// `/notifications/features`
 #[derive(Deserialize)]

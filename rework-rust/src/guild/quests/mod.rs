@@ -3,8 +3,8 @@ mod definition;
 mod rules;
 pub(in crate::guild) mod storage;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use self::definition::Definition;
 use super::{
@@ -14,7 +14,8 @@ use super::{
         sections::{self, Sections},
     },
 };
-use crate::common::{bot_cache::forget_server, request::JsonBody, response::Failure};
+use crate::cache::shared_with_bot::forget_server_at_once;
+use crate::common::{request::JsonBody, response::Failure};
 
 /// The module, and its section.
 const QUESTS: &str = "quests";
@@ -110,12 +111,17 @@ pub async fn write(
     QuestRights::of(&engine.db, &member).await?.check_write()?;
     let written = write_sent(&engine.db, &member.guild_id, body).await;
     // Even after a failure, as the bot does: the write may have gone through.
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     let (status, quest) = written?;
     Ok((status, Json(quest)).into_response())
 }
 
-async fn write_sent(db: &ADb, guild_id: &str, body: Value) -> Result<(StatusCode, Value), Failure> {
+/// Writes the quest `body` describes; `CREATED` tells a new one.
+pub(in crate::guild) async fn write_sent(
+    db: &ADb,
+    guild_id: &str,
+    body: Value,
+) -> Result<(StatusCode, Value), Failure> {
     let id = body.get("id").and_then(Value::as_str);
     let id = id.filter(|id| !id.is_empty());
     let status = if id.is_some() {
@@ -136,7 +142,7 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     QuestRights::of(&engine.db, &member).await?.check_write()?;
     let changed = change_sent(&engine.db, &member.guild_id, &quest_id, body).await;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(changed?).into_response())
 }
 
@@ -157,7 +163,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     QuestRights::of(&engine.db, &member).await?.check_delete()?;
     let removed = storage::remove(&engine.db, &member.guild_id, &quest_id).await;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     removed?;
     Ok(Json(json!({ "ok": true })).into_response())
 }

@@ -1,13 +1,14 @@
 //! `/economy/rpg-channels`: the channels where the game is played. One list
 //! for the four commands of the game, kept in the rules of each.
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
-use serde_json::json;
 
 use super::{
     command_rules::{self, Rule, discord_ids},
     enter, note,
 };
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{request::JsonBody, response::Failure},
     guild::access::InGuild,
 };
@@ -97,5 +98,6 @@ pub async fn write(
         )
     };
     note(db, &member, "Mise à jour salons RPG", &details).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "channelIds": channel_ids, "diverged": false })).into_response())
 }

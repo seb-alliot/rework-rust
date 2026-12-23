@@ -2,10 +2,13 @@
 //! its own settings. The bot reads them before each command: the channels of
 //! the game and the gambling games open are written there, so it has a single
 //! place to look at.
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::Value;
 
-use crate::{common::format::strings_in, entities::dashboard_settings as settings};
+use crate::{
+    common::{db::create_or_change, format::strings_in},
+    entities::dashboard_settings as settings,
+};
 
 /// Who may use a command, and where. A command without a rule is open to all.
 #[derive(Clone, Serialize)]
@@ -100,22 +103,12 @@ pub async fn of_server(db: &ADb, guild_id: &str) -> Result<Vec<Rule>, DbErr> {
 /// Saves the rules, on a server that may never have saved any setting.
 pub async fn save(db: &ADb, guild_id: &str, rules: &[Rule]) -> Result<(), DbErr> {
     let rules = serde_json::to_value(rules).map_err(|error| DbErr::Json(error.to_string()))?;
-    match settings::Entity::find_by_id(guild_id).one(db).await? {
-        Some(saved) => {
-            let mut saved: settings::ActiveModel = saved.into();
-            saved.command_restrictions = Set(Some(rules));
-            saved.update(db).await?;
-        }
-        None => {
-            settings::ActiveModel {
-                guild_id: Set(guild_id.to_string()),
-                command_restrictions: Set(Some(rules)),
-                ..Default::default()
-            }
-            .insert(db)
-            .await?;
-        }
-    }
+    let row = settings::ActiveModel {
+        guild_id: Set(guild_id.to_string()),
+        command_restrictions: Set(Some(rules)),
+        ..Default::default()
+    };
+    create_or_change(db, row, &[settings::Column::GuildId]).await?;
     Ok(())
 }
 

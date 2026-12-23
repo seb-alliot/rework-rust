@@ -2,6 +2,7 @@
 // off, the steps in sentences or the graph, the save and the trial. It opens
 // from the address (`?edit=`, `?template=`) or on `kotbo:workflow-edit` (a
 // shared code imported by `list.js`); the list is hidden meanwhile.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { compileRecipe } from '../../../../shared/workflow/compile.js';
 import { RECIPE_TEMPLATES } from '../../../../shared/workflow/recipeTemplates.js';
@@ -199,8 +200,9 @@ if (app && list && app.dataset.mayConfigure === 'true') {
   }
 
   /** Back to the list, once said that the changes would be lost. */
-  function leave() {
-    if (isDirty() && !confirm(`${text.banner_unsaved_title}\n${fill(text.banner_unsaved_desc, { page: text.wf_page_title })}`)) return;
+  async function leave() {
+    const question = `${text.banner_unsaved_title}\n${fill(text.banner_unsaved_desc, { page: text.wf_page_title })}`;
+    if (isDirty() && !await asks(question, { confirmLabel: text.banner_unsaved_leave, tone: 'warning' })) return;
     state.saved = null;
     location.assign(here);
   }
@@ -216,12 +218,12 @@ if (app && list && app.dataset.mayConfigure === 'true') {
   async function save() {
     if (state.saving) return;
     if (!state.form.name.trim()) {
-      alert(text.wf_need_name);
+      notices.error(text.wf_need_name);
       name.focus();
       return;
     }
     if (hasBlockingIssue(state.issues)) {
-      alert(text.wf_steps_incomplete);
+      notices.error(text.wf_steps_incomplete);
       return;
     }
     state.saving = true;
@@ -244,10 +246,10 @@ if (app && list && app.dataset.mayConfigure === 'true') {
       state.saved = draftKey(state.form, state.graph);
       state.warnings = result?.warnings ?? [];
       drawWarnings();
-      if (state.warnings.length > 0) alert(fill(text.wf_saved_with_warnings, { n: state.warnings.length }));
+      if (state.warnings.length > 0) notices.warning(fill(text.wf_saved_with_warnings, { n: state.warnings.length }));
       else say(text.wf_saved);
     } catch (error) {
-      alert(reasonOf(error));
+      notices.error(reasonOf(error));
     } finally {
       state.saving = false;
       drawButtons();
@@ -258,7 +260,7 @@ if (app && list && app.dataset.mayConfigure === 'true') {
   async function runTest() {
     if (state.testing) return;
     if (hasBlockingIssue(state.issues)) {
-      alert(text.wf_steps_incomplete);
+      notices.error(text.wf_steps_incomplete);
       return;
     }
     state.testing = true;
@@ -285,7 +287,7 @@ if (app && list && app.dataset.mayConfigure === 'true') {
         },
       });
     } catch (error) {
-      alert(reasonOf(error));
+      notices.error(reasonOf(error));
     } finally {
       state.testing = false;
       drawButtons();
@@ -304,7 +306,7 @@ if (app && list && app.dataset.mayConfigure === 'true') {
         focusNodeId,
       });
     } catch (error) {
-      alert(reasonOf(error));
+      notices.error(reasonOf(error));
     }
   }
 

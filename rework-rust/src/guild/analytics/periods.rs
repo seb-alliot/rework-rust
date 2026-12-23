@@ -1,9 +1,10 @@
 //! The days a reading of the statistics is about, as its address asks for
 //! them. Every day is a UTC one, written `2026-03-01`: the bot keeps its
 //! counters under such keys.
-use chrono::{DateTime, Days, NaiveDate, NaiveDateTime, Utc};
-use runique::prelude::*;
-use serde_json::{Value, json};
+use chrono::{DateTime, Days, NaiveDate, NaiveDateTime, NaiveTime, Utc};
+use runique::prelude::serde_json::{Value, json};
+
+use runique::prelude::sea_query::Expr;
 
 use super::Asked;
 
@@ -35,6 +36,15 @@ pub(super) fn moved(day: NaiveDate, days: i64) -> NaiveDate {
         day.checked_add_days(by)
     };
     moved.unwrap_or(day)
+}
+
+/// So many days, as the database counts a length of time.
+pub(super) fn days_long(days: i64) -> Expr {
+    // Here only: at the head of the file its `min` and `max` would hide those
+    // of the dates.
+    use runique::prelude::sea_query::ExprTrait;
+
+    Expr::val(format!("{days} days")).cast_as("interval")
 }
 
 /// The days from `start` to `end`, both included; none when `end` is before.
@@ -87,6 +97,16 @@ pub(super) fn day_of_instant(sent: &str) -> Option<NaiveDate> {
         .or_else(|| day_of_key(sent))
 }
 
+/// Every day from `start` to `end`, both included.
+pub(super) fn each_day(start: NaiveDate, end: NaiveDate) -> Vec<NaiveDate> {
+    start.iter_days().take_while(|day| *day <= end).collect()
+}
+
+/// The UTC midnight `day` starts at.
+pub(super) fn start_of_day(day: NaiveDate) -> NaiveDateTime {
+    day.and_time(NaiveTime::MIN)
+}
+
 /// The day a date starts with, whatever hour follows it.
 pub(super) fn day_at_head(sent: &str) -> Option<NaiveDate> {
     sent.get(..10).and_then(day_of_key)
@@ -126,6 +146,26 @@ impl Range {
             previous_end: moved(start, -1),
             days,
         }
+    }
+
+    /// The keys of the period, and of the one before.
+    pub fn keys(&self) -> (String, String) {
+        (key(self.start), key(self.end))
+    }
+
+    pub fn previous_keys(&self) -> (String, String) {
+        (key(self.previous_start), key(self.previous_end))
+    }
+
+    /// The instants the period starts and is over at.
+    pub fn instants(&self) -> (NaiveDateTime, NaiveDateTime) {
+        let over = moved(self.end, 1);
+        (start_of_day(self.start), start_of_day(over))
+    }
+
+    /// The same for the period before, over when this one starts.
+    pub fn previous_instants(&self) -> (NaiveDateTime, NaiveDateTime) {
+        (start_of_day(self.previous_start), start_of_day(self.start))
     }
 
     pub fn shown(&self) -> Value {

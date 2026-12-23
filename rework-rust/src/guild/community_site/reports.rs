@@ -2,12 +2,12 @@
 //! that a site is a scam, illegal, hateful or passing for someone else.
 //! Neither an address nor an account is kept.
 use chrono::Utc;
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::{
     axum::{body::Bytes, http::HeaderMap},
     prelude::*,
     translation::Lang,
 };
-use serde_json::{Map, Value, json};
 
 use super::is_row_id;
 use crate::{

@@ -1,6 +1,6 @@
 //! What the bot answers about the prestige ranking.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 /// `/ranked`, as the bot answers it.
 #[derive(Deserialize)]

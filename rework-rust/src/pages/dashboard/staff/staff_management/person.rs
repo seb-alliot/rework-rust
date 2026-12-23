@@ -1,8 +1,8 @@
 //! A member of the staff as the directory and their file show them, with what
 //! may be done to them.
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     Staff,
@@ -201,6 +201,7 @@ impl People<'_> {
                         "sm_confirm_unsuspend_title",
                         &text("sm_confirm_unsuspend_desc"),
                     ),
+                    confirm_label: text("sm_confirm_unsuspend_btn"),
                     ..Default::default()
                 }
             } else {
@@ -211,6 +212,8 @@ impl People<'_> {
                     writes: format!("PATCH {address}"),
                     body: written("suspend"),
                     confirms: asked("sm_confirm_suspend_title", &text("sm_confirm_suspend_desc")),
+                    confirm_label: text("sm_confirm_suspend_btn"),
+                    tone: "warning",
                     ..Default::default()
                 }
             });
@@ -231,6 +234,8 @@ impl People<'_> {
                 writes: format!("PATCH {address}"),
                 body: written("remove"),
                 confirms: asked("sm_confirm_remove_staff_title", &lost_with(member)),
+                confirm_label: text("sm_confirm_remove_staff_btn"),
+                tone: "danger",
                 goes_to: self.view.address(&[]),
                 ..Default::default()
             });
@@ -252,10 +257,10 @@ fn asked(question: &str, detail: &str) -> String {
 fn lost_with(member: &Member) -> String {
     let grade = text_with("sm_impact_staff_grade", &[("grade", &member.grade)]);
     match member.hierarchy_grades.len() {
-        0 => grade,
+        0 => format!("• {grade}"),
         count => {
             let count = text_with("sm_impact_staff_hierarchies", &[("n", &count.to_string())]);
-            format!("{grade}\n{count}")
+            format!("• {grade}\n• {count}")
         }
     }
 }

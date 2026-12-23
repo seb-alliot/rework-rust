@@ -1,6 +1,6 @@
 //! Where the bot says who changed tier, and with which words.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::answer::Overview;
 use crate::pages::dashboard::shared::{

@@ -1,0 +1,92 @@
+{# The message that tells the servers their Wrapped is out. `announcement`: an
+   `Announcement` of `pages/administration/wrapped/announcement.rs`, `none`
+   without a server; `js/pages/administration/wrapped.js` sends it. #}
+{% component wrapped_announcement(announcement, text) %}
+<div class="wrapped-tools">
+    <div id="announcement-state" data-live-part="">
+        {% if announcement and announcement.failure %}
+            {{ <callout level="danger" title={text.cns_wrp_state_failed} text={announcement.failure} /> }}
+        {% endif %}
+        {% if announcement and announcement.state %}
+            {% set state = announcement.state %}
+            <div class="wrapped-facts">
+                {% if state.is_open %}
+                    {{ <admin_badge label={text.cns_wrp_window_open} tone="success" dot={true} /> }}
+                {% else %}
+                    {{ <admin_badge label={text.cns_wrp_window_closed} tone="warning" dot={true} /> }}
+                {% endif %}
+                <span>{{ text.cns_wrp_launch_day }} <b>{{ <local_date date={state.launches} /> }}</b></span>
+                {% for count in state.counts %}{{ <admin_badge label={count.label} tone={count.tone} /> }}{% endfor %}
+            </div>
+        {% endif %}
+    </div>
+    <div class="wrapped-tools__fields">
+        {% <field id="announcement-channel" label={text.cns_wrp_channel}> %}
+        <input class="input"
+               id="announcement-channel"
+               inputmode="numeric"
+               placeholder="{{ text.cns_wrp_channel_ph }}">
+        {% </field> %}
+        <button class="btn btn-secondary btn-md" type="button" data-does="test">
+            {{ <icon name="send" size={15} /> }}
+            {{ text.cns_wrp_announce_test }}
+        </button>
+    </div>
+    <div class="wrapped-tools__actions">
+        <button class="btn btn-primary btn-md" type="button" data-does="send">
+            {{ <icon name="send" size={15} /> }}
+            {{ text.cns_wrp_announce_send }}
+        </button>
+        <button class="btn btn-secondary btn-md" type="button" data-does="run">
+            {{ <icon name="play" size={15} /> }}
+            {{ text.cns_wrp_announce_run }}
+        </button>
+        <button class="btn btn-danger btn-md" type="button" data-does="clear">
+            {{ <icon name="trash" size={15} /> }}
+            {{ text.cns_wrp_announce_clear }}
+        </button>
+        <button class="btn btn-ghost btn-md" type="button" data-rereads>
+            {{ <icon name="refresh-cw" size={15} /> }}
+            {{ text.cns_refresh }}
+        </button>
+    </div>
+    <div data-announced hidden>
+        <p class="wrapped-title">{{ text.cns_wrp_since_opened }}</p>
+        <ul class="wrapped-journal" aria-live="polite"></ul>
+    </div>
+    <div id="announcement-servers" data-live-part="">
+        {% if announcement and announcement.state %}
+            {% set state = announcement.state %}
+            <p class="wrapped-title">{{ state.title }}</p>
+            {% if state.rows %}
+                <div class="admin-table wrapped-table">
+                    <table aria-label="{{ text.cns_wrp_announced }}">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ text.cns_col_server }}</th>
+                                <th scope="col">{{ text.cns_wrp_col_status }}</th>
+                                <th scope="col">{{ text.cns_wrp_col_tries }}</th>
+                                <th scope="col">{{ text.cns_wrp_col_reason }}</th>
+                                <th scope="col">{{ text.cns_wrp_col_date }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in state.rows %}
+                                <tr>
+                                    <td class="is-code">{{ row.guild_id }}</td>
+                                    <td>{{ <admin_badge label={row.status.label} tone={row.status.tone} /> }}</td>
+                                    <td>{{ row.tries }}</td>
+                                    <td>{{ row.reason }}</td>
+                                    <td>{{ <local_date date={row.at} /> }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="admin-none">{{ text.cns_wrp_announced_none }}</p>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endcomponent wrapped_announcement %}

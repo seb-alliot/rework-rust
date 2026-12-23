@@ -1,14 +1,29 @@
 //! `/api/dashboard/guilds/{guild_id}/tickets`: the support of the server.
 //!
-//! Here are the answers the staff keeps ready, the settings as the page
-//! reads them, the statistics and what is removed from the database alone. Tickets
-//! themselves live in Discord channels: opening, answering and closing them
+//! Here are the answers the staff keeps ready, the settings, the statistics
+//! and what is removed from the database alone. Tickets themselves live in Discord channels: opening, answering and closing them
 //! stay with the bot.
+pub mod agents;
 pub mod blacklist;
+pub mod change_settings;
+pub mod channel_name;
+pub mod deletion_lock;
+pub mod inbox;
+mod journal;
+mod live_conversation;
 pub mod macros;
+mod old_transcript_page;
+mod one_ticket;
+pub mod out_of_archives;
+pub mod outside_discord;
+pub mod satisfaction;
 pub mod settings;
+pub mod signature;
 pub mod signed_transcript;
 pub mod statistics;
+pub mod ticket_sheet;
+mod ticket_types;
+pub mod transcript_reading;
 pub mod transcripts;
 
 use runique::utils::aliases::ADb;

@@ -5,8 +5,12 @@ use std::{collections::HashMap, sync::LazyLock};
 
 use chrono::{DateTime, Duration, Utc};
 use chrono_tz::Tz;
+use runique::prelude::serde_json;
 use runique::prelude::*;
 
+use crate::guild::workflows;
+use crate::guild::workflows::executions;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
     translated_texts::{day_and_time, text, text_with},
@@ -207,8 +211,10 @@ pub async fn load(visit: &Visit, asked: &Asked, here: &str, zone: &Tz) -> Option
         ));
     }
     let (workflows, runs) = tokio::join!(
-        visit.ask_bot::<Workflows>("/workflows"),
-        visit.ask_bot::<Runs>(&runs_path)
+        read_answer::<Workflows>(workflows::read(visit.engine(), visit.member.clone())),
+        read_answer::<Runs>(async {
+            executions::read(visit.engine(), visit.member.clone(), query_in(&runs_path)?).await
+        })
     );
     let workflows = workflows?.workflows;
     let runs = runs.map(|runs| runs.executions).unwrap_or_default();

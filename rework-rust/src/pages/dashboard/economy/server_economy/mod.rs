@@ -21,6 +21,8 @@ use self::{
     settings::Settings, shop::ShopTab,
 };
 use crate::common::response::Failure;
+use crate::guild::economy;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     economy::{currency::Currency, game_items::Items},
     layout::page_frame,
@@ -144,6 +146,7 @@ const TEXTS: &[&str] = &[
     "eco_inventory_grant_title",
     "eco_inventory_quantity",
     "eco_inventory_remove_all",
+    "eco_inventory_remove_btn",
     "eco_item_black_market_desc",
     "eco_item_black_market_title",
     "eco_item_clan_points_bridge_off",
@@ -450,7 +453,10 @@ pub async fn economy(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, config) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<answer::Saved>("/economy/config"),
+        read_answer::<answer::Saved>(economy::settings::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -473,7 +479,11 @@ pub async fn economy(
             let shown = match tab {
                 Tab::Settings => Shown::Settings(Box::new(Settings::of(&known).await)),
                 Tab::Items => {
-                    let items = visit.ask_bot::<Items>("/economy/items").await;
+                    let items = read_answer::<Items>(economy::items::read(
+                        visit.engine(),
+                        visit.member.clone(),
+                    ))
+                    .await;
                     Shown::Items(Box::new(ItemsTab::of(&known, items)))
                 }
                 Tab::Shop => {

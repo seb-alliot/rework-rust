@@ -1,0 +1,76 @@
+{# A block of the home page. `block`: a `Block` of
+   `pages/dashboard/general/home/blocks.rs`; `api`: `/api/dashboard/guilds/{guild_id}`.
+   Its place and its size are changed by `js/pages/dashboard/general/home.js`. #}
+{% component home_block(block, api: string, text) %}
+<article class="home-block section-card"
+         data-block="{{ block.id }}"
+         data-cols="{{ block.cols }}"
+         data-rows="{{ block.rows }}"
+         aria-label="{{ block.title }}">
+    <div class="home-block__body">
+        {% if block.missing %}
+            <h2 class="home-block__title">{{ block.title }}</h2>
+            <p class="home-block__note">{{ block.missing }}</p>
+        {% elif block.figures %}
+            {{ <figures_row figures={block.figures} /> }}
+        {% elif block.card %}
+            {{ <home_card card={block.card} title={block.title} text={text} /> }}
+        {% elif block.activity %}
+            <header class="home-block__header">
+                <h2 class="home-block__title">
+                    {{ <icon name="trending-up" size={16} /> }}{{ block.title }}
+                </h2>
+                <a class="home-block__link" href="{{ block.activity.details }}">{{ text.home_details }}</a>
+            </header>
+            {{ <activity_card activity={block.activity} text={text} /> }}
+        {% elif block.ranking %}
+            {{ <top_list list={block.ranking} text={text} /> }}
+        {% elif block.language %}
+            {{ <home_setting id="bot-language" name="language" label={text.home_botlanguage} setting={block.language} writes={"PATCH " ~ api ~ "/language"} nullable={true} /> }}
+        {% elif block.timezone %}
+            {{ <home_setting id="bot-timezone" name="timezone" label={text.home_timezone} setting={block.timezone} writes={"PATCH " ~ api ~ "/timezone"} /> }}
+        {% elif block.shortcuts %}
+            <nav class="home-shortcuts" aria-label="{{ text.home_shortcuts }}">
+                <span class="home-block__note">{{ text.home_shortcuts }}</span>
+                {% for shortcut in block.shortcuts %}
+                    <a class="home-shortcut home-tone--{{ shortcut.tone }}"
+                       href="{{ shortcut.href }}">{{ <icon name={shortcut.icon} size={12} /> }}<span>{{ shortcut.label }}</span></a>
+                {% endfor %}
+            </nav>
+        {% elif block.notes %}
+            <h2 class="home-block__title">{{ text.home_team_notes }}</h2>
+            <textarea class="input home-notes"
+                      aria-label="{{ text.home_team_notes }}"
+                      placeholder="{{ text.home_notes_placeholder }}"
+                      data-kept-as="{{ block.notes }}"></textarea>
+        {% else %}
+            <h2 class="home-block__title">{{ block.title }}</h2>
+            <p class="home-clock">
+                <span class="home-clock__time" data-clock="time"></span>
+                <span class="home-block__note" data-clock="date"></span>
+            </p>
+        {% endif %}
+    </div>
+</article>
+{% endcomponent home_block %}
+{# A setting of the server, saved as soon as it is picked. `setting`: a `Language` or
+   a `TimeZone` of `configuration/management_center/overview.rs`. #}
+{% component home_setting(id: string, name: string, label: string, setting, writes: string, nullable: bool = false) %}
+<form data-writes="{{ writes }}"
+      {% if nullable %}data-nulls="{{ name }}"{% endif %}
+      data-submits-on-change
+      data-tells-why>
+    {% <settings_row
+        label={label}
+        description={setting.description}
+        label_for={id}
+        stacked={true}
+    > %}
+    <select class="input" id="{{ id }}" name="{{ name }}">
+        {% for option in setting.options %}
+            <option value="{{ option.value }}"{% if option.picked %} selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+    </select>
+    {% </settings_row> %}
+</form>
+{% endcomponent home_setting %}

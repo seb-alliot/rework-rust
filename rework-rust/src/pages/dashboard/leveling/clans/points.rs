@@ -1,11 +1,14 @@
 //! What earns points for a clan, and the points given or taken by hand.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     answer::{LevelCurve, Levels, Overview},
     version_of,
 };
+use crate::guild::access::Own;
+use crate::guild::leveling;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     form_choices::Choice,
     member_visit::Visit,
@@ -69,10 +72,12 @@ pub async fn load(visit: &Visit, overview: &Overview) -> PointsTab {
         reference_level: overview.clan_xp_reference_level,
         by_boost: overview.clan_xp_from_boost,
         points_by_boost: overview.clan_xp_per_boost,
-        curve: visit
-            .ask_bot::<Levels>("/leveling")
-            .await
-            .and_then(|levels| levels.config),
+        curve: read_answer::<Levels>(leveling::settings::read(
+            visit.engine(),
+            Own(visit.member.clone()),
+        ))
+        .await
+        .and_then(|levels| levels.config),
         clans,
         drawn: texts(DRAWN),
     }

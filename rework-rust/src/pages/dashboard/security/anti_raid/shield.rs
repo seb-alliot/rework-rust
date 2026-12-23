@@ -1,7 +1,7 @@
 //! What acts at once, above the settings of the detection: the level of Shield
 //! (`ShieldCard.svelte`) and the switches of emergency.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use crate::pages::dashboard::security::settings_cards::{Config, is_on, whole, written};
 use crate::pages::dashboard::shared::{
@@ -36,6 +36,7 @@ struct Level {
     tone: &'static str,
     is_current: bool,
     confirm: String,
+    confirm_label: String,
     says: String,
     partial: String,
 }
@@ -70,6 +71,7 @@ impl Shield {
                         } else {
                             format!("{}\n\n{}", with_level("shd_confirm_title"), text(confirm))
                         },
+                        confirm_label: format!("Shield {level}"),
                         says: with_level("shc_level_applied"),
                         partial: format!(
                             "{}\n{{warnings}}",

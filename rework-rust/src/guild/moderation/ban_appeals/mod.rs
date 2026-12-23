@@ -2,21 +2,23 @@
 //! the settings of the appeals, the members who may not appeal anymore and how
 //! often each moderator's sanctions are overturned.
 //!
-//! Deciding an appeal, asking its author for more and saving the settings stay
-//! with the bot: it writes to the member on Discord, lifts the sanction there
-//! and turns the module on.
+//! Deciding an appeal and asking its author for more stay with the bot: it
+//! writes to the member on Discord and lifts the sanction there.
 mod appeals;
+mod change_settings;
 mod settings;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 pub use self::{
     appeals::{read, read_one},
+    change_settings::change as write_settings,
     settings::read as read_settings,
 };
 use crate::guild::{access::InGuild, features::sections::Sections, network::data_server};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{format::iso_date, response::Failure},
     entities::{
         ban_appeal_blacklist as blacklist,
@@ -96,6 +98,7 @@ pub async fn remove_from_blacklist(
         .filter(blacklist::Column::UserId.eq(user_id))
         .exec(db)
         .await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }
 

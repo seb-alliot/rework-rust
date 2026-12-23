@@ -1,11 +1,11 @@
 //! `DELETE /tickets/transcripts/{transcript_id}`: the record kept of a
-//! closed ticket. Reading one rebuilds the conversation as the bot stored
-//! it, which the bot still does.
+//! closed ticket. Reading them is in `transcript_reading`.
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
-use serde_json::json;
 
 use super::enter;
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::response::Failure,
     entities::transcript::{Column, Entity},
     guild::access::InGuild,
@@ -13,7 +13,7 @@ use crate::{
 
 #[derive(Deserialize)]
 pub struct TranscriptInPath {
-    transcript_id: String,
+    pub(super) transcript_id: String,
 }
 
 /// Letters, digits, `_` and `-`: what the bot names a transcript with.
@@ -46,5 +46,6 @@ pub async fn remove(
         let why = t("api.transcript_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     }
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

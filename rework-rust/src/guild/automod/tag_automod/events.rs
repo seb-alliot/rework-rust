@@ -1,6 +1,6 @@
 //! `GET /tag-automod/events`: what the bot did about tags, latest first.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Value, json};
 
 use super::{Doing, enter};
 use crate::{

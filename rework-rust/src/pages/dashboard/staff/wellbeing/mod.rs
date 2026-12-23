@@ -24,6 +24,10 @@ use chrono_tz::Tz;
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::wellbeing;
+use crate::guild::wellbeing::alert_preview;
+use crate::guild::wellbeing::emergency_accesses;
+use crate::pages::dashboard::shared::route_answers::{read_answer, read_answer_or_why};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -235,7 +239,10 @@ pub async fn wellbeing(
     let (shell, zone, status) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
         visit.timezone(&engine),
-        visit.ask_bot_or_why::<Status>("/wellbeing/status"),
+        read_answer_or_why::<Status>(wellbeing::status::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -296,32 +303,44 @@ async fn cell(
         },
         async {
             if status.is_team_member {
-                visit.ask_bot::<Resources>("/wellbeing/resources").await
+                read_answer::<Resources>(wellbeing::help::read_resources(
+                    visit.engine(),
+                    visit.member.clone(),
+                ))
+                .await
             } else {
                 None
             }
         },
         async {
             if reads_log {
-                visit
-                    .ask_bot::<EmergencyAccesses>("/wellbeing/break-glass-logs")
-                    .await
+                read_answer::<EmergencyAccesses>(emergency_accesses::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                ))
+                .await
             } else {
                 None
             }
         },
         async {
             if status.is_team_member && status.can_write_cases {
-                visit.ask_bot::<Profiles>("/wellbeing/profiles").await
+                read_answer::<Profiles>(wellbeing::profiles::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                ))
+                .await
             } else {
                 None
             }
         },
         async {
             if in_cell && status.report_enabled {
-                visit
-                    .ask_bot::<PanelTexts>("/wellbeing/report-panel/templates")
-                    .await
+                read_answer::<PanelTexts>(wellbeing::help::read_panels(
+                    visit.engine(),
+                    visit.member.clone(),
+                ))
+                .await
             } else {
                 None
             }
@@ -335,25 +354,33 @@ async fn cell(
         },
         async {
             if in_cell {
-                visit
-                    .ask_bot::<CustomSources>("/wellbeing/customization/sources")
-                    .await
+                read_answer::<CustomSources>(wellbeing::customization::read_sources(
+                    visit.engine(),
+                    visit.member.clone(),
+                ))
+                .await
             } else {
                 None
             }
         },
         async {
             if sets {
-                visit.ask_bot::<SavedConfig>("/wellbeing/config").await
+                read_answer::<SavedConfig>(wellbeing::settings::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                ))
+                .await
             } else {
                 None
             }
         },
         async {
             if sets {
-                visit
-                    .ask_bot::<AlertPreviews>("/wellbeing/alert-preview")
-                    .await
+                read_answer::<AlertPreviews>(alert_preview::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                ))
+                .await
             } else {
                 None
             }
@@ -555,15 +582,27 @@ async fn written_from(
     let waiting = async {
         if status.has_case_access {
             tokio::join!(
-                visit.ask_bot::<DistressSignals>("/wellbeing/signals"),
-                visit.ask_bot::<EntrustedCases>("/wellbeing/network/cases"),
+                read_answer::<DistressSignals>(wellbeing::help::read_signals(
+                    visit.engine(),
+                    visit.member.clone()
+                )),
+                read_answer::<EntrustedCases>(wellbeing::network_cases::read(
+                    visit.engine(),
+                    visit.member.clone()
+                )),
             )
         } else {
             (None, None)
         }
     };
-    let (team, (signals, entrusted)) =
-        tokio::join!(visit.ask_bot::<Team>("/wellbeing/team"), waiting);
+    let (team, (signals, entrusted)) = tokio::join!(
+        read_answer::<Team>(wellbeing::team::read(
+            visit.engine(),
+            visit.member.clone(),
+            visit.request_to("/wellbeing/team")
+        )),
+        waiting
+    );
     (team, signals, entrusted)
 }
 
@@ -573,9 +612,15 @@ async fn opened_case(engine: &AEngine, visit: Visit, id: &str) -> Result<Respons
     let (shell, zone, status, opened, resources) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
         visit.timezone(engine),
-        visit.ask_bot::<Status>("/wellbeing/status"),
+        read_answer::<Status>(wellbeing::status::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
         visit.ask_bot_or_why::<OpenedCase>(&case),
-        visit.ask_bot::<Resources>("/wellbeing/resources"),
+        read_answer::<Resources>(wellbeing::help::read_resources(
+            visit.engine(),
+            visit.member.clone()
+        )),
     );
     let Some((_, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -627,7 +672,10 @@ async fn person_file(engine: &AEngine, visit: Visit, subject: &str) -> Result<Re
     let subjects = [subject];
     let (zone, status, opened, named) = tokio::join!(
         visit.timezone(engine),
-        visit.ask_bot::<Status>("/wellbeing/status"),
+        read_answer::<Status>(wellbeing::status::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
         async {
             if is_self {
                 Ok(OpenedProfile { profile: None })
@@ -685,7 +733,11 @@ async fn written_with(
         None => "/wellbeing/network/pool".to_string(),
     };
     tokio::join!(
-        visit.ask_bot::<Team>("/wellbeing/team"),
+        read_answer::<Team>(wellbeing::team::read(
+            visit.engine(),
+            visit.member.clone(),
+            visit.request_to("/wellbeing/team")
+        )),
         visit.ask_bot::<NetworkPool>(&pool),
     )
 }
@@ -712,8 +764,15 @@ async fn bin(engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
 /// The cell in figures, counted again each time its tab opens.
 async fn review(visit: Visit) -> Result<Response, Failure> {
     let (status, counted) = tokio::join!(
-        visit.ask_bot::<Status>("/wellbeing/status"),
-        visit.ask_bot::<Review>("/wellbeing/stats"),
+        read_answer::<Status>(wellbeing::status::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
+        read_answer::<Review>(wellbeing::figures::read(
+            visit.engine(),
+            visit.member.clone(),
+            visit.request_to("/wellbeing/stats")
+        )),
     );
     let review = match counted {
         Some(counted) => {

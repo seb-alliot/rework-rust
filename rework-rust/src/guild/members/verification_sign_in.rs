@@ -2,7 +2,6 @@
 //! who they are to Discord, which sends them back to the bot with what the
 //! server's level of verification asks for.
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use reqwest::Url;
 use runique::{
     axum::http::{HeaderValue, header},
     prelude::*,
@@ -10,16 +9,14 @@ use runique::{
 };
 
 use crate::{
-    common::{db::now, response::Failure},
+    common::{db::now, public_address::api_url, response::Failure},
     entities::security_verification::{
         ActiveModel, Column, Entity, VerificationLevel, VerificationStatus,
     },
-    settings::{SETTINGS, text},
+    settings::SETTINGS,
 };
 
 const DISCORD_AUTHORIZE: &str = "https://discord.com/api/oauth2/authorize";
-/// Where the bot listens when nothing says where it is reached.
-const LOCAL_API: &str = "http://localhost:8787";
 
 #[derive(Deserialize)]
 pub struct AskedInPath {
@@ -50,17 +47,6 @@ fn sent_to(link: &str) -> Result<Response, Failure> {
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
     Ok((StatusCode::FOUND, [(header::LOCATION, link)]).into_response())
-}
-
-/// Where Discord is reached from outside: the sign-in's own address tells it.
-fn api_url() -> String {
-    Url::parse(&SETTINGS.discord_redirect_uri).map_or_else(
-        |_| {
-            let set = text("VITE_API_URL").unwrap_or_else(|| LOCAL_API.to_string());
-            set.strip_suffix('/').unwrap_or(&set).to_string()
-        },
-        |url| url.origin().ascii_serialization(),
-    )
 }
 
 /// What Discord is asked about the member, by level.

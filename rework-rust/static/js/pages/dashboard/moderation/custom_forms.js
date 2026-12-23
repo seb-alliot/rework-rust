@@ -1,5 +1,6 @@
 // The forms of the server: a new one is given its first question, a closing date
 // is saved once it is left, and the parts drawn again stay as they were open.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const forms = document.getElementById('custom-forms');
@@ -23,7 +24,7 @@ document.addEventListener('focusout', async ({ target }) => {
     (target.isConnected ? target : document.getElementById(target.id))?.dispatchEvent(new CustomEvent('kotbo:written', { bubbles: true, cancelable: true, detail: {} }));
   } catch ({ reason }) {
     target.value = target.defaultValue = defaultValue;
-    alert((typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
+    notices.error((typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
   }
 });
 

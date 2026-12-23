@@ -1,5 +1,6 @@
 //! What a request says.
 use reqwest::Url;
+use runique::prelude::serde_json::Value;
 use runique::translation::t;
 use runique::{
     axum::{
@@ -9,7 +10,6 @@ use runique::{
     },
     prelude::*,
 };
-use serde_json::Value;
 
 use super::{format::is_discord_id, response::json_error};
 use crate::settings::{SETTINGS, origin_of};
@@ -85,6 +85,21 @@ impl<S: Send + Sync> FromRequest<S> for JsonBody {
             .map(Self)
             .map_err(|_| json_error(StatusCode::BAD_REQUEST, &t("api.json_invalid")))
     }
+}
+
+/// The JSON a write sends, with the request left as it came: what the route
+/// doesn't do itself still goes to the bot.
+pub async fn json_and_request(
+    request: http::Request<Body>,
+) -> std::result::Result<(Value, http::Request<Body>), Response> {
+    let (parts, body) = request.into_parts();
+    let copy = http::Request::from_parts(parts.clone(), body);
+    let body = Bytes::from_request(copy, &())
+        .await
+        .map_err(IntoResponse::into_response)?;
+    let copy = http::Request::from_parts(parts.clone(), Body::from(body.clone()));
+    let JsonBody(sent) = JsonBody::from_request(copy, &()).await?;
+    Ok((sent, http::Request::from_parts(parts, Body::from(body))))
 }
 
 /// The address a visitor writes from, as the proxies in front tell it;

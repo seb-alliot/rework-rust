@@ -3,6 +3,8 @@
 use runique::prelude::*;
 
 use super::event_catalog::{CATEGORIES, Category, Event, Nature};
+use crate::guild::discord_logs;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame::Overview,
     shared::{
@@ -94,7 +96,7 @@ impl Publication {
             }
         };
         let (answer, channels, voice, rights) = tokio::join!(
-            visit.ask_bot::<Answer>("/logs/event-configs"),
+            read_answer::<Answer>(discord_logs::read(visit.engine(), visit.member.clone())),
             form_choices::writable_channels(visit),
             form_choices::voice_channels(visit),
             rights,

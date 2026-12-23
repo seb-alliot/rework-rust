@@ -2,14 +2,17 @@
 //! where it is and what comes next; in the middle, the objectives, the missions
 //! and the logbook; aside, the decision, the reports and the presence.
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     Badge, Card, Choice, PATH, Targets,
     answer::{Candidates, Detail, ObjectiveState, PeriodAnswer, ReportKind, Role, Status},
     day_of, mentor_text, status_badge,
 };
+use crate::guild::tutoring;
+use crate::guild::tutoring::tutoring_sheet;
+use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
     menu_items::MenuItem,
@@ -151,14 +154,24 @@ pub async fn load(visit: &Visit, id: &str, zone: &Tz) -> Option<PeriodView> {
     if !is_id {
         return Some(PeriodView { shown: None });
     }
-    let answer = visit
-        .ask_bot::<PeriodAnswer>(&format!("/tutoring/periods/{id}"))
-        .await;
+    let answer = read_answer::<PeriodAnswer>(async {
+        tutoring_sheet::read(
+            visit.engine(),
+            visit.member.clone(),
+            path_with("period_id", id)?,
+        )
+        .await
+    })
+    .await;
     let Some(PeriodAnswer { period, role }) = answer else {
         return Some(PeriodView { shown: None });
     };
     let candidates = if role == Role::Manager {
-        visit.ask_bot::<Candidates>("/tutoring/candidates").await
+        read_answer::<Candidates>(tutoring::candidates::read(
+            visit.engine(),
+            visit.member.clone(),
+        ))
+        .await
     } else {
         None
     };

@@ -1,4 +1,6 @@
 // The planning in another calendar, and its absences and notes in a file.
+import { notices } from 'kotbo/notices';
+
 const MINUTE = 60_000;
 
 const link = document.querySelector('[data-plan-link]');
@@ -43,9 +45,9 @@ exports?.addEventListener('click', async ({ target }) => {
   button.disabled = true;
   const found = await fetch(planExports).then((response) => (response.ok ? response.json() : null)).catch(() => null);
   button.disabled = false;
-  if (!found) return alert(document.body.dataset.saveFailed);
+  if (!found) return notices.error(document.body.dataset.saveFailed);
   const rows = rowsOf(found);
-  if (!rows.length) return alert(empty);
+  if (!rows.length) return notices.error(empty);
   const name = `kotbo_absences_notes_staff_${new Date().toISOString().slice(0, 10)}`;
   if (button.dataset.exports === 'json') return download(`${name}.json`, 'application/json', JSON.stringify(found, null, 2));
   // The mark tells spreadsheets that it is UTF-8.

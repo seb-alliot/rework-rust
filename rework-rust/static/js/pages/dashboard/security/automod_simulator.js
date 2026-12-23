@@ -1,5 +1,7 @@
 // The simulator of the filters: what the form sends, and the report the bot
 // answers, drawn in the parts the page holds hidden.
+import { notices } from 'kotbo/notices';
+
 const form = document.getElementById('sim-form');
 const texts = JSON.parse(document.querySelector('[data-sim-texts]').textContent);
 const locale = document.documentElement.lang || undefined;
@@ -106,7 +108,7 @@ function allow(sample) {
   if (!passage || !field) return;
   const current = lines(field.value);
   if (!current.includes(passage)) field.value = [...current, passage].join('\n');
-  alert(say('sim_allowed', { word: passage }));
+  notices.info(say('sim_allowed', { word: passage }));
   form.requestSubmit();
 }
 

@@ -44,6 +44,8 @@
                         <button class="btn btn-ghost btn-sm"
                                 type="button"
                                 data-writes="{{ event.delete.writes }}"
+                                data-confirms-label="{{ event.delete.confirm_label }}"
+                                data-confirms-tone="{{ event.delete.tone }}"
                                 data-confirms="{{ event.delete.question }}"
                                 data-tells-why>
                             {{ <icon name={event.delete.icon} size={15} /> }}{{ event.delete.label }}

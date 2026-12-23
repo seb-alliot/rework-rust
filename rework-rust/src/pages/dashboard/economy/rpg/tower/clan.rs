@@ -1,7 +1,7 @@
 //! The tower of the clans: open some days a week, each clan climbs it on its own
 //! side, and what they reach pays the clan. The bot keeps what isn't sent.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{
     leaderboards::{Detail, Line, floor, share},

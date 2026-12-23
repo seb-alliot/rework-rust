@@ -1,7 +1,7 @@
 //! `GET /staff/hierarchies`: the poles of the staff, each with its grades
 //! and its members.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{enter, roles};
 use crate::{
@@ -13,7 +13,7 @@ use crate::{
     guild::{access::InGuild, network::data_server},
 };
 
-fn shown(pole: &Model) -> Value {
+pub(super) fn shown(pole: &Model) -> Value {
     json!({
         "id": pole.id,
         "guildId": pole.guild_id,

@@ -1,0 +1,169 @@
+{# What `pages/dashboard/general/server_structure.html` is made of. The structures are
+   those of `pages/dashboard/general/server_setup/structure.rs`; what is checked and
+   what is shown with it are kept in order by `server_setup.js`. #}
+{# Who sees a channel, with and without the role of the members. `row`: a `Row`. #}
+{% component plan_access(row, size: integer) %}
+{% if row.access %}<span class="plan-access" title="{{ row.access.title }}" data-with-member>{{ <icon name={row.access.icon} size={size} /> }}<span class="sr-only">{{ row.access.title }}</span></span>{% endif %}
+{% if row.open_access %}<span class="plan-access" title="{{ row.open_access.title }}" data-without-member>{{ <icon name={row.open_access.icon} size={size} /> }}<span class="sr-only">{{ row.open_access.title }}</span></span>{% endif %}
+{% endcomponent plan_access %}
+{# A role or a channel to create, or to find among those of the server. #}
+{% component plan_row(row, text) %}
+<div class="plan-row">
+    <label class="plan-check"
+           {% if row.is_required %}title="{{ text.st_locked_item }}"{% endif %}>
+        {{ <checkbox name="structure-element" value={row.key} /> }}
+        <span>
+            <span class="plan-check__name">{{ <icon name={row.icon} size={12} /> }}{{ row.name }}{{ <plan_access row={row} size={10} /> }}</span>
+            {% if row.wiring %}<small>{{ row.wiring }}</small>{% endif %}
+        </span>
+    </label>
+    <div class="plan-row__existing" data-existing-for="{{ row.key }}" hidden>
+        <label class="sr-only" for="adopts-{{ row.key }}">{{ row.adopts }}</label>
+        {{ <searchable_select
+            id={"adopts-" ~ row.key}
+            name={row.key}
+            options={[]}
+            placeholder={row.creates}
+            disabled={row.is_traced}
+            show_id={false}
+            clearable={not row.is_traced}
+            no_results={text.member_search_no_results}
+            clear_label={row.creates}
+            options_from={row.kind}
+        /> }}
+        {% if row.is_traced %}
+            <small class="plan-row__traced">{{ text.stp_traced }}</small>
+        {% else %}
+            <small data-detected="{{ row.key }}" hidden>{{ text.stp_detected }}</small>
+        {% endif %}
+    </div>
+</div>
+{% endcomponent plan_row %}
+{% component plan_section(section, text) %}
+<section class="plan-section">
+    <label class="plan-check plan-check--title">
+        {{ <checkbox name="structure-section" value={section.id} /> }}
+        <span>{{ section.label }}</span>
+    </label>
+    <div class="plan-section__rows">
+        {% for role in section.roles %}
+            <p class="plan-section__heading">{{ text.st_roles_title }}</p>
+            {{ <plan_row row={role} text={text} /> }}
+        {% endfor %}
+        {% for channel in section.loose %}{{ <plan_row row={channel} text={text} /> }}{% endfor %}
+        {% for category in section.categories %}
+            <label class="plan-check plan-check--category">
+                {{ <checkbox name="structure-category" value={category.key} /> }}
+                <span>{{ category.name }}</span>
+            </label>
+            <div class="plan-section__rows">
+                {% for channel in category.channels %}{{ <plan_row row={channel} text={text} /> }}{% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endcomponent plan_section %}
+{# How the role of the members is given. `verification`: a `Verification`. #}
+{% component plan_verification(verification, text) %}
+<section class="plan-section plan-section--verification">
+    {{ <choice_cards
+        name="structure-verification"
+        label={text.st_verification_title}
+        description={verification.hint}
+        options={verification.ways}
+    /> }}
+    <p class="plan-note plan-note--warning" data-without-member>
+        {{ <icon name="alert-triangle" size={12} /> }}<span>{{ verification.without_role }}</span>
+    </p>
+    <div data-with-captcha hidden>
+        <ul class="plan-captcha">
+            {% for row in verification.captcha %}<li>{{ <icon name={row.icon} size={11} /> }}{{ row.name }}</li>{% endfor %}
+        </ul>
+        <p class="plan-note">
+            {{ <icon name="info" size={13} /> }}<span>{{ text.st_verification_captcha_notice }}</span>
+        </p>
+    </div>
+</section>
+{% endcomponent plan_verification %}
+{% component plan_modules(modules, text) %}
+<section class="plan-section plan-section--modules">
+    <label class="plan-check plan-check--title">
+        {{ <checkbox name="structure-section" value="modules" /> }}
+        <span>{{ text.st_modules_title }}<small>{{ text.st_modules_hint }}</small></span>
+    </label>
+    <div class="plan-section__rows">
+        {% for module in modules %}
+            <label class="plan-check">
+                {{ <checkbox name="structure-element" value={module.key} /> }}
+                <span>
+                    <span class="plan-check__name">{{ <icon name="package" size={12} /> }}{{ module.name }}</span>
+                    {% if module.description %}<small>{{ module.description }}</small>{% endif %}
+                    {% if module.link %}<small class="plan-check__link" data-shown-with="{{ module.linked_to }}" hidden>{{ module.link }}</small>{% endif %}
+                    {% if module.may_be_muted %}
+                        <small class="plan-note plan-note--warning"
+                               data-muted="{{ module.key }}"
+                               hidden>{{ <icon name="alert-triangle" size={12} /> }}<span>{{ text.st_module_muted }}</span></small>
+                    {% endif %}
+                </span>
+            </label>
+        {% endfor %}
+    </div>
+</section>
+{% endcomponent plan_modules %}
+{# The channels as Discord will show them: only what is checked is shown. #}
+{% component plan_preview(preview, modules, text) %}
+<div class="plan-preview">
+    <p class="plan-preview__empty" data-nothing hidden>{{ text.st_empty_selection }}</p>
+    <ul data-group>
+        {% for channel in preview.loose %}{{ <plan_preview_row row={channel} /> }}{% endfor %}
+    </ul>
+    {% for category in preview.categories %}
+        <div data-group>
+            <p class="plan-preview__heading">{{ <icon name="chevron-down" size={10} /> }}{{ category.name }}</p>
+            <ul>
+                {% for channel in category.channels %}{{ <plan_preview_row row={channel} /> }}{% endfor %}
+            </ul>
+        </div>
+    {% endfor %}
+    <div class="plan-preview__apart" data-group>
+        <p class="plan-preview__heading">{{ text.st_roles_title }}</p>
+        <ul>
+            {% for role in preview.roles %}
+                <li data-shown-with="{{ role.key }}" hidden>{{ <icon name="shield" size={13} /> }}<span>{{ role.name }}</span></li>
+            {% endfor %}
+        </ul>
+    </div>
+    <div class="plan-preview__apart" data-group>
+        <p class="plan-preview__heading">{{ text.st_section_modules }}</p>
+        <ul>
+            {% for module in modules %}
+                <li data-shown-with="{{ module.key }}" hidden>{{ <icon name="package" size={13} /> }}<span>{{ module.name }}</span></li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endcomponent plan_preview %}
+{% component plan_preview_row(row) %}
+<li data-shown-with="{{ row.key }}" hidden>
+    {{ <icon name={row.icon} size={13} /> }}<span>{{ row.name }}</span>{{ <plan_access row={row} size={11} /> }}
+</li>
+{% endcomponent plan_preview_row %}
+{# The language the channels are named in. `language`: a `Language`. #}
+{% component plan_language(language, text) %}
+<div class="plan-language">
+    {{ <choice_cards
+        name="structure-language"
+        label={text.home_botlanguage}
+        description={language.note}
+        options={language.choices}
+        value={language.spoken}
+    /> }}
+    <div class="plan-language__end">
+        <p class="plan-note">{{ language.detected }}</p>
+        <button class="btn btn-ghost btn-sm"
+                type="button"
+                data-does="speaks-as-discord"
+                {% if language.is_automatic %}disabled{% endif %}>{{ text.home_botlanguage_auto_action }}</button>
+    </div>
+</div>
+{% endcomponent plan_language %}

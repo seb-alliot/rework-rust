@@ -3,6 +3,8 @@
 use runique::prelude::*;
 
 use super::{chart_card::written_number, overview::Ask};
+use crate::guild::analytics;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::translated_texts::text;
 
 /// What the bot answers for the activity.
@@ -95,7 +97,15 @@ pub async fn read<T: for<'de> Deserialize<'de>>(ask: &Ask<'_>, section: &str) ->
         "/analytics/advanced?section={section}&tz={}",
         urlencoding::encode(ask.zone.name())
     );
-    ask.visit.ask_bot(&path).await
+    read_answer(async {
+        analytics::advanced::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&path)?,
+        )
+        .await
+    })
+    .await
 }
 
 /// The figures of the activity: who comes back, this week against the one

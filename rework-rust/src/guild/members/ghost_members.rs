@@ -5,8 +5,8 @@
 //! Listing the members and kicking the inactive ones stay with the bot: both
 //! need the members Discord gives it.
 use chrono::TimeDelta;
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use crate::guild::{
     access::{InGuild, Own},
@@ -15,8 +15,9 @@ use crate::guild::{
     network::data_server,
 };
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::now,
+        db::{create_or_change, now, set_if_present},
         format::iso_date,
         request::JsonBody,
         response::Failure,
@@ -212,62 +213,23 @@ impl Changes {
     }
 
     /// Saves the changes over the server's settings, over the usual ones when
-    /// it had none.
+    /// it had none: the defaults of the database are the same.
     async fn save(self, db: &ADb, data_id: &str) -> Result<Settings, DbErr> {
-        let saved = settings::Entity::find_by_id(data_id).one(db).await?;
-        let is_new = saved.is_none();
-        let usual = Settings::usual();
-        let mut row: settings::ActiveModel = match saved {
-            Some(saved) => saved.into(),
-            None => settings::ActiveModel {
-                guild_id: Set(data_id.to_string()),
-                enabled: Set(usual.enabled),
-                inactive_days: Set(usual.inactive_days),
-                spectator_window_days: Set(usual.spectator_window_days),
-                grace_period_days: Set(usual.grace_period_days),
-                protect_staff: Set(usual.protect_staff),
-                protect_boosters: Set(usual.protect_boosters),
-                protected_role_ids: Set(Some(usual.protected_role_ids)),
-                max_prune_batch: Set(usual.max_prune_batch),
-                prune_reason: Set(usual.prune_reason),
-                ..Default::default()
-            },
+        let row = settings::ActiveModel {
+            guild_id: Set(data_id.to_string()),
+            enabled: set_if_present(self.enabled),
+            inactive_days: set_if_present(self.inactive_days),
+            spectator_window_days: set_if_present(self.spectator_window_days),
+            grace_period_days: set_if_present(self.grace_period_days),
+            protect_staff: set_if_present(self.protect_staff),
+            protect_boosters: set_if_present(self.protect_boosters),
+            protected_role_ids: set_if_present(self.protected_role_ids.map(Some)),
+            max_prune_batch: set_if_present(self.max_prune_batch),
+            prune_reason: set_if_present(self.prune_reason),
+            last_computed_at: set_if_present(self.last_computed_at.map(Some)),
+            ..Default::default()
         };
-        if let Some(enabled) = self.enabled {
-            row.enabled = Set(enabled);
-        }
-        if let Some(days) = self.inactive_days {
-            row.inactive_days = Set(days);
-        }
-        if let Some(days) = self.spectator_window_days {
-            row.spectator_window_days = Set(days);
-        }
-        if let Some(days) = self.grace_period_days {
-            row.grace_period_days = Set(days);
-        }
-        if let Some(protect) = self.protect_staff {
-            row.protect_staff = Set(protect);
-        }
-        if let Some(protect) = self.protect_boosters {
-            row.protect_boosters = Set(protect);
-        }
-        if let Some(roles) = self.protected_role_ids {
-            row.protected_role_ids = Set(Some(roles));
-        }
-        if let Some(most) = self.max_prune_batch {
-            row.max_prune_batch = Set(most);
-        }
-        if let Some(reason) = self.prune_reason {
-            row.prune_reason = Set(reason);
-        }
-        if let Some(at) = self.last_computed_at {
-            row.last_computed_at = Set(Some(at));
-        }
-        let saved = if is_new {
-            row.insert(db).await?
-        } else {
-            row.update(db).await?
-        };
+        let saved = create_or_change(db, row, &[settings::Column::GuildId]).await?;
         Ok(saved.into())
     }
 }
@@ -371,6 +333,7 @@ pub async fn configure(
         channel_id: None,
     };
     journal::note(db, &member, entry).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "config": settings.shown(&member.guild_id) })).into_response())
 }
 
@@ -450,6 +413,7 @@ pub async fn recompute(
     };
     journal::note(db, &member, entry).await;
     let counts = counted([active, spectators, inactive, new]);
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "counts": counts })).into_response())
 }
 

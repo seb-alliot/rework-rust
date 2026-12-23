@@ -5,6 +5,8 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::labels::{duration_label, type_label};
+use crate::guild::moderation::deleted_sanctions;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
     translated_texts::{date_and_time, text_with},
@@ -67,7 +69,11 @@ struct Deleted {
 
 impl Trash {
     pub async fn ask(visit: &Visit, zone: &Tz) -> Option<Self> {
-        let answer = visit.ask_bot::<Answer>("/sanctions/deleted").await?;
+        let answer = read_answer::<Answer>(deleted_sanctions::read(
+            visit.engine(),
+            visit.member.clone(),
+        ))
+        .await?;
         Some(Self {
             hint: text_with(
                 "sc_trash_hint",

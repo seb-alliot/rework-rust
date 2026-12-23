@@ -1,0 +1,189 @@
+{# The settings of the two seasonal events, in the editor. `advent`: an `Advent`
+   of `pages/dashboard/moderation/event_editor/sections.rs`; `hunt`: a `Hunt`.
+   Their fields are those of `config`; `channel`: where the event is played. #}
+{% component seasonal_reward(rewards, reward: string, text) %}
+<div class="settings-row">
+    <div class="settings-row__text">
+        <p class="settings-row__label">{{ text.evs_reward_type }}</p>
+        <p class="settings-row__description"
+           data-when="config.rewardType"
+           data-is="COINS"
+           data-stays-sent
+           {% if reward != "COINS" %}hidden{% endif %}>{{ text.evs_reward_coins_hint }}</p>
+    </div>
+    <div class="settings-row__control">
+        {{ <segmented
+            name="config.rewardType"
+            label={text.evs_reward_type}
+            options={rewards}
+            value={reward} /> }}
+    </div>
+</div>
+{% endcomponent seasonal_reward %}
+{% component seasonal_number(id: string, name: string, label: string, value, min: integer, max: integer = 0, description: string = "") %}
+{% <settings_row label={label} description={description} label_for={id}> %}
+<input class="input event-editor__number"
+       id="{{ id }}"
+       type="number"
+       name="{{ name }}"
+       min="{{ min }}"
+       {% if max %}max="{{ max }}"{% endif %}
+       value="{{ value }}"
+       data-number>
+{% </settings_row> %}
+{% endcomponent seasonal_number %}
+{% component advent_settings(advent, channel: string, channels, roles, text) %}
+{% <section_card title={text.evs_advent_title} description={text.evs_advent_desc} icon="gift" flush={true}> %}
+<div class="event-rows">
+    {% <settings_row label={text.evs_panel_channel} description={text.evs_panel_channel_desc} label_for="evs-channel"> %}
+    {{ <event_choice
+        id="evs-channel"
+        name="channelId"
+        choices={channels}
+        value={channel}
+        none={text.eve_channel_pick} /> }}
+    {% </settings_row> %}
+    {% <settings_row label={text.evs_start_date} label_for="evs-start"> %}
+    <input class="input"
+           id="evs-start"
+           type="date"
+           name="config.startDate"
+           value="{{ advent.start_date }}">
+    {% </settings_row> %}
+    {{ <seasonal_number
+        id="evs-days"
+        name="config.days"
+        label={text.evs_days}
+        value={advent.days}
+        min={1}
+        max={31} /> }}
+    {{ <seasonal_reward rewards={advent.rewards} reward={advent.reward} text={text} /> }}
+    {{ <seasonal_number
+        id="evs-daily"
+        name="config.dailyAmount"
+        label={text.evs_daily_amount}
+        value={advent.daily_amount}
+        min={0}
+        max={100000} /> }}
+    {{ <seasonal_number
+        id="evs-final"
+        name="config.finalAmount"
+        label={text.evs_final_amount}
+        value={advent.final_amount}
+        min={0}
+        max={100000} /> }}
+    {% <settings_row label={text.evs_completion_role} description={text.evs_role_hint} label_for="evs-role"> %}
+    {{ <event_choice
+        id="evs-role"
+        name="config.completionRoleId"
+        choices={roles}
+        value={advent.completion_role}
+        none={text.eve_role_none} /> }}
+    {% </settings_row> %}
+    {% <settings_row label={text.evs_messages} description={text.evs_messages_hint} label_for="evs-messages" stacked={true}> %}
+    <textarea class="input event-editor__messages"
+              id="evs-messages"
+              name="config.messages"
+              rows="8"
+              data-each-line>{{ advent.messages }}</textarea>
+    {% </settings_row> %}
+</div>
+{% </section_card> %}
+{% endcomponent advent_settings %}
+{% component hunt_settings(hunt, channel: string, channels, roles, text) %}
+{% <section_card title={text.evs_hunt_title} description={text.evs_hunt_desc} icon="sparkles" flush={true}> %}
+<div class="event-rows">
+    {% <settings_row label={text.evs_egg_channels} label_for="evs-egg-channels" stacked={true}> %}
+    {{ <multi_select
+        id="evs-egg-channels"
+        name="config.channelIds"
+        options={channels}
+        values={hunt.channels}
+        placeholder={text.evs_egg_channels_ph}
+        no_results={text.e6_searchable_select_no_results}
+        all_selected={text.d4_all_selected}
+        remove_label={text.ba_remove} /> }}
+    {% </settings_row> %}
+    {% <settings_row label={text.evs_announce_channel} description={text.evs_announce_channel_desc} label_for="evs-announce"> %}
+    {{ <event_choice
+        id="evs-announce"
+        name="channelId"
+        choices={channels}
+        value={channel}
+        none={text.eve_channel_none} /> }}
+    {% </settings_row> %}
+    {% <settings_row label={text.evs_start_at} label_for="evs-start-at"> %}
+    <input class="input event-editor__wide"
+           id="evs-start-at"
+           type="datetime-local"
+           name="config.startAt"
+           data-local-instant
+           {% if hunt.starts_at %}data-instant="{{ hunt.starts_at }}"{% endif %}>
+    {% </settings_row> %}
+    {% <settings_row label={text.evs_end_at} label_for="evs-end-at"> %}
+    <input class="input event-editor__wide"
+           id="evs-end-at"
+           type="datetime-local"
+           name="config.endAt"
+           data-local-instant
+           {% if hunt.ends_at %}data-instant="{{ hunt.ends_at }}"{% endif %}>
+    {% </settings_row> %}
+    {{ <seasonal_number
+        id="evs-per-day"
+        name="config.eggsPerDay"
+        label={text.evs_eggs_per_day}
+        description={text.evs_eggs_per_day_desc}
+        value={hunt.eggs_per_day}
+        min={1}
+        max={96} /> }}
+    {{ <seasonal_number
+        id="evs-lifetime"
+        name="config.eggLifetimeMinutes"
+        label={text.evs_egg_lifetime}
+        description={text.evs_egg_lifetime_desc}
+        value={hunt.egg_lifetime}
+        min={5}
+        max={1440} /> }}
+    {{ <seasonal_reward rewards={hunt.rewards} reward={hunt.reward} text={text} /> }}
+    {{ <seasonal_number
+        id="evs-amount"
+        name="config.amount"
+        label={text.evs_egg_amount}
+        value={hunt.amount}
+        min={0}
+        max={100000} /> }}
+    {{ <seasonal_number
+        id="evs-golden"
+        name="config.goldenChance"
+        label={text.evs_golden_chance}
+        value={hunt.golden_chance}
+        min={0}
+        max={50} /> }}
+    {{ <seasonal_number
+        id="evs-golden-x"
+        name="config.goldenMultiplier"
+        label={text.evs_golden_multiplier}
+        value={hunt.golden_multiplier}
+        min={2}
+        max={20} /> }}
+    {{ <seasonal_number
+        id="evs-goal"
+        name="config.goalEggs"
+        label={text.evs_goal_eggs}
+        description={text.evs_goal_eggs_desc}
+        value={hunt.goal_eggs}
+        min={0} /> }}
+    {# Shown while there is a goal; kept, and sent, without one. #}
+    <div data-goal-role {% if hunt.goal_eggs < 1 %}hidden{% endif %}>
+        {% <settings_row label={text.evs_goal_role} description={text.evs_role_hint} label_for="evs-goal-role"> %}
+        {{ <event_choice
+            id="evs-goal-role"
+            name="config.goalRoleId"
+            choices={roles}
+            value={hunt.goal_role}
+            none={text.eve_role_none} /> }}
+        {% </settings_row> %}
+    </div>
+</div>
+{% </section_card> %}
+{% endcomponent hunt_settings %}

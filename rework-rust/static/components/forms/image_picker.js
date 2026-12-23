@@ -2,6 +2,8 @@
 // image dropped or picked is made smaller and encoded again in the browser (PNG
 // keeps transparency, which Discord loses on WebP; JPEG stays JPEG; WebP when
 // the PNG is over 8 MB); a GIF is kept as it is, its animation with it.
+import { notices } from 'kotbo/notices';
+
 const LARGEST = 8 * 1024 * 1024;
 const ACCEPTED = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
@@ -70,7 +72,7 @@ for (const part of document.querySelectorAll('[data-image-picker]')) {
     pick.disabled = true;
     const result = await imported(picked, largestSide);
     pick.disabled = false;
-    if (result.error) return alert(part.dataset[result.error]);
+    if (result.error) return notices.error(part.dataset[result.error]);
     set(result.address);
   };
 

@@ -3,6 +3,7 @@
 // for them when a filter changes or a key moves along the list. It also saves
 // the notes when their field is left, shapes what the dialogs send, and shows
 // the key and the script of a form of Google.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { show } from 'kotbo/live-parts';
 
@@ -98,7 +99,7 @@ document.addEventListener('change', async ({ target }) => {
     sayUnder(target, saved);
   } catch ({ reason }) {
     sayUnder(target, hint);
-    alert((typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
+    notices.error((typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
   }
 });
 
@@ -182,7 +183,7 @@ document.addEventListener('click', async ({ target }) => {
     dialog.querySelector('.modal__description').textContent = about.dataset.scriptOf.replace('{name}', () => button.dataset.name);
     dialog.showModal();
   } catch {
-    alert(about.dataset.failed);
+    notices.error(about.dataset.failed);
   } finally {
     button.disabled = false;
   }

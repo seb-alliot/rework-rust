@@ -1,15 +1,15 @@
 //! `/api/dashboard/guilds/{guild_id}/timezone`: the time zone of the server's
 //! dates and hours.
 use chrono_tz::{TZ_VARIANTS, Tz};
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use runique::translation::t;
-use serde_json::{Value, json};
 
-use super::{access::InGuild, not_found, save};
+use super::access::InGuild;
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        bot_cache::forget_server,
-        db::read_column,
+        db::{create_or_change, read_column},
         request::JsonBody,
         response::{Failure, json_error},
     },
@@ -54,10 +54,8 @@ pub async fn read(
         (guild::Column::Id, &member.guild_id),
     )
     .await?;
-    let Some(saved) = saved else {
-        return Ok(not_found());
-    };
-    Ok(shown(current(&saved)))
+    // A server the database doesn't know yet follows the default one.
+    Ok(shown(saved.as_deref().map_or(DEFAULT, current)))
 }
 
 pub async fn write(
@@ -72,14 +70,13 @@ pub async fn write(
             &t("api.timezone_invalid"),
         ));
     };
-    let changes = guild::ActiveModel {
+    let row = guild::ActiveModel {
+        id: Set(member.guild_id.clone()),
         timezone: Set(timezone.clone()),
         ..Default::default()
     };
-    if !save(&engine.db, &member.guild_id, changes).await? {
-        return Ok(not_found());
-    }
-    forget_server(&engine, &member.guild_id).await;
+    create_or_change(&engine.db, row, &[guild::Column::Id]).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(shown(&timezone))
 }
 

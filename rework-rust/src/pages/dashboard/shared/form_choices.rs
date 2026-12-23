@@ -1,8 +1,14 @@
 //! What the member picks from in the forms: the server's channels, its staff.
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
-use serde_json::Value;
 
-use super::{member_visit::Visit, translated_texts::text};
+use super::{
+    initial_avatars::DISCORD_IMAGES, member_visit::Visit, page_links::server_sheet,
+    translated_texts::text,
+};
+use crate::guild::members::identities;
+use crate::guild::staff;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::{common::format::is_discord_id, discord::server, guild::channels};
 
 /// As `forms/searchable_select.html` and `forms/multi_select.html` take it.
@@ -72,6 +78,39 @@ pub struct Identity {
     pub display_name: String,
     #[serde(default)]
     pub avatar_url: Option<String>,
+    #[serde(default)]
+    server_tag: Option<WornTag>,
+}
+
+/// The tag of a server a member shows beside their name.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WornTag {
+    guild_id: String,
+    tag: String,
+    badge_url: Option<String>,
+}
+
+/// The same as `components/data/server_tag.html` takes it.
+#[derive(Serialize)]
+pub struct ShownTag {
+    text: String,
+    badge_url: String,
+    sheet: Option<String>,
+}
+
+impl Identity {
+    pub fn tag(&self, guild_id: &str) -> Option<ShownTag> {
+        self.server_tag.as_ref().map(|worn| ShownTag {
+            text: worn.tag.clone(),
+            badge_url: worn
+                .badge_url
+                .clone()
+                .filter(|url| url.starts_with(DISCORD_IMAGES))
+                .unwrap_or_default(),
+            sheet: server_sheet(guild_id, &worn.guild_id),
+        })
+    }
 }
 
 /// The most members the bot names at once.
@@ -86,13 +125,15 @@ pub async fn members(visit: &Visit, ids: &[&str]) -> HashMap<String, Identity> {
     if asked.is_empty() {
         return HashMap::new();
     }
-    visit
-        .ask_bot::<Identities>(&format!("/members/identities?ids={}", asked.join(",")))
-        .await
-        .into_iter()
-        .flat_map(|answer| answer.identities)
-        .filter_map(|(id, identity)| Some((id, identity?)))
-        .collect()
+    read_answer::<Identities>(async {
+        let path = format!("/members/identities?ids={}", asked.join(","));
+        identities::read(visit.engine(), visit.member.clone(), query_in(&path)?).await
+    })
+    .await
+    .into_iter()
+    .flat_map(|answer| answer.identities)
+    .filter_map(|(id, identity)| Some((id, identity?)))
+    .collect()
 }
 
 /// A color that may be left unpicked: `components/forms/optional_color.html`.
@@ -219,7 +260,8 @@ struct StaffMember {
 
 /// The staff, empty for who may not see it.
 pub async fn staff(visit: &Visit) -> Vec<Choice> {
-    let staff = visit.ask_bot::<Staff>("/staff/members").await;
+    let staff =
+        read_answer::<Staff>(staff::members::read(visit.engine(), visit.member.clone())).await;
     staff
         .into_iter()
         .flat_map(|staff| staff.members)

@@ -4,8 +4,8 @@
 //!
 //! Saving one, removing it and sending it again stay with the bot, which
 //! posts it on Discord.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::auto_threads::{Doing, enter};
 use crate::{

@@ -4,7 +4,7 @@ mod access_requests;
 mod answer;
 mod auto_threads;
 mod by_channel;
-mod choice_cards;
+pub(crate) mod choice_cards;
 mod counters;
 mod honeypot;
 mod pinned_messages;

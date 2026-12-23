@@ -8,6 +8,8 @@ use super::{
     answer::Member,
     organisation::{Grade, Organisation, Pole},
 };
+use crate::guild::staff::clearance_levels;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     form_choices::Choice,
     member_visit::Visit,
@@ -31,7 +33,9 @@ pub struct Level {
 impl Level {
     /// The lowest first; `None` when the bot doesn't answer.
     pub async fn ask_all(visit: &Visit) -> Option<Vec<Self>> {
-        let answer = visit.ask_bot::<Answer>("/staff/clearance-levels").await?;
+        let answer =
+            read_answer::<Answer>(clearance_levels::read(visit.engine(), visit.member.clone()))
+                .await?;
         let mut levels = answer.levels;
         levels.sort_by_cached_key(|level| (level.rank, level.name.to_lowercase()));
         Some(levels)

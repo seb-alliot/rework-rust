@@ -13,8 +13,8 @@ mod simulator;
 mod texts;
 mod upgrades;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use self::{
     clan::{ClanBoard, ClanOverview, ClanRewards, ClanRules, ClanTower},
@@ -30,6 +30,8 @@ use self::{
     upgrades::Upgrades,
 };
 use super::Known;
+use crate::guild::economy::tower;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     discord_text::{Piece, pieces},
     emojis::Emojis,
@@ -116,8 +118,15 @@ enum Shown {
 impl TowerTab {
     pub async fn of(known: &Known<'_>) -> Option<Self> {
         let (tower, clan) = tokio::join!(
-            known.visit.ask_bot::<Tower>("/economy/tower"),
-            known.visit.ask_bot::<ClanTower>("/economy/tower/clan"),
+            read_answer::<Tower>(tower::read(
+                known.visit.engine(),
+                known.visit.member.clone(),
+                known.visit.request_to("/economy/tower")
+            )),
+            read_answer::<ClanTower>(tower::clan::read(
+                known.visit.engine(),
+                known.visit.member.clone()
+            )),
         );
         let mut tower = tower?;
         // Too many to go with each change of the settings.

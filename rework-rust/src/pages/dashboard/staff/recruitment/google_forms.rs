@@ -1,6 +1,6 @@
 //! The forms of Google whose answers come in as candidatures.
+use runique::prelude::serde_json::{Value as Json, json};
 use runique::prelude::*;
-use runique::serde_json::{Value as Json, json};
 
 use super::saved::{FormsAnswer, GoogleForm};
 use crate::{

@@ -1,0 +1,10 @@
+/* `/admin/instances`. */
+.instance-name__title { display: flex; align-items: center; gap: 0.5rem; }
+.instance-bans { margin: 0; padding: 0; list-style: none; }
+.instance-bans li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1.25rem; }
+.instance-bans li + li { border-top: 1px solid var(--outline-variant); }
+.instance-bans li > div { min-width: 0; }
+.instance-bans b { display: block; overflow: hidden; font-family: ui-monospace, monospace; font-size: 0.8125rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.instance-bans small { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.metric-tabs--still .metric-tab:hover { background: none; }
+.ban-form { display: grid; gap: 1.25rem; }

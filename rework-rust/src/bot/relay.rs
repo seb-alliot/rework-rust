@@ -1,4 +1,5 @@
 //! Handing requests over to the TypeScript bot.
+use runique::prelude::serde_json::Value;
 use runique::{
     axum::{
         body::{Body, to_bytes},
@@ -72,15 +73,37 @@ pub async fn forward_to_bot_at(mut request: http::Request<Body>, target: &str) -
 const LARGEST_JSON: usize = 32 * 1024 * 1024;
 
 /// Why the bot didn't answer: its status, 502 for an answer that can't be read,
-/// and the `code` it named its refusal with, if any.
+/// and what it said of its refusal, if anything.
 pub struct Refusal {
     pub status: StatusCode,
+    /// What it names the refusal with.
     pub code: Option<String>,
+    /// Its own words, in the language it chose.
+    pub message: Option<String>,
+    /// What the text of its `code` holds.
+    pub params: Option<Value>,
+}
+
+impl Refusal {
+    fn read(status: StatusCode, body: &Value) -> Self {
+        let said = |name: &str| {
+            body.get(name)
+                .and_then(Value::as_str)
+                .filter(|said| !said.trim().is_empty())
+                .map(str::to_string)
+        };
+        Self {
+            status,
+            code: said("code"),
+            message: said("error").or_else(|| said("message")),
+            params: body.get("params").filter(|held| !held.is_null()).cloned(),
+        }
+    }
 }
 
 impl From<StatusCode> for Refusal {
     fn from(status: StatusCode) -> Self {
-        Self { status, code: None }
+        Self::read(status, &Value::Null)
     }
 }
 
@@ -96,16 +119,11 @@ pub async fn read_from_bot<T: DeserializeOwned>(
         .map_err(|refusal| refusal.status)
 }
 
-/// The same, with the code of a refusal for the pages that tell them apart.
+/// The same, with what the bot said of its refusal for the pages that show it.
 pub async fn read_from_bot_or_why<T: DeserializeOwned>(
     request: &Parts,
     path: &str,
 ) -> Result<T, Refusal> {
-    #[derive(Deserialize)]
-    struct Refused {
-        code: Option<String>,
-    }
-
     let mut parts = request.clone();
     parts.method = http::Method::GET;
     // Read here, not by the browser: neither compressed nor "not modified".
@@ -120,11 +138,11 @@ pub async fn read_from_bot_or_why<T: DeserializeOwned>(
     let status = answer.status();
     let body = to_bytes(answer.into_body(), LARGEST_JSON).await;
     if !status.is_success() {
-        let code = body
+        let said: Value = body
             .ok()
-            .and_then(|body| serde_json::from_slice::<Refused>(&body).ok())
-            .and_then(|refused| refused.code);
-        return Err(Refusal { status, code });
+            .and_then(|body| serde_json::from_slice(&body).ok())
+            .unwrap_or_default();
+        return Err(Refusal::read(status, &said));
     }
     let body = body.map_err(|_| StatusCode::BAD_GATEWAY)?;
     Ok(serde_json::from_slice(&body).map_err(|_| StatusCode::BAD_GATEWAY)?)

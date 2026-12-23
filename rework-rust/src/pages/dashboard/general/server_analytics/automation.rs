@@ -5,8 +5,8 @@
 //! says what it writes.
 use chrono::Datelike;
 use chrono_tz::Tz;
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{
     chart_card::written_number,
@@ -14,6 +14,10 @@ use super::{
     filters::{Choice, Options},
     overview::Ask,
 };
+use crate::guild::analytics;
+use crate::guild::analytics::report_schedules;
+use crate::guild::staff;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::translated_texts::{text, text_with};
 
 /// The measures an alert can follow, in the order of the form.
@@ -302,11 +306,12 @@ fn label_of(pairs: &[(&str, &str)], id: &str) -> String {
 
 /// The channels and the staff a message can go to.
 async fn recipients(ask: &Ask<'_>, options: &Options) -> Recipients {
-    let staff = ask
-        .visit
-        .ask_bot::<Value>("/staff/members")
-        .await
-        .unwrap_or_default();
+    let staff = read_answer::<Value>(staff::members::read(
+        ask.visit.engine(),
+        ask.visit.member.clone(),
+    ))
+    .await
+    .unwrap_or_default();
     let listed = staff
         .as_array()
         .or_else(|| staff.get("members").and_then(Value::as_array))
@@ -435,7 +440,10 @@ fn blank_rule() -> Rule {
 /// The alerts. `None` when the bot didn't answer.
 pub async fn alerts(ask: &Ask<'_>, options: &Options) -> Option<Alerts> {
     let (answer, recipients) = tokio::join!(
-        ask.visit.ask_bot::<AlertsAnswer>("/analytics/alerts"),
+        read_answer::<AlertsAnswer>(analytics::alerts::read(
+            ask.visit.engine(),
+            ask.visit.member.clone()
+        )),
         recipients(ask, options),
     );
     let answer = answer?;
@@ -634,7 +642,10 @@ fn next_run(iso: &str, zone: &Tz) -> String {
 /// The scheduled reports. `None` when the bot didn't answer.
 pub async fn reports(ask: &Ask<'_>, options: &Options) -> Option<Reports> {
     let (answer, recipients) = tokio::join!(
-        ask.visit.ask_bot::<ReportsAnswer>("/analytics/reports"),
+        read_answer::<ReportsAnswer>(report_schedules::read(
+            ask.visit.engine(),
+            ask.visit.member.clone()
+        )),
         recipients(ask, options),
     );
     let answer = answer?;

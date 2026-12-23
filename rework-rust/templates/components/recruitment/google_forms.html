@@ -62,7 +62,9 @@
                             <button class="btn btn-ghost btn-sm btn-icon"
                                     type="button"
                                     data-writes="{{ card.new_key }}"
-                                    data-confirms="{{ text.recruit_confirm_regen_title }} {{ text.recruit_confirm_regen_desc }}"
+                                    data-confirms-label="{{ text.recruit_confirm_regen_btn }}"
+                                    data-confirms-tone="warning"
+                                    data-confirms="{{ text.recruit_confirm_regen_title }}&#10;{{ text.recruit_confirm_regen_desc }}"
                                     data-key-of="{{ card.id }}"
                                     data-tells-why
                                     aria-label="{{ text.recruit_regen_tooltip }}"
@@ -73,7 +75,7 @@
                         <button class="btn btn-ghost btn-sm btn-icon"
                                 type="button"
                                 data-writes="{{ card.delete }}"
-                                data-confirms="{{ text.recruit_confirm_delete_form_title }} {{ text.recruit_confirm_delete_form_desc }}"
+                                data-confirms="{{ text.recruit_confirm_delete_form_title }}&#10;{{ text.recruit_confirm_delete_form_desc }}"
                                 data-tells-why
                                 aria-label="{{ text.recruit_delete_form_tooltip }}"
                                 title="{{ text.recruit_delete_form_tooltip }}">

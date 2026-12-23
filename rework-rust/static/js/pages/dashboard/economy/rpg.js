@@ -1,12 +1,13 @@
 // The page of the game: a bestiary read from a file, the loot that takes the emoji of
 // its item, the points of a team, the look of a title, the sums of a dungeon, and the raid.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const importer = document.querySelector('[data-imports]');
 importer?.addEventListener('change', async () => {
   const [file] = importer.files;
   if (!file) return;
-  const { imports, question, unreadable, lost } = importer.dataset;
+  const { imports, question, confirmsLabel, unreadable, lost } = importer.dataset;
   const content = await file.text();
   // The same file can be picked again once it is put right.
   importer.value = '';
@@ -14,18 +15,18 @@ importer?.addEventListener('change', async () => {
   try {
     bestiary = JSON.parse(content);
   } catch {
-    alert(unreadable);
+    notices.error(unreadable);
     return;
   }
-  if (!confirm(question)) return;
+  if (!await asks(question, { confirmLabel: confirmsLabel, tone: 'warning' })) return;
   importer.disabled = true;
   try {
     const { droppedLoot } = await send(...imports.split(' '), bestiary);
-    if (droppedLoot > 0) alert(lost.replace('{count}', droppedLoot));
+    if (droppedLoot > 0) notices.warning(lost.replace('{count}', droppedLoot));
     location.reload();
   } catch ({ reason }) {
     importer.disabled = false;
-    alert(typeof reason === 'string' ? reason : document.body.dataset.saveFailed);
+    notices.error(typeof reason === 'string' ? reason : document.body.dataset.saveFailed);
   }
 });
 

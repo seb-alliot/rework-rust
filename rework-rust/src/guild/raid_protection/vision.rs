@@ -3,9 +3,9 @@
 //!
 //! Every write stays with the bot: it keeps the catalogue in memory to
 //! compare each image posted against it.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::Condition;
-use serde_json::{Value, json};
 
 use super::{Doing, enter};
 use crate::{

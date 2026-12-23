@@ -145,6 +145,7 @@
                             data-says="{{ hook.tested }}"
                             data-warns-if="!result.ok"
                             data-warning="{{ text.owh_test_error }}"
+                            data-warning-tone="error"
                             data-tells-why
                             {% if not hook.enabled %}disabled title="{{ text.owh_reason_paused }}"{% endif %}>
                         {{ <icon name="send" size={14} /> }}{{ text.owh_test }}
@@ -184,6 +185,7 @@
                             data-says="{{ hook.tested }}"
                             data-warns-if="!result.ok"
                             data-warning="{{ text.owh_test_error }}"
+                            data-warning-tone="error"
                             data-goes-to="{{ hook.address }}"
                             data-tells-why
                             {% if not hook.enabled %}disabled title="{{ text.owh_reason_paused }}"{% endif %}>
@@ -294,6 +296,8 @@
                                 <button class="btn btn-ghost btn-sm"
                                         type="button"
                                         data-writes="POST {{ hook.api }}/rotate-secret"
+                                        data-confirms-label="{{ text.owh_rotate_confirm }}"
+                                        data-confirms-tone="warning"
                                         data-confirms="{{ hook.rotate_question }}"
                                         data-goes-to="{{ hook.address }}&secret=new"
                                         data-tells-why>

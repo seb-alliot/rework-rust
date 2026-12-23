@@ -12,3 +12,8 @@
 }
 .stack { display: grid; gap: 1rem; }
 .stack > * { min-width: 0; }
+
+/* The name of a channel or of a server, leading to its sheet:
+   `components/data/sheet_link.html`. */
+.sheet-link { color: inherit; text-decoration: none; }
+.sheet-link:hover { color: var(--primary-color); text-decoration: underline; }

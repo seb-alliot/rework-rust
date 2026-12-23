@@ -3,6 +3,8 @@
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::backups;
+use crate::pages::dashboard::shared::route_answers::read_long_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -153,7 +155,7 @@ pub async fn backups(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, backups, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot_to_work::<Vec<Backup>>(PATH),
+        read_long_answer::<Vec<Backup>>(backups::read(visit.engine(), visit.member.clone())),
         visit.timezone(&engine),
     );
     let Some((shell, _)) = shell? else {

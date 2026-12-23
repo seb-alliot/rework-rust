@@ -1,0 +1,41 @@
+/* `components/navigation/command_palette.html` */
+.kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 1.375rem; padding: 0.1875rem 0.4375rem; border: 1px solid var(--outline-variant); border-radius: 0.4375rem; background: var(--surface-container-low); box-shadow: inset 0 -1px 0 var(--outline-variant); color: var(--on-surface-variant); font-family: inherit; font-size: 0.6875rem; font-weight: 600; line-height: 1.1; }
+button.kbd { cursor: pointer; }
+
+.palette-button { display: flex; width: 100%; height: 2.25rem; align-items: center; gap: 0.5rem; padding: 0 0.875rem; border: 1px solid var(--outline-variant); border-radius: 999px; background: var(--surface-container-low); color: var(--on-surface-variant); font-family: inherit; font-size: 0.8125rem; cursor: pointer; }
+.palette-button:hover { border-color: var(--outline); background: var(--surface-container); color: var(--on-surface); }
+.palette-button > span { flex: 1; text-align: left; }
+
+.palette { width: calc(100% - 2rem); max-width: 36rem; margin: 15vh auto auto; padding: 0; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 1.25rem; background: var(--surface-container-lowest); box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.3); color: var(--on-surface); }
+.palette::backdrop { background: rgba(0, 0, 0, 0.4); }
+.palette__head { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem; }
+.palette__field { display: flex; flex: 1; min-width: 0; align-items: center; gap: 0.625rem; padding-left: 1rem; border-radius: 999px; background: var(--surface-container); color: var(--on-surface-variant); }
+.palette__field:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 60%, transparent); }
+.palette__field .icon { flex: none; }
+.palette__field input { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0 1rem 0 0; border: 0; outline: none; background: transparent; color: var(--on-surface); font-family: inherit; font-size: 0.875rem; }
+.palette__field input::placeholder { color: var(--on-surface-variant); }
+.palette__list { max-height: 55vh; padding-bottom: 0.375rem; overflow-y: auto; }
+.palette__none { padding: 0.5rem 1rem 0.25rem; color: var(--on-surface-variant); font-size: 0.875rem; }
+.palette__group { padding: 0 0.375rem 0.25rem; }
+.palette__group > p { padding: 0.375rem 0.625rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.palette__row { display: flex; width: 100%; min-width: 0; min-height: 2.875rem; align-items: center; gap: 0.75rem; padding: 0.4375rem 0.625rem; border: 0; border-radius: 0.875rem; background: none; color: inherit; font-family: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.palette__row[aria-selected="true"] { background: var(--surface-container); }
+.palette__row > .kbd { visibility: hidden; }
+.palette__row[aria-selected="true"] > .kbd { visibility: visible; }
+.palette__icon { display: inline-flex; width: 2.125rem; height: 2.125rem; flex: none; align-items: center; justify-content: center; border-radius: 50%; background: var(--surface-container); }
+.palette__row[aria-selected="true"] .palette__icon { background: var(--surface-container-high); }
+.palette__said { flex: 1; min-width: 0; }
+.palette__label, .palette__about { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette__label { font-size: 0.875rem; font-weight: 600; line-height: 1.25; }
+.palette__about { margin-top: 0.0625rem; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.3; }
+.palette__foot { display: flex; align-items: center; gap: 1rem; padding: 0.625rem 1rem; border-top: 1px solid var(--outline-variant); background: var(--surface-container-low); color: var(--on-surface-variant); font-size: 0.6875rem; }
+.palette__foot span { display: flex; align-items: center; gap: 0.375rem; }
+
+@media (max-width: 767px) {
+  .palette { width: calc(100% - 1.5rem); max-height: min(72dvh, 36rem); margin-top: 4rem; border-radius: 1.125rem; }
+  .palette__field input { font-size: 1rem; }
+  .palette__list { max-height: 58dvh; }
+}
+@media (max-width: 639px) {
+  .palette__foot, .palette .kbd { display: none; }
+}

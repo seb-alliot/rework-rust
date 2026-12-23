@@ -6,13 +6,13 @@
 //! the queue and leaves when the bot is back.
 use chrono::TimeDelta;
 use reqwest::Url;
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use crate::{
-    bot::{internal, live_updates},
     common::db::now,
     entities::{notification, notification_dm as queued, notification_preference as preference},
+    routes::bot_rust::{live_updates, notifications::deliver},
     settings::SETTINGS,
     user::access::staffed,
 };
@@ -69,7 +69,6 @@ impl Severity {
 const GROUPED_WITHIN: TimeDelta = TimeDelta::minutes(1);
 /// When the daily summary leaves, in UTC.
 const SUMMARY_HOUR: u32 = 8;
-const LONGEST_WAIT: Duration = Duration::from_secs(10);
 
 pub struct Notice<'a> {
     pub guild_id: &'a str,
@@ -249,7 +248,7 @@ fn send_at_once(db: ADb, message: PrivateMessage) {
             "severity": message.severity.name(),
             "link": message.link,
         });
-        let Err(why) = internal::tell("notifications/deliver", &sent, LONGEST_WAIT).await else {
+        let Err(why) = deliver(&sent).await else {
             return;
         };
         tracing::warn!(why, "message privé non envoyé par le bot, mis en file");

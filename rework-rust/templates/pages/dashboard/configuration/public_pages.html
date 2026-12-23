@@ -151,10 +151,8 @@
                     {% set wrapped = public.wrapped %}
                     {% <section_card title={text.wr_announce_title} description={text.wr_announce_desc} icon="trophy"> %}
                     <form class="settings-list wrapped-announce"
-                          data-writes="PUT /api/user/wrapped/guilds/{{ shell.guild_id }}/announce"
-                          data-nulls="channelId"
-                          data-tells-why
-                          data-guards>
+                          data-announces="/api/user/wrapped/guilds/{{ shell.guild_id }}/announce"
+                          data-failed="{{ text.wr_announce_save_error }}">
                         {% <settings_row
                             label={text.wr_announce_toggle}
                             description={wrapped.note}
@@ -184,9 +182,6 @@
                                 <span>{{ text.wr_announce_msg_button }}</span>
                             </figure>
                         </div>
-                        <div>
-                            {{ <button label={text.pph_save} kind="submit" size="sm" icon="check" /> }}
-                        </div>
                     </form>
                     {% </section_card> %}
                 {% endif %}
@@ -205,5 +200,10 @@
         <script {% csp %}
                 type="module"
                 src='{% static "js/pages/dashboard/configuration/public_pages_preview.js" %}'></script>
+        {% if public.wrapped %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/configuration/wrapped_announce.js" %}'></script>
+        {% endif %}
     {% endif %}
 {% endblock scripts %}

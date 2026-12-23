@@ -11,6 +11,8 @@ use self::{
     settings::SettingsForm,
 };
 use super::Known;
+use crate::guild::economy::raid;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::translated_texts::{day_and_time, text_with};
 
 pub use self::settings::Settings;
@@ -137,7 +139,12 @@ pub struct RaidTab {
 
 impl RaidTab {
     pub async fn of(known: &Known<'_>) -> Option<Self> {
-        let answer = known.visit.ask_bot::<Answer>("/economy/raid").await?;
+        let answer = read_answer::<Answer>(raid::read(
+            known.visit.engine(),
+            known.visit.member.clone(),
+            known.visit.request_to("/economy/raid"),
+        ))
+        .await?;
         let is_open = answer.state.open.is_some();
         let settings = SettingsForm::of(&answer.bosses, is_open, known).await;
         let next = answer

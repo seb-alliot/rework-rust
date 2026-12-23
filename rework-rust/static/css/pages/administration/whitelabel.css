@@ -1,0 +1,24 @@
+/* `/admin/whitelabel`. */
+.brand-switch { text-align: center; }
+.brand-switch .toggle { vertical-align: middle; }
+.brand-custom { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.125rem; }
+.brand-panel { display: grid; gap: 1.25rem; }
+.brand-panel > p { padding-top: 1.25rem; border-top: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: 0.8125rem; line-height: 1.5; }
+.brand-panel__id { font-family: ui-monospace, monospace; }
+.brand-served { display: grid; gap: 0.75rem; padding-top: 1.25rem; border-top: 1px solid var(--outline-variant); }
+.brand-served header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.brand-served h3 { font-size: 0.875rem; font-weight: 600; }
+.brand-served > p { color: var(--on-surface-variant); font-size: 0.8125rem; }
+.brand-served ul { margin: 0; padding: 0; border: 1px solid var(--outline-variant); border-radius: 0.75rem; list-style: none; }
+.brand-served li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; }
+.brand-served li + li { border-top: 1px solid var(--outline-variant); }
+.brand-served li > span { min-width: 0; }
+.brand-served li b { display: block; overflow: hidden; font-size: 0.8125rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.brand-served li small { color: var(--on-surface-variant); font-family: ui-monospace, monospace; font-size: 0.6875rem; }
+
+.brand-form { display: grid; gap: 1.25rem; }
+.brand-form fieldset { display: grid; min-width: 0; gap: 0.75rem; margin: 0; padding: 0; border: 0; }
+.brand-form legend { margin-bottom: 0.5rem; padding: 0; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.brand-form__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.75rem; }
+.brand-color { display: flex; align-items: center; gap: 0.5rem; }
+.brand-color [type="color"] { width: 2.25rem; height: 2.25rem; flex: none; padding: 0; border: 0; border-radius: 0.5rem; background: none; cursor: pointer; }

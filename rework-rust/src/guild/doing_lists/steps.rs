@@ -1,7 +1,7 @@
 //! `/doing-lists/{list_id}/columns`: the steps a card goes through.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
-use serde_json::{Value, json};
 
 use super::{
     Board, Doing, ListInPath, MOST_STEPS, note, ok,
@@ -11,7 +11,6 @@ use super::{
     shown,
 };
 use crate::{
-    bot::live_updates,
     common::{
         db::now,
         request::{JsonBody, non_empty},
@@ -19,6 +18,7 @@ use crate::{
     },
     entities::{doing_list as list, doing_list_column as step, doing_list_item as card},
     guild::access::Own,
+    routes::bot_rust::live_updates,
 };
 
 #[derive(Deserialize)]

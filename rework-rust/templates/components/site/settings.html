@@ -15,6 +15,7 @@
       data-tells-why
       data-slug="{{ identity.slug }}"
       data-base-url="{{ identity.base_url }}"
+      data-slug-label="{{ text.common_save }}"
       data-slug-question="{{ identity.slug_question }}">
     <input type="hidden" name="settings" value="{{ identity.saved }}" data-json>
     <div class="field">
@@ -157,6 +158,7 @@
                     data-says="{{ auto.module_pages_made }}"
                     data-warns-if="!created"
                     data-warning="{{ text.ste_auto_modules_none }}"
+                    data-warning-tone="success"
                     data-tells-why>{{ text.ste_auto_modules_run }}</button>
             <input class="toggle"
                    type="checkbox"

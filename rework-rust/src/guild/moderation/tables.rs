@@ -1,7 +1,7 @@
 //! The tables giving the sanction of each repetition.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{TransactionTrait, TryInsertResult};
-use serde_json::{Value, json};
 
 use crate::{
     common::db::now,

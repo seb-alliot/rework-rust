@@ -1,6 +1,7 @@
 // Members moved towards the smaller clans: `components/clans/rebalance.html`.
 // The bot works out the plan; any setting changed afterwards takes the plan
 // away, so that nothing but what is shown is ever launched.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const form = document.getElementById('clan-rebalance-form');
@@ -179,7 +180,7 @@ async function launch() {
     });
     if (!answer) throw new Error(text.clan_rebalance_err_run);
     dialog.close();
-    alert(answer.message);
+    notices.success(answer.message);
     location.reload();
   } catch (error) {
     say((typeof error.reason === 'string' && error.reason) || text.clan_rebalance_err_run);

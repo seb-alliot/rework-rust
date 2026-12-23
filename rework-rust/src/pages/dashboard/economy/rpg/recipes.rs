@@ -1,8 +1,11 @@
 //! What the players craft in the workshop.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::Known;
+use crate::guild::economy;
+use crate::guild::economy::recipes;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     economy::game_items::{self, Item, Items, NamedItem},
     shared::{
@@ -91,8 +94,14 @@ struct Form {
 impl RecipesTab {
     pub async fn of(known: &Known<'_>) -> Option<Self> {
         let (answer, items) = tokio::join!(
-            known.visit.ask_bot::<Answer>("/economy/recipes"),
-            known.visit.ask_bot::<Items>("/economy/items"),
+            read_answer::<Answer>(recipes::read(
+                known.visit.engine(),
+                known.visit.member.clone()
+            )),
+            read_answer::<Items>(economy::items::read(
+                known.visit.engine(),
+                known.visit.member.clone()
+            )),
         );
         let recipes = answer?.recipes;
         let items = items.map(|answer| answer.items).unwrap_or_default();

@@ -30,6 +30,7 @@
 .topbar__pill:hover { background: var(--surface-container); }
 .topbar__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar__paired { display: flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.75rem; border-radius: 999px; background: color-mix(in srgb, var(--primary-color) 10%, transparent); color: var(--primary-color); font-size: 0.75rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.topbar__wrapped { display: none; }
 .topbar__inbox { position: relative; }
 .topbar__unread { position: absolute; top: -0.25rem; right: -0.25rem; min-width: 1rem; padding: 0 0.25rem; border-radius: 999px; background: var(--primary-color); color: var(--on-primary-color); font-size: 0.625rem; line-height: 1rem; text-align: center; }
 
@@ -53,5 +54,6 @@
 @media (max-width: 1023px) {
   .topbar { padding: 0 0.75rem; }
   .topbar__menu { display: inline-flex; }
+  .topbar__wrapped { display: grid; flex: none; place-items: center; }
 }
 @media (max-width: 639px) { .topbar__name--account, .topbar__paired span { display: none; } }

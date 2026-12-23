@@ -3,6 +3,7 @@
 // without them (3 while the agent works, 30 once the socket is open), and
 // leaves the tabs read-only meanwhile. Offers to interrupt the agent, then to
 // allow it again.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const page = document.querySelector('[data-site]');
@@ -57,10 +58,10 @@ async function write(path, done) {
   try {
     agent = (await send('POST', `${api}/agent/${path}`)).agent;
     show();
-    alert(done);
+    notices.success(done);
   } catch (problem) {
     const reasons = JSON.parse(page.dataset.reasons);
-    alert(reasons[problem.reason] ?? problem.explained ?? page.dataset.failed);
+    notices.error(reasons[problem.reason] ?? problem.explained ?? page.dataset.failed);
   } finally {
     interrupts.disabled = allows.disabled = false;
   }

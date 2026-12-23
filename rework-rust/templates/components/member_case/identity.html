@@ -1,0 +1,109 @@
+{# `identity`: an `IdentityTab` of `pages/dashboard/moderation/member_case/identity.rs`. #}
+{% component case_identity(identity, text) %}
+<div class="member-pair">
+    {% <section_card title={text.mcm_full_profile}> %}
+    {{ <case_facts rows={identity.profile} /> }}
+    {% if identity.server_tag %}
+        <div class="case-tag">
+            <span>{{ text.mcm_server_tag }}</span>
+            <span>{{ <server_tag tag={identity.server_tag.text} badge_url={identity.server_tag.badge_url} title={identity.server_tag.server or text.mcm_open_server_details} href={identity.server_tag.sheet or ""} /> }}
+                {% if identity.server_tag.server %}<small>({{ identity.server_tag.server }})</small>{% endif %}
+            </span>
+        </div>
+    {% endif %}
+    {% </section_card> %}
+    {% <section_card title={text.mcm_key_dates}> %}{{ <case_facts rows={identity.dates} /> }}{% </section_card> %}
+    {% if identity.boost %}
+        {% <section_card title={text.mcm_boost_title}> %}
+        {{ <case_facts rows={identity.boost.facts} /> }}
+        {% if identity.boost.periods %}
+            <ul class="case-periods">
+                {% for period in identity.boost.periods %}
+                    <li>
+                        <span>{{ <local_date date={period.start} /> }} → {{ <local_date date={period.end} /> }}</span><b>{{ period.days }}</b>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% </section_card> %}
+    {% endif %}
+    {% <section_card title={text.mcm_verif_history_title} description={identity.verified.count}> %}
+    {% if identity.verified.asked %}
+        {{ <case_facts rows={identity.verified.facts} /> }}
+        <ul class="case-verifications">
+            {% for once in identity.verified.asked %}
+                <li>
+                    <div>
+                        <p>{{ <dated_text said={once.asked} /> }}</p>
+                        {% if once.verified %}<small>{{ <dated_text said={once.verified} /> }}</small>{% endif %}
+                    </div>
+                    {{ <badge label={once.status} tone={once.tone} /> }}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="member-none">{{ text.mcm_verif_history_empty }}</p>
+    {% endif %}
+    {% </section_card> %}
+    {% if identity.staff %}
+        {% <section_card title={text.mcm_staff_status}> %}{{ <case_facts rows={identity.staff} /> }}{% </section_card> %}
+    {% endif %}
+</div>
+{% <section_card title={identity.roles.title}> %}{{ <case_roles roles={identity.roles} text={text} /> }}{% </section_card> %}
+<div id="identity-history">
+    {% <section_card title={text.mcm_identity_history} description={text.mcm_identity_history_desc}> %}
+    {{ <page_tabs label={text.mcm_identity_history} tabs={identity.filters} /> }}
+    {% if identity.changes %}
+        <ul class="case-changes">
+            {% for change in identity.changes %}
+                <li>
+                    <span class="case-tile">{{ <icon name={change.icon} size={14} /> }}</span>
+                    <div>
+                        <p class="case-quiet">
+                            <b>{{ change.label }}</b> · {{ <local_date date={change.date} /> }}
+                        </p>
+                        {% if change.kind == "bio" %}
+                            {% if change.old %}
+                                <p class="case-bio">
+                                    <s>« {{ change.old }} »</s>
+                                </p>
+                            {% endif %}
+                            {% if change.new %}<p class="case-bio">« {{ change.new }} »</p>{% endif %}
+                        {% else %}
+                            <div class="case-change case-change--{{ change.kind }}">
+                                {% if change.kind == "avatar" %}
+                                    {{ <case_avatar url={change.old or ""} label={text.mcm_history_old_value} /> }}
+                                {% else %}
+                                    <s>{% if change.kind == "username" %}@{% endif %}{{ change.old or "—" }}</s>
+                                {% endif %}
+                                {{ <icon name="arrow-right" size={12} /> }}
+                                {% if change.kind == "avatar" %}
+                                    {{ <case_avatar url={change.new or ""} label={text.mcm_history_new_value} /> }}
+                                {% else %}
+                                    <b>{% if change.kind == "username" %}@{% endif %}{{ change.new or "—" }}</b>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        {{ <empty_state title={text.mcm_history_empty} description={text.mcm_history_empty_desc} icon="history" /> }}
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% endcomponent case_identity %}
+{% component case_avatar(url: string, label: string) %}
+{% if url %}
+    <figure>
+        <img src="{{ url }}"
+             alt=""
+             loading="lazy"
+             crossorigin="anonymous">
+        <figcaption>{{ label }}</figcaption>
+    </figure>
+{% else %}
+    <em class="case-quiet">{{ label }} : —</em>
+{% endif %}
+{% endcomponent case_avatar %}

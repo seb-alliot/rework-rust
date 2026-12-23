@@ -1,0 +1,137 @@
+{# `summary`: a `SummaryTab` of `pages/dashboard/moderation/member_case/summary.rs`;
+   `curve`: a `ChartCard`, if something was recorded; `here`: the address of the file. #}
+{% component case_summary(summary, curve, here: string, text) %}
+{% <section_card> %}
+<dl class="case-kpis" aria-label="{{ text.mcm_tab_summary }}">
+    <div>
+        <dt>{{ <icon name="calendar" size={13} /> }}{{ text.mcm_server_presence }}</dt>
+        <dd>
+            {{ summary.joined_for }}<small>{{ <dated_text said={summary.joined} /> }}</small>
+        </dd>
+    </div>
+    <div>
+        <dt>{{ <icon name="user" size={13} /> }}{{ text.mcm_account_age }}</dt>
+        <dd>
+            {{ summary.account_age }}<small>{{ <dated_text said={summary.created} /> }}</small>
+        </dd>
+    </div>
+    <div>
+        <dt>{{ <icon name="message-square" size={13} /> }}{{ text.mcm_messages }}</dt>
+        <dd>
+            {{ summary.messages }}<small>{{ text.mcm_voice }} : {{ summary.voice }}</small>
+        </dd>
+    </div>
+    <div>
+        <dt>{{ <icon name="gavel" size={13} /> }}{{ text.mcm_sanctions }}</dt>
+        <dd {% if summary.has_active_sanctions %}class="is-alert"{% endif %}>
+            {{ summary.sanctions }}<small>{{ summary.active_sanctions }}</small>
+        </dd>
+    </div>
+</dl>
+{% </section_card> %}
+{% set to_statistics -%}
+    {{ <button label={text.mcm_tab_analytics} href={here ~ "/analytics"} icon="arrow-right" variant="ghost" size="sm" /> }}
+{%- endset %}
+{% <section_card title={text.mcm_activity_trend} description={text.mcx_trend_desc} actions={to_statistics}> %}
+{% if curve %}
+    <div data-keeps-chart>{{ <chart_card card={curve} text={text} /> }}</div>
+{% else %}
+    <p class="member-none">{{ text.mcm_stats_unavailable }} {{ text.mcm_low_activity }}</p>
+{% endif %}
+{% </section_card> %}
+<div class="member-pair">
+    {% <section_card title={text.mcx_arrival}> %}
+    <dl class="case-facts">
+        <div>
+            <dt>{{ text.mcm_invited_by }}</dt>
+            <dd>
+                {{ <case_inviter inviter={summary.origin.inviter} text={text} /> }}
+            </dd>
+        </div>
+        <div>
+            <dt>{{ text.mcm_invite_code }}</dt>
+            <dd>
+                {{ <case_invite_code code={summary.origin.code} text={text} /> }}
+            </dd>
+        </div>
+        <div>
+            <dt>{{ text.mcm_last_pass }}</dt>
+            <dd>
+                {{ <local_date date={summary.last_seen} /> }}
+            </dd>
+        </div>
+    </dl>
+    {% </section_card> %}
+    {% <section_card title={summary.roles.title}> %}
+    {{ <case_roles roles={summary.roles} text={text} more={summary.more_roles} href={here ~ "/identite"} /> }}
+    {% if summary.permissions %}
+        <p class="case-permissions">
+            <small>{{ text.mcm_key_permissions }}</small>{{ summary.permissions }}
+        </p>
+    {% endif %}
+    {% </section_card> %}
+</div>
+<div class="member-pair">
+    {% set to_messages -%}
+        {{ <button label={text.mcm_tab_messages} href={here ~ "/messages"} icon="arrow-right" variant="ghost" size="sm" /> }}
+    {%- endset %}
+    {% <section_card title={text.mcm_last_messages} actions={to_messages} flush={true}> %}
+    {% if summary.last_messages %}
+        <ul class="case-list">
+            {% for message in summary.last_messages %}
+                <li>
+                    <p class="case-list__head">
+                        <span class="case-channel">#{{ message.channel }}</span><small>{{ <local_date date={message.date} /> }}</small>
+                    </p>
+                    {% if message.content %}
+                        <div class="case-snippet">{{ <discord_text pieces={message.content} /> }}</div>
+                    {% else %}
+                        <p class="member-none"><em>{{ text.mcm_empty_content }}</em></p>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="member-none case-none">{{ text.mcm_no_recent_message }}</p>
+    {% endif %}
+    {% </section_card> %}
+    {% set to_logs -%}
+        {{ <button label={text.mcm_see_all_logs} href={here ~ "/logs"} icon="arrow-right" variant="ghost" size="sm" /> }}
+    {%- endset %}
+    {% <section_card title={text.mcm_last_logs} actions={to_logs} flush={true}> %}
+    {% if summary.last_logs %}
+        <ul class="case-list">
+            {% for log in summary.last_logs %}
+                <li>
+                    <p>{{ log.action }}</p>
+                    <small>{{ log.module }} · {{ <local_date date={log.date} /> }}</small>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="member-none case-none">{{ text.mcm_no_log }}</p>
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% <section_card title={text.mcm_discord_profile}> %}
+<div class="case-profile">
+    {{ <case_facts rows={summary.profile} /> }}
+    {% if summary.banner_url or summary.accent %}
+        <div class="stack">
+            {% if summary.banner_url %}
+                <img class="case-banner"
+                     src="{{ summary.banner_url }}"
+                     alt="{{ text.mcm_banner_alt }}"
+                     loading="lazy"
+                     crossorigin="anonymous">
+            {% endif %}
+            {% if summary.accent %}
+                <p class="case-accent">
+                    <span data-style="background: {{ summary.accent.color }};" aria-hidden="true"></span>{{ summary.accent.label }}
+                </p>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% </section_card> %}
+{% endcomponent case_summary %}

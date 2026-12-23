@@ -1,14 +1,15 @@
 //! The gate of `/api/dashboard/guilds/{guild_id}/*`.
 use runique::translation::t;
-use runique::{axum::http, prelude::*};
+use runique::{axum::http, prelude::*, utils::aliases::ADb};
 
 use super::{Access, activity, resolve};
 use crate::{
     auth::{session::Session, signed_in::SignedIn},
     common::{
+        format::is_discord_id,
         limits::rate_limiter,
         request::{GuildInPath, is_from_dashboard},
-        response::json_error,
+        response::{Failure, json_error},
     },
 };
 
@@ -25,6 +26,7 @@ static VISITS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(1, 3600));
 /// The member on a server whose dashboard they may open, for the routes under
 /// `{guild_id}`. A write also asks for the right to change the settings. The
 /// others are refused before the route runs.
+#[derive(Clone)]
 pub struct InGuild {
     pub session: Session,
     pub guild_id: String,
@@ -64,53 +66,77 @@ async fn enter<S: Send + Sync>(
     may_write: fn(Access) -> bool,
 ) -> std::result::Result<InGuild, Response> {
     let SignedIn(session) = SignedIn::from_request_parts(parts, state).await?;
-    let closed = || json_error(StatusCode::FORBIDDEN, &t("api.forbidden_server"));
     let path = Path::<GuildInPath>::from_request_parts(parts, state).await;
     let Some(guild_id) = path.ok().and_then(|Path(path)| path.guild_id) else {
-        return Err(closed());
+        return Err(closed().into_response());
     };
     // Before any question to the database or to Discord.
     let is_read = matches!(parts.method, Method::GET | Method::HEAD);
     let key = format!("{}:{guild_id}", session.user_id);
     if is_read && !READS.is_allowed(&key) {
-        return Err(too_many());
+        return Err(too_many().into_response());
     }
     let Some(engine) = parts.extensions.get::<AEngine>() else {
         return Err(StatusCode::INTERNAL_SERVER_ERROR.into_response());
     };
 
-    let access = resolve(&engine.db, &guild_id, &session.user_id)
+    let member = admitted(&engine.db, session, guild_id)
         .await
-        .map_err(IntoResponse::into_response)?
-        .ok_or_else(closed)?;
-    let member = InGuild {
-        session,
-        guild_id,
-        access,
-    };
-    if VISITS.is_allowed(&key) {
-        activity::visited(engine.db.clone(), &member);
-    }
+        .map_err(IntoResponse::into_response)?;
     if !is_read {
         if let Some(refusal) = member.refuse_write(parts, may_write, &key) {
             return Err(refusal);
         }
-        if access == Access::BotAdmin {
+        if member.access == Access::BotAdmin {
             activity::written(engine.db.clone(), &member, parts);
         }
     }
     Ok(member)
 }
 
+/// The member on `guild_id` with the access they have there now, their visit
+/// counted; refused when they have none.
+async fn admitted(db: &ADb, session: Session, guild_id: String) -> Result<InGuild, Failure> {
+    let access = resolve(db, &guild_id, &session.user_id)
+        .await?
+        .ok_or_else(closed)?;
+    let member = InGuild {
+        session,
+        guild_id,
+        access,
+    };
+    let key = format!("{}:{}", member.session.user_id, member.guild_id);
+    if VISITS.is_allowed(&key) {
+        activity::visited(db.clone(), &member);
+    }
+    Ok(member)
+}
+
+fn closed() -> Failure {
+    Failure::refused(StatusCode::FORBIDDEN, &t("api.forbidden_server"))
+}
+
 /// Too many reads: the member's pages ask again in a minute.
-fn too_many() -> Response {
-    json_error(
-        StatusCode::TOO_MANY_REQUESTS,
-        &t("api.too_many_requests_minute"),
-    )
+fn too_many() -> Failure {
+    let why = t("api.too_many_requests_minute");
+    Failure::refused(StatusCode::TOO_MANY_REQUESTS, &why)
 }
 
 impl InGuild {
+    /// The same person on another server, for a page that reads both. They go
+    /// through the whole gate again, as if they had asked for it there:
+    /// nothing of their access here counts. For reading only.
+    pub async fn on_other_server(&self, engine: &AEngine, guild_id: &str) -> Result<Self, Failure> {
+        if !is_discord_id(guild_id) {
+            return Err(closed());
+        }
+        let key = format!("{}:{guild_id}", self.session.user_id);
+        if !READS.is_allowed(&key) {
+            return Err(too_many());
+        }
+        admitted(&engine.db, self.session.clone(), guild_id.to_string()).await
+    }
+
     /// Why the write is refused, if it is. The page's origin is checked for the
     /// forms, which the CSRF middleware lets through without their token. `key`
     /// names the member on the server, for the limit on writes.

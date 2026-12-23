@@ -2,8 +2,8 @@
 //! which emotions. Everything is read from the daily counters, never from the
 //! messages themselves.
 use chrono::TimeDelta;
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::{day_key, rounded, to_tenth};
 use crate::{

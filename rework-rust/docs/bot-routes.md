@@ -5,10 +5,23 @@ Written by a script that reads `apps/bot/src/api`; the MCP tools and the branche
 found by following the functions it calls, four calls deep: a first idea to check when
 a route is ported.
 
-- **database** (123): only the database.
-- **reads Discord** (359): also names, roles or channels the bot holds in memory.
-- **acts on Discord** (237): sends, changes or deletes something there.
-- **in Rust** (334): already answered by `src/routes/`.
+- **reads Discord** (231): also names, roles or channels the bot holds in memory.
+- **acts on Discord** (243): sends, changes or deletes something there.
+- **bot memory** (13): asks Discord nothing, but reads or must empty what only the bot's
+  process holds: the queue of AegisAI, the images Kotbo Vision compares, the role passes under way,
+  the MCP connections, the automatic refusal of applications.
+- **draws an image** (10): the database, then a PNG drawn with `@napi-rs/canvas`: no crate here draws.
+- **site lock** (19): writes of a server's website, which wait for the agent that may hold it; the lock
+  is in the bot's memory. Left aside until its owner decides.
+- **other** (6): a paid or outside service, or a part of the bot to write first: AegisAI for
+  `aegis/test`, Anthropic for `leveling/import/extract`, the Tower's fights for `tower/simulate`;
+  `backups/import` waits for a decision; `/api/admin` is the catch-all of `routes/admin.ts`, whose
+  branches aren't listed.
+- **in Rust** (537): already answered by `src/routes/`.
+
+Answered in Rust only, the bot has no such route, and not counted above:
+`GET /api/dashboard/guilds/{guild_id}/members/live-counts`, how many members are online, idle,
+not to be disturbed or in voice, and how many bots there are (`src/guild/members/live_counts.rs`).
 
 ## `hono/routes/adminSites.ts`
 
@@ -19,8 +32,8 @@ a route is ported.
 | GET | `/api/admin/sites` | reads Discord |
 | GET | `/api/admin/sites/reports` | in Rust |
 | PATCH | `/api/admin/sites/reports/:reportId` | in Rust |
-| POST | `/api/admin/sites/:siteId/suspend` | database |
-| POST | `/api/admin/sites/:siteId/unsuspend` | database |
+| POST | `/api/admin/sites/:siteId/suspend` | in Rust |
+| POST | `/api/admin/sites/:siteId/unsuspend` | in Rust |
 | GET | `/api/admin/sites/templates` | in Rust |
 | POST | `/api/admin/sites/templates/:templateId/hidden` | in Rust |
 
@@ -34,7 +47,7 @@ a route is ported.
 | GET | `/api/auth/discord/widget-login` | in Rust |
 | GET | `/api/auth/discord/callback` | in Rust |
 | GET | `/api/auth/session` | in Rust |
-| POST | `/api/auth/migrate` | database |
+| POST | `/api/auth/migrate` | in Rust |
 | POST | `/api/auth/logout` | in Rust |
 | POST | `/api/auth/discord/token-exchange` | in Rust |
 
@@ -46,9 +59,9 @@ a route is ported.
 |---|---|---|
 | POST | `/api/billing/webhook` | acts on Discord |
 | GET | `${GUARDED}/network` | reads Discord |
-| POST | `${GUARDED}/network` | database |
+| POST | `${GUARDED}/network` | in Rust |
 | POST | `${GUARDED}/network/guilds` | reads Discord |
-| DELETE | `${GUARDED}/network/guilds/:targetGuildId` | database |
+| DELETE | `${GUARDED}/network/guilds/:targetGuildId` | in Rust |
 | GET | `/api/dashboard/billing/overview` | acts on Discord |
 | POST | `/api/dashboard/billing/owned/:guildId/portal` | acts on Discord |
 
@@ -58,7 +71,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `/api/internal/custom-domains/traefik` | database |
+| GET | `/api/internal/custom-domains/traefik` | in Rust |
 
 ## `hono/routes/public/embedWidgets.ts`
 
@@ -101,15 +114,15 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `/api/og/wrapped/launch.png` | database |
-| GET | `/api/og/wrapped/:file` | database |
-| GET | `/api/og/wrapped/server/:file` | database |
-| GET | `/api/og/wrapped/:token/card/:file` | database |
-| GET | `/api/og/wrapped/:token/slide/:file` | database |
-| GET | `/api/og/wrapped/server/:guildId/card/:file` | database |
-| GET | `/api/og/wrapped/server/:guildId/slide/:file` | database |
-| GET | `/w/:token` | database |
-| GET | `/w/s/:guildId` | database |
+| GET | `/api/og/wrapped/launch.png` | draws an image |
+| GET | `/api/og/wrapped/:file` | draws an image |
+| GET | `/api/og/wrapped/server/:file` | draws an image |
+| GET | `/api/og/wrapped/:token/card/:file` | draws an image |
+| GET | `/api/og/wrapped/:token/slide/:file` | draws an image |
+| GET | `/api/og/wrapped/server/:guildId/card/:file` | draws an image |
+| GET | `/api/og/wrapped/server/:guildId/slide/:file` | draws an image |
+| GET | `/w/:token` | reads Discord |
+| GET | `/w/s/:guildId` | reads Discord |
 
 ## `hono/routes/public/planningCalendar.ts`
 
@@ -130,11 +143,11 @@ a route is ported.
 | GET | `/api/public/guilds/:guildId/ranked` | reads Discord |
 | GET | `/api/public/guilds/:guildId/giveaways` | reads Discord |
 | GET | `/api/public/guilds/:guildId/giveaways/:giveawayId` | reads Discord |
-| GET | `/api/public/guilds/:guildId/lotteries` | database |
-| GET | `/api/public/guilds/:guildId/lotteries/:lotteryId` | database |
+| GET | `/api/public/guilds/:guildId/lotteries` | in Rust |
+| GET | `/api/public/guilds/:guildId/lotteries/:lotteryId` | in Rust |
 | GET | `/api/public/guilds/:guildId/brackets/:tournamentId` | reads Discord |
-| GET | `/api/public/guilds/:guildId/tournaments/:eventId` | reads Discord |
-| GET | `/api/public/guilds/:guildId/quizzes/:eventId` | database |
+| GET | `/api/public/guilds/:guildId/tournaments/:eventId` | in Rust |
+| GET | `/api/public/guilds/:guildId/quizzes/:eventId` | in Rust |
 | POST | `/api/public/guilds/:guildId/quizzes/:eventId/answer` | reads Discord |
 | GET | `/api/public/transcripts/:transcriptId/access` | reads Discord |
 
@@ -153,13 +166,13 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `/api/public/forms/:formId` | database |
+| GET | `/api/public/forms/:formId` | in Rust |
 | POST | `/api/public/forms/:formId/submit` | acts on Discord |
-| GET | `/api/public/custom-forms/:formId` | database |
+| GET | `/api/public/custom-forms/:formId` | in Rust |
 | POST | `/api/public/custom-forms/:formId/submit` | acts on Discord |
 | GET | `/api/public/appeal/:guildId` | reads Discord |
-| POST | `/api/public/appeal/:guildId/submit` | database |
-| POST | `/api/public/appeal/:guildId/info-response` | database |
+| POST | `/api/public/appeal/:guildId/submit` | acts on Discord |
+| POST | `/api/public/appeal/:guildId/info-response` | acts on Discord |
 
 ## `hono/routes/public/publicMisc.ts`
 
@@ -174,7 +187,7 @@ a route is ported.
 | GET | `/.well-known/oauth-protected-resource/api/mcp/:guildId` | in Rust |
 | GET | `/.well-known/oauth-authorization-server/api/mcp/:guildId` | in Rust |
 | GET | `/.well-known/openid-configuration/api/mcp/:guildId` | in Rust |
-| GET | `/api/public/profile/:userId/activity-image` | database |
+| GET | `/api/public/profile/:userId/activity-image` | draws an image |
 | GET | `/api/public/rss/:guildId/:category?/:subcategory?` | reads Discord |
 | GET | `/api/public/guilds/:guildId/news` | in Rust |
 
@@ -203,10 +216,10 @@ a route is ported.
 | | Route | Needs |
 |---|---|---|
 | GET | `/api/public/tickets/:guildId/info` | reads Discord |
-| POST | `/api/public/tickets/:guildId` | database |
+| POST | `/api/public/tickets/:guildId` | in Rust |
 | GET | `/api/public/tickets/track/:token` | reads Discord |
-| POST | `/api/public/tickets/track/:token/reply` | database |
-| POST | `/api/public/tickets/:guildId/inbound-email` | database |
+| POST | `/api/public/tickets/track/:token/reply` | in Rust |
+| POST | `/api/public/tickets/:guildId/inbound-email` | in Rust |
 
 ## `hono/routes/public/siteApi.ts`
 
@@ -214,7 +227,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `/api/site/redirect` | database |
+| GET | `/api/site/redirect` | in Rust |
 | GET | `/api/site/:siteId/forum/fragment/:kind/:id` | reads Discord |
 | POST | `/api/site/:siteId/forum/categories/:categoryId/topics` | acts on Discord |
 | POST | `/api/site/:siteId/forum/topics/:topicId/posts` | acts on Discord |
@@ -250,11 +263,11 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `/api/shop-admin/:guildId` | reads Discord |
+| GET | `/api/shop-admin/:guildId` | in Rust |
 | PUT | `/api/shop-admin/:guildId/settings` | in Rust |
-| POST | `/api/shop-admin/:guildId/offers` | reads Discord |
+| POST | `/api/shop-admin/:guildId/offers` | in Rust |
 | POST | `/api/shop-admin/:guildId/offers/reorder` | in Rust |
-| PATCH | `/api/shop-admin/:guildId/offers/:offerId` | reads Discord |
+| PATCH | `/api/shop-admin/:guildId/offers/:offerId` | in Rust |
 | DELETE | `/api/shop-admin/:guildId/offers/:offerId` | in Rust |
 | POST | `/api/shop-admin/:guildId/codes` | in Rust |
 | PATCH | `/api/shop-admin/:guildId/codes/:codeId` | in Rust |
@@ -268,44 +281,45 @@ a route is ported.
 | | Route | Needs |
 |---|---|---|
 | GET | `/api/site-editor/mine` | acts on Discord |
+| GET | `/api/site-admin/:guildId` | in Rust |
 | GET | `/api/site-admin/:guildId/pages/:pageId` | in Rust |
-| PATCH | `/api/site-admin/:guildId/pages/:pageId` | database |
-| DELETE | `/api/site-admin/:guildId/pages/:pageId` | database |
+| PATCH | `/api/site-admin/:guildId/pages/:pageId` | site lock |
+| DELETE | `/api/site-admin/:guildId/pages/:pageId` | site lock |
 | POST | `/api/site-admin/:guildId/pages/:pageId/publish` | acts on Discord |
-| POST | `/api/site-admin/:guildId/pages/:pageId/unpublish` | database |
-| POST | `/api/site-admin/:guildId/pages/:pageId/schedule` | database |
-| POST | `/api/site-admin/:guildId/pages/:pageId/preview` | database |
+| POST | `/api/site-admin/:guildId/pages/:pageId/unpublish` | site lock |
+| POST | `/api/site-admin/:guildId/pages/:pageId/schedule` | site lock |
+| POST | `/api/site-admin/:guildId/pages/:pageId/preview` | site lock |
 | GET | `/api/site-admin/:guildId/pages/:pageId/revisions` | in Rust |
 | GET | `/api/site-admin/:guildId/pages/:pageId/revisions/:revisionId` | in Rust |
-| POST | `/api/site-admin/:guildId/pages/:pageId/revisions/:revisionId/restore` | database |
+| POST | `/api/site-admin/:guildId/pages/:pageId/revisions/:revisionId/restore` | site lock |
 | GET | `/api/site-admin/:guildId/assets` | in Rust |
-| POST | `/api/site-admin/:guildId/assets` | database |
+| POST | `/api/site-admin/:guildId/assets` | site lock |
 | POST | `/api/site-admin/:guildId/visuals` | reads Discord |
 | GET | `/api/site-admin/:guildId/stock` | acts on Discord |
 | POST | `/api/site-admin/:guildId/stock/import` | acts on Discord |
 | GET | `/api/site-admin/:guildId/templates` | reads Discord |
 | POST | `/api/site-admin/:guildId/templates` | reads Discord |
-| POST | `/api/site-admin/:guildId/templates/undo` | database |
-| POST | `/api/site-admin/:guildId/templates/keep` | database |
+| POST | `/api/site-admin/:guildId/templates/undo` | site lock |
+| POST | `/api/site-admin/:guildId/templates/keep` | site lock |
 | POST | `/api/site-admin/:guildId/templates/:templateId/apply` | reads Discord |
-| POST | `/api/site-admin/:guildId/templates/:templateId/report` | database |
-| DELETE | `/api/site-admin/:guildId/templates/:templateId` | database |
-| DELETE | `/api/site-admin/:guildId/assets/:assetId` | database |
+| POST | `/api/site-admin/:guildId/templates/:templateId/report` | site lock |
+| DELETE | `/api/site-admin/:guildId/templates/:templateId` | site lock |
+| DELETE | `/api/site-admin/:guildId/assets/:assetId` | site lock |
 | GET | `/api/site-admin/:guildId/comments` | in Rust |
 | PATCH | `/api/site-admin/:guildId/comments/:commentId` | reads Discord |
-| DELETE | `/api/site-admin/:guildId/comments/:commentId` | database |
+| DELETE | `/api/site-admin/:guildId/comments/:commentId` | site lock |
 | GET | `/api/site-admin/:guildId/analytics` | in Rust |
 | GET | `/api/site-admin/:guildId/votes` | reads Discord |
-| POST | `/api/site-admin/:guildId/votes` | database |
-| POST | `/api/site-admin/:guildId/votes/reorder` | database |
-| PATCH | `/api/site-admin/:guildId/votes/:voteSiteId` | database |
-| POST | `/api/site-admin/:guildId/votes/:voteSiteId/secret` | database |
-| DELETE | `/api/site-admin/:guildId/votes/:voteSiteId` | database |
+| POST | `/api/site-admin/:guildId/votes` | site lock |
+| POST | `/api/site-admin/:guildId/votes/reorder` | site lock |
+| PATCH | `/api/site-admin/:guildId/votes/:voteSiteId` | site lock |
+| POST | `/api/site-admin/:guildId/votes/:voteSiteId/secret` | site lock |
+| DELETE | `/api/site-admin/:guildId/votes/:voteSiteId` | site lock |
 | POST | `/api/site-admin/:guildId/auto/weekly` | acts on Discord |
 | POST | `/api/site-admin/:guildId/auto/module-pages` | acts on Discord |
 | GET | `/api/site-admin/:guildId/forum` | reads Discord |
 | POST | `/api/site-admin/:guildId/forum/categories` | acts on Discord |
-| POST | `/api/site-admin/:guildId/forum/categories/reorder` | database |
+| POST | `/api/site-admin/:guildId/forum/categories/reorder` | site lock |
 | PATCH | `/api/site-admin/:guildId/forum/categories/:categoryId` | acts on Discord |
 | DELETE | `/api/site-admin/:guildId/forum/categories/:categoryId` | reads Discord |
 | POST | `/api/site-admin/:guildId/forum/categories/:categoryId/import` | reads Discord |
@@ -332,8 +346,8 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| ALL | `/api/admin` | database |
-| ALL | `/api/admin/*` | database |
+| ALL | `/api/admin` | other |
+| ALL | `/api/admin/*` | other |
 
 ## `routes/dashboard/adminLock.ts`
 
@@ -351,9 +365,9 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/aegis` | database |
+| GET | `…/aegis` | bot memory |
 | PATCH | `…/aegis` | in Rust |
-| POST | `…/aegis/test` | database |
+| POST | `…/aegis/test` | other |
 | GET | `…/aegis/detections` | reads Discord |
 | POST | `…/aegis/detections/:detectionId/:verdict{confirm/dismiss/unslow}` | acts on Discord |
 
@@ -365,29 +379,29 @@ a route is ported.
 |---|---|---|
 | POST | `…/analytics/ask` | in Rust |
 | POST | `…/analytics/rescan-members` | reads Discord |
-| ALL | `…/analytics/annotations` | database |
+| ALL | `…/analytics/annotations` | in Rust |
 | DELETE | `…/analytics/annotations/:id` | in Rust |
 | ALL | `…/analytics/views` | in Rust |
 | DELETE | `…/analytics/views/:id` | in Rust |
 | ALL | `…/analytics/:kind{alerts/reports}` | in Rust |
 | ALL | `…/analytics/:kind{alerts/reports}/:id` | in Rust |
-| ALL | `…/analytics/:kind{alerts/reports}/:id/:tail` | database |
-| GET | `…/analytics/activity/:view{hourly/rankings/breakdown}` | database |
-| GET | `…/analytics/audience/:view{engagement/cohorts/funnel/lifecycle}` | database |
-| GET | `…/analytics/conversation/:view{responses/concentration/channel-health/network}` | database |
-| GET | `…/analytics/commands/stats` | database |
-| GET | `…/analytics/reaction-roles/stats` | database |
-| GET | `…/analytics/climate` | database |
-| GET | `…/analytics/server-tags` | database |
-| GET | `…/analytics/boosts` | database |
-| GET | `…/analytics/servers/:targetGuildId/insights` | database |
-| GET | `…/analytics/servers/:targetGuildId` | database |
-| GET | `…/analytics/members/overview` | database |
-| GET | `…/analytics/insights/:view{growth/moderation/staff/words}` | database |
-| GET | `…/analytics/:section{content/activity/channel-tree/filters}` | database |
-| GET | `…/analytics/:section{categories}/:categoryId` | database |
-| GET | `…/analytics/advanced` | database |
-| GET | `…/analytics/channels/:channelId` | database |
+| ALL | `…/analytics/:kind{alerts/reports}/:id/:tail` | acts on Discord |
+| GET | `…/analytics/activity/:view{hourly/rankings/breakdown}` | in Rust (filtered by role, tag or tenure: the bot) |
+| GET | `…/analytics/audience/:view{engagement/cohorts/funnel/lifecycle}` | reads Discord (`engagement` and `cohorts` in Rust) |
+| GET | `…/analytics/conversation/:view{responses/concentration/channel-health/network}` | reads Discord (`network`; the others in Rust) |
+| GET | `…/analytics/commands/stats` | in Rust |
+| GET | `…/analytics/reaction-roles/stats` | reads Discord |
+| GET | `…/analytics/climate` | in Rust |
+| GET | `…/analytics/server-tags` | reads Discord |
+| GET | `…/analytics/boosts` | reads Discord |
+| GET | `…/analytics/servers/:targetGuildId/insights` | reads Discord |
+| GET | `…/analytics/servers/:targetGuildId` | reads Discord |
+| GET | `…/analytics/members/overview` | in Rust |
+| GET | `…/analytics/insights/:view{growth/moderation/staff/words}` | in Rust |
+| GET | `…/analytics/:section{content/activity/channel-tree/filters}` | reads Discord (`channel-tree` and `filters` in Rust) |
+| GET | `…/analytics/:section{categories}/:categoryId` | in Rust |
+| GET | `…/analytics/advanced` | in Rust |
+| GET | `…/analytics/channels/:channelId` | reads Discord |
 | GET | `…/analytics/members` | in Rust |
 | GET | `…/analytics/correlation` | in Rust |
 | GET | `…/analytics/invites` | reads Discord |
@@ -395,7 +409,7 @@ a route is ported.
 | GET | `…/analytics/weekly-comparison` | in Rust |
 | GET | `…/analytics/growth-retention` | in Rust |
 | GET | `…/analytics/interactions` | reads Discord |
-| GET | `…/analytics` | reads Discord |
+| GET | `…/analytics` | reads Discord (the server's tag and who wears it, day by day, from every member; the live counts are in `members/live-counts`) |
 
 ## `routes/dashboard/auditEvents.ts`
 
@@ -403,10 +417,10 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/audit-events` | reads Discord |
-| GET | `…/audit-events/config` | reads Discord |
+| GET | `…/audit-events` | in Rust |
+| GET | `…/audit-events/config` | in Rust |
 | PATCH | `…/audit-events/config` | reads Discord |
-| GET | `…/audit-events/executors` | reads Discord |
+| GET | `…/audit-events/executors` | in Rust |
 
 ## `routes/dashboard/automodSimulation.ts`
 
@@ -427,7 +441,7 @@ a route is ported.
 | DELETE | `…/backups/:backupId` | in Rust |
 | POST | `…/backups/:backupId/restore` | acts on Discord |
 | GET | `…/backups/:backupId/export` | in Rust |
-| POST | `…/backups/import` | database |
+| POST | `…/backups/import` | other |
 
 ## `routes/dashboard/banAppeals.ts`
 
@@ -437,7 +451,7 @@ a route is ported.
 |---|---|---|
 | GET | `…/appeals` | in Rust |
 | GET | `…/appeals/config` | in Rust |
-| PUT | `…/appeals/config` | database |
+| PUT | `…/appeals/config` | in Rust |
 | GET | `…/appeals/blacklist` | in Rust |
 | DELETE | `…/appeals/blacklist/:userId` | in Rust |
 | GET | `…/appeals/moderator-stats` | in Rust |
@@ -452,7 +466,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/birthdays` | reads Discord |
+| GET | `…/birthdays` | in Rust |
 | PATCH | `…/birthdays/config` | reads Discord |
 | POST | `…/birthdays/test` | acts on Discord |
 | GET | `…/birthdays/calendar.png` | reads Discord |
@@ -480,7 +494,7 @@ a route is ported.
 | | Route | Needs |
 |---|---|---|
 | GET | `…/channel-health` | in Rust |
-| GET | `…/channel-health/analyse` | reads Discord |
+| GET | `…/channel-health/analyse` | in Rust |
 | PUT | `…/channel-health/config` | in Rust |
 | POST | `…/channel-health/alerts/:alertId/resolve` | in Rust |
 | POST | `…/channel-health/split` | acts on Discord |
@@ -492,8 +506,8 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/channel-links` | reads Discord |
-| GET | `…/channel-links/other-guilds` | acts on Discord |
+| GET | `…/channel-links` | in Rust |
+| GET | `…/channel-links/other-guilds` | in Rust |
 | POST | `…/channel-links/direct` | acts on Discord |
 | GET | `…/channel-links/invites` | in Rust |
 | POST | `…/channel-links/invites` | reads Discord |
@@ -510,7 +524,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/clans` | reads Discord |
+| GET | `…/clans` | bot memory |
 | PATCH | `…/clans` | reads Discord |
 | POST | `…/clans` | reads Discord |
 | PUT | `…/clans/:subAction` | reads Discord |
@@ -520,7 +534,7 @@ a route is ported.
 | POST | `…/clans/reset-season` | acts on Discord |
 | POST | `…/clans/reset-all` | acts on Discord |
 | POST | `…/clans/rollback-season` | acts on Discord |
-| GET | `…/clans/bets` | reads Discord |
+| GET | `…/clans/bets` | in Rust |
 | DELETE | `…/clans/bets/debts/:userId` | reads Discord |
 | POST | `…/clans/points` | reads Discord |
 
@@ -559,7 +573,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/automod/discord-events` | reads Discord |
+| GET | `…/automod/discord-events` | in Rust |
 
 ## `routes/dashboard/doingLists.ts`
 
@@ -593,11 +607,11 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/drops` | database |
+| GET | `…/drops` | in Rust |
 | GET | `…/drops/history` | in Rust |
-| GET | `…/drops/history/:dropId` | reads Discord |
-| PUT | `…/drops` | reads Discord |
-| PUT | `…/drops/:subAction` | reads Discord |
+| GET | `…/drops/history/:dropId` | in Rust |
+| PUT | `…/drops` | in Rust (turning the module on or off: the bot) |
+| PUT | `…/drops/:subAction` | in Rust |
 
 ## `routes/dashboard/economy.ts`
 
@@ -610,63 +624,63 @@ a route is ported.
 | GET | `…/economy/gambling` | in Rust |
 | PUT | `…/economy/gambling` | in Rust |
 | GET | `…/economy/config` | in Rust |
-| PATCH | `…/economy/config` | reads Discord |
+| PATCH | `…/economy/config` | in Rust |
 | GET | `…/economy/items` | in Rust |
-| POST | `…/economy/items` | reads Discord |
-| POST | `…/economy/items/difficulty` | reads Discord |
-| DELETE | `…/economy/items/:itemId` | reads Discord |
-| GET | `…/economy/monsters` | reads Discord |
-| POST | `…/economy/monsters` | reads Discord |
-| POST | `…/economy/monsters/difficulty` | reads Discord |
+| POST | `…/economy/items` | in Rust |
+| POST | `…/economy/items/difficulty` | in Rust |
+| DELETE | `…/economy/items/:itemId` | in Rust |
+| GET | `…/economy/monsters` | in Rust |
+| POST | `…/economy/monsters` | in Rust |
+| POST | `…/economy/monsters/difficulty` | in Rust |
 | GET | `…/economy/monsters/export` | in Rust |
-| POST | `…/economy/monsters/import` | reads Discord |
-| PATCH | `…/economy/monsters/:monsterId` | reads Discord |
-| DELETE | `…/economy/monsters/:monsterId` | reads Discord |
+| POST | `…/economy/monsters/import` | in Rust |
+| PATCH | `…/economy/monsters/:monsterId` | in Rust |
+| DELETE | `…/economy/monsters/:monsterId` | in Rust |
 | GET | `…/economy/quests` | in Rust |
-| POST | `…/economy/quests` | reads Discord |
-| DELETE | `…/economy/quests/:questId` | reads Discord |
-| GET | `…/economy/fish` | database |
-| POST | `…/economy/fish` | reads Discord |
-| GET | `…/economy/dungeons` | reads Discord |
-| POST | `…/economy/dungeons` | reads Discord |
-| DELETE | `…/economy/dungeons/:id/first-clear` | reads Discord |
-| GET | `…/economy/tower` | reads Discord |
-| POST | `…/economy/tower` | reads Discord |
-| POST | `…/economy/tower/layout` | reads Discord |
-| GET | `…/economy/tower/clan` | reads Discord |
-| POST | `…/economy/tower/clan` | reads Discord |
-| POST | `…/economy/tower/clan/layout` | reads Discord |
-| POST | `…/economy/tower/preview` | database |
-| POST | `…/economy/tower/simulate` | database |
-| POST | `…/economy/tower/reset` | reads Discord |
-| POST | `…/economy/tower/season` | reads Discord |
-| POST | `…/economy/tower/rewards` | reads Discord |
-| DELETE | `…/economy/tower/rewards/:id` | reads Discord |
-| GET | `…/economy/titles` | reads Discord |
-| POST | `…/economy/titles` | reads Discord |
-| DELETE | `…/economy/titles/:titleId` | reads Discord |
+| POST | `…/economy/quests` | in Rust |
+| DELETE | `…/economy/quests/:questId` | in Rust |
+| GET | `…/economy/fish` | in Rust |
+| POST | `…/economy/fish` | in Rust |
+| GET | `…/economy/dungeons` | in Rust |
+| POST | `…/economy/dungeons` | in Rust |
+| DELETE | `…/economy/dungeons/:id/first-clear` | in Rust |
+| GET | `…/economy/tower` | in Rust |
+| POST | `…/economy/tower` | in Rust |
+| POST | `…/economy/tower/layout` | in Rust |
+| GET | `…/economy/tower/clan` | in Rust |
+| POST | `…/economy/tower/clan` | in Rust |
+| POST | `…/economy/tower/clan/layout` | in Rust |
+| POST | `…/economy/tower/preview` | draws an image |
+| POST | `…/economy/tower/simulate` | other |
+| POST | `…/economy/tower/reset` | in Rust |
+| POST | `…/economy/tower/season` | in Rust |
+| POST | `…/economy/tower/rewards` | in Rust |
+| DELETE | `…/economy/tower/rewards/:id` | in Rust |
+| GET | `…/economy/titles` | in Rust |
+| POST | `…/economy/titles` | in Rust |
+| DELETE | `…/economy/titles/:titleId` | in Rust |
 | GET | `…/economy/recipes` | in Rust |
-| POST | `…/economy/recipes` | reads Discord |
-| DELETE | `…/economy/recipes/:recipeId` | reads Discord |
-| GET | `…/economy/raid` | reads Discord |
-| POST | `…/economy/raid/bosses` | reads Discord |
-| POST | `…/economy/raid/seed` | reads Discord |
+| POST | `…/economy/recipes` | in Rust |
+| DELETE | `…/economy/recipes/:recipeId` | in Rust |
+| GET | `…/economy/raid` | in Rust |
+| POST | `…/economy/raid/bosses` | in Rust |
+| POST | `…/economy/raid/seed` | in Rust |
 | POST | `…/economy/raid/start` | acts on Discord |
-| DELETE | `…/economy/raid/bosses/:bossId` | reads Discord |
-| GET | `…/economy/players` | reads Discord |
+| DELETE | `…/economy/raid/bosses/:bossId` | in Rust |
+| GET | `…/economy/players` | in Rust |
 | GET | `…/economy/players/:userId/inventory` | in Rust |
-| POST | `…/economy/players/:userId/inventory` | reads Discord |
-| DELETE | `…/economy/players/:userId/inventory/:itemId` | reads Discord |
-| PATCH | `…/economy/players/:userId` | reads Discord |
+| POST | `…/economy/players/:userId/inventory` | in Rust |
+| DELETE | `…/economy/players/:userId/inventory/:itemId` | in Rust |
+| PATCH | `…/economy/players/:userId` | in Rust |
 | GET | `…/economy/events` | in Rust |
-| POST | `…/economy/events` | reads Discord |
-| PATCH | `…/economy/events/:eventId` | reads Discord |
-| DELETE | `…/economy/events/:eventId` | reads Discord |
-| GET | `…/economy/guilds` | reads Discord |
-| PATCH | `…/economy/guilds/:rpgGuildId` | reads Discord |
-| DELETE | `…/economy/guilds/:rpgGuildId/members/:userId` | reads Discord |
-| DELETE | `…/economy/guilds/:rpgGuildId` | reads Discord |
-| POST | `…/economy/reset` | reads Discord |
+| POST | `…/economy/events` | in Rust |
+| PATCH | `…/economy/events/:eventId` | in Rust |
+| DELETE | `…/economy/events/:eventId` | in Rust |
+| GET | `…/economy/guilds` | in Rust |
+| PATCH | `…/economy/guilds/:rpgGuildId` | in Rust |
+| DELETE | `…/economy/guilds/:rpgGuildId/members/:userId` | in Rust |
+| DELETE | `…/economy/guilds/:rpgGuildId` | in Rust |
+| POST | `…/economy/reset` | in Rust |
 
 ## `routes/dashboard/evaluations.ts`
 
@@ -674,7 +688,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/evaluations` | reads Discord |
+| GET | `…/evaluations` | in Rust |
 | POST | `…/evaluations/generate` | reads Discord |
 | PATCH | `…/evaluations/:evaluationId` | reads Discord |
 
@@ -684,12 +698,12 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/events/:eventId/tournament` | reads Discord |
-| POST | `…/events/:eventId/tournament/generate` | database |
-| POST | `…/events/:eventId/tournament/reset` | database |
-| POST | `…/events/:eventId/tournament/swap` | database |
-| PUT | `…/events/:eventId/tournament/matches/:stage/:round/:position` | database |
-| DELETE | `…/events/:eventId/tournament/matches/:stage/:round/:position` | database |
+| GET | `…/events/:eventId/tournament` | in Rust |
+| POST | `…/events/:eventId/tournament/generate` | in Rust |
+| POST | `…/events/:eventId/tournament/reset` | in Rust |
+| POST | `…/events/:eventId/tournament/swap` | in Rust |
+| PUT | `…/events/:eventId/tournament/matches/:stage/:round/:position` | in Rust |
+| DELETE | `…/events/:eventId/tournament/matches/:stage/:round/:position` | in Rust |
 | GET | `…/events` | in Rust |
 | POST | `…/events` | acts on Discord |
 | GET | `…/events/:eventId` | in Rust |
@@ -700,7 +714,7 @@ a route is ported.
 | POST | `…/events/:eventId/finish` | acts on Discord |
 | PATCH | `…/events/:eventId` | acts on Discord |
 | GET | `…/events/:eventId/stats` | in Rust |
-| GET | `…/events/:eventId/registrations` | reads Discord |
+| GET | `…/events/:eventId/registrations` | in Rust |
 | DELETE | `…/events/:eventId/registrations/:userId` | in Rust |
 
 ## `routes/dashboard/general.ts`
@@ -716,7 +730,7 @@ a route is ported.
 | GET | `…/onboarding/state` | in Rust |
 | PUT | `…/onboarding/state` | in Rust |
 | GET | `…/channels` | in Rust |
-| POST | `…/activate` | database |
+| POST | `…/activate` | acts on Discord |
 | GET | `…/user-settings` | in Rust |
 | PUT | `…/user-settings` | in Rust |
 | GET | `…/layout-presets` | in Rust |
@@ -725,37 +739,37 @@ a route is ported.
 | DELETE | `…/layout-presets/:presetId` | in Rust |
 | POST | `…/layout-presets/:presetId/share` | in Rust |
 | POST | `…/layout-presets/:presetId/apply` | in Rust |
-| GET | `…/exports/progression` | reads Discord |
+| GET | `…/exports/progression` | in Rust |
 
 ## `routes/dashboard/generalistModules.ts`
 
-55 routes, 30 tables.
+59 routes, 30 tables.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/leveling/role-resync` | database |
+| GET | `…/leveling/role-resync` | bot memory |
 | POST | `…/leveling/role-resync` | acts on Discord |
-| GET | `…/leveling` | reads Discord |
-| GET | `…/leveling/leaderboard` | reads Discord |
-| GET | `…/leveling/curve-impact` | database |
+| GET | `…/leveling` | in Rust |
+| GET | `…/leveling/leaderboard` | in Rust |
+| GET | `…/leveling/curve-impact` | in Rust |
 | POST | `…/leveling/level-up-channel` | acts on Discord |
 | PATCH | `…/leveling` | reads Discord |
 | POST | `…/leveling/rewards` | in Rust |
 | DELETE | `…/leveling/rewards/:rewardId` | in Rust |
-| POST | `…/leveling/import/extract` | database |
+| POST | `…/leveling/import/extract` | other |
 | POST | `…/leveling/import` | acts on Discord |
-| GET | `…/giveaways/config` | database |
+| GET | `…/giveaways/config` | in Rust |
 | PUT | `…/giveaways/config` | acts on Discord |
-| GET | `…/giveaways/config/presets` | database |
+| GET | `…/giveaways/config/presets` | in Rust |
 | POST | `…/giveaways/config/presets` | reads Discord |
-| PUT | `…/giveaways/config/presets/:presetId` | database |
+| PUT | `…/giveaways/config/presets/:presetId` | in Rust |
 | DELETE | `…/giveaways/config/presets/:presetId` | in Rust |
 | GET | `…/giveaways/items` | in Rust |
-| GET | `…/giveaways/templates` | database |
+| GET | `…/giveaways/templates` | in Rust |
 | POST | `…/giveaways/templates` | reads Discord |
 | PUT | `…/giveaways/templates/:templateId` | reads Discord |
 | DELETE | `…/giveaways/templates/:templateId` | in Rust |
-| GET | `…/giveaways` | reads Discord |
+| GET | `…/giveaways` | in Rust |
 | POST | `…/giveaways` | acts on Discord |
 | POST | `…/giveaways/:giveawayId/end` | acts on Discord |
 | POST | `…/giveaways/:giveawayId/reroll` | acts on Discord |
@@ -767,9 +781,9 @@ a route is ported.
 | PATCH | `…/welcome-thread` | reads Discord |
 | PUT | `…/welcome-thread/steps` | reads Discord |
 | PUT | `…/welcome-thread/pages` | reads Discord |
-| GET | `…/reaction-roles` | reads Discord |
+| GET | `…/reaction-roles` | in Rust |
 | POST | `…/reaction-roles` | acts on Discord |
-| GET | `…/reaction-roles/presets/:key` | reads Discord |
+| GET | `…/reaction-roles/presets/:key` | in Rust |
 | POST | `…/reaction-roles/:menuId/republish` | acts on Discord |
 | PATCH | `…/reaction-roles/:menuId` | acts on Discord |
 | DELETE | `…/reaction-roles/:menuId` | acts on Discord |
@@ -778,7 +792,7 @@ a route is ported.
 | PATCH | `…/triggers/:id` | reads Discord |
 | DELETE | `…/triggers/:id` | reads Discord |
 | GET | `…/triggers/emojis` | reads Discord |
-| GET | `…/automod` | reads Discord |
+| GET | `…/automod` | in Rust |
 | PATCH | `…/automod` | acts on Discord |
 | POST | `…/embed-builder` | acts on Discord |
 | GET | `…/fun` | in Rust |
@@ -788,6 +802,10 @@ a route is ported.
 | POST | `…/fun/guess-number/reset` | reads Discord |
 | POST | `…/fun/word-chain/reset` | reads Discord |
 | POST | `…/fun/emoji-riddle/reset` | reads Discord |
+| GET | `…/fun/emoji-riddles` | in Rust |
+| POST | `…/fun/emoji-riddles` | in Rust |
+| PATCH | `…/fun/emoji-riddles/:riddleId` | in Rust |
+| DELETE | `…/fun/emoji-riddles/:riddleId` | in Rust |
 
 ## `routes/dashboard/ghostMembers.ts`
 
@@ -809,7 +827,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/home-tasks` | reads Discord |
+| GET | `…/home-tasks` | in Rust |
 
 ## `routes/dashboard/homeWidgets.ts`
 
@@ -817,7 +835,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/home-widgets` | reads Discord |
+| GET | `…/home-widgets` | in Rust (its `hosting` section is asked from the bot: it is the state of its process) |
 
 ## `routes/dashboard/leadership.ts`
 
@@ -827,7 +845,7 @@ a route is ported.
 |---|---|---|
 | GET | `/api/dashboard/users/:userId/profile` | reads Discord |
 | GET | `/api/dashboard/users/:userId/staff-stats` | reads Discord |
-| GET | `…/leadership` | reads Discord |
+| GET | `…/leadership` | in Rust |
 
 ## `routes/dashboard/leadership/absences.ts`
 
@@ -837,10 +855,10 @@ a route is ported.
 |---|---|---|
 | GET | `…/absences` | in Rust |
 | GET | `…/absences/calendar-data` | in Rust |
-| GET | `…/absences/planning-extras` | reads Discord |
+| GET | `…/absences/planning-extras` | in Rust |
 | GET | `…/absences/ical-link` | in Rust |
 | POST | `…/absences/ical-link/regenerate` | in Rust |
-| GET | `…/absences/superiors` | reads Discord |
+| GET | `…/absences/superiors` | in Rust |
 | GET | `…/absences/config` | in Rust |
 | POST | `…/absences/config` | in Rust |
 | PUT | `…/absences/approval` | reads Discord |
@@ -869,8 +887,8 @@ a route is ported.
 | POST | `…/calls` | acts on Discord |
 | PATCH | `…/calls/:callId` | acts on Discord |
 | DELETE | `…/calls/:callId` | acts on Discord |
-| GET | `…/calls/config` | reads Discord |
-| POST | `…/calls/config` | reads Discord |
+| GET | `…/calls/config` | in Rust |
+| POST | `…/calls/config` | in Rust |
 
 ## `routes/dashboard/leadership/meetings.ts`
 
@@ -890,8 +908,8 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/member-case-layout` | reads Discord |
-| PUT | `…/member-case-layout` | reads Discord |
+| GET | `…/member-case-layout` | in Rust |
+| PUT | `…/member-case-layout` | in Rust |
 
 ## `routes/dashboard/leadership/mentorReports.ts`
 
@@ -923,7 +941,7 @@ a route is ported.
 | DELETE | `…/staff/list-panels/:panelId` | reads Discord |
 | GET | `…/staff/alerts` | in Rust |
 | GET | `…/staff/discord-members` | reads Discord |
-| GET | `…/staff/members` | reads Discord |
+| GET | `…/staff/members` | in Rust |
 | POST | `…/staff/members` | acts on Discord |
 | GET | `…/staff/members/:userId` | in Rust |
 | GET | `…/staff/members/:userId/scorecard` | in Rust |
@@ -932,7 +950,7 @@ a route is ported.
 | GET | `…/staff/:staffUserId{[0-9]+}/notes` | in Rust |
 | POST | `…/staff/:staffUserId{[0-9]+}/notes` | acts on Discord |
 | DELETE | `…/staff/:staffUserId{[0-9]+}/notes/:noteId` | reads Discord |
-| GET | `…/staff/warnings` | reads Discord |
+| GET | `…/staff/warnings` | in Rust |
 | POST | `…/staff/warnings` | acts on Discord |
 | DELETE | `…/staff/warnings/:warningId` | reads Discord |
 | POST | `…/staff/blacklist` | acts on Discord |
@@ -946,8 +964,8 @@ a route is ported.
 | PATCH | `…/staff/config` | reads Discord |
 | GET | `…/staff/hierarchies` | in Rust |
 | POST | `…/staff/hierarchies` | acts on Discord |
-| POST | `…/staff/hierarchies/separators/apply` | database |
-| GET | `…/staff/hierarchies/schema` | reads Discord |
+| POST | `…/staff/hierarchies/separators/apply` | in Rust |
+| GET | `…/staff/hierarchies/schema` | in Rust |
 | GET | `…/staff/org-canvas` | in Rust |
 | PUT | `…/staff/org-canvas` | in Rust |
 | PATCH | `…/staff/hierarchies/:id` | acts on Discord |
@@ -1022,15 +1040,15 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/wellbeing/status` | reads Discord |
-| GET | `…/wellbeing/config` | reads Discord |
+| GET | `…/wellbeing/status` | in Rust |
+| GET | `…/wellbeing/config` | in Rust |
 | PUT | `…/wellbeing/config` | acts on Discord |
 | POST | `…/wellbeing/access-review` | reads Discord |
 | PUT | `…/wellbeing/board-columns` | reads Discord |
 | PUT | `…/wellbeing/customization` | reads Discord |
-| GET | `…/wellbeing/customization/sources` | reads Discord |
+| GET | `…/wellbeing/customization/sources` | in Rust |
 | POST | `…/wellbeing/customization/import` | reads Discord |
-| GET | `…/wellbeing/alert-preview` | reads Discord |
+| GET | `…/wellbeing/alert-preview` | in Rust |
 | POST | `…/wellbeing/dissolution/cancel` | acts on Discord |
 | GET | `…/wellbeing/journal` | reads Discord |
 
@@ -1043,7 +1061,7 @@ a route is ported.
 | POST | `…/wellbeing/break-glass` | acts on Discord |
 | POST | `…/wellbeing/break-glass/:logId/decide` | acts on Discord |
 | POST | `…/wellbeing/break-glass/:logId/end` | acts on Discord |
-| GET | `…/wellbeing/break-glass-logs` | reads Discord |
+| GET | `…/wellbeing/break-glass-logs` | in Rust |
 
 ## `routes/dashboard/leadership/wellbeingCare.ts`
 
@@ -1052,12 +1070,12 @@ a route is ported.
 | | Route | Needs |
 |---|---|---|
 | POST | `…/wellbeing/cases/:caseId/reporter-reply` | reads Discord |
-| GET | `…/wellbeing/resources` | reads Discord |
+| GET | `…/wellbeing/resources` | in Rust |
 | PUT | `…/wellbeing/resources` | reads Discord |
 | POST | `…/wellbeing/cases/:caseId/send-resources` | acts on Discord |
-| GET | `…/wellbeing/signals` | reads Discord |
+| GET | `…/wellbeing/signals` | in Rust |
 | POST | `…/wellbeing/signals/:signalId/dismiss` | reads Discord |
-| GET | `…/wellbeing/report-panel/templates` | reads Discord |
+| GET | `…/wellbeing/report-panel/templates` | in Rust |
 | POST | `…/wellbeing/report-panel` | acts on Discord |
 
 ## `routes/dashboard/leadership/wellbeingCaseItems.ts`
@@ -1101,7 +1119,7 @@ a route is ported.
 |---|---|---|
 | GET | `…/wellbeing/network/pool` | reads Discord |
 | PUT | `…/wellbeing/cases/:caseId/network-referent` | acts on Discord |
-| GET | `…/wellbeing/network/cases` | reads Discord |
+| GET | `…/wellbeing/network/cases` | in Rust |
 | GET | `…/wellbeing/network/cases/:caseId` | reads Discord |
 | POST | `…/wellbeing/network/cases/:caseId/notes` | acts on Discord |
 
@@ -1111,7 +1129,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/wellbeing/profiles` | reads Discord |
+| GET | `…/wellbeing/profiles` | in Rust |
 | GET | `…/wellbeing/profiles/:subjectUserId` | acts on Discord |
 | PUT | `…/wellbeing/profiles/:subjectUserId/tags` | reads Discord |
 | POST | `…/wellbeing/profiles/:subjectUserId/notes` | reads Discord |
@@ -1124,10 +1142,10 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/wellbeing/agenda` | reads Discord |
-| GET | `…/wellbeing/stats` | reads Discord |
-| GET | `…/wellbeing/team` | reads Discord |
-| GET | `…/wellbeing/assignee-suggestion` | reads Discord |
+| GET | `…/wellbeing/agenda` | in Rust |
+| GET | `…/wellbeing/stats` | in Rust |
+| GET | `…/wellbeing/team` | in Rust |
+| GET | `…/wellbeing/assignee-suggestion` | in Rust |
 
 ## `routes/dashboard/lotteries.ts`
 
@@ -1135,12 +1153,12 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/lotteries` | reads Discord |
-| GET | `…/lotteries/overview` | reads Discord |
-| GET | `…/lotteries/:lotteryId/stats` | reads Discord |
-| GET | `…/lotteries/:lotteryId/members/:userId` | database |
-| POST | `…/lotteries` | reads Discord |
-| PUT | `…/lotteries/:lotteryId` | acts on Discord |
+| GET | `…/lotteries` | in Rust |
+| GET | `…/lotteries/overview` | in Rust |
+| GET | `…/lotteries/:lotteryId/stats` | in Rust |
+| GET | `…/lotteries/:lotteryId/members/:userId` | in Rust |
+| POST | `…/lotteries` | in Rust |
+| PUT | `…/lotteries/:lotteryId` | in Rust for a draft (an open one changes its message: the bot) |
 | DELETE | `…/lotteries/:lotteryId` | in Rust |
 | POST | `…/lotteries/:lotteryId/publish` | acts on Discord |
 | POST | `…/lotteries/:lotteryId/draw` | acts on Discord |
@@ -1156,7 +1174,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/marketplace` | reads Discord |
+| GET | `…/marketplace` | in Rust |
 
 ## `routes/dashboard/mcp.ts`
 
@@ -1164,10 +1182,10 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/mcp-logs` | database |
+| GET | `…/mcp-logs` | bot memory |
 | GET | `…/mcp-keys` | in Rust |
 | POST | `…/mcp-keys` | in Rust |
-| GET | `…/mcp-keys/:keyId/direct-url` | database |
+| GET | `…/mcp-keys/:keyId/direct-url` | in Rust |
 | DELETE | `…/mcp-keys/:keyId` | in Rust |
 
 ## `routes/dashboard/memberProfile.ts`
@@ -1188,20 +1206,20 @@ a route is ported.
 | GET | `…/linked-accounts` | in Rust |
 | PATCH | `…/linked-accounts/:id` | in Rust |
 | DELETE | `…/linked-accounts/:id` | in Rust |
-| GET | `…/detections` | acts on Discord |
-| GET | `…/detections/:userId` | reads Discord |
+| GET | `…/detections` | reads Discord (every member of the server, asked anew: the directory in Redis only has those the bot met) |
+| GET | `…/detections/:userId` | reads Discord (only the database, through the detection engine the bot runs on each arrival) |
 | POST | `…/detections/:userId/link` | in Rust |
 | POST | `…/detections/:userId/dismiss` | in Rust |
 | POST | `…/detections/:userId/restore` | in Rust |
 | POST | `…/detections/scan` | acts on Discord |
-| GET | `…/members/identities` | reads Discord |
-| GET | `…/members/search` | reads Discord |
-| GET | `…/members/:userId` | acts on Discord |
+| GET | `…/members/identities` | in Rust |
+| GET | `…/members/search` | in Rust |
+| GET | `…/members/:userId` | reads Discord (the account asked anew, roles and rights, the other servers' sanctions, names in memory) |
 | POST | `…/members/:userId/link` | in Rust |
 | DELETE | `…/members/:userId/link/:targetId` | in Rust |
 | POST | `…/members/:userId/actions` | acts on Discord |
 | PATCH | `…/members/:userId/note` | reads Discord |
-| GET | `…/invitations` | reads Discord |
+| GET | `…/invitations` | in Rust |
 | POST | `…/invitations/suspended-inviters` | acts on Discord |
 | DELETE | `…/invitations/suspended-inviters/:userId` | reads Discord |
 | POST | `…/invitations/inviters/:userId/purge` | acts on Discord |
@@ -1236,7 +1254,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/auto-thread/panels` | reads Discord |
+| GET | `…/auto-thread/panels` | in Rust |
 | POST | `…/auto-thread/panels` | in Rust |
 | PUT | `…/auto-thread/panels/:id` | acts on Discord |
 | POST | `…/auto-thread/panels/:id/publish` | acts on Discord |
@@ -1274,15 +1292,15 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/channels-management/by-channel` | reads Discord |
+| GET | `…/channels-management/by-channel` | in Rust |
 | PATCH | `…/channels-management/by-channel/:channelId` | reads Discord |
 | PATCH | `…/channels-management/channel/:channelId` | acts on Discord |
 | DELETE | `…/channels-management/channel/:channelId` | acts on Discord |
-| POST | `…/channels-management/rescan-stats` | database |
+| POST | `…/channels-management/rescan-stats` | reads Discord |
 | GET | `…/channels-management/sticky` | in Rust |
 | POST | `…/channels-management/sticky` | reads Discord |
 | DELETE | `…/channels-management/sticky/:channelId` | reads Discord |
-| POST | `…/channels-management/sticky/:channelId/repost` | database |
+| POST | `…/channels-management/sticky/:channelId/repost` | acts on Discord |
 | GET | `…/channels-management/temp-voice/channels` | reads Discord |
 | PATCH | `…/channels-management/temp-voice/channels/:channelId` | acts on Discord |
 | GET | `…/channels-management` | in Rust |
@@ -1302,8 +1320,8 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/emoji-bans` | reads Discord |
-| POST | `…/emoji-bans` | database |
+| GET | `…/emoji-bans` | in Rust |
+| POST | `…/emoji-bans` | in Rust |
 | DELETE | `…/emoji-bans/:id` | in Rust |
 | GET | `…/emoji-bans/search` | reads Discord |
 | GET | `…/emoji-bans/sources/:sourceId` | reads Discord |
@@ -1409,7 +1427,7 @@ a route is ported.
 | GET | `…/sanctions/deleted` | in Rust |
 | POST | `…/sanctions/deleted/:deletionId/restore` | reads Discord |
 | POST | `…/sanctions/import` | reads Discord |
-| POST | `…/sanctions/evidence-files` | database |
+| POST | `…/sanctions/evidence-files` | in Rust |
 | GET | `…/sanctions/evidence-files/:reportId/signed-url` | in Rust |
 | DELETE | `…/sanctions/evidence-files/:reportId` | in Rust |
 | POST | `…/sanctions/reports` | reads Discord |
@@ -1450,8 +1468,8 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/starboard` | reads Discord |
-| GET | `…/starboard/entries` | reads Discord |
+| GET | `…/starboard` | in Rust |
+| GET | `…/starboard/entries` | in Rust |
 | PATCH | `…/starboard` | reads Discord |
 | POST | `…/starboard/entries/:entryId/:action` | acts on Discord |
 
@@ -1461,7 +1479,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/tag-automod` | reads Discord |
+| GET | `…/tag-automod` | in Rust |
 | PATCH | `…/tag-automod` | in Rust |
 | GET | `…/tag-automod/search` | in Rust |
 | POST | `…/tag-automod/rules` | in Rust |
@@ -1484,42 +1502,44 @@ a route is ported.
 | | Route | Needs |
 |---|---|---|
 | GET | `…/tickets/stats` | in Rust |
-| GET | `…/tickets/agents` | reads Discord |
+| GET | `…/tickets/agents` | in Rust |
 | PATCH | `…/tickets/:ticketId/properties` | reads Discord |
 | POST | `…/tickets/:ticketId/:decision{approve/reject}` | acts on Discord |
 | POST | `…/tickets/:ticketId/assign` | acts on Discord |
 
 ## `routes/dashboard/modules/tickets.ts`
 
-26 routes, 9 tables.
+28 routes, 9 tables.
 
 | | Route | Needs |
 |---|---|---|
 | GET | `…/tickets/config` | in Rust |
-| GET | `…/tickets/transcripts` | database |
-| GET | `…/tickets/transcripts/:transcriptId` | database |
+| GET | `…/tickets/transcripts` | in Rust |
+| GET | `…/tickets/transcripts/:transcriptId` | in Rust |
 | DELETE | `…/tickets/transcripts/:transcriptId` | in Rust |
-| PATCH | `…/tickets/config` | database |
-| POST | `…/tickets/config/send-embed` | database |
+| PATCH | `…/tickets/config` | in Rust |
+| POST | `…/tickets/config/send-embed` | acts on Discord |
 | POST | `…/tickets/config/setup` | reads Discord |
 | GET | `…/tickets/macros` | in Rust |
 | POST | `…/tickets/macros` | in Rust |
 | PATCH | `…/tickets/macros/:macroId` | in Rust |
 | DELETE | `…/tickets/macros/:macroId` | in Rust |
-| GET | `…/tickets/blacklist` | reads Discord |
+| GET | `…/tickets/signature` | in Rust |
+| PUT | `…/tickets/signature` | in Rust |
+| GET | `…/tickets/blacklist` | in Rust |
 | POST | `…/tickets/blacklist` | reads Discord |
 | DELETE | `…/tickets/blacklist/:userId` | in Rust |
 | POST | `…/tickets/import/:step{scan/apply}` | reads Discord |
-| GET | `…/tickets` | reads Discord |
-| GET | `…/tickets/:ticketId` | reads Discord |
+| GET | `…/tickets` | in Rust |
+| GET | `…/tickets/:ticketId` | in Rust |
 | POST | `…/tickets/:ticketId/message` | acts on Discord |
 | POST | `…/tickets/:ticketId/claim` | reads Discord |
-| POST | `…/tickets/:ticketId/close` | database |
+| POST | `…/tickets/:ticketId/close` | acts on Discord |
 | POST | `…/tickets/:ticketId/reopen` | acts on Discord |
-| POST | `…/tickets/:ticketId/rename` | database |
-| POST | `…/tickets/:ticketId/restore` | database |
-| POST | `…/tickets/:ticketId/:archiveAction{archive/unarchive}` | database |
-| POST | `…/tickets/:ticketId/:lockAction{lock/unlock}` | database |
+| POST | `…/tickets/:ticketId/rename` | in Rust |
+| POST | `…/tickets/:ticketId/restore` | acts on Discord |
+| POST | `…/tickets/:ticketId/:archiveAction{archive/unarchive}` | acts on Discord (`unarchive` in Rust) |
+| POST | `…/tickets/:ticketId/:lockAction{lock/unlock}` | in Rust |
 | POST | `…/tickets/:ticketId/delete` | acts on Discord |
 
 ## `routes/dashboard/modules/verification.ts`
@@ -1567,7 +1587,7 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/predictions` | reads Discord |
+| GET | `…/predictions` | in Rust |
 
 ## `routes/dashboard/publicTheme.ts`
 
@@ -1584,8 +1604,8 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/pulse` | reads Discord |
-| POST | `…/pulse/refresh` | reads Discord |
+| GET | `…/pulse` | in Rust |
+| POST | `…/pulse/refresh` | in Rust |
 
 ## `routes/dashboard/quests.ts`
 
@@ -1600,12 +1620,15 @@ a route is ported.
 
 ## `routes/dashboard/raidProtection.ts`
 
-19 routes, 23 tables.
+22 routes, 23 tables.
 
 | | Route | Needs |
 |---|---|---|
 | POST | `…/raid-protection/other-servers` | acts on Discord |
 | GET | `…/raid-protection` | in Rust |
+| GET | `…/raid-protection/file-rules` | in Rust |
+| POST | `…/raid-protection/file-rules` | in Rust |
+| DELETE | `…/raid-protection/file-rules/:ruleId` | in Rust |
 | PATCH | `…/raid-protection` | reads Discord |
 | POST | `…/raid-protection/raidmode` | acts on Discord |
 | POST | `…/raid-protection/:sub{joinlock/dmlock}` | reads Discord |
@@ -1620,7 +1643,7 @@ a route is ported.
 | POST | `…/raid-protection/spam/samples/:id/decision` | reads Discord |
 | GET | `…/raid-protection/lineage/:userId` | in Rust |
 | POST | `…/raid-protection/lineage/:userId/quarantine` | acts on Discord |
-| GET | `…/raid-protection/audit` | reads Discord |
+| GET | `…/raid-protection/audit` | in Rust |
 | POST | `…/raid-protection/audit/fix` | acts on Discord |
 | POST | `…/raid-protection/audit/fix-all` | acts on Discord |
 
@@ -1630,22 +1653,22 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/ranked` | reads Discord |
-| PATCH | `…/ranked/config` | database |
-| POST | `…/ranked/ladder/impact` | database |
-| GET | `…/ranked/leaderboard` | reads Discord |
-| GET | `…/ranked/global` | reads Discord |
-| GET | `…/ranked/members/:userId` | reads Discord |
+| GET | `…/ranked` | bot memory |
+| PATCH | `…/ranked/config` | in Rust |
+| POST | `…/ranked/ladder/impact` | in Rust |
+| GET | `…/ranked/leaderboard` | in Rust |
+| GET | `…/ranked/global` | in Rust |
+| GET | `…/ranked/members/:userId` | in Rust |
 | POST | `…/ranked/members/:userId/adjust` | acts on Discord |
 | POST | `…/ranked/announce-channel` | acts on Discord |
 | POST | `…/ranked/tier-roles/provision` | acts on Discord |
 | DELETE | `…/ranked/tier-roles` | acts on Discord |
-| GET | `…/ranked/tier-roles/sync` | database |
+| GET | `…/ranked/tier-roles/sync` | bot memory |
 | POST | `…/ranked/tier-roles/sync` | acts on Discord |
 | GET | `…/ranked/events` | in Rust |
 | POST | `…/ranked/events` | in Rust |
 | DELETE | `…/ranked/events/:eventId` | in Rust |
-| GET | `…/ranked/decay/preview` | database |
+| GET | `…/ranked/decay/preview` | in Rust |
 | POST | `…/ranked/decay/run` | acts on Discord |
 
 ## `routes/dashboard/recruitment.ts`
@@ -1660,9 +1683,9 @@ a route is ported.
 | PATCH | `…/recruitment/panels/:panelId` | acts on Discord |
 | DELETE | `…/recruitment/panels/:panelId` | reads Discord |
 | GET | `…/recruitment/candidatures` | in Rust |
-| PATCH | `…/recruitment/config` | database |
+| PATCH | `…/recruitment/config` | bot memory |
 | PATCH | `…/recruitment/candidatures/:candidatureId` | acts on Discord |
-| DELETE | `…/recruitment/candidatures/:candidatureId` | database |
+| DELETE | `…/recruitment/candidatures/:candidatureId` | in Rust |
 | GET | `…/recruitment/tutors` | in Rust |
 
 ## `routes/dashboard/recruitmentForms.ts`
@@ -1687,8 +1710,8 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/reputation` | reads Discord |
-| GET | `…/reputation/votes` | reads Discord |
+| GET | `…/reputation` | in Rust |
+| GET | `…/reputation/votes` | in Rust |
 | PATCH | `…/reputation/config` | reads Discord |
 | DELETE | `…/reputation/votes/:userId` | acts on Discord |
 | GET | `…/reputation/members/:userId` | reads Discord |
@@ -1701,10 +1724,10 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/satisfaction` | reads Discord |
-| GET | `…/satisfaction/staff/:staffId/reviews` | reads Discord |
-| GET | `…/satisfaction/trend` | reads Discord |
-| GET | `…/satisfaction/reviews` | reads Discord |
+| GET | `…/satisfaction` | in Rust |
+| GET | `…/satisfaction/staff/:staffId/reviews` | in Rust |
+| GET | `…/satisfaction/trend` | in Rust |
+| GET | `…/satisfaction/reviews` | in Rust |
 
 ## `routes/dashboard/schedules.ts`
 
@@ -1724,14 +1747,14 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/seasons` | reads Discord |
+| GET | `…/seasons` | in Rust |
 | POST | `…/seasons` | acts on Discord |
 | PATCH | `…/seasons/:seasonId` | acts on Discord |
 | DELETE | `…/seasons/:seasonId` | in Rust |
 | POST | `…/seasons/:seasonId/start` | acts on Discord |
 | POST | `…/seasons/:seasonId/end` | acts on Discord |
 | POST | `…/seasons/:seasonId/rewards/retry` | acts on Discord |
-| GET | `…/seasons/:seasonId/leaderboard` | reads Discord |
+| GET | `…/seasons/:seasonId/leaderboard` | in Rust |
 
 ## `routes/dashboard/setup.ts`
 
@@ -1762,11 +1785,11 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/staff-server` | reads Discord |
+| GET | `…/staff-server` | in Rust |
 | POST | `…/staff-server` | acts on Discord |
-| GET | `…/staff-server/channels` | reads Discord |
-| PATCH | `…/staff-server/:linkId` | database |
-| DELETE | `…/staff-server/:linkId` | database |
+| GET | `…/staff-server/channels` | in Rust |
+| PATCH | `…/staff-server/:linkId` | in Rust |
+| DELETE | `…/staff-server/:linkId` | in Rust |
 | POST | `…/staff-server/:linkId/mappings` | reads Discord |
 | DELETE | `…/staff-server/:linkId/mappings/:mappingId` | in Rust |
 | POST | `…/staff-server/:linkId/sync` | acts on Discord |
@@ -1777,8 +1800,8 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/suggestions` | reads Discord |
-| GET | `…/suggestions/list` | reads Discord |
+| GET | `…/suggestions` | in Rust |
+| GET | `…/suggestions/list` | in Rust |
 | GET | `…/suggestions/:suggestionId/voters` | reads Discord |
 | PATCH | `…/suggestions/config` | acts on Discord |
 | POST | `…/suggestions/:suggestionId/resolve` | acts on Discord |
@@ -1800,8 +1823,8 @@ a route is ported.
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/tournaments` | reads Discord |
-| GET | `…/tournaments/:tournamentId` | reads Discord |
+| GET | `…/tournaments` | in Rust |
+| GET | `…/tournaments/:tournamentId` | in Rust |
 | POST | `…/tournaments` | reads Discord |
 | PATCH | `…/tournaments/:tournamentId` | acts on Discord |
 | DELETE | `…/tournaments/:tournamentId` | reads Discord |
@@ -1817,10 +1840,10 @@ a route is ported.
 | PUT | `…/tournaments/:tournamentId/entrants/order` | acts on Discord |
 | PATCH | `…/tournaments/:tournamentId/entrants/:entrantId` | acts on Discord |
 | DELETE | `…/tournaments/:tournamentId/entrants/:entrantId` | acts on Discord |
-| PUT | `…/tournaments/:tournamentId/results/:phase/:stage/:round/:position` | database |
-| DELETE | `…/tournaments/:tournamentId/results/:phase/:stage/:round/:position` | database |
+| PUT | `…/tournaments/:tournamentId/results/:phase/:stage/:round/:position` | acts on Discord |
+| DELETE | `…/tournaments/:tournamentId/results/:phase/:stage/:round/:position` | acts on Discord |
 | PUT | `…/tournaments/:tournamentId/schedule/:phase/:stage/:round/:position` | acts on Discord |
-| GET | `…/tournaments/:tournamentId/history` | reads Discord |
+| GET | `…/tournaments/:tournamentId/history` | in Rust |
 | POST | `…/tournaments/:tournamentId/history/:changeId/undo` | acts on Discord |
 
 ## `routes/dashboard/updates.ts`
@@ -1845,13 +1868,13 @@ a route is ported.
 | GET | `…/raid-protection/jail/members` | in Rust |
 | GET | `…/raid-protection/vision` | in Rust |
 | GET | `…/raid-protection/vision/blocks` | in Rust |
-| POST | `…/raid-protection/vision/lists` | database |
-| PATCH | `…/raid-protection/vision/lists/:id` | database |
-| DELETE | `…/raid-protection/vision/lists/:id` | database |
+| POST | `…/raid-protection/vision/lists` | bot memory |
+| PATCH | `…/raid-protection/vision/lists/:id` | bot memory |
+| DELETE | `…/raid-protection/vision/lists/:id` | bot memory |
 | GET | `…/raid-protection/vision/images` | in Rust |
-| POST | `…/raid-protection/vision/images` | database |
-| PATCH | `…/raid-protection/vision/images/:id` | database |
-| DELETE | `…/raid-protection/vision/images/:id` | database |
+| POST | `…/raid-protection/vision/images` | bot memory |
+| PATCH | `…/raid-protection/vision/images/:id` | bot memory |
+| DELETE | `…/raid-protection/vision/images/:id` | bot memory |
 | POST | `…/raid-protection/vision/reviews/:id` | acts on Discord |
 
 ## `routes/dashboard/welcomeExperiments.ts`
@@ -1927,9 +1950,9 @@ a route is ported.
 | | Route | Needs |
 |---|---|---|
 | GET | `/api/user/me` | in Rust |
-| GET | `/api/user/rank-card` | database |
-| PUT | `/api/user/rank-card` | database |
-| POST | `/api/user/rank-card/preview` | database |
+| GET | `/api/user/rank-card` | in Rust |
+| PUT | `/api/user/rank-card` | in Rust |
+| POST | `/api/user/rank-card/preview` | draws an image |
 | GET | `/api/user/servers` | in Rust |
 | GET | `/api/user/guilds` | in Rust |
 | GET | `/api/user/me/birthdays` | reads Discord |

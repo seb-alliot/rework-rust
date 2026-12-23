@@ -4,7 +4,7 @@
 use chrono::{DateTime, Utc};
 use chrono_tz::Tz;
 use runique::prelude::Serialize;
-use runique::serde_json::json;
+use runique::prelude::serde_json::json;
 
 use super::saved::{Comment, PageSummary, Rights, SiteState};
 use crate::pages::dashboard::shared::{
@@ -414,10 +414,14 @@ pub fn comments(listed: Vec<Comment>, status: &str, here: &str, zone: &Tz) -> Co
         rows: listed
             .into_iter()
             .map(|comment| CommentRow {
-                said: match &comment.created_at {
-                    Some(date) => format!("{} · {}", comment.page.title, date_and_time(date, zone)),
-                    None => comment.page.title.clone(),
-                },
+                said: [
+                    comment.page.map(|page| page.title),
+                    comment.created_at.map(|date| date_and_time(&date, zone)),
+                ]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join(" · "),
                 reason: comment
                     .moderation_reason
                     .as_deref()

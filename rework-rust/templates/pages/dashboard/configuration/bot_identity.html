@@ -273,7 +273,7 @@
                        {% if identity.own_on %}checked{% endif %}
                        {% if identity.switched %}disabled{% endif %}
                        data-toggles-own
-                       {% if identity.own_on and identity.is_running %}data-confirm="{{ identity.own_off_confirm }}"{% endif %}
+                       {% if identity.own_on and identity.is_running %}data-confirm="{{ identity.own_off_confirm }}" data-confirms-label="{{ text.cbd_own_off_action }}"{% endif %}
                        data-partial="{{ identity.profile_partial }}">
             </div>
             {% if identity.own_on and identity.switched %}
@@ -285,6 +285,8 @@
                 <button class="btn btn-danger btn-sm"
                         type="button"
                         data-writes="POST {{ api }}/custom-bot/revert"
+                        data-confirms-label="{{ text.cbd_revert_action }}"
+                        data-confirms-tone="warning"
                         data-confirms="{{ identity.revert_confirm }}"
                         data-says="{{ text.cbd_reverted }}"
                         data-tells-why>{{ text.cbd_revert_action }}</button>
@@ -401,6 +403,8 @@
                                         <p class="cb-note">{{ text.cbd_s_switch_desc }}</p>
                                         <button class="btn btn-danger cb-self-start"
                                                 type="button"
+                                                data-confirms-label="{{ text.cbd_switch_action }}"
+                                                data-confirms-tone="danger"
                                                 {% if identity.may_switch %} data-writes="POST {{ api }}/custom-bot/switch" data-confirms="{{ identity.switch_confirm }}" data-says="{{ text.cbd_switched }}" data-switches data-guild="{{ identity.guild_id }}" data-tells-why{% else %} disabled title="{{ text.cbd_switch_needs_steps }}"{% endif %}>
                                             {{ text.cbd_switch_action }}
                                         </button>

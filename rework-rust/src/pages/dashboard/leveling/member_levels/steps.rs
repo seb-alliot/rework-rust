@@ -1,6 +1,6 @@
 //! The sliders of the simple settings: each notch sets several fields at once.
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
-use serde_json::Value;
 
 use crate::pages::dashboard::shared::translated_texts::text;
 

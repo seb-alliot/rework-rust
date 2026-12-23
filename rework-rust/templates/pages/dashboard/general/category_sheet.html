@@ -1,0 +1,93 @@
+{# `page`: a `CategoryPage` of
+   `pages/dashboard/general/server_analytics/category_sheet/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}{{ page.name }} · {{ shell.guild.name }}{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/data/identity_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/chart_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/moderation/member_sheet.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/general/analytics_sheets.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = page.text %}
+    {% if not page.sheet %}
+        {{ <callout text={page.refusal} title={text.an_error_generic} level="danger" /> }}
+    {% else %}
+        {% set sheet = page.sheet %}
+        <div class="member-sheet">
+            <aside class="member-sheet__rail">
+                {{ <identity_card title={page.name} subtitle={text.anx_category_subtitle} pictures={sheet.pictures} facts={sheet.facts} /> }}
+            </aside>
+            <div class="member-sheet__main">
+                {{ <page_tabs label={text.anx_category_subtitle} tabs={sheet.tabs} /> }}
+                {% if sheet.voice_note %}{{ <callout text={sheet.voice_note} /> }}{% endif %}
+                {% if sheet.summary %}
+                    {% set summary = sheet.summary %}
+                    {% set everyone -%}
+                        {{ <button label={text.anx_category_members_title} href={summary.members_href} variant="ghost" size="sm" icon="arrow-right" /> }}
+                    {%- endset %}
+                    {% set every_channel -%}
+                        {{ <button label={summary.channel_count} href={summary.channels_href} variant="ghost" size="sm" icon="arrow-right" /> }}
+                    {%- endset %}
+                    <div class="sheet-split">
+                        <div class="sheet-column">
+                            {% <section_card title={text.anx_category_daily_title} description={text.anx_category_daily_desc}> %}
+                            {% if summary.curve %}
+                                <div data-keeps-chart>
+                                    {{ <chart_card card={summary.curve} text={text} /> }}
+                                    {% if summary.split %}<div class="sheet-apart">{{ <series_chart chart={summary.split} /> }}</div>{% endif %}
+                                </div>
+                            {% else %}
+                                <p class="sheet-none">{{ text.home_no_data }}</p>
+                            {% endif %}
+                            {% </section_card> %}
+                            {% <section_card title={text.anx_category_members_title} actions={everyone}> %}
+                            {{ <category_members rows={summary.members} text={text} /> }}
+                            {% </section_card> %}
+                        </div>
+                        {% <section_card title={text.anx_category_channels_title} actions={every_channel}> %}
+                        {{ <bar_list items={summary.channels} empty={text.anx_category_no_text} /> }}
+                        {% </section_card> %}
+                    </div>
+                {% elif sheet.channels %}
+                    <div class="sheet-halves">
+                        {% <section_card title={text.anx_category_channels_title}> %}
+                        {{ <bar_list items={sheet.channels.written} empty={text.anx_category_no_text} /> }}
+                        {% </section_card> %}
+                        {% if sheet.channels.voice %}
+                            {% <section_card title={text.anx_category_voice_channels}> %}
+                            {{ <bar_list items={sheet.channels.voice} color={sheet.channels.voice_color} /> }}
+                            {% </section_card> %}
+                        {% endif %}
+                    </div>
+                {% else %}
+                    {% <section_card title={text.anx_category_members_title}> %}
+                    {{ <category_members rows={sheet.members} text={text} /> }}
+                    {% </section_card> %}
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if page.sheet and page.sheet.summary %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/analytics/chart_card.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

@@ -1,6 +1,7 @@
 // The grades tab of `pages/dashboard/staff/staff_management.html`: a grade moved
 // by its handle, with the mouse or the arrow keys; the dialogs of a grade, of a
 // pole, of an import and of the clearance levels.
+import { notices } from 'kotbo/notices';
 import { moveGrade } from 'kotbo/staff-moves';
 
 const plain = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
@@ -23,7 +24,7 @@ if (tab) {
       });
       if (!moved) return;
     } catch {
-      alert(tab.dataset.failed);
+      notices.error(tab.dataset.failed);
     }
     location.reload();
   }

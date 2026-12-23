@@ -1,6 +1,6 @@
 //! `GET /drops/history`: the past drops of a server, a page at a time.
-use runique::prelude::*;
-use serde_json::{Value, json};
+use runique::prelude::serde_json::{Value, json};
+use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{
     common::{format::iso_date, request::non_empty, response::Failure},
@@ -13,10 +13,10 @@ use crate::{
 };
 
 /// The module, and its section.
-const DROPS: &str = "drops";
+pub(super) const DROPS: &str = "drops";
 const PAGE: usize = 10;
 /// What a drop gives (`DROP_TYPES`).
-const KINDS: [&str; 5] = ["XP", "RPG_XP", "CLAN_POINTS", "COINS", "RPG_ITEM"];
+pub(super) const KINDS: [&str; 5] = ["XP", "RPG_XP", "CLAN_POINTS", "COINS", "RPG_ITEM"];
 
 #[derive(Deserialize)]
 pub struct Asked {
@@ -43,6 +43,18 @@ pub async fn read(
     let before = asked.before.as_deref().and_then(date);
 
     let data_id = data_server(db, &member.guild_id).await;
+    let (has_more, drops) = page(db, data_id, kind.as_deref(), before).await?;
+    Ok(Json(json!({ "hasMore": has_more, "drops": drops })).into_response())
+}
+
+/// A page of the drops of the server whose data is `data_id`, the latest
+/// first, and whether another follows.
+pub(super) async fn page(
+    db: &ADb,
+    data_id: String,
+    kind: Option<&str>,
+    before: Option<NaiveDateTime>,
+) -> Result<(bool, Vec<Value>), DbErr> {
     let mut drops = drop::Entity::find().filter(drop::Column::GuildId.eq(data_id));
     if let Some(kind) = kind {
         drops = drops.filter(drop::Column::Kind.eq(kind));
@@ -101,7 +113,7 @@ pub async fn read(
             })
         })
         .collect();
-    Ok(Json(json!({ "hasMore": has_more, "drops": drops })).into_response())
+    Ok((has_more, drops))
 }
 
 /// A date as the page sends it back: the one it read on the last drop.

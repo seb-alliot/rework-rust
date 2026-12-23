@@ -3,9 +3,9 @@
 use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{
-    bot::after_write::{self, tell_bot},
     common::db::now,
     entities::dc_detection_sample::{Column, Entity},
+    routes::bot_rust::after_write::{self, tell_bot},
 };
 
 #[derive(Clone, Copy)]

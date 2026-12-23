@@ -7,9 +7,9 @@
 //! forgotten tickets, the 90th percentile shows them.
 use chrono::{NaiveDate, NaiveTime, Offset, TimeDelta, TimeZone};
 use chrono_tz::Tz;
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{
@@ -42,23 +42,23 @@ pub struct Asked {
 
 /// What the statistics read of a ticket.
 #[derive(Default)]
-struct Ticket {
-    status: Option<TicketStatus>,
-    created_at: NaiveDateTime,
-    first_response_at: Option<NaiveDateTime>,
-    first_responder_id: Option<String>,
-    closed_at: Option<NaiveDateTime>,
-    claimed_by_id: Option<String>,
-    claimed_by_name: Option<String>,
-    type_label: Option<String>,
-    tags: Vec<String>,
-    last_member_message_at: Option<NaiveDateTime>,
-    last_staff_message_at: Option<NaiveDateTime>,
-    staff_reminders: i32,
+pub(super) struct Ticket {
+    pub status: Option<TicketStatus>,
+    pub created_at: NaiveDateTime,
+    pub(super) first_response_at: Option<NaiveDateTime>,
+    pub(super) first_responder_id: Option<String>,
+    pub(super) closed_at: Option<NaiveDateTime>,
+    pub(super) claimed_by_id: Option<String>,
+    pub(super) claimed_by_name: Option<String>,
+    pub(super) type_label: Option<String>,
+    pub(super) tags: Vec<String>,
+    pub last_member_message_at: Option<NaiveDateTime>,
+    pub last_staff_message_at: Option<NaiveDateTime>,
+    pub(super) staff_reminders: i32,
 }
 
 impl Ticket {
-    fn is_active(&self) -> bool {
+    pub fn is_active(&self) -> bool {
         matches!(
             self.status,
             Some(TicketStatus::Open | TicketStatus::Claimed)
@@ -66,7 +66,7 @@ impl Ticket {
     }
 
     /// Whether the staff owes the next message.
-    fn waits_for_staff(&self) -> bool {
+    pub fn waits_for_staff(&self) -> bool {
         self.is_active()
             && match (self.last_member_message_at, self.last_staff_message_at) {
                 (_, None) => true,
@@ -77,13 +77,27 @@ impl Ticket {
 }
 
 /// The delays the server promised, `None` for one it didn't set.
-struct Objectives {
-    first_response: Option<TimeDelta>,
-    resolution: Option<TimeDelta>,
+pub(super) struct Objectives {
+    pub first_response: Option<TimeDelta>,
+    pub resolution: Option<TimeDelta>,
+}
+
+impl Objectives {
+    /// From the settings of the server, where zero is none too.
+    pub fn of(minutes: Option<i32>, hours: Option<i32>) -> Self {
+        Self {
+            first_response: minutes
+                .filter(|minutes| *minutes != 0)
+                .map(|minutes| TimeDelta::minutes(i64::from(minutes))),
+            resolution: hours
+                .filter(|hours| *hours != 0)
+                .map(|hours| TimeDelta::hours(i64::from(hours))),
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum ClockState {
+pub(super) enum ClockState {
     Met,
     Breached,
     AtRisk,
@@ -92,8 +106,10 @@ enum ClockState {
 
 /// Where a ticket stands against one objective.
 #[derive(Clone, Copy)]
-struct Clock {
-    state: ClockState,
+pub(super) struct Clock {
+    pub state: ClockState,
+    /// When the delay runs out.
+    pub due: NaiveDateTime,
     is_done: bool,
 }
 
@@ -105,7 +121,7 @@ impl Clock {
 }
 
 /// `None` for a ticket closed before the delay ran out: nothing to measure.
-fn clock(
+pub(super) fn clock(
     ticket: &Ticket,
     budget: Option<TimeDelta>,
     done_at: Option<NaiveDateTime>,
@@ -127,6 +143,7 @@ fn clock(
         };
         return Some(Clock {
             state,
+            due,
             is_done: true,
         });
     }
@@ -143,6 +160,7 @@ fn clock(
     };
     Some(Clock {
         state,
+        due,
         is_done: false,
     })
 }
@@ -594,14 +612,7 @@ async fn objectives(db: &ADb, guild_id: &str) -> Result<Objectives, DbErr> {
         .one(db)
         .await?;
     let (minutes, hours) = set.unwrap_or_default();
-    Ok(Objectives {
-        first_response: minutes
-            .filter(|minutes| *minutes != 0)
-            .map(|minutes| TimeDelta::minutes(i64::from(minutes))),
-        resolution: hours
-            .filter(|hours| *hours != 0)
-            .map(|hours| TimeDelta::hours(i64::from(hours))),
-    })
+    Ok(Objectives::of(minutes, hours))
 }
 
 /// The tickets opened since `since`, without the requests still waiting for

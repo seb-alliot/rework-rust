@@ -1,7 +1,7 @@
 //! The dialog that writes a menu: new, from a preset, copied from another, or
 //! a published one being changed. `reaction_roles/form.js` keeps it alive.
 use runique::prelude::Serialize;
-use runique::serde_json::{Map, Value as Json, json};
+use runique::prelude::serde_json::{Map, Value as Json, json};
 
 use super::{
     rules::{self, Known},

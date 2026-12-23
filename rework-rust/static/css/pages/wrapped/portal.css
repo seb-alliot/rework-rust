@@ -1,0 +1,106 @@
+/* The portal between two parts of a Wrapped (`js/pages/wrapped/portal.js`): what
+   was clicked grows over the screen, then three bands rise one after the other. */
+.wr-portal {
+  --go: 0s;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  --lift: cubic-bezier(0.77, 0, 0.175, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  color: #fff;
+  pointer-events: auto;
+}
+.wr-portal.t-holo, .wr-portal.t-violet { --c: #6d28d9; --c2: #1d4ed8; --c3: #0e7490; }
+.wr-portal.t-blue { --c: #1d4ed8; --c2: #0e7490; --c3: #047857; }
+.wr-portal.t-green { --c: #047857; --c2: #0e7490; --c3: #1d4ed8; }
+.wr-portal.t-orange { --c: #c2410c; --c2: #be123c; --c3: #6d28d9; }
+.wr-portal.t-rose { --c: #be123c; --c2: #6d28d9; --c3: #1d4ed8; }
+.wr-portal.t-cyan { --c: #0e7490; --c2: #1d4ed8; --c3: #6d28d9; }
+
+.wr-portal .sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background:
+    radial-gradient(80% 60% at 85% 0%, color-mix(in srgb, var(--c) 40%, #fff), transparent 70%),
+    linear-gradient(165deg, color-mix(in srgb, var(--c) 86%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 60%, #000));
+  transition: transform 0.62s var(--lift);
+}
+/* From what was clicked; without it, the page opens on the portal. */
+.wr-portal .grow { --go: 0.3s; animation: wr-portal-grow 0.48s cubic-bezier(0.77, 0, 0.175, 1) both; }
+@keyframes wr-portal-grow { from { clip-path: inset(var(--t) var(--r) var(--b) var(--l) round 28px); } to { clip-path: inset(0 round 0); } }
+
+.wr-portal .band { position: absolute; inset: 0; visibility: hidden; transition: transform 0.62s var(--lift); }
+.wr-portal .b1 { z-index: 1; background: var(--c2); }
+.wr-portal .b2 { z-index: 0; background: var(--c3); }
+.wr-portal.leaving { pointer-events: none; }
+.wr-portal.leaving .band { visibility: visible; }
+.wr-portal.leaving .sheet { transform: translateY(-101%); }
+.wr-portal.leaving .b1 { transform: translateY(-101%); transition-delay: 0.09s; }
+.wr-portal.leaving .b2 { transform: translateY(-101%); transition-delay: 0.18s; }
+.wr-portal.leaving .stage { transition: opacity 0.3s ease, transform 0.5s var(--out); opacity: 0; transform: translateY(-40px) scale(1.06); }
+
+.wr-portal .holo {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(115deg, transparent 28%, rgb(255 255 255 / 0.22) 42%, rgb(255 190 235 / 0.2) 49%, rgb(170 225 255 / 0.22) 56%, transparent 70%) 0 0 / 280% 100%,
+    repeating-linear-gradient(55deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 5px);
+  animation: wr-portal-sweep 1.6s ease-in-out var(--go) both;
+}
+@keyframes wr-portal-sweep { from { background-position: 100% 0, 0 0; } to { background-position: 0 0, 0 0; } }
+
+.wr-portal .stage { position: absolute; inset: 0; display: grid; place-content: center; place-items: center; }
+.wr-portal .stage > * { grid-area: 1 / 1; }
+
+.wr-portal .ring {
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.7);
+  box-shadow: 0 0 60px rgb(255 255 255 / 0.25), inset 0 0 40px rgb(255 255 255 / 0.15);
+  opacity: 0;
+  animation: wr-portal-ring 1.3s var(--out) calc(var(--go) + 0.1s) forwards;
+}
+@keyframes wr-portal-ring { from { opacity: 0.9; transform: scale(0.5); } to { opacity: 0; transform: scale(3.4); } }
+
+.wr-portal .spark {
+  width: var(--s);
+  height: var(--s);
+  background: #fff;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  translate: var(--x) var(--y);
+  opacity: 0;
+  animation: wr-portal-twinkle 1.1s ease-in-out calc(var(--go) + var(--w)) infinite;
+}
+@keyframes wr-portal-twinkle { 0%, 100% { opacity: 0; scale: 0.3; rotate: 0deg; } 45% { opacity: 1; scale: 1; rotate: 45deg; } }
+
+.wr-portal .core { display: grid; justify-items: center; gap: 24px; z-index: 1; }
+.wr-portal .stamp { animation: wr-portal-pop 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--go) + 0.05s) backwards, wr-portal-bob 2.6s ease-in-out calc(var(--go) + 0.8s) infinite alternate; filter: drop-shadow(0 18px 30px rgb(0 0 0 / 0.35)); }
+@keyframes wr-portal-pop { from { opacity: 0; transform: translateY(70px) scale(0.55); } }
+/* Entered on the page before (`components/dashboard/wrapped_invite.js`). */
+.wr-portal.under-way .ring { display: none; }
+.wr-portal.under-way .holo { animation: none; }
+.wr-portal.under-way .stamp { animation: wr-portal-bob 2.6s ease-in-out infinite alternate; }
+@keyframes wr-portal-bob { to { transform: translateY(-8px); } }
+.wr-portal p {
+  margin: 0;
+  padding: 0 16px;
+  text-align: center;
+  font-size: clamp(26px, 5vw, 44px);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  animation: wr-portal-rise 0.5s var(--out) calc(var(--go) + 0.25s) backwards;
+}
+@keyframes wr-portal-rise { from { opacity: 0; transform: translateY(24px); } }
+
+.wr-lite .wr-portal :is(.ring, .spark, .holo) { display: none; }
+.wr-portal .spark:nth-of-type(1) { --x: -150px; --y: -120px; --s: 26px; --w: 0.35s; }
+.wr-portal .spark:nth-of-type(2) { --x: 160px; --y: -90px; --s: 18px; --w: 0.5s; }
+.wr-portal .spark:nth-of-type(3) { --x: -190px; --y: 40px; --s: 14px; --w: 0.6s; }
+.wr-portal .spark:nth-of-type(4) { --x: 190px; --y: 70px; --s: 28px; --w: 0.42s; }
+.wr-portal .spark:nth-of-type(5) { --x: -90px; --y: 150px; --s: 18px; --w: 0.7s; }
+.wr-portal .spark:nth-of-type(6) { --x: 110px; --y: 160px; --s: 14px; --w: 0.55s; }
+.wr-portal .spark:nth-of-type(7) { --x: 20px; --y: -170px; --s: 16px; --w: 0.65s; }

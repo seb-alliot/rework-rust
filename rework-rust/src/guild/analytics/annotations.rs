@@ -1,23 +1,34 @@
 //! `/analytics/annotations`: dated notes put on the curves ("tournament",
 //! "ad on X"). Whoever reads the statistics writes them.
-//!
-//! Listing them names their authors from Discord: the bot keeps it.
 use chrono::NaiveDate;
+use runique::prelude::serde_json::{Value, json};
 use runique::{
     prelude::*,
     translation::{t, tf},
 };
-use serde_json::{Value, json};
 
-use super::enter_to_write;
+use super::{
+    Asked, enter_to_read, enter_to_write,
+    periods::{self, Range},
+};
 use crate::{
-    common::{request::JsonBody, response::Failure, sent_values::length},
-    entities::analytics_annotation::{ActiveModel, Column, Entity},
-    guild::access::Own,
+    cache::shared_with_bot::forget_server_at_once,
+    common::{format::iso_date, request::JsonBody, response::Failure, sent_values::length},
+    discord::identities,
+    entities::{
+        analytics_annotation::{ActiveModel, Column, Entity},
+        member_profile as profile,
+    },
+    guild::{
+        access::{InGuild, Own},
+        network::data_server,
+    },
 };
 
 const LONGEST_LABEL: usize = 80;
 const MOST_PER_SERVER: u64 = 1000;
+const MOST_LISTED: u64 = 300;
+const AVATAR_SIZE: u16 = 64;
 
 #[derive(Deserialize)]
 pub struct NoteInPath {
@@ -76,6 +87,7 @@ pub async fn add(
     }
     .insert(db)
     .await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok((StatusCode::CREATED, Json(json!({ "id": note.id }))).into_response())
 }
 
@@ -101,5 +113,88 @@ pub async fn remove(
         return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
     }
     Entity::delete_by_id(note.id).exec(db).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
+}
+
+/// `GET /analytics/annotations`: the notes of the period asked, the oldest
+/// day first, each with the name of its author.
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Query(mut asked): Query<Asked>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter_to_read(db, &member, &mut asked).await?;
+    let range = Range::asked(&asked);
+    let guild_id = member.guild_id.as_str();
+
+    // The notes stay with their own server, even inside a network.
+    let notes = Entity::find()
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::DateKey.gte(periods::key(range.start)))
+        .filter(Column::DateKey.lte(periods::key(range.end)))
+        .order_by_asc(Column::DateKey)
+        .order_by_asc(Column::CreatedAt)
+        .limit(MOST_LISTED)
+        .all(db)
+        .await?;
+
+    let mut author_ids: Vec<&str> = Vec::new();
+    for note in &notes {
+        if !author_ids.contains(&note.author_id.as_str()) {
+            author_ids.push(&note.author_id);
+        }
+    }
+    type Names = (String, Option<String>, Option<String>, Option<String>);
+    let profiles: Vec<Names> = if author_ids.is_empty() {
+        Vec::new()
+    } else {
+        let data_id = data_server(db, guild_id).await;
+        profile::Entity::find()
+            .select_only()
+            .columns([
+                profile::Column::UserId,
+                profile::Column::DisplayName,
+                profile::Column::GlobalName,
+                profile::Column::Username,
+            ])
+            .filter(profile::Column::GuildId.eq(data_id))
+            .filter(profile::Column::UserId.is_in(author_ids.iter().copied()))
+            .into_tuple()
+            .all(db)
+            .await?
+    };
+    // Those the server shows under a name of their own, then what their
+    // profile says.
+    let shown = identities::of_members(db, guild_id, &author_ids, AVATAR_SIZE)
+        .await
+        .unwrap_or_default();
+    let name_of = |author_id: &str| -> Option<String> {
+        if let Some(identity) = shown.get(author_id) {
+            return Some(identity.name.clone());
+        }
+        let (_, shown_name, account_name, username) =
+            profiles.iter().find(|(user_id, ..)| user_id == author_id)?;
+        [shown_name, account_name, username]
+            .into_iter()
+            .flatten()
+            .next()
+            .cloned()
+    };
+
+    let notes: Vec<Value> = notes
+        .iter()
+        .map(|note| {
+            json!({
+                "id": note.id,
+                "dateKey": note.date_key,
+                "label": note.label,
+                "authorId": note.author_id,
+                "authorName": name_of(&note.author_id),
+                "createdAt": iso_date(&note.created_at),
+            })
+        })
+        .collect();
+    Ok(Json(json!(notes)).into_response())
 }

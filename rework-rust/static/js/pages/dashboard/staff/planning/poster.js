@@ -2,6 +2,7 @@
 // it: shown as an image it runs no script and loads nothing from elsewhere, so
 // that the member's own CSS touches neither the page nor another server. The
 // preview and the PNG are the same drawing.
+import { notices } from 'kotbo/notices';
 import { instantIn, writtenIn } from 'kotbo/zoned-time';
 
 const WIDTH = 1400;
@@ -208,7 +209,7 @@ for (const kind of ['input', 'change']) {
 }
 save.addEventListener('click', async () => {
   save.disabled = true;
-  await download().catch(() => alert(texts.failed));
+  await download().catch(() => notices.error(texts.failed));
   save.disabled = false;
 });
 restore();

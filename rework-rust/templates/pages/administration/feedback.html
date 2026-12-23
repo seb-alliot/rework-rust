@@ -1,0 +1,69 @@
+{% extends "layouts/administration.html" %}
+{# `feedback`: a `FeedbackPage` of `pages/administration/feedback.rs`. #}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/feedback.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    <button class="btn btn-secondary btn-md" type="button" data-rereads>
+        {{ <icon name="refresh-cw" size={13} /> }}
+        {{ feedback.text.cns_refresh }}
+    </button>
+{% endblock actions %}
+{% block content %}
+    {% set text = feedback.text %}
+    <div class="console__parts">
+        <div class="console__parts"
+             id="feedback-failures"
+             data-live-part=""
+             {% if not feedback.failures %}hidden{% endif %}>
+            {% for failure in feedback.failures %}{{ <callout level="danger" text={failure} /> }}{% endfor %}
+        </div>
+        <div class="report-filters" id="feedback-filters" data-live-part="">
+            {{ <filters label={text.cns_fb_status} filters={feedback.statuses} /> }}
+            {{ <filters label={text.cns_fb_type} filters={feedback.types} /> }}
+        </div>
+        <div id="feedback-list" data-live-part="">
+            {% if feedback.lines %}
+                <ul class="reports">
+                    {% for line in feedback.lines %}
+                        <li>
+                            <a href="{{ line.opens }}">
+                                <span class="reports__top">
+                                    {{ <admin_badge label={line.status.label} tone={line.status.tone} size="sm" /> }}
+                                    {{ <admin_badge label={line.kind} size="sm" /> }}
+                                    <b>{{ line.author }}</b>
+                                    <small>{{ <local_date date={line.date} /> }}</small>
+                                </span>
+                                <span class="reports__text">{{ line.message }}</span>
+                                {% if line.answers %}<small>{{ line.answers }}</small>{% endif %}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% elif feedback.has_list %}
+                {{ <empty_state icon="message-square" title={text.cns_fb_none} description={text.cns_fb_none_about} /> }}
+            {% endif %}
+        </div>
+        <dialog class="modal drawer"
+                id="feedback-drawer"
+                aria-labelledby="feedback-drawer-title">
+            <div id="feedback-panel" data-live-part="">
+                {% if feedback.panel %}{{ <feedback_panel panel={feedback.panel} text={text} /> }}{% endif %}
+            </div>
+        </dialog>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/opened_drawer.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/feedback.js" %}'></script>
+{% endblock scripts %}

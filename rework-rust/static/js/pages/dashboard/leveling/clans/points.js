@@ -1,5 +1,6 @@
 // The points of the clans: `components/clans/points.html`. Draws what a level
 // gives once the scale follows its cost, and gives or takes points by hand.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const gains = document.getElementById('clan-gains');
@@ -90,7 +91,7 @@ function showWays(form) {
 
 async function give(form, way) {
   const amount = Number(form.elements.amount.value);
-  if (form.elements.amount.value === '' || !Number.isFinite(amount) || Math.round(amount) < 1) return alert(text.clan_err_invalid_amount);
+  if (form.elements.amount.value === '' || !Number.isFinite(amount) || Math.round(amount) < 1) return notices.error(text.clan_err_invalid_amount);
   const { api, said, addFailed, removeFailed } = form.dataset;
   const ofMember = Boolean(form.elements.userId);
   const body = {
@@ -104,10 +105,10 @@ async function give(form, way) {
     const answer = await send('POST', api, body);
     // What repaid a debt didn't reach the ranking: it is said.
     const repaid = answer?.debtRepaid ?? 0;
-    alert(ofMember && repaid > 0 ? filled('clan_points_debt_repaid', { amount: repaid.toLocaleString(language) }) : text[said]);
+    notices.success(ofMember && repaid > 0 ? filled('clan_points_debt_repaid', { amount: repaid.toLocaleString(language) }) : text[said]);
     location.reload();
   } catch (error) {
-    alert((typeof error.reason === 'string' && error.reason) || text[way < 0 ? removeFailed : addFailed]);
+    notices.error((typeof error.reason === 'string' && error.reason) || text[way < 0 ? removeFailed : addFailed]);
     showWays(form);
   }
 }

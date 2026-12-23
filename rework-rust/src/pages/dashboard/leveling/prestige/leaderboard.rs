@@ -8,6 +8,11 @@ use super::{
     answer::{Overview, Streak, Tier},
     safe_color,
 };
+use crate::guild::access::Own;
+use crate::guild::prestige::global_ranking;
+use crate::guild::prestige::leaderboard;
+use crate::guild::prestige::member_sheet;
+use crate::pages::dashboard::shared::route_answers::{path_with, query_in, read_answer};
 use crate::{
     pages::dashboard::shared::{
         member_visit::Visit,
@@ -220,35 +225,45 @@ pub async fn load(visit: &Visit, overview: &Overview, asked: &Asked, zone: &Tz) 
     };
 
     let (found, global) = if is_global {
-        let global = visit
-            .ask_bot::<Global>(&format!("/ranked/global?limit={MOST_GLOBAL}"))
-            .await
-            .map(|answer| {
-                answer
-                    .leaderboard
-                    .into_iter()
-                    .map(|row| row.shown(String::new(), None))
-                    .collect::<Vec<Row>>()
-            });
+        let global = read_answer::<Global>(async {
+            let path = format!("/ranked/global?limit={MOST_GLOBAL}");
+            global_ranking::read(visit.engine(), Own(visit.member.clone()), query_in(&path)?).await
+        })
+        .await
+        .map(|answer| {
+            answer
+                .leaderboard
+                .into_iter()
+                .map(|row| row.shown(String::new(), None))
+                .collect::<Vec<Row>>()
+        });
         (None, global)
     } else {
-        let found = visit
-            .ask_bot::<Page>(&format!(
+        let found = read_answer::<Page>(async {
+            let path = format!(
                 "/ranked/leaderboard?page={page}&search={}",
                 urlencoding::encode(search)
-            ))
-            .await
-            .map(|answer| Found::of(answer, search, &address, opened, &with));
+            );
+            leaderboard::read(visit.engine(), Own(visit.member.clone()), query_in(&path)?).await
+        })
+        .await
+        .map(|answer| Found::of(answer, search, &address, opened, &with));
         (found, None)
     };
     let file = match opened {
         Some(member) => Some(MemberFile {
             id: member.to_string(),
             closes: with(""),
-            shown: visit
-                .ask_bot::<File>(&format!("/ranked/members/{member}"))
+            shown: read_answer::<File>(async {
+                member_sheet::read(
+                    visit.engine(),
+                    Own(visit.member.clone()),
+                    path_with("user_id", member)?,
+                )
                 .await
-                .map(|file| ShownFile::of(file, member, zone)),
+            })
+            .await
+            .map(|file| ShownFile::of(file, member, zone)),
         }),
         None => None,
     };

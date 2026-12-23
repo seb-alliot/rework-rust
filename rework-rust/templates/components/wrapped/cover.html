@@ -1,0 +1,33 @@
+{# Another Wrapped to play from `/wrapped`. `cover`: a `Cover` of
+   `pages/my_wrapped/mod.rs`; `place`: when it is dealt. #}
+{% component wrapped_cover(cover, place: integer, server, servers, text) %}
+<button type="button"
+        class="wr-cover a-{{ cover.accent }}"
+        data-style="--i:{{ place }}"
+        data-launches="{{ cover.id }}"
+        data-title="{{ text[cover.title] }}"
+        data-tone="{{ cover.accent }}"
+        {% if cover.is_locked %}disabled{% endif %}>
+    {% if cover.is_locked %}<span class="wr-cover-soon">{{ text.wr_hub_soon }}</span>{% endif %}
+    <span class="wr-cover-art" aria-hidden="true">
+        {% if cover.id == "server" %}
+            {{ <wrapped_server_tile server={server} /> }}
+        {% elif cover.id == "global" %}
+            {% for one in servers[:3] %}{{ <wrapped_server_tile server={one} /> }}{% endfor %}
+        {% elif cover.id == "staff" %}
+            <span class="tile">{{ <icon name="shield" size={40} /> }}</span>
+        {% else %}
+            <img class="logo" src="/favicon.svg" alt="">
+        {% endif %}
+    </span>
+    <span class="wr-cover-title">{{ text[cover.title] }}</span>
+</button>
+{% endcomponent wrapped_cover %}
+
+{% component wrapped_server_tile(server) %}
+{% if server.icon_url %}
+    <img class="tile" src="{{ server.icon_url }}" alt="" crossorigin="anonymous">
+{% else %}
+    <span class="tile">{{ server.name[:1] | upper }}</span>
+{% endif %}
+{% endcomponent wrapped_server_tile %}

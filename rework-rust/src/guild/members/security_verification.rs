@@ -3,8 +3,8 @@
 //!
 //! These are settings of the server itself, even inside a network. Saving
 //! them stays with the bot: it turns the word statistics on with them.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Value, json};
 
 use crate::{
     common::response::Failure,

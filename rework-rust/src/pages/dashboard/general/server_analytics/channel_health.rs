@@ -9,8 +9,11 @@ use super::{
     chart_card::{relative_delta, written_number, written_ratio},
     overview::Ask,
 };
-use crate::pages::dashboard::shared::translated_texts::{
-    change_in, duration, percent, text, text_with,
+use crate::guild::analytics::channel_health;
+use crate::pages::dashboard::shared::{
+    page_links::channel_sheet,
+    route_answers::{query_in, read_answer},
+    translated_texts::{change_in, duration, percent, text, text_with},
 };
 
 const STATUSES: [&str; 6] = [
@@ -32,6 +35,7 @@ struct Answer {
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct Health {
+    channel_id: String,
     name: String,
     category_name: Option<String>,
     messages: f64,
@@ -65,6 +69,7 @@ struct Filter {
 #[derive(Serialize)]
 struct Row {
     name: String,
+    sheet: Option<String>,
     category: Option<String>,
     status: String,
     /// `error`, `warning` or `success`.
@@ -80,13 +85,19 @@ struct Row {
 
 /// `None` when the bot didn't answer.
 pub async fn load(ask: &Ask<'_>, asked: &Asked) -> Option<ChannelHealth> {
-    let answer = ask
-        .visit
-        .ask_bot::<Answer>(&format!(
-            "/analytics/conversation/channel-health?{}",
-            ask.settings.period_query()
-        ))
-        .await?;
+    let address = format!(
+        "/analytics/conversation/channel-health?{}",
+        ask.settings.period_query()
+    );
+    let answer = read_answer::<Answer>(async {
+        channel_health::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&address)?,
+        )
+        .await
+    })
+    .await?;
     let picked = asked
         .status
         .as_deref()
@@ -128,6 +139,7 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked) -> Option<ChannelHealth> {
                     .unwrap_or_default();
                 Row {
                     name: format!("#{}", health.name),
+                    sheet: channel_sheet(ask.visit.guild_id(), &health.channel_id),
                     category: health.category_name.clone(),
                     status: status_label(&health.status),
                     tone: match health.status.as_str() {

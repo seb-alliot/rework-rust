@@ -3,10 +3,10 @@
 //! calls and tasks. Each list is read alone, and comes empty when it fails.
 use std::future::Future;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::Condition;
 use sea_query::{Query as Statement, SelectStatement};
-use serde_json::{Value, json};
 
 use super::{Doing, enter, rows, staff_by_id};
 use crate::{
@@ -102,7 +102,7 @@ async fn tolerated(
 
 /// The members of the staff under an active blacklisting: the planning shows
 /// nothing of theirs.
-fn blacklisted() -> SelectStatement {
+pub(super) fn blacklisted() -> SelectStatement {
     Statement::select()
         .column(blacklist::Column::StaffUserId)
         .from(blacklist::Entity)

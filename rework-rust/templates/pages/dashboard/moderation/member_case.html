@@ -1,0 +1,254 @@
+{# `page`: a `CasePage` of `pages/dashboard/moderation/member_case/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}{{ page.name }} · {{ shell.guild.name }}{% endblock title %}
+{% block styles %}
+    {% set tab = "" %}
+    {% if page.content %}
+        {% set tab = page.content.tab %}
+    {% endif %}
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/server_tag.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/data/booster_badge.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/data/identity_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/save_bar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    {% if tab == "messages" or tab == "logs" %}
+        <link rel="stylesheet"
+              href='{% static "components/forms/search_focus.css" %}'>
+    {% endif %}
+    {% if tab == "resume" or tab == "analytics" %}
+        <link rel="stylesheet"
+              href='{% static "components/analytics/metric_tabs.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/analytics/series_chart.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/analytics/chart_card.css" %}'>
+    {% endif %}
+    {% if tab == "resume" or tab == "messages" %}
+        <link rel="stylesheet"
+              href='{% static "components/discord/conversation.css" %}'>
+    {% endif %}
+    {% if tab == "contenu" %}
+        <link rel="stylesheet"
+              href='{% static "components/analytics/bar_list.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/analytics/share_bar.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/analytics/content.css" %}'>
+    {% elif tab == "activite" or tab == "extra" %}
+        <link rel="stylesheet"
+              href='{% static "components/forms/member_search.css" %}'>
+    {% elif tab == "logs" %}
+        <link rel="stylesheet"
+              href='{% static "components/dashboard/journal_table.css" %}'>
+    {% elif tab == "connexions" %}
+        <link rel="stylesheet"
+              href='{% static "components/member_case/interaction_tree.css" %}'>
+    {% endif %}
+    {% if tab == "sanctions" or tab == "invites" %}
+        <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
+    {% endif %}
+    {% if tab == "sanctions" %}
+        <link rel="stylesheet"
+              href='{% static "components/sanctions/selected_rule_chips.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "css/pages/dashboard/security/sanctions.css" %}'>
+    {% endif %}
+    {% if tab == "extra" %}
+        <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/forms/search_select.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/staff/grade_chip.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/staff/hierarchy_icon.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/staff/warn_meter.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "css/pages/dashboard/staff/staff_management.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "css/pages/dashboard/staff/staff_directory.css" %}'>
+    {% endif %}
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/moderation/member_sheet.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/moderation/member_case.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = page.text %}
+    {% if not page.content %}
+        {% if page.is_unknown %}
+            {% <section_card flush={true}> %}{{ <empty_state title={text.mcm_user_not_found} description={text.mcm_user_not_found_desc} icon="user-x" /> }}{% </section_card> %}
+        {% else %}
+            {{ <callout text={text.mcm_load_error} level="danger" /> }}
+        {% endif %}
+    {% else %}
+        {% set content = page.content %}
+        <div class="member-sheet">
+            <aside class="member-sheet__rail">{{ <case_rail page={page} content={content} text={text} /> }}</aside>
+            <div class="member-sheet__main">
+                {% if content.groups | length > 1 %}{{ <page_tabs label={text.nav_members} tabs={content.groups} /> }}{% endif %}
+                {% for group in content.groups %}
+                    {% if group.active and group.tabs | length > 1 %}
+                        {{ <page_tabs label={group.label} tabs={group.tabs} /> }}
+                    {% endif %}
+                {% endfor %}
+                {% if content.is_suspected %}{{ <callout text={text.mcm_dc_desc} title={text.mcm_dc_title} level="danger" /> }}{% endif %}
+                {% if content.summary %}
+                    {{ <case_summary summary={content.summary} curve={content.curve} here={page.here} text={text} /> }}
+                {% elif content.identity %}
+                    {{ <case_identity identity={content.identity} text={text} /> }}
+                {% elif content.activity %}
+                    {{ <case_activity activity={content.activity} page={page} text={text} /> }}
+                {% elif content.tab == "analytics" %}
+                    {% if content.curve %}
+                        {% <section_card> %}
+                        <div data-keeps-chart>{{ <chart_card card={content.curve} text={text} /> }}</div>
+                        {% </section_card> %}
+                    {% else %}
+                        {% <section_card flush={true}> %}{{ <empty_state title={text.mcm_no_analytics} description={text.mcm_no_analytics_desc} icon="bar-chart-2" /> }}{% </section_card> %}
+                    {% endif %}
+                {% elif content.posted %}
+                    {{ <case_posted posted={content.posted} text={text} /> }}
+                {% elif content.messages %}
+                    {{ <case_messages messages={content.messages} text={text} /> }}
+                {% elif content.logs %}
+                    {{ <case_logs logs={content.logs} text={text} /> }}
+                {% elif content.sanctions %}
+                    {{ <case_sanctions sanctions={content.sanctions} api={page.api} text={text} /> }}
+                {% elif content.arrivals %}
+                    {{ <case_arrivals arrivals={content.arrivals} text={text} /> }}
+                {% elif content.relations %}
+                    {{ <case_relations relations={content.relations} text={text} /> }}
+                {% elif content.applications %}
+                    {{ <case_applications applications={content.applications} text={text} /> }}
+                {% elif content.linked %}
+                    {{ <case_linked linked={content.linked} may_moderate={content.may_moderate} text={text} /> }}
+                {% elif content.tab == "notes" %}
+                    {% <section_card title={text.mcm_mod_notes}> %}
+                    {% if content.note %}
+                        <p class="case-written">{{ content.note }}</p>
+                    {% else %}
+                        <p class="member-none">{{ text.fiche_note_empty }}</p>
+                    {% endif %}
+                    <p class="case-quiet">{{ text.mcm_mod_notes_desc }}</p>
+                    {% if content.may_moderate %}
+                        <div class="form-buttons case-note-button">
+                            {% if content.note %}
+                                {{ <button label={text.fiche_note_edit} opens="member-note" icon="edit-3" variant="primary" size="sm" /> }}
+                            {% else %}
+                                {{ <button label={text.fiche_note_add} opens="member-note" icon="edit-3" variant="primary" size="sm" /> }}
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    {% </section_card> %}
+                {% elif content.wellbeing %}
+                    {{ <case_wellbeing wellbeing={content.wellbeing} page={page} text={text} /> }}
+                {% elif content.staff %}
+                    {% set server = page.api ~ "/staff" %}
+                    {{ <staff_member_content file={content.staff.file} server={server} text={text} /> }}
+                    {% if content.staff.warning_form %}
+                        {{ <staff_warning_form form={content.staff.warning_form} server={server} text={text} /> }}
+                    {% endif %}
+                    {% if content.staff.blacklist_form %}
+                        {{ <staff_blacklist_form form={content.staff.blacklist_form} server={server} text={text} /> }}
+                    {% endif %}
+                {% elif content.tab == "extra" %}
+                    {{ <callout text={text.mcm_load_error} level="danger" /> }}
+                {% endif %}
+            </div>
+        </div>
+        {% if content.may_moderate %}
+            <div class="case-bar-actions">
+                <button class="btn btn-danger btn-md"
+                        type="button"
+                        data-opens="member-action"
+                        data-picks-action="WARN"
+                        aria-haspopup="dialog">{{ <icon name="gavel" size={15} /> }}{{ text.fiche_sanction }}</button>
+                {% if content.has_notes %}
+                    {% if content.note %}
+                        {{ <button label={text.fiche_note_edit} opens="member-note" icon="edit-3" variant="primary" /> }}
+                    {% else %}
+                        {{ <button label={text.fiche_note_add} opens="member-note" icon="edit-3" variant="primary" /> }}
+                    {% endif %}
+                {% endif %}
+            </div>
+            {{ <case_dialogs page={page} content={content} text={text} /> }}
+        {% endif %}
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if page.content %}
+        {% set tab = page.content.tab %}
+        <script {% csp %}
+                type="module"
+                src='{% static "js/shared/local_dates.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/layout/modal.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/dashboard/moderation/member_case.js" %}'></script>
+        {% if tab == "resume" or tab == "analytics" %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/chart_card.js" %}'></script>
+        {% endif %}
+        {% if tab == "resume" or tab == "messages" %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/discord/conversation.js" %}'></script>
+        {% endif %}
+        {% if tab == "activite" and page.content.activity.reputation and page.content.activity.reputation.writes %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/member_search.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/live_errors.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/community/reputation/adjustment.js" %}'></script>
+        {% elif tab == "sanctions" and page.content.sanctions.dossier %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/security/sanctions/report_form.js" %}'></script>
+        {% elif tab == "connexions" %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/member_case/interaction_tree.js" %}'></script>
+        {% elif tab == "wellbeing" %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/moderation/member_wellbeing.js" %}'></script>
+        {% elif tab == "extra" and page.content.staff %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/actions/menu.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/search_select.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/forms/member_search.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/staff_management.js" %}'></script>
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/staff/member_dialogs.js" %}'></script>
+        {% endif %}
+    {% endif %}
+{% endblock scripts %}

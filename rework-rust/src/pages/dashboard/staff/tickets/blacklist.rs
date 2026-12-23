@@ -3,8 +3,10 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::Rights;
+use crate::guild::tickets::blacklist;
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
+    route_answers::read_answer,
     shown_members::{MemberFiles, ShownMember},
     translated_texts::{date_and_time, day, number, text, text_with},
 };
@@ -80,14 +82,15 @@ struct Duration {
     label: String,
 }
 
-/// `None` when the bot doesn't answer.
+/// `None` when it can't be read.
 pub async fn load(
     visit: &Visit,
     rights: &Rights,
     files: &MemberFiles<'_>,
     zone: &Tz,
 ) -> Option<Blacklist> {
-    let answer = visit.ask_bot::<Answer>("/tickets/blacklist").await?;
+    let answer =
+        read_answer::<Answer>(blacklist::read(visit.engine(), visit.member.clone())).await?;
     let now = Utc::now();
     let entries = answer.entries;
     let permanent = entries.iter().filter(|entry| entry.expires_at.is_none());

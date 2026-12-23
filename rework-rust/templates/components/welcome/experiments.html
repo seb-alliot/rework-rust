@@ -48,6 +48,7 @@
                                 <button class="btn btn-primary btn-sm"
                                         type="button"
                                         data-writes="POST {{ address }}/{{ test.id }}/start"
+                                        data-confirms-label="{{ text.wx_start }}"
                                         data-confirms="{{ text.wx_start_title }}&#10;&#10;{{ text.wx_start_desc }}"
                                         data-says="{{ text.wx_started }}"
                                         data-tells-why
@@ -58,6 +59,8 @@
                                 <button class="btn btn-ghost btn-sm"
                                         type="button"
                                         data-writes="POST {{ address }}/{{ test.id }}/stop"
+                                        data-confirms-label="{{ text.wx_stop }}"
+                                        data-confirms-tone="warning"
                                         data-confirms="{{ text.wx_stop_title }}&#10;&#10;{{ text.wx_stop_desc }}"
                                         data-says="{{ text.wx_stopped }}"
                                         data-tells-why>
@@ -183,6 +186,7 @@
         type="button"
         data-writes="POST {{ ship.address }}"
         data-body="{{ ship.body | json_encode }}"
+        data-confirms-label="{{ text.wx_ship }}"
         data-confirms="{{ ship.question }}"
         data-says="{{ text.wx_shipped }}"
         data-tells-why>{{ text.wx_ship_short }}</button>

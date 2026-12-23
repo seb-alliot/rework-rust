@@ -2,10 +2,12 @@
 //! sanction asks of its author, and the progressive scales, as the settings
 //! part of `Sanctions.svelte`. The scales are drawn and edited by the page's
 //! script, from the list the bot keeps.
+use runique::prelude::serde_json::{self, Map, Value, json};
 use runique::prelude::*;
-use serde_json::{Map, Value, json};
 
 use super::saved::Saved;
+use crate::guild::moderation::ban_appeals;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     form_choices::{self, Choice, keeping},
     member_visit::Visit,
@@ -115,7 +117,10 @@ impl Settings {
         let (roles, channels, appeals) = tokio::join!(
             form_choices::roles(visit),
             form_choices::writable_channels(visit),
-            visit.ask_bot::<Appeals>("/appeals/config"),
+            read_answer::<Appeals>(ban_appeals::read_settings(
+                visit.engine(),
+                visit.member.clone()
+            )),
         );
         let role = Some(saved.moderator_role_id.clone()).filter(|id| !id.is_empty());
         let channel = Some(saved.sanction_alert_channel_id.clone()).filter(|id| !id.is_empty());

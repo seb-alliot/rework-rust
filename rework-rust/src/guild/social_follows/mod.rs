@@ -4,8 +4,8 @@
 //!
 //! Following and unfollowing stay with the bot: it asks each service whether
 //! the target exists.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use crate::{
     common::{format::iso_date, response::Failure},

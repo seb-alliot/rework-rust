@@ -1,6 +1,7 @@
 //! What the staff is asked. Votes weigh; the results wait for the member's own,
 //! not to sway it.
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
@@ -147,8 +148,7 @@ impl Card {
                     };
                     Choice {
                         text: option.text.clone(),
-                        vote: serde_json::json!({ "pollId": poll.id, "optionId": option.id })
-                            .to_string(),
+                        vote: json!({ "pollId": poll.id, "optionId": option.id }).to_string(),
                         is_mine: mine.is_some_and(|vote| vote.option_id == option.id),
                         share: is_shown.then(|| Share {
                             label: percent(part.round(), 0),

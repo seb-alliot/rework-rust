@@ -138,6 +138,8 @@
                         type="button"
                         data-writes="POST {{ api }}/lineage/{{ lineage.user_id }}/quarantine"
                         data-body='{"dryRun": false}'
+                        data-confirms-label="{{ text.arx_quarantine_confirm_button }}"
+                        data-confirms-tone="warning"
                         data-confirm-title="{{ text.arx_quarantine_confirm_title }}"
                         data-confirm-text="{{ text.arx_quarantine_confirm_desc }}"
                         data-says="{{ queues.applied }}"

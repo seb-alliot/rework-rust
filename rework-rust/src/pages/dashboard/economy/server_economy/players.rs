@@ -2,13 +2,17 @@
 use runique::prelude::*;
 
 use super::{Known, settings::Reset};
+use crate::guild::economy;
+use crate::guild::economy::inventories;
+use crate::guild::economy::players;
+use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 use crate::{
     common::format::is_discord_id,
     pages::dashboard::economy::game_items::{self, Items},
     pages::dashboard::shared::{
         discord_text::{Piece, pieces},
         form_choices::Choice,
-        page_links::svelte_page,
+        page_links::link_to,
         translated_texts::{number, text, text_with},
     },
 };
@@ -203,15 +207,26 @@ impl PlayersTab {
         };
         let bag = opened(&asked.bag);
         let held = async {
-            let path = format!("/economy/players/{}/inventory", bag.as_ref()?);
-            visit.ask_bot::<Inventory>(&path).await
+            let owner = bag.as_ref()?;
+            read_answer::<Inventory>(async {
+                inventories::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                    path_with("user_id", owner)?,
+                )
+                .await
+            })
+            .await
         };
         let catalog = async {
             bag.as_ref()?;
-            visit.ask_bot::<Items>("/economy/items").await
+            read_answer::<Items>(economy::items::read(visit.engine(), visit.member.clone())).await
         };
-        let (answer, held, catalog) =
-            tokio::join!(visit.ask_bot::<Answer>("/economy/players"), held, catalog);
+        let (answer, held, catalog) = tokio::join!(
+            read_answer::<Answer>(players::read(visit.engine(), visit.member.clone())),
+            held,
+            catalog
+        );
         let place = place_of(known.address, &search, page);
         let find = |id: &str| {
             let players = &answer.as_ref()?.players;
@@ -303,7 +318,7 @@ impl Found {
                 .map(|(rank, player)| Row {
                     rank: format!("#{rank}"),
                     file: shows_files
-                        .then(|| svelte_page(guild_id, &format!("/members/{}", player.user_id))),
+                        .then(|| link_to(guild_id, &format!("/members/{}", player.user_id))),
                     edit: with(&place, "edit", &player.user_id),
                     inventory: with(&place, "bag", &player.user_id),
                     ..player.row()

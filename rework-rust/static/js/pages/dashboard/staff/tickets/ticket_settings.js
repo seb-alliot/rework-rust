@@ -4,6 +4,7 @@
 // usual value for each field it isn't sent: every field is sent, shown or not.
 import { markSaved } from 'kotbo/actions';
 import { markdownOf } from 'kotbo/markdown';
+import { notices } from 'kotbo/notices';
 
 const root = document.getElementById('ticket-settings');
 const form = document.getElementById('ticket-config');
@@ -404,7 +405,7 @@ form.addEventListener('submit', (event) => {
     if (at < 0) continue;
     event.preventDefault();
     event.stopPropagation();
-    alert(fill(texts.emptyQuestion, { index: at + 1, type: fieldOf(row, 'label').value }));
+    notices.error(fill(texts.emptyQuestion, { index: at + 1, type: fieldOf(row, 'label').value }));
     return;
   }
 });
@@ -440,7 +441,7 @@ form.addEventListener('kotbo:write', ({ detail }) => {
 root.querySelector('[data-sets-up]').addEventListener('kotbo:written', (event) => {
   event.preventDefault();
   const made = (event.detail.answer?.items ?? []).filter(({ created }) => created).map(({ name }) => `#${name}`);
-  alert(made.length ? fill(texts.setupCreated, { names: made.join(', ') }) : texts.setupNothing);
+  notices.success(made.length ? fill(texts.setupCreated, { names: made.join(', ') }) : texts.setupNothing);
   location.reload();
 });
 

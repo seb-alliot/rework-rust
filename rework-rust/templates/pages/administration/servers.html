@@ -1,0 +1,180 @@
+{% extends "layouts/administration.html" %}
+{# `servers`: a `ServersPage` of `pages/administration/servers/mod.rs`. #}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/admin/stat.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/tiles.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/facts.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/servers.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    <button class="btn btn-secondary btn-md"
+            type="button"
+            data-writes="POST /api/admin/staff-servers/reconcile"
+            data-tells-why
+            data-says="{{ servers.text.asrv_staff_synced }}">
+        {{ <icon name="refresh-cw" size={13} /> }}
+        {{ servers.text.cns_reconcile }}
+    </button>
+{% endblock actions %}
+{% block content %}
+    <div class="console__parts"
+         data-server-list
+         data-no-invite="{{ servers.text.asrv_no_invite }}"
+         data-invite-failed="{{ servers.text.asrv_invite_error }}">
+        <div id="server-tiles" data-live-part="">
+            {% if servers.failure %}{{ <callout level="danger" text={servers.failure} /> }}{% endif %}
+            {{ <admin_tiles tiles={servers.tiles} /> }}
+        </div>
+        <div class="server-tools">
+            <label class="server-tools__search">
+                {{ <icon name="search" size={15} /> }}
+                <input id="server-search"
+                       type="search"
+                       value="{{ servers.search }}"
+                       placeholder="{{ servers.text.cns_servers_search }}"
+                       aria-label="{{ servers.text.cns_servers_search }}"
+                       autocomplete="off">
+                <button type="button"
+                        data-clears
+                        aria-label="{{ servers.text.cns_search_clear }}"
+                        hidden>{{ <icon name="x" size={13} /> }}</button>
+            </label>
+            <div class="filters"
+                 role="group"
+                 aria-label="{{ servers.text.cns_filters_label }}">
+                <button class="filters__link" type="button" data-state="" aria-current="true">
+                    {{ servers.text.cns_filter_all }} <span class="filters__count">{{ servers.all_count }}</span>
+                </button>
+                <button class="filters__link" type="button" data-state="collecting">
+                    {{ servers.text.cns_filter_collecting }} <span class="filters__count">{{ servers.collecting_count }}</span>
+                </button>
+                <button class="filters__link" type="button" data-state="failed">
+                    {{ servers.text.cns_filter_failed }} <span class="filters__count">{{ servers.failed_count }}</span>
+                </button>
+            </div>
+            <p class="server-tools__count"
+               role="status"
+               data-one="{{ servers.text.cns_result_one }}"
+               data-many="{{ servers.text.cns_result_many }}"></p>
+        </div>
+        <section class="admin-card server-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">
+                            <button type="button" data-sorts="name">{{ servers.text.cns_col_server }}{{ <icon name="chevron-down" size={12} /> }}</button>
+                        </th>
+                        <th scope="col">
+                            <button type="button" data-sorts="plan">{{ servers.text.cns_col_plan }}{{ <icon name="chevron-down" size={12} /> }}</button>
+                        </th>
+                        <th scope="col">{{ servers.text.cns_col_state }}</th>
+                        <th class="is-number" scope="col" aria-sort="descending">
+                            <button type="button" data-sorts="members">{{ servers.text.cns_col_members }}{{ <icon name="chevron-down" size={12} /> }}</button>
+                        </th>
+                        <th class="is-number is-wide" scope="col">
+                            <button type="button" data-sorts="storage">{{ servers.text.cns_col_storage }}{{ <icon name="chevron-down" size={12} /> }}</button>
+                        </th>
+                        <th class="is-number is-wide" scope="col">
+                            <button type="button" data-sorts="shard">{{ servers.text.cns_col_shard }}{{ <icon name="chevron-down" size={12} /> }}</button>
+                        </th>
+                        <th class="is-number is-wider" scope="col">
+                            <button type="button" data-sorts="joined">{{ servers.text.cns_col_added }}{{ <icon name="chevron-down" size={12} /> }}</button>
+                        </th>
+                        <th scope="col">
+                            <span class="sr-only">{{ servers.text.cns_actions }}</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="server-rows"
+                       data-live-part=""
+                       data-refresh="{{ servers.refresh }}">
+                    {% for server in servers.rows %}
+                        <tr data-id="{{ server.id }}"
+                            data-name="{{ server.name }}"
+                            data-plan="{{ server.plan }}"
+                            data-members="{{ server.member_count }}"
+                            data-storage="{{ server.storage_bytes }}"
+                            data-shard="{{ server.shard }}"
+                            data-joined="{{ server.joined_at }}"
+                            {% if server.is_collecting %}data-collecting{% endif %}
+                            {% if server.has_failed %}data-failed{% endif %}>
+                            <td>
+                                <a class="server-name" href="/admin/servers/{{ server.id }}">
+                                    <span class="server-line__icon">
+                                        {% if server.icon %}
+                                            <img src="{{ server.icon }}"
+                                                 alt=""
+                                                 loading="lazy"
+                                                 crossorigin="anonymous">
+                                        {% else %}
+                                            {{ <icon name="server" size={15} /> }}
+                                        {% endif %}
+                                    </span>
+                                    <span><b>{{ server.name }}</b><small>{{ server.id }}</small></span>
+                                </a>
+                            </td>
+                            <td>{{ <admin_badge label={server.plan} tone={server.plan_tone} size="sm" /> }}</td>
+                            <td>
+                                {% if server.progress %}
+                                    <div class="server-progress">
+                                        <span><i data-style="width: {{ server.progress.percent }}%;"></i></span>
+                                        <small>{{ server.progress.label }}</small>
+                                    </div>
+                                {% elif server.has_failed %}
+                                    {{ <admin_badge label={servers.text.cns_collection_failed} tone="danger" size="sm" /> }}
+                                {% endif %}
+                            </td>
+                            <td class="is-number">
+                                <b>{{ server.members }}</b>
+                            </td>
+                            <td class="is-number is-wide">{{ server.storage }}</td>
+                            <td class="is-number is-wide">#{{ server.shard }}</td>
+                            <td class="is-number is-wider">{{ <local_date date={server.joined} /> }}</td>
+                            <td>
+                                <div class="server-table__actions">
+                                    <button class="btn btn-ghost btn-sm btn-icon"
+                                            type="button"
+                                            data-invites="{{ server.id }}"
+                                            title="{{ servers.text.cns_invite_create }}"
+                                            aria-label="{{ servers.text.cns_invite_create }}">{{ <icon name="link" size={13} /> }}</button>
+                                    <a class="btn btn-ghost btn-sm btn-icon"
+                                       href="{{ server.opens }}"
+                                       title="{{ servers.text.cns_panel_open }}"
+                                       aria-label="{{ servers.text.cns_panel_open }}">{{ <icon name="chevron-right" size={13} /> }}</a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {# The failure is already said. #}
+            <div data-no-server hidden>
+                {{ <empty_state icon="server" title={servers.text.cns_servers_none} description={servers.text.cns_servers_none_desc} /> }}
+            </div>
+        </section>
+        <dialog class="modal drawer"
+                id="server-drawer"
+                aria-labelledby="server-drawer-title">
+            <div id="server-panel" data-live-part="">
+                {% if servers.panel %}{{ <server_panel panel={servers.panel} text={servers.text} /> }}{% endif %}
+            </div>
+        </dialog>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/followed_servers.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/server_invite.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/servers.js" %}'></script>
+{% endblock scripts %}

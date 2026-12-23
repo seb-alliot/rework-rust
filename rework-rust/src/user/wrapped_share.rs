@@ -3,10 +3,10 @@
 //! Wrapped, taken back by the member and read by whoever holds it.
 //!
 //! Sharing stays with the bot: it computes a Wrapped never opened yet.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 use sea_orm::Condition;
 use sea_query::Expr;
-use serde_json::{Value, json};
 
 use super::wrapped::{YEAR, is_published};
 use crate::{

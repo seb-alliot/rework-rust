@@ -1,0 +1,21 @@
+{# `last`: a `LastServer` of `pages/last_server/mod.rs`. Shown for a moment:
+   `js/pages/last_server.js` opens the server. #}
+{% extends "layouts/public.html" %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "css/pages/last_server.css" %}'>
+{% endblock styles %}
+{% block content %}
+    <main class="last-server"
+          data-signed-in="{{ last.is_signed_in }}"
+          data-guilds="{{ last.guilds | json_encode }}">
+        <p role="status">
+            <i aria-hidden="true"></i>{{ last.text.common_loading }}
+        </p>
+        <noscript><a href="/dashboard">{{ last.text.me_back_dashboard }}</a></noscript>
+    </main>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/last_server.js" %}'></script>
+{% endblock scripts %}

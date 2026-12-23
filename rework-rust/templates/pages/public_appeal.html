@@ -1,0 +1,160 @@
+{# `appeal`: an `AppealPage` of `pages/public_pages/appeal/mod.rs`. What the member
+   may contest is read, drawn and sent by `js/pages/public_appeal.js`. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {{ appeal.text.pa_title }} - Kotbo
+{% endblock title %}
+{% block styles %}
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/public_form.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/public_appeal.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = appeal.text %}
+    <div class="pf-root"
+         data-guild="{{ appeal.guild_id }}"
+         data-said="{{ appeal.said | json_encode }}"
+         data-visitor="{{ appeal.visitor | json_encode }}">
+        {% csrf %}
+        <div class="pf-loading" data-appeal-loading>
+            <i></i>
+            <p>{{ text.pa_loading }}</p>
+        </div>
+        <div class="pf-missing" data-appeal-missing hidden>
+            {{ <icon name="lock" size={56} /> }}
+            <h1>{{ text.pa_unavailable }}</h1>
+            <p>{{ text.pa_unavailable_desc }}</p>
+        </div>
+        <div class="pf-column" data-appeal-shown hidden>
+            <div class="pf-banner" data-appeal-banner hidden>
+                <img alt="">
+            </div>
+            <div class="pf-card pf-card--topped pa-head">
+                <img class="pf-logo" data-appeal-logo alt="" hidden>
+                <div>
+                    <h1 data-appeal-server></h1>
+                    <p>{{ text.pa_title }}</p>
+                    <p class="pa-head__welcome" data-appeal-welcome hidden></p>
+                </div>
+            </div>
+            {# One of these at a time. #}
+            <div class="pf-card pa-notice" data-appeal-state="sign-in" hidden>
+                {{ <icon name="lock" size={48} /> }}
+                <h2>{{ text.pa_login_required }}</h2>
+                <p>{{ text.pa_login_desc }}</p>
+                <a class="pf-submit pa-discord" href="{{ appeal.sign_in }}">{{ text.pa_login_button }}</a>
+            </div>
+            <div class="pf-card pf-sent" data-appeal-state="sent" hidden>
+                <span class="pf-sent__mark">{{ <icon name="check" size={40} /> }}</span>
+                <h2>{{ text.pa_sent_title }}</h2>
+                <p data-appeal-confirmation>{{ text.pa_sent_desc }}</p>
+            </div>
+            <div class="pf-card pa-asked" data-appeal-state="asked" hidden>
+                <div class="pa-asked__head">
+                    {{ <icon name="message-square" size={32} /> }}
+                    <div>
+                        <h2>{{ text.pa_needs_info_title }}</h2>
+                        <p>{{ text.pa_needs_info_desc }}</p>
+                    </div>
+                </div>
+                <div class="pa-thread" data-appeal-asked-thread></div>
+                <textarea class="pf-input"
+                          rows="5"
+                          maxlength="2000"
+                          aria-label="{{ text.pa_response_placeholder }}"
+                          placeholder="{{ text.pa_response_placeholder }}"
+                          data-appeal-response></textarea>
+                <p class="pf-error" data-appeal-response-refusal hidden></p>
+                <div class="pa-end">
+                    <button type="button"
+                            class="pf-submit"
+                            title="{{ text.common_reason_fill_field }}"
+                            data-appeal-responds
+                            disabled>{{ text.pa_send_response }}</button>
+                </div>
+            </div>
+            <div class="pa-states" data-appeal-state="pending" hidden>
+                <div class="pf-card pa-notice">
+                    {{ <icon name="clock" size={48} /> }}
+                    <h2>{{ text.pa_pending_title }}</h2>
+                    <p>
+                        <span data-appeal-forwarded hidden>{{ text.pa_response_forwarded }}</span>
+                        <span data-appeal-pending></span>
+                        {{ text.pa_pending_dm }}
+                    </p>
+                </div>
+                <div class="pf-card pa-history" data-appeal-history hidden>
+                    <h3>{{ <icon name="message-square" size={18} /> }}{{ text.pa_discussion_history }}</h3>
+                    <div class="pa-thread" data-appeal-pending-thread></div>
+                </div>
+            </div>
+            <div class="pf-card pa-notice" data-appeal-state="not_banned" hidden>
+                {{ <icon name="check" size={48} /> }}
+                <h2>{{ text.pa_not_banned }}</h2>
+                <p>
+                    {{ text.pax_account }} <b data-appeal-account></b> {{ text.pa_not_banned_desc }}
+                    <span data-appeal-accepted hidden></span>
+                </p>
+            </div>
+            <div class="pf-card pa-notice" data-appeal-state="blacklisted" hidden>
+                {{ <icon name="ban" size={48} /> }}
+                <h2>{{ text.pa_not_allowed }}</h2>
+                <p>{{ text.pa_not_allowed_desc }}</p>
+                <p class="pa-notice__reason" data-appeal-reason hidden></p>
+            </div>
+            <div class="pf-card pa-notice" data-appeal-state="cooldown" hidden>
+                {{ <icon name="clock" size={48} /> }}
+                <h2>{{ text.pa_denied_recently }}</h2>
+                <p>
+                    <span data-appeal-denied></span>
+                    <span data-appeal-cooldown hidden>{{ text.pa_cooldown_until }} <b class="pa-accent" data-appeal-until></b>.</span>
+                </p>
+            </div>
+            <div class="pf-card pa-notice" data-appeal-state="nothing_to_appeal" hidden>
+                {{ <icon name="check" size={48} /> }}
+                <h2>{{ text.pa_nothing_title }}</h2>
+                <p>{{ text.pa_nothing_desc }}</p>
+            </div>
+            <div class="pf-card pa-notice" data-appeal-state="active_appeal" hidden>
+                {{ <icon name="clock" size={48} /> }}
+                <h2>{{ text.pa_already_pending }}</h2>
+                <p>{{ text.pa_already_pending_desc }}</p>
+            </div>
+            <div class="pa-states" data-appeal-state="form" hidden>
+                <div class="pf-card pa-account">
+                    {% if appeal.visitor and appeal.visitor.avatar_url %}<img src="{{ appeal.visitor.avatar_url }}" alt="">{% endif %}
+                    <div>
+                        <p data-appeal-who></p>
+                        <p data-appeal-found></p>
+                    </div>
+                    <button type="button" class="pf-account__out" data-appeal-signs-out>{{ text.pa_switch_account }}</button>
+                </div>
+                <div class="pf-card pa-sanctions" data-appeal-sanctions hidden>
+                    <p class="pf-field__label">
+                        {{ text.pa_pick_sanctions }}<span class="pf-field__required" data-appeal-must-pick hidden>*</span>
+                    </p>
+                    <p class="pf-field__description" data-appeal-pick-hint></p>
+                    <div class="pf-choices" data-appeal-sanction-list></div>
+                </div>
+                <div class="pf-fields" data-appeal-fields></div>
+                <div class="pf-refusal" data-appeal-refusal role="alert" hidden></div>
+                <div class="pa-end pa-end--last">
+                    <button type="button" class="pf-submit" data-appeal-submits>{{ text.pa_submit }}</button>
+                </div>
+            </div>
+            <div class="pf-card pa-notice" data-appeal-state="no-form" hidden>
+                {{ <icon name="settings" size={48} /> }}
+                <p>{{ text.pa_no_form }}</p>
+            </div>
+            <p class="pf-foot">
+                {{ text.pa_powered_by }} <b>Kotbo</b>
+            </p>
+        </div>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/public_appeal.js" %}'></script>
+{% endblock scripts %}

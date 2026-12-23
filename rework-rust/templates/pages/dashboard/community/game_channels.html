@@ -68,6 +68,8 @@
                                     <button class="btn btn-secondary btn-sm"
                                             type="button"
                                             data-writes="POST {{ fun.api }}/{{ game.reset.path }}/reset"
+                                            data-confirms-label="{{ game.reset.confirms }}"
+                                            data-confirms-tone="{{ game.reset.tone }}"
                                             data-confirms="{{ game.reset.question }}"
                                             data-tells-why
                                             {% if not fun.may_manage %}disabled title="{{ text.common_reason_no_permission }}"{% endif %}>

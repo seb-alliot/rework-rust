@@ -4,6 +4,7 @@
 //                        `[data-engaged]` checked, what is still staked too
 //   [data-needs-engaged] nothing is owed for good: that box has to be checked
 import { show } from 'kotbo/live-parts';
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const language = document.documentElement.lang;
@@ -30,10 +31,10 @@ document.addEventListener('click', async ({ target }) => {
     dialog.close();
     // What stays owed is what the bot says, not what the page showed.
     const left = answer?.remaining ?? 0;
-    alert(left > 0 ? text.clan_bets_debt_cleared_partial.replace('{amount}', left.toLocaleString(language)) : text.clan_bets_debt_cleared);
+    notices.success(left > 0 ? text.clan_bets_debt_cleared_partial.replace('{amount}', left.toLocaleString(language)) : text.clan_bets_debt_cleared);
     show(location.href, { isAsked: false });
   } catch (error) {
     button.disabled = false;
-    alert((typeof error.reason === 'string' && error.reason) || document.body.dataset.saveFailed);
+    notices.error((typeof error.reason === 'string' && error.reason) || document.body.dataset.saveFailed);
   }
 });

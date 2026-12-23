@@ -1,6 +1,7 @@
 // The appeals tab, as `BanAppeals.svelte` runs it: the public link, the decision
 // on an appeal and on each sanction it contests, and what the settings form
 // cannot say by itself (the cooldown and form of each kind of sanction).
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const failure = (reason, fallback) => (typeof reason === 'string' && reason ? reason : fallback);
@@ -9,7 +10,7 @@ const failure = (reason, fallback) => (typeof reason === 'string' && reason ? re
 document.addEventListener('click', ({ target }) => {
   const copier = target.closest('[data-copies-path]');
   if (!copier) return;
-  navigator.clipboard.writeText(`${location.origin}${copier.dataset.copiesPath}`).then(() => alert(copier.dataset.copied));
+  navigator.clipboard.writeText(`${location.origin}${copier.dataset.copiesPath}`).then(() => notices.success(copier.dataset.copied));
 });
 
 // ── One appeal ──
@@ -26,34 +27,34 @@ if (box) {
     for (const button of buttons()) button.disabled = true;
     try {
       await send('POST', `${words.api}${path}`, body);
-      alert(said);
+      notices.success(said);
       if (next) location.assign(next);
       else location.reload();
     } catch ({ reason: why }) {
-      alert(failure(why, words.failed));
+      notices.error(failure(why, words.failed));
       for (const button of buttons()) button.disabled = false;
     }
   }
 
-  box.addEventListener('click', ({ target }) => {
+  box.addEventListener('click', async ({ target }) => {
     const applies = target.closest('[data-applies]');
     if (applies) {
       const item = applies.dataset.applies;
       const outcome = box.querySelector(`[data-outcome="${item}"]`)?.value ?? 'UPHELD';
-      if (outcome === 'DELETED' && !confirm(words.deleteItem)) return;
+      if (outcome === 'DELETED' && !await asks(words.deleteItem, { confirmLabel: words.deleteItemLabel, tone: 'danger' })) return;
       post(`/items/${item}`, { outcome, note: reason() || undefined }, words.applied);
       return;
     }
     const decides = target.closest('[data-decides]');
     if (decides) {
       const decision = decides.dataset.decides;
-      if (decision !== 'ACCEPTED' && !reason()) return alert(words.reasonRequired);
-      if (decision === 'DENIED_PERMANENT' && !confirm(words.permanent)) return;
+      if (decision !== 'ACCEPTED' && !reason()) return notices.error(words.reasonRequired);
+      if (decision === 'DENIED_PERMANENT' && !await asks(words.permanent, { confirmLabel: words.permanentLabel, tone: 'danger' })) return;
       post('/decide', { decision, reason: reason() || undefined, outcomes: outcomes() }, decision === 'ACCEPTED' ? words.accepted : words.denied, closed);
       return;
     }
     if (target.closest('[data-asks-info]')) {
-      if (!reason()) return alert(words.askQuestion);
+      if (!reason()) return notices.error(words.askQuestion);
       post('/request-info', { question: reason() }, words.infoSent, closed);
     }
   });

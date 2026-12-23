@@ -73,7 +73,9 @@
                                 data-writes="PATCH {{ address }}"
                                 data-body='{"action": "DELETE"}'
                                 data-tells-why
-                                data-confirms="{{ text.cm_confirm_close_temp_title }}  {{ text.cm_confirm_close_temp_desc }}">
+                                data-confirms-label="{{ text.cm_close_channel }}"
+                                data-confirms-tone="danger"
+                                data-confirms="{{ text.cm_confirm_close_temp_title }}&#10;{{ text.cm_confirm_close_temp_desc }}">
                             {{ <icon name="trash-2" size={13} /> }}{{ text.common_close }}
                         </button>
                     {% endif %}

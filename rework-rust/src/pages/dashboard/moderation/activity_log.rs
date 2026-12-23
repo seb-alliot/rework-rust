@@ -3,6 +3,7 @@ use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use super::journal_table::{Asked, Column, Entry, Journal, JournalTable, State};
 use crate::common::response::Failure;
+use crate::pages::dashboard::shared::route_answers::read_state;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -121,7 +122,7 @@ pub async fn activity_log(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, state, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, JOURNAL.path),
-        visit.ask_bot::<State>("/state"),
+        read_state::<State>(&visit),
         visit.timezone(&engine),
     );
     let (Some((shell, overview)), zone) = (shell?, zone?) else {

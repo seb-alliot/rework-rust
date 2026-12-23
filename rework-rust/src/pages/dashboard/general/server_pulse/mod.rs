@@ -22,10 +22,17 @@ use crate::pages::dashboard::{
         measures::{Figure, PageTab, Score},
         member_visit::Visit,
         page_links::link_to,
+        route_answers::{query_in, read_answer},
         translated_texts::{Texts, text, text_with, texts},
     },
 };
-use crate::{common::response::Failure, guild::modules::plan::FREE};
+use crate::{
+    common::response::Failure,
+    guild::{
+        analytics::{predictions, pulse as scores},
+        modules::plan::FREE,
+    },
+};
 
 const TEMPLATE: &str = "pages/dashboard/general/server_pulse.html";
 const PATH: &str = "/pulse";
@@ -116,7 +123,7 @@ pub struct Asked {
 #[derive(Serialize, Default)]
 struct PulsePage {
     tabs: Vec<PageTab>,
-    /// The bot didn't answer.
+    /// It couldn't be read.
     is_unavailable: bool,
     /// No day has a score yet.
     is_empty: bool,
@@ -211,9 +218,11 @@ fn tabs(guild_id: &str, current: Tab, is_free: bool) -> Vec<PageTab> {
 impl PulsePage {
     async fn show_forecast(&mut self, visit: &Visit, asked: &Asked) {
         let period = forecast::period_of(asked.days.as_deref());
-        let predictions = visit
-            .ask_bot::<Predictions>(&format!("/predictions?days={period}"))
-            .await;
+        let predictions = read_answer::<Predictions>(async {
+            let asked = query_in(&format!("/predictions?days={period}"))?;
+            predictions::read(visit.engine(), visit.member.clone(), asked).await
+        })
+        .await;
         self.is_unavailable = predictions.is_none();
         self.forecast = Some(Forecast::of(
             predictions.as_ref(),
@@ -232,7 +241,8 @@ impl PulsePage {
                 None
             }
         };
-        let (pulse, watch) = tokio::join!(visit.ask_bot::<Pulse>("/pulse"), watch);
+        let pulse = read_answer::<Pulse>(scores::read(visit.engine(), visit.member.clone()));
+        let (pulse, watch) = tokio::join!(pulse, watch);
         let Some(pulse) = pulse else {
             self.is_unavailable = true;
             return;

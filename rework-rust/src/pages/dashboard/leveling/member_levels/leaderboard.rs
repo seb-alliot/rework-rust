@@ -2,11 +2,15 @@
 use runique::prelude::*;
 
 use super::{Asked, answer::Stats, level_curve::LevelCurve};
+use crate::guild::access::Own;
+use crate::guild::leveling::leaderboard;
+use crate::guild::members::identities;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::{
     pages::dashboard::shared::{
         boost_badges::BoostBadge,
         member_visit::Visit,
-        page_links::{link_to, svelte_page},
+        page_links::{link_to, server_sheet},
         translated_texts::{decimal, number, text, text_with},
     },
     settings::SETTINGS,
@@ -54,8 +58,13 @@ struct Identity {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all(deserialize = "camelCase"))]
 struct ServerTag {
+    #[serde(skip_serializing)]
+    guild_id: String,
     tag: String,
     badge_url: Option<String>,
+    /// The sheet of the server it comes from.
+    #[serde(skip_deserializing)]
+    sheet: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -114,17 +123,19 @@ pub async fn load(
     let search = asked.q.as_deref().unwrap_or_default().trim();
     let page = asked.page.unwrap_or(1).max(1);
     let address = link_to(id, "/leveling/leaderboard");
-    let found = visit
-        .ask_bot::<Page>(&format!(
+    let found = read_answer::<Page>(async {
+        let path = format!(
             "/leveling/leaderboard?page={page}&search={}",
             urlencoding::encode(search)
-        ))
-        .await;
+        );
+        leaderboard::read(visit.engine(), Own(visit.member.clone()), query_in(&path)?).await
+    })
+    .await;
     let found = match found {
         Some(page) => {
             let who = identities(visit, &page.rows).await;
-            Some(Found::of(page, &who, curve, search, &address, |user| {
-                shows_files.then(|| svelte_page(id, &format!("/members/{user}")))
+            Some(Found::of(id, page, &who, curve, search, &address, |user| {
+                shows_files.then(|| link_to(id, &format!("/members/{user}")))
             }))
         }
         None => None,
@@ -166,14 +177,17 @@ async fn identities(visit: &Visit, rows: &[Ranked]) -> HashMap<String, Option<Id
         return HashMap::new();
     }
     let ids: Vec<&str> = rows.iter().map(|row| row.user_id.as_str()).collect();
-    visit
-        .ask_bot::<Identities>(&format!("/members/identities?ids={}", ids.join(",")))
-        .await
-        .map_or_else(HashMap::new, |answer| answer.identities)
+    read_answer::<Identities>(async {
+        let path = format!("/members/identities?ids={}", ids.join(","));
+        identities::read(visit.engine(), visit.member.clone(), query_in(&path)?).await
+    })
+    .await
+    .map_or_else(HashMap::new, |answer| answer.identities)
 }
 
 impl Found {
     fn of(
+        guild_id: &str,
         page: Page,
         who: &HashMap<String, Option<Identity>>,
         curve: LevelCurve,
@@ -188,7 +202,7 @@ impl Found {
                 let identity = who.get(&row.user_id).and_then(Option::as_ref);
                 Row {
                     file: file_of(&row.user_id),
-                    ..row.shown(curve, identity)
+                    ..row.shown(guild_id, curve, identity)
                 }
             })
             .collect();
@@ -230,7 +244,7 @@ impl Found {
 
 impl Ranked {
     /// Its file is left out.
-    fn shown(self, curve: LevelCurve, identity: Option<&Identity>) -> Row {
+    fn shown(self, guild_id: &str, curve: LevelCurve, identity: Option<&Identity>) -> Row {
         let start = curve.xp_for(self.level - 1);
         let needed = (curve.xp_for(self.level) - start).max(1);
         let earned = (self.xp - start).clamp(0, needed);
@@ -258,6 +272,7 @@ impl Ranked {
             tag: identity
                 .and_then(|identity| identity.server_tag.clone())
                 .map(|tag| ServerTag {
+                    sheet: server_sheet(guild_id, &tag.guild_id),
                     badge_url: tag.badge_url.filter(|url| url.starts_with(DISCORD_IMAGES)),
                     ..tag
                 }),

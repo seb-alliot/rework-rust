@@ -4,22 +4,22 @@
 //!
 //! Reading them stays with the bot, which tells with them whether AegisAI
 //! answers; so do trying a sentence and deciding a detection.
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::{
     prelude::*,
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use serde_json::{Map, Value, json};
 
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        bot_cache::forget_server_at_once,
-        db::now,
+        db::{create_or_change, now},
         format::{is_discord_id, iso_date, merged},
         request::JsonBody,
         response::Failure,
     },
-    entities::aegis_config::{ActiveModel, Entity, Model},
+    entities::aegis_config::{ActiveModel, Column, Entity, Model},
     guild::{
         access::{InGuild, Own},
         features::sections::{self, Sections},
@@ -399,7 +399,7 @@ pub async fn configure(
     }
 
     let config = if is_new {
-        row.insert(db).await?
+        create_or_change(db, row, &[Column::GuildId]).await?
     } else {
         row.update(db).await?
     };

@@ -20,6 +20,8 @@ struct Page {
     feature: Option<&'static str>,
     /// Said here when the module registry doesn't.
     plan: Option<Plan>,
+    /// Opened from another page: only the search palette lists it.
+    is_hidden: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Serialize)]
@@ -38,6 +40,7 @@ const fn page(name: &'static str, icon: &'static str, path: &'static str) -> Pag
         path,
         feature: None,
         plan: None,
+        is_hidden: false,
     }
 }
 
@@ -52,6 +55,13 @@ impl Page {
     const fn with_plan(self, plan: Plan) -> Self {
         Self {
             plan: Some(plan),
+            ..self
+        }
+    }
+
+    const fn hidden(self) -> Self {
+        Self {
+            is_hidden: true,
             ..self
         }
     }
@@ -88,8 +98,18 @@ const MODERATION: &[Page] = &[
 
 const SECURITY: &[Page] = &[
     page("nav_security_overview", "shield-check", "/security").of("raid_protection"),
+    page(
+        "nav_security_quick_setup",
+        "sparkles",
+        "/security/quick-setup",
+    )
+    .of("automod")
+    .hidden(),
     page("nav_security_antiraid", "shield-x", "/security/anti-raid").of("raid_protection"),
     page("nav_security_filters", "shield-alert", "/security/filters").of("automod"),
+    page("nav_nicknames", "user", "/security/filters/nicknames")
+        .of("nickname_moderation")
+        .hidden(),
     page("nav_aegis", "sparkles", "/security/aegis")
         .of("automod")
         .with_plan(Plan::Plus),
@@ -100,6 +120,9 @@ const SECURITY: &[Page] = &[
         "/security/sanctions",
     )
     .of("sanctions"),
+    page("nav_ban_appeals", "gavel", "/security/sanctions/appeals")
+        .of("ban_appeals")
+        .hidden(),
 ];
 
 const LEVELING: &[Page] = &[
@@ -113,6 +136,9 @@ const LEVELING: &[Page] = &[
 
 const ECONOMY: &[Page] = &[
     page("nav_economy", "coins", "/economy").of("economy"),
+    page("nav_economy_quick_setup", "sparkles", "/economy-setup")
+        .of("economy")
+        .hidden(),
     page("nav_rpg", "swords", "/rpg").of("economy"),
     page("nav_marketplace", "shopping-bag", "/marketplace").of("marketplace"),
     page("nav_quests", "compass", "/quests").of("quests"),
@@ -149,6 +175,16 @@ const STAFF: &[Page] = &[
     page("wb_title", "heart", "/wellbeing").of("wellbeing"),
     page("nav_planning", "calendar", "/planning").of("absences"),
     page("nav_doing_lists", "list-checks", "/doing-lists").of("doing_lists"),
+    page("nav_polls", "bar-chart", "/staff-management/polls")
+        .of("polls")
+        .hidden(),
+    page(
+        "nav_discipline",
+        "alert-circle",
+        "/staff-management/warnings",
+    )
+    .of("discipline")
+    .hidden(),
 ];
 
 const CONFIG: &[Page] = &[
@@ -181,10 +217,12 @@ const ADMINISTRATION: Page = page("nav_administration", "lock", "/admin");
 #[derive(Clone, Serialize)]
 pub struct MenuPage {
     /// Its address in the Svelte dashboard, which the favourites are kept by.
-    path: &'static str,
-    href: String,
-    name: String,
-    icon: &'static str,
+    pub(super) path: &'static str,
+    pub(super) href: String,
+    pub(super) name: String,
+    pub(super) icon: &'static str,
+    #[serde(skip)]
+    is_hidden: bool,
     current: bool,
     /// Its module is off: the page offers to turn it back on.
     off: bool,
@@ -201,6 +239,9 @@ pub struct Space {
     icon: &'static str,
     current: bool,
     pages: Vec<MenuPage>,
+    /// Those only the search palette lists.
+    #[serde(skip)]
+    hidden: Vec<MenuPage>,
 }
 
 #[derive(Serialize)]
@@ -219,6 +260,20 @@ impl Menu {
             .flat_map(|space| &space.pages)
             .chain(&self.general)
             .any(|page| page.path == path && !page.off)
+    }
+
+    /// Every page by group, for the search palette.
+    pub(super) fn groups(&self) -> Vec<(String, Vec<&MenuPage>)> {
+        let general: (String, Vec<&MenuPage>) =
+            (text("nav_group_general"), self.general.iter().collect());
+        let spaces = self.spaces.iter().map(|space| {
+            let pages = space.pages.iter().chain(&space.hidden);
+            (space.name.clone(), pages.collect())
+        });
+        std::iter::once(general)
+            .filter(|(_, pages)| !pages.is_empty())
+            .chain(spaces)
+            .collect()
     }
 }
 
@@ -278,13 +333,17 @@ impl Reader<'_> {
         let spaces: Vec<Space> = groups
             .into_iter()
             .map(|(key, name, icon, pages)| {
-                let pages = self.pages(pages, |page| key != "staff" || self.sees_staff_page(page));
+                let (hidden, pages) = self
+                    .pages(pages, |page| key != "staff" || self.sees_staff_page(page))
+                    .into_iter()
+                    .partition::<Vec<_>, _>(|page| page.is_hidden);
                 Space {
                     key,
                     name: text(name),
                     icon,
                     current: pages.iter().any(|page| page.current),
                     pages,
+                    hidden,
                 }
             })
             .filter(|space| !space.pages.is_empty())
@@ -299,7 +358,11 @@ impl Reader<'_> {
         }
         let by_path: HashMap<&str, &MenuPage> = general
             .iter()
-            .chain(spaces.iter().flat_map(|space| &space.pages))
+            .chain(
+                spaces
+                    .iter()
+                    .flat_map(|space| space.pages.iter().chain(&space.hidden)),
+            )
             .map(|page| (page.path, page))
             .collect();
         let pinned = self
@@ -334,6 +397,7 @@ impl Reader<'_> {
             href: link_to(self.guild_id, page.path),
             name,
             icon: page.icon,
+            is_hidden: page.is_hidden,
             current: page.path == self.path,
             off: module
                 .is_some_and(|module| self.state.module_states.get(&module.key) == Some(&false)),

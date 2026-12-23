@@ -1,6 +1,6 @@
 //! What the shards of the tower buy for good, a level at a time.
+use runique::prelude::serde_json::{self, Value};
 use runique::prelude::*;
-use serde_json::Value;
 
 use super::{
     Tower,

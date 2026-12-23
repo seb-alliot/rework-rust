@@ -2,9 +2,9 @@
 //! scores of the last days say about the thresholds to choose.
 //!
 //! Changing the settings stays with the bot.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
-use serde_json::{Value, json};
 
 use super::{Doing, enter};
 use crate::{

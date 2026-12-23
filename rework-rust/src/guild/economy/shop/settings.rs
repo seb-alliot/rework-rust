@@ -1,7 +1,7 @@
 //! `PUT /api/shop-admin/{guild_id}/settings`: whether the shop is open,
 //! where its orders go, and the look of its page on the web.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{
@@ -123,7 +123,7 @@ pub async fn write(
     Ok(Json(json!({ "settings": shown(&saved) })).into_response())
 }
 
-fn shown(settings: &settings::Model) -> Value {
+pub(super) fn shown(settings: &settings::Model) -> Value {
     json!({
         "guildId": settings.guild_id,
         "enabled": settings.enabled,

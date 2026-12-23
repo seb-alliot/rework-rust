@@ -4,6 +4,8 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::common::response::Failure;
+use crate::guild::staff::evaluations;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -118,7 +120,7 @@ pub async fn evaluations(
 ) -> Result<Response, Failure> {
     let (shell, answer, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>("/evaluations"),
+        read_answer::<Answer>(evaluations::read(visit.engine(), visit.member.clone())),
         visit.timezone(&engine),
     );
     let (Some((shell, _)), zone) = (shell?, zone?) else {

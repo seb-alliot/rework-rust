@@ -1,7 +1,7 @@
 //! `GET /economy/config`: the settings of the game, with the three modules
 //! the page needs to know about and that live elsewhere.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{
@@ -16,7 +16,7 @@ use crate::{
 /// The settings of a server, written with the defaults of the database the
 /// first time they are read. Two requests may write them at once: the second
 /// one changes nothing.
-async fn of_server(db: &ADb, data_id: &str) -> Result<Model, DbErr> {
+pub(super) async fn of_server(db: &ADb, data_id: &str) -> Result<Model, DbErr> {
     if let Some(settings) = Entity::find_by_id(data_id.to_string()).one(db).await? {
         return Ok(settings);
     }
@@ -107,18 +107,15 @@ fn shown(settings: &Model) -> Value {
     ])
 }
 
-/// `GET /economy/config`. Clans are a setting of the server and levels have
-/// their own: both are read on the server itself, even inside a network.
-pub async fn read(
-    Extension(engine): Extension<AEngine>,
-    member: InGuild,
-) -> Result<Response, Failure> {
-    let db = &engine.db;
-    enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
-
-    let settings = of_server(db, &data_id);
-    let clans = guild::Entity::find_by_id(member.guild_id.clone())
+/// The settings with the modules beside the game. Clans are a setting of the
+/// server and levels have their own: both are read on the server itself, even
+/// inside a network.
+pub(super) async fn with_modules(
+    db: &ADb,
+    guild_id: &str,
+    settings: &Model,
+) -> Result<Value, DbErr> {
+    let clans = guild::Entity::find_by_id(guild_id)
         .select_only()
         .columns([
             guild::Column::ClansEnabled,
@@ -129,14 +126,27 @@ pub async fn read(
     let levels = read_column::<level_config::Entity, bool>(
         db,
         level_config::Column::Enabled,
-        (level_config::Column::GuildId, member.guild_id.as_str()),
+        (level_config::Column::GuildId, guild_id),
     );
-    let (settings, clans, levels) = tokio::try_join!(settings, clans, levels)?;
+    let (clans, levels) = tokio::try_join!(clans, levels)?;
     let (clans_enabled, clan_points_from_rpg) = clans.unwrap_or_default();
 
-    let mut config = shown(&settings);
+    let mut config = shown(settings);
     config["clansEnabled"] = clans_enabled.into();
     config["clanPointsFromRpg"] = clan_points_from_rpg.into();
     config["levelingEnabled"] = levels.unwrap_or(false).into();
+    Ok(config)
+}
+
+/// `GET /economy/config`.
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+    let settings = of_server(db, &data_id).await?;
+    let config = with_modules(db, &member.guild_id, &settings).await?;
     Ok(Json(json!({ "config": config })).into_response())
 }

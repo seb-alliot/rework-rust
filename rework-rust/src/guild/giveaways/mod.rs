@@ -1,11 +1,15 @@
 //! `/api/dashboard/guilds/{guild_id}/giveaways`: the draws of a server.
 //!
-//! Here is what the database alone answers: the items a draw may give, and
-//! removing a template or a saved configuration. Running a draw posts on
-//! Discord and stays with the bot, which also checks what a template or a
-//! configuration holds.
+//! Here is what the database alone answers: the settings, the configurations
+//! saved under a name, the items a draw may give, and removing a template.
+//! Running a draw or saving the settings posts on Discord and stays with the
+//! bot, which also checks what a template holds.
+mod appearance;
+mod entry_conditions;
+pub mod listing;
 pub mod prize_items;
 pub mod saved_settings;
+pub mod settings;
 pub mod templates;
 
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
@@ -26,6 +30,9 @@ const GIVEAWAYS: &str = "giveaways";
 
 enum Doing {
     Reading,
+    /// Changing a saved configuration: for administrators and the roles
+    /// given "Configure" on the section.
+    ChangingSettings,
     /// Removing a saved configuration: for administrators and the roles
     /// given "Delete" on the section.
     RemovingSettings,
@@ -42,6 +49,7 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<String, Failu
     let may = match doing {
         Doing::Reading if is_admin || rights.can_view => true,
         Doing::Reading => return Err(sections::closed(GIVEAWAYS)),
+        Doing::ChangingSettings => is_admin || rights.can_configure,
         Doing::RemovingSettings => is_admin || rights.can_delete,
         Doing::RemovingTemplate => {
             is_admin || rights.can_delete || manages_draws(db, member).await?

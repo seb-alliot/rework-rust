@@ -10,7 +10,8 @@ mod content;
 mod gallery;
 mod growth;
 mod overview;
-mod reasons;
+pub mod page_editor;
+pub(in crate::pages) mod reasons;
 pub(crate) mod saved;
 mod settings;
 mod texts;
@@ -32,12 +33,16 @@ use self::{
     settings::Settings,
 };
 use crate::common::response::Failure;
+use crate::guild::community_site::{
+    SiteMember, comments, images, staff_profile, state as site_state, visits,
+};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         measures::PageTab,
         member_visit::Visit,
         page_links::link_to,
+        route_answers::read_answer,
         translated_texts::{Texts, text, text_with, texts},
     },
 };
@@ -136,7 +141,7 @@ pub struct Asked {
 struct SitePage {
     is_off: bool,
     modules: String,
-    /// `missing`: the bot didn't answer; `composing`: the script asks the bot
+    /// `missing`: the site can't be read; `composing`: the script asks the bot
     /// for a site made from the server; `wizard`: the member makes it; `none`:
     /// no site, and the member can't make one; `shown`.
     state: &'static str,
@@ -205,7 +210,8 @@ pub async fn site(
     let id = visit.guild_id();
     let api = format!("/api/site-admin/{id}");
     let page_address = link_to(id, PATH);
-    let state = visit.ask_bot_at::<SiteState>(&api).await;
+    let member = SiteMember::of(&engine.db, &visit.member).await?;
+    let state = read_answer::<SiteState>(site_state::read(visit.engine(), member.clone())).await;
     let mut page = SitePage {
         is_off: false,
         modules: link_to(id, "/modules"),
@@ -293,13 +299,13 @@ pub async fn site(
             _ => "views",
         };
         let zone = visit.timezone(&engine).await?;
-        let profile_path = format!("{api}/staff-profile");
         let (profile, report) = tokio::join!(
-            visit.ask_bot_at::<StaffProfileAnswer>(&profile_path),
+            read_answer::<StaffProfileAnswer>(staff_profile::read(visit.engine(), member.clone())),
             async {
                 if state.rights.view_stats {
-                    let path = format!("{api}/analytics?days={days}");
-                    visit.ask_bot_at::<AnalyticsAnswer>(&path).await
+                    let over = Query(visits::Asked::over(days));
+                    let asked = visits::read(visit.engine(), member.clone(), over);
+                    read_answer::<AnalyticsAnswer>(asked).await
                 } else {
                     None
                 }
@@ -327,8 +333,11 @@ pub async fn site(
                 .map(|(status, _)| *status)
                 .find(|status| Some(*status) == asked.status.as_deref())
                 .unwrap_or(content::COMMENT_STATUSES[0].0);
-            let path = format!("{api}/comments?status={status}");
-            let listed = visit.ask_bot_at::<CommentsAnswer>(&path).await;
+            let with_status = Query(comments::Asked {
+                status: Some(status.to_string()),
+            });
+            let written = comments::read(visit.engine(), member.clone(), with_status);
+            let listed = read_answer::<CommentsAnswer>(written).await;
             let here = format!("{page_address}/commentaires");
             shown.comments =
                 listed.map(|answer| content::comments(answer.comments, status, &here, &zone));
@@ -337,12 +346,9 @@ pub async fn site(
     }
     if tab == "apparence" {
         let zone = visit.timezone(&engine).await?;
-        let path = format!("{api}/assets");
-        let assets = visit
-            .ask_bot_at::<AssetsAnswer>(&path)
-            .await
-            .map(|answer| answer.assets)
-            .unwrap_or_default();
+        let listed =
+            read_answer::<AssetsAnswer>(images::read(visit.engine(), member.clone())).await;
+        let assets = listed.map(|answer| answer.assets).unwrap_or_default();
         page.appearance = Some(appearance::appearance(
             &state, site, assets, &page.here, &zone,
         ));

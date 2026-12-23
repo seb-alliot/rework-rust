@@ -2,6 +2,7 @@
 // is asked one case at a time, when the member picks it. It leaves the page
 // after five idle minutes, and stays out of sight while the page is kept
 // discreet, for a shared screen.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { caseOf, cases, redraw, remove, shownCases, showsBin } from './case_list.js';
 import { shownTab } from './shown_tab.js';
@@ -33,7 +34,7 @@ const file = () => shown.querySelector('[data-file]');
 const show = (state) => {
   for (const part of pane.querySelectorAll('[data-when]')) part.hidden = part.dataset.when !== state;
 };
-export const tellWhy = (error, otherwise) => alert((typeof error.reason === 'string' && error.reason) || otherwise);
+export const tellWhy = (error, otherwise) => notices.error((typeof error.reason === 'string' && error.reason) || otherwise);
 
 /** Whether what the members wrote stays out of sight: the page is kept discreet, and nobody asked to see. */
 export const keepsHidden = () => isDiscreet && !isRevealed;
@@ -117,7 +118,7 @@ async function read(id) {
   if (read.content.querySelector('[data-sign-in-again]')) return void askToSignIn();
   const fresh = read.content.querySelector('[data-file]');
   if (!fresh) {
-    alert(text.loadFailed);
+    notices.error(text.loadFailed);
     return;
   }
   const row = read.content.querySelector('template[data-row]')?.content.firstElementChild;
@@ -232,8 +233,8 @@ const STEPS = {
   back() {
     delete both.dataset.shows;
   },
-  delete() {
-    if (!confirm(text.deletes)) return;
+  async delete() {
+    if (!await asks(text.deletes, { tone: 'danger' })) return;
     write((address) => send('DELETE', address), text.deleteFailed, (id) => {
       remove(id);
       leave();
@@ -243,7 +244,7 @@ const STEPS = {
     write((address) => send('POST', `${address}/extend`));
   },
   async 'send-resources'(button) {
-    if (await write((address) => send('POST', `${address}/send-resources`), button.dataset.failed)) alert(button.dataset.says);
+    if (await write((address) => send('POST', `${address}/send-resources`), button.dataset.failed)) notices.success(button.dataset.says);
   },
   'close-case'() {
     const reason = closing.querySelector('[data-reason][aria-pressed="true"]').dataset.reason;

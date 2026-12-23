@@ -3,10 +3,14 @@
 //! `TicketComposer`, `TicketSidePanel`, `TicketProperties` and
 //! `TicketMemberPanel`.
 use chrono_tz::Tz;
+use runique::prelude::serde_json::{self, json};
 use runique::prelude::*;
-use serde_json::json;
 
 use super::PATH;
+use crate::guild::members::member_profile;
+use crate::guild::tickets;
+use crate::guild::wellbeing;
+use crate::pages::dashboard::shared::route_answers::{path_with, query_in, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame::Overview,
     shared::{
@@ -14,7 +18,7 @@ use crate::pages::dashboard::{
         discord_conversation::{Conversation, ShownMessage},
         list_pins::{PinLists, Pins},
         member_visit::Visit,
-        page_links::{link_to, query_of, svelte_page},
+        page_links::{link_to, query_of, server_sheet},
         translated_texts::{date_and_time, day, text, text_with},
     },
     staff::planning::clock::short_day,
@@ -33,6 +37,8 @@ const VIEWS: [&str; 8] = [
     "closed",
     "all",
 ];
+/// The confidential follow-up, as the modules name it.
+const WELLBEING_MODULE: &str = "wellbeing";
 /// The views of work to do: empty, they are done.
 const WORK_VIEWS: [&str; 5] = ["open", "mine", "unassigned", "waiting_staff", "breached"];
 /// A description longer than that is folded.
@@ -266,8 +272,13 @@ struct Boost {
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all(deserialize = "camelCase"))]
 struct ServerTag {
+    #[serde(skip_serializing)]
+    guild_id: String,
     tag: String,
     badge_url: Option<String>,
+    /// The sheet of the server it comes from.
+    #[serde(skip_deserializing)]
+    sheet: Option<String>,
 }
 
 /// `/members/{id}/summary`.
@@ -562,12 +573,19 @@ pub async fn load(visit: &Visit, reader: Reader<'_>, zone: &Tz, asked: Asked) ->
             format!("&q={}", urlencoding::encode(&query))
         }
     );
-    let detail_path = format!("/tickets/{wanted}");
-    let (answer, detail) = tokio::join!(visit.ask_bot::<ListAnswer>(&list_path), async {
+    let (answer, detail) = tokio::join!(list_at(visit, &list_path), async {
         if wanted.is_empty() {
             None
         } else {
-            visit.ask_bot::<DetailAnswer>(&detail_path).await
+            read_answer::<DetailAnswer>(async {
+                tickets::ticket_sheet::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                    path_with("ticket_id", &wanted)?,
+                )
+                .await
+            })
+            .await
         }
     });
     let address = |values: &[(&str, &str)]| {
@@ -912,7 +930,9 @@ async fn open(
     };
     let composer = match composer {
         Some((name, avatar)) => {
-            let macros = visit.ask_bot::<Macros>("/tickets/macros").await;
+            let macros =
+                read_answer::<Macros>(tickets::macros::read(visit.engine(), visit.member.clone()))
+                    .await;
             let variables = [
                 ("user", format!("<@{}>", ticket.user_id)),
                 ("staff", name.clone()),
@@ -1030,6 +1050,21 @@ async fn open(
     }
 }
 
+async fn list_at(visit: &Visit, path: &str) -> Option<ListAnswer> {
+    read_answer(async {
+        tickets::inbox::read(visit.engine(), visit.member.clone(), query_in(path)?).await
+    })
+    .await
+}
+
+/// Discord is asked for every member of the server: on a large one that lasts
+/// longer than the page waits. Read apart, it still ends, and is kept for the
+/// next ticket opened.
+async fn agents_of(visit: &Visit) -> Option<Agents> {
+    let reading = tokio::spawn(tickets::agents::read(visit.engine(), visit.member.clone()));
+    read_answer(async { reading.await.map_err(|_| StatusCode::INTERNAL_SERVER_ERROR) }).await
+}
+
 async fn side_of(
     visit: &Visit,
     reader: &Reader<'_>,
@@ -1052,8 +1087,12 @@ async fn side_of(
         "/tickets?view=all&q={}&limit=8",
         urlencoding::encode(user_id)
     );
+    let status = ticket.status.as_str();
+    // The bot refuses the cell's API while its module is off.
+    let may_transfer =
+        matches!(status, "OPEN" | "CLAIMED" | "CLOSED") && !reader.state.is_off(WELLBEING_MODULE);
     let (agents, case, summary, others, wellbeing, pins) = tokio::join!(
-        visit.ask_bot::<Agents>("/tickets/agents"),
+        agents_of(visit),
         async {
             if reader.sees_members {
                 visit.ask_bot::<MemberCase>(&case_path).await
@@ -1061,12 +1100,29 @@ async fn side_of(
                 None
             }
         },
-        visit.ask_bot::<SummaryAnswer>(&summary_path),
-        visit.ask_bot::<ListAnswer>(&others_path),
-        visit.ask_bot::<WellbeingStatus>("/wellbeing/status"),
+        read_answer::<SummaryAnswer>(async {
+            member_profile::read_summary(
+                visit.engine(),
+                visit.member.clone(),
+                path_with("user_id", user_id)?,
+                query_in(&summary_path)?,
+            )
+            .await
+        }),
+        list_at(visit, &others_path),
+        async {
+            if may_transfer {
+                read_answer::<WellbeingStatus>(wellbeing::status::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                ))
+                .await
+            } else {
+                None
+            }
+        },
         PinLists::load(visit, reader.state, "tickets"),
     );
-    let status = ticket.status.as_str();
     let is_active = matches!(status, "OPEN" | "CLAIMED");
     let profile = case.as_ref().and_then(|case| case.profile.as_ref());
     let shown_name = profile
@@ -1164,10 +1220,9 @@ async fn side_of(
         .map(|id| format!("{}/transcripts/{id}", SETTINGS.dashboard_url));
     let wellbeing = wellbeing
         .filter(|status| status.enabled && status.is_team_member)
-        .filter(|_| matches!(status, "OPEN" | "CLAIMED" | "CLOSED"))
         .map(|_| Transfer {
             body: json!({ "ticketId": ticket.id, "closeTicket": status != "CLOSED" }).to_string(),
-            goes_to: svelte_page(visit.guild_id(), "/wellbeing?case={caseId}"),
+            goes_to: link_to(visit.guild_id(), "/wellbeing?case={caseId}"),
         });
     let rename = detail
         .channel_id
@@ -1394,6 +1449,7 @@ fn member_of(
             .filter(|grade| !grade.is_empty()),
         name,
         tag: case.server_tag.map(|tag| ServerTag {
+            sheet: server_sheet(guild, &tag.guild_id),
             badge_url: tag.badge_url.filter(|url| url.starts_with(DISCORD_IMAGES)),
             ..tag
         }),
@@ -1455,7 +1511,7 @@ fn member_of(
             .filter(|note| !note.is_empty()),
         file: reader
             .sees_members
-            .then(|| svelte_page(guild, &format!("/members/{user_id}"))),
+            .then(|| link_to(guild, &format!("/members/{user_id}"))),
     }
 }
 

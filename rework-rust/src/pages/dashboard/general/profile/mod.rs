@@ -7,9 +7,9 @@ mod community;
 mod dates;
 mod figures;
 mod identity;
-mod rank_card;
-mod rank_card_catalogue;
-mod saved;
+// The member picks their card in their own space too.
+pub(in crate::pages) mod rank_card;
+pub(in crate::pages) mod saved;
 mod staff_activity;
 mod staff_overview;
 mod texts;
@@ -25,6 +25,13 @@ use self::{
     staff_activity::StaffActivity,
     staff_overview::StaffOverview,
 };
+use crate::auth::signed_in::SignedIn;
+use crate::guild::staff::{
+    resignations,
+    weekly_scorecard::{self, MemberInPath},
+};
+use crate::pages::dashboard::shared::route_answers::read_answer;
+use crate::user;
 use crate::{
     common::response::Failure,
     pages::dashboard::{
@@ -164,13 +171,28 @@ pub async fn profile(
         tabs.push(tab(API_KEYS, "pf_tab_api_keys", "lock"));
     }
 
-    let staff_api =
-        staff_member.map(|staff| format!("/api/dashboard/guilds/{}/staff", staff.guild_id));
-    let staff_overview = match (&staff, &staff_api) {
-        (Some(answer), Some(api)) if active == STAFF_OVERVIEW => {
+    // The staff file may be held by another server than the one shown.
+    let on_staff_server = match staff_member {
+        Some(staff) if active == STAFF_ACTIVITY || (active == STAFF_OVERVIEW && is_own) => {
+            if staff.guild_id == id {
+                Some(visit.member.clone())
+            } else {
+                let there = visit.member.on_other_server(&engine, &staff.guild_id);
+                there.await.ok()
+            }
+        }
+        _ => None,
+    };
+    let staff_overview = match &staff {
+        Some(answer) if active == STAFF_OVERVIEW => {
             let resignations = if is_own {
-                let address = format!("{api}/resignations");
-                let answer = visit.ask_bot_at::<ResignationsAnswer>(&address).await;
+                let answer = match on_staff_server.clone() {
+                    Some(member) => {
+                        let asked = resignations::read(visit.engine(), member);
+                        read_answer::<ResignationsAnswer>(asked).await
+                    }
+                    None => None,
+                };
                 Some(answer.map(|answer| answer.resignations).unwrap_or_default())
             } else {
                 None
@@ -179,19 +201,29 @@ pub async fn profile(
         }
         _ => None,
     };
-    let staff_activity = match (&staff, &staff_api) {
-        (Some(answer), Some(api)) if active == STAFF_ACTIVITY => {
-            let address = format!("{api}/members/{member_id}/scorecard");
-            let week = visit.ask_bot_at::<ScorecardAnswer>(&address).await;
+    let staff_activity = match &staff {
+        Some(answer) if active == STAFF_ACTIVITY => {
+            let week = match on_staff_server {
+                Some(member) => {
+                    let of_member = Path(MemberInPath {
+                        user_id: member_id.to_string(),
+                    });
+                    let asked = weekly_scorecard::read(visit.engine(), member, of_member);
+                    read_answer::<ScorecardAnswer>(asked).await
+                }
+                None => None,
+            };
             let week = week.and_then(|answer| answer.scorecard);
             Some(StaffActivity::of(week.as_ref(), &answer.activities, &zone))
         }
         _ => None,
     };
     let rank_card = if active == RANK_CARD && is_own {
-        let answer = visit
-            .ask_bot_at::<RankCardAnswer>("/api/user/rank-card")
-            .await;
+        let answer = read_answer::<RankCardAnswer>(user::rank_card::read(
+            visit.engine(),
+            SignedIn(visit.member.session.clone()),
+        ))
+        .await;
         Some(RankCard::of(answer))
     } else {
         None

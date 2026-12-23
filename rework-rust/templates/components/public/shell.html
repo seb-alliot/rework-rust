@@ -1,0 +1,54 @@
+{# The frame of a server's public pages (`PublicShell.svelte`): header,
+   language, theme and footer around what goes between its tags. The server's
+   name, logo and look are put in by `openShell` of `js/shared/public_look.js`.
+   `width`: `narrow`, `default` or `wide`. `live`: says that it follows the
+   server, with `text.leveling_public_live_badge`. `text` holds the texts read here. #}
+{% component public_shell(text, lang: string = "fr", subtitle: string = "", icon: string = "trophy", width: string = "default", live: bool = false) %}
+<div class="pub-root pub-shell pub-shell--{{ width }}" data-public-shell>
+    <div class="pub-shell__page">
+        <img class="pub-banner pub-shell__banner"
+             data-shell="banner"
+             alt=""
+             loading="lazy"
+             hidden>
+        <header class="pub-card pub-shell__header">
+            <img class="pub-logo" data-shell="logo" alt="" hidden>
+            <span class="pub-logo" data-shell="initials">KO</span>
+            <div class="pub-shell__names">
+                <h1 data-shell="name">Kotbo</h1>
+                <p>
+                    {{ <icon name={icon} size={14} /> }}<span data-shell="subtitle">{{ subtitle }}</span>
+                </p>
+            </div>
+            <div class="pub-shell__choices">
+                {% if live %}
+                    <span class="pub-live pub-shell__live">{{ text.leveling_public_live_badge }}</span>
+                {% endif %}
+                <div class="pub-shell__languages"
+                     role="group"
+                     aria-label="{{ text.pub_shell_language }}">
+                    {% for one in ["fr", "en"] %}
+                        <button type="button"
+                                data-shell-language="{{ one }}"
+                                aria-pressed="{% if one == lang %}true{% else %}false{% endif %}">{{ one }}</button>
+                    {% endfor %}
+                </div>
+                <button type="button"
+                        class="pub-shell__theme"
+                        data-shell-theme
+                        aria-label="{{ text.navbar_change_theme }}">
+                    {{ <icon name="sun" size={15} /> }}{{ <icon name="moon" size={15} /> }}
+                </button>
+            </div>
+        </header>
+        <p class="pub-welcome" data-shell="welcome" hidden></p>
+        {{ body }}
+        <footer class="pub-shell__footer">
+            <p>
+                {{ text.leveling_public_footer_powered_by }} <b>Kotbo</b> · {{ text.leveling_public_footer_synced }}
+            </p>
+            <a href="/">{{ text.leveling_public_footer_dashboard }} →</a>
+        </footer>
+    </div>
+</div>
+{% endcomponent public_shell %}

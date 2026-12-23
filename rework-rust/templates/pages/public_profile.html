@@ -1,0 +1,151 @@
+{# `public`: a `ProfilePage` of `pages/public_profile/mod.rs`. The dates are
+   written by `js/pages/public_profile.js`, where the browser is. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {% if public.profile %}
+        {{ public.profile.name }} · Kotbo
+    {% else %}
+        {{ public.text.ppf_not_found }} · Kotbo
+    {% endif %}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/data/booster_badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/list_group.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/public_profile.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = public.text %}
+    {% set profile = public.profile %}
+    <main class="public-profile">
+        <div>{{ <button label={text.ppf_back} href="/" icon="arrow-left" variant="ghost" size="sm" /> }}</div>
+        {% if not profile %}
+            <div class="section-card public-profile__notice">
+                <span class="public-profile__disc" aria-hidden="true">{{ <icon name="alert-triangle" size={16} /> }}</span>
+                <h1>{{ text.ppf_not_found }}</h1>
+                <p>{{ public.refusal }}</p>
+                {{ <button label={text.ppf_home} href="/" icon="home" variant="primary" /> }}
+            </div>
+        {% else %}
+            <header class="section-card section-card--flush">
+                <div class="public-profile__banner">
+                    {% if profile.banner %}
+                        <img src="{{ profile.banner }}"
+                             alt="{{ text.ppf_banner_alt }}"
+                             crossorigin="anonymous">
+                    {% endif %}
+                </div>
+                <div class="public-profile__who">
+                    {% if profile.avatar %}
+                        <img class="public-profile__avatar"
+                             src="{{ profile.avatar }}"
+                             alt=""
+                             width="96"
+                             height="96"
+                             crossorigin="anonymous">
+                    {% else %}
+                        <span class="public-profile__avatar" aria-hidden="true">{{ profile.initial }}</span>
+                    {% endif %}
+                    <div class="public-profile__names">
+                        <h1>{{ profile.name }}</h1>
+                        <div>
+                            <span>@{{ profile.username }}</span>
+                            {% if profile.badge %}
+                                {{ <booster_badge step={profile.badge.step} title={profile.badge.title} size={16} /> }}
+                            {% endif %}
+                            {% if profile.is_private %}
+                                <span class="public-profile__private">{{ <icon name="lock" size={10} /> }} {{ text.ppf_private }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if profile.is_own %}
+                        <div class="public-profile__own">
+                            {{ <button label={text.me_edit_profile} href="/me" icon="pencil" variant="primary" size="sm" /> }}
+                            {{ <button label={text.ppf_staff_space} href="/profile" icon="shield-user" size="sm" /> }}
+                        </div>
+                    {% endif %}
+                </div>
+            </header>
+            {% if profile.is_private %}
+                <div class="section-card public-profile__notice">
+                    <span class="public-profile__disc" aria-hidden="true">{{ <icon name="lock" size={16} /> }}</span>
+                    <h2>{{ text.ppf_private_title }}</h2>
+                    <p>{{ text.ppf_private_desc }}</p>
+                </div>
+            {% else %}
+                <dl class="section-card public-profile__stats">
+                    {% for stat in profile.stats %}
+                        <div>
+                            <dt>{{ stat.label }}</dt>
+                            <dd>
+                                {{ stat.value }}
+                            </dd>
+                        </div>
+                    {% endfor %}
+                </dl>
+                {% <list_group title={text.ppf_bio}> %}
+                <p class="public-profile__bio">{{ profile.bio }}</p>
+                {% </list_group> %}
+                {% <list_group title={text.ppf_file}> %}
+                {% for line in profile.file %}
+                    {% <list_row label={line.label} icon={line.icon}> %}
+                    <span class="public-profile__value">
+                        {%- if line.date %}<time datetime="{{ line.date.at }}" data-day="{{ line.date.form }}">{{ line.date.plain }}</time>{% endif -%}
+                        {{ line.value }}
+                    </span>
+                    {% </list_row> %}
+                {% endfor %}
+                {% </list_group> %}
+                {% <list_group title={text.ppf_badges}> %}
+                <div class="public-profile__roles">
+                    {% if profile.roles %}
+                        <ul>
+                            {% for role in profile.roles %}<li>{{ role }}</li>{% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>{{ text.ppf_no_badges }}</p>
+                    {% endif %}
+                </div>
+                {% </list_group> %}
+                {% <list_group title={text.ppf_events_history}> %}
+                {% for event in profile.events %}
+                    <div class="list-row">
+                        <span class="list-row__icon">{{ <icon name="zap" /> }}</span>
+                        <span class="list-row__text">
+                            <span class="list-row__label">{{ event.title }}</span>
+                            <span class="list-row__description">
+                                {{ event.kind }} ·
+                                {% if event.date %}
+                                    <time datetime="{{ event.date.at }}" data-day="{{ event.date.form }}">{{ event.date.plain }}</time>
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </span>
+                        </span>
+                        <span class="public-profile__value">{{ event.points }}</span>
+                    </div>
+                {% else %}
+                    <p class="public-profile__none">{{ text.ppf_no_events }}</p>
+                {% endfor %}
+                {% </list_group> %}
+                {% if public.sign_in %}
+                    {% <list_group title={text.ppf_staff_cta}> %}
+                    {{ <list_row label={text.ppf_login} description={text.ppf_staff_cta_desc} icon="log-in" href={public.sign_in} /> }}
+                    {% </list_group> %}
+                {% endif %}
+            {% endif %}
+            <p class="public-profile__foot">{{ text.ppf_footer }}</p>
+        {% endif %}
+    </main>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/public_profile.js" %}'></script>
+{% endblock scripts %}

@@ -58,6 +58,7 @@
                     data-says="{{ text.eco_raid_restore_none }}"
                     data-warns-if="restored"
                     data-warning="{{ text.eco_raid_toast_restored }}"
+                    data-warning-tone="success"
                     data-tells-why>
                 {{ <icon name="refresh-cw" size={15} /> }}{{ text.eco_raid_restore }}
             </button>
@@ -201,6 +202,8 @@
                                 type="button"
                                 data-raid-start
                                 data-writes="{{ form.start.writes }}"
+                                data-confirms-label="{{ text.eco_raid_start }}"
+                                data-confirms-tone="warning"
                                 data-confirms="{{ form.start.question }}"
                                 data-tells-why
                                 {% if not form.start.is_ready %}disabled{% endif %}>

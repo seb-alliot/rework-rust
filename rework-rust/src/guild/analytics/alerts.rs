@@ -1,13 +1,14 @@
 //! `/analytics/alerts`: "tell me when the activity drops by 30 %". The bot
 //! weighs the rules every five minutes; here they are read and written.
+use runique::prelude::serde_json::{Value, json};
 use runique::{
     prelude::*,
     translation::{t, tf},
 };
-use serde_json::{Value, json};
 
 use super::{discord_id, discord_ids, enter, enter_to_configure, rounded};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
         format::iso_date,
         request::JsonBody,
@@ -247,6 +248,7 @@ pub async fn add(
     }
     .insert(db)
     .await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok((StatusCode::CREATED, Json(shown(&rule))).into_response())
 }
 
@@ -280,6 +282,7 @@ pub async fn change(
     rule.cooldown_hours = Set(sent.cooldown_hours);
     rule.last_period_key = Set(None);
     rule.update(db).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }
 
@@ -299,5 +302,6 @@ pub async fn remove(
     if removed.rows_affected == 0 {
         return Err(not_found());
     }
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

@@ -2,10 +2,8 @@
 //! summary, its tags, what it does when a case turns critical, its usual plans
 //! of tasks and the starts of its notes. A cell of the network that shares its
 //! referents shares these too, to take as they are.
-use runique::{
-    prelude::*,
-    serde_json::{self, Value as Json},
-};
+use runique::prelude::serde_json::{self, Value as Json};
+use runique::prelude::*;
 
 use super::labels;
 use super::saved::{Category, CustomSource, Customization};

@@ -2,8 +2,8 @@
 //! server of a Discord server (RFC 8414, RFC 9728, and the OpenID alias some
 //! clients probe first). Nothing is read from the database.
 use reqwest::Url;
+use runique::prelude::serde_json::{Value, json};
 use runique::{axum::http::HeaderMap, prelude::*};
-use serde_json::{Value, json};
 
 use crate::common::{cors, request::non_empty};
 
@@ -150,7 +150,7 @@ fn server_named_by(resource: &str) -> Option<String> {
 }
 
 /// The address the client used, as the proxies in front tell it.
-fn public_base(headers: &HeaderMap) -> String {
+pub fn public_base(headers: &HeaderMap) -> String {
     let said = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
     let scheme = said("x-forwarded-proto")
         .and_then(|schemes| schemes.split(',').next())

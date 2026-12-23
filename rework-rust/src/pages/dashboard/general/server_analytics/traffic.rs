@@ -8,7 +8,7 @@ use super::{
     answers::{Activity, Legacy},
     chart_card::{ChartCard, SERIES, written_minutes, written_number},
     overview::{Ask, activity_card, read_annotations, read_legacy, read_on_demand},
-    rankings::{self, Dimension, Ranking, TopList},
+    rankings::{self, Dimension, FIRST, Ranking, TopList},
 };
 use crate::pages::dashboard::shared::{shown_members::MemberFiles, translated_texts::text};
 
@@ -90,6 +90,7 @@ pub async fn load(ask: &Ask<'_>, kind: &'static str, members: &MemberFiles<'_>) 
         } else {
             "anx_top_channels_messages"
         },
+        description: FOLLOWS_FILTERS,
         icon: if is_voice { "mic" } else { "messages-square" },
         dimension: Dimension::Channels,
         metric: kind,
@@ -99,6 +100,7 @@ pub async fn load(ask: &Ask<'_>, kind: &'static str, members: &MemberFiles<'_>) 
         } else {
             written_number
         },
+        rows: FIRST,
     };
     let ((hourly, breakdown), top) = tokio::join!(
         read_on_demand(ask, card.needs()),
@@ -116,26 +118,33 @@ pub async fn load(ask: &Ask<'_>, kind: &'static str, members: &MemberFiles<'_>) 
     })
 }
 
+/// What a ranking says under its title.
+const FOLLOWS_FILTERS: &str = "anx_top_follows_filters";
+
 /// The members who wrote the most, in the Members category.
 const MEMBERS_BY_MESSAGES: Ranking = Ranking {
     id: "top-members-messages",
     title: "anx_top_members_messages",
+    description: FOLLOWS_FILTERS,
     icon: "users",
     dimension: Dimension::Members,
     metric: "messages",
     color: SERIES[0],
     written: written_number,
+    rows: FIRST,
 };
 
 /// The members who spoke the longest, when the server keeps voice time.
 const MEMBERS_BY_VOICE: Ranking = Ranking {
     id: "top-members-voice",
     title: "anx_top_members_voice",
+    description: FOLLOWS_FILTERS,
     icon: "mic",
     dimension: Dimension::Members,
     metric: "voice",
     color: SERIES[2],
     written: written_minutes,
+    rows: FIRST,
 };
 
 /// Only the old answer carries the sessions and the crowd: « – » without it.

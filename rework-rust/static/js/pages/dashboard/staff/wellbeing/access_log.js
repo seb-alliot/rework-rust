@@ -1,6 +1,8 @@
 // The journal of the cell, taken away as a file for an audit: the accesses,
 // the decisions and the settings of the last twelve months, nothing a case
 // holds. The bot writes down that it was taken.
+import { notices } from 'kotbo/notices';
+
 let isTaking = false;
 
 document.addEventListener('click', async ({ target }) => {
@@ -18,7 +20,7 @@ document.addEventListener('click', async ({ target }) => {
     link.click();
     URL.revokeObjectURL(address);
   } catch (error) {
-    alert(error.message || takes.dataset.failed);
+    notices.error(error.message || takes.dataset.failed);
   } finally {
     isTaking = false;
     takes.disabled = false;

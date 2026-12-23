@@ -1,7 +1,7 @@
 //! The tabs of a member's file each role of the staff sees, and their order.
 //! The first rule that names one of someone's roles is theirs.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{Asked, Section};
 use crate::pages::dashboard::shared::{

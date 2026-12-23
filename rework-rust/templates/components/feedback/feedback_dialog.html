@@ -1,0 +1,102 @@
+{# To write to Kotbo's team, and follow what was sent. Comes with the rows of the
+   search palette; opened by a `[data-opens-feedback]`. `text`: `d1_fb_…`. #}
+{% component feedback_dialog(text) %}
+{% set statuses = [["NEW", text.d1_fb_status_NEW], ["ACKNOWLEDGED", text.d1_fb_status_ACKNOWLEDGED], ["PLANNED", text.d1_fb_status_PLANNED], ["DONE", text.d1_fb_status_DONE], ["DECLINED", text.d1_fb_status_DECLINED]] %}
+{% set kinds = [["retour", "message-circle", text.d1_fb_opt_feedback], ["bloquage", "bug", text.d1_fb_opt_bug], ["suggestion", "lightbulb", text.d1_fb_opt_suggestion], ["autre", "more-horizontal", text.d1_fb_opt_other]] %}
+{% <modal id="feedback" title={text.d1_fb_title_feedback} description={text.d1_fb_subtitle_feedback} close_label={text.common_close}> %}
+    <fieldset class="segmented segmented--stretch">
+        <legend class="segmented__legend">{{ text.d1_fb_title_feedback }}</legend>
+        <label class="segmented__option">
+            <input class="segmented__input"
+                   type="radio"
+                   name="feedback-view"
+                   value="send"
+                   checked>
+            {{ text.d1_fb_tab_send }}
+        </label>
+        <label class="segmented__option">
+            <input class="segmented__input" type="radio" name="feedback-view" value="mine">
+            {{ text.d1_fb_tab_mine }}
+        </label>
+    </fieldset>
+    <form class="feedback"
+          data-feedback-view="send"
+          data-empty="{{ text.d1_fb_warn_message }}"
+          data-sent="{{ text.d1_fb_feedback_sent }}"
+          data-failed="{{ text.d1_fb_send_feedback_failed }}">
+        <fieldset class="feedback__kinds">
+            <legend>{{ text.d1_fb_type_label }}</legend>
+            {% for kind in kinds %}
+                <label>
+                    <input class="segmented__input"
+                           type="radio"
+                           name="type"
+                           value="{{ kind[0] }}"
+                           {% if loop.first %}checked{% endif %}>
+                    {{ <icon name={kind[1]} /> }}
+                    {{ kind[2] }}
+                </label>
+            {% endfor %}
+        </fieldset>
+        <label class="field">
+            <span class="field__label feedback__label">{{ text.d1_fb_field_message }}<output data-length>0 / 2000</output></span>
+            <textarea class="input" name="message" rows="5" maxlength="2000" placeholder="{{ text.d1_fb_ph_message }}"></textarea>
+        </label>
+        <p class="feedback__answers">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.d1_fb_cancel }}</button>
+            <button class="btn btn-primary"
+                    title="{{ text.common_reason_fill_field }}"
+                    disabled>
+                {{ <icon name="send" size={15} /> }}{{ text.d1_fb_submit }}
+            </button>
+        </p>
+    </form>
+    <div class="feedback" data-feedback-view="mine" hidden>
+        <p class="feedback__failed" data-mine-failed hidden>{{ text.d1_fb_mine_load_failed }}</p>
+        <div class="feedback__empty" data-mine-empty hidden>
+            {{ <icon name="message-circle" size={22} /> }}
+            <p>{{ text.d1_fb_mine_empty }}</p>
+            <button class="btn btn-primary btn-sm" type="button" data-writes-feedback>
+                {{ <icon name="pencil" size={14} /> }}{{ text.d1_fb_write }}
+            </button>
+        </div>
+        <ul class="feedback__mine" data-mine-list></ul>
+        <template data-mine-line>
+            <li>
+                <button class="feedback__one" type="button">
+                    <span class="feedback__head"><b data-status></b><time></time></span>
+                    <span class="feedback__message"></span>
+                </button>
+            </li>
+        </template>
+    </div>
+    <form class="feedback"
+          data-feedback-view="detail"
+          data-team="{{ text.d1_fb_team }}"
+          data-load-failed="{{ text.d1_fb_mine_load_failed }}"
+          data-failed="{{ text.d1_fb_reply_failed }}"
+          hidden>
+        <button class="feedback__back" type="button" data-lists-feedback>
+            {{ <icon name="arrow-left" size={12} /> }}{{ text.d1_fb_tab_mine }}
+        </button>
+        <div class="feedback__report">
+            <b data-status></b>
+            <p></p>
+        </div>
+        <ul class="feedback__messages"></ul>
+        <template>
+            <li>
+                <small></small>
+                <p></p>
+            </li>
+        </template>
+        <textarea class="input" name="content" rows="3" placeholder="{{ text.d1_fb_reply_ph }}" aria-label="{{ text.d1_fb_reply_ph }}"></textarea>
+        <p class="feedback__answers">
+            <button class="btn btn-primary btn-sm" disabled>{{ text.d1_fb_reply_send }}</button>
+        </p>
+    </form>
+    <div hidden>
+        {% for status in statuses %}<span data-status-text="{{ status[0] }}">{{ status[1] }}</span>{% endfor %}
+    </div>
+{% </modal> %}
+{% endcomponent feedback_dialog %}

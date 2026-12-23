@@ -1,6 +1,7 @@
 // `pages/dashboard/configuration/bot_migration.html`: the count on the button
 // that applies the ticked proposals, what was applied, and the import of
 // another bot's export: its ids, read by the bot, each given to a setting.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
@@ -24,9 +25,8 @@ if (form && apply) {
   form.addEventListener('kotbo:written', ({ detail }) => {
     const applied = detail.answer?.applied?.length ?? 0;
     const skipped = detail.answer?.skipped?.length ?? 0;
-    alert(skipped > 0
-      ? fill(form.dataset.appliedPartial, { applied, skipped })
-      : fill(form.dataset.applied, { applied }));
+    if (skipped > 0) notices.warning(fill(form.dataset.appliedPartial, { applied, skipped }));
+    else notices.success(fill(form.dataset.applied, { applied }));
   });
 }
 
@@ -83,15 +83,15 @@ if (importing) {
       try {
         parsed = JSON.parse(await picked.text());
       } catch {
-        alert(texts.invalid);
+        notices.error(texts.invalid);
         return;
       }
       const answer = await send('POST', `${texts.imports}/inspect`, { export: parsed });
       const candidates = answer?.candidates ?? [];
       show(candidates, answer?.settings ?? []);
-      if (candidates.length === 0) alert(texts.noIds);
+      if (candidates.length === 0) notices.info(texts.noIds);
     } catch (error) {
-      alert(reasonOf(error) || texts.readFailed);
+      notices.error(reasonOf(error) || texts.readFailed);
     } finally {
       file.disabled = false;
     }
@@ -107,10 +107,10 @@ if (importing) {
     save.disabled = true;
     try {
       await send('POST', `${texts.imports}/assign`, { assignments });
-      alert(fill(texts.matched, { count: assignments.length }));
+      notices.success(fill(texts.matched, { count: assignments.length }));
       location.reload();
     } catch (error) {
-      alert(reasonOf(error) || texts.matchFailed);
+      notices.error(reasonOf(error) || texts.matchFailed);
       update();
     }
   });

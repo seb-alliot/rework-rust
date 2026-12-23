@@ -3,8 +3,8 @@
 //!
 //! Making a code and the bridges themselves stay with the bot: it checks the
 //! channels and its permissions on Discord.
-use runique::prelude::*;
-use serde_json::{Value, json};
+use runique::prelude::serde_json::{Value, json};
+use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{
     common::{format::iso_date, response::Failure},
@@ -20,17 +20,25 @@ const CHANNEL_LINKS: &str = "channel_links";
 /// The page shows the latest codes only.
 const MOST_INVITES: u64 = 50;
 
+/// Refuses a server where the bridges are off, and a member whose role hides
+/// the section.
+pub(super) async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    let rights = Sections::of(db, member, CHANNEL_LINKS)
+        .await?
+        .rights(CHANNEL_LINKS);
+    if member.access.can_manage_settings() || rights.can_view {
+        Ok(())
+    } else {
+        Err(sections::closed(CHANNEL_LINKS))
+    }
+}
+
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let rights = Sections::of(db, &member, CHANNEL_LINKS)
-        .await?
-        .rights(CHANNEL_LINKS);
-    if !member.access.can_manage_settings() && !rights.can_view {
-        return Err(sections::closed(CHANNEL_LINKS));
-    }
+    enter(db, &member).await?;
     // A code names a channel of the server it was made on, even in a network.
     let invites = invite::Entity::find()
         .filter(invite::Column::GuildId.eq(member.guild_id.as_str()))

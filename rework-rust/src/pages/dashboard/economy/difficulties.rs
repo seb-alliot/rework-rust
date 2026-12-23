@@ -1,7 +1,7 @@
 //! How hard a part of the game is: picking a level writes again what the server
 //! has.
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
-use serde_json::Value;
 
 use crate::pages::dashboard::shared::translated_texts::{text, text_with};
 

@@ -6,6 +6,8 @@ use super::{
     figures::{Figure, REWARD},
     titles::{self, Title},
 };
+use crate::guild::economy;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     economy::game_items::{self, Items, NamedItem},
     shared::{
@@ -149,7 +151,11 @@ impl Offered {
         roles: Vec<Choice>,
         known: &Known<'_>,
     ) -> Self {
-        let items = known.visit.ask_bot::<Items>("/economy/items").await;
+        let items = read_answer::<Items>(economy::items::read(
+            known.visit.engine(),
+            known.visit.member.clone(),
+        ))
+        .await;
         let items = items.map(|answer| answer.items).unwrap_or_default();
         let picked = prizes
             .iter()

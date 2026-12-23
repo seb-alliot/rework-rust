@@ -1,0 +1,14 @@
+//! What the bot holds in its own memory about a server, beside what it keeps
+//! in Redis.
+use runique::prelude::{Duration, serde_json::json};
+
+/// How long the bot is given to forget: the write that asks for it is done.
+const LONGEST_WAIT: Duration = Duration::from_secs(5);
+
+/// Makes the bot forget what it remembers of the server: it reads it again.
+pub async fn forget_server(guild_id: &str) -> Result<(), String> {
+    let server = json!({ "guildId": guild_id });
+    super::tell("guild-cache/forget", &server, LONGEST_WAIT)
+        .await
+        .map(|_| ())
+}

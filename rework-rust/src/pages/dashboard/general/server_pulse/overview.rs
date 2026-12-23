@@ -1,11 +1,14 @@
 //! The score of the last full day, why it is there, how it moved, and what the
 //! day was made of.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
     answer::{Alert, Alerting, Metrics, Point, Pulse, Scores, Snapshot},
     reasons::{Advice, DIMENSIONS, Reason, said},
 };
+use crate::guild::analytics;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     charts::{Chart, Kind, Plot, Series, moving_average},
     form_choices::{self, Choice},
@@ -467,7 +470,13 @@ impl Watch {
             );
             Some(WatchForm::with(channels.unwrap_or_default(), staff))
         };
-        let (alerting, form) = tokio::join!(visit.ask_bot::<Alerting>("/analytics/alerts"), form);
+        let (alerting, form) = tokio::join!(
+            read_answer::<Alerting>(analytics::alerts::read(
+                visit.engine(),
+                visit.member.clone()
+            )),
+            form
+        );
         Self {
             rules: alerting
                 .into_iter()
@@ -489,7 +498,7 @@ impl Watch {
 
 impl WatchForm {
     fn with(channels: Vec<Choice>, staff: Vec<Choice>) -> Self {
-        let rule = serde_json::json!({
+        let rule = json!({
             "name": text("pulse_watch_rule_name"),
             "metric": "pulseScore",
             "condition": "drop_pct",

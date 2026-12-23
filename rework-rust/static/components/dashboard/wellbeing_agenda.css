@@ -1,0 +1,7 @@
+.agenda { display: grid; gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
+.agenda__due { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--surface-container-high) 20%, transparent); color: var(--on-surface); font-size: 0.875rem; text-decoration: none; }
+.agenda__due:hover { background: color-mix(in srgb, var(--surface-container-high) 40%, transparent); }
+.agenda__label { display: inline-flex; align-items: center; gap: 0.5rem; }
+.agenda__date { color: var(--on-surface-variant); font-size: 0.75rem; }
+.agenda__date--overdue { color: var(--on-error-container-color); font-weight: 600; }
+.agenda__privacy { margin: 0.75rem 0 0; color: var(--on-surface-variant); font-size: 0.6875rem; }

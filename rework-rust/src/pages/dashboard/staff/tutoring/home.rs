@@ -7,6 +7,8 @@ use super::{
     Card, Choice, Targets,
     answer::{Candidate, Candidates, Overview, Summary},
 };
+use crate::guild::tutoring;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
     translated_texts::{text, text_with},
@@ -44,8 +46,14 @@ pub struct CreateForm {
 
 pub async fn load(visit: &Visit, zone: &Tz) -> Option<Home> {
     let (overview, candidates) = tokio::join!(
-        visit.ask_bot::<Overview>("/tutoring/overview"),
-        visit.ask_bot::<Candidates>("/tutoring/candidates"),
+        read_answer::<Overview>(tutoring::overview::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
+        read_answer::<Candidates>(tutoring::candidates::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
     );
     let overview = overview?;
     let cards = |list: &[Summary], shows_mentor: bool| {

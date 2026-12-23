@@ -16,12 +16,14 @@ use runique::{
 };
 
 use crate::common::response::Failure;
+use crate::guild::reputation::overview as guild_overview;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         measures::PageTab,
         member_visit::Visit,
         page_links::{link_to, query_of},
+        route_answers::{query_in, read_answer},
         shown_members::MemberFiles,
         side_status::StatusRow,
         translated_texts::{Texts, date_and_time, number, text, text_with, texts},
@@ -126,9 +128,9 @@ struct ReputationPage {
     modules: String,
     may_manage: bool,
     tabs: Vec<PageTab>,
-    /// Empty when the bot doesn't answer.
+    /// Empty when it can't be read.
     status: Vec<StatusRow>,
-    /// One of them, the tab's; none when the bot doesn't answer.
+    /// One of them, the tab's; none when it can't be read.
     overview: Option<Overview>,
     history: Option<History>,
     tiers: Option<Tiers>,
@@ -139,7 +141,7 @@ struct ReputationPage {
 }
 
 #[derive(Serialize)]
-struct Adjustment {
+pub struct Adjustment {
     most: u32,
     refused: String,
     longest_reason: u32,
@@ -182,7 +184,11 @@ pub async fn reputation(
     let (shell, zone, answer) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
         visit.timezone(&engine),
-        visit.ask_bot::<Answer>(&path),
+        read_answer::<Answer>(async {
+            Ok::<_, Failure>(
+                guild_overview::read(visit.engine(), visit.member.clone(), query_in(&path)?).await,
+            )
+        }),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -268,7 +274,7 @@ fn status_of(answer: &Answer, zone: &chrono_tz::Tz) -> Vec<StatusRow> {
 }
 
 impl Adjustment {
-    fn new() -> Self {
+    pub fn new() -> Self {
         let direction = |value, label| Direction {
             value,
             label: text(label),

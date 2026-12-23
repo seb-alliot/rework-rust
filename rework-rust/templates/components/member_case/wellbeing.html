@@ -1,0 +1,56 @@
+{# The follow-up of a member by the cell, read by `member_wellbeing.js`: each case
+   and each file is only read on a click, which is traced. `wellbeing`: a `Wellbeing`
+   of `pages/dashboard/moderation/member_case/mod.rs`. #}
+{% component case_wellbeing(wellbeing, page, text) %}
+{% set said = {"failed": text.toast_wb_load_failed, "saved": text.toast_wb_note_saved, "refused": text.toast_save_error, "sensitive": text.wb_profiles_sensitive_badge, "shows": text.wb_profiles_sensitive_reveal, "none": text.wb_profiles_no_note, "reads": text.wb_discreet_reveal} %}
+{% <section_card> %}
+<div class="stack"
+     data-wellbeing="{{ page.api }}/wellbeing"
+     data-member="{{ page.id }}"
+     data-name="{{ page.name }}"
+     data-statuses="{{ wellbeing.statuses | json_encode }}"
+     data-said="{{ said | json_encode }}">
+    <p class="case-quiet">{{ text.wb_panel_intro }}</p>
+    {% if not wellbeing.may_write %}
+        <p class="case-quiet">{{ text.wb_read_only_emergency }}</p>
+    {% elif not wellbeing.is_own %}
+        <form class="stack" data-part="note">
+            <label class="sr-only" for="wellbeing-note">{{ text.wb_panel_note_label }}</label>
+            <textarea class="input case-note"
+                      id="wellbeing-note"
+                      name="content"
+                      required
+                      placeholder="{{ text.wb_panel_note_ph }}"></textarea>
+            <label class="case-check">
+                <input type="checkbox" name="sensitive">
+                <span>{{ text.wb_profiles_sensitive_label }}<small>{{ text.wb_profiles_sensitive_hint }}</small></span>
+            </label>
+            <div class="form-buttons">{{ <button label={text.wb_panel_save} kind="submit" variant="primary" /> }}</div>
+        </form>
+        <section class="case-followed" data-part="profile">
+            <header>
+                <b>{{ text.wb_panel_profile_title }}</b>
+                <div>
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-part="reveals">
+                        {{ <icon name="eye" size={15} /> }}{{ text.wb_panel_profile_reveal }}
+                    </button>
+                    {{ <button label={text.wb_panel_profile_open} href={wellbeing.cell} icon="external-link" variant="ghost" size="sm" /> }}
+                </div>
+            </header>
+            <div data-part="notes"></div>
+        </section>
+    {% endif %}
+    <section class="case-followed" data-part="reauth" hidden>
+        <p>{{ text.wb_reauth_desc }}</p>
+        <button class="btn btn-primary btn-sm" type="button" data-signs-out>
+            {{ <icon name="log-in" size={15} /> }}{{ text.wb_reauth_action }}
+        </button>
+    </section>
+    <p class="member-none" data-part="empty" hidden>{{ text.wb_panel_empty }}</p>
+    <ul class="case-followed__cases" data-part="cases">
+    </ul>
+</div>
+{% </section_card> %}
+{% endcomponent case_wellbeing %}

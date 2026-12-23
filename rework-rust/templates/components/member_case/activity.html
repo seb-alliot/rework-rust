@@ -1,0 +1,163 @@
+{# `activity`: an `ActivityTab` of `pages/dashboard/moderation/member_case/activity.rs`. #}
+{% component case_activity(activity, page, text) %}
+{% <section_card> %}
+<dl class="case-kpis case-kpis--3">
+    <div>
+        <dt>{{ <icon name="message-square" size={13} /> }}{{ text.mcm_messages }}</dt>
+        <dd>
+            {{ activity.messages }}
+        </dd>
+    </div>
+    <div>
+        <dt>{{ <icon name="mic" size={13} /> }}{{ text.mcm_voice_time }}</dt>
+        <dd>
+            {{ activity.voice }}
+        </dd>
+    </div>
+    <div>
+        <dt>{{ <icon name="eye" size={13} /> }}{{ text.mcm_last_activity }}</dt>
+        <dd>
+            {{ <local_date date={activity.last_seen} /> }}
+        </dd>
+    </div>
+</dl>
+{% </section_card> %}
+{% if activity.reputation %}{{ <case_reputation reputation={activity.reputation} page={page} text={text} /> }}{% endif %}
+{% <section_card title={text.mcm_by_channel}> %}
+{% if activity.channels %}
+    <ul class="case-channels">
+        {% for channel in activity.channels %}
+            <li>
+                <p>
+                    <span>{{ <sheet_link name={"#" ~ channel.name} href={channel.sheet} title={text.mcm_open_channel_details} /> }}</span><small>{{ channel.count }}</small>
+                </p>
+                <div class="case-bar" aria-hidden="true">
+                    <span data-style="width: {{ channel.percent }}%;"></span>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="member-none">{{ text.mcm_no_recent_message }}</p>
+{% endif %}
+{% </section_card> %}
+{% endcomponent case_activity %}
+{# `reputation`: a `Reputation` of the same file. #}
+{% component case_reputation(reputation, page, text) %}
+{% <section_card title={text.rep_member_card_title}> %}
+<dl class="case-figures">
+    <div>
+        <dt>{{ <icon name="star" size={12} /> }}{{ text.rep_member_card_points }}</dt>
+        <dd>
+            {{ reputation.points }}
+        </dd>
+    </div>
+    <div>
+        <dt>{{ <icon name="crown" size={12} /> }}{{ text.rep_member_card_rank }}</dt>
+        <dd>
+            {{ reputation.rank }}
+        </dd>
+    </div>
+    <div>
+        <dt>{{ <icon name="heart" size={12} /> }}{{ text.rep_member_card_received }}</dt>
+        <dd>
+            {{ reputation.received }}<small>{{ reputation.this_week }}</small>
+        </dd>
+    </div>
+    <div>
+        <dt>{{ <icon name="arrow-right" size={12} /> }}{{ text.rep_member_card_given }}</dt>
+        <dd>
+            {{ reputation.given }}
+        </dd>
+    </div>
+</dl>
+{% if reputation.recent %}
+    <ul class="case-votes">
+        {% for vote in reputation.recent %}
+            <li>
+                <div>
+                    <p>{{ vote.said }}</p>
+                    {% if vote.reason %}<small>{{ vote.reason }}</small>{% endif %}
+                </div>
+                <small>{{ <local_date date={vote.date} /> }}</small>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="member-none">{{ text.rep_member_card_empty }}</p>
+{% endif %}
+{% if reputation.history or reputation.writes %}
+    <div class="case-buttons">
+        {% if reputation.history %}
+            {{ <button label={text.rep_member_card_history} href={reputation.history} icon="clock" variant="ghost" size="sm" /> }}
+        {% endif %}
+        {% if reputation.writes %}
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    data-adjusts="{{ page.id }}"
+                    data-name="{{ page.name }}">
+                {{ <icon name="sliders-horizontal" size={15} /> }}{{ text.rep_staff_adjust_action }}
+            </button>
+            <button class="btn btn-ghost btn-sm"
+                    type="button"
+                    data-writes="POST {{ page.api }}/reputation/reset"
+                    data-body="{{ {"scope": "member", "userId": page.id} | json_encode }}"
+                    data-confirms-label="{{ text.rep_reset_member_confirm }}"
+                    data-confirms-tone="danger"
+                    data-confirms="{{ reputation.writes.reset or "" }}"
+                    data-tells-why
+                    {% if not reputation.writes.reset %}disabled{% endif %}>
+                {{ <icon name="rotate-ccw" size={15} /> }}{{ text.rep_member_card_reset }}
+            </button>
+        {% endif %}
+    </div>
+{% endif %}
+{% </section_card> %}
+{% if reputation.writes %}
+    {{ <reputation_adjustment adjustment={reputation.writes.adjustment} api={page.api ~ "/reputation"} text={text} /> }}
+{% endif %}
+{% endcomponent case_reputation %}
+{# `posted`: a `MemberContent` of
+   `pages/dashboard/general/server_analytics/member_content.rs`. #}
+{% component case_posted(posted, text) %}
+<div class="case-posted__head">
+    <p class="member-none">{{ text.anx_member_content_desc }}</p>
+    {{ <filters label={text.anx_filter_period_label} filters={posted.periods} /> }}
+</div>
+{% if posted.has_failed %}
+    {{ <callout text={text.an_error_generic} level="danger" /> }}
+{% elif posted.is_empty %}
+    {% <section_card flush={true}> %}{{ <empty_state title={text.anx_member_content_empty} description={text.anx_content_empty_desc} icon="message-square" /> }}{% </section_card> %}
+{% else %}
+    <dl class="case-posted__facts">
+        {% for fact in posted.facts %}
+            <div>
+                <dt>{{ fact.label }}</dt>
+                <dd>
+                    {{ fact.value }}
+                </dd>
+            </div>
+        {% endfor %}
+    </dl>
+    {% if posted.kinds %}
+        <section class="case-posted__part">
+            <h3>{{ text.anx_types_title }}</h3>
+            {{ <share_bar segments={posted.kinds.segments} total_value={posted.kinds.total} columns={3} /> }}
+        </section>
+    {% endif %}
+    <div class="case-posted__columns">
+        <section class="case-posted__part">
+            <h3>{{ text.anx_member_top_emojis }}</h3>
+            {{ <content_bars items={posted.emojis} empty={text.anx_emojis_empty} /> }}
+        </section>
+        <section class="case-posted__part">
+            <h3>{{ text.anx_member_top_reactions }}</h3>
+            {{ <content_bars items={posted.reactions} empty={text.anx_emojis_empty} /> }}
+        </section>
+        <section class="case-posted__part">
+            <h3>{{ text.anx_sites_title }}</h3>
+            {{ <content_bars items={posted.sites} empty={text.anx_sites_empty} /> }}
+        </section>
+    </div>
+{% endif %}
+{% endcomponent case_posted %}

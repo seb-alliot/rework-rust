@@ -1,0 +1,13 @@
+{# `date`: a `LocalDate` of `pages/dashboard/shared/local_dates.rs`, written again
+   where the browser is by `js/shared/local_dates.js`. #}
+{% component local_date(date) %}
+{% if date.iso %}
+    <time datetime="{{ date.iso }}" data-local="{{ date.form }}">{{ date.text }}</time>
+{% else %}
+    {{ date.text }}
+{% endif %}
+{% endcomponent local_date %}
+{# A sentence with a date in it. `said`: a `DatedText` of the same file. #}
+{% component dated_text(said) %}
+{{ said.before }}{{ <local_date date={said.date} /> }}{% if said.time %}{{ said.between }}{{ <local_date date={said.time} /> }}{% endif %}{{ said.after }}
+{% endcomponent dated_text %}

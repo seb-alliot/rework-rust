@@ -4,6 +4,7 @@ pub mod birthdays;
 pub mod feedback;
 pub mod former_sign_in;
 pub mod guilds;
+pub mod rank_card;
 pub mod views;
 pub mod wrapped;
 pub mod wrapped_share;

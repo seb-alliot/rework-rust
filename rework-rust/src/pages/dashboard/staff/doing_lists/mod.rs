@@ -11,7 +11,7 @@ mod thread;
 
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
-    prelude::*,
+    prelude::{serde_json::json, *},
 };
 
 use self::{
@@ -21,6 +21,8 @@ use self::{
     saved::{AssigneesAnswer, BoardAnswer, ListsAnswer, ThreadAnswer},
 };
 use crate::common::response::Failure;
+use crate::guild::doing_lists;
+use crate::pages::dashboard::shared::route_answers::{path_of, path_with, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -103,18 +105,17 @@ pub async fn doing_lists(
 ) -> Result<Response, Failure> {
     let InPath { list_id } = in_path.map(|Path(in_path)| in_path).unwrap_or_default();
     let Query(asked) = asked.unwrap_or_default();
-    let board_path = list_id
-        .as_deref()
-        .map(|id| format!("{PATH}/{}", urlencoding::encode(id)));
     let (shell, zone, lists, answer) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
         visit.timezone(&engine),
-        visit.ask_bot::<ListsAnswer>(PATH),
+        read_answer::<ListsAnswer>(doing_lists::read(visit.engine(), visit.member.clone())),
         async {
-            match &board_path {
-                Some(path) => visit.ask_bot::<BoardAnswer>(path).await,
-                None => None,
-            }
+            let list_id = list_id.as_deref()?;
+            read_answer::<BoardAnswer>(async {
+                let list = path_with("list_id", list_id)?;
+                doing_lists::read_one(visit.engine(), visit.member.clone(), list).await
+            })
+            .await
         },
     );
     let Some((shell, state)) = shell? else {
@@ -135,15 +136,23 @@ pub async fn doing_lists(
     if let (Some(card_id), Some(_)) = (&asked.card, &asked.part) {
         let file = match &answer {
             Some(answer) => {
-                let thread = format!(
-                    "{PATH}/{}/items/{}/events",
-                    answer.list.id,
-                    urlencoding::encode(card_id)
-                );
-                let assignees = format!("{PATH}/assignees");
                 let (assignees, thread) = tokio::join!(
-                    visit.ask_bot::<AssigneesAnswer>(&assignees),
-                    visit.ask_bot::<ThreadAnswer>(&thread),
+                    read_answer::<AssigneesAnswer>(doing_lists::read_assignees(
+                        visit.engine(),
+                        visit.member.clone()
+                    )),
+                    read_answer::<ThreadAnswer>(async {
+                        let card = path_of(json!({
+                            "list_id": answer.list.id,
+                            "item_id": card_id,
+                        }))?;
+                        doing_lists::card_thread::read_thread(
+                            visit.engine(),
+                            visit.member.clone(),
+                            card,
+                        )
+                        .await
+                    }),
                 );
                 let assignees = assignees.map(|answer| answer.members).unwrap_or_default();
                 let opening = Opening {

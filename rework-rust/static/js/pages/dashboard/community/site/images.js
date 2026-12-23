@@ -2,6 +2,7 @@
 // drop), pick one already there, remove one. The server encodes them as WebP.
 // The button that opens the library says what the image is for, and the page
 // hears `kotbo:image-picked` with `{for, url}`.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const library = document.querySelector('[data-images]');
@@ -66,7 +67,7 @@ async function upload(files) {
       if (images.length === 1) pick(asset.url);
     }
   } catch (error) {
-    alert(refusal(error));
+    notices.error(refusal(error));
   } finally {
     for (const button of buttons) button.disabled = false;
   }
@@ -82,7 +83,7 @@ library.addEventListener('click', async ({ target }) => {
       item.remove();
       library.querySelector('[data-images-empty]').hidden = list.children.length > 0;
     } catch (error) {
-      alert(refusal(error));
+      notices.error(refusal(error));
     }
   } else if (target.closest('.st-image')) pick(target.closest('.st-image').dataset.url);
 });

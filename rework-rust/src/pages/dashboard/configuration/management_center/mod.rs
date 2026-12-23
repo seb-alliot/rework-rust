@@ -6,8 +6,8 @@ mod answer;
 mod channels_and_roles;
 mod feature_groups;
 mod member_file_tabs;
-mod overview;
-mod saved_settings;
+pub mod overview;
+pub mod saved_settings;
 
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
@@ -22,6 +22,11 @@ use self::{
     overview::Overview,
 };
 use crate::common::response::Failure;
+use crate::guild::access::Own;
+use crate::guild::mcp_keys;
+use crate::guild::members::sheet_layout;
+use crate::guild::notifications::feature_settings;
+use crate::pages::dashboard::shared::route_answers::{read_answer, read_state};
 use crate::pages::dashboard::{
     configuration::modules::{PresetButton, presets},
     layout::page_frame,
@@ -56,6 +61,7 @@ const TEXTS: &[&str] = &[
     "ma_state_open",
     "ma_state_restricted",
     "ma_title",
+    "mgmt_preset_confirm_label",
     "mcl_add_rule",
     "mcl_admin_only",
     "mcl_desc",
@@ -231,7 +237,10 @@ pub async fn management_center(
         Section::Apercu | Section::Salons => {
             let (saved, features) = tokio::join!(
                 saved_settings::read(&engine, id),
-                visit.ask_bot::<Features>("/notifications/features"),
+                read_answer::<Features>(feature_settings::read(
+                    visit.engine(),
+                    visit.member.clone()
+                )),
             );
             let Some(saved) = saved? else {
                 return Ok(StatusCode::NOT_FOUND.into_response());
@@ -248,9 +257,12 @@ pub async fn management_center(
         }
         Section::Acces => {
             let (features, roles, keys) = tokio::join!(
-                visit.ask_bot::<Features>("/notifications/features"),
-                visit.ask_bot::<Roles>("/state"),
-                visit.ask_bot::<Vec<McpKey>>("/mcp-keys"),
+                read_answer::<Features>(feature_settings::read(
+                    visit.engine(),
+                    visit.member.clone()
+                )),
+                read_state::<Roles>(&visit),
+                read_answer::<Vec<McpKey>>(mcp_keys::read(visit.engine(), visit.member.clone())),
             );
             match features.zip(roles) {
                 Some((answer, roles)) => {
@@ -267,7 +279,12 @@ pub async fn management_center(
                 None => page.is_unavailable = true,
             }
         }
-        Section::FicheMembre => match visit.ask_bot::<Layouts>("/member-case-layout").await {
+        Section::FicheMembre => match read_answer::<Layouts>(sheet_layout::read(
+            visit.engine(),
+            Own(visit.member.clone()),
+        ))
+        .await
+        {
             Some(layouts) => {
                 page.member_file = MemberFileTabs::of(&visit, layouts, &asked).await;
                 page.is_member_file_closed = page.member_file.is_none();

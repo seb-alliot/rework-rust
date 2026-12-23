@@ -1,0 +1,245 @@
+{# What `pages/dashboard/moderation/member_case/accounts.rs` prepares. #}
+{# `relations`: a `Relations`, its graph drawn by `interaction_tree.js`. #}
+{% component case_relations(relations, text) %}
+{% <section_card title={text.mcm_interaction_graph} description={relations.description} flush={true}> %}
+{{ <interaction_tree relations={relations} text={text} /> }}
+{% </section_card> %}
+{% if relations.connections %}
+    <ul class="case-connections">
+        {% for connection in relations.connections %}
+            <li class="section-card">
+                <span class="case-tile">{{ <icon name={connection.icon} size={16} /> }}</span>
+                <div>
+                    <b>{{ connection.name }}</b><small>{{ connection.kind }}</small>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+{% elif not relations.graph.nodes %}
+    {% <section_card flush={true}> %}{{ <empty_state title={text.mcm_no_external_link} icon="link-2" /> }}{% </section_card> %}
+{% endif %}
+{% endcomponent case_relations %}
+{% component interaction_tree(relations, text) %}
+{% set said = {"counted": relations.members_text, "role": text.d6_it_connections_count, "center": text.d6_it_main_user} %}
+<div class="interaction-tree"
+     data-graph="{{ relations.graph | json_encode }}"
+     data-members="{{ relations.members }}"
+     data-said="{{ said | json_encode }}">
+    {% if relations.graph.nodes %}
+        <header class="interaction-tree__head">
+            <h3>{{ <icon name="share-2" size={18} /> }}<span>{{ text.d6_it_network_title }}</span></h3>
+            <small data-part="counted"></small>
+        </header>
+        <div class="interaction-tree__controls">
+            <button type="button"
+                    data-zoom="reset"
+                    title="{{ text.d6_it_recenter }}"
+                    aria-label="{{ text.d6_it_recenter }}">{{ <icon name="rotate-ccw" size={14} /> }}</button>
+            <button type="button"
+                    data-zoom="in"
+                    title="{{ text.d6_gig_zoom_in }}"
+                    aria-label="{{ text.d6_gig_zoom_in }}">{{ <icon name="zoom-in" size={14} /> }}</button>
+            <button type="button"
+                    data-zoom="out"
+                    title="{{ text.d6_gig_zoom_out }}"
+                    aria-label="{{ text.d6_gig_zoom_out }}">{{ <icon name="zoom-out" size={14} /> }}</button>
+        </div>
+        <ul class="interaction-tree__legend">
+            <li><i class="is-mention"></i>{{ text.d6_it_mentions }}</li>
+            <li><i class="is-reply"></i>{{ text.d6_it_replies }}</li>
+            <li><i class="is-reaction"></i>{{ text.d6_it_reactions }}</li>
+        </ul>
+        <svg role="img" aria-label="{{ text.d6_it_network_title }}"></svg>
+        <section class="interaction-tree__detail" data-part="detail" hidden>
+            <header>
+                <img data-part="avatar" alt="" crossorigin="anonymous" hidden>
+                <span data-part="initials"></span>
+                <div>
+                    <b data-part="name"></b><small data-part="role"></small>
+                </div>
+                <button type="button"
+                        data-part="closes"
+                        aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+            </header>
+            <dl>
+                <div>
+                    <dt>{{ text.d6_it_mentions }}</dt>
+                    <dd data-part="mention">
+                    </dd>
+                </div>
+                <div>
+                    <dt>{{ text.d6_it_replies }}</dt>
+                    <dd data-part="reply">
+                    </dd>
+                </div>
+                <div>
+                    <dt>{{ text.d6_it_reactions }}</dt>
+                    <dd data-part="reaction">
+                    </dd>
+                </div>
+            </dl>
+            <p>
+                <span>{{ text.d6_it_total_interactions }}</span><b data-part="total"></b>
+            </p>
+        </section>
+        <section class="interaction-tree__edge" data-part="edge" hidden>
+            <p>
+                <b>{{ text.d6_it_interaction }}</b><span data-part="between"></span>
+            </p>
+            <ul>
+                <li data-edge="mention">
+                    <i class="is-mention"></i>@ <span></span>
+                </li>
+                <li data-edge="reply">
+                    <i class="is-reply"></i>{{ <icon name="message-square" size={9} /> }}<span></span>
+                </li>
+                <li data-edge="reaction">
+                    <i class="is-reaction"></i>{{ <icon name="heart" size={9} /> }}<span></span>
+                </li>
+            </ul>
+        </section>
+    {% else %}
+        <p class="interaction-tree__empty">{{ <icon name="share-2" size={48} /> }}{{ text.d6_it_no_interaction }}</p>
+    {% endif %}
+</div>
+{% endcomponent interaction_tree %}
+{# `applications`: an `Applications`. #}
+{% component case_applications(applications, text) %}
+{% for sent in applications.sent %}
+    {% <section_card> %}
+    <div class="case-application">
+        <h2 class="section-card__title">{{ <local_date date={sent.date} /> }}</h2>
+        {% if sent.is_approved %}
+            {{ <badge label={sent.status} tone="success" /> }}
+        {% else %}
+            {{ <badge label={sent.status} tone="danger" /> }}
+        {% endif %}
+    </div>
+    {% if sent.oral %}
+        <dl class="case-facts">
+            <div>
+                <dt>{{ text.mcm_oral_result }}</dt>
+                <dd>
+                    {{ sent.oral }}
+                </dd>
+            </div>
+        </dl>
+    {% endif %}
+    {% if sent.notes %}<p class="case-notes">{{ sent.notes }}</p>{% endif %}
+    {% </section_card> %}
+{% else %}
+    {% <section_card flush={true}> %}
+    {% <empty_state title={text.mcm_no_candidature} icon="user-check"> %}
+    {{ <button label={text.mcx_see_recruitment} href={applications.recruitment} icon="arrow-right" size="sm" /> }}
+    {% </empty_state> %}
+    {% </section_card> %}
+{% endfor %}
+{% endcomponent case_applications %}
+{# `linked`: a `LinkedAccounts`. #}
+{% component case_linked(linked, may_moderate: bool, text) %}
+{% if linked.elsewhere %}
+    {% <section_card title={text.mcm_xlink_title} description={linked.elsewhere.description} icon="globe" flush={true}> %}
+    <ul class="case-list">
+        {% for link in linked.elsewhere.suggestions %}
+            <li class="case-suggested">
+                <div>
+                    <div class="case-suggested__who">
+                        {{ <linked_user member={link.member} /> }}{{ <badge label={link.servers} /> }}
+                        {% if link.is_absent %}{{ <badge label={text.mcm_xlink_absent} /> }}{% endif %}
+                    </div>
+                    <ul class="case-suggested__on">
+                        {% for on in link.on %}
+                            <li title="{{ on.reason }}">
+                                {% set how = text.mcm_xlink_automatic %}
+                                {% if on.is_manual %}
+                                    {% set how = text.mcm_xlink_manual %}
+                                {% endif %}
+                                {% if on.is_validated %}
+                                    {{ <badge label={on.server ~ " · " ~ how} tone="success" /> }}
+                                {% else %}
+                                    {{ <badge label={on.server ~ " · " ~ how} tone="warning" /> }}
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="case-suggested__end">
+                    <span title="{{ text.mcm_xlink_score_hint }}">{{ <badge label={link.score} /> }}</span>
+                    {% if not link.body %}
+                        {{ <badge label={text.mcm_xlink_already_linked} tone="success" icon="check" /> }}
+                    {% elif may_moderate %}
+                        <button class="btn btn-primary btn-sm"
+                                type="button"
+                                data-writes="{{ linked.links }}"
+                                data-body="{{ link.body }}"
+                                data-says="{{ text.mcm_link_success }}"
+                                data-tells-why>{{ text.mcm_xlink_apply }}</button>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+    <p class="case-foot">
+        <span>{{ <icon name="lock" size={12} /> }}{{ text.mcm_same_instance }}</span><span>{{ text.mcm_xlink_footer_hint }}</span>
+    </p>
+    {% </section_card> %}
+{% endif %}
+{% if may_moderate %}
+    {% <section_card title={text.mcm_link_account_manually} icon="link-2"> %}
+    <form class="stack"
+          data-writes="{{ linked.links }}"
+          data-says="{{ text.mcm_link_success }}"
+          data-tells-why>
+        <div class="member-pair">
+            {% <field id="target-account" label={text.mcm_target_account_id} required={true}> %}
+            <input class="input"
+                   id="target-account"
+                   name="targetAccountId"
+                   inputmode="numeric"
+                   autocomplete="off"
+                   placeholder="123456789012345678"
+                   required>
+            {% </field> %}
+            {% <field id="link-reason" label={text.mcm_link_reason_label}> %}
+            <input class="input"
+                   id="link-reason"
+                   name="reason"
+                   autocomplete="off"
+                   placeholder="{{ text.mcm_link_reason_placeholder }}">
+            {% </field> %}
+        </div>
+        <div class="form-buttons">{{ <button label={text.mcm_link_accounts} kind="submit" variant="primary" icon="link-2" /> }}</div>
+    </form>
+    {% </section_card> %}
+{% endif %}
+{% if linked.accounts %}
+    <ul class="case-connections">
+        {% for account in linked.accounts %}
+            <li class="section-card">
+                <div>
+                    {{ <linked_user member={account.member} /> }}
+                    <small>{{ account.about }}</small>
+                </div>
+                {% if account.is_validated %}
+                    {{ <badge label={account.status} tone="success" /> }}
+                {% else %}
+                    {{ <badge label={account.status} tone="warning" /> }}
+                {% endif %}
+                {% if account.unlinks %}
+                    <button class="btn btn-ghost btn-sm btn-icon"
+                            type="button"
+                            data-writes="{{ account.unlinks }}"
+                            data-confirms-label="{{ text.mcm_unlink_confirm }}"
+                            data-confirms-tone="warning"
+                            data-confirms="{{ text.mcm_unlink_title }}"
+                            data-tells-why
+                            title="{{ text.mcm_unlink_account }}"
+                            aria-label="{{ text.mcm_unlink_account }}">{{ <icon name="trash-2" size={15} /> }}</button>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    {% <section_card flush={true}> %}{{ <empty_state title={text.mcm_no_linked_account} icon="user-plus" /> }}{% </section_card> %}
+{% endif %}
+{% endcomponent case_linked %}

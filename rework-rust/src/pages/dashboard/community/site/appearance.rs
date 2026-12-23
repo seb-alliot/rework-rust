@@ -4,7 +4,7 @@
 //! preview of the published site, and the menu.
 use chrono_tz::Tz;
 use runique::prelude::Serialize;
-use runique::serde_json::{Value, json};
+use runique::prelude::serde_json::{Value, json};
 
 use super::saved::{Asset, NavItem, Site, SiteState};
 use super::themes::{self, FONTS, MODES, Palette, THEMES};

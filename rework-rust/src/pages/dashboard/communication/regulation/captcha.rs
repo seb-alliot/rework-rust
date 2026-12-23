@@ -2,6 +2,9 @@
 use runique::prelude::*;
 
 use super::arrival::Lists;
+use crate::guild::access::Own;
+use crate::guild::raid_protection;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     form_choices::{Choice, SelectOption, keeping},
     member_visit::Visit,
@@ -65,7 +68,12 @@ impl Picked {
 
 impl Captcha {
     pub async fn ask(visit: &Visit, lists: &Lists) -> Option<Self> {
-        let saved = visit.ask_bot::<Answer>("/raid-protection").await?.config;
+        let saved = read_answer::<Answer>(raid_protection::settings::read(
+            visit.engine(),
+            Own(visit.member.clone()),
+        ))
+        .await?
+        .config;
         let options = |list: [(&str, &str); 2], picked: &str| -> Vec<SelectOption> {
             list.into_iter()
                 .map(|(value, name)| SelectOption::of(value, name, value == picked))

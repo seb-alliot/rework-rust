@@ -3,9 +3,9 @@
 //!
 //! Creating and changing a configuration stay with the bot: it checks the
 //! channel on Discord and the conditions with the code the dashboard shares.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::TransactionTrait;
-use serde_json::{Value, json};
 
 use crate::guild::{
     access::{InGuild, Own},
@@ -13,10 +13,8 @@ use crate::guild::{
     journal, save,
 };
 use crate::{
-    common::{
-        bot_cache::forget_server_at_once, db::now, format::iso_date, request::JsonBody,
-        response::Failure, sent_values::cut,
-    },
+    cache::shared_with_bot::forget_server_at_once,
+    common::{db::now, format::iso_date, request::JsonBody, response::Failure, sent_values::cut},
     entities::{
         auto_thread_config::{ActiveModel, Column, Entity, Model},
         guild,

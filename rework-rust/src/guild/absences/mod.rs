@@ -5,17 +5,21 @@
 //! Declaring, deciding and deleting an absence stay with the bot: it tells
 //! Discord about each of them.
 mod calendar;
+mod extras;
 mod ical_link;
 pub(in crate::guild) mod rows;
 mod settings;
+mod superiors;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 pub use self::{
     calendar::read as read_calendar,
+    extras::read as read_extras,
     ical_link::{read as read_ical_link, renew as renew_ical_link},
     settings::{read as read_settings, write as write_settings},
+    superiors::read as read_superiors,
 };
 use super::{
     access::{InGuild, Own},
@@ -23,9 +27,10 @@ use super::{
     network::data_server,
 };
 use crate::{
-    bot::live_updates,
-    common::{bot_cache::forget_server, response::Failure},
+    cache::shared_with_bot::forget_server_at_once,
+    common::response::Failure,
     entities::{staff_absence as absence, staff_member},
+    routes::bot_rust::live_updates,
 };
 
 /// The module the absences belong to, and its section.
@@ -53,7 +58,7 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> 
 
 /// The bot reads the server again, and the plannings open on it too.
 async fn told(engine: &AEngine, guild_id: &str) {
-    forget_server(engine, guild_id).await;
+    forget_server_at_once(engine, guild_id).await;
     live_updates::tell_pages(guild_id, live_updates::PLANNING);
 }
 

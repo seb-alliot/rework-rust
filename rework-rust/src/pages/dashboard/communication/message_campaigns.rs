@@ -4,6 +4,8 @@ use chrono_tz::Tz;
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::campaigns;
+use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -255,7 +257,7 @@ pub async fn campaigns(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, answer, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>(PATH),
+        read_answer::<Answer>(campaigns::read(visit.engine(), visit.member.clone())),
         visit.timezone(&engine),
     );
     let Some((shell, _)) = shell? else {
@@ -302,8 +304,15 @@ impl Campaign {
         if !self.has_begun() || self.invite_code.is_none() {
             return None;
         }
-        let path = format!("{PATH}/{}/report", self.id);
-        let answer = visit.ask_bot::<Report>(&path).await?;
+        let answer = read_answer::<Report>(async {
+            campaigns::read_report(
+                visit.engine(),
+                visit.member.clone(),
+                path_with("campaign_id", &self.id)?,
+            )
+            .await
+        })
+        .await?;
         answer.report.map(|report| report.joins)
     }
 

@@ -1,7 +1,7 @@
 //! `GET /welcome-thread`: the thread opened for a newcomer, the steps it
 //! goes through and the pages of its menu.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{

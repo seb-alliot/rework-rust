@@ -10,15 +10,17 @@
 // `data-says-if` and `data-says`, `data-warns-if` and `data-warning`: what to
 // say when the answer has that field, `{merge.moved}` being read in it; an
 // instant is written as a date. `!merge.ok`: when it hasn't; `result=disabled`:
-// when it is that.
+// when it is that. The first is said as done, the second as `data-warning-tone`
+// asks: `warning` when it doesn't, else `success`, `error` or `info`.
 // `data-offers` and `data-offers-text`: a field of the answer, to copy.
 // `data-tells-why`: a refusal is explained with the server's own words, or with
 // those `data-reasons='{"code_taken": "…"}'` around it gives for its code, where
 // `{detail}` is read in the `params` of the answer, or in its own `detail`.
 // `data-notices='{"code": "…"}'`, around it too: what to say of the `notices` of the
 // answer, when it was saved but not quite as asked.
-// `data-confirms`: a question to answer first; with `data-confirms-word`, by writing
-// that word.
+// `data-confirms`: a question to answer first, as `asks` of `notices.js` reads it; with
+// `data-confirms-word`, by writing that word. `data-confirms-label`: what its button says.
+// `data-confirms-tone`: `warning` or `danger`, which a `DELETE` is by itself.
 // `data-goes-to`: the address to open after, `{event.id}` read in the answer.
 // The page reloads after a write: what it shows comes from the server.
 //   <form data-lists="…" data-numbers="…" data-nulls="…">
@@ -79,9 +81,13 @@
 // `bodies` of its event `kotbo:write`; what to say when one is refused after
 // others went through, `{done}` being how many.
 //   <form data-submits-on-change>              filters, applied as they are picked
+import { asks, notices, offer } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { runLater } from 'kotbo/undo';
 import { instantIn } from 'kotbo/zoned-time';
+
+// What the server says of a write takes longer to read.
+const NOTICES_TIME = 12_000;
 
 const write = (declared, body) => send(...declared.split(' ', 2), body);
 
@@ -100,11 +106,11 @@ const filled = (text, answer, written = readable) =>
 const noticed = (answer, texts) => (answer?.notices ?? []).filter(({ code }) => texts[code]).map(({ code, params }) => filled(texts[code], params ?? {}));
 
 async function run(element, body) {
-  const { writes, then, thenBody, saysIf, says, warnsIf, warning, confirms, confirmsWord, goesTo, tellsWhy, stays, offers, offersText, stopped } = element.dataset;
-  const notices = JSON.parse(element.closest('[data-notices]')?.dataset.notices ?? '{}');
+  const { writes, then, thenBody, saysIf, says, warnsIf, warning, warningTone = 'warning', confirms, confirmsWord, confirmsLabel, confirmsTone, goesTo, tellsWhy, stays, offers, offersText, stopped } = element.dataset;
   const missing = whatIsMissing(element);
-  if (missing) return alert(missing);
-  if (confirms && (confirmsWord ? prompt(confirms)?.trim() !== confirmsWord : !confirm(confirms))) return;
+  if (missing) return notices.error(missing);
+  const tone = confirmsTone || (writes.startsWith('DELETE ') ? 'danger' : undefined);
+  if (confirms && !await asks(confirms, { confirmLabel: confirmsLabel, tone, word: confirmsWord })) return;
   const buttons = element.matches('form') ? [...element.elements].filter(({ localName }) => localName === 'button') : [element];
   for (const button of buttons) button.disabled = true;
   const event = new CustomEvent('kotbo:write', { detail: { bodies: [body] } });
@@ -121,10 +127,12 @@ async function run(element, body) {
       opened.set(part, writtenIn(part));
     }
     if (then) await write(filled(then, answer, encodeURIComponent), JSON.parse(thenBody ?? '{}'));
-    const said = [[saysIf, says], [warnsIf, warning]].filter(([field, text]) => text && (!field || holds(answer, field)));
-    const told = [...said.map(([, text]) => filled(text, answer)), ...noticed(answer, notices)];
-    if (told.length) alert(told.join('\n\n'));
-    if (offers && read(answer, offers)) prompt(offersText, read(answer, offers));
+    for (const [field, text, tone] of [[saysIf, says, 'success'], [warnsIf, warning, warningTone]]) {
+      if (text && (!field || holds(answer, field))) notices[tone](filled(text, answer));
+    }
+    const known = JSON.parse(element.closest('[data-notices]')?.dataset.notices ?? '{}');
+    for (const text of noticed(answer, known)) notices.info(text, { time: NOTICES_TIME });
+    if (offers && read(answer, offers)) await offer(offersText, read(answer, offers));
     const form = element.matches('form') ? element : element.dataset.sendsForm !== undefined && stays === undefined && element.form;
     if (form && (form === element || saved.has(form))) saved.set(form, contentOf(form));
     const next = goesTo && filled(goesTo, answer, encodeURIComponent);
@@ -140,14 +148,14 @@ async function run(element, body) {
     for (const button of buttons) button.disabled = false;
     showEdits(element.form ?? element);
     if (stopped && done) {
-      alert(stopped.replace('{done}', done));
+      notices.error(stopped.replace('{done}', done));
       if (goesTo) location.assign(goesTo);
       else location.reload();
       return;
     }
     const reasons = JSON.parse(element.closest('[data-reasons]')?.dataset.reasons ?? '{}');
     const known = reasons[code] ?? reasons[reason];
-    alert((known && params ? filled(known, params) : known) || (tellsWhy !== undefined && typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
+    notices.error((known && params ? filled(known, params) : known) || (tellsWhy !== undefined && typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
   }
 }
 

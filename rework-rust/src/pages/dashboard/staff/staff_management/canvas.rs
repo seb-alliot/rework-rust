@@ -4,8 +4,8 @@
 //! `/staff/org-canvas`. `org_canvas.js` moves, links and saves them.
 use std::collections::HashMap;
 
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     Staff,

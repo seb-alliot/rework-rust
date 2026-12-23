@@ -3,13 +3,13 @@
 //! do again. As the bot's `setupJourney.ts`, in the server's language.
 use std::borrow::Cow;
 
+use runique::prelude::serde_json::json;
 use runique::{
     prelude::*,
     translation::{t, with_lang},
     utils::aliases::ADb,
 };
 use sea_orm::DerivePartialModel;
-use serde_json::json;
 
 use super::{access::InGuild, language, not_found};
 use crate::{
@@ -81,8 +81,7 @@ pub async fn setup_journey(
     let Some(progress) = Progress::read(&engine.db, id).await? else {
         return Ok(not_found());
     };
-    let lang = language::spoken(id, progress.settings.language.as_deref()).await;
-    let steps = with_lang(lang, async { progress.steps() }).await;
+    let steps = progress.spoken_steps(id).await;
     let done = steps.iter().filter(|step| step.done).count();
     Ok(Json(json!({
         "steps": steps,
@@ -127,6 +126,12 @@ impl Progress {
             modules,
             welcomes: welcome.is_some_and(|(on, channel)| on && is_filled(channel.as_deref())),
         }))
+    }
+
+    /// In the language of the server `id`, theirs.
+    pub async fn spoken_steps(&self, id: &str) -> Vec<Step<'_>> {
+        let lang = language::spoken(id, self.settings.language.as_deref()).await;
+        with_lang(lang, async { self.steps() }).await
     }
 
     /// In the language of the moment.

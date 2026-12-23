@@ -35,7 +35,9 @@
                         <button class="btn btn-danger btn-sm"
                                 type="button"
                                 data-erases="{{ server }}/purge"
-                                data-confirms="{{ text.wb_purge_q }} {{ text.wb_purge_warn }}"
+                                data-confirms-label="{{ text.wb_purge_confirm }}"
+                                data-confirms-tone="danger"
+                                data-confirms="{{ text.wb_purge_q }}&#10;{{ text.wb_purge_warn }}"
                                 data-says="{{ text.toast_wb_case_purged }}"
                                 data-failed="{{ text.toast_wb_update_failed }}">
                             {{ <icon name="trash" size={15} /> }}{{ case.approves }}

@@ -4,9 +4,10 @@
 //! Here is what the page reads. Changing the games posts in their channels
 //! and resets what the bot counts: it keeps those.
 pub mod confessions;
+pub mod emoji_riddles;
 
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::json;
 
 use crate::{
     common::response::Failure,

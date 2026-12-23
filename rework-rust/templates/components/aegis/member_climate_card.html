@@ -1,4 +1,5 @@
-{# The service prepares localized metrics, sparkline SVG coordinates and detection labels. #}
+{# `metrics`, `emotions`, `points` and `detections`: those of a `ClimateCard` of
+   `pages/dashboard/moderation/member_sheet/climate.rs`. #}
 {% component member_climate_card(title: string, description: string, empty_text: string, emotions_label: string = "", recent_title: string = "", metrics = [], emotions = [], points: string = "", detections = [], has_data: bool = true) %}
 {% <section_card title={title} description={description}> %}
 <div class="member-climate-card">
@@ -10,7 +11,13 @@
                 <div>
                     <dt>{{ metric.label }}</dt>
                     <dd {% if metric.tone %}class="member-climate-card__metric--{{ metric.tone }}"{% endif %}>
+                        {% if metric.color %}
+                            <span class="member-climate-card__dot"
+                                  data-style="background: {{ metric.color }};"
+                                  aria-hidden="true"></span>
+                        {% endif %}
                         {{ metric.value }}
+                        {% if metric.total %}<span class="member-climate-card__total">{{ metric.total }}</span>{% endif %}
                     </dd>
                 </div>
             {% endfor %}
@@ -18,8 +25,7 @@
         {% if points %}
             <svg class="member-climate-card__sparkline"
                  viewBox="0 0 280 32"
-                 role="img"
-                 aria-label="Recent trend">
+                 aria-hidden="true">
                 <polyline points="{{ points }}" fill="none" stroke="var(--error-color)" stroke-width="2"></polyline>
             </svg>
         {% endif %}
@@ -43,8 +49,8 @@
                         <li>
                             <div class="member-climate-card__recent-head">
                                 <strong>{{ detection.kind }}</strong>
-                                {% if detection.toxicity %}<span>{{ detection.toxicity }}</span>{% endif %}
-                                <small>{{ detection.status }} · {{ detection.date }}</small>
+                                {% if detection.toxicity is number %}<span>{{ detection.toxicity }}</span>{% endif %}
+                                <small>{{ detection.status }}{% if detection.date %} · {{ <local_date date={detection.date} /> }}{% endif %}</small>
                             </div>
                             {% if detection.excerpt %}<p>{{ detection.excerpt }}</p>{% endif %}
                         </li>

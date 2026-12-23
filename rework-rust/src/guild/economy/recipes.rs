@@ -2,9 +2,9 @@
 //!
 //! A recipe of the server replaces the shipped one crafting the same item:
 //! the page shows what a player will see, not both side by side.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::Condition;
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{
@@ -21,7 +21,7 @@ const QUANTITY: (f64, f64) = (1.0, 999.0);
 
 /// The ingredients of a recipe. The first recipes stored them as JSON text,
 /// later ones as a list: both are read. An entry without a name is left out.
-fn ingredients(stored: &Value) -> Vec<Value> {
+pub(super) fn ingredients(stored: &Value) -> Vec<Value> {
     let parsed;
     let list = match stored {
         Value::String(text) => {

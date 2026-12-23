@@ -10,6 +10,7 @@ use super::{
 };
 use crate::pages::dashboard::shared::{
     measures::Figure,
+    page_links::server_sheet,
     shown_members::{MemberFiles, ShownMember},
     translated_texts::{percent, text, text_with},
 };
@@ -79,6 +80,7 @@ pub struct ServerTags {
 #[derive(Serialize)]
 struct Server {
     label: String,
+    sheet: Option<String>,
     initials: String,
     icon: Option<String>,
     sub: String,
@@ -99,6 +101,7 @@ struct Choice {
 #[derive(Serialize)]
 struct Wearer {
     member: ShownMember,
+    sheet: Option<String>,
     server: String,
     server_id: String,
     tag: String,
@@ -164,6 +167,7 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<ServerTags
                 });
                 let share = format!("{}%", server.share);
                 Server {
+                    sheet: server_sheet(ask.visit.guild_id(), &server.guild_id),
                     initials: initials(&label),
                     label,
                     icon: discord_image(server.icon_url.as_deref()),
@@ -208,6 +212,7 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<ServerTags
                     .clone()
                     .unwrap_or_else(|| wearer.server_id.clone());
                 Wearer {
+                    sheet: server_sheet(ask.visit.guild_id(), &wearer.server_id),
                     member: members.show(
                         &wearer.user_id,
                         Some(&wearer.name),

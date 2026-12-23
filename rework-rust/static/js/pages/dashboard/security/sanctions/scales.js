@@ -2,6 +2,7 @@
 // a scale is a flat list of tiers, as the bot applies them; the editor shows the
 // identical tiers that follow each other as one line « × N » (`tierGroups.ts`).
 // Kept in the field `sanctionTables`, sent after the settings by `data-then`.
+import { asks, notices } from 'kotbo/notices';
 import { downloadSheet } from 'kotbo/xlsx';
 
 const root = document.querySelector('[data-scales]');
@@ -110,7 +111,7 @@ if (root && form && kept) {
       const add = () => {
         const wanted = name.value.trim();
         if (!wanted) return;
-        if (tables.some((table) => table.name.toLowerCase() === wanted.toLowerCase())) return alert(say('sc_scale_exists'));
+        if (tables.some((table) => table.name.toLowerCase() === wanted.toLowerCase())) return notices.error(say('sc_scale_exists'));
         tables.push({ id: '', name: wanted, tiers: [{ id: '', level: 1, action: 'WARN', durationSeconds: null, weight: 1, customReason: say('sc_auto_warn_reason', { name: wanted }) }] });
         adding = false;
         at = tables.length - 1;
@@ -127,9 +128,9 @@ if (root && form && kept) {
     }
     const items = made('div', { className: 'sc-scales__tables' });
     tables.forEach((table, index) => {
-      const remover = button({ className: 'sc-scales__remove', title: say('sc_delete_table_q'), onclick: (event) => {
+      const remover = button({ className: 'sc-scales__remove', title: say('sc_delete_table_q'), onclick: async (event) => {
         event.stopPropagation();
-        if (!confirm(`${say('sc_delete_table_q')}\n${say('sc_delete_table_warn')}`)) return;
+        if (!await asks(`${say('sc_delete_table_q')}\n${say('sc_delete_table_warn')}`, { tone: 'danger' })) return;
         tables.splice(index, 1);
         if (at >= tables.length) at = Math.max(0, tables.length - 1);
         changed();

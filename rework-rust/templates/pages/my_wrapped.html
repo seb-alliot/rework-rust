@@ -1,0 +1,208 @@
+{# `wrapped`: a `MyWrapped` of `pages/my_wrapped/mod.rs`. Its script,
+   `js/pages/my_wrapped.js`, reads each Wrapped when it is played. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {{ wrapped.text.wr_title }}
+{% endblock title %}
+{% block styles %}
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/dashboard/topbar.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/notices.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/list_group.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/slides.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/player.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/recap.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/sticker.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/portal.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/hub.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = wrapped.text %}
+    {% set server = wrapped.server %}
+    {% set is_closed = wrapped.state == "locked" or wrapped.state == "unavailable" %}
+    {% csrf %}
+    <div class="wr-hub"
+         data-wrapped
+         data-state="{{ wrapped.state }}"
+         data-small="{{ wrapped.is_small }}"
+         data-guild="{% if server %}{{ server.id }}{% endif %}"
+         data-user="{{ wrapped.user_id }}"
+         data-sees-staff="{{ wrapped.sees_staff }}"
+         data-public-from="{{ wrapped.public_from }}"
+         data-said="{{ wrapped.said | json_encode }}">
+        <header class="wr-hub__head">
+            <div class="wr-hub__home">
+                <a class="btn btn-secondary btn-md" href="{{ wrapped.back }}">
+                    {{ <icon name="arrow-left" size={15} /> }}
+                    {% if wrapped.has_dashboard %}
+                        {{ text.me_back_dashboard }}
+                    {% else %}
+                        {{ text.me_title }}
+                    {% endif %}
+                </a>
+                <span data-wrapped-logo></span>
+            </div>
+            {% if wrapped.servers | length > 1 %}
+                <div data-wrapped-servers>
+                    <button class="topbar__pill" type="button" popovertarget="server-menu">
+                        {% if server %}{{ <server_icon name={server.name} icon_url={server.icon_url or ""} /> }}{% endif %}
+                        <span class="sr-only">{{ text.sbx_switch_server }}</span>
+                        <span class="topbar__name">{% if server and server.name %}{{ server.name }}{% else %}{{ text.sbx_server }}{% endif %}</span>
+                        {{ <icon name="chevron-down" size={16} /> }}
+                    </button>
+                    <nav class="menu server-menu"
+                         id="server-menu"
+                         popover
+                         aria-label="{{ text.sbx_switch_server }}">
+                        {% for one in wrapped.servers %}
+                            {% set is_current = server and one.id == server.id %}
+                            <a class="menu__item"
+                               href="/wrapped?guild={{ one.id }}"
+                               data-server="{{ one.id }}"
+                               {% if is_current %}aria-current="true"{% endif %}>
+                                {{ <server_icon name={one.name} icon_url={one.icon_url or ""} /> }}
+                                <span class="topbar__name">{{ one.name }}</span>
+                                {% if is_current %}{{ <icon name="check" size={14} /> }}{% endif %}
+                            </a>
+                        {% endfor %}
+                    </nav>
+                </div>
+            {% endif %}
+        </header>
+        <div data-wrapped-stage></div>
+        <main class="wr-hub__main wr-held" data-wrapped-hub>
+            <h1 class="sr-only">{{ text.wr_hub_title }}</h1>
+            {% if wrapped.state == "no_server" %}
+                <p>{{ text.wr_no_guild }}</p>
+            {% elif wrapped.state == "unread" %}
+                <section class="wr-hub__unread">
+                    <h2>{{ text.wr_error_title }}</h2>
+                    <p>{{ text.wr_error_desc }}</p>
+                    <a class="btn btn-primary btn-md" href="/wrapped?guild={{ server.id }}">{{ text.wr_retry }}</a>
+                </section>
+            {% else %}
+                {% if wrapped.state == "locked" %}
+                    <div data-wrapped-locked>
+                        {{ <callout title={text.wr_hub_locked_title} text={text.wr_locked_desc_nodate} /> }}
+                    </div>
+                {% elif wrapped.state == "unavailable" %}
+                    {{ <callout level="warning" title={text.wr_unavailable_title} text={text.wr_unavailable_desc} /> }}
+                {% endif %}
+                {% set starts = text.wr_launch %}
+                {% if wrapped.state == "locked" %}
+                    {% set starts = text.wr_hub_soon %}
+                {% endif %}
+                <div class="wr-hub-grid wr-deal">
+                    <section class="wr-hub__own" aria-label="{{ text.wr_pick_member }}">
+                        <article class="wr-pass holo-sticker{% if is_closed %} closed{% endif %}">
+                            <header class="wr-pass-head">
+                                <span class="wr-pass-guild">
+                                    {% if server.icon_url %}
+                                        <img class="server-icon-small"
+                                             src="{{ server.icon_url }}"
+                                             alt=""
+                                             width="22"
+                                             height="22"
+                                             crossorigin="anonymous">
+                                    {% endif %}
+                                    <span>{{ server.name }}</span>
+                                </span>
+                            </header>
+                            <div class="wr-pass-seal">
+                                <span class="wr-sticker" aria-hidden="true" data-wrapped-seal></span>
+                            </div>
+                            <div class="wr-pass-who">
+                                <img alt=""
+                                     width="52"
+                                     height="52"
+                                     crossorigin="anonymous"
+                                     data-wrapped-face
+                                     {% if wrapped.avatar_url %}src="{{ wrapped.avatar_url }}"{% else %}hidden{% endif %}>
+                                <div>
+                                    <p class="wr-pass-name" data-wrapped-name>{{ wrapped.username }}</p>
+                                    <p class="wr-pass-type" data-wrapped-archetype hidden></p>
+                                </div>
+                            </div>
+                            <dl class="wr-pass-figs" data-wrapped-figures hidden>
+                                <div data-figure="messages" hidden>
+                                    <dt>{{ text.wr_hub_fig_messages }}</dt>
+                                    <dd></dd>
+                                </div>
+                                <div data-figure="voice" hidden>
+                                    <dt>{{ text.wr_hub_fig_voice }}</dt>
+                                    <dd></dd>
+                                </div>
+                                <div data-figure="streak" hidden>
+                                    <dt>{{ text.wr_hub_fig_streak }}</dt>
+                                    <dd></dd>
+                                </div>
+                            </dl>
+                            <span class="wr-pass-go" aria-hidden="true">{{ starts }}</span>
+                            <button type="button"
+                                    class="wr-pass-hit"
+                                    aria-label="{{ starts }}"
+                                    data-launches="member"
+                                    data-title="{{ text.wr_pick_member }}"
+                                    {% if is_closed %}disabled{% endif %}></button>
+                        </article>
+                        <button type="button"
+                                class="btn btn-secondary btn-md wr-hub__share"
+                                data-wrapped-share
+                                hidden>
+                            {{ <icon name="external-link" size={15} /> }}{{ text.wr_share }}
+                        </button>
+                    </section>
+                    <div class="wr-covers" data-wrapped-covers>
+                        {% for cover in wrapped.covers %}
+                            {% if cover.is_waiting %}<template data-wrapped-waiting>{% endif %}
+                                {{ <wrapped_cover cover={cover} place={loop.index0} server={server} servers={wrapped.servers} text={text} /> }}
+                            {% if cover.is_waiting %}</template>{% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </main>
+        {# The credits of the music are due wherever it plays. #}
+        <footer class="wr-hub__foot">
+            <button type="button" class="btn btn-ghost btn-sm" data-wrapped-credits>{{ text.wr_credits_open }}</button>
+        </footer>
+
+        {{ <wrapped_parts text={text} mine={true} /> }}
+        {{ <wrapped_discord text={text} /> }}
+        {{ <wrapped_compare text={text} /> }}
+    </div>
+    {{ <notices text={text} /> }}
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/actions/menu.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/search_select.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/my_wrapped.js" %}'></script>
+{% endblock scripts %}

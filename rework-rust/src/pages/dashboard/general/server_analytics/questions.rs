@@ -3,11 +3,12 @@
 //! small report from the answers of the API, then leads to the view it is
 //! about. The page gives it the views, the period and the filters of the
 //! moment, and its texts.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{filters::Period, overview::Ask, sections::SECTIONS};
 use crate::pages::dashboard::shared::{
+    page_links::link_to,
     shown_members::MemberFiles,
     translated_texts::{text, texts},
 };
@@ -283,6 +284,7 @@ pub fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Questions {
             "zone": ask.zone.name(),
             "memberFile": members.show(MEMBER, None, None).file,
             "memberMark": MEMBER,
+            "channelSheets": link_to(ask.visit.guild_id(), "/analytics/channels/"),
             "mayAlert": ask.visit.member.access.can_manage_settings(),
             "site": format!("/api/site-admin/{}", ask.visit.guild_id()),
             "texts": texts(SAID),

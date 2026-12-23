@@ -47,7 +47,7 @@ impl Measure {
     const ALL: [Self; 4] = [Self::Messages, Self::Active, Self::NetJoins, Self::Voice];
 
     /// Its name in the address.
-    fn key(self) -> &'static str {
+    pub fn key(self) -> &'static str {
         match self {
             Self::Messages => "messages",
             Self::Active => "active",

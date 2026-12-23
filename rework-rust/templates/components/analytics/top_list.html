@@ -51,7 +51,7 @@
             {% for row in list.rows %}
                 <li class="analytics-bar-list__item">
                     <div class="analytics-bar-list__heading">
-                        <span class="analytics-bar-list__label">{{ row.name }}</span>
+                        <span class="analytics-bar-list__label">{{ <sheet_link name={row.name} href={row.sheet} /> }}</span>
                         <span class="analytics-bar-list__value">{{ row.value }}</span>
                     </div>
                     <span class="analytics-bar-list__track"><span class="analytics-bar-list__fill"
@@ -112,7 +112,7 @@
                 {% if row.member %}
                     {{ <linked_user member={row.member} /> }}
                 {% else %}
-                    <span class="top-row__hash" aria-hidden="true">#</span><span class="top-row__name">{{ row.name }}</span>
+                    <span class="top-row__hash" aria-hidden="true">#</span><span class="top-row__name">{{ <sheet_link name={row.name} href={row.sheet} /> }}</span>
                 {% endif %}
             </span>
             {% if row.spark %}

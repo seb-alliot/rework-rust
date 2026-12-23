@@ -3,8 +3,8 @@
 //! post a message.
 //!
 //! Writing and running a task stay with the bot: it holds the timers.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Value, json};
 
 use crate::{
     common::{format::iso_date, response::Failure},

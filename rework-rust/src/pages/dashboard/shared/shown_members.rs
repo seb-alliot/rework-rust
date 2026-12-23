@@ -1,7 +1,7 @@
 //! The members a page names, with the way to their file.
 use runique::prelude::*;
 
-use super::{member_visit::Visit, page_links::svelte_page};
+use super::{member_visit::Visit, page_links::link_to};
 use crate::pages::dashboard::layout::page_frame::Overview;
 
 /// The page's policy refuses the images of anyone else.
@@ -32,6 +32,11 @@ impl<'a> MemberFiles<'a> {
         }
     }
 
+    /// Whether the members lead to their file.
+    pub fn are_open(&self) -> bool {
+        self.sees_members
+    }
+
     pub fn show(&self, id: &str, name: Option<&str>, avatar_url: Option<&str>) -> ShownMember {
         ShownMember {
             id: id.to_string(),
@@ -44,7 +49,7 @@ impl<'a> MemberFiles<'a> {
                 .map(str::to_string),
             file: self
                 .sees_members
-                .then(|| svelte_page(self.guild_id, &format!("/members/{id}"))),
+                .then(|| link_to(self.guild_id, &format!("/members/{id}"))),
         }
     }
 }

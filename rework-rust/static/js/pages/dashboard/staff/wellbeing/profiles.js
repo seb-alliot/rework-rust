@@ -2,6 +2,7 @@
 // which open in place. The bot writes down who opens a file of notes, so it is
 // asked one person at a time. A note says when it is erased, and is kept longer
 // for a reason.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { cases } from './case_list.js';
 import { askToSignIn, keepsHidden, leave, open as openCase, openedCase, pane } from './open_case.js';
@@ -28,7 +29,7 @@ const profile = () => shown.querySelector('[data-profile]');
 const show = (state) => {
   for (const part of file.querySelectorAll(':scope > [data-when]')) part.hidden = part.dataset.when !== state;
 };
-const tellWhy = (error) => alert((typeof error.reason === 'string' && error.reason) || text.updateFailed);
+const tellWhy = (error) => notices.error((typeof error.reason === 'string' && error.reason) || text.updateFailed);
 
 /** The people the search and the tag keep. */
 function keep() {
@@ -147,7 +148,7 @@ async function read(id) {
   const read = fresh.content.querySelector('[data-profile]');
   if (!read) {
     show('none');
-    return void alert(text.loadFailed);
+    return void notices.error(text.loadFailed);
   }
   sendFileBack();
   shown.replaceChildren(read);
@@ -205,9 +206,9 @@ const STEPS = {
   'note-reveal': (button) => reveal(noteOf(button)),
   'note-extend': (button) => extend(noteOf(button), true),
   'note-extend-leave': (button) => extend(noteOf(button), false),
-  'note-delete'(button) {
-    if (!confirm(text.deletes)) return;
+  async 'note-delete'(button) {
     const note = noteOf(button).dataset.profileNote;
+    if (!await asks(text.deletes, { confirmLabel: text.deletesLabel, tone: 'danger' })) return;
     write((address) => send('DELETE', `${address}/notes/${encodeURIComponent(note)}`));
   },
 };

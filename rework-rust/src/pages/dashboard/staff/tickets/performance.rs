@@ -4,11 +4,13 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::PATH;
+use crate::guild::tickets;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     charts::{Chart, Kind, Plot, Series},
     measures::{Change, Figure, MetricTab, PageTab},
     member_visit::Visit,
-    page_links::{link_to, svelte_page},
+    page_links::link_to,
     shown_members::{MemberFiles, ShownMember},
     translated_texts::{decimal, duration, number, percent, short_day, text, text_with},
 };
@@ -229,7 +231,10 @@ pub async fn load(
         asked.days,
         urlencoding::encode(zone.name())
     );
-    let stats = visit.ask_bot::<Stats>(&path).await?;
+    let stats = read_answer::<Stats>(async {
+        tickets::statistics::read(visit.engine(), visit.member.clone(), query_in(&path)?).await
+    })
+    .await?;
     let links = Links {
         asked: &asked,
         guild_id: visit.guild_id(),
@@ -328,7 +333,7 @@ impl Links<'_> {
                         ("breached", &backlog.breached.to_string()),
                     ],
                 ),
-                queue: svelte_page(
+                queue: link_to(
                     self.guild_id,
                     &format!(
                         "{PATH}?view={}",

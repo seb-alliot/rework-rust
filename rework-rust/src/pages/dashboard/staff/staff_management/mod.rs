@@ -29,6 +29,12 @@ use runique::{
 };
 
 use crate::common::response::Failure;
+use crate::guild::staff;
+use crate::guild::staff::activity_alerts;
+use crate::guild::staff::organisation_chart;
+use crate::guild::staff::organisation_schema;
+use crate::guild::staff_server;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame::{self, Overview},
     shared::{
@@ -162,6 +168,30 @@ struct Staff {
 }
 
 impl Staff {
+    /// `None` when the bot doesn't answer.
+    async fn ask(visit: &Visit, rights: Rights) -> Option<Self> {
+        let (members, config, polls, metrics) = tokio::join!(
+            read_answer::<Members>(staff::members::read(visit.engine(), visit.member.clone())),
+            read_answer::<ConfigAnswer>(staff::settings::read(
+                visit.engine(),
+                visit.member.clone()
+            )),
+            read_answer::<Polls>(staff::polls::read(visit.engine(), visit.member.clone())),
+            read_answer::<Leadership>(activity_alerts::read_for_leadership(
+                visit.engine(),
+                visit.member.clone()
+            )),
+        );
+        Some(Self {
+            me: visit.member.session.user_id.clone(),
+            rights,
+            members: members?.members,
+            config: config?.config,
+            polls: polls.map(|answer| answer.polls),
+            metrics: metrics.map(|answer| answer.metrics),
+        })
+    }
+
     fn member(&self, user_id: &str) -> Option<&Member> {
         self.members.iter().find(|member| member.user_id == user_id)
     }
@@ -281,6 +311,73 @@ struct BlacklistForm {
     hint: String,
 }
 
+impl BlacklistForm {
+    fn of(config: &Config) -> Self {
+        Self {
+            hint: text(if config.is_blacklist_permanent() {
+                "sx_blacklist_end_hint_perma"
+            } else {
+                "sx_blacklist_end_hint"
+            }),
+        }
+    }
+}
+
+/// What the staff knows of one of its members, in their file as a member of the
+/// server, with the dialogs it opens.
+#[derive(Serialize)]
+pub struct StaffFile {
+    file: MemberFile,
+    warning_form: Option<WarningForm>,
+    blacklist_form: Option<BlacklistForm>,
+}
+
+impl StaffFile {
+    /// Whether who reads it sees the staff.
+    pub fn is_open(visit: &Visit, state: &Overview) -> bool {
+        let rights = Rights::of(visit, state);
+        rights.sees_directory || rights.sees_grades
+    }
+
+    /// `None` when the bot doesn't answer, or doesn't have them in the staff.
+    pub async fn ask(
+        visit: &Visit,
+        state: &Overview,
+        files: &MemberFiles<'_>,
+        zone: &chrono_tz::Tz,
+        user_id: &str,
+    ) -> Option<Self> {
+        let id = visit.guild_id();
+        let (staff, organisation) = tokio::join!(
+            Staff::ask(visit, Rights::of(visit, state)),
+            Organisation::ask(visit),
+        );
+        let staff = staff?;
+        let member = staff.member(user_id)?;
+        let asked = Asked::default();
+        let view = View::of(id, &asked);
+        let people = People {
+            scope: (!staff.rights.is_admin)
+                .then(|| organisation.scope_of(&staff.me))
+                .flatten(),
+            staff: &staff,
+            organisation: &organisation,
+            files,
+            zone,
+            view: &view,
+            server: format!("/api/dashboard/guilds/{id}/staff"),
+        };
+        let writes = staff.rights.writes_discipline;
+        Some(Self {
+            file: MemberFile::load(visit, &people, member)
+                .await
+                .within_whole_file(),
+            warning_form: writes.then(|| WarningForm::of(&staff, &staff.config)),
+            blacklist_form: writes.then(|| BlacklistForm::of(&staff.config)),
+        })
+    }
+}
+
 #[derive(Serialize)]
 struct PollForm {
     after: String,
@@ -353,20 +450,7 @@ async fn load(
     asked: &Asked,
 ) -> Option<Content> {
     let id = visit.guild_id();
-    let (members, config, polls, metrics) = tokio::join!(
-        visit.ask_bot::<Members>("/staff/members"),
-        visit.ask_bot::<ConfigAnswer>("/staff/config"),
-        visit.ask_bot::<Polls>("/staff/polls"),
-        visit.ask_bot::<Leadership>("/leadership"),
-    );
-    let staff = Staff {
-        me: visit.member.session.user_id.clone(),
-        rights,
-        members: members?.members,
-        config: config?.config,
-        polls: polls.map(|answer| answer.polls),
-        metrics: metrics.map(|answer| answer.metrics),
-    };
+    let staff = Staff::ask(visit, rights).await?;
     let config = &staff.config;
     let mut content = Content {
         figures: figures::of(&staff, id),
@@ -404,13 +488,7 @@ async fn load(
         content.warning_form =
             matches!(tab, Tab::Members | Tab::Warnings).then(|| WarningForm::of(&staff, config));
         content.blacklist_form =
-            matches!(tab, Tab::Members | Tab::Blacklist).then(|| BlacklistForm {
-                hint: text(if config.is_blacklist_permanent() {
-                    "sx_blacklist_end_hint_perma"
-                } else {
-                    "sx_blacklist_end_hint"
-                }),
-            });
+            matches!(tab, Tab::Members | Tab::Blacklist).then(|| BlacklistForm::of(config));
     }
     match tab {
         Tab::Members => {
@@ -487,7 +565,10 @@ async fn load(
                 form_choices::roles(visit),
                 form_choices::text_channels(visit),
                 form_choices::voice_channels(visit),
-                visit.ask_bot::<roles::StaffServer>("/staff-server/channels"),
+                read_answer::<roles::StaffServer>(staff_server::channels::read(
+                    visit.engine(),
+                    visit.member.clone()
+                )),
             );
             let roles = roles.unwrap_or_default().into_iter().map(|role| Choice {
                 name: role.name.trim_start_matches('@').to_string(),
@@ -582,10 +663,18 @@ impl ChartTab {
             active: is_canvas == (mode == "canvas"),
         })
         .collect();
-        let schema = visit.ask_bot::<Schema>("/staff/hierarchies/schema");
+        let schema = read_answer::<Schema>(organisation_schema::read(
+            visit.engine(),
+            visit.member.clone(),
+        ));
         let (chart, board) = if is_canvas {
-            let (schema, saved) =
-                tokio::join!(schema, visit.ask_bot::<CanvasAnswer>("/staff/org-canvas"));
+            let (schema, saved) = tokio::join!(
+                schema,
+                read_answer::<CanvasAnswer>(organisation_chart::read(
+                    visit.engine(),
+                    visit.member.clone()
+                ))
+            );
             (
                 None,
                 schema.map(|schema| Board::of(staff, &schema, saved, id)),

@@ -1,6 +1,6 @@
 //! What the responses to a form say, question by question.
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
-use serde_json::Value;
 
 use super::responses::{Question, Submission, written};
 use crate::pages::dashboard::shared::translated_texts::{text, text_with};

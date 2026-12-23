@@ -1,0 +1,67 @@
+{# `transcript`: a `TranscriptPage` of `pages/public_pages/transcript/mod.rs`.
+   `js/pages/transcript.js` writes the dates where the browser is and shows
+   the messages a slice at a time. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {{ transcript.text.d7_ts_iframe_title }} · Kotbo
+{% endblock title %}
+{% block styles %}
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/discord/conversation.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/transcript.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = transcript.text %}
+    <div class="transcript-page" data-said="{{ transcript.said | json_encode }}">
+        {% if transcript.sign_in %}
+            <div class="transcript-page__notice">
+                <p>{{ text.d7_ts_login_required }}</p>
+                <a class="btn btn-primary btn-md" href="{{ transcript.sign_in }}">{{ <icon name="log-in" size={18} /> }}{{ text.d7_ts_login_discord }}</a>
+            </div>
+        {% elif transcript.refusal %}
+            <div class="transcript-page__notice">
+                <p>{{ transcript.refusal }}</p>
+            </div>
+        {% elif transcript.record %}
+            {% set record = transcript.record %}
+            {% <discord_scope class_name="transcript-view" locale={lang}> %}
+            <div class="transcript-column"
+                 data-transcript
+                 data-count="{{ record.count }}"
+                 data-generated="{{ record.generated_at }}"
+                 data-deleted="{{ record.deleted | json_encode }}">
+                <header class="transcript-channel">
+                    <b>#</b>
+                    <h1>{{ record.channel }}</h1>
+                    {% if record.topic %}<p>{{ record.topic }}</p>{% endif %}
+                    <span class="transcript-summary" data-transcript-summary></span>
+                </header>
+                <div class="transcript-messages">
+                    {{ <discord_conversation messages={record.messages} text={text} /> }}
+                    <div class="transcript-more" data-transcript-more hidden>
+                        <button type="button"></button>
+                    </div>
+                </div>
+            </div>
+            {% </discord_scope> %}
+        {% elif transcript.frame %}
+            <iframe class="transcript-page__frame"
+                    src="{{ transcript.frame }}"
+                    title="{{ text.d7_ts_iframe_title }}"></iframe>
+        {% endif %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    {% if transcript.record %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/discord/conversation.js" %}'></script>
+    {% endif %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/transcript.js" %}'></script>
+{% endblock scripts %}

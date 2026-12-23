@@ -1,6 +1,6 @@
 //! The Discord role of each tier: made, given and removed by the bot.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{
     answer::{Overview, RoleSync, Tier},

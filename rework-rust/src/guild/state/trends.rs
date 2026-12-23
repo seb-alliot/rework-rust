@@ -1,7 +1,7 @@
 //! The last days of a server in figures.
 use chrono::{Days, Local};
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use crate::entities::guild_daily_stat::{self, Model as Day};
 

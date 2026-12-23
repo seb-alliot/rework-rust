@@ -5,8 +5,8 @@
 //!
 //! The gallery opens over any tab, from `?gallery=1`, or `?gallery=share` for
 //! the form that shares the site.
+use runique::prelude::serde_json::Value;
 use runique::prelude::{Deserialize, Serialize};
-use runique::serde_json::Value;
 
 use super::themes::{self, Palette};
 use crate::pages::dashboard::shared::{

@@ -1,0 +1,6 @@
+.admin-facts { display: grid; gap: 0.625rem; margin: 0; }
+.admin-facts + .admin-facts { margin-top: 0.625rem; }
+.admin-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; font-size: 0.8125rem; }
+.admin-facts dt { flex: none; max-width: 65%; color: var(--on-surface-variant); }
+.admin-facts dd { min-width: 0; margin: 0; overflow: hidden; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.admin-facts__code { font-family: ui-monospace, monospace; }

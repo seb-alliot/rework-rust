@@ -27,6 +27,17 @@
               href='{% static "components/dashboard/page_header.css" %}'>
         <link rel="stylesheet"
               href='{% static "components/layout/section_card.css" %}'>
+        <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/feedback/notices.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/navigation/command_palette.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/actions/segmented.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/forms/field.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/feedback/feedback_dialog.css" %}'>
         {% block styles %}
         {% endblock styles %}
     </head>
@@ -37,12 +48,15 @@
         {% csrf %}
         {{ <sidebar shell={shell} /> }}
         <div class="dashboard__content">
-            {{ <topbar shell={shell} lang={lang} /> }}
+            {{ <topbar shell={shell} lang={lang} has_palette={true} /> }}
             <main class="dashboard__main" id="main-content" tabindex="-1">
                 {% block content %}
                 {% endblock content %}
             </main>
         </div>
+        {{ <notices text={shell.text} /> }}
+        {{ <command_palette text={shell.text} /> }}
+        {{ <wrapped_invite text={shell.text} guild_name={shell.guild.name} /> }}
         <script {% csp %}
                 type="module"
                 src='{% static "components/actions/menu.js" %}'></script>
@@ -54,11 +68,23 @@
                 src='{% static "components/dashboard/topbar.js" %}'></script>
         <script {% csp %}
                 type="module"
+                src='{% static "components/dashboard/wrapped_invite.js" %}'></script>
+        <script {% csp %}
+                type="module"
                 src='{% static "js/shared/computed_styles.js" %}'></script>
         <script {% csp %}
                 type="module"
                 src='{% static "js/shared/declared_actions.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/navigation/command_palette.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/feedback/feedback_dialog.js" %}'></script>
         {% block scripts %}
         {% endblock scripts %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/layout/modal.js" %}'></script>
     </body>
 </html>

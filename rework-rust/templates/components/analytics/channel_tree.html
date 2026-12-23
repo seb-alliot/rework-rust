@@ -51,7 +51,7 @@
                                     aria-label="{{ category.fold_label }}">
                                 <span class="channel-tree__chevron">{{ <icon name="chevron-down" size={14} /> }}</span>
                             </button>
-                            <span>{{ category.name }}</span>
+                            <span>{{ <sheet_link name={category.name} href={category.sheet} /> }}</span>
                         </span>
                     </th>
                     {{ <channel_tree_figures line={category.line} compare={tree.compare} text={text} /> }}
@@ -69,7 +69,7 @@
                                         #
                                     {% endif %}
                                 </span>
-                                <span>{{ channel.name }}</span>
+                                <span>{{ <sheet_link name={channel.name} href={channel.sheet} /> }}</span>
                                 {% if channel.quiet %}<span class="channel-tree__quiet">{{ channel.quiet }}</span>{% endif %}
                             </span>
                         </th>

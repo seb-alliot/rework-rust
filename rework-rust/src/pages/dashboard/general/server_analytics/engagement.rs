@@ -10,6 +10,8 @@ use super::{
     overview::{Ask, read_annotations},
     time_series::Aggregate,
 };
+use crate::guild::analytics;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::translated_texts::{percent, text, text_with};
 
 /// What the bot answers to `/analytics/audience/engagement`.
@@ -49,8 +51,18 @@ pub struct Engagement {
 pub async fn load(ask: &Ask<'_>) -> Option<Engagement> {
     let settings = ask.settings;
     let path = format!("/analytics/audience/engagement?{}", settings.query());
-    let (answer, annotations) =
-        tokio::join!(ask.visit.ask_bot::<Answer>(&path), read_annotations(ask));
+    let (answer, annotations) = tokio::join!(
+        read_answer::<Answer>(async {
+            analytics::engagement::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&path)?,
+                ask.visit.request_to(&path),
+            )
+            .await
+        }),
+        read_annotations(ask)
+    );
     let answer = answer?;
     let points = &answer.points;
     let pick = |read: fn(&Point) -> f64| points.iter().map(read).collect::<Vec<f64>>();

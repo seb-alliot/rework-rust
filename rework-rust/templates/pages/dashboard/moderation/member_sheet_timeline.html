@@ -1,0 +1,7 @@
+{# `sheet`: a `TimelinePart` of `pages/dashboard/moderation/member_sheet/mod.rs`,
+   for `member_sheet.js`: the events before those already shown. #}
+{% if sheet.timeline.has_failed %}
+    <div data-unread></div>
+{% else %}
+    {{ <member_timeline timeline={sheet.timeline} text={sheet.text} /> }}
+{% endif %}

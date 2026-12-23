@@ -1,0 +1,17 @@
+{# `retired`: a `RetiredPage` of `pages/dashboard/general/retired_feature.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ retired.title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/general/retired_feature.css" %}'>
+{% endblock styles %}
+{% block content %}
+    <div class="retired-feature">
+        <span class="retired-feature__icon">{{ <icon name="alert-triangle" size={48} /> }}</span>
+        <h1>{{ retired.title }}</h1>
+        <p>{{ retired.description }}</p>
+        {{ <button label={retired.back} href={retired.home} icon="home" /> }}
+    </div>
+{% endblock content %}

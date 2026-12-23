@@ -10,8 +10,8 @@ mod texts;
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
+use runique::prelude::serde_json::Value;
 use runique::{axum::extract::rejection::PathRejection, prelude::*};
-use serde_json::Value;
 
 use crate::common::response::Failure;
 use crate::discord::server;
@@ -195,15 +195,13 @@ struct Asked {
 impl Asked {
     /// `word`: the name of its text.
     fn new(description: &str, word: &str) -> Self {
-        let word = text(word);
         Self {
             question: [
                 text("clan_validation_required_title"),
                 description.to_string(),
-                text_with("clan_type_to_confirm_label", &[("word", &word)]),
             ]
             .join("\n\n"),
-            word,
+            word: text(word),
         }
     }
 }

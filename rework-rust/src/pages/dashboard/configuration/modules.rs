@@ -9,7 +9,7 @@ use crate::pages::dashboard::{
         icon_names::icon_of,
         measures::PageTab,
         member_visit::Visit,
-        page_links::{link_to, svelte_page},
+        page_links::link_to,
         translated_texts::{Texts, text, text_with, texts},
     },
 };
@@ -24,6 +24,7 @@ const TEXTS: &[&str] = &[
     "mc_badge_blocked",
     "mc_close",
     "mc_configure",
+    "mc_confirm_disable_label",
     "mc_create_server",
     "mc_dep_inactive",
     "mc_empty",
@@ -238,7 +239,7 @@ pub async fn modules(
         api: format!("/api/dashboard/guilds/{id}/presets"),
         address: link_to(id, PATH),
         plans: link_to(id, "/billing"),
-        structure: svelte_page(id, "/setup#structure"),
+        structure: link_to(id, "/setup#structure"),
         text: texts(TEXTS),
     };
     Ok(visit.show(TEMPLATE, &shell, "modules", &page).await)

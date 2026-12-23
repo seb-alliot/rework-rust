@@ -10,13 +10,14 @@ mod settings;
 mod state;
 
 use chrono_tz::Tz;
+use runique::prelude::serde_json;
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 pub use phases::next_power_of_two;
 
 use super::{
-    PATH,
     answer::{Detail, Entrant, Node, Phase, PhaseKind, Places},
+    detail_of,
     labels::{kind_name, kind_of, phase_name, text_of},
     phase_board::{BoardPicture, Painter},
 };
@@ -278,7 +279,7 @@ pub async fn studio_format(
         Some(id) if !super::is_id(id) => return refused(StatusCode::BAD_REQUEST),
         // Its players and its matches picked by hand: without them, saving would
         // lose the latter.
-        Some(id) => match visit.ask_bot::<Detail>(&format!("{PATH}/{id}")).await {
+        Some(id) => match detail_of(&visit, id).await {
             Some(detail) => Some(detail),
             None => return refused(StatusCode::BAD_GATEWAY),
         },

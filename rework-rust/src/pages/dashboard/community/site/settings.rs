@@ -3,7 +3,7 @@
 //! itself, who writes the wiki and the blog without the dashboard, where
 //! publications are announced, the rewards, and deleting the site.
 use runique::prelude::Serialize;
-use runique::serde_json::Value;
+use runique::prelude::serde_json::Value;
 
 use super::saved::{CatalogAnswer, CatalogChannel, CatalogRole, Site, SiteState};
 use crate::pages::dashboard::shared::translated_texts::{number, text, text_with};

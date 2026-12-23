@@ -24,10 +24,28 @@ pub fn seal(secret: &str) -> Option<String> {
 /// `None` for a secret altered or sealed with another key. One written before
 /// they were encrypted is given as it is.
 pub fn open(stored: &str) -> Option<String> {
-    let Some(sealed) = stored.strip_prefix(PREFIX) else {
+    let Some((iv, tag, value)) = parts(stored)? else {
         return Some(stored.to_string());
     };
-    let mut parts = sealed.split('.');
-    let (iv, tag, value) = (parts.next()?, parts.next()?, parts.next()?);
     cipher::decrypt_parts(&key()?, iv, tag, value)
+}
+
+/// The same for a text of a support team, bound to its `context`: a server or
+/// a case.
+pub fn open_wellbeing(stored: &str, context: &str) -> Option<String> {
+    let Some((iv, tag, value)) = parts(stored)? else {
+        return Some(stored.to_string());
+    };
+    let key = format!("kotbo-wellbeing:{}", SETTINGS.wellbeing_key.as_deref()?);
+    cipher::decrypt_bound(&key, context, iv, tag, value)
+}
+
+/// What a sealed text is made of: `Some(None)` for one that isn't sealed,
+/// `None` for one cut short.
+fn parts(stored: &str) -> Option<Option<(&str, &str, &str)>> {
+    let Some(sealed) = stored.strip_prefix(PREFIX) else {
+        return Some(None);
+    };
+    let mut parts = sealed.split('.');
+    Some(Some((parts.next()?, parts.next()?, parts.next()?)))
 }

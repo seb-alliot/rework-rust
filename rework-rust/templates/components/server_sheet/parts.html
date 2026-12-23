@@ -1,0 +1,32 @@
+{# Opens the assistant of the tags' automod, aimed at the server. `rules`: the
+   `Rules` of `pages/dashboard/general/server_analytics/server_sheet/mod.rs`. #}
+{% component server_rules(rules, text) %}
+{{ <button label={text.svdx_allow} href={rules.allow} size="sm" icon="shield-check" /> }}
+{{ <button label={text.svdx_block} href={rules.block} variant="danger" size="sm" icon="shield-alert" /> }}
+{% endcomponent server_rules %}
+{# Those who wear the tag of the server. `wearers`: `Wearer`s of the same file. #}
+{% component server_wearers(wearers) %}
+<ul class="case-list">
+    {% for wearer in wearers %}
+        <li class="sheet-wearer">
+            {{ <linked_user member={wearer.member} detail={wearer.account} size="md" /> }}
+            {% if wearer.since %}<small>{{ <local_date date={wearer.since} /> }}</small>{% endif %}
+            {{ <server_tag tag={wearer.tag.text} badge_url={wearer.tag.badge_url} /> }}
+        </li>
+    {% endfor %}
+</ul>
+{% endcomponent server_wearers %}
+{# A page outside the dashboard. #}
+{% component outside_link(label: string, href: string) %}
+<a class="btn btn-ghost btn-sm"
+   href="{{ href }}"
+   target="_blank"
+   rel="noopener noreferrer">{{ <icon name="external-link" size={15} /> }}{{ label }}</a>
+{% endcomponent outside_link %}
+{# `copies`: the id of the element whose text it copies. #}
+{% component copy_link(copies: string, text, variant: string = "secondary") %}
+<button class="btn btn-{{ variant }} btn-sm"
+        type="button"
+        data-copies="{{ copies }}"
+        data-copied="{{ text.svd_link_copied }}">{{ <icon name="copy" size={15} /> }}{{ text.svd_copy_link }}</button>
+{% endcomponent copy_link %}

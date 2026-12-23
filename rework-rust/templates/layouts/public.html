@@ -15,7 +15,7 @@
         {% block styles %}
         {% endblock styles %}
     </head>
-    <body>
+    <body {% block said %}{% endblock said %}>
         {% block content %}
         {% endblock content %}
         {% include "includes/import_map.html" %}

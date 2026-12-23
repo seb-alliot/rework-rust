@@ -64,6 +64,7 @@
                                     type="button"
                                     data-writes="DELETE {{ api }}/guilds/{{ server.id }}"
                                     data-tells-why
+                                    data-confirms-label="{{ server.removal.label }}"
                                     {% if server.removal.question %}data-confirms="{{ server.removal.question }}"{% endif %}>
                                 {{ server.removal.label }}
                             </button>
@@ -80,7 +81,8 @@
                       data-says="{{ group.attached }}"
                       data-says-if="merge"
                       data-warns-if="merge.kept.length"
-                      data-warning="{{ group.kept }}">
+                      data-warning="{{ group.kept }}"
+                      data-warning-tone="info">
                     <select class="input"
                             name="targetGuildId"
                             required

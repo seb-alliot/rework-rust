@@ -1,0 +1,88 @@
+{# `login`: a `LoginPage` of `pages/login/mod.rs`. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {{ login.text.login_title }} · Kotbo
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/privacy_notice.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/login/dashboard_sketch.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/login.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = login.text %}
+    <div class="login" data-said="{{ login.said | json_encode }}">
+        {# Hidden on a narrow screen, where the notes of the sketch would overlap. #}
+        <aside class="login__showcase">
+            <div class="login__brand">
+                <img src="/favicon.svg" alt="" width="32" height="32" crossorigin="anonymous" data-brand-logo>
+                <span data-brand-name>Kotbo</span>
+            </div>
+            <div class="login__pitch">
+                {# Not a title: it comes before the `h1` of the card. #}
+                <p class="login__promise">
+                    {{ text.login_pitch_lead }} <s>{{ text.login_pitch_struck }}</s> <span>{{ text.login_pitch_tail }}</span>
+                </p>
+                <p class="login__note">{{ text.login_pitch_note }}</p>
+                <figure class="login__sketch">
+                    {{ <login_dashboard_sketch id="login" label_servers={text.login_sketch_servers} label_analytics={text.login_sketch_analytics} label_logs={text.login_sketch_logs} /> }}
+                    <figcaption class="login__read-out">{{ text.login_preview_caption }}</figcaption>
+                </figure>
+            </div>
+            <p class="login__rights"><span data-brand-name>Kotbo</span> &copy; {{ login.year }}</p>
+        </aside>
+        <main class="login__main">
+            <div class="login__brand login__brand--narrow">
+                <img src="/favicon.svg" alt="" width="28" height="28" crossorigin="anonymous" data-brand-logo>
+                <span data-brand-name>Kotbo</span>
+            </div>
+            <div class="login__middle">
+                <div class="login__column">
+                    <div class="login__card">
+                        <img class="login__logo"
+                             src="/favicon.svg"
+                             alt="Kotbo"
+                             width="56"
+                             height="56"
+                             crossorigin="anonymous"
+                             data-brand-logo>
+                        <h1>{{ text.login_title }}</h1>
+                        <p class="login__subtitle">{{ text.login_subtitle }}</p>
+                        <div role="alert">
+                            <div class="login__error" data-login-error hidden>
+                                {{ <icon name="alert-triangle" size={16} /> }}
+                                <div>
+                                    <p>{{ text.login_error_heading }}</p>
+                                    <p data-login-reason></p>
+                                    <button type="button" data-login-retry>{{ text.login_retry }}</button>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-full login__go" type="button" data-login-go>
+                            <span class="login__idle">{{ <icon name="discord" size={18} /> }}{{ text.login_with_discord }}</span>
+                            <span class="login__leaving"><i aria-hidden="true"></i>{{ text.login_redirecting }}</span>
+                        </button>
+                        <div class="login__privacy">
+                            {{ <privacy_notice text={text.login_privacy_notice} terms_label={text.d1_privacy_link} cookies_label={text.d1_cookies_link} compact={true} /> }}
+                        </div>
+                    </div>
+                    {# What the sketch says, for whoever doesn't see it. #}
+                    <ul class="login__points">
+                        <li>{{ <icon name="server" size={15} /> }}{{ text.login_sketch_servers }}</li>
+                        <li>{{ <icon name="bar-chart" size={15} /> }}{{ text.login_sketch_analytics }}</li>
+                        <li>{{ <icon name="shield" size={15} /> }}{{ text.login_sketch_logs }}</li>
+                    </ul>
+                    <p class="login__rights login__rights--narrow"><span data-brand-name>Kotbo</span> &copy; {{ login.year }}</p>
+                </div>
+            </div>
+        </main>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/login.js" %}'></script>
+{% endblock scripts %}

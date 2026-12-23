@@ -7,6 +7,7 @@ mod community_site;
 mod economy;
 mod integrations;
 mod moderation;
+mod rank_card;
 mod settings;
 mod staff;
 mod support;
@@ -27,4 +28,5 @@ pub fn routes() -> Routes {
         .merge(support::routes())
         .merge(without_account::routes())
         .merge(wrapped::routes())
+        .merge(rank_card::routes())
 }

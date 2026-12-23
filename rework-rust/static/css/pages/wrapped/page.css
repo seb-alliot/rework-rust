@@ -1,0 +1,11 @@
+/* `/w/{token}` and `/w/s/{guild_id}` (`pages/wrapped.html`) around what is played. */
+.wr-alone { display: grid; place-items: center; min-height: 100vh; padding: 0 1rem; text-align: center; }
+[data-wrapped-state="ready"]:not([hidden]) + .wr-alone { display: none; }
+.wr-alone section { display: grid; justify-items: center; gap: 0.75rem; max-width: 28rem; }
+.wr-alone :is(h1, p), .wr-launch :is(h1, p) { margin: 0; }
+.wr-alone h1 { font-size: 1.5rem; font-weight: 800; }
+.wr-alone p, .wr-launch p { color: var(--on-surface-variant); }
+.wr-launch { display: grid; justify-items: center; gap: 0.875rem; padding: 2rem; text-align: center; }
+.wr-launch img { width: 6rem; height: 6rem; border-radius: 30%; object-fit: cover; }
+.wr-launch h1 { font-size: 1.875rem; font-weight: 800; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+.wr-launch .wr-launch__server { font-size: 0.875rem; font-weight: 600; }

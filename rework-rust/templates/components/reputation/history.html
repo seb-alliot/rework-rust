@@ -32,6 +32,7 @@
                                 type="button"
                                 data-writes="DELETE {{ api }}/votes/{{ vote.id }}"
                                 data-tells-why
+                                data-confirms-label="{{ vote.confirm_label }}"
                                 data-confirms="{{ vote.confirms }}"
                                 aria-label="{{ vote.removal }}"
                                 title="{{ vote.removal }}">

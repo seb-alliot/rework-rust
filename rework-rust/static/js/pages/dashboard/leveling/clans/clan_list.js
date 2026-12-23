@@ -5,6 +5,7 @@
 //                      it would be lost
 //   [data-tells]       a button that only says why it can't do anything
 import { show } from 'kotbo/live-parts';
+import { notices } from 'kotbo/notices';
 
 const EVERY = 5000;
 
@@ -13,7 +14,7 @@ document.addEventListener('click', (event) => {
   // Before `modal.js`, which closes a window clicked around.
   if (target.matches('[data-keeps-open] dialog.modal')) event.stopPropagation();
   const told = target.closest('[data-tells]');
-  if (told) alert(told.dataset.tells);
+  if (told) notices.error(told.dataset.tells);
 }, true);
 
 setInterval(() => {

@@ -136,10 +136,7 @@
                                 {% for channel in overview.channels %}
                                     <tr>
                                         <th scope="row">
-                                            <a class="health-channel"
-                                               href="{{ channel.href }}"
-                                               target="_blank"
-                                               rel="noopener noreferrer">#{{ channel.name }}</a>
+                                            <span class="health-channel">{{ <sheet_link name={"#" ~ channel.name} href={channel.sheet} title={text.channel_health_open_details} /> }}</span>
                                         </th>
                                         <td>
                                             {{ <badge label={channel.state} tone={channel.tone} /> }}
@@ -161,6 +158,7 @@
                                                         type="button"
                                                         data-writes="POST {{ page.api }}/{% if channel.may_split %}split{% else %}archive{% endif %}"
                                                         data-body='{"channelId": "{{ channel.id }}"}'
+                                                        data-confirms-label="{{ action }}"
                                                         data-confirms="{{ action }} : #{{ channel.name }} ?"
                                                         data-tells-why>{{ action }}</button>
                                             {% endif %}
@@ -202,10 +200,7 @@
                                 <header>
                                     <b>{{ alert.kind }}</b>{{ <badge label={alert.confidence} tone="primary" /> }}
                                     </header>
-                                    <a class="health-channel"
-                                       href="{{ alert.href }}"
-                                       target="_blank"
-                                       rel="noopener noreferrer">#{{ alert.channel }}</a>
+                                    <span class="health-channel">{{ <sheet_link name={"#" ~ alert.channel} href={alert.sheet} title={text.channel_health_open_details} /> }}</span>
                                     {% if alert.reason %}<p>{{ alert.reason }}</p>{% endif %}
                                     <p class="health-alerts__facts">
                                         {% for fact in alert.facts %}<span>{{ fact }}</span>{% endfor %}
@@ -245,10 +240,7 @@
                                         <tr>
                                             <td>{{ alert.date }}</td>
                                             <td>
-                                                <a class="health-channel"
-                                                   href="{{ alert.href }}"
-                                                   target="_blank"
-                                                   rel="noopener noreferrer">#{{ alert.channel }}</a>
+                                                <span class="health-channel">{{ <sheet_link name={"#" ~ alert.channel} href={alert.sheet} title={text.channel_health_open_details} /> }}</span>
                                             </td>
                                             <td>{{ alert.kind }}</td>
                                             <td>

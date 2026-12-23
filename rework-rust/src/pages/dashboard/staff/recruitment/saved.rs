@@ -2,8 +2,8 @@
 //! from.
 use std::collections::HashMap;
 
+use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
-use runique::serde_json::Value as Json;
 
 use crate::pages::dashboard::shared::translated_texts::text;
 

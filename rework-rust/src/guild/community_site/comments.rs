@@ -1,7 +1,7 @@
 //! `GET /comments`: what visitors wrote under the pages, for those who
 //! moderate them.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{SiteMember, forbidden};
 use crate::{
@@ -19,7 +19,7 @@ const MOST_COMMENTS: u64 = 200;
 pub struct Asked {
     /// `PENDING`, `HIDDEN` or `VISIBLE`; anything else asks for all of them.
     #[serde(default, deserialize_with = "non_empty")]
-    status: Option<String>,
+    pub status: Option<String>,
 }
 
 /// `GET /comments?status=`: the latest comments first, each with the title

@@ -1,0 +1,40 @@
+/* A list of the console: `components/admin/list_tools.html` over a table. */
+.admin-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.admin-tools__search { position: relative; flex: 1 0 100%; }
+.admin-tools__search > .icon { position: absolute; top: 50%; left: 0.875rem; color: var(--on-surface-variant); transform: translateY(-50%); }
+.admin-tools__search input { width: 100%; height: 2.75rem; padding: 0 2.5rem 0 2.375rem; border: 1px solid transparent; border-radius: 999px; background: var(--surface-container); color: inherit; font: inherit; font-size: 0.875rem; }
+.admin-tools__search input:focus { border-color: var(--on-surface); outline: none; }
+/* Ours clears it. */
+.admin-tools__search input::-webkit-search-cancel-button { display: none; }
+.admin-tools__search button { position: absolute; top: 50%; right: 0.625rem; display: grid; width: 1.5rem; height: 1.5rem; place-items: center; border: 0; border-radius: 0.5rem; background: none; color: var(--on-surface-variant); cursor: pointer; transform: translateY(-50%); }
+.admin-tools__count { margin-left: auto; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+
+.admin-table { overflow-x: auto; }
+.admin-table table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+.admin-table th { padding: 0.75rem 1rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; text-align: left; white-space: nowrap; }
+.admin-table td { padding: 0.75rem 1rem; }
+.admin-table td p { margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.admin-table td p.is-bad { color: var(--error-color); }
+.admin-table tbody tr { border-top: 1px solid var(--outline-variant); }
+.admin-table tbody tr:hover { background: color-mix(in srgb, var(--on-surface) 3%, transparent); }
+.admin-table .is-number { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.admin-table .is-code, .admin-table__id { font-family: ui-monospace, monospace; }
+.admin-table__actions { display: flex; justify-content: flex-end; gap: 0.25rem; white-space: nowrap; }
+.admin-table__cut { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The empty state stands in for the whole table. */
+.admin-table--bare:has(> [data-none-yet]:not([hidden]), > [data-none-found]:not([hidden])) table { display: none; }
+
+/* What a row is about: its picture, its name and its id. */
+.admin-name { display: flex; min-width: 0; align-items: center; gap: 0.75rem; color: inherit; text-decoration: none; }
+.admin-name__picture { display: grid; width: 2.25rem; height: 2.25rem; flex: none; overflow: hidden; place-items: center; border-radius: 0.75rem; background: var(--surface-container); color: var(--on-surface-variant); }
+.admin-name__picture--round { width: 2rem; height: 2rem; border-radius: 50%; }
+.admin-name__picture img { width: 100%; height: 100%; object-fit: cover; }
+.admin-name > span:last-child { min-width: 0; max-width: 20rem; }
+.admin-name b, .admin-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-name b { font-weight: 600; }
+a.admin-name:hover b { color: var(--primary-color); }
+.admin-name small { color: var(--on-surface-variant); font-size: 0.6875rem; }
+
+@media (max-width: 1023px) { .admin-table .is-wider { display: none; } }
+@media (max-width: 767px) { .admin-table .is-wide { display: none; } }
+@media (max-width: 639px) { .admin-table .is-roomy { display: none; } }

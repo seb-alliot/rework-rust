@@ -1,7 +1,7 @@
 //! `GET /appeals/config`: how the server takes appeals, with the form their
 //! authors fill in.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{
@@ -25,14 +25,19 @@ pub async fn read(
     let Some(saved) = saved else {
         return Ok(Json(json!({ "config": null })).into_response());
     };
+    let config = shown(db, &saved).await?;
+    Ok(Json(json!({ "config": config })).into_response())
+}
 
+/// The settings as the page reads them.
+pub(super) async fn shown(db: &ADb, saved: &settings::Model) -> Result<Value, DbErr> {
     let form = match saved.form_id.as_deref() {
         Some(form_id) => form_shown(db, form_id).await?,
         None => Value::Null,
     };
     let types = saved.appealable_types.as_deref().unwrap_or_default();
     let types: Vec<&str> = types.iter().map(|kind| kind.db_value()).collect();
-    let config = json!({
+    Ok(json!({
         "id": saved.id,
         "guildId": saved.guild_id,
         "enabled": saved.enabled,
@@ -59,8 +64,7 @@ pub async fn read(
         "createdAt": iso_date(&saved.created_at),
         "updatedAt": iso_date(&saved.updated_at),
         "form": form,
-    });
-    Ok(Json(json!({ "config": config })).into_response())
+    }))
 }
 
 /// A form as read: id, name, structure, theme, custom CSS.

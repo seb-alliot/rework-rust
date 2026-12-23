@@ -2,8 +2,8 @@
 //!
 //! Giving, changing and removing a task stay with the bot: it tells the one
 //! in charge on Discord.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use crate::{
     common::response::Failure,

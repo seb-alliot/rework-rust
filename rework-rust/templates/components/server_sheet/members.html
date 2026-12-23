@@ -1,0 +1,46 @@
+{# Who wears the tag of a server, against everyone else. `members`: a `MembersTab`
+   of `pages/dashboard/general/server_analytics/server_sheet/members.rs`. #}
+{% component server_members(members, text) %}
+{% if members.figures %}{{ <figures figures={members.figures} /> }}{% endif %}
+{% if members.comparisons %}
+    {% <section_card title={text.svdx_cmp_title} description={text.svdx_cmp_desc} flush={true}> %}
+    <div class="table-scroll">
+        <table class="table">
+            <caption class="sr-only">{{ text.svdx_cmp_title }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{ text.svdx_cmp_metric }}</th>
+                    <th scope="col" class="table__number">{{ text.svdx_cmp_holders }}</th>
+                    <th scope="col" class="table__number">{{ text.svdx_cmp_others }}</th>
+                    <th scope="col" class="table__number">{{ text.svdx_cmp_verdict }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in members.comparisons %}
+                    <tr>
+                        <th scope="row">{{ row.label }}</th>
+                        <td class="table__number">{{ row.holders }}</td>
+                        <td class="table__number">{{ row.others }}</td>
+                        <td class="table__number{% if row.tone %} sheet-tone--{{ row.tone }}{% endif %}">{{ row.verdict }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% </section_card> %}
+{% endif %}
+{% if members.activity %}
+    {% <section_card title={text.svdx_activity_title}> %}
+    {{ <series_chart chart={members.activity} /> }}
+    {% </section_card> %}
+{% endif %}
+{% if members.wearers %}
+    {% <section_card title={text.svdx_holders_list} flush={true}> %}
+    {{ <server_wearers wearers={members.wearers} /> }}
+    {% </section_card> %}
+{% else %}
+    {% <section_card> %}
+    {{ <empty_state icon="users" title={text.svd_holders_empty} /> }}
+    {% </section_card> %}
+{% endif %}
+{% endcomponent server_members %}

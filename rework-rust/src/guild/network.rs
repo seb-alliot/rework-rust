@@ -1,6 +1,9 @@
 //! Servers in a network share their data: what the bot stores for one of them,
 //! apart from the tables of `LOCAL_MODELS` (`networkScope.ts`), is stored under
 //! the network's main server.
+pub mod founding;
+pub mod leaving;
+
 use std::{
     sync::{Mutex, PoisonError},
     time::{Duration, Instant},
@@ -32,6 +35,14 @@ pub async fn data_server(db: &ADb, guild_id: &str) -> String {
         .await
         .remove(guild_id)
         .unwrap_or_else(|| guild_id.to_string())
+}
+
+/// Forgets whose data `guild_id` uses: it just left or joined a network.
+fn forget_data_server(guild_id: &str) {
+    KNOWN
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .remove(guild_id);
 }
 
 /// What is still believed of `guild_id`, without a table for a single server.

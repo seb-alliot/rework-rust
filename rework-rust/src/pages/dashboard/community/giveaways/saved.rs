@@ -1,5 +1,6 @@
 //! What the bot answers about the contests of a server.
-use runique::{prelude::*, serde_json::Value as Json};
+use runique::prelude::serde_json::Value as Json;
+use runique::prelude::*;
 
 /// `/giveaways`. `can_manage` is true for a role the settings let run the
 /// contests, whatever the member may do in the dashboard.

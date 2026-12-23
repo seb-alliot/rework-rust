@@ -1,0 +1,131 @@
+{# The parts of the sheet of a server but its members. Their arguments are those
+   of `Shown`, `pages/administration/server_sheet/mod.rs`. #}
+{% component console_server_overview(overview, text) %}
+<div class="sheet-columns sheet-columns--uneven">
+    {% <admin_card title={text.cns_sheet_health}> %}
+        <div class="sheet-health">
+            <p class="sheet-health__score">
+                <b class="is-{{ overview.tone }}">{{ overview.score }}</b>
+                <strong>{{ overview.verdict }}</strong>
+                <small>{{ text.cns_health_out_of }}</small>
+            </p>
+            <ul>
+                {% for signal in overview.signals %}
+                    <li>
+                        <span class="is-{{ signal.tone }}">{{ <icon name={signal.icon} size={15} /> }}</span>
+                        {{ signal.label }}
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% </admin_card> %}
+    {% <admin_card title={text.cns_identity_title}> %}
+        {{ <admin_facts facts={overview.identity} /> }}
+        {% if overview.lacks_rights %}<p class="sheet-warning">{{ text.cns_admin_missing }}</p>{% endif %}
+    {% </admin_card> %}
+</div>
+<div data-shows-panels="curve">
+    {{ <metric_tabs label={text.cns_metrics_label} metrics={overview.metrics} /> }}
+</div>
+{{ <admin_curve_cards cards={overview.cards} hint={text.cns_curve_hint} nothing={text.cns_nothing_measured} drawing={text.cns_drawing_label} /> }}
+{% endcomponent console_server_overview %}
+{% component console_server_activity(activity, text) %}
+<div class="sheet-columns">
+    {% <admin_card title={text.cns_channels_title} description={text.cns_channels_about}> %}
+        {{ <admin_bars bars={activity.channels} /> }}
+    {% </admin_card> %}
+    {% <admin_card title={text.cns_categories_title} description={text.cns_categories_about}> %}
+        {{ <admin_bars bars={activity.categories} /> }}
+    {% </admin_card> %}
+</div>
+{% <admin_card title={text.cns_flow_title}> %}
+    {% if activity.flow %}
+        {{ <series_chart chart={activity.flow} /> }}
+    {% else %}
+        <p class="admin-none">{{ text.cns_nothing_measured }}</p>
+    {% endif %}
+{% </admin_card> %}
+<div class="sheet-columns">
+    {% <admin_card title={text.cns_heat_title} description={text.cns_heat_about}> %}
+        {% if activity.heat %}
+            <div data-local-heat="{{ activity.heat.drawn_from | json_encode }}">
+                {{ <admin_heatmap days={activity.heat.days} hours={activity.heat.hours} unit={text.cns_heat_unit} aria_label={text.cns_heat_about} peak_text={activity.heat.peak} /> }}
+            </div>
+        {% else %}
+            <p class="admin-none">{{ text.cns_nothing_measured }}</p>
+        {% endif %}
+    {% </admin_card> %}
+    {% <admin_card title={text.cns_content_title}> %}
+        {% if activity.content %}
+            {{ <admin_content_mix empty_text={text.cns_content_empty} type_title={text.cns_content_types} habits_title={text.cns_content_habits} types={activity.content.types} habits={activity.content.habits} empty={activity.content.is_empty} /> }}
+        {% else %}
+            <p class="admin-none">{{ text.cns_nothing_measured }}</p>
+        {% endif %}
+    {% </admin_card> %}
+</div>
+{% endcomponent console_server_activity %}
+{% component console_server_setup(setup, text) %}
+<div class="sheet-columns sheet-columns--uneven">
+    {% <admin_card title={text.cns_modules_title} description={setup.count}> %}
+        {% if setup.modules %}
+            <ul class="sheet-modules">
+                {% for module in setup.modules %}
+                    <li>
+                        <span class="sheet-modules__icon">{{ <icon name={module.icon} size={16} /> }}</span>
+                        <span class="sheet-modules__said"><b>{{ module.name }}</b><small>{{ module.about }}</small></span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="admin-none">{{ text.cns_module_none }}</p>
+        {% endif %}
+        {% if setup.disabled %}<p class="sheet-modules__off">{{ setup.disabled }}</p>{% endif %}
+    {% </admin_card> %}
+    {% set billing %}
+        <a class="console-more" href="/admin/billing">{{ text.cns_billing_link }}</a>
+    {% endset %}
+    {% <admin_card title={text.cns_access_title} actions={billing}> %}
+        {% if setup.access %}
+            <p class="sheet-badges">
+                {{ <admin_badge label={setup.access.name} tone={"neutral" if setup.access.is_free else "primary"} /> }}
+                {% if setup.access.is_ending %}{{ <admin_badge label={text.cns_ending} tone="warning" /> }}{% endif %}
+            </p>
+            {{ <admin_facts facts={setup.access.facts} /> }}
+        {% else %}
+            <p class="admin-none">{{ text.cns_never_recorded }}</p>
+        {% endif %}
+    {% </admin_card> %}
+</div>
+{% endcomponent console_server_setup %}
+{% component console_server_moderation(moderation, text) %}
+<div class="sheet-columns sheet-columns--three">
+    {% <admin_card title={text.cns_sanctions_title} description={moderation.sanctions_about}> %}
+        {{ <admin_facts facts={moderation.sanctions} /> }}
+    {% </admin_card> %}
+    {% set state %}
+        {{ <admin_badge label={text.cns_on if moderation.is_aegis_on else text.cns_off} tone={"success" if moderation.is_aegis_on else "neutral"} dot={true} /> }}
+    {% endset %}
+    {% <admin_card title="AegisAI" actions={state}> %}
+        {{ <admin_facts facts={moderation.aegis} /> }}
+    {% </admin_card> %}
+    {% <admin_card title="Kotbo Vision"> %}
+        {{ <admin_facts facts={moderation.vision} /> }}
+    {% </admin_card> %}
+</div>
+{% endcomponent console_server_moderation %}
+{% component console_server_journal(entries, text) %}
+{% set journal %}
+    <a class="console-more" href="/admin/audit">{{ text.cns_journal_link }}</a>
+{% endset %}
+{% <admin_card title={text.cns_journal_title} description={text.cns_journal_about} actions={journal}> %}
+    {% if entries %}
+        <ul class="console-journal">
+            {% for entry in entries %}
+                <li {% if not entry.has_succeeded %}class="has-failed"{% endif %}><b>{{ entry.summary }}</b><small>{{ entry.by }} · <code>{{ entry.action }}</code> · {{ entry.age }}</small></li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="admin-none">{{ text.cns_journal_empty }}</p>
+    {% endif %}
+{% </admin_card> %}
+{% endcomponent console_server_journal %}

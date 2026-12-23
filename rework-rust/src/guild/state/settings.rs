@@ -1,6 +1,6 @@
 //! The settings of a server, and those of its dashboard.
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Map, Value, json};
 
 use crate::{
     common::{

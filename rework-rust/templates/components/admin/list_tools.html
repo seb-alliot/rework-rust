@@ -1,0 +1,29 @@
+{# The search of a list of the console, what narrows it and how many rows are
+   left. `tools`: a `ListTools` of `pages/administration/searched_list.rs`;
+   `js/pages/administration/searched_list.js` does the rest. #}
+{% component admin_list_tools(tools) %}
+<div class="admin-tools">
+    <label class="admin-tools__search">
+        {{ <icon name="search" size={15} /> }}
+        <input type="search"
+               placeholder="{{ tools.placeholder }}"
+               aria-label="{{ tools.placeholder }}"
+               autocomplete="off">
+        <button type="button" data-clears aria-label="{{ tools.clear }}" hidden>{{ <icon name="x" size={13} /> }}</button>
+    </label>
+    <div class="filters" role="group" aria-label="{{ tools.filters }}">
+        {% for pick in tools.picks %}
+            <button class="filters__link"
+                    type="button"
+                    data-picks="{{ pick.state }}"
+                    {% if loop.first %}aria-current="true"{% endif %}>
+                {{ pick.label }} <span class="filters__count">{{ pick.count }}</span>
+            </button>
+        {% endfor %}
+    </div>
+    <p class="admin-tools__count"
+       role="status"
+       data-one="{{ tools.one }}"
+       data-many="{{ tools.many }}"></p>
+</div>
+{% endcomponent admin_list_tools %}

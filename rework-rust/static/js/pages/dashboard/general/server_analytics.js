@@ -3,7 +3,6 @@
 // drawn, for the next visit.
 const VIEW_KEY = 'kotbo.analytics.view';
 const CHART_KEY = 'kotbo.analytics.chart';
-const SWIPE = 50;
 
 const read = (key) => {
   try {
@@ -61,14 +60,3 @@ document.addEventListener('click', ({ target }) => {
 document.addEventListener('change', ({ target }) => {
   if (target.matches('[data-goes-to-option]')) location.assign(target.value);
 });
-
-// On a phone, the big figure is swiped from one measure to the next.
-for (const hero of document.querySelectorAll('.chart-card__hero')) {
-  let start;
-  hero.addEventListener('touchstart', ({ touches }) => { start = touches[0].clientX; }, { passive: true });
-  hero.addEventListener('touchend', ({ changedTouches }) => {
-    const moved = changedTouches[0].clientX - start;
-    const next = moved < -SWIPE ? hero.dataset.swipeAfter : moved > SWIPE ? hero.dataset.swipeBefore : '';
-    if (next) location.assign(next);
-  });
-}

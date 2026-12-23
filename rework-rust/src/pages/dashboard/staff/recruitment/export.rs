@@ -1,6 +1,6 @@
 //! `/dashboard/{guild_id}/recruitment/candidatures.csv` and `.json`: the
 //! candidatures the list shows, as a file.
-use runique::serde_json::{self, Value as Json};
+use runique::prelude::serde_json::{self, Value as Json};
 use runique::{
     axum::{extract::rejection::QueryRejection, http::header},
     prelude::*,

@@ -1,8 +1,8 @@
 //! Settings drawn as cards of rows, as the security pages show them
 //! (`components/security/settings_cards.html`): each field reads its value in
 //! the config the bot answers, by its name.
+use runique::prelude::serde_json::{Map, Value};
 use runique::prelude::*;
-use serde_json::{Map, Value};
 
 use crate::pages::dashboard::shared::{form_choices::Choice, translated_texts::text};
 

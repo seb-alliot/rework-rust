@@ -25,9 +25,10 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/outgoing-webhooks/{webhook_id}/deliveries/{delivery_id}" => get(outgoing_webhooks::read_delivery), name = "outgoing_webhook_delivery",
         "/api/dashboard/guilds/{guild_id}/outgoing-webhooks/{webhook_id}/deliveries/{delivery_id}/redeliver" => post(outgoing_webhooks::send_again), name = "outgoing_webhook_redeliver",
 
-        // The bot runs the MCP server: `/mcp-logs` and a key's `/direct-url` stay its own.
+        // The bot runs the MCP server: `/mcp-logs` stays its own.
         "/api/dashboard/guilds/{guild_id}/mcp-keys" => get(mcp_keys::read).post(mcp_keys::create), name = "mcp_keys",
         "/api/dashboard/guilds/{guild_id}/mcp-keys/{key_id}" => delete(mcp_keys::turn_off), name = "mcp_key",
+        "/api/dashboard/guilds/{guild_id}/mcp-keys/{key_id}/direct-url" => get(mcp_keys::read_direct_link), name = "mcp_key_direct_link",
         // Writing an automatic answer is checked by the bot, which then reads them again.
         "/api/dashboard/guilds/{guild_id}/triggers" => get(workflows::auto_responses::read).post(forward_to_bot), name = "auto_responses",
         // The bot holds the timers: it keeps the writes.

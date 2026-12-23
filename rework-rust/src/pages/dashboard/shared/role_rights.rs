@@ -7,6 +7,8 @@ use super::{
     member_visit::Visit,
     translated_texts::{Texts, text, text_with, texts},
 };
+use crate::guild::notifications::feature_settings;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 
 /// Their name in a rule, and their label.
 const RIGHTS: [(&str, &str); 4] = [
@@ -83,7 +85,7 @@ impl RoleRights {
     /// Those of `section`; `None` when the bot doesn't know it, or doesn't answer.
     pub async fn ask(visit: &Visit, section: &str) -> Option<Self> {
         let (answer, roles) = tokio::join!(
-            visit.ask_bot::<Answer>("/notifications/features"),
+            read_answer::<Answer>(feature_settings::read(visit.engine(), visit.member.clone())),
             form_choices::roles(visit),
         );
         let feature = answer?

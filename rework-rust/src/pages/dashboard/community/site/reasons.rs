@@ -1,7 +1,6 @@
 //! Why the bot refused a write on the site, as `siteErrors.ts`: its codes and
 //! what to say for each.
-use runique::prelude::*;
-use serde_json::{Map, Value};
+use runique::prelude::serde_json::{Map, Value};
 
 use crate::pages::dashboard::shared::translated_texts::{text, text_with};
 

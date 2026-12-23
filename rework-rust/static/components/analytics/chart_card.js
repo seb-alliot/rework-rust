@@ -1,0 +1,53 @@
+// The card of a curve, `components/analytics/chart_card.html`. On a phone, its
+// big figure is swiped from one measure to the next. Out of Analytics, inside
+// `[data-keeps-chart]`, it is drawn as it last was: the browser keeps it for
+// both.
+const KEY = 'kotbo.analytics.chart';
+const DRAWN = ['step', 'view', 'smooth', 'forecast'];
+const SWIPE = 50;
+
+for (const hero of document.querySelectorAll('.chart-card__hero')) {
+  let start;
+  hero.addEventListener('touchstart', ({ touches }) => { start = touches[0].clientX; }, { passive: true });
+  hero.addEventListener('touchend', ({ changedTouches }) => {
+    const moved = changedTouches[0].clientX - start;
+    const next = moved < -SWIPE ? hero.dataset.swipeAfter : moved > SWIPE ? hero.dataset.swipeBefore : '';
+    if (next) location.assign(next);
+  });
+}
+
+function lastDrawn() {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? '{}');
+  } catch {
+    return {};
+  }
+}
+
+function followChart() {
+  const params = new URLSearchParams(location.search);
+  const isAsked = DRAWN.some((name) => params.has(name));
+  const fromHere = document.referrer && new URL(document.referrer).pathname === location.pathname;
+  if (!isAsked && !fromHere) {
+    const { step, view, smooth, forecast } = lastDrawn();
+    if (step && step !== 'auto') params.set('step', step);
+    if (view && view !== 'line') params.set('view', view);
+    if (smooth) params.set('smooth', '1');
+    if (forecast) params.set('forecast', '1');
+    if (DRAWN.some((name) => params.has(name))) location.replace(`${location.pathname}?${params}`);
+    return;
+  }
+  const drawn = {
+    step: params.get('step') ?? 'auto',
+    view: params.get('view') ?? 'line',
+    smooth: params.get('smooth') === '1',
+    forecast: params.get('forecast') === '1',
+  };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(drawn));
+  } catch {
+    // No storage, as in private browsing: kept for the visit.
+  }
+}
+
+if (document.querySelector('[data-keeps-chart]')) followChart();

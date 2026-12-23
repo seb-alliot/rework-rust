@@ -1,0 +1,58 @@
+/* The panel of `/setup` that lays the server out. */
+#structure { scroll-margin-top: 5rem; }
+.structure { display: grid; gap: 1rem; }
+.structure h3 { margin: 0; font-size: 0.9375rem; font-weight: 600; }
+.structure__columns { display: grid; align-items: start; gap: 1.25rem; }
+.structure__options { min-width: 0; margin: 0; padding: 0; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.structure__header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 1rem 1.25rem; }
+.structure__header > div { flex: 1 1 14rem; }
+.structure__aside { display: grid; gap: 0.5rem; }
+.structure__counts { justify-content: center; }
+@media (min-width: 1024px) {
+  .structure__columns { grid-template-columns: minmax(0, 1fr) 20rem; }
+  .structure__aside { position: sticky; top: 5rem; }
+}
+
+.plan-note { display: flex; gap: 0.375rem; margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.5; }
+.plan-note .icon { flex: none; margin-top: 0.1875rem; }
+.plan-note--warning { color: var(--warning-color); }
+
+.plan-section { display: grid; gap: 0.75rem; padding: 1rem 1.25rem; border-top: 1px solid var(--outline-variant); }
+.plan-section--modules { border-radius: 0 0 0.75rem 0.75rem; background: var(--surface-container-low); }
+.plan-section__rows { display: grid; gap: 0.625rem; padding-left: 1.75rem; }
+.plan-section__heading { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.plan-check { display: flex; align-items: flex-start; gap: 0.625rem; font-size: 0.8125rem; cursor: pointer; }
+.plan-check .checkbox { margin-top: 0.0625rem; }
+.plan-check:has(input:disabled) { cursor: not-allowed; }
+.plan-check small { display: block; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; }
+.plan-check small.plan-note { display: flex; }
+.plan-check small.plan-note--warning { color: var(--warning-color); }
+.plan-check__link.plan-check__link { color: var(--primary-color); }
+.plan-check__name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; font-weight: 500; }
+.plan-check__name > .icon, .plan-access { flex: none; color: var(--on-surface-variant); opacity: 0.7; }
+.plan-check--title { font-size: 0.875rem; font-weight: 600; }
+.plan-check--category { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.plan-row { display: grid; gap: 0.375rem; }
+.plan-row__existing { display: flex; align-items: center; gap: 0.5rem; padding-left: 1.625rem; }
+.plan-row__existing .searchable-select { flex: 1; min-width: 0; }
+.plan-row__existing .input { padding-block: 0.375rem; font-size: 0.75rem; }
+.plan-row__existing small { flex: none; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.plan-row__existing .plan-row__traced { color: var(--primary-color); }
+.plan-captcha { display: grid; gap: 0.25rem; margin: 0 0 0.5rem; padding: 0; color: var(--on-surface-variant); font-size: 0.75rem; list-style: none; }
+.plan-captcha li { display: flex; align-items: center; gap: 0.375rem; }
+/* Without the role of the members, everything is created open. */
+.structure:not(.structure--open) [data-without-member], .structure--open [data-with-member], .structure--open .plan-section--verification .field__hint { display: none; }
+
+.plan-language { display: grid; gap: 0.75rem; min-width: 0; margin: 0; padding: 1rem 1.25rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.plan-language .field__label { font-size: 0.9375rem; font-weight: 600; }
+.plan-language__end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+
+.plan-preview { display: grid; gap: 0.75rem; min-height: 12rem; align-content: start; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container); }
+.plan-preview ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.plan-preview li { display: flex; align-items: center; gap: 0.375rem; padding: 0.3125rem 0.5rem; border-radius: 0.375rem; color: var(--on-surface-variant); font-size: 0.8125rem; font-weight: 500; }
+.plan-preview li > span:not(.plan-access) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-preview li > .icon { flex: none; opacity: 0.7; }
+.plan-preview .plan-access { margin-left: auto; }
+.plan-preview__heading { display: flex; align-items: center; gap: 0.25rem; margin: 0; padding: 0.25rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.plan-preview__apart { padding-top: 0.5rem; border-top: 1px solid var(--outline-variant); }
+.plan-preview__empty { margin: 0; padding: 2.5rem 0; color: var(--on-surface-variant); font-size: 0.8125rem; text-align: center; }

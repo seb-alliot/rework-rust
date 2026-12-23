@@ -1,0 +1,38 @@
+{# The board of a tournament, drawn with its own colours: the image exported
+   is this drawing. `board`: a `Board` of
+   `pages/dashboard/moderation/event_control/tournament_board.rs`. A match
+   whose score can be given opens the dialog `tournament-match`. #}
+{% component bracket_shape(shape) %}
+{% if shape.kind == "rect" %}
+    <rect x="{{ shape.x }}" y="{{ shape.y }}" width="{{ shape.width }}" height="{{ shape.height }}" {% if shape.is_frame %}fill="none" stroke="{{ shape.fill }}" stroke-width="1.5"{% else %}fill="{{ shape.fill }}"{% endif %} />
+{% elif shape.kind == "text" %}
+    <text x="{{ shape.x }}" y="{{ shape.y }}" fill="{{ shape.fill }}" font-size="{{ shape.size }}" font-weight="{{ shape.weight }}" text-anchor="{{ shape.anchor }}">{{ shape.text }}</text>
+{% elif shape.kind == "line" %}
+    <path d="{{ shape.d }}" fill="none" stroke="#8a8a93" stroke-width="1.5" />
+{% elif shape.kind == "dot" %}
+    <circle cx="{{ shape.x }}" cy="{{ shape.y }}" r="5" fill="{{ shape.fill }}" />
+{% endif %}
+{% endcomponent bracket_shape %}
+{% component bracket_board(board) %}
+<svg class="tournament-board"
+     xmlns="http://www.w3.org/2000/svg"
+     width="{{ board.width }}"
+     height="{{ board.height }}"
+     viewBox="0 0 {{ board.width }} {{ board.height }}"
+     font-family="Inter, 'Segoe UI', system-ui, sans-serif"
+     role="img"
+     aria-label="{{ board.label }}">
+    {% for shape in board.shapes %}{{ <bracket_shape shape={shape} /> }}{% endfor %}
+    {% for played in board.matches %}
+        {% if played.scored %}
+            <g class="tournament-board__match" role="button" tabindex="0" aria-label="{{ played.label }}" data-match="{{ played.scored }}">
+                {% for shape in played.shapes %}{{ <bracket_shape shape={shape} /> }}{% endfor %}
+            </g>
+        {% else %}
+            <g {% if played.is_faded %}opacity="0.45"{% endif %}>
+                {% for shape in played.shapes %}{{ <bracket_shape shape={shape} /> }}{% endfor %}
+            </g>
+        {% endif %}
+    {% endfor %}
+</svg>
+{% endcomponent bracket_board %}

@@ -3,6 +3,7 @@
 use runique::{axum::extract::rejection::PathRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::birthdays as guild_birthdays;
 use crate::pages::dashboard::{
     layout::page_frame::{self, Shell},
     shared::{
@@ -11,6 +12,7 @@ use crate::pages::dashboard::{
         measures::PageTab,
         member_visit::Visit,
         page_links::link_to,
+        route_answers::read_answer,
         side_status::StatusRow,
         translated_texts::{
             Texts, decimal, number, percent, short_day, text, text_with, texts,
@@ -250,7 +252,7 @@ struct BirthdaysPage {
     is_off: bool,
     modules: String,
     tabs: Vec<PageTab>,
-    /// `None` when the bot doesn't answer.
+    /// `None` when it can't be read.
     content: Option<Content>,
     text: Texts,
 }
@@ -358,7 +360,7 @@ pub async fn birthdays(
     };
     let (shell, answer, channels, roles) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>("/birthdays"),
+        read_answer::<Answer>(guild_birthdays::read(visit.engine(), visit.member.clone())),
         form_choices::writable_channels(&visit),
         form_choices::roles(&visit),
     );

@@ -6,6 +6,8 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::history::Asked;
+use crate::guild::moderation::admin_lock;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
     translated_texts::{date_and_time, text, text_with},
@@ -76,7 +78,16 @@ struct Shown {
 
 impl Approvals {
     pub async fn ask(visit: &Visit, asked: &Asked, here: &str, zone: &Tz) -> Option<Self> {
-        let requests = visit.ask_bot::<Answer>("/admin-lock").await?.requests;
+        let requests = read_answer::<Answer>(async {
+            admin_lock::read(
+                visit.engine(),
+                visit.member.clone(),
+                query_in("/admin-lock")?,
+            )
+            .await
+        })
+        .await?
+        .requests;
         let is_queue = asked.one("view") != Some("history");
         let opened = asked.one("request");
         let pending = requests

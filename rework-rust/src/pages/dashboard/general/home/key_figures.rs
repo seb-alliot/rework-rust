@@ -1,20 +1,18 @@
-//! The server's figures on the home page, and its health.
+//! The server's figures on the home page, and its sanctions of the week.
 use runique::prelude::*;
 
-use crate::pages::dashboard::shared::{
-    page_links::link_to,
-    translated_texts::{counted, number, signed, text, text_with},
+use super::{
+    cards::{Card, CardLink, Line, Part, Said, Stat, first_lines},
+    layout::Item,
 };
-
-/// Above it a score is good, above the next one it is to watch.
-const GOOD_SCORE: i64 = 70;
-const FAIR_SCORE: i64 = 40;
+use crate::pages::dashboard::shared::translated_texts::{counted, number, signed, text, text_with};
 
 /// `/analytics`, of which the home page reads the figures of the moment.
 #[derive(Deserialize)]
 pub struct Analytics {
-    live: Live,
-    totals: Moves,
+    live: Option<Live>,
+    totals: Option<Moves>,
+    moderation: Option<Moderation>,
 }
 
 #[derive(Deserialize)]
@@ -36,6 +34,39 @@ struct Moves {
     net_growth: i64,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Moderation {
+    totals: Sanctions,
+    active_sanctions: i64,
+    #[serde(default)]
+    recent_sanctions: Vec<Sanction>,
+}
+
+#[derive(Deserialize)]
+struct Sanctions {
+    warns: i64,
+    timeouts: i64,
+    kicks: i64,
+    bans: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Sanction {
+    target_name: Option<String>,
+    #[serde(rename = "type")]
+    kind: String,
+}
+
+impl Analytics {
+    /// The people and the bots of the server.
+    pub fn members(&self) -> Option<i64> {
+        let live = self.live.as_ref()?;
+        Some(live.humans_count + live.bots_count)
+    }
+}
+
 #[derive(Serialize)]
 pub struct Figure {
     label: String,
@@ -49,7 +80,9 @@ pub struct Figure {
 
 /// `members_page`: where the number of members leads.
 pub fn figures(analytics: &Analytics, members_page: Option<String>) -> Vec<Figure> {
-    let Analytics { live, totals } = analytics;
+    let (Some(live), Some(totals)) = (&analytics.live, &analytics.totals) else {
+        return Vec::new();
+    };
     let figure = |label, icon, value, note| Figure {
         label: text(label),
         icon,
@@ -102,81 +135,68 @@ pub fn figures(analytics: &Analytics, members_page: Option<String>) -> Vec<Figur
     ]
 }
 
-/// `/home-widgets?sections=pulse`; empty when the section is closed.
-#[derive(Deserialize)]
-pub struct Widgets {
-    pulse: Option<Pulse>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Pulse {
-    has_data: bool,
-    score: Option<i64>,
-    trend_delta: f64,
-    alert_count: i64,
-    history: Vec<f64>,
-}
-
-#[derive(Serialize)]
-pub struct Health {
-    /// `None` before the first full day.
-    score: Option<i64>,
-    /// As a `badge`.
-    tone: &'static str,
-    change: Option<String>,
-    rises: bool,
-    note: String,
-    has_alerts: bool,
-    /// The last scores, as an SVG `polyline` reads them.
-    points: Option<String>,
-    href: String,
-}
-
-impl Health {
-    pub fn of(widgets: Widgets, guild_id: &str) -> Option<Self> {
-        let pulse = widgets.pulse?;
-        let score = pulse.score.filter(|_| pulse.has_data);
-        let delta = pulse.trend_delta.round() as i64;
-        Some(Self {
-            score,
-            tone: match score {
-                Some(GOOD_SCORE..) => "success",
-                Some(FAIR_SCORE..) => "warning",
-                Some(_) => "danger",
-                None => "neutral",
-            },
-            change: (score.is_some() && delta != 0).then(|| signed(delta)),
-            rises: delta > 0,
-            has_alerts: pulse.alert_count > 0,
-            note: match (score, pulse.alert_count) {
-                (None, _) => text("home_pulse_no_data"),
-                (_, 0) => text("home_pulse_no_alert"),
-                (_, alerts) => text_with("home_pulse_alerts", &[("n", &alerts.to_string())]),
-            },
-            points: (pulse.history.len() > 1).then(|| curve(&pulse.history)),
-            href: link_to(guild_id, "/pulse"),
-        })
-    }
-}
-
-/// `history` in a square of 100, stretched by the page.
-fn curve(history: &[f64]) -> String {
-    let highest = history.iter().copied().fold(f64::MIN, f64::max);
-    let lowest = history.iter().copied().fold(f64::MAX, f64::min);
-    let span = if highest > lowest {
-        highest - lowest
-    } else {
-        1.0
+/// The sanctions of the week, the last ones in a higher block.
+pub fn sanctions(analytics: Option<&Analytics>, item: &Item, guild_id: &str) -> Card {
+    let card = Card {
+        icon: "shield",
+        link: CardLink::to(guild_id, "/analytics", "home_details"),
+        ..Card::default()
     };
-    let step = 100.0 / (history.len() - 1) as f64;
-    history
-        .iter()
-        .enumerate()
-        .map(|(at, score)| {
-            let y = 90.0 - (score - lowest) / span * 80.0;
-            format!("{:.1},{y:.1}", at as f64 * step)
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
+    let Some(Moderation {
+        totals,
+        active_sanctions,
+        recent_sanctions,
+    }) = analytics.and_then(|analytics| analytics.moderation.as_ref())
+    else {
+        return Card {
+            notes: vec![Said::new(text("home_no_data"), "")],
+            ..card
+        };
+    };
+    let figure = |label, icon, value: i64| Stat {
+        icon,
+        ..Stat::new(label, value.to_string())
+    };
+    let shown = match item.row_span {
+        3.. => 6,
+        2 => 3,
+        _ => 0,
+    };
+    let recent = recent_sanctions.iter().map(|sanction| Line {
+        title: sanction
+            .target_name
+            .clone()
+            .filter(|name| !name.is_empty())
+            .unwrap_or_else(|| text("home_member")),
+        aside: Some(sanction.kind.clone()),
+        ..Line::default()
+    });
+    let recent = first_lines(recent, shown, 0);
+    Card {
+        figures: vec![
+            figure("home_mod_warns", "alert-triangle", totals.warns),
+            figure("home_mod_timeouts", "clock", totals.timeouts),
+            figure("home_mod_kicks", "log-out", totals.kicks),
+            figure("home_mod_bans", "gavel", totals.bans),
+        ],
+        notes: vec![if *active_sanctions > 0 {
+            let count = counted(
+                *active_sanctions,
+                "home_active_sanctions_one",
+                "home_active_sanctions",
+            );
+            Said::new(count, "warning")
+        } else {
+            Said::new(text("home_mod_week_note"), "")
+        }],
+        parts: if recent.is_empty() {
+            Vec::new()
+        } else {
+            vec![Part {
+                title: Some(text("home_recent_sanctions")),
+                lines: recent,
+            }]
+        },
+        ..card
+    }
 }

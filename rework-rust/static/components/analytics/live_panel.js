@@ -47,7 +47,8 @@ function show(panel, snap) {
     panel.querySelector(`[data-live-empty="${key}"]`).hidden = rows.length > 0;
     list.replaceChildren(...rows.map((row) => {
       const item = Object.assign(document.createElement('li'), { className: 'live__row' });
-      const name = document.createElement('span');
+      const sheet = key === 'channels' && row.channelId ? `/dashboard/${panel.dataset.guild}/analytics/channels/${encodeURIComponent(row.channelId)}` : null;
+      const name = sheet ? Object.assign(document.createElement('a'), { className: 'sheet-link', href: sheet }) : document.createElement('span');
       name.textContent = key === 'channels' ? `#${row.name ?? '?'}` : (row.name ?? '?');
       const count = Object.assign(document.createElement('span'), { className: 'live__count' });
       count.textContent = number(key === 'channels' ? row.messages : row.members);

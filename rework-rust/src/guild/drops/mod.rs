@@ -1,7 +1,9 @@
 //! `/api/dashboard/guilds/{guild_id}/drops`: the rewards the bot drops in a
 //! channel for the first members who pick them up.
 //!
-//! Only the past drops are read here. The settings go through the rules the
-//! bot's own draw follows, and the winners' names come from Discord: the bot
-//! keeps them.
+//! The settings, the past drops and their winners are read and written here.
+//! Turning the module on or off goes through the bot, with those it needs.
 pub mod history;
+pub mod settings;
+pub mod settings_changes;
+pub mod winners;

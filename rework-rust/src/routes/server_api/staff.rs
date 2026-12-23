@@ -7,11 +7,12 @@ use crate::{
     guild::{
         absences, doing_lists, planning_reminders, recruitment, recruitment_forms, simulation,
         staff::{
-            activity_alerts, api_keys, calls, clearance_levels, list_panels, manager_notes,
-            meetings, member_sheet, organisation_chart, poles, polls, resignations,
-            roles as grades, settings as staff_settings, tasks, weekly_scorecard,
+            activity_alerts, api_keys, call_rights, calls, clearance_levels, evaluations,
+            list_panels, manager_notes, meetings, member_sheet, members, organisation_chart,
+            organisation_schema, poles, polls, resignations, roles as grades, separators,
+            settings as staff_settings, tasks, warnings, weekly_scorecard,
         },
-        staff_server, tutoring,
+        staff_server, tutoring, wellbeing,
     },
 };
 use runique::prelude::*;
@@ -55,9 +56,12 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/absences/ical-link" => get(absences::read_ical_link), name = "absences_ical_link",
         "/api/dashboard/guilds/{guild_id}/absences/ical-link/regenerate" => post(absences::renew_ical_link), name = "absences_ical_link_renewal",
         "/api/dashboard/guilds/{guild_id}/absences/config" => get(absences::read_settings).post(absences::write_settings), name = "absences_settings",
+        "/api/dashboard/guilds/{guild_id}/absences/superiors" => get(absences::read_superiors), name = "absences_superiors",
+        "/api/dashboard/guilds/{guild_id}/absences/planning-extras" => get(absences::read_extras), name = "absences_planning_extras",
 
         // Writing the staff acts on Discord roles: the bot keeps it.
         "/api/dashboard/guilds/{guild_id}/staff/roles" => get(grades::read).post(forward_to_bot), name = "staff_grades",
+        "/api/dashboard/guilds/{guild_id}/staff/hierarchies/separators/apply" => post(separators::apply), name = "staff_separators",
         "/api/dashboard/guilds/{guild_id}/staff/hierarchies" => get(poles::read).post(forward_to_bot), name = "staff_poles",
         "/api/dashboard/guilds/{guild_id}/staff/config" => get(staff_settings::read).patch(forward_to_bot), name = "staff_settings",
         "/api/dashboard/guilds/{guild_id}/staff/clearance-levels" => get(clearance_levels::read).post(forward_to_bot), name = "staff_clearance_levels",
@@ -68,6 +72,11 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/staff/polls/{poll_id}/close" => patch(polls::close), name = "staff_poll_close",
         // Changing a member, and writing a note about one, tell Discord: the bot keeps them.
         "/api/dashboard/guilds/{guild_id}/staff/alerts" => get(activity_alerts::read), name = "staff_activity_alerts",
+        "/api/dashboard/guilds/{guild_id}/leadership" => get(activity_alerts::read_for_leadership), name = "staff_leadership",
+        "/api/dashboard/guilds/{guild_id}/staff/members" => get(members::read).post(forward_to_bot), name = "staff_members",
+        "/api/dashboard/guilds/{guild_id}/staff/warnings" => get(warnings::read).post(forward_to_bot), name = "staff_warnings",
+        "/api/dashboard/guilds/{guild_id}/staff/hierarchies/schema" => get(organisation_schema::read), name = "staff_organisation_schema",
+        "/api/dashboard/guilds/{guild_id}/evaluations" => get(evaluations::read), name = "staff_evaluations",
         "/api/dashboard/guilds/{guild_id}/staff/members/{user_id}" => get(member_sheet::read).patch(forward_to_bot), name = "staff_member_sheet",
         "/api/dashboard/guilds/{guild_id}/staff/members/{user_id}/scorecard" => get(weekly_scorecard::read), name = "staff_weekly_scorecard",
         "/api/dashboard/guilds/{guild_id}/staff/{staff_user_id}/notes" => get(manager_notes::read).post(forward_to_bot), name = "staff_manager_notes",
@@ -88,13 +97,33 @@ pub fn routes() -> Routes {
         // Planning a task, a call, a meeting or a trial period tells Discord: the bot keeps it.
         "/api/dashboard/guilds/{guild_id}/tasks" => get(tasks::read).post(forward_to_bot), name = "staff_tasks",
         "/api/dashboard/guilds/{guild_id}/calls" => get(calls::read).post(forward_to_bot), name = "staff_calls",
+        "/api/dashboard/guilds/{guild_id}/calls/config" => get(call_rights::read).post(call_rights::write), name = "staff_call_rights",
         "/api/dashboard/guilds/{guild_id}/meetings" => get(meetings::read).post(forward_to_bot), name = "staff_meetings",
         "/api/dashboard/guilds/{guild_id}/testing-periods" => get(tutoring::trial_periods::read).post(forward_to_bot), name = "trial_periods",
         "/api/dashboard/guilds/{guild_id}/api-keys" => get(api_keys::read).post(forward_to_bot), name = "staff_api_keys",
         // Deciding on a candidature and writing a panel post on Discord: the bot keeps them.
         "/api/dashboard/guilds/{guild_id}/recruitment/candidatures" => get(recruitment::candidatures::read).post(forward_to_bot), name = "recruitment_candidatures",
+        "/api/dashboard/guilds/{guild_id}/recruitment/candidatures/{candidature_id}" => patch(forward_to_bot).delete(recruitment::candidatures::remove), name = "recruitment_candidature",
         "/api/dashboard/guilds/{guild_id}/recruitment/panels" => get(recruitment::status_panels::read).post(forward_to_bot), name = "recruitment_panels",
         "/api/dashboard/guilds/{guild_id}/recruitment/tutors" => get(recruitment::eligible_tutors::read), name = "recruitment_tutors",
+        // Opening a case or changing anything warns the cell on Discord: the bot keeps it.
+        "/api/dashboard/guilds/{guild_id}/wellbeing/status" => get(wellbeing::status::read), name = "wellbeing_status",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/config" => get(wellbeing::settings::read).put(forward_to_bot), name = "wellbeing_settings",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/customization/sources" => get(wellbeing::customization::read_sources), name = "wellbeing_customization_sources",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/alert-preview" => get(wellbeing::alert_preview::read), name = "wellbeing_alert_preview",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/break-glass-logs" => get(wellbeing::emergency_accesses::read), name = "wellbeing_emergency_accesses",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/resources" => get(wellbeing::help::read_resources).put(forward_to_bot), name = "wellbeing_resources",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/signals" => get(wellbeing::help::read_signals), name = "wellbeing_signals",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/report-panel/templates" => get(wellbeing::help::read_panels), name = "wellbeing_report_panels",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/profiles" => get(wellbeing::profiles::read), name = "wellbeing_profiles",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/network/cases" => get(wellbeing::network_cases::read), name = "wellbeing_network_cases",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/agenda" => get(wellbeing::my_deadlines::read), name = "wellbeing_my_deadlines",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/stats" => get(wellbeing::figures::read), name = "wellbeing_figures",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/team" => get(wellbeing::team::read), name = "wellbeing_team",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/assignee-suggestion" => get(wellbeing::team::suggest), name = "wellbeing_assignee_suggestion",
+        "/api/dashboard/guilds/{guild_id}/staff-server" => get(staff_server::linked_servers::read).post(forward_to_bot), name = "staff_servers",
+        "/api/dashboard/guilds/{guild_id}/staff-server/channels" => get(staff_server::channels::read), name = "staff_server_channels",
+        "/api/dashboard/guilds/{guild_id}/staff-server/{link_id}" => patch(staff_server::links::change).delete(staff_server::links::remove), name = "staff_server_link",
         "/api/dashboard/guilds/{guild_id}/staff-server/{link_id}/mappings/{mapping_id}" => delete(staff_server::role_mappings::remove), name = "staff_server_role_mapping",
     }
 }

@@ -1,0 +1,191 @@
+{% extends "layouts/administration.html" %}
+{# `overview`: an `Overview` of `pages/administration/overview/mod.rs`. #}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/admin/stat.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/tiles.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/sparkline.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/overview.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    {{ <button label={overview.text.cns_announce} icon="megaphone" href="/admin/broadcast" /> }}
+    {{ <button label={overview.text.cns_generate_code} icon="key" href="/admin/activation" /> }}
+    <button class="btn btn-secondary btn-md btn-icon"
+            type="button"
+            data-rereads
+            aria-label="{{ overview.text.cns_refresh }}">{{ <icon name="refresh-cw" size={15} /> }}</button>
+{% endblock actions %}
+{% block content %}
+    <div class="console__parts"
+         id="overview"
+         data-live-part=""
+         data-refresh="{{ overview.refresh }}">
+        {% if overview.todos %}
+            {% set how_many %}
+                {{ <admin_badge label={overview.todo_count} tone={"danger" if overview.is_pressing else "warning"} /> }}
+            {% endset %}
+            {% <admin_card title={overview.text.cns_todo_title} padded={false} actions={how_many}> %}
+                <ul class="todos">
+                    {% for todo in overview.todos %}
+                        <li>
+                            <a class="todo" href="{{ todo.href }}">
+                                <span class="todo__icon todo__icon--{{ todo.tone }}">{{ <icon name={todo.icon} size={16} /> }}</span>
+                                <span class="todo__said"><b>{{ todo.title }}</b><small>{{ todo.detail }}</small></span>
+                                {{ <icon name="chevron-right" size={15} /> }}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% </admin_card> %}
+        {% elif overview.is_quiet %}
+            <div class="quiet">
+                <span class="todo__icon todo__icon--success">{{ <icon name="check" size={17} /> }}</span>
+                <p>
+                    <b>{{ overview.text.cns_quiet_title }}</b>
+                    <small>{{ overview.text.cns_quiet_desc }}</small>
+                </p>
+            </div>
+        {% endif %}
+        {{ <admin_tiles tiles={overview.tiles} /> }}
+        <div class="overview__columns">
+            {% set all_servers %}
+                <a class="console-more" href="/admin/servers">{{ overview.text.cns_finder_all }}</a>
+            {% endset %}
+            {% <admin_card title={overview.text.cns_finder_title} padded={false} actions={all_servers}> %}
+                <div class="finder" data-finder>
+                    <label class="finder__field">
+                        {{ <icon name="search" size={15} /> }}
+                        <input id="finder-search"
+                               type="search"
+                               placeholder="{{ overview.text.cns_finder_placeholder }}"
+                               aria-label="{{ overview.text.cns_finder_label }}"
+                               autocomplete="off">
+                    </label>
+                    {% if overview.finder.is_unread %}
+                        <p class="admin-none finder__none">{{ overview.text.adm_err_couldn_t_load_the_servers_try_again }}</p>
+                    {% else %}
+                        <ul data-found>
+                            {% for server in overview.finder.rows %}
+                                <li>{{ <console_server server={server} /> }}</li>
+                            {% endfor %}
+                        </ul>
+                        <p class="admin-none finder__none"
+                           data-found-none="{{ overview.text.cns_finder_none }}"
+                           role="status"
+                           hidden></p>
+                        <template data-servers="{{ overview.finder.all | json_encode }}">
+                            <li>
+                                <a class="server-line">
+                                    <span class="server-line__icon"></span>
+                                    <span class="server-line__name"></span>
+                                    <span class="server-line__count"></span>
+                                </a>
+                            </li>
+                        </template>
+                    {% endif %}
+                </div>
+            {% </admin_card> %}
+            <div class="console__parts">
+                {% set billing %}
+                    <a class="console-more" href="/admin/billing">{{ overview.text.cns_offers_link }}</a>
+                {% endset %}
+                {% <admin_card title={overview.text.cns_offers_title} actions={billing}> %}
+                    {% if overview.offers is none %}
+                        <p class="admin-none">{{ overview.text.adm_err_couldn_t_load_billing_try_again }}</p>
+                    {% elif overview.offers %}
+                        <div class="offers"
+                             role="img"
+                             aria-label="{{ overview.text.cns_offers_label }}">
+                            {% for offer in overview.offers %}
+                                <span class="offers__shade--{{ offer.shade }}"
+                                      data-style="width: {{ offer.width }}%;"></span>
+                            {% endfor %}
+                        </div>
+                        <dl class="offers__list">
+                            {% for offer in overview.offers %}
+                                <div>
+                                    <dt><i class="offers__shade--{{ offer.shade }}"></i>{{ offer.name }}</dt>
+                                    <dd>{{ offer.count }}</dd>
+                                    <dd>{{ offer.percent }}</dd>
+                                </div>
+                            {% endfor %}
+                        </dl>
+                    {% else %}
+                        <p class="admin-none">{{ overview.text.cns_offers_empty }}</p>
+                    {% endif %}
+                {% </admin_card> %}
+                {% set announcements %}
+                    <a class="console-more" href="/admin/broadcast">{{ overview.text.cns_announcements_link }}</a>
+                {% endset %}
+                {% <admin_card title={overview.text.cns_announcements_title} actions={announcements}> %}
+                    {% if overview.announcements %}
+                        <ul class="sent">
+                            {% for sent in overview.announcements %}
+                                <li>
+                                    <i data-style="background: {{ sent.color }};"></i>
+                                    <p class="sent__about"><b>{{ sent.title }}</b><small>{{ sent.about }}</small></p>
+                                    <p class="sent__count">
+                                        <b class="is-good">{{ sent.reached }}</b>{% if sent.failed %} / <b class="is-bad">{{ sent.failed }}</b>{% endif %}
+                                        <small>{{ sent.targeted }}</small>
+                                    </p>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="admin-none">{{ overview.text.cns_announcements_empty }}</p>
+                    {% endif %}
+                {% </admin_card> %}
+                {% set journal %}
+                    <a class="console-more" href="/admin/audit">{{ overview.text.cns_actions_link }}</a>
+                {% endset %}
+                {% <admin_card title={overview.text.cns_actions_title} actions={journal}> %}
+                    {% if overview.decisions %}
+                        <ul class="console-journal">
+                            {% for done in overview.decisions %}
+                                <li {% if not done.has_succeeded %}class="has-failed"{% endif %}><b>{{ done.summary }}</b><small>{{ done.age }}</small></li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="admin-none">{{ overview.text.cns_actions_empty }}</p>
+                    {% endif %}
+                {% </admin_card> %}
+            </div>
+        </div>
+        {% set choices %}
+            <div data-shows-panels="metric">
+                {{ <filters label={overview.text.cns_measure} filters={overview.health.measures} /> }}
+            </div>
+            {{ <filters label={overview.text.cns_period} filters={overview.health.windows} /> }}
+        {% endset %}
+        {% <admin_card title={overview.text.cns_health_title} description={overview.health.description} actions={choices}> %}
+            {% for panel in overview.health.panels %}
+                <div data-panel="metric:{{ panel.name }}"
+                     {% if not panel.is_shown %}hidden{% endif %}>
+                    {% if panel.chart %}
+                        <div data-local-hours="{{ overview.health.instants | json_encode }}">{{ <series_chart chart={panel.chart} /> }}</div>
+                    {% else %}
+                        <p class="admin-none">{{ overview.text.cns_health_empty }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% </admin_card> %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/shown_panels.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/followed_servers.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/overview.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/local_hours.js" %}'></script>
+{% endblock scripts %}

@@ -3,6 +3,7 @@
 // run opens on `kotbo:workflow-replay` (`list.js`) or from the address
 // (`?execution=&workflow=`, the link of the failure alerts); `editor.js` calls
 // `openTest` for a dry run of its draft.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { el, fill, icon, text } from './dom.js';
 import { graphEditor } from './graph_editor.js';
@@ -147,7 +148,7 @@ async function openRun({ id, workflowId }) {
     if (!detail?.execution || !workflow?.workflow) return;
     const run = detail.execution;
     if (run.steps.length === 0) {
-      alert(text.wf_replay_empty);
+      notices.error(text.wf_replay_empty);
       return;
     }
 
@@ -175,7 +176,7 @@ async function openRun({ id, workflowId }) {
     );
     drawTrace(container, { graph: workflow.workflow.graph, steps: run.steps, status: run.status, error: run.error, mayFix, onFix: fix });
   } catch (error) {
-    alert(reasonOf(error));
+    notices.error(reasonOf(error));
   } finally {
     isOpening = false;
   }
@@ -217,7 +218,7 @@ export async function openTest(container, { api, graph, workflowId, actions, sho
     });
     const test = answer?.test;
     if (!test || test.steps.length === 0) {
-      alert(text.wf_test_nothing);
+      notices.error(text.wf_test_nothing);
       return false;
     }
     const steps = test.steps.map((step) => ({ ...step, error: step.error ?? null }));
@@ -259,7 +260,7 @@ export async function openTest(container, { api, graph, workflowId, actions, sho
       if (!(await run())) member = before;
     } catch (error) {
       member = before;
-      alert(reasonOf(error));
+      notices.error(reasonOf(error));
     } finally {
       isRunning = false;
       shown?.wait(false);

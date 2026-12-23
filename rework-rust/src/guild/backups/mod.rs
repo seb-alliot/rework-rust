@@ -6,10 +6,11 @@
 //! the plan of the server.
 pub mod export;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
         format::{iso_date, merged},
         response::Failure,
@@ -101,6 +102,7 @@ pub async fn remove(
         iso_date(&backup.created_at)
     );
     note(db, &member, "Suppression sauvegarde", &backup, &details).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "success": true })).into_response())
 }
 

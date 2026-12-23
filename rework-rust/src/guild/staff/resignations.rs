@@ -1,8 +1,8 @@
 //! `GET /staff/resignations`: who asked to leave the staff. Asking and
 //! deciding act on Discord and stay with the bot.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::QueryTrait;
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{

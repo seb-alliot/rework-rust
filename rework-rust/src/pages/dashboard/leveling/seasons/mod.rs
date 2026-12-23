@@ -13,6 +13,9 @@ use chrono_tz::Tz;
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::access::Own;
+use crate::guild::leveling::season_reading;
+use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -287,7 +290,10 @@ pub async fn seasons(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, answer, channels, roles, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>("/seasons"),
+        read_answer::<Answer>(season_reading::read(
+            visit.engine(),
+            Own(visit.member.clone())
+        )),
         form_choices::writable_channels(&visit),
         AssignableRoles::ask(&visit),
         visit.timezone(&engine),
@@ -304,7 +310,17 @@ pub async fn seasons(
         Some(mut answer) => {
             let roles = roles.given_by(answer.bot_role_access.take());
             let ranking = match answer.ranking_wanted(&asked) {
-                Some(id) => visit.ask_bot(&format!("/seasons/{id}/leaderboard")).await,
+                Some(id) => {
+                    read_answer(async {
+                        season_reading::read_leaderboard(
+                            visit.engine(),
+                            Own(visit.member.clone()),
+                            path_with("season_id", id)?,
+                        )
+                        .await
+                    })
+                    .await
+                }
                 None => None,
             };
             let reader = Reader {

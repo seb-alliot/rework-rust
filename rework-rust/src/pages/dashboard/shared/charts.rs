@@ -58,6 +58,8 @@ pub struct Chart {
     areas: Vec<Area>,
     /// Curves of their own colours, side by side.
     lines: Vec<Area>,
+    /// The same as bars, one beside the other for each value.
+    bars: Vec<ColoredBar>,
     pub slots: Vec<Slot>,
     pub marks: Vec<Mark>,
     names: Vec<Name>,
@@ -104,6 +106,13 @@ struct Bar {
     y: f64,
     width: f64,
     height: f64,
+}
+
+#[derive(Serialize)]
+struct ColoredBar {
+    color: &'static str,
+    #[serde(flatten)]
+    bar: Bar,
 }
 
 /// A triangle above a value.
@@ -157,6 +166,7 @@ impl Plot<'_> {
             range,
             areas: Vec::new(),
             lines: Vec::new(),
+            bars: Vec::new(),
             highest: (self.written)(scale.highest),
             slots: (0..self.names.len())
                 .map(|at| Slot {
@@ -285,6 +295,7 @@ pub fn stacked(names: Vec<String>, layers: Vec<Layer>, written: &dyn Fn(f64) -> 
         range: None,
         areas,
         lines: Vec::new(),
+        bars: Vec::new(),
         highest: written(scale.highest),
         slots: (0..count)
             .map(|at| Slot {
@@ -349,6 +360,7 @@ pub fn lines(names: Vec<String>, layers: Vec<Layer>, written: &dyn Fn(f64) -> St
                     .join(" "),
             })
             .collect(),
+        bars: Vec::new(),
         highest: written(scale.highest),
         slots: (0..count)
             .map(|at| Slot {
@@ -377,6 +389,35 @@ pub fn lines(names: Vec<String>, layers: Vec<Layer>, written: &dyn Fn(f64) -> St
             })
             .collect(),
     }
+}
+
+/// The same as bars: those of a value stand beside each other in its slot.
+pub fn grouped(names: Vec<String>, layers: Vec<Layer>, written: &dyn Fn(f64) -> String) -> Chart {
+    let scale = Scale::around(layers.iter().flat_map(|layer| layer.values.iter().copied()));
+    let slot = WIDTH / names.len().max(1) as f64;
+    let width = slot * BAR_SHARE / layers.len().max(1) as f64;
+    let start = slot * (1.0 - BAR_SHARE) / 2.0;
+    let mut bars = Vec::new();
+    for (rank, layer) in layers.iter().enumerate() {
+        for (at, value) in layer.values.iter().take(names.len()).enumerate() {
+            let (y, zero) = (scale.y(*value), scale.y(0.0));
+            bars.push(ColoredBar {
+                color: layer.color,
+                bar: Bar {
+                    x: at as f64 * slot + start + rank as f64 * width,
+                    y: y.min(zero),
+                    width,
+                    height: (zero - y).abs(),
+                },
+            });
+        }
+    }
+    let mut chart = lines(names, layers, written);
+    // Only their names stay, for the legend.
+    for line in &mut chart.lines {
+        line.points.clear();
+    }
+    Chart { bars, ..chart }
 }
 
 impl Scale {
@@ -408,15 +449,20 @@ fn middle(at: usize, count: usize) -> f64 {
 
 /// The points of a small curve; `None` with fewer than two values.
 pub fn spark(values: &[f64]) -> Option<String> {
+    spark_within(values, SPARK_WIDTH, SPARK_HEIGHT)
+}
+
+/// The same in a frame of another size.
+pub fn spark_within(values: &[f64], width: f64, height: f64) -> Option<String> {
     if values.len() < 2 {
         return None;
     }
     let highest = values.iter().copied().fold(f64::MIN_POSITIVE, f64::max);
-    let step = (SPARK_WIDTH - 2.0 * SPARK_MARGIN) / (values.len() - 1) as f64;
+    let step = (width - 2.0 * SPARK_MARGIN) / (values.len() - 1) as f64;
     let points = values.iter().enumerate().map(|(at, value)| {
-        let height = value.max(0.0) / highest * (SPARK_HEIGHT - 2.0 * SPARK_MARGIN);
+        let risen = value.max(0.0) / highest * (height - 2.0 * SPARK_MARGIN);
         let x = SPARK_MARGIN + at as f64 * step;
-        format!("{x:.1},{:.1}", SPARK_HEIGHT - SPARK_MARGIN - height)
+        format!("{x:.1},{:.1}", height - SPARK_MARGIN - risen)
     });
     Some(points.collect::<Vec<_>>().join(" "))
 }

@@ -1,8 +1,8 @@
 //! What the bot answers about a member, as `Profile.svelte` reads it.
 use std::collections::HashMap;
 
+use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
-use runique::serde_json::Value as Json;
 
 /// `GET /api/dashboard/users/{id}/profile`: the staff file, each block emptied
 /// by the bot when the reader's role doesn't open it.

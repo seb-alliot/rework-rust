@@ -6,6 +6,11 @@ use runique::{axum::extract::rejection::PathRejection, prelude::*};
 
 use super::filter_tabs::{FILTERS, filter_page, filter_tabs};
 use crate::common::response::Failure;
+use crate::guild::access::Own;
+use crate::guild::automod::banned_words;
+use crate::guild::automod::nickname_moderation;
+use crate::guild::language;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -162,9 +167,15 @@ pub async fn nickname_moderation(
     };
     let (shell, config, words, language) = tokio::join!(
         page_frame::load(&engine, &visit.member, FILTERS),
-        visit.ask_bot::<Config>("/nickname-moderation"),
-        visit.ask_bot::<Words>("/banned-words"),
-        visit.ask_bot::<Language>("/language"),
+        read_answer::<Config>(nickname_moderation::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
+        read_answer::<Words>(banned_words::read(
+            visit.engine(),
+            Own(visit.member.clone())
+        )),
+        read_answer::<Language>(language::read(visit.engine(), visit.member.clone())),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());

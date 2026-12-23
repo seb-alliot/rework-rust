@@ -1,0 +1,399 @@
+{# `editor`: a `PageEditor` of `pages/dashboard/community/site/page_editor/mod.rs`.
+   The page is read and drawn by `site/editor/page.js`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ editor.text.ste_editor_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/skeleton.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/community/site_canvas.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/community/site_page_editor.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = editor.text %}
+    <div data-editor
+         data-api="{{ editor.api }}"
+         data-guild-id="{{ editor.guild_id }}"
+         data-page-id="{{ editor.page_id }}"
+         data-back-page="{{ editor.back_page }}"
+         data-back-wiki="{{ editor.back_wiki }}"
+         data-back-blog="{{ editor.back_blog }}"
+         data-member-id="{{ editor.member_id }}"
+         data-member-name="{{ editor.member_name }}"
+         data-reasons="{{ editor.reasons }}"
+         data-said="{{ editor.text | json_encode }}">
+        <div class="spe-loading" data-loading>
+            {{ <skeleton shape="block" /> }}
+            {{ <skeleton shape="block" /> }}
+        </div>
+        <div data-failed hidden>
+            {% <empty_state title={text.ste_err_page_missing} description={text.ste_editor_load_error} icon="alert-circle"> %}
+            {{ <button label={text.ste_back} href={editor.hub} icon="arrow-left" /> }}
+            {% </empty_state> %}
+        </div>
+        <div class="spe" data-shown hidden>
+            <header class="spe-bar">
+                <a class="btn btn-ghost btn-sm btn-icon"
+                   href="{{ editor.back_page }}"
+                   aria-label="{{ text.ste_back }}"
+                   data-back>{{ <icon name="arrow-left" size={15} /> }}</a>
+                <div class="spe-title-wrap">
+                    <input class="spe-title"
+                           maxlength="140"
+                           aria-label="{{ text.ste_page_title }}"
+                           placeholder="{{ text.ste_page_title_placeholder }}"
+                           data-title>
+                    <div class="spe-meta">
+                        <span class="spe-pill" data-status></span>
+                        <span class="spe-save" aria-live="polite" data-save></span>
+                        <span class="spe-pill spe-pill-warning" hidden data-offline>{{ text.ste_collab_offline }}</span>
+                    </div>
+                </div>
+                <ul class="spe-peers"
+                    aria-label="{{ text.ste_peers_label }}"
+                    hidden
+                    data-peers>
+                </ul>
+                <div class="spe-devices spe-wide-only"
+                     role="group"
+                     aria-label="{{ text.ste_device }}">
+                    <button type="button"
+                            aria-pressed="true"
+                            title="{{ text.ste_device_desktop }}"
+                            aria-label="{{ text.ste_device_desktop }}"
+                            data-device="desktop"
+                            data-site-icon="monitor"></button>
+                    <button type="button"
+                            aria-pressed="false"
+                            title="{{ text.ste_device_mobile }}"
+                            aria-label="{{ text.ste_device_mobile }}"
+                            data-device="mobile"
+                            data-site-icon="smartphone"></button>
+                </div>
+                <div class="spe-actions">
+                    <button class="btn btn-ghost btn-sm" type="button" data-history>
+                        {{ <icon name="history" size={15} /> }}<span class="spe-wide-only">{{ text.ste_history }}</span>
+                    </button>
+                    <button class="btn btn-ghost btn-sm" type="button" data-preview>
+                        {{ <icon name="eye" size={15} /> }}<span class="spe-wide-only">{{ text.ste_preview }}</span>
+                    </button>
+                    <a class="btn btn-ghost btn-sm spe-wide-only"
+                       target="_blank"
+                       rel="noopener"
+                       hidden
+                       data-view>{{ <icon name="external-link" size={15} /> }}{{ text.ste_view }}</a>
+                    <button class="btn btn-secondary btn-sm spe-wide-only"
+                            type="button"
+                            data-schedule>{{ <icon name="clock" size={15} /> }}{{ text.ste_schedule }}</button>
+                    <button class="btn btn-primary btn-sm" type="button" data-publish>
+                        {{ <icon name="send" size={15} /> }}<span data-publish-label></span>
+                    </button>
+                </div>
+            </header>
+            {# ── An MCP agent editing the site: filled by `site/editor/agent_lock.js` ── #}
+            <div class="spe-agent" role="status" hidden data-agent>
+                <span class="spe-agent__dot" aria-hidden="true"></span>
+                <div class="spe-agent__text">
+                    <p class="spe-agent__title" data-agent-title></p>
+                    <p class="spe-agent__detail" data-agent-detail></p>
+                </div>
+                <button class="btn btn-danger btn-sm"
+                        type="button"
+                        hidden
+                        data-agent-interrupts>
+                    {{ <icon name="x-circle" size={15} /> }}{{ text.ste_agent_interrupt }}
+                </button>
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        hidden
+                        data-agent-allows>{{ text.ste_agent_allow }}</button>
+            </div>
+            <div class="spe-module-off" hidden data-module-off>
+                {{ <callout text={text.ste_module_off_desc} level="warning" title={text.ste_module_off_title} /> }}
+            </div>
+            <div class="spe-body">
+                <aside class="spe-left" aria-label="{{ text.ste_add }}" data-left>
+                    <div class="spe-sheet-head">
+                        <span>{{ text.ste_add }}</span>
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="button"
+                                aria-label="{{ text.common_close }}"
+                                data-left-closes>{{ <icon name="x" size={15} /> }}</button>
+                    </div>
+                    <div class="adp" data-add-panel>
+                        <div class="tabs" role="tablist" aria-label="{{ text.ste_add }}">
+                            <button class="tabs__tab"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected="true"
+                                    data-add-tab="sections">{{ text.ste_add_sections }}</button>
+                            <button class="tabs__tab"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected="false"
+                                    tabindex="-1"
+                                    data-add-tab="elements">{{ text.ste_add_elements }}</button>
+                        </div>
+                        <input class="input"
+                               type="search"
+                               placeholder="{{ text.ste_add_search }}"
+                               aria-label="{{ text.ste_add_search }}"
+                               data-add-search>
+                        <div class="adp-shown" data-add-shown></div>
+                    </div>
+                </aside>
+                <div class="spe-canvas">
+                    <div class="site-canvas-wrap" data-canvas-wrap>
+                        <div class="site-canvas" data-canvas>
+                            <div data-canvas-host></div>
+                        </div>
+                        <div class="site-block-handle" hidden data-block-handle>
+                            <button class="site-block-grip"
+                                    type="button"
+                                    draggable="true"
+                                    title="{{ text.ste_block_handle }}"
+                                    aria-label="{{ text.ste_block_handle }}"
+                                    aria-haspopup="menu"
+                                    aria-expanded="false"
+                                    data-site-icon="grip"
+                                    data-size="16"></button>
+                            <div class="site-block-menu" role="menu" hidden>
+                                <button type="button" role="menuitem" data-block-action="up">
+                                    <span data-site-icon="arrow-up" data-size="15"></span>{{ text.ste_move_up }}
+                                </button>
+                                <button type="button" role="menuitem" data-block-action="down">
+                                    <span data-site-icon="arrow-down" data-size="15"></span>{{ text.ste_move_down }}
+                                </button>
+                                <button type="button" role="menuitem" data-block-action="left">
+                                    <span data-site-icon="arrow-left" data-size="15"></span>{{ text.ste_move_left }}
+                                </button>
+                                <button type="button" role="menuitem" data-block-action="right">
+                                    <span data-site-icon="arrow-right" data-size="15"></span>{{ text.ste_move_right }}
+                                </button>
+                                <button type="button" role="menuitem" data-block-action="duplicate">
+                                    <span data-site-icon="copy" data-size="15"></span>{{ text.ste_duplicate }}
+                                </button>
+                                <button class="is-danger"
+                                        type="button"
+                                        role="menuitem"
+                                        data-block-action="delete">
+                                    <span data-site-icon="trash" data-size="15"></span>{{ text.common_delete }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="site-bubble"
+                         role="toolbar"
+                         aria-label="{{ text.ste_toolbar_label }}"
+                         data-bubble></div>
+                </div>
+                <aside class="spe-right" aria-label="{{ text.ste_settings }}" data-right>
+                    <div class="spe-sheet-head">
+                        <div class="tabs" role="tablist" aria-label="{{ text.ste_settings }}">
+                            <button class="tabs__tab"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected="true"
+                                    data-right-tab="section">{{ text.ste_tab_section }}</button>
+                            <button class="tabs__tab"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected="false"
+                                    tabindex="-1"
+                                    data-right-tab="page">{{ text.ste_tab_page }}</button>
+                        </div>
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="button"
+                                aria-label="{{ text.common_close }}"
+                                data-right-closes>{{ <icon name="x" size={15} /> }}</button>
+                    </div>
+                    <div data-section-panel>
+                        <div data-section-inspector hidden></div>
+                        <p class="spe-muted" data-section-none>{{ text.ste_section_pick }}</p>
+                    </div>
+                    <div class="spe-page" hidden data-page-panel>
+                        {% <field id="spe-slug" label={text.ste_slug} hint=" "> %}
+                        <input class="input spe-mono"
+                               id="spe-slug"
+                               aria-describedby="spe-slug-help"
+                               maxlength="80">
+                        {% </field> %}
+                        {% <field id="spe-visibility" label={text.ste_visibility}> %}
+                        <select class="input" id="spe-visibility">
+                            <option value="PUBLIC">{{ text.ste_vis_public }}</option>
+                            <option value="MEMBERS">{{ text.ste_vis_members }}</option>
+                            <option value="ROLES">{{ text.ste_vis_roles }}</option>
+                            <option value="STAFF">{{ text.ste_vis_staff }}</option>
+                        </select>
+                        {% </field> %}
+                        <fieldset class="spe-roles" hidden data-roles>
+                            <legend>{{ text.ste_vis_roles_pick }}</legend>
+                            <div class="spe-roles__list" data-roles-list></div>
+                        </fieldset>
+                        <div hidden data-parent>
+                            {% <field id="spe-parent" label={text.ste_parent}> %}
+                            <select class="input" id="spe-parent">
+                                <option value="">{{ text.ste_parent_root }}</option>
+                            </select>
+                            {% </field> %}
+                        </div>
+                        {% <field id="spe-excerpt" label={text.ste_excerpt} hint=" "> %}
+                        <textarea class="input"
+                                  id="spe-excerpt"
+                                  aria-describedby="spe-excerpt-help"
+                                  rows="3"
+                                  maxlength="400"></textarea>
+                        {% </field> %}
+                        <div hidden data-tags>
+                            {% <field id="spe-tags" label={text.ste_tags} hint={text.ste_tags_hint}> %}
+                            <input class="input" id="spe-tags" aria-describedby="spe-tags-help">
+                            {% </field> %}
+                        </div>
+                        <div class="spe-cover">
+                            <p class="spe-cover__label">{{ text.ste_cover }}</p>
+                            <img alt="" hidden data-cover-image>
+                            <div class="spe-cover__buttons" hidden data-cover-set>
+                                <button class="btn btn-secondary btn-sm" type="button" data-cover-picks>{{ text.ste_cover_change }}</button>
+                                <button class="btn btn-ghost btn-sm" type="button" data-cover-removes>{{ text.ste_cover_remove }}</button>
+                            </div>
+                            <button class="btn btn-secondary btn-sm"
+                                    type="button"
+                                    data-cover-picks
+                                    data-cover-unset>{{ <icon name="image" size={15} /> }}{{ text.ste_cover_add }}</button>
+                        </div>
+                        {% <field id="spe-icon" label={text.ste_icon} hint={text.ste_icon_hint}> %}
+                        <input class="input spe-icon-input"
+                               id="spe-icon"
+                               aria-describedby="spe-icon-help"
+                               maxlength="8">
+                        {% </field> %}
+                        <label class="spe-check" hidden data-comments>
+                            <input type="checkbox">
+                            {{ text.ste_comments_enabled }}
+                        </label>
+                        <details class="spe-seo">
+                            <summary>{{ text.ste_seo }}</summary>
+                            {% <field id="spe-seo-title" label={text.ste_seo_title} hint={text.ste_seo_title_hint}> %}
+                            <input class="input"
+                                   id="spe-seo-title"
+                                   aria-describedby="spe-seo-title-help"
+                                   maxlength="70">
+                            {% </field> %}
+                            {% <field id="spe-seo-description" label={text.ste_seo_description} hint={text.ste_seo_description_hint}> %}
+                            <textarea class="input"
+                                      id="spe-seo-description"
+                                      aria-describedby="spe-seo-description-help"
+                                      rows="3"
+                                      maxlength="200"></textarea>
+                            {% </field> %}
+                        </details>
+                        <div class="spe-danger">
+                            <button class="btn btn-ghost btn-sm" type="button" hidden data-unpublish>
+                                {{ <icon name="eye-off" size={15} /> }}{{ text.ste_unpublish }}
+                            </button>
+                            <button class="btn btn-danger btn-sm" type="button" data-delete>
+                                {{ <icon name="trash-2" size={15} /> }}{{ text.ste_delete_page }}
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+            <nav class="spe-dock" aria-label="{{ text.ste_toolbar_label }}">
+                <button type="button" aria-pressed="false" data-dock="add">
+                    <span data-site-icon="plus"></span><span>{{ text.ste_add }}</span>
+                </button>
+                <button type="button" aria-pressed="false" data-dock="section">
+                    <span data-site-icon="sliders"></span><span>{{ text.ste_tab_section }}</span>
+                </button>
+                <button type="button" aria-pressed="false" data-dock="page">
+                    <span data-site-icon="file-text"></span><span>{{ text.ste_tab_page }}</span>
+                </button>
+            </nav>
+            <p class="spe-notice" hidden data-notice></p>
+        </div>
+    </div>
+    {# ── The published versions of the page ─────────────────────────────────────── #}
+    {% <modal id="spe-history" title={text.ste_history} description={text.ste_history_desc} close_label={text.common_close}> %}
+    <p class="spe-muted" data-history-empty>{{ text.ste_history_empty }}</p>
+    <ol class="spe-revisions" hidden data-history-list>
+    </ol>
+    {% </modal> %}
+    {# ── Publishing later ───────────────────────────────────────────────────────── #}
+    {% set schedule_footer -%}
+        <button class="btn btn-ghost btn-md" type="button" hidden data-unschedule>{{ text.ste_unschedule }}</button>
+        <button class="btn btn-primary btn-md"
+                type="button"
+                disabled
+                data-schedule-confirms>{{ text.ste_schedule_confirm }}</button>
+    {%- endset %}
+    {% <modal id="spe-schedule" title={text.ste_schedule} description={text.ste_schedule_desc} close_label={text.common_close} size="sm" footer={schedule_footer}> %}
+    {% <field id="spe-schedule-at" label={text.ste_schedule_at}> %}
+    <input class="input" id="spe-schedule-at" type="datetime-local">
+    {% </field> %}
+    {% </modal> %}
+    {# ── The settings of a node: filled by `site/editor/node_settings.js` ────────── #}
+    {% set node_footer -%}
+        <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-primary btn-md" type="submit" form="site-node-config">{{ text.common_save }}</button>
+    {%- endset %}
+    {% <modal id="spe-node-settings" title={text.ste_settings} close_label={text.common_close} footer={node_footer}> %}
+    <form class="cfg" id="site-node-config">
+        <div class="cfg-fields" data-node-settings-body></div>
+    </form>
+    {% </modal> %}
+    {# ── The site's library of images ──────────────────────────────────────────── #}
+    {% <modal id="spe-assets" title={text.ste_assets_title} description={text.ste_assets_subtitle} close_label={text.common_close} size="lg"> %}
+    <div class="asset-drop"
+         role="region"
+         aria-label="{{ text.ste_assets_drop }}"
+         data-assets-drop>
+        <p class="spe-muted">{{ text.ste_assets_drop }}</p>
+        <button class="btn btn-secondary btn-sm" type="button" data-assets-sends>
+            {{ <icon name="upload" size={15} /> }}{{ text.ste_assets_upload }}
+        </button>
+        <input class="sr-only"
+               type="file"
+               accept="image/png,image/jpeg,image/gif,image/webp,image/avif"
+               multiple
+               aria-label="{{ text.ste_assets_upload }}">
+    </div>
+    <div hidden data-assets-empty>
+        {% <empty_state title={text.ste_assets_empty} description={text.ste_assets_empty_desc} icon="image"> %}
+        <button class="btn btn-secondary btn-sm" type="button" data-assets-first>
+            {{ <icon name="upload" size={15} /> }}{{ text.ste_assets_upload }}
+        </button>
+        {% </empty_state> %}
+    </div>
+    <ul class="asset-grid" hidden data-assets-list>
+    </ul>
+    {% </modal> %}
+    {# ── Backgrounds made from the server, or from the image bank ───────────────── #}
+    {% <modal id="spe-image-sources" title={text.ste_bg_server_visuals} close_label={text.common_close} size="lg"> %}
+    <div class="iso" data-image-sources-body></div>
+    {% </modal> %}
+    {# ── What the Svelte editor asked in its confirmation window ────────────────── #}
+    {% set confirm_footer -%}
+        <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-primary btn-md" type="button" data-confirm-yes></button>
+    {%- endset %}
+    {% <modal id="spe-confirm" title={text.ste_settings} close_label={text.common_close} size="sm" footer={confirm_footer}> %}
+    <p data-confirm-description></p>
+    {% </modal> %}
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/community/site/editor/page.js" %}'></script>
+{% endblock scripts %}

@@ -2,11 +2,11 @@
 //! board, its matches, its entrants and its results.
 use chrono::TimeDelta;
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
-    Asked, PATH, Tab,
+    Asked, Tab,
     answer::{Board, Detail, Draw, History, PhaseView, Status, Tournament},
     entrants::EntrantsTab,
     hand_layout::HandLayout,
@@ -17,10 +17,13 @@ use super::{
     public_address,
     results::{HistoryRows, PlayTab},
 };
+use crate::common::response::Failure;
+use crate::guild::tournaments::history;
 use crate::pages::dashboard::shared::{
     form_choices::{Choice, channel_name},
     measures::PageTab,
     member_visit::Visit,
+    route_answers::{path_with, read_answer},
     translated_texts::{text, text_with},
 };
 
@@ -80,6 +83,9 @@ pub struct Write {
     /// In JSON.
     pub body: String,
     pub confirms: String,
+    /// What the button of the question says, and its tone.
+    pub confirm_label: String,
+    pub tone: &'static str,
 }
 
 impl Write {
@@ -89,6 +95,8 @@ impl Write {
             writes,
             body: "{}".to_owned(),
             confirms: String::new(),
+            confirm_label: String::new(),
+            tone: "",
         }
     }
 
@@ -96,6 +104,15 @@ impl Write {
     pub fn asking(self, title: &str, description: &str) -> Self {
         Self {
             confirms: format!("{title}\n\n{description}"),
+            confirm_label: self.label.clone(),
+            ..self
+        }
+    }
+
+    /// The question warns of a loss.
+    pub fn at_risk(self) -> Self {
+        Self {
+            tone: "danger",
             ..self
         }
     }
@@ -125,6 +142,8 @@ struct MenuItem {
     writes: String,
     body: String,
     confirms: String,
+    confirm_label: String,
+    tone: &'static str,
     goes_to: String,
 }
 
@@ -141,12 +160,13 @@ enum Shown {
     Play(Box<PlayTab>),
     Entrants(Box<EntrantsTab>),
     Standings(Standings),
-    /// `None` when the bot doesn't answer.
+    /// `None` when it can't be read.
     History(Option<HistoryRows>),
 }
 
+/// As `components/tournaments/board_tab.html` takes it.
 #[derive(Serialize)]
-struct BoardTab {
+pub struct BoardTab {
     draw: Option<DrawPicture>,
     /// It may still change.
     is_preview: bool,
@@ -175,7 +195,7 @@ struct DrawPicture {
 }
 
 #[derive(Serialize)]
-struct Standings {
+pub struct Standings {
     headers: Vec<String>,
     rows: Vec<Standing>,
     is_complete: bool,
@@ -260,8 +280,12 @@ impl Known<'_> {
             && !is_drawing
             && phases.get(phase).is_some_and(|view| view.known);
         let history = if may_manage && matches!(tab, Tab::History | Tab::Play) {
-            let path = format!("{PATH}/{}/history", tournament.id);
-            visit.ask_bot::<History>(&path).await
+            read_answer::<History>(async {
+                let id = path_with("tournament_id", &tournament.id)?;
+                let history = history::read(visit.engine(), visit.member.clone(), id);
+                Ok::<_, Failure>(history.await)
+            })
+            .await
         } else {
             None
         };
@@ -440,7 +464,7 @@ impl Known<'_> {
             );
             items.push(MenuItem {
                 description: text("trn_menu_reopen_desc"),
-                ..MenuItem::writing(reopen, "rotate-ccw")
+                ..MenuItem::writing(reopen.at_risk(), "rotate-ccw")
             });
         }
         if !status.is_over() {
@@ -448,7 +472,7 @@ impl Known<'_> {
                 &text("trn_cancel_confirm_title"),
                 &text("trn_cancel_confirm_desc"),
             );
-            items.push(MenuItem::writing(cancel, "ban"));
+            items.push(MenuItem::writing(cancel.at_risk(), "ban"));
         }
         let delete = self.write("trn_btn_delete", "DELETE", "").asking(
             &text_with("trn_delete_confirm_title", &[("title", &tournament.title)]),
@@ -544,20 +568,9 @@ impl Known<'_> {
                 .as_ref()
                 .map(|draw| DrawPicture::of(draw, &detail.board, painter)),
             is_preview: !tournament.status.has_started(),
-            phases: if views.len() < 2 {
-                Vec::new()
-            } else {
-                views
-                    .iter()
-                    .enumerate()
-                    .map(|(index, view)| PageTab {
-                        label: phase_name(&view.name, index),
-                        icon: if view.complete { "check" } else { "git-branch" },
-                        href: format!("{}&phase={index}", self.tab_address(Tab::Board)),
-                        active: index == phase,
-                    })
-                    .collect()
-            },
+            phases: phase_tabs(&detail.board, phase, |index| {
+                format!("{}&phase={index}", self.tab_address(Tab::Board))
+            }),
             layout_href,
             waits: detail.draw.is_none() && view.is_some_and(|view| !view.known),
             is_empty,
@@ -573,6 +586,48 @@ impl Known<'_> {
     }
 }
 
+/// None for a single phase. `href`: where each one is shown.
+fn phase_tabs(board: &Board, opened: usize, href: impl Fn(usize) -> String) -> Vec<PageTab> {
+    if board.phases.len() < 2 {
+        return Vec::new();
+    }
+    board
+        .phases
+        .iter()
+        .enumerate()
+        .map(|(index, view)| PageTab {
+            label: phase_name(&view.name, index),
+            icon: if view.complete { "check" } else { "git-branch" },
+            href: href(index),
+            active: index == opened,
+        })
+        .collect()
+}
+
+impl BoardTab {
+    /// For who only follows a tournament that has started. `hint`: what is said
+    /// under the board.
+    pub fn to_follow(
+        board: &Board,
+        draw: Option<&Draw>,
+        phase: usize,
+        painter: &Painter,
+        hint: Option<String>,
+    ) -> Self {
+        let view = board.phases.get(phase);
+        Self {
+            draw: draw.map(|draw| DrawPicture::of(draw, board, painter)),
+            is_preview: false,
+            phases: phase_tabs(board, phase, |index| format!("?phase={index}")),
+            layout_href: None,
+            waits: draw.is_none() && view.is_some_and(|view| !view.known),
+            is_empty: false,
+            board: view.map(|view| painter.draw(view)),
+            hint,
+        }
+    }
+}
+
 impl MenuItem {
     fn writing(write: Write, icon: &'static str) -> Self {
         Self {
@@ -581,6 +636,8 @@ impl MenuItem {
             writes: write.writes,
             body: write.body,
             confirms: write.confirms,
+            confirm_label: write.confirm_label,
+            tone: write.tone,
             ..Self::default()
         }
     }
@@ -612,8 +669,8 @@ impl DrawPicture {
     }
 }
 
-/// When the next name is out.
-fn next_reading(draw: &Draw) -> i64 {
+/// When the next name is out, in milliseconds.
+pub fn next_reading(draw: &Draw) -> i64 {
     let next = draw.starts_at
         + TimeDelta::milliseconds((draw.revealed + 1).saturating_mul(draw.step_ms))
         + READING_MARGIN;
@@ -622,7 +679,7 @@ fn next_reading(draw: &Draw) -> i64 {
         .num_milliseconds()
 }
 
-fn standings(board: &Board, painter: &Painter) -> Standings {
+pub fn standings(board: &Board, painter: &Painter) -> Standings {
     let headers = [
         "trn_col_place",
         "trn_col_entrant",

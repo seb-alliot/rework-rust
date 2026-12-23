@@ -2,6 +2,8 @@
 //   <input data-not-among="…" data-already="…">  refuses a text one of these
 //                                                elements already has
 //   <button data-keeps-others="whitelist">       sends its list without its item
+import { notices } from 'kotbo/notices';
+
 const written = (element) => element.dataset.word ?? element.value;
 
 document.addEventListener('input', ({ target }) => {
@@ -32,7 +34,7 @@ const members = search.closest('form');
 search.addEventListener('change', ({ target }) => {
   if (target.type !== 'hidden' || !target.value) return;
   const isKnown = [...members.querySelectorAll('[data-live-part] input')].some(({ value }) => value === target.value);
-  if (isKnown) alert(members.dataset.already);
+  if (isKnown) notices.error(members.dataset.already);
   else members.requestSubmit();
   search.dispatchEvent(new Event('kotbo:clear'));
 });

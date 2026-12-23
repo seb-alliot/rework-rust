@@ -4,11 +4,11 @@
 //! the tabs, the permissions waiting for an administrator's approval.
 mod admin_approval;
 mod appeals;
-mod dossier;
+pub(in crate::pages) mod dossier;
 mod history;
-mod labels;
-mod rules;
-mod saved;
+pub(in crate::pages) mod labels;
+pub(in crate::pages) mod rules;
+pub(in crate::pages) mod saved;
 mod settings;
 mod texts;
 mod trash;
@@ -25,6 +25,7 @@ use self::{
     trash::Trash,
 };
 use crate::common::response::Failure;
+use crate::pages::dashboard::shared::route_answers::read_state;
 use crate::pages::dashboard::{
     layout::page_frame,
     moderation::discord_logs::automod_triggers::{self, AutomodTriggers},
@@ -155,7 +156,7 @@ pub async fn sanctions(
     match tab {
         "sanctions" => {
             let zone = visit.timezone(&engine).await?;
-            let (saved, trash) = tokio::join!(visit.ask_bot::<Saved>("/state"), async {
+            let (saved, trash) = tokio::join!(read_state::<Saved>(&visit), async {
                 if is_admin {
                     Trash::ask(&visit, &zone).await
                 } else {
@@ -212,7 +213,7 @@ pub async fn sanctions(
             }
         }
         "settings" => {
-            if let Some(saved) = visit.ask_bot::<Saved>("/state").await {
+            if let Some(saved) = read_state::<Saved>(&visit).await {
                 let (settings, rights) = tokio::join!(
                     Settings::ask(&visit, &saved),
                     RoleRights::ask(&visit, MODULE)

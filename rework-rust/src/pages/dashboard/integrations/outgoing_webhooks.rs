@@ -2,8 +2,8 @@
 //! what became of each delivery. What is open is in the address: `?id=`, its
 //! `?delivery=` and `?secret=1`, or a form (`?new=1`, `?edit=1`).
 use chrono_tz::Tz;
+use runique::prelude::serde_json::{self, Value};
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
-use serde_json::Value;
 
 use crate::pages::dashboard::{
     layout::page_frame,
@@ -97,6 +97,7 @@ const TEXTS: &[&str] = &[
     "owh_retry_title",
     "owh_reveal",
     "owh_rotate",
+    "owh_rotate_confirm",
     "owh_secret_desc",
     "owh_secret_new_hint",
     "owh_secret_title",

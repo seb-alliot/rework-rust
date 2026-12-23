@@ -7,7 +7,7 @@ use runique::{
     axum::{
         body::Body,
         extract::{FromRequest, FromRequestParts, Request},
-        http::{header, request::Parts},
+        http::{Method, header, request::Parts},
     },
     http::request::Request as Page,
     prelude::*,
@@ -19,7 +19,7 @@ use crate::{
     common::db::read_column,
     entities::guild,
     guild::access::InGuild,
-    pages::dashboard::{layout::page_frame::Shell, turned_away},
+    pages::dashboard::{layout::page_frame::Shell, shared::refusal_texts, turned_away},
 };
 
 /// A page holds its member's data and their CSRF token.
@@ -33,6 +33,7 @@ const DEFAULT_TIMEZONE: Tz = Tz::Europe__Paris;
 /// Whoever can't open the page is sent elsewhere by the extractor.
 pub struct Visit {
     pub member: InGuild,
+    engine: AEngine,
     parts: Parts,
 }
 
@@ -43,19 +44,49 @@ impl<S: Send + Sync> FromRequestParts<S> for Visit {
         parts: &mut Parts,
         state: &S,
     ) -> std::result::Result<Self, Response> {
-        match InGuild::from_request_parts(parts, state).await {
-            Ok(member) => Ok(Self {
-                member,
-                parts: parts.clone(),
-            }),
-            Err(refusal) => Err(turned_away(refusal, &parts.uri)),
-        }
+        let member = InGuild::from_request_parts(parts, state)
+            .await
+            .map_err(|refusal| turned_away(refusal, &parts.uri))?;
+        let Some(engine) = parts.extensions.get::<AEngine>().cloned() else {
+            return Err(StatusCode::INTERNAL_SERVER_ERROR.into_response());
+        };
+        Ok(Self {
+            member,
+            engine,
+            parts: parts.clone(),
+        })
     }
 }
 
 impl Visit {
     pub fn guild_id(&self) -> &str {
         &self.member.guild_id
+    }
+
+    /// What our routes take first, for the pages that call one
+    /// (`route_answers.rs`).
+    pub fn engine(&self) -> Extension<AEngine> {
+        Extension(self.engine.clone())
+    }
+
+    /// The request a route hands over to the bot when it can't answer itself, to
+    /// `path` of the server's API.
+    pub fn request_to(&self, path: &str) -> Request {
+        let mut parts = self.parts.clone();
+        parts.method = Method::GET;
+        let address = format!("/api/dashboard/guilds/{}{path}", self.guild_id());
+        if let Ok(address) = address.parse() {
+            parts.uri = address;
+        }
+        // Read here, not by the browser: neither compressed nor "not modified".
+        for name in [
+            header::ACCEPT_ENCODING,
+            header::IF_NONE_MATCH,
+            header::IF_MODIFIED_SINCE,
+        ] {
+            parts.headers.remove(name);
+        }
+        Request::from_parts(parts, Body::empty())
     }
 
     /// What the bot answers at `path` of the server's API; `None` when it
@@ -92,6 +123,26 @@ impl Visit {
             Err(_) => {
                 tracing::warn!(path, "réponse du bot trop longue pour une page");
                 Err(StatusCode::GATEWAY_TIMEOUT.into())
+            }
+        }
+    }
+
+    /// The same as `ask_bot_to_work` for a page that shows why it has nothing: the
+    /// error is what to tell the member.
+    pub async fn ask_bot_to_work_or_say<T: DeserializeOwned>(
+        &self,
+        path: &str,
+    ) -> Result<T, String> {
+        let path = format!("/api/dashboard/guilds/{}{path}", self.guild_id());
+        match tokio::time::timeout(LONG_PATIENCE, read_from_bot_or_why(&self.parts, &path)).await {
+            Ok(Ok(answer)) => Ok(answer),
+            Ok(Err(refusal)) => {
+                tracing::warn!(status = %refusal.status, path, "refus du bot affiché par une page");
+                Err(refusal_texts::why(refusal))
+            }
+            Err(_) => {
+                tracing::warn!(path, "réponse du bot trop longue pour une page");
+                Err(refusal_texts::too_long())
             }
         }
     }

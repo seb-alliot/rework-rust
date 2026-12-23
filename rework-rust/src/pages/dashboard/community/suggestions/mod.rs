@@ -13,6 +13,7 @@ use runique::{
 };
 
 use crate::common::response::Failure;
+use crate::guild::suggestions::overview as guild_overview;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -20,7 +21,8 @@ use crate::pages::dashboard::{
         list_pins::PinLists,
         measures::CountedTab,
         member_visit::Visit,
-        page_links::{link_to, query_of, svelte_page},
+        page_links::{link_to, query_of},
+        route_answers::read_answer,
         shown_members::MemberFiles,
         side_status::StatusRow,
         translated_texts::{Texts, date_and_time, number, text, text_with, texts},
@@ -79,9 +81,9 @@ struct SuggestionsPage {
     modules: String,
     may_manage: bool,
     tabs: Vec<CountedTab>,
-    /// Empty when the bot doesn't answer.
+    /// Empty when it can't be read.
     status: Vec<StatusRow>,
-    /// One of them, the tab's; none when the bot doesn't answer.
+    /// One of them, the tab's; none when it can't be read.
     queue: Option<Queue>,
     history: Option<History>,
     settings: Option<Settings>,
@@ -129,7 +131,7 @@ pub async fn suggestions(
     let (shell, zone, answer, channels) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
         visit.timezone(&engine),
-        visit.ask_bot::<Answer>("/suggestions"),
+        read_answer::<Answer>(guild_overview::read(visit.engine(), visit.member.clone())),
         form_choices::writable_channels(&visit),
     );
     let Some((shell, state)) = shell? else {
@@ -170,7 +172,7 @@ pub async fn suggestions(
             .map(|answer| Decision::of(answer.config.require_comment)),
         voters: (shows_voters && tab != Tab::Settings).then(|| Voters {
             files: if sees_members {
-                svelte_page(id, "/members/{user}")
+                link_to(id, "/members/{user}")
             } else {
                 String::new()
             },

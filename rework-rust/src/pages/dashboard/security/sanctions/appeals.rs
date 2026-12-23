@@ -5,10 +5,14 @@ use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
 use chrono_tz::Tz;
+use runique::prelude::serde_json::{self, Value};
 use runique::prelude::*;
-use serde_json::Value;
 
 use super::history::Asked;
+use crate::guild::custom_forms;
+use crate::guild::moderation::ban_appeals;
+use crate::guild::staff_server;
+use crate::pages::dashboard::shared::route_answers::{path_with, query_in, read_answer};
 use crate::pages::dashboard::shared::{
     form_choices::{self, Choice},
     member_visit::Visit,
@@ -381,20 +385,29 @@ impl Appeals {
             .find(|view| Some(*view) == asked.one("view"))
             .unwrap_or("queue");
         let opened = asked.one("appeal").map(str::to_string);
-        let detail_path = opened
-            .as_ref()
-            .map(|id| format!("/appeals/{id}"))
-            .unwrap_or_default();
         let (list, config, blacklist, detail) = tokio::join!(
-            visit.ask_bot::<List>("/appeals"),
-            visit.ask_bot::<ConfigAnswer>("/appeals/config"),
-            visit.ask_bot::<Blacklist>("/appeals/blacklist"),
+            read_answer::<List>(async {
+                ban_appeals::read(visit.engine(), visit.member.clone(), query_in("/appeals")?).await
+            }),
+            read_answer::<ConfigAnswer>(ban_appeals::read_settings(
+                visit.engine(),
+                visit.member.clone()
+            )),
+            read_answer::<Blacklist>(ban_appeals::read_blacklist(
+                visit.engine(),
+                visit.member.clone()
+            )),
             async {
-                if opened.is_some() {
-                    visit.ask_bot::<Detail>(&detail_path).await
-                } else {
-                    None
-                }
+                let id = opened.as_deref()?;
+                read_answer::<Detail>(async {
+                    ban_appeals::read_one(
+                        visit.engine(),
+                        visit.member.clone(),
+                        path_with("appeal_id", id)?,
+                    )
+                    .await
+                })
+                .await
             },
         );
         let appeals = list?.appeals;
@@ -461,10 +474,23 @@ impl Appeals {
         };
         let shown_config = if view == "config" {
             let (forms, channels, staff, stats) = tokio::join!(
-                visit.ask_bot::<Forms>("/custom-forms"),
+                read_answer::<Forms>(async {
+                    custom_forms::read(
+                        visit.engine(),
+                        visit.member.clone(),
+                        query_in("/custom-forms")?,
+                    )
+                    .await
+                }),
                 form_choices::text_channels(visit),
-                visit.ask_bot::<StaffServer>("/staff-server/channels"),
-                visit.ask_bot::<Stats>("/appeals/moderator-stats"),
+                read_answer::<StaffServer>(staff_server::channels::read(
+                    visit.engine(),
+                    visit.member.clone()
+                )),
+                read_answer::<Stats>(ban_appeals::read_moderators(
+                    visit.engine(),
+                    visit.member.clone()
+                )),
             );
             config.map(|config| {
                 show_config(

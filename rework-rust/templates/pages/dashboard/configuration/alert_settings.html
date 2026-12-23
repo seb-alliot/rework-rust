@@ -169,6 +169,8 @@
                         data-body="{{ settings.reset.alerts | json_encode }}"
                         data-then="PATCH {{ server }}/settings"
                         data-then-body="{{ settings.reset.places | json_encode }}"
+                        data-confirms-label="{{ text.nset_reset_confirm_button }}"
+                        data-confirms-tone="danger"
                         data-confirms="{{ settings.reset.question }}"
                         data-tells-why
                         {% if not alerts.may_manage %}disabled title="{{ text.nset_admin_only_error }}"{% endif %}>

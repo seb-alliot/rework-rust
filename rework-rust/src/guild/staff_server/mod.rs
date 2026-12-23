@@ -2,8 +2,12 @@
 //! works on, linked to the community's, and which role of one stands for
 //! which role of the other.
 //!
-//! Linking, changing and unlinking a server stay with the bot: they move
-//! Discord roles and the plan the staff server inherits.
+//! Linking a server and giving its roles out again stay with the bot: they
+//! grant roles on Discord.
+pub mod channels;
+pub mod inherited_plan;
+pub mod linked_servers;
+pub mod links;
 pub mod role_mappings;
 
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
@@ -14,20 +18,32 @@ use crate::{
     entities::staff_server_link as link,
     guild::{
         access::InGuild,
-        features::sections::{self, Sections},
+        features::{
+            rights::Rights,
+            sections::{self, Sections},
+        },
     },
 };
 
 /// The module, and its section.
 const STAFF_SERVER: &str = "staff_server";
 
-/// Refuses a server where the module is off and a member who may not delete
-/// in the section.
+/// Refuses a server where the module is off and a member who may not change
+/// the settings of the section.
+async fn enter_to_configure(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member, |rights| rights.can_configure).await
+}
+
+/// The same for a member who may not delete in the section.
 async fn enter_to_remove(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member, |rights| rights.can_delete).await
+}
+
+async fn enter(db: &ADb, member: &InGuild, needed: fn(Rights) -> bool) -> Result<(), Failure> {
     let rights = Sections::of(db, member, STAFF_SERVER)
         .await?
         .rights(STAFF_SERVER);
-    if member.access.can_manage_settings() || rights.can_delete {
+    if member.access.can_manage_settings() || needed(rights) {
         Ok(())
     } else {
         Err(sections::admins_only())

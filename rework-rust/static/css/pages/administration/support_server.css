@@ -1,0 +1,6 @@
+/* `/admin/support-server`. */
+.support-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.support-fields > p { color: var(--on-surface-variant); font-size: 0.875rem; overflow-wrap: anywhere; }
+.support-unreachable { margin-top: 0.75rem; }
+.support-save { display: flex; justify-content: flex-end; }
+@media (min-width: 640px) { .support-fields--pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -13,6 +13,7 @@ pub const TEXTS: &[&str] = &[
     "common_save",
     "d1_dme_apply_tpl_desc",
     "d1_dme_apply_tpl_title",
+    "d1_dme_replace",
     "d1_dme_bold",
     "d1_dme_code_block",
     "d1_dme_emojis",

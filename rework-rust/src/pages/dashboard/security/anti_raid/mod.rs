@@ -8,6 +8,7 @@ mod shield;
 mod texts;
 mod vision;
 
+use runique::prelude::serde_json::json;
 use runique::{axum::extract::rejection::PathRejection, prelude::*};
 
 use self::{
@@ -18,6 +19,12 @@ use self::{
 };
 use super::settings_cards::{self, Card, Config};
 use crate::common::{format::is_discord_id, response::Failure};
+use crate::guild::access::Own;
+use crate::guild::raid_protection;
+use crate::guild::raid_protection::invite_lineage;
+use crate::guild::raid_protection::invite_requests;
+use crate::guild::raid_protection::jail;
+use crate::pages::dashboard::shared::route_answers::{path_with, query_in, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -133,7 +140,6 @@ pub async fn anti_raid(
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
     });
-    let lineage_path = format!("/raid-protection/lineage/{user}");
     let images_path = list
         .as_ref()
         .map(|list| format!("/raid-protection/vision/images?list={list}"));
@@ -141,43 +147,85 @@ pub async fn anti_raid(
     let (shell, zone, answer, places, voice_channels, roles, reports, requests, jails) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
         visit.timezone(&engine),
-        visit.ask_bot::<Answer>("/raid-protection"),
+        read_answer::<Answer>(raid_protection::settings::read(
+            visit.engine(),
+            Own(visit.member.clone())
+        )),
         form_choices::text_channels(&visit),
         form_choices::voice_channels(&visit),
         form_choices::roles(&visit),
-        visit.ask_bot::<Reports>("/raid-protection/reports?status=PENDING"),
-        visit.ask_bot::<InviteRequests>("/raid-protection/invite-requests"),
-        visit.ask_bot::<Jails>("/raid-protection/jail/members"),
+        read_answer::<Reports>(async {
+            raid_protection::reports::read(
+                visit.engine(),
+                Own(visit.member.clone()),
+                query_in("/raid-protection/reports?status=PENDING")?,
+            )
+            .await
+        }),
+        read_answer::<InviteRequests>(invite_requests::read(
+            visit.engine(),
+            Own(visit.member.clone())
+        )),
+        read_answer::<Jails>(jail::read_members(
+            visit.engine(),
+            Own(visit.member.clone())
+        )),
     );
     let (lineage, overview, blocks, images) = tokio::join!(
         async {
             if tab == "queues" && !user.is_empty() {
-                visit.ask_bot::<LineageAnswer>(&lineage_path).await
+                read_answer::<LineageAnswer>(async {
+                    invite_lineage::read(
+                        visit.engine(),
+                        Own(visit.member.clone()),
+                        path_with("user_id", &user)?,
+                    )
+                    .await
+                })
+                .await
             } else {
                 None
             }
         },
         async {
             if is_vision {
-                visit
-                    .ask_bot::<vision::Overview>("/raid-protection/vision")
-                    .await
+                read_answer::<vision::Overview>(raid_protection::vision::read(
+                    visit.engine(),
+                    Own(visit.member.clone()),
+                ))
+                .await
             } else {
                 None
             }
         },
         async {
             if is_vision {
-                visit
-                    .ask_bot::<Blocks>("/raid-protection/vision/blocks")
+                read_answer::<Blocks>(async {
+                    raid_protection::vision::read_blocks(
+                        visit.engine(),
+                        Own(visit.member.clone()),
+                        query_in("/raid-protection/vision/blocks")?,
+                    )
                     .await
+                })
+                .await
             } else {
                 None
             }
         },
         async {
             match (&images_path, is_vision) {
-                (Some(path), true) => visit.ask_bot::<Images>(path).await,
+                (Some(path), true) => {
+                    read_answer::<Images>(async {
+                        raid_protection::vision::read_images(
+                            visit.engine(),
+                            Own(visit.member.clone()),
+                            query_in(path)?,
+                        )
+                        .await
+                    })
+                    .await
+                }
                 _ => None,
             }
         },
@@ -293,7 +341,7 @@ pub async fn anti_raid(
             vision: None,
             upload_batch: UPLOAD_BATCH,
             jailed: Vec::new(),
-            jail_body: serde_json::json!({ "createChannel": !has_jail_channel }).to_string(),
+            jail_body: json!({ "createChannel": !has_jail_channel }).to_string(),
             jail_button: text(if has_jail_role {
                 "arx_jail_repair"
             } else {

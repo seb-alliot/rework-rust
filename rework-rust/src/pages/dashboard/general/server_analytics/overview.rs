@@ -8,6 +8,10 @@ use super::{
     chart_card::{Card, ChartCard, Needs, written_number},
     filters::Settings,
 };
+use crate::guild::analytics::activity_breakdown;
+use crate::guild::analytics::activity_by_hour;
+use crate::guild::analytics::annotations;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
     translated_texts::{decimal, number, percent, short_day, text, text_with},
@@ -73,7 +77,15 @@ pub async fn read_on_demand(ask: &Ask<'_>, needs: Needs) -> (Option<Hourly>, Opt
                 "/analytics/activity/hourly?{query}&tz={}",
                 urlencoding::encode(ask.zone.name())
             );
-            ask.visit.ask_bot::<Hourly>(&path).await
+            read_answer::<Hourly>(async {
+                activity_by_hour::read(
+                    ask.visit.engine(),
+                    ask.visit.member.clone(),
+                    query_in(&path)?,
+                )
+                .await
+            })
+            .await
         } else {
             None
         }
@@ -84,7 +96,16 @@ pub async fn read_on_demand(ask: &Ask<'_>, needs: Needs) -> (Option<Hourly>, Opt
                 let path = format!(
                     "/analytics/activity/breakdown?{query}&metric={metric}&dimension={dimension}"
                 );
-                ask.visit.ask_bot::<Breakdown>(&path).await
+                read_answer::<Breakdown>(async {
+                    activity_breakdown::read(
+                        ask.visit.engine(),
+                        ask.visit.member.clone(),
+                        query_in(&path)?,
+                        ask.visit.request_to(&path),
+                    )
+                    .await
+                })
+                .await
             }
             None => None,
         }
@@ -112,7 +133,16 @@ pub async fn read_legacy_as<T: for<'de> Deserialize<'de>>(ask: &Ask<'_>) -> Opti
 
 pub async fn read_annotations(ask: &Ask<'_>) -> Vec<Annotation> {
     let path = format!("/analytics/annotations?{}", ask.settings.period_query());
-    ask.visit.ask_bot(&path).await.unwrap_or_default()
+    read_answer(async {
+        annotations::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&path)?,
+        )
+        .await
+    })
+    .await
+    .unwrap_or_default()
 }
 
 /// The curve card of the measures `ids` of `/analytics/activity`.

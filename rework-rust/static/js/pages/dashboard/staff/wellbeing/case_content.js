@@ -2,6 +2,7 @@
 // again, the referent of the network, the messages to who reported it, its
 // notes, tasks and documents, and its copy to print. Each write goes one at a
 // time through `open_case.js`, which reads the case again after it.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { address, askToSignIn, change, pane, readAgain, showPart, shown, tellWhy, text, write } from './open_case.js';
 import { print } from './printed_copy.js';
@@ -134,7 +135,7 @@ async function printCase() {
   const printed = caseShown();
   // Opened before the bot is asked: a browser blocks a window opened after a wait.
   const copy = window.open('', '_blank');
-  if (!copy) return void alert(text.printBlocked);
+  if (!copy) return void notices.error(text.printBlocked);
   let answer;
   try {
     answer = await send('POST', `${address()}/export`);
@@ -203,9 +204,9 @@ const STEPS = {
     const planId = shown.querySelector('#wb-task-plan').value;
     if (planId) write((address) => send('POST', `${address}/plan`, { planId }));
   },
-  'document-remove'(button) {
-    if (!confirm(text.documentRemoves)) return;
+  async 'document-remove'(button) {
     const held = button.closest('[data-document]').dataset.document;
+    if (!await asks(text.documentRemoves, { tone: 'danger' })) return;
     write((address) => send('DELETE', `${address}/attachments/${encodeURIComponent(held)}`), text.documentFailed);
   },
 };

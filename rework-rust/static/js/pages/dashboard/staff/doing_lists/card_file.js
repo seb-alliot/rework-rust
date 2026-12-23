@@ -2,6 +2,7 @@
 // are saved as they change, the text once the typing stops: what differs from
 // the card the server holds is sent, nothing else. The subtasks, the links and
 // the thread are read again after each write of theirs.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { show } from 'kotbo/live-parts';
 import { applyComputedStyles } from 'kotbo/styles';
@@ -357,7 +358,7 @@ async function link(card) {
   try {
     await send('POST', `${file.dataset.address}/links`, { type, targetId: card.id, inward: way === 'in' });
   } catch (refusal) {
-    alert(failure(refusal));
+    notices.error(failure(refusal));
     return;
   }
   document.getElementById('dl-link-search').value = '';
@@ -372,7 +373,7 @@ async function open(id) {
     // What the open card still has to save goes first.
     [content] = await Promise.all([partOf(id), file ? save() : null]);
   } catch {
-    alert(holder.dataset.failed);
+    notices.error(holder.dataset.failed);
     return;
   }
   const dialog = content.getElementById('dl-card');

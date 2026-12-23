@@ -1,9 +1,10 @@
 //! The settings of the recruitment: where its journal and its interviews go,
 //! and what each role may do in it.
+use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
-use runique::serde_json::Value as Json;
 
 use super::MODULE;
+use crate::pages::dashboard::shared::route_answers::read_state;
 use crate::{
     discord::server,
     guild::channels,
@@ -37,7 +38,7 @@ impl Settings {
     /// Nothing is picked when the bot doesn't answer, as in the dashboard.
     pub async fn ask(visit: &Visit) -> Self {
         let (saved, channels, server, rights) = tokio::join!(
-            visit.ask_bot::<Saved>("/state"),
+            read_state::<Saved>(visit),
             form_choices::writable_channels(visit),
             server::server(visit.guild_id()),
             RoleRights::ask(visit, MODULE),

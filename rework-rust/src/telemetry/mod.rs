@@ -4,9 +4,9 @@ mod counters;
 mod entry;
 mod visitors;
 
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 use runique::translation::t;
-use serde_json::Value;
 
 pub use self::counters::flush;
 use self::entry::Entry;

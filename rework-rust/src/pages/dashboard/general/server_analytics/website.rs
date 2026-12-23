@@ -3,12 +3,15 @@
 use runique::prelude::*;
 
 use super::overview::Ask;
-use crate::pages::dashboard::{
-    community::site::{
-        saved::{AnalyticsAnswer, SiteState},
-        traffic::{self, Traffic},
+use crate::{
+    guild::community_site::{SiteMember, visits},
+    pages::dashboard::{
+        community::site::{
+            saved::AnalyticsAnswer,
+            traffic::{self, Traffic},
+        },
+        shared::{page_links::link_to, route_answers::read_answer},
     },
-    shared::page_links::link_to,
 };
 
 /// What `components/analytics/website.html` shows.
@@ -19,25 +22,23 @@ pub struct Website {
     traffic: Option<Traffic>,
 }
 
-/// The traffic over `days`. `None` when the bot didn't answer.
+/// The traffic over `days`. `None` when it can't be read.
 pub async fn load(ask: &Ask<'_>, days: &str) -> Option<Website> {
     let visit = ask.visit;
-    let api = format!("/api/site-admin/{}", visit.guild_id());
     let days = traffic::PERIODS
         .into_iter()
         .find(|known| *known == days)
         .unwrap_or(traffic::DEFAULT_PERIOD);
-    let report_path = format!("{api}/analytics?days={days}");
-    let (state, report) = tokio::join!(
-        visit.ask_bot_at::<SiteState>(&api),
-        visit.ask_bot_at::<AnalyticsAnswer>(&report_path),
-    );
-    if state?.site.is_none() {
+    let Extension(engine) = visit.engine();
+    let member = SiteMember::of(&engine.db, &visit.member).await.ok()?;
+    if member.site.is_none() {
         return Some(Website {
             create: Some(link_to(visit.guild_id(), "/site")),
             traffic: None,
         });
     }
+    let over = Query(visits::Asked::over(days));
+    let report = read_answer::<AnalyticsAnswer>(visits::read(visit.engine(), member, over)).await?;
     let metric = match ask.settings.metric.as_deref() {
         Some("visitors") => "visitors",
         _ => "views",
@@ -45,6 +46,6 @@ pub async fn load(ask: &Ask<'_>, days: &str) -> Option<Website> {
     let here = ask.settings.address("website");
     Some(Website {
         create: None,
-        traffic: Some(traffic::traffic(&report?.report, &here, days, metric)),
+        traffic: Some(traffic::traffic(&report.report, &here, days, metric)),
     })
 }

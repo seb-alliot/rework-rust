@@ -1,7 +1,7 @@
 //! `/pages/{page_id}`: a page as its editor opens it, and the versions
 //! published before.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::{SiteMember, forbidden, is_row_id, refused};
 use crate::{

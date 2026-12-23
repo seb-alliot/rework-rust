@@ -4,14 +4,18 @@
 //! answers a POST, so `automod_simulator.js` draws the report.
 mod texts;
 
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::prelude::*;
-use serde_json::{Map, Value, json};
 
 use super::{
     filter_tabs::{FILTERS, filter_page, filter_tabs},
     settings_cards::{Config, is_on, listed, whole},
 };
 use crate::common::response::Failure;
+use crate::guild::access::Own;
+use crate::guild::automod;
+use crate::guild::raid_protection;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -193,10 +197,14 @@ pub async fn automod_simulator(
         .unwrap_or("keywords");
     let (shell, automod, raid) = tokio::join!(
         page_frame::load(&engine, &visit.member, FILTERS),
-        visit.ask_bot::<Answer>("/automod"),
+        read_answer::<Answer>(automod::filters::read(visit.engine(), visit.member.clone())),
         async {
             if kind == "scam" {
-                visit.ask_bot::<Answer>("/raid-protection").await
+                read_answer::<Answer>(raid_protection::settings::read(
+                    visit.engine(),
+                    Own(visit.member.clone()),
+                ))
+                .await
             } else {
                 None
             }

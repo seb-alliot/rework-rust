@@ -3,14 +3,16 @@
 mod card;
 mod form;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use self::{card::Card, form::Form};
 use super::{
     Known,
     titles::{self, Title},
 };
+use crate::guild::economy::bestiary;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     economy::difficulties::{Difficulties, Effect, Level, Scale, level},
     shared::translated_texts::{number, text, text_with},
@@ -211,7 +213,10 @@ struct Import {
 impl BestiaryTab {
     pub async fn of(known: &Known<'_>) -> Option<Self> {
         let (answer, titles) = tokio::join!(
-            known.visit.ask_bot::<Answer>("/economy/monsters"),
+            read_answer::<Answer>(bestiary::read(
+                known.visit.engine(),
+                known.visit.member.clone()
+            )),
             titles::saved(known.visit),
         );
         let answer = answer?;
@@ -327,6 +332,7 @@ fn scales(answer: &Answer, known: &Known) -> Vec<ScaleOf> {
 
 fn preview_texts() -> Value {
     json!({
+        "apply": text("eco_bestiary_difficulty_confirm_apply"),
         "explains": text("eco_bestiary_difficulty_confirm_desc"),
         "count": text("eco_difficulty_confirm_count"),
         "row": text("eco_difficulty_preview_row"),

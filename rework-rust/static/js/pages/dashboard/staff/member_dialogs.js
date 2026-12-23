@@ -1,6 +1,7 @@
 // The dialogs of the members tab of `pages/dashboard/staff/staff_management.html`:
 // the member they are opened for, the grade their Discord roles give, the grades
 // of a pole, the clearances added.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 // Warned or blacklisted from their row or their file: the dialog names them.
@@ -79,7 +80,7 @@ if (adding) {
         if (chosen) await send('POST', address, { hierarchyId: pole.dataset.pole, grade: chosen });
       }
     } catch ({ reason }) {
-      alert((typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
+      notices.error((typeof reason === 'string' && reason) || document.body.dataset.saveFailed);
     }
     location.reload();
   });

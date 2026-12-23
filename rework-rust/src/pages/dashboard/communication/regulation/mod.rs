@@ -9,6 +9,7 @@ mod texts;
 use runique::{axum::extract::rejection::PathRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::pages::dashboard::shared::route_answers::read_state;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -100,7 +101,7 @@ pub async fn regulation(
             return None;
         }
         let (published, channels) = tokio::join!(
-            visit.ask_bot::<Published>("/state"),
+            read_state::<Published>(&visit),
             form_choices::writable_channels(&visit),
         );
         Some(Rules::of(

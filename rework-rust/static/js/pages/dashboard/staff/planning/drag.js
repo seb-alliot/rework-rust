@@ -6,6 +6,7 @@
 //                                              and `data-last`: its minutes shown
 //   [data-cell][data-day]                      a day of a month, which has none
 //   [data-moves], [data-todo], [data-grip]     what moves
+import { notices } from 'kotbo/notices';
 import { runLater } from 'kotbo/undo';
 import { send } from 'kotbo/send';
 import { instantIn } from 'kotbo/zoned-time';
@@ -96,7 +97,7 @@ export function followPointer({ zone, texts, adds, asks, written }) {
     } catch ({ reason }) {
       clearMarks();
       moving?.classList.remove('is-moving');
-      alert(reason || texts.move);
+      notices.error(reason || texts.move);
     }
   }
 
@@ -154,7 +155,7 @@ export function followPointer({ zone, texts, adds, asks, written }) {
           if (moves.removal === 'back') await send(...moves.writes.split(' ', 2), { dueDate: null });
           else await send('DELETE', moves.writes.split(' ')[1]);
         } catch (error) {
-          alert(error.reason || document.body.dataset.saveFailed);
+          notices.error(error.reason || document.body.dataset.saveFailed);
           throw error;
         }
         written();
@@ -213,7 +214,7 @@ export function followPointer({ zone, texts, adds, asks, written }) {
         const changesHands = moves.kind === 'task' && person !== undefined && person !== home?.dataset.person;
         if (place.start === moves.start && !changesHands) return false;
         if (moves.kind === 'meeting' && instantIn(zone, place.start) < new Date()) {
-          alert(texts.past);
+          notices.error(texts.past);
           return false;
         }
         return write(moves.writes, { ...bodyOf(moves, place.start, moves.minutes), ...(changesHands ? { assigneeId: person } : {}) }, block);

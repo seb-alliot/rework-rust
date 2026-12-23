@@ -9,9 +9,10 @@
 //! One file for each theme, each with its own `urlpatterns!`: the macro goes
 //! one level deeper for each route, and Rust allows 128 levels. A file that
 //! nears a hundred routes is split.
+mod administration;
+pub mod bot_rust;
 mod dashboard_pages;
 mod health;
-mod left_to_bot;
 mod notifications_and_updates;
 mod old_dashboard_addresses;
 mod public;
@@ -25,10 +26,11 @@ pub fn routes() -> Routes {
     health::routes()
         .merge(public::routes())
         .merge(sign_in::routes())
+        .merge(administration::routes())
         .merge(server_api::routes())
         .merge(notifications_and_updates::routes())
         .merge(dashboard_pages::routes())
         .merge(security_pages::routes())
         .merge(old_dashboard_addresses::routes())
-        .merge(left_to_bot::routes())
+        .merge(bot_rust::left_to_bot::routes())
 }

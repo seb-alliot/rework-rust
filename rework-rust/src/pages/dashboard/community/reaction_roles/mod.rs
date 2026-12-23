@@ -20,7 +20,10 @@ use self::{
 use crate::{
     common::response::Failure,
     discord::server::{self, Server},
-    guild::channels,
+    guild::{
+        channels,
+        reaction_roles::{menus, presets},
+    },
     pages::dashboard::{
         layout::page_frame,
         shared::{
@@ -28,6 +31,7 @@ use crate::{
             form_choices,
             member_visit::Visit,
             page_links::{link_to, query_of},
+            route_answers::{path_with, read_answer},
             translated_texts::{Texts, number, text, text_with, texts},
         },
     },
@@ -78,7 +82,7 @@ struct ReactionRolesPage {
     api: String,
     here: String,
     heading: String,
-    /// None when the bot doesn't answer.
+    /// None when it can't be read.
     cards: Option<Vec<Card>>,
     presets: Vec<PresetLink>,
     new_href: String,
@@ -105,7 +109,7 @@ pub async fn reaction_roles(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, answer, server) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<MenusAnswer>(PATH),
+        read_answer::<MenusAnswer>(menus::read(visit.engine(), visit.member.clone())),
         server::server(visit.guild_id()),
     );
     let Some((shell, state)) = shell? else {
@@ -142,13 +146,11 @@ pub async fn reaction_roles(
     };
     let preset = match asked.preset.as_deref() {
         Some(key) if may_manage && PRESETS.iter().any(|(known, ..)| *known == key) => {
-            let path = format!("{PATH}/presets/{key}");
-            Some(
-                visit
-                    .ask_bot::<PresetAnswer>(&path)
-                    .await
-                    .and_then(|answer| answer.preset),
-            )
+            let answer = read_answer::<PresetAnswer>(async {
+                let key = path_with("key", key)?;
+                Ok::<_, Failure>(presets::read(visit.engine(), visit.member.clone(), key).await)
+            });
+            Some(answer.await.and_then(|answer| answer.preset))
         }
         _ => None,
     };

@@ -2,10 +2,11 @@
 //! server tags members display. A server blocks or allows tags by rule, and
 //! lets the bot answer waves of arrivals wearing the same one.
 //!
-//! The page's first read, the preview of a rule and the scan of the whole
-//! server stay with the bot: they need the members Discord gives it.
+//! The preview of a rule and the scan of the whole server stay with the bot:
+//! they need the members Discord gives it.
 pub mod events;
 mod fleet;
+pub mod overview;
 pub mod rules;
 pub mod servers;
 pub mod settings;
@@ -16,13 +17,13 @@ use crate::serde_json::Value;
 use runique::utils::aliases::ADb;
 
 use crate::{
-    bot::after_write::{self, tell_bot},
     common::{format::is_discord_id, response::Failure},
     guild::{
         access::InGuild,
         features::sections::{self, Sections},
         journal,
     },
+    routes::bot_rust::after_write::{self, tell_bot},
 };
 
 /// The section whose rights open the page. No module gates it.

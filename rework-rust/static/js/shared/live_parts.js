@@ -13,6 +13,7 @@
 // fields in it are dressed as those of a row added.
 import { isEdited } from 'kotbo/actions';
 import { followChanges } from 'kotbo/live';
+import { notices } from 'kotbo/notices';
 import { applyComputedStyles } from 'kotbo/styles';
 
 const RETRY = 5000;
@@ -98,7 +99,7 @@ async function addMore(link) {
     added[0]?.querySelector('a, button')?.focus({ preventScroll: true });
   } catch {
     link.removeAttribute('aria-busy');
-    alert(document.body.dataset.saveFailed);
+    notices.error(document.body.dataset.saveFailed);
   }
 }
 

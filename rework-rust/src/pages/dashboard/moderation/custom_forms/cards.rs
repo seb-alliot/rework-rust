@@ -1,6 +1,6 @@
 //! A form, with what opens and closes it, and what recruiting with it means.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{builder_of, responses_of};
 use crate::{

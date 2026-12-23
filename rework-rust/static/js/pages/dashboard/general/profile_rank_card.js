@@ -2,6 +2,8 @@
 // preview with the code of `/rank`, asked once the clicks pause; it comes as an
 // image, painted on the canvas. Saving opens the page again, with what the bot
 // kept.
+import { notices } from 'kotbo/notices';
+
 const PREVIEW_WAIT = 250;
 const LIST_FIELDS = ['emojis', 'badges'];
 
@@ -49,7 +51,7 @@ function toggle(field, value, most, limit) {
   if (list.includes(value)) {
     draft[field] = list.filter((entry) => entry !== value);
   } else if (list.length >= most) {
-    alert(limit);
+    notices.warning(limit);
     return;
   } else {
     draft[field] = [...list, value];

@@ -1,0 +1,22 @@
+{# The members who make a category live, each with their bar. `rows`: `ShownRow`s of
+   `pages/dashboard/general/server_analytics/category_sheet/mod.rs`. #}
+{% component category_members(rows, text) %}
+{% if rows %}
+    <ul class="analytics-bar-list">
+        {% for row in rows %}
+            <li class="analytics-bar-list__item">
+                <div class="analytics-bar-list__heading">
+                    <span class="analytics-bar-list__label">{{ <linked_user member={row.member} /> }}
+                        {% if row.bar.sub %}<small class="analytics-bar-list__sub">{{ row.bar.sub }}</small>{% endif %}
+                    </span>
+                    <span class="analytics-bar-list__value">{{ row.bar.value_label }}</span>
+                </div>
+                <span class="analytics-bar-list__track"><span class="analytics-bar-list__fill"
+      data-style="width: {{ row.bar.percent }}%; background: var(--series-1);"></span></span>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="sheet-none">{{ text.anx_category_no_members }}</p>
+{% endif %}
+{% endcomponent category_members %}

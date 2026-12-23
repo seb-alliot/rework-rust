@@ -162,6 +162,7 @@
                                                       data-says-if="!invite.sourceLabel"
                                                       data-warns-if="invite.sourceLabel"
                                                       data-warning="{{ invitations.source_saved }}"
+                                                      data-warning-tone="success"
                                                       data-goes-to="{{ invites.cancels }}"
                                                       data-tells-why>
                                                     <input class="input input--sm"
@@ -264,6 +265,7 @@
                           data-says-if="!invite.sourceLabel"
                           data-warns-if="invite.sourceLabel"
                           data-warning="{{ invitations.source_saved }}"
+                          data-warning-tone="success"
                           data-goes-to="{{ editing.closes_to }}"
                           data-tells-why>
                         <div>
@@ -399,6 +401,7 @@
                           data-says="{{ text.iv_inviter_suspended }}"
                           data-warns-if="cascade"
                           data-warning="{{ invitations.cascade_toast }}"
+                          data-warning-tone="info"
                           data-tells-why>
                         <input class="input"
                                name="userId"
@@ -445,6 +448,8 @@
                                             <button class="btn btn-danger btn-sm"
                                                     type="button"
                                                     data-writes="POST {{ api }}/invitations/inviters/{{ inviter.id }}/purge"
+                                                    data-confirms-label="{{ text.iv_purge }}"
+                                                    data-confirms-tone="danger"
                                                     data-confirms="{{ text.iv_cascade_confirm }}&#10;&#10;{{ text.iv_cascade_confirm_desc }}"
                                                     data-says="{{ invitations.cascade_done }}"
                                                     data-tells-why>
@@ -500,6 +505,7 @@
                             data-copies-link="{{ sheet.link }}">
                         {{ <icon name="copy" size={14} /> }}{{ text.d7_inv_copy_link }}
                     </button>
+                    {{ <button label={text.d7_inv_view_server} href={sheet.server or ""} icon="globe" size="sm" disabled={not sheet.server} /> }}
                 </div>
                 {% if invitations.may_moderate and not sheet.is_missing %}
                     <div class="iv-sheet__actions">
@@ -523,6 +529,8 @@
                         <button class="btn btn-danger btn-sm"
                                 type="button"
                                 data-writes="POST {{ api }}/invitations/{{ sheet.code }}/purge"
+                                data-confirms-label="{{ text.d7_purge }}"
+                                data-confirms-tone="danger"
                                 data-confirms="{{ sheet.purge_confirm }}"
                                 data-says="{{ invitations.purge_done }}"
                                 data-tells-why>
@@ -532,6 +540,8 @@
                             <button class="btn btn-danger btn-sm"
                                     type="button"
                                     data-writes="POST {{ api }}/invitations/inviters/{{ sheet.inviter_id }}/purge"
+                                    data-confirms-label="{{ text.d7_purge }}"
+                                    data-confirms-tone="danger"
                                     data-confirms="{{ text.d7_inv_cascade_confirm }}&#10;&#10;{{ text.d7_inv_cascade_desc }}"
                                     data-says="{{ invitations.cascade_done }}"
                                     data-tells-why>

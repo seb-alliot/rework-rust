@@ -5,6 +5,7 @@
 //   data-floor="name"    a setting of the open floor
 //   data-room="foe"      a setting of the picked room; `data-for`: the rooms it is for
 //   data-shows="depth"   a line written here
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import {
   OFFERS, cellsOf, cloneOf, copyOf, corridors, depthOfExit, distances, example, holdsFoe, isEntry, isExit, isFought,
@@ -276,7 +277,7 @@ async function importTower(file) {
     }
   }
   const question = [say('eco_tower_import_all_confirm', { cards: next.length }), say('eco_tower_import_all_confirm_desc', { current: floors.length })];
-  if (confirm(question.join('\n\n'))) show(next, 0);
+  if (await asks(question.join('\n'), { confirmLabel: say('eco_tower_import_all_confirm_button'), tone: 'danger' })) show(next, 0);
 }
 
 // The buttons.
@@ -290,10 +291,10 @@ function move(by) {
   show(next, at + by);
 }
 
-function removeFloor() {
+async function removeFloor() {
   if (floors.length === 1) return clear();
   const question = [say('eco_tower_floor_delete_confirm', { floor: titleOf(numbered(floors)[at]) }), say('eco_tower_floor_delete_confirm_desc')];
-  if (confirm(question.join('\n\n'))) show(floors.toSpliced(at, 1), at);
+  if (await asks(question.join('\n'), { tone: 'danger' })) show(floors.toSpliced(at, 1), at);
 }
 
 function jump() {
@@ -309,7 +310,7 @@ async function whileBusy(button, work) {
   try {
     await work();
   } catch ({ reason }) {
-    alert(typeof reason === 'string' ? reason : document.body.dataset.saveFailed);
+    notices.error(typeof reason === 'string' ? reason : document.body.dataset.saveFailed);
   }
   delete button.dataset.busy;
   draw();

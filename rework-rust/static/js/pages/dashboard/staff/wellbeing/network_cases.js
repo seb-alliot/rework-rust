@@ -1,6 +1,7 @@
 // `components/wellbeing/network_cases.html`: the cases of the network entrusted
 // to the member. One opens at a time, read from the bot which writes the
 // opening down in the journal of the cell it comes from.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { keepsHidden, pane } from './open_case.js';
 
@@ -13,7 +14,7 @@ let isReading = false;
 let isSending = false;
 
 const made = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
-const tellWhy = (error) => alert((typeof error.reason === 'string' && error.reason) || failed);
+const tellWhy = (error) => notices.error((typeof error.reason === 'string' && error.reason) || failed);
 const when = (iso) => new Date(iso).toLocaleString(document.documentElement.lang || undefined);
 
 function noteOf({ authorName, content, createdAt }) {
@@ -81,7 +82,7 @@ async function addNote(form) {
     notes.append(noteOf(note));
     notes.hidden = false;
     field.value = '';
-    alert(noteSaved);
+    notices.success(noteSaved);
   } catch (error) {
     tellWhy(error);
   } finally {

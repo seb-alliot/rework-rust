@@ -1,0 +1,13 @@
+{# A channel, a role or a form to pick in the editor of an event, or none:
+   sent as null then. `choices`: a list of `Choice`. #}
+{% component event_choice(id: string, name: string, choices, value: string = "", none: string = "", in_item: bool = false) %}
+<select class="input event-editor__wide"
+        id="{{ id }}"
+        name="{{ name }}"
+        {% if not in_item %}data-or-null{% endif %}>
+    <option value="">{{ none }}</option>
+    {% for choice in choices %}
+        <option value="{{ choice.id }}"{% if choice.id == value %} selected{% endif %}>{{ choice.name }}</option>
+    {% endfor %}
+</select>
+{% endcomponent event_choice %}

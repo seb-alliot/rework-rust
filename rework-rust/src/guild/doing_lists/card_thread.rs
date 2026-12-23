@@ -1,8 +1,8 @@
 //! What is said and kept about a card: its thread (comments, and what happened
 //! to it) and its links to other cards of the server.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 use sea_orm::{ActiveValue::Unchanged, Condition};
-use serde_json::{Value, json};
 
 use super::{
     Board, Doing,
@@ -13,10 +13,10 @@ use super::{
     tell_thread,
 };
 use crate::{
-    bot::live_updates,
     common::{request::JsonBody, response::Failure},
     entities::{doing_list_event as event, doing_list_item as card, doing_list_item_link as link},
     guild::access::{InGuild, Own},
+    routes::bot_rust::live_updates,
 };
 
 const MOST_LINES: u64 = 500;

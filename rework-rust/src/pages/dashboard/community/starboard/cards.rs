@@ -1,7 +1,7 @@
 //! A message of the starboard, with what the staff can do of it.
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{address, answer::Entry};
 use crate::pages::dashboard::shared::{
@@ -60,10 +60,11 @@ impl Reader<'_> {
             entry.author_name.as_deref(),
             entry.avatar_url.as_deref(),
         );
-        let asks = |question: &str, impacts: [&str; 2]| {
+        let asks = |title: &str, question: &str, impacts: [&str; 2]| {
             let [first, second] = impacts.map(text);
+            let title = text(title);
             let question = text_with(question, &[("name", &author.name)]);
-            format!("{question}\n\n• {first}\n• {second}")
+            format!("{title}\n{question}\n• {first}\n• {second}")
         };
         let is_excluded = self.excluded.contains(&entry.author_id);
         Card {
@@ -93,6 +94,7 @@ impl Reader<'_> {
                 Exclusion {
                     body: json!({ "blockedUserIds": excluded }).to_string(),
                     confirms: asks(
+                        "starboard_exclude_title",
                         "starboard_exclude_desc",
                         [
                             "starboard_exclude_impact_discord",
@@ -103,6 +105,7 @@ impl Reader<'_> {
             }),
             removal: self.settles.then(|| {
                 asks(
+                    "starboard_block_title",
                     "starboard_block_desc",
                     [
                         "starboard_block_impact_discord",

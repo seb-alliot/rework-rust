@@ -1,0 +1,109 @@
+{# `quiz`: a `QuizPage` of `pages/public_pages/server/events/quiz.rs`. #}
+{% extends "layouts/public.html" %}
+{% block title %}{{ quiz.title }}{% endblock title %}
+{% block styles %}
+    {% include "pages/public_server/event_styles.html" %}
+{% endblock styles %}
+{% block content %}
+    {% set text = quiz.text %}
+    {% set shown = quiz.shown %}
+    <div data-server-page data-server-id="{{ quiz.server_id }}">
+        {% csrf %}
+        <main class="event-page {% if quiz.is_presentation %}event-page--screen{% else %}event-page--narrow{% endif %}"
+              id="event-page"
+              data-live-part=""
+              {% if not shown or not shown.is_over %}data-refresh="3"{% endif %}>
+            {% if quiz.notice %}
+                {{ <event_page_notice notice={quiz.notice} text={text} /> }}
+            {% else %}
+                {% <event_page_header header={shown.header} icon="help-circle" text={text}> %}
+                {% if shown.counter %}<span class="event-pill event-pill--primary">{{ shown.counter }}</span>{% endif %}
+                {% </event_page_header> %}
+                {% if shown.playing_as %}
+                    <p class="event-quiet">{{ shown.playing_as }}</p>
+                {% elif shown.sign_in %}
+                    <div class="section-card quiz-sign-in">
+                        <p>
+                            <b>{{ text.qz_login_title }}</b>{{ text.qz_login_desc }}
+                        </p>
+                        <a class="btn btn-primary btn-md" href="{{ shown.sign_in }}">{{ <icon name="log-in" size={15} /> }}{{ text.qz_login_cta }}</a>
+                    </div>
+                {% endif %}
+                <div class="quiz-columns">
+                    <div>
+                        {% if shown.question %}
+                            {% set question = shown.question %}
+                            <section class="section-card quiz-question"
+                                     data-answers="{{ shown.api }}"
+                                     data-question="{{ question.id }}">
+                                <h2>{{ question.text }}</h2>
+                                {% if question.image %}<img src="{{ question.image }}" alt="">{% endif %}
+                                <div class="quiz-options">
+                                    {% for option in question.options %}
+                                        {% if quiz.is_presentation %}
+                                            <div class="quiz-option"><span>{{ option.letter }}</span><b>{{ option.text }}</b></div>
+                                        {% else %}
+                                            <button class="quiz-option"
+                                                    id="option-{{ loop.index0 }}"
+                                                    type="button"
+                                                    data-option="{{ loop.index0 }}"
+                                                    aria-pressed="{% if option.is_picked %}true{% else %}false{% endif %}"
+                                                    {% if not shown.playing_as %}disabled{% endif %}>
+                                                <span>{{ option.letter }}</span><b>{{ option.text }}</b>
+                                            </button>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                {% if question.is_answered and not quiz.is_presentation %}
+                                    <p class="event-quiet">{{ text.qz_answer_saved }}</p>
+                                {% endif %}
+                            </section>
+                        {% elif not shown.is_over %}
+                            {{ <empty_state title={text.qz_waiting_title} description={text.qz_waiting_desc} icon="clock" /> }}
+                        {% endif %}
+                        {% if shown.previous %}
+                            <section class="section-card quiz-previous">
+                                <p>{{ shown.previous.asked }}</p>
+                                <b>{{ shown.previous.answer }}</b>
+                            </section>
+                        {% endif %}
+                    </div>
+                    {% if shown.leaders is not none %}
+                        <aside>
+                            <section class="section-card quiz-ranking">
+                                <h2>{{ shown.ranking }}</h2>
+                                {% if shown.leaders %}
+                                    <ol>
+                                        {% for leader in shown.leaders %}
+                                            <li>
+                                                <small>{{ loop.index }}</small><span>{{ leader.name }}</span><b>{{ leader.points }}</b>
+                                            </li>
+                                        {% endfor %}
+                                    </ol>
+                                {% else %}
+                                    <p class="event-quiet">{{ text.qz_ranking_empty }}</p>
+                                {% endif %}
+                            </section>
+                            {% if shown.join %}
+                                <section class="section-card quiz-join">
+                                    <p class="event-quiet">{{ text.qz_join_hint }}</p>
+                                    <p>{{ shown.join }}</p>
+                                </section>
+                            {% endif %}
+                        </aside>
+                    {% endif %}
+                </div>
+                {{ <event_page_footer text={text} /> }}
+            {% endif %}
+        </main>
+        <p class="event-failed" role="alert" data-event-failed="{{ text.qz_answer_failed }}" hidden></p>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/server_page.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/public_server/events.js" %}'></script>
+{% endblock scripts %}

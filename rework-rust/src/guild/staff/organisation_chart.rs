@@ -3,12 +3,13 @@
 //!
 //! Nothing the dashboard sends is stored as it comes: the drawing is rebuilt
 //! field by field, within bounds.
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::prelude::*;
 use sea_query::OnConflict;
-use serde_json::{Map, Value, json};
 
 use super::enter;
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
         db::now,
         request::JsonBody,
@@ -164,5 +165,6 @@ pub async fn write(
     )
     .exec_without_returning(db)
     .await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "canvas": drawing })).into_response())
 }

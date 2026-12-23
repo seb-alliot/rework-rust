@@ -1,0 +1,41 @@
+{# `settings`: a `UserSettingsPage` of `pages/dashboard/general/user_settings/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {{ settings.text.us_title }} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/stat.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/list_group.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/general/user_settings.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = settings.text %}
+    {% set api = "/api/dashboard/guilds/" ~ shell.guild_id %}
+    <div class="us-page">
+        {% <page_header title={text.us_title} description={text.us_subtitle}> %}
+        {{ <page_tabs label={text.nav_user_settings} tabs={settings.tabs} /> }}
+        {% </page_header> %}
+        {% if settings.widget %}
+            {{ <user_widget widget={settings.widget} text={text} api={api} /> }}
+        {% else %}
+            {{ <user_preferences
+                prefs={settings.preferences}
+                text={text}
+                api={api}
+                lang={lang} /> }}
+        {% endif %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    {% if settings.widget %}
+        <script {% csp %} type="module" src='{% static "js/pages/dashboard/general/user_settings/widget.js" %}'></script>
+    {% else %}
+        <script {% csp %} type="module" src='{% static "js/pages/dashboard/general/user_settings/notification_sounds.js" %}'></script>
+        <script {% csp %} type="module" src='{% static "js/pages/dashboard/general/user_settings/preferences.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

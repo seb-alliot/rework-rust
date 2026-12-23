@@ -2,15 +2,18 @@
 //! once « Voir tout » put it in the address.
 use runique::prelude::*;
 
-use super::{filters::Settings, overview::Ask};
+use super::overview::Ask;
+use crate::guild::analytics::activity_rankings;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     charts::spark,
+    page_links::channel_sheet,
     shown_members::{MemberFiles, ShownMember},
     translated_texts::{text, text_with},
 };
 
-/// The rows shown in the card.
-const FIRST: usize = 8;
+/// The rows shown in the card, on the pages of Analytics.
+pub const FIRST: usize = 8;
 /// The rows of the whole list.
 const WHOLE: usize = 500;
 
@@ -46,12 +49,15 @@ pub struct Ranking {
     /// In the address once its whole list is open.
     pub id: &'static str,
     pub title: &'static str,
+    pub description: &'static str,
     pub icon: &'static str,
     pub dimension: Dimension,
     /// `messages` or `voice`.
     pub metric: &'static str,
     pub color: &'static str,
     pub written: fn(f64) -> String,
+    /// The rows shown before the whole list.
+    pub rows: usize,
 }
 
 /// As `top_list` of `components/analytics/top_list.html` takes it.
@@ -79,6 +85,8 @@ struct Row {
     rank: usize,
     name: String,
     member: Option<ShownMember>,
+    /// Of a channel.
+    sheet: Option<String>,
     value: String,
     previous: Option<String>,
     /// The length of its bar, in percent of the first.
@@ -109,12 +117,21 @@ pub async fn load(
         "/analytics/activity/rankings?{}&metric={}&dimension={dimension}&limit={}",
         settings.query(),
         ranking.metric,
-        if is_whole { WHOLE } else { FIRST },
+        if is_whole { WHOLE } else { ranking.rows },
     );
-    let answer = ask.visit.ask_bot::<Answer>(&path).await;
+    let answer = read_answer::<Answer>(async {
+        activity_rankings::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&path)?,
+            ask.visit.request_to(&path),
+        )
+        .await
+    })
+    .await;
     let failed = answer.is_none();
     let answer = answer.unwrap_or_default();
-    let rows = rows_of(&answer.items, ranking, settings, members);
+    let rows = rows_of(ask, &answer.items, ranking, members);
     let mut total = text_with(
         "anx_top_total",
         &[("value", &(ranking.written)(answer.total))],
@@ -129,7 +146,7 @@ pub async fn load(
     TopList {
         id: ranking.id,
         title: text(ranking.title),
-        description: text("anx_top_follows_filters"),
+        description: text(ranking.description),
         icon: ranking.icon,
         entity_label: text(match ranking.dimension {
             Dimension::Members => "anx_top_member",
@@ -143,17 +160,17 @@ pub async fn load(
         see_all: settings.href(tab, &[("all", Some(ranking.id.to_string()))]),
         whole: is_whole.then(|| Whole {
             closes_to: settings.href(tab, &[]),
-            rows: rows_of(&answer.items, ranking, settings, members),
+            rows: rows_of(ask, &answer.items, ranking, members),
         }),
-        rows: rows.into_iter().take(FIRST).collect(),
+        rows: rows.into_iter().take(ranking.rows).collect(),
         total,
     }
 }
 
 fn rows_of(
+    ask: &Ask<'_>,
     items: &[Item],
     ranking: &Ranking,
-    settings: &Settings,
     members: &MemberFiles<'_>,
 ) -> Vec<Row> {
     let highest = items.first().map_or(1.0, |item| item.value).max(1.0);
@@ -180,10 +197,16 @@ fn rows_of(
             };
             Row {
                 rank: at + 1,
+                sheet: (ranking.dimension == Dimension::Channels)
+                    .then(|| channel_sheet(ask.visit.guild_id(), &item.id))
+                    .flatten(),
                 name,
                 member,
                 value: (ranking.written)(item.value),
-                previous: settings.compare.then(|| (ranking.written)(item.previous)),
+                previous: ask
+                    .settings
+                    .compare
+                    .then(|| (ranking.written)(item.previous)),
                 fill: (item.value / highest * 100.0).max(1.5),
                 spark: spark(&item.spark),
             }

@@ -1,0 +1,28 @@
+/* `/{guild_id}/prestige/classement` (`pages/public_server/prestige.html`).
+   `--tier`: the color of a tier. */
+.ptg-podium { display: grid; gap: 1rem; }
+.ptg-podium > div { display: grid; justify-items: center; gap: 0.5rem; min-width: 0; padding: 1.25rem; text-align: center; }
+.ptg-podium .pub-face { box-shadow: 0 0 0 2px var(--tier); }
+.ptg-podium p { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
+.ptg-podium__medal { font-size: 1.25rem; line-height: 1; }
+.ptg-podium__name { font-size: 0.875rem; font-weight: 600; }
+.ptg-podium__tier { color: var(--tier); font-size: 0.75rem; font-weight: 600; }
+.ptg-podium__points { font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ptg-podium__points small { color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 500; }
+@media (min-width: 640px) {
+  .ptg-podium { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ptg-podium > div:nth-child(2) { transform: translateY(-0.5rem); }
+}
+
+.ptg-list { overflow: hidden; }
+.ptg-list > .pub-search { padding: 1rem; border-bottom: 1px solid var(--outline-variant); }
+.ptg-list > .pub-search > .icon { left: 1.75rem; }
+.ptg-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; }
+.ptg-row + .ptg-row { border-top: 1px solid var(--outline-variant); }
+.ptg-row > div { display: grid; flex: 1; gap: 0.25rem; min-width: 0; }
+.ptg-row p { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.875rem; }
+.ptg-row p b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.ptg-row p span { flex: none; font-size: 0.75rem; }
+.ptg-row__rank { width: 2.5rem; color: var(--on-surface-variant); font-size: 0.875rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.ptg-row__tier { flex: none; padding: 0.125rem 0.5rem; border-radius: 999px; background: color-mix(in srgb, var(--tier) 13%, transparent); color: var(--tier); font-size: 0.6875rem; font-weight: 600; }
+.ptg-row__points { width: 5rem; color: var(--on-surface-variant); font-size: 0.875rem; font-variant-numeric: tabular-nums; text-align: right; }

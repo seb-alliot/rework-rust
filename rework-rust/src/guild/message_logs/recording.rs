@@ -1,4 +1,5 @@
 //! What the bot records of the server's messages, and for how long.
+use runique::prelude::serde_json::{Value, json};
 use runique::{
     axum::{
         body::{Body, to_bytes},
@@ -9,15 +10,12 @@ use runique::{
     translation::t,
     utils::aliases::ADb,
 };
-use serde_json::{Value, json};
 
 use super::check_write;
 use crate::{
     bot::relay::forward_to_bot,
-    common::{
-        bot_cache::forget_server, db::set_if_present, format::strings_in, request::JsonBody,
-        response::Failure,
-    },
+    cache::shared_with_bot::forget_server_at_once,
+    common::{db::set_if_present, format::strings_in, request::JsonBody, response::Failure},
     entities::{guild, message_log},
     guild::{access::Own, save},
 };
@@ -88,7 +86,7 @@ pub async fn write(
         return Ok(forward_to_bot(request).await);
     }
     let changed = change(db, guild_id, &sent).await;
-    forget_server(&engine, guild_id).await;
+    forget_server_at_once(&engine, guild_id).await;
     Ok(Json(changed?).into_response())
 }
 

@@ -1,6 +1,6 @@
 //! The dungeons: bosses of the bestiary fought in a row, without a rest.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     Known,
@@ -8,6 +8,8 @@ use super::{
     prizes::{Fact, Names, Offered, Prize, Prizes},
     titles,
 };
+use crate::guild::economy::dungeons;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     discord_text::{Piece, pieces},
     emojis::Emojis,
@@ -204,7 +206,11 @@ struct Offer {
 impl DungeonsTab {
     pub async fn of(known: &Known<'_>) -> Option<Self> {
         let (answer, roles) = tokio::join!(
-            known.visit.ask_bot::<Answer>("/economy/dungeons"),
+            read_answer::<Answer>(dungeons::read(
+                known.visit.engine(),
+                known.visit.member.clone(),
+                known.visit.request_to("/economy/dungeons")
+            )),
             form_choices::roles(known.visit),
         );
         let answer = answer?;

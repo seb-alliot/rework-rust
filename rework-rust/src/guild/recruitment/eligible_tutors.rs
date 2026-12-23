@@ -1,8 +1,8 @@
 //! `…/recruitment/tutors`: the members of the staff a newcomer can be
 //! entrusted to.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::Condition;
-use serde_json::{Value, json};
 
 use crate::{
     common::response::Failure,

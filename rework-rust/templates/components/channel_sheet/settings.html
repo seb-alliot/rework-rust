@@ -1,0 +1,43 @@
+{# How a channel is set. `settings`: a `SettingsTab` of
+   `pages/dashboard/general/server_analytics/channel_sheet/settings.rs`. #}
+{% component channel_settings(settings, text) %}
+<div class="member-pair">
+    {% <section_card title={text.chd_config_title}> %}
+    {{ <sheet_facts rows={settings.facts} /> }}
+    {% if settings.topic %}
+        <p class="case-quiet sheet-apart">{{ text.chd_meta_topic }}</p>
+        <p class="sheet-text">{{ settings.topic }}</p>
+    {% endif %}
+    {% </section_card> %}
+    {% <section_card title={text.chd_permissions_title} flush={true}> %}
+    {% if settings.roles %}
+        <ul class="case-list sheet-tall">
+            {% for role in settings.roles %}
+                <li class="sheet-line">
+                    <span class="sheet-role"><i data-style="background: {{ role.color }};" aria-hidden="true"></i>{{ role.name }}</span>
+                    <span class="sheet-rights"><span class="sheet-tone--success">+{{ role.allowed }}</span> / <span class="is-alert">−{{ role.denied }}</span></span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="sheet-none">{{ text.chd_no_overwrites }}</p>
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% <section_card title={text.chd_audit_title} description={text.chd_audit_subtitle} flush={true}> %}
+{% if settings.changes %}
+    <ul class="case-list sheet-tall">
+        {% for change in settings.changes %}
+            <li>
+                <p class="case-list__head">
+                    <b>{{ change.kind }}</b><small>{{ <local_date date={change.date} /> }}</small>
+                </p>
+                <p class="case-quiet">{{ change.detail }}</p>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="sheet-none">{{ text.chd_no_audit }}</p>
+{% endif %}
+{% </section_card> %}
+{% endcomponent channel_settings %}

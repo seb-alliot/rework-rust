@@ -1,0 +1,49 @@
+{# The window that cuts off a bot, which `instances.js` fills from its line.
+   `modes`: the `Card`s of `pages/administration/instances.rs`. #}
+{% component ban_instance(modes, text) %}
+<dialog class="modal modal--md"
+        id="ban"
+        aria-labelledby="ban-title"
+        data-changes-parts>
+    <form data-writes="" data-omits="reason" data-tells-why>
+        <header class="modal__header">
+            <div class="modal__titles">
+                <h2 class="modal__title" id="ban-title"></h2>
+                <p class="modal__description" id="ban-id"></p>
+            </div>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-closes
+                    aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+        </header>
+        <div class="modal__body ban-form">
+            <div id="ban-official" hidden>
+                {{ <callout level="warning" title={text.cns_inst_official_warning_title} text={text.cns_inst_official_warning} /> }}
+            </div>
+            {{ <choice_cards name="mode" label={text.cns_inst_mode_label} options={modes} value="DISABLE_FEATURES" stacked={true} /> }}
+            {{ <text_field name="reason" label={text.cns_inst_reason} rows={3} max_length={300} placeholder={text.cns_inst_reason_ph} hint={text.cns_inst_reason_hint} /> }}
+        </div>
+        <footer class="modal__footer">
+            <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.d7_cancel }}</button>
+            <button class="btn btn-danger btn-md" type="submit">
+                {{ <icon name="ban" size={14} /> }}
+                <span data-when-mode="DISABLE_FEATURES">{{ text.cns_inst_mode_disable }}</span>
+                <span data-when-mode="SHUTDOWN" hidden>{{ text.cns_inst_mode_shutdown }}</span>
+            </button>
+        </footer>
+    </form>
+</dialog>
+{% endcomponent ban_instance %}
+{# Lets a bot back in. `unban`: an `Unban` of the same page. #}
+{% component unban_instance(unban, label: string) %}
+<button class="btn btn-secondary btn-sm"
+        type="button"
+        data-writes="{{ unban.writes }}"
+        data-confirms="{{ unban.question }}"
+        data-confirms-label="{{ label }}"
+        data-tells-why
+        data-says="{{ unban.said }}">
+    {{ <icon name="unlock" size={13} /> }}
+    {{ label }}
+</button>
+{% endcomponent unban_instance %}

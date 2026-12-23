@@ -1,0 +1,183 @@
+{# The pages of those who administer the bot: six subjects beside the page, the
+   views of the open one under its title. `console`: a `Console` of
+   `pages/administration/console.rs`. #}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ console.title }} · {{ console.text.cns_admin }} · Kotbo</title>
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        {% include "includes/import_map.html" %}
+        {# Before the styles: the page is never painted in the wrong theme. #}
+        <script {% csp %} src='{% static "js/shared/theme.js" %}'></script>
+        <link rel="stylesheet" href='{% static "css/shared/base.css" %}'>
+        <link rel="stylesheet" href='{% static "css/layouts/dashboard.css" %}'>
+        <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+        <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+        <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/feedback/notices.css" %}'>
+        <link rel="stylesheet" href='{% static "components/admin/badge.css" %}'>
+        <link rel="stylesheet" href='{% static "components/admin/card.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/navigation/command_palette.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/actions/segmented.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/forms/field.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/feedback/feedback_dialog.css" %}'>
+        {% block styles %}
+        {% endblock styles %}
+        {# Last: it rounds what the components draw. #}
+        <link rel="stylesheet"
+              href='{% static "css/layouts/administration.css" %}'>
+    </head>
+    <body class="console"
+          data-save-failed="{{ console.text.save_failed }}"
+          data-health-said="{{ console.said | json_encode }}">
+        <a class="skip-link" href="#main-content">{{ console.text.mlx_skip }}</a>
+        {% csrf %}
+        <aside class="console-side" aria-label="{{ console.text.cns_nav_label }}">
+            <div class="console-side__top">
+                <a class="console-brand" href="/admin"><b>Kotbo</b><span>{{ console.text.cns_admin }}</span></a>
+                <nav class="console-side__spaces" aria-label="{{ console.text.cns_spaces_label }}">
+                    {% for space in console.spaces %}
+                        <a class="console-link"
+                           href="{{ space.href }}"
+                           {% if space.active %}aria-current="page"{% endif %}>
+                            {{ <icon name={space.icon} size={18} /> }}
+                            {{ space.label }}
+                        </a>
+                    {% endfor %}
+                </nav>
+            </div>
+            <div class="console-side__foot">
+                <button class="console-link"
+                        type="button"
+                        data-opens-palette
+                        aria-keyshortcuts="Control+K">
+                    {{ <icon name="search" size={18} /> }}
+                    <span>{{ console.text.sbx_search }}</span>
+                    <kbd class="kbd"><span data-mod-key>Ctrl</span> K</kbd>
+                </button>
+                <a class="console-link" href="/">
+                    {{ <icon name="arrow-left" size={18} /> }}
+                    {{ console.text.d4_dashboard }}
+                </a>
+                <a class="console-health" href="/admin/shards">
+                    <span class="console-dot" data-health-dot></span>
+                    <span class="console-health__said">
+                        <b data-health-label>{{ console.text.cns_health_checking }}</b>
+                        <small data-health-detail hidden></small>
+                    </span>
+                </a>
+                <div class="console-user">
+                    {% if console.avatar_url %}
+                        <img src="{{ console.avatar_url }}"
+                             alt=""
+                             width="28"
+                             height="28"
+                             crossorigin="anonymous">
+                    {% else %}
+                        <span class="console-user__initial" aria-hidden="true">{{ console.initial }}</span>
+                    {% endif %}
+                    <p>
+                        <b>{{ console.username }}</b>
+                        <small>{{ console.text.cns_super_admin }}</small>
+                    </p>
+                </div>
+            </div>
+        </aside>
+        <div class="console__content">
+            <div class="console-band">
+                <div class="console-band__inside">
+                    <div class="console-bar">
+                        <a class="console-brand" href="/admin"><b>Kotbo</b><span>{{ console.text.cns_admin }}</span></a>
+                        <span class="console-dot" data-health-dot></span>
+                        <button class="console-bar__leave"
+                                type="button"
+                                data-opens-palette
+                                aria-label="{{ console.text.d4_search_or_navigate }}">
+                            {{ <icon name="search" size={18} /> }}
+                        </button>
+                        <a class="console-bar__leave"
+                           href="/"
+                           aria-label="{{ console.text.d4_dashboard }}">
+                            {{ <icon name="x" size={18} /> }}
+                        </a>
+                    </div>
+                    <div id="console-heading" data-live-part="">
+                        {% if console.back %}
+                            <a class="console-back" href="{{ console.back.href }}">
+                                {{ <icon name="arrow-left" size={14} /> }}
+                                {{ console.back.label }}
+                            </a>
+                        {% endif %}
+                        <header class="console-heading">
+                            <div class="console-heading__title">
+                                {% block lead %}
+                                {% endblock lead %}
+                                <div>
+                                    <h1>{{ console.heading }}</h1>
+                                    {% if console.description %}<p>{{ console.description }}</p>{% endif %}
+                                </div>
+                            </div>
+                            <div class="console-heading__actions">
+                                {% block actions %}
+                                {% endblock actions %}
+                            </div>
+                        </header>
+                    </div>
+                    {% if console.views %}
+                        <nav class="console-views" aria-label="{{ console.views_label }}">
+                            {% for view in console.views %}
+                                <a href="{{ view.href }}"
+                                   {% if view.active %}aria-current="page"{% endif %}>{{ view.label }}</a>
+                            {% endfor %}
+                        </nav>
+                    {% endif %}
+                </div>
+            </div>
+            <main class="console__main" id="main-content" tabindex="-1">
+                {% block content %}
+                {% endblock content %}
+            </main>
+        </div>
+        <nav class="console-tabs" aria-label="{{ console.text.cns_spaces_label }}">
+            {% for space in console.spaces %}
+                <a href="{{ space.href }}"
+                   {% if space.active %}aria-current="page"{% endif %}>
+                    {{ <icon name={space.icon} size={19} /> }}
+                    <span>{{ space.label }}</span>
+                </a>
+            {% endfor %}
+        </nav>
+        {{ <notices text={console.text} /> }}
+        {{ <command_palette text={console.text} /> }}
+        <script {% csp %}
+                type="module"
+                src='{% static "js/shared/computed_styles.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/shared/declared_actions.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/administration/console.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/dashboard/topbar.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/navigation/command_palette.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/feedback/feedback_dialog.js" %}'></script>
+        {% block scripts %}
+        {% endblock scripts %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/layout/modal.js" %}'></script>
+    </body>
+</html>

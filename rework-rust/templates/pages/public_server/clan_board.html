@@ -1,0 +1,123 @@
+{# `board`: a `BoardPage` of `pages/public_pages/server/clans/board.rs`. #}
+{% extends "layouts/public.html" %}
+{% block title %}{{ board.title }}{% endblock title %}
+{% block styles %}
+    <meta name="description" content="{{ board.description }}">
+    {% include "pages/public_server/styles.html" %}
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/data/emoji_text.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/public_server/clans.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/public_server/adventures.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/public_server/clan_board.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = board.text %}
+    <div data-server-page
+         data-server-id="{{ board.server.id }}"
+         data-guild-name="{{ board.server.name }}"
+         data-guild-icon="{{ board.server.icon or "" }}"
+         data-clock-texts="{{ board.clock_texts | json_encode }}">
+        {% <public_shell text={text} lang={lang} subtitle={board.subtitle} icon={board.icon} width="wide" live={true}> %}
+        <div class="pub-page-content clan-page">
+            <div id="clan-season" data-live-part="">
+                {% if board.season %}{{ <public_clan_season season={board.season} /> }}{% endif %}
+            </div>
+            <div id="clan-raid" data-live-part="">
+                {% if board.ribbon and not board.notice %}
+                    {% set ribbon = board.ribbon %}
+                    <details class="raid-ribbon" id="raid-ribbon">
+                        <summary>
+                            <i></i><i></i><i></i><i></i>
+                            <span class="raid-ribbon__icon">{{ <icon name="crown" size={17} /> }}</span>
+                            <span class="raid-ribbon__name"><b>{{ ribbon.raid.name }}</b><small>{{ ribbon.raid.about }}</small></span>
+                            {% if ribbon.raid.clock %}{{ <public_clock clock={ribbon.raid.clock} /> }}{% endif %}
+                            {{ <icon name="chevron-down" size={16} /> }}
+                            {% if ribbon.health %}
+                                <span class="raid-ribbon__health" title="{{ ribbon.health.said }}"><i data-style="width: {{ ribbon.health.percent }}%;"></i></span>
+                            {% endif %}
+                        </summary>
+                        <div class="raid-ribbon__more">
+                            <dl>
+                                {% if ribbon.summary %}
+                                    <div>
+                                        <dt>{{ text.rpg_public_clans_title }}</dt>
+                                        <dd>{{ ribbon.summary.engaged }}</dd>
+                                    </div>
+                                    {% if ribbon.summary.bosses_down %}
+                                        <div>
+                                            <dt>{{ text.rpg_public_raid_bar }}</dt>
+                                            <dd data-won>{{ ribbon.summary.bosses_down }}</dd>
+                                        </div>
+                                    {% endif %}
+                                {% endif %}
+                                {% if ribbon.opened %}
+                                    <div>
+                                        <dt>{{ text.clan_public_col_date }}</dt>
+                                        <dd>{{ <local_date date={ribbon.opened} /> }}</dd>
+                                    </div>
+                                {% endif %}
+                            </dl>
+                            <p>{{ ribbon.raid.about }}</p>
+                        </div>
+                    </details>
+                {% endif %}
+            </div>
+            <div class="clan-top">
+                <div id="clan-tabs" data-live-part="">
+                    {% if board.tabs %}
+                        {{ <page_tabs label={text.clan_public_tab_ranking} tabs={board.tabs} /> }}
+                    {% endif %}
+                </div>
+                {{ <public_clan_search text={text} search={board.search} tab={board.active} /> }}
+            </div>
+            <div class="pub-page-content"
+                 id="clan-content"
+                 data-live-part=""
+                 data-refresh="30">
+                {% if board.notice %}
+                    {{ <public_state notice={board.notice} /> }}
+                {% else %}
+                    {% if board.bets %}
+                        {{ <public_clan_bets bets={board.bets} text={text} /> }}
+                    {% elif board.debts %}
+                        {{ <public_clan_debts debts={board.debts} text={text} /> }}
+                    {% elif board.recap %}
+                        {% include "pages/public_server/clan_board_raid.html" %}
+                    {% elif board.solo %}
+                        <div class="board-two">
+                            <section class="pub-card clan-list">
+                                {{ <public_clan_list_head title={text.rpg_public_solo_title} icon="medal" /> }}
+                                {% if board.solo.nothing %}
+                                    <p class="clan-nothing">{{ board.solo.nothing }}</p>
+                                {% else %}
+                                    {{ <adventure_players players={board.solo.players} /> }}
+                                {% endif %}
+                            </section>
+                            {% if board.solo.quests %}
+                                <section class="pub-card clan-list">
+                                    {{ <public_clan_list_head title={text.rpg_public_solo_quests} icon="list-checks" /> }}
+                                    {% for quest in board.solo.quests %}
+                                        <div class="board-quest">{{ <adventure_quest quest={quest} /> }}</div>
+                                    {% endfor %}
+                                </section>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        {% include "pages/public_server/clan_board_ranking.html" %}
+                    {% endif %}
+                    {{ <adventures_refresh text={text} /> }}
+                {% endif %}
+            </div>
+        </div>
+        {% </public_shell> %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/server_page.js" %}'></script>
+{% endblock scripts %}

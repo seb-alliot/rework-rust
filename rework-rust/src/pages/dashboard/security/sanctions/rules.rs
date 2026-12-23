@@ -1,8 +1,8 @@
 //! The articles of the rules a report names, as `lib/sanctions/reportRules.ts`.
 //! A report keeps them as JSON in `brokenRules`, so that it still reads them
 //! once an article is changed; the oldest wrote their ids one by line.
+use runique::prelude::serde_json::{self, Value, json};
 use runique::prelude::*;
-use serde_json::Value;
 
 use super::saved::Rule;
 
@@ -34,7 +34,7 @@ pub struct ShownRule {
 impl ShownRule {
     fn new(id: &str, label: &str, details: &str, emoji: Option<&str>, sort_order: i64) -> Self {
         let emoji = emoji.map(str::trim).filter(|emoji| !emoji.is_empty());
-        let kept = serde_json::json!({
+        let kept = json!({
             "id": id,
             "title": label,
             "description": details,

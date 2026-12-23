@@ -1,9 +1,11 @@
 //! The saved views of Analytics: the tab, the period and the filters of a
 //! moment, found again in one click. Private unless shared with the team.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{filters::SavedPayload, overview::Ask};
+use crate::guild::analytics::saved_views;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::translated_texts::{text, text_with};
 
 /// One of `/analytics/views`.
@@ -42,11 +44,12 @@ struct Shown {
 
 /// The menu, on the view `tab`. Empty when the bot didn't answer.
 pub async fn load(ask: &Ask<'_>, tab: &str) -> SavedViews {
-    let saved = ask
-        .visit
-        .ask_bot::<Vec<Saved>>("/analytics/views")
-        .await
-        .unwrap_or_default();
+    let saved = read_answer::<Vec<Saved>>(saved_views::read(
+        ask.visit.engine(),
+        ask.visit.member.clone(),
+    ))
+    .await
+    .unwrap_or_default();
     let address = format!("{}/analytics/views", ask.api);
     SavedViews {
         count: saved.len(),

@@ -1,6 +1,6 @@
 //! The bosses a raid is drawn from, and the form of one.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{Boss, Spell};
 use crate::pages::dashboard::{

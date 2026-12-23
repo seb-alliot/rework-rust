@@ -1,0 +1,177 @@
+{% extends "layouts/administration.html" %}
+{# `codes`: a `CodesPage` of `pages/administration/activation.rs`. #}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/activation.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = codes.text %}
+    <div class="console__parts">
+        <div id="codes-failure" data-live-part=""{% if not codes.failure %} hidden{% endif %}>
+            {% if codes.failure %}
+                {{ <callout level="danger" title={text.cns_codes_load_failed} text={codes.failure} /> }}
+            {% endif %}
+        </div>
+        {% <admin_card title={text.cns_generate_code} icon="key" tone="primary"> %}
+        {# `data-warning` says the length, which `activation.js` writes. #}
+        <form class="code-form"
+              id="code-form"
+              data-writes="POST /api/admin/activation-codes"
+              data-changes-parts
+              data-numbers="durationMinutes"
+              data-tells-why
+              data-says-if="accessType=PERMANENT"
+              data-says="{{ text.aact_code_generated }}"
+              data-warns-if="durationMinutes"
+              data-warning-tone="success"
+              data-limited-said="{{ text.aact_code_generated_duration }}"
+              data-copied="{{ text.pf_copied }}"
+              novalidate>
+            <div class="code-form__fields">
+                <div class="code-form__kind">
+                    <span class="field__label" aria-hidden="true">{{ text.cns_access_type }}</span>
+                    {{ <segmented name="accessType" label={text.cns_access_type} options={codes.kinds} value="PERMANENT" /> }}
+                </div>
+                <fieldset id="code-length"
+                          data-needs-one="durationMinutes"
+                          data-needs-one-text="{{ text.aact_duration_invalid }}"
+                          disabled
+                          hidden>
+                    {% <field id="code-amount" label={text.cns_codes_length}> %}
+                    <div class="code-form__length">
+                        <input class="input"
+                               id="code-amount"
+                               type="number"
+                               name="amount"
+                               min="1"
+                               value="15"
+                               data-unsent>
+                        <select class="input"
+                                name="unit"
+                                aria-label="{{ text.cns_codes_unit }}"
+                                data-unsent>
+                            {% for unit in codes.units %}
+                                <option value="{{ unit.value }}"{% if unit.picked %} selected{% endif %}>{{ unit.label }}</option>
+                            {% endfor %}
+                        </select>
+                        {% for usual in codes.presets %}
+                            <span data-usual-in="{{ usual.unit }}" hidden>
+                                {% for amount in usual.amounts %}
+                                    <button class="btn btn-secondary btn-sm" type="button" value="{{ amount }}">{{ amount }}</button>
+                                {% endfor %}
+                            </span>
+                        {% endfor %}
+                    </div>
+                    {% </field> %}
+                    <input type="hidden" name="durationMinutes">
+                </fieldset>
+                <div class="code-form__note">
+                    {% <field id="code-label" label={text.cns_codes_note}> %}
+                    <input class="input"
+                           id="code-label"
+                           name="label"
+                           placeholder="{{ text.cns_codes_note_ph }}"
+                           data-or-null>
+                    {% </field> %}
+                </div>
+                <button class="btn btn-primary btn-md">
+                    {{ <icon name="unlock" size={14} /> }}
+                    {{ text.cns_generate_code }}
+                </button>
+            </div>
+            <p class="code-form__about" data-about="PERMANENT">{{ text.cns_codes_permanent_about }}</p>
+            <p class="code-form__about"
+               data-about="limited"
+               data-said="{{ text.cns_codes_limited_about }}"
+               hidden></p>
+        </form>
+        {% </admin_card> %}
+        <div class="console__parts" data-searched-list>
+            {{ <admin_list_tools tools={codes.tools} /> }}
+            <section class="admin-card admin-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.cns_codes_code }}</th>
+                            <th scope="col">{{ text.cns_codes_access }}</th>
+                            <th scope="col">{{ text.cns_col_server }}</th>
+                            <th scope="col">
+                                <span class="sr-only">{{ text.cns_actions }}</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="codes" data-live-part="">
+                        {% for code in codes.rows %}
+                            <tr data-words="{{ code.words }}" data-states="{{ code.state }}">
+                                <td>
+                                    <button class="code-copy"
+                                            type="button"
+                                            title="{{ text.cns_codes_copy }}"
+                                            data-copies-code="{{ code.code }}">
+                                        {{ code.code }}
+                                        {{ <icon name="copy" size={12} /> }}
+                                    </button>
+                                    {% if code.label %}<p>{{ code.label }}</p>{% endif %}
+                                </td>
+                                <td>
+                                    {% if code.is_permanent %}
+                                        {{ <admin_badge label={code.access} /> }}
+                                    {% else %}
+                                        {{ <admin_badge label={code.access} tone="primary" icon="clock" /> }}
+                                    {% endif %}
+                                    {% if code.ended %}
+                                        <p class="is-bad">{{ <dated_text said={code.ended} /> }}</p>
+                                    {% elif code.left %}
+                                        <p>{{ <dated_text said={code.left} /> }}</p>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if code.server %}
+                                        <b>{{ code.server.name }}</b>
+                                        <p class="admin-table__id">{{ code.server.id }}</p>
+                                    {% elif code.is_active %}
+                                        {{ <admin_badge label={text.cns_codes_available} tone="success" dot={true} /> }}
+                                    {% else %}
+                                        {{ <admin_badge label={text.cns_codes_disabled} dot={true} /> }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="admin-table__actions">
+                                        <button class="btn btn-danger btn-sm btn-icon"
+                                                type="button"
+                                                title="{{ code.remove }}"
+                                                aria-label="{{ code.remove }}"
+                                                data-writes="DELETE /api/admin/activation-codes/{{ code.id }}"
+                                                data-confirms="{{ code.question }}"
+                                                data-tells-why
+                                                data-says="{{ text.aact_code_deleted }}">{{ <icon name="trash" size={13} /> }}</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div data-none-yet hidden>
+                    {{ <empty_state icon="key" title={text.cns_codes_none} description={text.cns_codes_none_desc} /> }}
+                </div>
+                <div data-none-found hidden>
+                    {{ <empty_state icon="key" title={text.cns_codes_none_found} description={text.cns_codes_none_found_desc} /> }}
+                </div>
+            </section>
+        </div>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/searched_list.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/activation.js" %}'></script>
+{% endblock scripts %}

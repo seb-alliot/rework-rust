@@ -9,6 +9,8 @@ use super::{
     chart_card::{day_and_month, written_number},
     overview::Ask,
 };
+use crate::guild::analytics::newcomer_cohorts;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     page_links::link_to,
     translated_texts::{percent, text_with},
@@ -161,7 +163,15 @@ pub fn invite_sheet(guild_id: &str, code: &str) -> Option<String> {
 pub async fn load(ask: &Ask<'_>) -> Cohorts {
     let path = format!("/analytics/audience/cohorts?{}", ask.settings.query());
     let (table, retention) = tokio::join!(
-        ask.visit.ask_bot::<Answer>(&path),
+        read_answer::<Answer>(async {
+            newcomer_cohorts::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&path)?,
+                ask.visit.request_to(&path),
+            )
+            .await
+        }),
         advanced::read::<RetentionAnswer>(ask, "retention"),
     );
     let guild_id = ask.visit.guild_id();

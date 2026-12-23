@@ -1,5 +1,6 @@
 // The tags' automod (`pages/dashboard/security/tag_automod.html`): what its
 // forms send beyond their fields, and the scan of the server.
+import { confirms, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const texts = JSON.parse(document.querySelector('[data-tag-texts]')?.textContent ?? '{}');
@@ -88,14 +89,19 @@ async function scanServer() {
 
 document.querySelector('[data-scan-opens]')?.addEventListener('click', scanServer);
 applies?.addEventListener('click', async () => {
-  if (!('testing' in applies.dataset) && !confirm(`${say('tam_scan_confirm_title', { count: applies.dataset.total })}\n\n${say('tam_scan_confirm_desc')}`)) return;
+  if (!('testing' in applies.dataset) && !await confirms({
+    title: say('tam_scan_confirm_title', { count: applies.dataset.total }),
+    description: say('tam_scan_confirm_desc'),
+    confirmLabel: applies.textContent.trim(),
+    tone: 'warning',
+  })) return;
   applies.disabled = true;
   try {
     const answer = await send('POST', `${api}/rescan`, {});
-    alert(say('tam_scan_started', { count: answer?.count ?? 0 }));
+    notices.success(say('tam_scan_started', { count: answer?.count ?? 0 }));
     dialog.close();
   } catch ({ reason }) {
-    alert(reason || document.body.dataset.saveFailed);
+    notices.error(reason || document.body.dataset.saveFailed);
     applies.disabled = false;
   }
 });

@@ -1,0 +1,141 @@
+{# `verification`: a `VerificationPage` of `pages/public_pages/verification/mod.rs`.
+   The session is read and the newcomer sent on by `js/pages/verification.js`. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {{ verification.text.vfy_footer }}
+{% endblock title %}
+{% block styles %}
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/privacy_notice.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/verification.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = verification.text %}
+    <div class="verify"
+         data-guild="{{ verification.guild_id }}"
+         data-token="{{ verification.token }}"
+         data-said="{{ verification.said | json_encode }}">
+        {% csrf %}
+        <div class="verify__brand">
+            <img src="/favicon.svg" alt="" data-verify-brand-logo>
+            <span data-verify-brand>Kotbo</span>
+        </div>
+        <main>
+            <div class="verify__card verify__card--centered"
+                 role="status"
+                 data-verify-state="loading">
+                <i class="verify__spinner"></i>
+                <p>{{ text.vfy_loading }}</p>
+            </div>
+            <div class="verify__card verify__card--centered"
+                 role="alert"
+                 data-verify-state="error"
+                 hidden>
+                <span class="verify__badge verify__badge--error">{{ <icon name="alert-triangle" size={26} /> }}</span>
+                <h1>{{ text.vfy_error_title }}</h1>
+                <p class="verify__error" data-verify-error></p>
+                <small>{{ text.vfy_error_hint }}</small>
+            </div>
+            <div class="verify__card verify__card--centered"
+                 data-verify-state="duplicate"
+                 hidden>
+                <span class="verify__badge verify__badge--warning">{{ <icon name="alert-triangle" size={26} /> }}</span>
+                <h1>{{ text.vfy_duplicate }}</h1>
+                <p data-verify-message></p>
+                <div class="verify__box" data-verify-linked hidden>
+                    <small>{{ text.vfy_linked_account }} <code></code></small>
+                </div>
+            </div>
+            <div class="verify__card verify__card--centered"
+                 data-verify-state="success"
+                 hidden>
+                <span class="verify__badge verify__badge--success">{{ <icon name="check" size={26} /> }}</span>
+                <h1>{{ text.vfy_success }}</h1>
+                <p data-verify-message></p>
+                <a class="btn btn-primary verify__action"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   data-verify-invite
+                   hidden>{{ <icon name="log-in" size={18} /> }}{{ text.vfy_join }}</a>
+            </div>
+            <div class="verify__card" data-verify-state="session" hidden>
+                <div class="verify__server">
+                    <img alt="" data-verify-icon hidden>
+                    <span data-verify-initial></span>
+                    <div>
+                        <h1 data-verify-title></h1>
+                        <p data-verify-server></p>
+                    </div>
+                </div>
+                <ul class="verify__points">
+                    <li>
+                        <span>{{ <icon name="shield-check" size={17} /> }}</span>
+                        <div>
+                            <b>{{ text.vfy_secure }}</b>
+                            <p>{{ text.vfy_secure_desc }}</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span>{{ <icon name="lock" size={17} /> }}</span>
+                        <div>
+                            <b>{{ text.vfy_anti_dc }}</b>
+                            <p>{{ text.vfy_anti_dc_desc }}</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span>{{ <icon name="clock" size={17} /> }}</span>
+                        <div>
+                            <b data-verify-expires></b>
+                            <p>{{ text.vfy_expires_desc }}</p>
+                        </div>
+                    </li>
+                </ul>
+                <div data-verify-by="captcha" hidden>
+                    <div class="verify__captcha" data-verify-captcha></div>
+                    <p class="verify__error verify__error--small"
+                       role="alert"
+                       data-verify-captcha-error
+                       hidden></p>
+                    <button type="button"
+                            class="btn btn-primary verify__action"
+                            data-verify-confirms
+                            disabled>
+                        <i class="verify__spinner verify__spinner--small" hidden></i>
+                        {{ <icon name="shield-check" size={18} /> }}
+                        {{ text.vfy_captcha }}
+                    </button>
+                    <p class="verify__consent">{{ text.vfy_captcha_consent }}</p>
+                </div>
+                <div data-verify-by="discord" hidden>
+                    <button type="button"
+                            class="btn btn-primary verify__action"
+                            data-verify-starts
+                            data-redirecting="{{ text.vfy_redirecting }}">
+                        {{ <icon name="log-in" size={18} /> }}
+                        <span>{{ text.vfy_verify }}</span>
+                    </button>
+                    <p class="verify__consent">{{ text.vfy_consent }}</p>
+                </div>
+                <div class="verify__box verify__data">
+                    <b>{{ text.vfy_data_title }}</b>
+                    <ul>
+                        <li>{{ text.vfy_data_identity }}</li>
+                        <li>{{ text.vfy_data_ip }}</li>
+                        <li>{{ text.vfy_data_device }}</li>
+                        <li>{{ text.vfy_data_oauth }}</li>
+                    </ul>
+                </div>
+                {{ <privacy_notice text={text.vfy_data_purpose} terms_label={text.d1_privacy_link} cookies_label={text.d1_cookies_link} compact={true} show_dpa={true} dpa_label={text.d1_gdpr_link} /> }}
+            </div>
+        </main>
+        <p class="verify__foot">{{ text.vfy_footer }}</p>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/verification.js" %}'></script>
+{% endblock scripts %}

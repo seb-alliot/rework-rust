@@ -1,16 +1,17 @@
 //! `/api/shop-admin/{guild_id}`: the shop of a server, paid in the bot's
-//! currency. Its settings, the order of its offers and its promo codes.
+//! currency. Its settings, its offers and its promo codes.
 //!
-//! Writing an offer checks its role on Discord and deciding on an order
-//! delivers it: the bot keeps both, and the page that lists everything.
+//! Deciding on an order delivers it on Discord: the bot keeps it.
 //!
 //! The page reads the refusals by their code, not by a sentence.
+pub mod offer_changes;
 pub mod offers;
+pub mod overview;
 pub mod promo_codes;
 pub mod settings;
 
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::json;
 
 use crate::{
     common::response::Failure,

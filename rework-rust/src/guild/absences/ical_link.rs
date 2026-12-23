@@ -2,13 +2,13 @@
 //! of the staff gives their calendar to follow their planning. The bot serves
 //! the calendar and checks the link.
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use runique::prelude::serde_json::json;
 use runique::{
     hmac::{Hmac, KeyInit, Mac},
     prelude::*,
     translation::t,
     utils::aliases::ADb,
 };
-use serde_json::json;
 
 use super::{Doing, enter, told};
 use crate::{

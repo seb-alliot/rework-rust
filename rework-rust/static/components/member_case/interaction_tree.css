@@ -1,0 +1,80 @@
+/* Who a member talks with, drawn by `interaction_tree.js`. */
+.interaction-tree {
+  --mention: #3b82f6;
+  --reply: #a78bfa;
+  --reaction: #34d399;
+  --panel: rgb(255 255 255 / 95%);
+  --node: #fff;
+  --node-line: #e2e8f0;
+  --blank: #e0e7ff;
+  --blank-text: #312e81;
+  position: relative;
+  height: 480px;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  user-select: none;
+}
+:root.dark .interaction-tree {
+  --panel: rgb(15 23 42 / 95%);
+  --node: #1a1f2e;
+  --node-line: #334155;
+  --blank: #312e81;
+  --blank-text: #e0e7ff;
+  background: rgb(15 17 24 / 80%);
+}
+.interaction-tree [hidden] { display: none !important; }
+.interaction-tree svg[role="img"] { width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.interaction-tree svg.is-moving { cursor: grabbing; }
+.interaction-tree__empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; height: 100%; color: var(--on-surface-variant); font-size: 0.8125rem; }
+
+.interaction-tree__head { position: absolute; top: 1rem; left: 1.25rem; pointer-events: none; }
+.interaction-tree__head h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0; color: var(--mention); font-size: 0.875rem; }
+.interaction-tree__head h3 span { background: linear-gradient(90deg, var(--mention), var(--reply)); background-clip: text; color: transparent; }
+.interaction-tree__head small { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.interaction-tree__controls { position: absolute; top: 1rem; right: 1.25rem; display: flex; gap: 0.375rem; }
+.interaction-tree button { display: inline-flex; padding: 6px 8px; border: 1px solid var(--outline-variant); border-radius: 6px; background: var(--panel); color: var(--on-surface-variant); cursor: pointer; }
+.interaction-tree button:hover { color: var(--on-surface); }
+.interaction-tree ul { display: flex; gap: 0.75rem; margin: 0; padding: 0; font-size: 0.75rem; font-weight: 600; list-style: none; }
+.interaction-tree li { display: flex; align-items: center; gap: 0.25rem; }
+.interaction-tree li i { width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--kind); box-shadow: 0 0 4px var(--kind); }
+.interaction-tree .interaction-tree__legend { position: absolute; right: 1.25rem; bottom: 1rem; color: var(--on-surface-variant); pointer-events: none; }
+.interaction-tree .is-mention { --kind: var(--mention); }
+.interaction-tree .is-reply { --kind: var(--reply); }
+.interaction-tree .is-reaction { --kind: var(--reaction); }
+
+.interaction-edge { fill: none; stroke: var(--kind); stroke-linecap: round; cursor: pointer; transition: stroke-opacity 0.3s; }
+.interaction-edge.is-dimmed { stroke-opacity: 0.04; }
+.interaction-edge.is-lit { filter: drop-shadow(0 0 4px var(--kind)); stroke-opacity: 0.8; }
+.interaction-node { cursor: pointer; outline: none; transition: opacity 0.3s; }
+.interaction-node.is-dimmed { opacity: 0.15; }
+.interaction-node__glow { display: none; fill: none; stroke: #38bdf8; stroke-opacity: 0.6; stroke-width: 2; }
+.interaction-node:is(.is-hovered, .is-picked, :focus-visible) .interaction-node__glow { display: inline; }
+.interaction-node.is-picked .interaction-node__glow { stroke: var(--reply); stroke-opacity: 0.8; }
+.interaction-node__ring { fill: none; stroke: var(--mention); stroke-width: 1.5; }
+.interaction-node__base { fill: var(--node); filter: drop-shadow(0 2px 4px rgb(0 0 0 / 15%)); stroke: var(--node-line); stroke-width: 1.5; }
+.interaction-node.is-center .interaction-node__base { filter: drop-shadow(0 0 8px rgb(59 130 246 / 35%)); stroke: var(--mention); stroke-width: 2.5; }
+.interaction-node__blank { fill: var(--blank); }
+.interaction-node text { font-weight: 600; pointer-events: none; text-anchor: middle; }
+.interaction-node__initials { fill: var(--blank-text); }
+.interaction-node__label { display: none; font-size: 9px; }
+.interaction-node:is(.is-center, .is-hovered, .is-picked, :focus-visible) .interaction-node__label { display: inline; }
+.interaction-node__label rect { fill: var(--panel); stroke: var(--outline-variant); }
+.interaction-node__label text { fill: var(--on-surface); }
+
+.interaction-tree__detail, .interaction-tree__edge { position: absolute; bottom: 1rem; left: 1rem; padding: 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--panel); box-shadow: 0 8px 30px -6px rgb(0 0 0 / 20%); }
+.interaction-tree__detail { width: 18rem; max-width: calc(100% - 2rem); }
+.interaction-tree__detail header { display: flex; align-items: center; gap: 0.625rem; }
+.interaction-tree__detail header > img, .interaction-tree__detail header > span { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border: 2px solid color-mix(in srgb, var(--mention) 30%, transparent); border-radius: 999px; background: var(--blank); color: var(--blank-text); font-size: 0.75rem; font-weight: 700; }
+.interaction-tree__detail header div { min-width: 0; }
+.interaction-tree__detail header b { display: block; overflow: hidden; font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+.interaction-tree__detail header small { color: var(--mention); font-size: 0.6875rem; }
+.interaction-tree__detail header button { margin-left: auto; padding: 0.25rem; border: 0; background: none; }
+.interaction-tree__detail dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.375rem; margin: 0.75rem 0 0; text-align: center; }
+.interaction-tree__detail dl div { padding: 6px 4px; border-radius: 6px; background: var(--surface-container); }
+.interaction-tree__detail dt { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.interaction-tree__detail dd { margin: 0; font-size: 0.875rem; font-weight: 700; }
+.interaction-tree__detail p { display: flex; justify-content: space-between; margin: 0.625rem 0 0; padding-top: 0.5rem; border-top: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: 0.6875rem; }
+.interaction-tree__detail p b { color: var(--mention); }
+.interaction-tree__edge { right: 1rem; pointer-events: none; }
+.interaction-tree__edge p { display: flex; justify-content: space-between; gap: 0.75rem; margin: 0 0 0.375rem; padding-bottom: 0.375rem; border-bottom: 1px solid var(--outline-variant); font-size: 0.75rem; }
+.interaction-tree__edge p b { color: var(--mention); }

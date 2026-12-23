@@ -1,0 +1,50 @@
+{# A ranking, each line over its own gauge. `bars`: a `Bars` of
+   `pages/administration/figures.rs`; `js/shared/shown_panels.js` shows the lines
+   beyond the first ones. #}
+{% component admin_bars(bars) %}
+{% if bars.rows %}
+    <div class="admin-bars">
+        <ol>
+            {% for row in bars.rows %}
+                <li {% if row.is_beyond %}data-beyond hidden{% endif %}>
+                    {% if row.href %}
+                        <a class="admin-bar" href="{{ row.href }}">
+                        {% else %}
+                            <div class="admin-bar">
+                            {% endif %}
+                            <span class="admin-bar__gauge"
+                                  data-style="width: {{ row.width }}%;"
+                                  aria-hidden="true"></span>
+                            <span class="admin-bar__rank">{{ row.rank }}</span>
+                            {% if row.image %}
+                                <img src="{{ row.image }}"
+                                     alt=""
+                                     width="24"
+                                     height="24"
+                                     loading="lazy"
+                                     crossorigin="anonymous">
+                            {% endif %}
+                            <span class="admin-bar__name"><b>{{ row.label }}</b>
+                                {% if row.sub %}<small>{{ row.sub }}</small>{% endif %}
+                            </span>
+                            <span class="admin-bar__value">{{ row.value }}</span>
+                            {% if row.href %}
+                            </a>
+                        {% else %}
+                        </div>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+        {% if bars.more %}
+            <button class="admin-bars__more"
+                    type="button"
+                    data-shows-all
+                    data-other="{{ bars.more.fewer }}"
+                    aria-expanded="false">{{ bars.more.all }}</button>
+        {% endif %}
+    </div>
+{% else %}
+    <p class="admin-none">{{ bars.empty }}</p>
+{% endif %}
+{% endcomponent admin_bars %}

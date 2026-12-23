@@ -1,6 +1,6 @@
 //! What earns prestige points, and what a streak of active days adds.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{
     answer::Overview,

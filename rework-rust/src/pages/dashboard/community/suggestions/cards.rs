@@ -1,8 +1,8 @@
 //! A suggestion, with what the staff can do of it.
 use chrono::TimeDelta;
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     address,
@@ -137,7 +137,8 @@ impl Reader<'_> {
                 .map(|lists| lists.pins_of(&suggestion.id)),
             deletion: self.deletes.then(|| {
                 format!(
-                    "{}\n\n• {}\n• {}",
+                    "{}\n\n{}\n\n• {}\n• {}",
+                    text("suggestions_delete_title"),
                     text_with("suggestions_delete_desc", &[("name", &author)]),
                     text("suggestions_delete_impact_discord"),
                     text("suggestions_delete_impact_irreversible"),

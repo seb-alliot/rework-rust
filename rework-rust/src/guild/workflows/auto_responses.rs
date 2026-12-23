@@ -1,7 +1,7 @@
 //! `GET /triggers`: the automatic answers of a server, what the workflows
 //! replaced. They are read whether the workflows run or not.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::WORKFLOWS;
 use crate::{

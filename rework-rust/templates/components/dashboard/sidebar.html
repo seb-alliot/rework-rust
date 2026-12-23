@@ -16,6 +16,10 @@
             {{ <icon name="x" /> }}
         </button>
     </div>
+    {# On a small screen, the drawer closes behind the palette. #}
+    <div class="sidebar__search" data-closes-sidebar>
+        {{ <palette_button label={shell.text.sbx_search} /> }}
+    </div>
     <nav class="sidebar__nav" aria-label="{{ shell.text.a11y_main_nav }}">
         {% if shell.menu.pinned %}
             <p class="sidebar__heading">{{ shell.text.nav_pinned }}</p>
@@ -39,6 +43,11 @@
             </details>
         {% endfor %}
     </nav>
+    {# Shown by `wrapped_invite.js` once the Wrapped of the server is open. #}
+    <a class="sidebar__wrapped holo-sticker"
+       href="/wrapped?guild={{ shell.guild_id }}"
+       data-wrapped-link
+       hidden><span data-wrapped-mark="20"></span>{{ shell.text.wr_nav }}</a>
     {% if shell.trial or shell.menu.footer %}
         <div class="sidebar__footer">
             {% if shell.trial %}

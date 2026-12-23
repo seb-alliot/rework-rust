@@ -4,9 +4,9 @@
 //!
 //! Objectives, reports and the final decision grant roles or notify: the bot
 //! keeps them.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::TransactionTrait;
-use serde_json::{Value, json};
 
 use super::{
     note,
@@ -14,6 +14,7 @@ use super::{
     tutoring_sheet::{Entered, Role, TutoringInPath, answer, enter_tutoring},
 };
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{request::JsonBody, response::Failure, sent_values::cut},
     entities::{
         dashboard_feature_user_access as granted, guild, staff_hierarchy as pole, staff_member,
@@ -145,6 +146,7 @@ pub async fn change(
     };
     let details = format!("Tutorat de {} : {what}.", entered.newcomer_name);
     note(db, &member, "Tutorat modifié", &details).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(answer(db, &entered).await?).into_response())
 }
 
@@ -191,6 +193,7 @@ pub async fn remove(
 
     let details = format!("Tutorat de {}.", entered.newcomer_name);
     note(db, &member, "Suppression tutorat", &details).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }
 
@@ -229,6 +232,7 @@ pub async fn open_missions(
     transaction.commit().await?;
 
     let answer = answer(db, &entered).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok((StatusCode::CREATED, Json(answer)).into_response())
 }
 
@@ -259,6 +263,7 @@ pub async fn add_log(
     .insert(db)
     .await?;
     let answer = json!({ "log": shown_log(&log) });
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok((StatusCode::CREATED, Json(answer)).into_response())
 }
 
@@ -284,5 +289,6 @@ pub async fn take_back_modules(
 
     let details = format!("Tutorat de {} : {taken} module(s).", entered.newcomer_name);
     note(db, &member, "Droits du tutorat retirés", &details).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true, "count": taken })).into_response())
 }

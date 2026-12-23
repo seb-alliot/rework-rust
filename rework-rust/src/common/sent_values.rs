@@ -51,6 +51,25 @@ pub fn text(value: Option<&Value>) -> &str {
     value.and_then(Value::as_str).unwrap_or_default().trim()
 }
 
+/// The whole number `text` starts with, as JavaScript's `parseInt` reads it:
+/// `12abc` is twelve, and what starts with no digit is no number.
+pub fn leading_number(text: &str) -> Option<i64> {
+    let text = text.trim_start();
+    let (is_negative, digits) = match text.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, text.strip_prefix('+').unwrap_or(text)),
+    };
+    let end = digits
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(digits.len());
+    if end == 0 {
+        return None;
+    }
+    // Too long for a number: far beyond what is kept anyway.
+    let number = digits[..end].parse::<i64>().unwrap_or(i64::MAX);
+    Some(if is_negative { -number } else { number })
+}
+
 /// The length of `text` as a browser counts it, in UTF-16 units.
 pub fn length(text: &str) -> usize {
     text.encode_utf16().count()

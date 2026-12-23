@@ -1,9 +1,11 @@
 //! `/dashboard/{guild_id}/forms/builder/{form}`: the questions of a form, its
 //! sections and its look, under edit.
+use runique::prelude::serde_json::{Value, json};
 use runique::{axum::extract::rejection::PathRejection, prelude::*};
-use serde_json::{Value, json};
 
 use super::{MODULE, PATH, is_form_id, texts};
+use crate::guild::custom_forms;
+use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 use crate::{
     common::response::Failure,
     pages::dashboard::{
@@ -155,9 +157,15 @@ pub async fn builder(
     let answer = if is_off {
         None
     } else {
-        visit
-            .ask_bot::<Answer>(&format!("/custom-forms/{id}"))
+        read_answer::<Answer>(async {
+            custom_forms::read_one(
+                visit.engine(),
+                visit.member.clone(),
+                path_with("form_id", &id)?,
+            )
             .await
+        })
+        .await
     };
     let page = BuilderPage {
         is_off,

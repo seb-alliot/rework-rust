@@ -14,14 +14,18 @@ mod views;
 use std::collections::HashSet;
 
 use chrono::{Datelike, Months, NaiveDate, SecondsFormat, TimeDelta};
+use runique::prelude::serde_json::json;
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
     prelude::*,
-    serde::de::DeserializeOwned,
 };
-use serde_json::json;
 
 use crate::common::response::Failure;
+use crate::guild::absences;
+use crate::guild::access::Own;
+use crate::guild::staff;
+use crate::guild::staff::call_rights;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame::{self, Overview},
     shared::{
@@ -218,13 +222,18 @@ impl Rights {
     }
 }
 
-/// What the bot answers at `path`, only asked when it is needed.
-async fn ask_if<T: DeserializeOwned>(is_needed: bool, visit: &Visit, path: &str) -> Option<T> {
-    if is_needed {
-        visit.ask_bot(path).await
-    } else {
-        None
-    }
+/// What `answer` gives, only waited for when it is needed.
+async fn if_needed<T>(is_needed: bool, answer: impl Future<Output = Option<T>>) -> Option<T> {
+    if is_needed { answer.await } else { None }
+}
+
+/// The calendar of `path`.
+async fn calendar_at(visit: &Visit, path: &str) -> Option<Calendar> {
+    read_answer(async {
+        let member = Own(visit.member.clone());
+        absences::read_calendar(visit.engine(), member, query_in(path)?).await
+    })
+    .await
 }
 
 pub async fn planning(
@@ -237,8 +246,8 @@ pub async fn planning(
     asked.tab = tab.ok().and_then(|Path(Tab { tab })| tab);
     let (shell, staff, grades, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Staff>("/staff/members"),
-        visit.ask_bot::<Grades>("/staff/roles"),
+        read_answer::<Staff>(staff::members::read(visit.engine(), visit.member.clone())),
+        read_answer::<Grades>(staff::roles::read(visit.engine(), visit.member.clone())),
         visit.timezone(&engine),
     );
     let Some((shell, state)) = shell? else {
@@ -340,15 +349,56 @@ async fn content(
         .as_deref()
         .is_some_and(|key| key.starts_with("task:"));
     let (calendar, around, extras, today_extras, tasks, superiors, calls, config, link, lists) = tokio::join!(
-        visit.ask_bot::<Calendar>(&shown_path),
-        visit.ask_bot::<Calendar>(&around_path),
-        visit.ask_bot::<Extras>(&extras_path),
-        ask_if::<Extras>(shows_day || is_sharing, visit, &today_path),
-        ask_if::<Tasks>(me.is_some(), visit, &tasks_path),
-        ask_if::<Superiors>(adds_absence, visit, "/absences/superiors"),
-        visit.ask_bot::<Calls>("/calls/config"),
-        ask_if::<AbsenceConfig>(is_admin, visit, "/absences/config"),
-        ask_if::<CalendarLink>(is_sharing && me.is_some(), visit, "/absences/ical-link"),
+        calendar_at(visit, &shown_path),
+        calendar_at(visit, &around_path),
+        read_answer::<Extras>(async {
+            absences::read_extras(
+                visit.engine(),
+                Own(visit.member.clone()),
+                query_in(&extras_path)?,
+            )
+            .await
+        }),
+        if_needed(
+            shows_day || is_sharing,
+            read_answer::<Extras>(async {
+                absences::read_extras(
+                    visit.engine(),
+                    Own(visit.member.clone()),
+                    query_in(&today_path)?,
+                )
+                .await
+            })
+        ),
+        if_needed(
+            me.is_some(),
+            read_answer::<Tasks>(async {
+                staff::tasks::read(visit.engine(), visit.member.clone(), query_in(&tasks_path)?)
+                    .await
+            }),
+        ),
+        if_needed(
+            adds_absence,
+            read_answer::<Superiors>(absences::read_superiors(
+                visit.engine(),
+                Own(visit.member.clone())
+            ))
+        ),
+        read_answer::<Calls>(call_rights::read(visit.engine(), visit.member.clone())),
+        if_needed(
+            is_admin,
+            read_answer::<AbsenceConfig>(absences::read_settings(
+                visit.engine(),
+                Own(visit.member.clone()),
+            )),
+        ),
+        if_needed(
+            is_sharing && me.is_some(),
+            read_answer::<CalendarLink>(absences::read_ical_link(
+                visit.engine(),
+                Own(visit.member.clone()),
+            )),
+        ),
         async {
             if !opens_task {
                 return None;

@@ -1,0 +1,121 @@
+{# The giveaways of a server. `giveaway`: a `Shown` of
+   `pages/public_pages/server/giveaways.rs`. #}
+{% component public_giveaway_card(giveaway, text) %}
+<a class="pub-card gvw-card" href="{{ giveaway.href }}">
+    <span class="gvw-card__head">
+        <b>{{ giveaway.prize }}</b>
+        <span class="pub-pill pub-pill--{{ giveaway.tone }}">{{ giveaway.status }}</span>
+    </span>
+    {% if giveaway.description %}<span class="gvw-card__about">{{ giveaway.description }}</span>{% endif %}
+    <span class="gvw-card__counts">
+        <span>{{ <icon name="users" size={12} /> }}{{ giveaway.participants }}</span>
+        <span>{{ <icon name="crown" size={12} /> }}{{ giveaway.winner_slots }}</span>
+    </span>
+    <span class="gvw-card__end">
+        {% if giveaway.is_active %}
+            <span class="pub-label">{{ text.giveaway_public_time_left }}</span>
+            <b data-until="{{ giveaway.until }}"
+               data-over="{{ text.giveaway_public_countdown_over }}">…</b>
+        {% elif giveaway.winners %}
+            <span class="pub-label">{{ text.giveaway_public_winners_title }}</span>
+            <span class="gvw-card__winners">
+                {% for winner in giveaway.winners %}{{ <public_member face={winner} /> }}{% endfor %}
+            </span>
+        {% else %}
+            <span class="pub-quiet pub-quiet--none">{{ text.giveaway_public_no_winners }}</span>
+        {% endif %}
+    </span>
+</a>
+{% endcomponent public_giveaway_card %}
+{% component public_giveaway(giveaway, text) %}
+<section class="pub-card gvw-sheet">
+    <header>
+        <div>
+            <span class="pub-pill pub-pill--{{ giveaway.tone }}">{{ giveaway.status }}</span>
+            <h2>
+                {{ <icon name="gift" size={22} /> }}<span>{{ giveaway.prize }}</span>
+            </h2>
+        </div>
+        {% if giveaway.message_url %}
+            <a class="pub-pill pub-pill--primary"
+               href="{{ giveaway.message_url }}"
+               target="_blank"
+               rel="noopener noreferrer">{{ <icon name="external-link" size={13} /> }}{{ text.giveaway_public_view_on_discord }}</a>
+        {% endif %}
+    </header>
+    <div class="pub-tiles">
+        <div>
+            {% if giveaway.is_active %}
+                <p class="pub-label">{{ text.giveaway_public_time_left }}</p>
+                <p data-until="{{ giveaway.until }}"
+                   data-over="{{ text.giveaway_public_countdown_over }}">…</p>
+            {% else %}
+                <p class="pub-label">{{ text.giveaway_public_status_ended }}</p>
+                <p>{{ <local_date date={giveaway.ended} /> }}</p>
+            {% endif %}
+        </div>
+        <div>
+            <p class="pub-label">{{ text.giveaway_public_stat_participants }}</p>
+            <p>{{ giveaway.participant_count }}</p>
+        </div>
+        <div>
+            <p class="pub-label">{{ text.giveaway_public_stat_winners }}</p>
+            <p>{{ giveaway.winner_count }}</p>
+        </div>
+        <div>
+            <p class="pub-label">{{ text.giveaway_public_channel }}</p>
+            <p>#{{ giveaway.channel }}</p>
+        </div>
+    </div>
+    {% if giveaway.description %}
+        <div class="pub-stack pub-stack--tight">
+            <h3 class="pub-label">{{ text.giveaway_public_description_title }}</h3>
+            <p class="gvw-sheet__about">{{ giveaway.description }}</p>
+        </div>
+    {% endif %}
+    {% if giveaway.rewards or giveaway.needs_validation %}
+        <div class="pub-stack pub-stack--tight">
+            <h3 class="pub-label">{{ text.giveaway_public_rewards_title }}</h3>
+            <div class="pub-pills">
+                {% for reward in giveaway.rewards %}
+                    <span class="pub-pill pub-pill--primary">{{ <icon name={reward.icon} size={11} /> }}{{ reward.text }}</span>
+                {% endfor %}
+                {% if giveaway.needs_validation %}
+                    <span class="pub-pill">{{ <icon name="alert-triangle" size={11} /> }}{{ text.giveaway_public_validation_required }}</span>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+    <div class="pub-stack pub-stack--tight">
+        <h3 class="pub-label">{{ text.giveaway_public_winners_title }}</h3>
+        {% if giveaway.is_active %}
+            <p class="pub-quiet pub-quiet--none">{{ text.giveaway_public_winners_hidden }}</p>
+        {% elif not giveaway.winners %}
+            <p class="pub-quiet pub-quiet--none">{{ text.giveaway_public_no_winners }}</p>
+        {% else %}
+            {% if giveaway.are_winners_pending %}
+                <p class="pub-hint gvw-sheet__pending">{{ text.giveaway_public_winners_pending_note }}</p>
+            {% endif %}
+            <ul class="gvw-sheet__winners">
+                {% for winner in giveaway.winners %}
+                    <li>{{ <icon name="crown" size={14} /> }}{{ <public_member face={winner} size="md" /> }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+    <footer>
+        <div class="pub-stack pub-stack--tight">
+            <h3 class="pub-label">{{ text.giveaway_public_creator }}</h3>
+            {% if giveaway.creator %}
+                {{ <public_member face={giveaway.creator} size="md" /> }}
+            {% else %}
+                <p class="pub-quiet pub-quiet--none">{{ text.giveaway_public_creator_unknown }}</p>
+            {% endif %}
+        </div>
+        <p class="pub-quiet">{{ <dated_text said={giveaway.created} /> }}</p>
+    </footer>
+    {% if giveaway.is_active %}
+        <p class="pub-hint">{{ <icon name="info" size={13} /> }}{{ text.giveaway_public_join_hint }}</p>
+    {% endif %}
+</section>
+{% endcomponent public_giveaway %}

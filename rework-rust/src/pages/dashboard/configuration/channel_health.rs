@@ -7,13 +7,16 @@ use runique::{
 };
 
 use crate::common::response::Failure;
+use crate::guild::access::Own;
+use crate::guild::channels::{channel_analysis, channel_health};
+use crate::pages::dashboard::shared::route_answers::{read_answer, read_long_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         form_choices::{self, Choice, SelectOption, keeping},
         measures::PageTab,
         member_visit::Visit,
-        page_links::link_to,
+        page_links::{channel_sheet, link_to},
         translated_texts::{Texts, day, decimal, number, text, text_with, texts},
     },
 };
@@ -27,6 +30,7 @@ const TEXTS: &[&str] = &[
     "ch_presets_module_off",
     "ch_presets_recommended",
     "ch_presets_scope_note",
+    "channel_health_open_details",
     "ch_presets_tile_dead",
     "ch_presets_tile_overload",
     "ch_presets_tile_period",
@@ -320,7 +324,8 @@ struct Measured {
     unique_users_avg: f64,
     total_messages: i64,
     trend: String,
-    confidence: f64,
+    /// `None` when a limit set to zero leaves none to give.
+    confidence: Option<f64>,
 }
 
 /// What `pages/dashboard/configuration/channel_health.html` shows: the tab that isn't `None`.
@@ -389,7 +394,7 @@ struct Count {
 struct Channel {
     id: String,
     name: String,
-    href: String,
+    sheet: Option<String>,
     state: String,
     tone: &'static str,
     a_day: String,
@@ -412,7 +417,7 @@ struct Alerts {
 struct Raised {
     id: String,
     channel: String,
-    href: String,
+    sheet: Option<String>,
     kind: String,
     reason: Option<String>,
     confidence: String,
@@ -453,7 +458,10 @@ pub async fn channel_health(
     let runs = tab == Tab::Overview && asked.run.is_some();
     let (shell, answer, zone, channels, analysis) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>(PATH),
+        read_answer::<Answer>(channel_health::read(
+            visit.engine(),
+            Own(visit.member.clone())
+        )),
         visit.timezone(&engine),
         async {
             if tab == Tab::Config {
@@ -466,9 +474,8 @@ pub async fn channel_health(
         },
         async {
             if runs {
-                visit
-                    .ask_bot_to_work::<Analysis>("/channel-health/analyse")
-                    .await
+                let member = Own(visit.member.clone());
+                read_long_answer::<Analysis>(channel_analysis::read(visit.engine(), member)).await
             } else {
                 None
             }
@@ -615,7 +622,7 @@ impl Measured {
             .find(|(state, ..)| *state == self.status)
             .unwrap_or(STATES[0]);
         Channel {
-            href: on_discord(guild_id, &self.channel_id),
+            sheet: channel_sheet(guild_id, &self.channel_id),
             id: self.channel_id,
             name: self.channel_name,
             state: text(label),
@@ -628,7 +635,7 @@ impl Measured {
                 "DOWN" => "trending-down",
                 _ => "arrow-right",
             },
-            confidence: percent_of(self.confidence),
+            confidence: self.confidence.map_or_else(|| "—".to_string(), percent_of),
             may_split: self.status == "OVERLOADED",
             may_archive: self.status == "DEAD",
         }
@@ -657,7 +664,7 @@ impl Alert {
         ));
         Raised {
             id: self.id,
-            href: on_discord(guild_id, &self.channel_id),
+            sheet: channel_sheet(guild_id, &self.channel_id),
             channel: self.channel_name.unwrap_or(self.channel_id),
             kind: kind.map_or(self.kind, |(_, name)| text(name)),
             reason: self.reason,
@@ -713,10 +720,6 @@ impl Form {
                 .collect(),
         }
     }
-}
-
-fn on_discord(guild_id: &str, channel_id: &str) -> String {
-    format!("https://discord.com/channels/{guild_id}/{channel_id}")
 }
 
 fn percent_of(confidence: f64) -> String {

@@ -1,0 +1,141 @@
+{# `bracket`: a `BracketPage` of `pages/public_pages/server/bracket/mod.rs`. #}
+{% extends "layouts/public.html" %}
+{% block title %}{{ bracket.title }}{% endblock title %}
+{% block styles %}
+    <meta name="description" content="{{ bracket.description }}">
+    {% include "pages/public_server/styles.html" %}
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/search_select.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/tournaments/board.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/tournaments/champion.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/tournaments/draw.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/tournaments/entrant_label.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/tournaments/final_standings.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/tournaments/match_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/tournaments/progress_bar.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/public_server/bracket.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = bracket.text %}
+    {% set shown = bracket.shown %}
+    <div data-server-page
+         data-server-id="{{ bracket.server.id }}"
+         data-guild-name="{{ bracket.server.name }}"
+         data-guild-icon="{{ bracket.server.icon or "" }}">
+        {% <public_shell text={text} lang={lang} subtitle={text.trn_public_subtitle} icon="trophy" width="wide" live={bracket.is_live}> %}
+        <div class="pub-page-content bracket-page">
+            <div class="pub-page-content"
+                 id="bracket-head"
+                 data-live-part=""
+                 {% if bracket.refresh %}data-refresh="{{ bracket.refresh }}"{% endif %}>
+                {% if bracket.notice %}
+                    {{ <public_state notice={bracket.notice} /> }}
+                {% else %}
+                    <section class="pub-card bracket-about">
+                        <span class="pub-pill pub-pill--{{ shown.tone }}">{{ shown.status }}</span>
+                        <h2>{{ shown.title }}</h2>
+                        {% if shown.description %}<p>{{ shown.description }}</p>{% endif %}
+                        {% for line in shown.lines %}<p class="pub-quiet">{{ line }}</p>{% endfor %}
+                        {% if shown.champion %}
+                            {{ <tournament_champion name={shown.champion.name} avatar_url={shown.champion.avatar_url} /> }}
+                        {% endif %}
+                    </section>
+                    {% if shown.is_open and not shown.board %}
+                        <p class="pub-hint">{{ <icon name="info" size={13} /> }}{{ text.trn_public_not_started }}</p>
+                    {% endif %}
+                {% endif %}
+            </div>
+            <div id="bracket-follow" data-live-part="">
+                {% if shown and shown.follow %}
+                    <section class="pub-card bracket-follow"
+                             data-follow="{{ shown.id }}"
+                             data-ahead="{{ shown.follow.ahead | json_encode }}">
+                        <div class="field">
+                            <label class="field__label" for="follow-entrant">{{ text.trn_follow_label }}</label>
+                            <select class="input" id="follow-entrant" data-search-select>
+                                <option value="">{{ text.trn_follow_none }}</option>
+                                {% for choice in shown.follow.choices %}
+                                    <option value="{{ choice.id }}">{{ choice.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <ul role="status" hidden>
+                        </ul>
+                    </section>
+                {% endif %}
+            </div>
+            <div class="pub-page-content" id="bracket-board" data-live-part="">
+                {% if shown and shown.board %}
+                    <section class="pub-card bracket-part" aria-label="{{ text.trn_tab_board }}">
+                        <h3 class="pub-heading">{{ <icon name="git-branch" size={15} /> }}{{ text.trn_tab_board }}</h3>
+                        {{ <tournament_board_tab tab={shown.board} text={text} /> }}
+                    </section>
+                {% endif %}
+                {% if shown and shown.standings %}
+                    <section class="pub-card bracket-part" aria-label="{{ text.trn_tab_standings }}">
+                        <h3 class="pub-heading">{{ <icon name="trophy" size={15} /> }}{{ text.trn_tab_standings }}</h3>
+                        {% if shown.standings.is_complete %}
+                            {{ <tournament_final_standings headers={shown.standings.headers} rows={shown.standings.rows} withdrawn_label={text.trn_withdrawn} /> }}
+                        {% else %}
+                            {{ <tournament_final_standings
+                                headers={shown.standings.headers}
+                                rows={shown.standings.rows}
+                                withdrawn_label={text.trn_withdrawn}
+                                in_progress_label={text.trn_standings_running}
+                            /> }}
+                        {% endif %}
+                    </section>
+                {% endif %}
+                {% if shown %}
+                    <section class="pub-card bracket-part" aria-label="{{ text.trn_tab_entrants }}">
+                        <h3 class="pub-heading">
+                            {{ <icon name="users" size={15} /> }}{{ text.trn_tab_entrants }} ({{ shown.entrants | length }})
+                        </h3>
+                        {% if shown.entrants %}
+                            <ul class="bracket-entrants">
+                                {% for entrant in shown.entrants %}
+                                    <li>
+                                        <small>{{ entrant.seed }}</small>
+                                        <span>{{ <tournament_entrant who={entrant} withdrawn_label={text.trn_withdrawn} /> }}
+                                            {% if entrant.members %}<small title="{{ entrant.members }}">{{ entrant.members }}</small>{% endif %}
+                                        </span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="pub-quiet">{{ text.trn_public_no_entrant }}</p>
+                        {% endif %}
+                    </section>
+                {% endif %}
+            </div>
+        </div>
+        {% </public_shell> %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/server_page.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/tournaments/board.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/public_server/bracket.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/search_select.js" %}'></script>
+{% endblock scripts %}

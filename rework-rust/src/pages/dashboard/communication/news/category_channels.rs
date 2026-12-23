@@ -1,6 +1,6 @@
 //! The channel each category is announced in, and its RSS feed.
+use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
-use runique::serde_json::Value as Json;
 
 use super::saved::{CategoryChannel, filled};
 use crate::pages::dashboard::shared::{

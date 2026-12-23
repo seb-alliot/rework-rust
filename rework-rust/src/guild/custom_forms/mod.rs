@@ -5,10 +5,11 @@
 //! removing one redraws the recruitment panels on Discord, and the answers are
 //! shown with the faces the bot holds: those three routes stay with the bot.
 pub(in crate::guild) mod appearance;
+pub mod public_form;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::TransactionTrait;
-use serde_json::{Value, json};
 
 use super::{
     access::{InGuild, Own},
@@ -18,8 +19,9 @@ use super::{
     recruitment_forms,
 };
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        bot_cache::forget_server, format::iso_date, request::JsonBody, response::Failure,
+        db::short_id, format::iso_date, request::JsonBody, response::Failure,
         sent_values::is_truthy,
     },
     entities::{
@@ -357,9 +359,14 @@ async fn added(
             return Err(recruitment_forms::over_free_plan(db, &member.guild_id, limit).await);
         }
     }
+    // The website of the community names the form in its addresses.
+    let new = form::ActiveModel {
+        id: Set(short_id()),
+        ..new
+    };
     let form = new.insert(&transaction).await?;
     transaction.commit().await?;
-    forget_server(engine, &member.guild_id).await;
+    forget_server_at_once(engine, &member.guild_id).await;
     Ok(form)
 }
 

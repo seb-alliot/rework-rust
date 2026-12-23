@@ -6,9 +6,23 @@ pub const FREE: &str = "FREE";
 /// The only plan on sale.
 pub const PLAN_ON_SALE: &str = "PLUS";
 
+/// Every plan, from the free one to the one agreed with a server.
+pub const PLANS: [&str; 5] = [FREE, "PLUS", "PRO", "ULTIMATE", "CUSTOM"];
+
+/// A plan's name for those who read it (`getPlanDefinition`).
+pub fn plan_title(plan: &str) -> &'static str {
+    match plan {
+        "PLUS" => "Plus",
+        "PRO" => "Pro",
+        "ULTIMATE" => "Ultimate",
+        "CUSTOM" => "Sur mesure",
+        _ => "Gratuit",
+    }
+}
+
 /// The plan `name` stands for, the free one for an unknown value.
 pub fn plan_named(name: &str) -> &'static str {
-    ["PLUS", "PRO", "ULTIMATE", "CUSTOM"]
+    PLANS
         .into_iter()
         .find(|plan| name.eq_ignore_ascii_case(plan))
         .unwrap_or(FREE)

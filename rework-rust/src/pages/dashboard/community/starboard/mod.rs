@@ -13,6 +13,7 @@ use runique::{
 };
 
 use crate::common::response::Failure;
+use crate::guild::starboard::overview as guild_overview;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -20,6 +21,7 @@ use crate::pages::dashboard::{
         measures::CountedTab,
         member_visit::Visit,
         page_links::{link_to, query_of},
+        route_answers::read_answer,
         shown_members::MemberFiles,
         side_status::StatusRow,
         translated_texts::{Texts, date_and_time, number, text, text_with, texts},
@@ -76,9 +78,9 @@ struct StarboardPage {
     modules: String,
     may_manage: bool,
     tabs: Vec<CountedTab>,
-    /// Empty when the bot doesn't answer.
+    /// Empty when it can't be read.
     status: Vec<StatusRow>,
-    /// One of them, the tab's; none when the bot doesn't answer.
+    /// One of them, the tab's; none when it can't be read.
     overview: Option<Overview>,
     entries: Option<Entries>,
     settings: Option<Settings>,
@@ -100,7 +102,7 @@ pub async fn starboard(
     let (shell, zone, answer, channels) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
         visit.timezone(&engine),
-        visit.ask_bot::<Answer>("/starboard"),
+        read_answer::<Answer>(guild_overview::read(visit.engine(), visit.member.clone())),
         form_choices::writable_channels(&visit),
     );
     let Some((shell, state)) = shell? else {

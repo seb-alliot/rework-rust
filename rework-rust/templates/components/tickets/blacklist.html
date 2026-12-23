@@ -73,6 +73,8 @@
                                         type="button"
                                         aria-label="{{ row.remove_label }}"
                                         data-writes="DELETE {{ server }}/blacklist/{{ row.member.id }}"
+                                        data-confirms-label="{{ text.e1_tickets_bl_remove_confirm }}"
+                                        data-confirms-tone="usual"
                                         data-confirms="{{ text.e1_tickets_bl_remove_title }}&#10;&#10;{{ row.confirm }}"
                                         data-says="{{ text.e1_tickets_bl_removed }}">
                                     {{ text.e1_tickets_bl_remove_confirm }}

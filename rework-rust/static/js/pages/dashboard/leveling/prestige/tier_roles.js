@@ -2,6 +2,7 @@
 // written as it is picked, and the pass that gives the roles is followed while it
 // runs. The part is read again after each change: nothing is kept from it.
 import { show } from 'kotbo/live-parts';
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const WAIT = 3000;
@@ -18,7 +19,7 @@ async function link(tier, role) {
     if (role) await send('PUT', address(`/${encodeURIComponent(tier)}`), { roleId: role });
     else await send('DELETE', address(`/${encodeURIComponent(tier)}`));
   } catch {
-    alert(said().prg_save_error);
+    notices.error(said().prg_save_error);
   }
   again();
 }
@@ -43,9 +44,8 @@ function draw() {
 /** What a pass that went to its end did: Discord may have refused some. */
 function report({ pending, done, updated, failed }) {
   if (pending === 0 || done < pending) return;
-  alert(failed > 0
-    ? filled(said().prg_roles_sync_finished_partial, { updated: number(updated), failed: number(failed) })
-    : filled(said().prg_roles_sync_finished, { updated: number(updated) }));
+  if (failed > 0) notices.error(filled(said().prg_roles_sync_finished_partial, { updated: number(updated), failed: number(failed) }));
+  else notices.success(filled(said().prg_roles_sync_finished, { updated: number(updated) }));
 }
 
 function watch() {
@@ -75,18 +75,18 @@ document.addEventListener('kotbo:replaced', ({ target }) => {
 follow();
 
 async function start(button) {
-  if (button.dataset.asks && !confirm(button.dataset.asks)) return;
+  if (button.dataset.asks && !await asks(button.dataset.asks, { confirmLabel: button.textContent.trim(), tone: 'warning' })) return;
   button.disabled = true;
   const answer = await send('POST', address('/sync'), {}).catch(() => null);
   button.disabled = false;
   if (!answer || (answer.error && !answer.started)) {
     const reasons = JSON.parse(part().dataset.reasons);
-    return alert(reasons[answer?.error] ?? said().prg_roles_err_failed);
+    return notices.error(reasons[answer?.error] ?? said().prg_roles_err_failed);
   }
   status = { pending: answer.pending ?? 0, done: answer.done ?? 0, updated: answer.updated ?? 0, failed: answer.failed ?? 0, running: true };
   draw();
   watch();
-  alert(said().prg_roles_sync_started);
+  notices.success(said().prg_roles_sync_started);
 }
 
 async function stop() {

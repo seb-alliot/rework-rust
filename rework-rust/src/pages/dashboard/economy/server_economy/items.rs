@@ -1,7 +1,7 @@
 //! The items of the game: what they do, what they cost, and the form of those
 //! of the server.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::Known;
 use crate::pages::dashboard::economy::{
@@ -370,6 +370,7 @@ fn difficulties(known: &Known) -> Difficulties {
             advised: None,
             advice: String::new(),
             texts: json!({
+                "apply": text("eco_bestiary_difficulty_confirm_apply"),
                 "explains": text("eco_shop_difficulty_confirm_desc"),
                 "count": text("eco_shop_difficulty_confirm_count"),
                 "row": text("eco_difficulty_preview_price"),

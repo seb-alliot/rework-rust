@@ -14,6 +14,11 @@ use runique::{
 };
 
 use crate::common::response::Failure;
+use crate::guild::access::Own;
+use crate::guild::raid_protection;
+use crate::guild::welcome;
+use crate::guild::welcome_experiments;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -269,7 +274,12 @@ async fn show(
     }
     match tab {
         Tab::Arrival | Tab::Departure | Tab::Boost => {
-            if let Some(saved) = visit.ask_bot::<MessagesAnswer>(PATH).await {
+            if let Some(saved) = read_answer::<MessagesAnswer>(welcome::messages::read(
+                visit.engine(),
+                visit.member.clone(),
+            ))
+            .await
+            {
                 let channels = form_choices::writable_channels(&visit)
                     .await
                     .unwrap_or_default();
@@ -283,8 +293,14 @@ async fn show(
         }
         Tab::AutoRoles => {
             let (saved, shield) = tokio::join!(
-                visit.ask_bot::<MessagesAnswer>(PATH),
-                visit.ask_bot::<ShieldAnswer>("/raid-protection"),
+                read_answer::<MessagesAnswer>(welcome::messages::read(
+                    visit.engine(),
+                    visit.member.clone()
+                )),
+                read_answer::<ShieldAnswer>(raid_protection::settings::read(
+                    visit.engine(),
+                    Own(visit.member.clone())
+                )),
             );
             if let Some(saved) = saved {
                 let roles = form_choices::roles(&visit).await.unwrap_or_default();
@@ -293,7 +309,12 @@ async fn show(
             }
         }
         Tab::Thread => {
-            if let Some(saved) = visit.ask_bot::<ThreadAnswer>("/welcome-thread").await {
+            if let Some(saved) = read_answer::<ThreadAnswer>(welcome::thread::read(
+                visit.engine(),
+                visit.member.clone(),
+            ))
+            .await
+            {
                 let channels = form_choices::writable_channels(&visit)
                     .await
                     .unwrap_or_default();
@@ -302,7 +323,12 @@ async fn show(
             }
         }
         Tab::Experiments => {
-            if let Some(listed) = visit.ask_bot::<Experiments>("/welcome-experiments").await {
+            if let Some(listed) = read_answer::<Experiments>(welcome_experiments::read(
+                visit.engine(),
+                visit.member.clone(),
+            ))
+            .await
+            {
                 let zone = visit.timezone(&engine).await?;
                 let here = link_to(id, &format!("{base}{}", tab.end()));
                 let api = format!("/api/dashboard/guilds/{id}");

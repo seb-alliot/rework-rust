@@ -1,8 +1,8 @@
 //! The thread of a card: its comments, and what happened to it, the latest
 //! first.
 use chrono_tz::Tz;
+use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
-use runique::serde_json::Value as Json;
 
 use super::{Rights, kinds::link_label, saved::Event};
 use crate::pages::dashboard::shared::translated_texts::{day_and_time, text, text_with};

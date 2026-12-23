@@ -1,7 +1,7 @@
 //! The quests in the database.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 use sea_orm::{ActiveValue::Unchanged, Condition, Iterable, SqlErr, TransactionTrait};
-use serde_json::{Value, json};
 
 use super::{
     definition::{Definition, RPG_GUILD},

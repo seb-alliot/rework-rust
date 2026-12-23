@@ -43,7 +43,7 @@
                             <tr data-turns="{{ row.sort_turns }}"
                                 data-median="{{ row.sort_median }}"
                                 data-unanswered="{{ row.sort_unanswered }}">
-                                <th scope="row">{{ row.name }}</th>
+                                <th scope="row">{{ <sheet_link name={row.name} href={row.sheet} /> }}</th>
                                 <td class="table__number">{{ row.turns }}</td>
                                 <td class="table__number">{{ row.median }}</td>
                                 <td class="table__number">{{ row.unanswered }}</td>

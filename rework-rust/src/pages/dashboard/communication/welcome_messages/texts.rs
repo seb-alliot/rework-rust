@@ -155,6 +155,7 @@ pub const TEXTS: &[&str] = &[
     "wx_share",
     "wx_ship_short",
     "wx_shipped",
+    "wx_ship",
     "wx_start",
     "wx_start_desc",
     "wx_start_title",

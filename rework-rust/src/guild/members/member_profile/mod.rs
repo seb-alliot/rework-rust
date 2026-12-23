@@ -10,8 +10,8 @@ mod timeline;
 
 use chrono::NaiveDate;
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::json;
 
 use self::timeline::Asked;
 use crate::guild::{
@@ -25,7 +25,7 @@ use crate::{
 };
 
 /// The module the sheet belongs to, and its section.
-const MEMBERS: &str = "members";
+pub(super) const MEMBERS: &str = "members";
 
 const DEFAULT_TIMEZONE: Tz = Tz::Europe__Paris;
 

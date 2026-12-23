@@ -1,7 +1,7 @@
 //! `GET /raid-protection/invite-requests`: the invitations members asked for,
 //! the latest first. Approving one recreates it on Discord: the bot does it.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{Doing, MOST_LISTED, enter};
 use crate::{

@@ -1,5 +1,6 @@
 // The levels of `economy/difficulties.html`: the server says first what one of them
 // would change, then changes it.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const MOST_SHOWN = 3;
@@ -29,10 +30,11 @@ for (const levels of document.querySelectorAll('[data-difficulties]')) {
         sample(preview).map((row) => filled(texts.row, row)).join('\n'),
         untouched > 0 && filled(texts.protected, { count: untouched }),
       ];
-      if (!confirm([button.dataset.question, ...details].filter(Boolean).join('\n\n'))) return;
+      const question = [button.dataset.question, ...details].filter(Boolean).join('\n');
+      if (!await asks(question, { confirmLabel: texts.apply, tone: 'warning' })) return;
     }
     await send(method, address, { ...sent, difficulty });
-    if (updated === 0 && texts.untouched) alert(filled(texts.untouched, { count: catalogItems ?? 0 }));
+    if (updated === 0 && texts.untouched) notices.success(filled(texts.untouched, { count: catalogItems ?? 0 }));
     location.reload();
   }
 
@@ -43,7 +45,7 @@ for (const levels of document.querySelectorAll('[data-difficulties]')) {
     try {
       await pick(button);
     } catch ({ reason }) {
-      alert(typeof reason === 'string' ? reason : document.body.dataset.saveFailed);
+      notices.error(typeof reason === 'string' ? reason : document.body.dataset.saveFailed);
     }
     for (const one of buttons) one.disabled = false;
   });

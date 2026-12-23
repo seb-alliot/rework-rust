@@ -1,0 +1,22 @@
+{# Who has access everywhere, or none: a line of `/admin/security`. `account`: a
+   `Line` of `pages/administration/security.rs`; its button goes between its tags. #}
+{% component global_account(account) %}
+<li>
+    {% if account.avatar %}
+        <img src="{{ account.avatar }}"
+             alt=""
+             width="36"
+             height="36"
+             loading="lazy"
+             crossorigin="anonymous">
+    {% else %}
+        <span class="global-accounts__initial" aria-hidden="true">{{ account.initial }}</span>
+    {% endif %}
+    <div>
+        <b>{{ account.name }}</b>
+        <small>{{ account.id }}</small>
+        {% if account.reason %}<p>{{ account.reason }}</p>{% endif %}
+    </div>
+    {{ body }}
+</li>
+{% endcomponent global_account %}

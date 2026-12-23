@@ -1,0 +1,156 @@
+//! `GET /automod/discord-events?days=&userId=&ruleId=&limit=&offset=`: what
+//! Discord's own AutoMod stopped, by rule and by member over the same days.
+use std::cmp::Reverse;
+
+use runique::prelude::serde_json::{Value, json};
+use runique::prelude::*;
+
+use super::check_read;
+use crate::{
+    common::{db::now, response::Failure, sent_values::leading_number, whole_row::whole_row},
+    discord::identities::{self, Identity},
+    entities::discord_auto_mod_event::{Column, Entity},
+    guild::access::InGuild,
+};
+
+const USUAL_DAYS: i64 = 7;
+const MOST_DAYS: i64 = 90;
+const USUAL_PAGE: i64 = 50;
+const LARGEST_PAGE: i64 = 100;
+const MOST_RULES: usize = 20;
+const MOST_MEMBERS: u64 = 5;
+const AVATAR_SIZE: u16 = 64;
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Asked {
+    days: String,
+    limit: String,
+    offset: String,
+    user_id: String,
+    rule_id: String,
+}
+
+/// The number asked, `usual` for none or zero, within 1 and `most`.
+fn asked_number(sent: &str, usual: i64, most: i64) -> i64 {
+    leading_number(sent)
+        .filter(|number| *number != 0)
+        .unwrap_or(usual)
+        .clamp(1, most)
+}
+
+/// The events since then, of the member and the rule asked.
+fn since(guild_id: &str, start: NaiveDateTime, asked: &Asked) -> Select<Entity> {
+    let mut events = Entity::find()
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::CreatedAt.gte(start));
+    let (user_id, rule_id) = (asked.user_id.trim(), asked.rule_id.trim());
+    if !user_id.is_empty() {
+        events = events.filter(Column::UserId.eq(user_id));
+    }
+    if !rule_id.is_empty() {
+        events = events.filter(Column::RuleId.eq(rule_id));
+    }
+    events
+}
+
+/// Someone nobody knows keeps their identifier for a name.
+fn shown_member(user_id: &str, known: &HashMap<String, Identity>) -> Value {
+    let identity = known.get(user_id);
+    json!({
+        "userId": user_id,
+        "name": identity.map_or(user_id, |identity| identity.name.as_str()),
+        "avatar": identity.and_then(|identity| identity.avatar_url.as_deref()),
+    })
+}
+
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Query(asked): Query<Asked>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    check_read(db, &member).await?;
+    // Each server keeps its own journal, even inside a network.
+    let guild_id = member.guild_id.as_str();
+    let days = asked_number(&asked.days, USUAL_DAYS, MOST_DAYS);
+    let page = asked_number(&asked.limit, USUAL_PAGE, LARGEST_PAGE);
+    let offset = leading_number(&asked.offset).unwrap_or(0);
+    let start = now() - chrono::TimeDelta::days(days);
+
+    let events = since(guild_id, start, &asked)
+        .order_by_desc(Column::CreatedAt)
+        .limit(page.unsigned_abs())
+        .offset(u64::try_from(offset).unwrap_or(0))
+        .all(db);
+    let by_rule = since(guild_id, start, &asked)
+        .select_only()
+        .columns([Column::RuleId, Column::RuleName, Column::Managed])
+        .column_as(Column::Id.count(), "events")
+        .group_by(Column::RuleId)
+        .group_by(Column::RuleName)
+        .group_by(Column::Managed)
+        .into_tuple::<(String, String, bool, i64)>()
+        .all(db);
+    let by_member = since(guild_id, start, &asked)
+        .select_only()
+        .column(Column::UserId)
+        .column_as(Column::Id.count(), "events")
+        .group_by(Column::UserId)
+        .order_by_desc(Column::Id.count())
+        .order_by_asc(Column::UserId)
+        .limit(MOST_MEMBERS)
+        .into_tuple::<(String, i64)>()
+        .all(db);
+    let (events, mut by_rule, by_member) = tokio::try_join!(events, by_rule, by_member)?;
+
+    // Every event has a rule, and a server has few of them: their counts give
+    // the total.
+    let total: i64 = by_rule.iter().map(|(.., events)| events).sum();
+    by_rule.sort_by_key(|(.., events)| Reverse(*events));
+    by_rule.truncate(MOST_RULES);
+    let mut user_ids: Vec<&str> = events
+        .iter()
+        .map(|event| event.user_id.as_str())
+        .chain(by_member.iter().map(|(user_id, _)| user_id.as_str()))
+        .collect();
+    user_ids.sort_unstable();
+    user_ids.dedup();
+    let known = identities::of_members(db, guild_id, &user_ids, AVATAR_SIZE).await?;
+
+    let shown: Vec<Value> = events
+        .iter()
+        .map(|event| {
+            let mut shown = whole_row(event);
+            shown["user"] = shown_member(&event.user_id, &known);
+            shown
+        })
+        .collect();
+    let by_rule: Vec<Value> = by_rule
+        .iter()
+        .map(|(rule_id, rule_name, managed, count)| {
+            json!({
+                "ruleId": rule_id,
+                "ruleName": rule_name,
+                "managed": managed,
+                "count": count,
+            })
+        })
+        .collect();
+    let top_members: Vec<Value> = by_member
+        .iter()
+        .map(|(user_id, count)| {
+            let mut shown = shown_member(user_id, &known);
+            shown["count"] = json!(count);
+            shown
+        })
+        .collect();
+    Ok(Json(json!({
+        "days": days,
+        "total": total,
+        "events": shown,
+        "byRule": by_rule,
+        "topUsers": top_members,
+    }))
+    .into_response())
+}

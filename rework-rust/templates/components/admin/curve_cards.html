@@ -1,0 +1,26 @@
+{# A card for each curve, the one of the picked figure being shown, in lines or in
+   bars. `cards`: those of `pages/administration/server_sheet/overview.rs`;
+   `hint`: said under their title; `nothing`: in place of the curve without two
+   days to draw. #}
+{% component admin_curve_cards(cards, hint: string, nothing: string, drawing: string) %}
+{% for card in cards %}
+    <div data-panel="curve:{{ card.name }}"
+         {% if not card.is_shown %}hidden{% endif %}>
+        {% set drawings %}
+            <div data-shows-panels="drawing">
+                {{ <filters label={drawing} filters={card.drawings} /> }}
+            </div>
+        {% endset %}
+        {% <admin_card title={card.title} description={hint} actions={drawings}> %}
+            {% for drawn in card.charts %}
+                <div data-panel="drawing:{{ drawn.name }}"
+                     {% if not drawn.is_shown %}hidden{% endif %}>
+                    {{ <series_chart chart={drawn.chart} /> }}
+                </div>
+            {% else %}
+                <p class="admin-none">{{ nothing }}</p>
+            {% endfor %}
+        {% </admin_card> %}
+    </div>
+{% endfor %}
+{% endcomponent admin_curve_cards %}

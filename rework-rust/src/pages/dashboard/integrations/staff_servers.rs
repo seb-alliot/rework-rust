@@ -4,6 +4,9 @@
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::staff_server;
+use crate::guild::staff_server::linked_servers;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -216,7 +219,7 @@ pub async fn staff_server(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, links) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Vec<Link>>(PATH),
+        read_answer::<Vec<Link>>(linked_servers::read(visit.engine(), visit.member.clone())),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -271,10 +274,12 @@ impl Link {
         let (roles, notifications) = if is_open {
             let (roles, notifications) = tokio::join!(form_choices::roles(visit), async {
                 if self.is_main {
-                    let places = visit
-                        .ask_bot::<StaffPlaces>("/staff-server/channels")
-                        .await
-                        .unwrap_or_default();
+                    let places = read_answer::<StaffPlaces>(staff_server::channels::read(
+                        visit.engine(),
+                        visit.member.clone(),
+                    ))
+                    .await
+                    .unwrap_or_default();
                     Some(self.notifications(places))
                 } else {
                     None

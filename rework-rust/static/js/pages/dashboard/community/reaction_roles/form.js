@@ -2,6 +2,7 @@
 // Discord will show of it, and what is sent to the bot. The rules are the bot's
 // (`packages/contracts/src/types/reactionRoles.ts`).
 import { bodyOf } from 'kotbo/actions';
+import { asks, notices } from 'kotbo/notices';
 import { markdownOf } from 'kotbo/markdown';
 
 const form = document.querySelector('#rr-form');
@@ -175,7 +176,7 @@ form.addEventListener('submit', (event) => {
   if (!refusal) return;
   event.preventDefault();
   event.stopPropagation();
-  if (menu.title) alert(refusal);
+  if (menu.title) notices.error(refusal);
   else form.elements.title.reportValidity();
 });
 form.addEventListener('kotbo:write', ({ detail }) => {
@@ -202,7 +203,10 @@ form.addEventListener('kotbo:write', ({ detail }) => {
 // ── Closing ─────────────────────────────────────────────────────────────────
 // A menu that was changed and not published is only dropped on purpose.
 const opened = JSON.stringify(bodyOf(form));
-const mayClose = () => JSON.stringify(bodyOf(form)) === opened || confirm(texts.discard);
+const isChanged = () => JSON.stringify(bodyOf(form)) !== opened;
+async function asksToClose() {
+  if (await asks(texts.discard, { confirmLabel: texts.discardLabel, tone: 'warning' })) dialog.close();
+}
 
 function isAround({ target, clientX, clientY }) {
   if (target !== dialog) return false;
@@ -210,11 +214,16 @@ function isAround({ target, clientX, clientY }) {
   return clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom;
 }
 dialog.addEventListener('cancel', (event) => {
-  if (!mayClose()) event.preventDefault();
+  // The window of the question is another dialog; its own `cancel` doesn't bubble.
+  if (!isChanged()) return;
+  event.preventDefault();
+  asksToClose();
 });
 dialog.addEventListener('click', (event) => {
   if (!event.target.closest('[data-closes]') && !isAround(event)) return;
-  if (!mayClose()) event.stopPropagation();
+  if (!isChanged()) return;
+  event.stopPropagation();
+  asksToClose();
 }, true);
 
 update();

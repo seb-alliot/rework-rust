@@ -3,10 +3,14 @@
 //! `SecurityQuickSetup.svelte` and `AutomodPresetPicker.svelte`. A level only
 //! writes its own fields (`AUTOMOD_PRESETS` of `@kotbo/shared`): both PATCH
 //! leave the others as they are.
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::prelude::*;
-use serde_json::{Map, Value, json};
 
 use crate::common::response::Failure;
+use crate::guild::access::Own;
+use crate::guild::automod;
+use crate::guild::raid_protection;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -182,8 +186,11 @@ pub async fn quick_setup(
 ) -> Result<Response, Failure> {
     let (shell, filters, raid) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>("/automod"),
-        visit.ask_bot::<Answer>("/raid-protection"),
+        read_answer::<Answer>(automod::filters::read(visit.engine(), visit.member.clone())),
+        read_answer::<Answer>(raid_protection::settings::read(
+            visit.engine(),
+            Own(visit.member.clone())
+        )),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());

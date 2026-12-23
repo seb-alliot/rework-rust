@@ -1,0 +1,12 @@
+{# What is known of something, a line each. `facts`: a list of `Fact` of
+   `pages/administration/figures.rs`. #}
+{% component admin_facts(facts) %}
+<dl class="admin-facts">
+    {% for fact in facts %}
+        <div>
+            <dt>{{ fact.label }}</dt>
+            <dd {% if fact.is_code %}class="admin-facts__code"{% endif %}>{{ <local_date date={fact.value} /> }}</dd>
+        </div>
+    {% endfor %}
+</dl>
+{% endcomponent admin_facts %}

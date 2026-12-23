@@ -1,7 +1,7 @@
 //! What waits for the staff: the reports of members, the invites asked, and
 //! the lineage of a member's invites (`?user=` of the address).
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use crate::pages::dashboard::shared::{
     discord_text::{Piece, pieces},

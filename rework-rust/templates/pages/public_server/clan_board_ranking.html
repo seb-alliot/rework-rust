@@ -1,0 +1,57 @@
+{# The clans of `clan_board.html`, the latest points beside them. #}
+<div class="board-ranking">
+    <div class="board-clans">
+        {% for clan in board.clans %}
+            {% set card = clan.card %}
+            <article class="pub-card" data-style="--clan: {{ card.color }};">
+                <header>
+                    <span class="clan-rank" {% if loop.first %}data-podium="1"{% endif %}>{{ loop.index }}</span>
+                    <i class="clan-dot"></i>
+                    <div>
+                        <h2>{{ card.name }}</h2>
+                        <p>{{ card.members }}</p>
+                    </div>
+                    <p>
+                        {{ text.clan_public_season_xp_label }}<b>{{ card.points }}</b>
+                        {% if card.owed_badge %}
+                            <small title="{{ text.clan_public_credit_badge_hint }}">{{ card.owed_badge }}</small>
+                        {% endif %}
+                    </p>
+                </header>
+                {% if clan.raid or clan.quests %}
+                    <div class="board-progress">
+                        {% if clan.raid %}
+                            {{ <adventure_bar bar={clan.raid} name={clan.boss} icon="crown" text={text} is_raid={true} /> }}
+                        {% endif %}
+                        {% for bar in clan.quests %}
+                            <details id="quest-{{ card.id }}-{{ bar.quest.id }}">
+                                <summary aria-label="{{ text.clan_board_quest_detail }} : {{ bar.quest.name }}">{{ <adventure_bar bar={bar} name={bar.quest.name} icon={bar.quest.icon} text={text} /> }}</summary>
+                                <div class="board-progress__detail">
+                                    {{ bar.quest.description }}
+                                    <small>{{ bar.quest.goal }} · {{ <public_clock clock={bar.quest.clock} /> }}</small>
+                                </div>
+                            </details>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                <details class="board-fold" id="members-{{ card.id }}">
+                    <summary>
+                        {{ text.clan_board_fold_members }}<small>{{ card.member_count }}</small>{{ <icon name="chevron-down" size={14} /> }}
+                    </summary>
+                    {{ <public_clan_members clan={card} text={text} /> }}
+                </details>
+                {% if card.owed %}
+                    <details class="board-fold" id="debts-{{ card.id }}">
+                        <summary>
+                            {{ text.clan_public_tab_debts }}<small>{{ card.owed }}</small>{{ <icon name="chevron-down" size={14} /> }}
+                        </summary>
+                        {{ <public_clan_debtors debtors={clan.debtors} /> }}
+                    </details>
+                {% elif board.has_debts %}
+                    <p class="board-fold board-fold--none">{{ text.clan_board_fold_no_debt }}</p>
+                {% endif %}
+            </article>
+        {% endfor %}
+    </div>
+    {{ <public_clan_latest scores={board.scores} text={text} /> }}
+</div>

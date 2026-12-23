@@ -1,0 +1,11 @@
+{# What a public page says when it has nothing to show. `notice`: a `Notice` of
+   `pages/public_pages/server/mod.rs`. A link, if any, goes between its tags. #}
+{% component public_state(notice) %}
+<div class="pub-card pub-state{% if notice.is_failure %} pub-state--failure{% endif %}"
+     {% if notice.is_failure %}role="alert"{% endif %}>
+    <span class="pub-state__icon">{{ <icon name={notice.icon} size={22} /> }}</span>
+    <h2>{{ notice.title }}</h2>
+    <p>{{ notice.text }}</p>
+    {% if body %}{{ body }}{% endif %}
+</div>
+{% endcomponent public_state %}

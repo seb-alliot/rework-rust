@@ -10,6 +10,8 @@ use super::{
     dates::instant,
     overview::{Ask, read_legacy_as},
 };
+use crate::guild::analytics::moderation_trends;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::{
     moderation::discord_logs::automod_triggers::{self, AutomodTriggers},
     shared::{
@@ -276,7 +278,14 @@ pub async fn load(
             (None, None)
         } else {
             tokio::join!(
-                ask.visit.ask_bot::<TrendsAnswer>(&trends_path),
+                read_answer::<TrendsAnswer>(async {
+                    moderation_trends::read(
+                        ask.visit.engine(),
+                        ask.visit.member.clone(),
+                        query_in(&trends_path)?,
+                    )
+                    .await
+                }),
                 AutomodTriggers::ask_at(
                     ask.visit,
                     asked,

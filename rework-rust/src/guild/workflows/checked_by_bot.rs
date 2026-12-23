@@ -1,13 +1,11 @@
 //! What the bot says of a workflow's graph. The catalog of the nodes and the
 //! engine that runs them are the bot's: it judges a graph, this server saves
 //! it. Nothing the bot answers opens a right or reaches the database as it is.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Value, json};
 
-use crate::{bot::internal, common::response::Failure};
+use crate::{common::response::Failure, routes::bot_rust::workflows};
 
-/// Checking asks Discord about the author and the channels of the graph.
-const LONGEST_WAIT: Duration = Duration::from_secs(20);
 /// Longer than any name of the catalog: nothing else is kept as a trigger.
 const LONGEST_TRIGGER: usize = 100;
 const MOST_LISTED: usize = 500;
@@ -52,9 +50,7 @@ struct Validated {
 /// What is wrong in `graph`, for the editor: nothing is saved.
 pub async fn issues_of(graph: &Value) -> Result<Vec<Value>, Failure> {
     let sent = json!({ "graph": graph });
-    let validated: Validated = internal::ask("workflows/validate", &sent, LONGEST_WAIT)
-        .await
-        .map_err(unavailable)?;
+    let validated: Validated = workflows::validate(&sent).await.map_err(unavailable)?;
     Ok(listed(validated.issues))
 }
 
@@ -67,9 +63,7 @@ pub async fn accepted(
     author: Option<&str>,
 ) -> Result<Accepted, Failure> {
     let sent = json!({ "guildId": guild_id, "graph": graph, "actorUserId": author });
-    let checked: Checked = internal::ask("workflows/check", &sent, LONGEST_WAIT)
-        .await
-        .map_err(unavailable)?;
+    let checked: Checked = workflows::check(&sent).await.map_err(unavailable)?;
     if let Some(refusal) = checked.refusal.filter(|refusal| !refusal.is_empty()) {
         return Err(Failure::refused(StatusCode::FORBIDDEN, &refusal));
     }

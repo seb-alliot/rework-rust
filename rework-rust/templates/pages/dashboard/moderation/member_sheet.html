@@ -1,0 +1,247 @@
+{# `page`: a `SheetPage` of `pages/dashboard/moderation/member_sheet/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}
+    {% if page.sheet %}{{ page.sheet.identity.name }}{% else %}{{ page.text.mp_not_found }}{% endif %} · {{ shell.guild.name }}
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/server_tag.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/data/booster_badge.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/data/identity_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    {% if page.sheet and page.sheet.summary %}
+        <link rel="stylesheet"
+              href='{% static "components/analytics/kpi_tile.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/analytics/metric_tabs.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/analytics/series_chart.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/analytics/chart_card.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/aegis/member_climate_card.css" %}'>
+    {% endif %}
+    {% if page.sheet and page.sheet.timeline %}
+        <link rel="stylesheet"
+              href='{% static "components/member_sheet/timeline.css" %}'>
+    {% endif %}
+    {% if page.sheet and page.sheet.relations %}
+        <link rel="stylesheet"
+              href='{% static "components/analytics/bar_list.css" %}'>
+    {% endif %}
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/moderation/member_sheet.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = page.text %}
+    {% if not page.sheet %}
+        {% <section_card flush={true}> %}
+        {% <empty_state title={text.mp_not_found} description={page.why_not} icon="user-x"> %}
+        {{ <button label={text.mp_back} href={page.back} icon="arrow-left" size="sm" /> }}
+        {% </empty_state> %}
+        {% </section_card> %}
+    {% else %}
+        {% set sheet = page.sheet %}
+        {% set who = sheet.identity %}
+        {% set badges -%}
+            {% if who.server_tag %}{{ <server_tag tag={who.server_tag.text} badge_url={who.server_tag.badge_url} title={text.mcm_open_server_details} href={who.server_tag.sheet or ""} /> }}{% endif %}
+            {% if who.boost %}{{ <booster_badge step={who.boost.step} title={who.boost.title} /> }}{% endif %}
+            {% for badge in who.badges %}{{ <badge label={badge.label} tone={badge.tone} /> }}{% endfor %}
+        {%- endset %}
+        <div class="member-sheet">
+            <aside class="member-sheet__rail">
+                <div>{{ <button label={text.mp_back} href={page.back} icon="arrow-left" variant="ghost" size="sm" /> }}</div>
+                {{ <identity_card
+                    title={who.name}
+                    subtitle={who.handle}
+                    banner_url={who.banner_url}
+                    pictures={who.pictures}
+                    badges_html={badges}
+                    facts={who.facts}
+                /> }}
+                <div class="member-sheet__actions">
+                    {% if sheet.may_moderate %}
+                        <a class="btn btn-primary btn-sm member-sheet__moderate"
+                           href="{{ sheet.case }}">{{ <icon name="shield" size={15} /> }}{{ text.mp_moderate }}</a>
+                    {% endif %}
+                    {{ <button label={text.mp_open_case} href={sheet.case} icon="folder" size="sm" /> }}
+                    {{ <button label={text.mp_messages} href={sheet.case ~ "/messages"} icon="message-square" size="sm" /> }}
+                    {{ <button label={text.mcm_identity_history} href={sheet.case ~ "/identite"} icon="history" size="sm" /> }}
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            data-copies="member-id"
+                            data-copied="{{ text.mp_id_copied }}">
+                        {{ <icon name="copy" size={15} /> }}{{ text.mp_copy_id }}
+                    </button>
+                    <span id="member-id" hidden>{{ page.id }}</span>
+                </div>
+                {% if sheet.risk %}
+                    {% <section_card title={text.mp_risk_title}> %}
+                    <div class="member-risk">
+                        <p class="member-risk__level">
+                            <strong>{{ sheet.risk.level }}/100</strong>
+                            {{ <badge label={sheet.risk.label} tone={sheet.risk.tone} /> }}
+                        </p>
+                        <div class="member-risk__meter" aria-hidden="true">
+                            <span data-style="width: {{ sheet.risk.level }}%;"></span>
+                        </div>
+                        <p class="member-risk__detail">{{ sheet.risk.detail }}</p>
+                    </div>
+                    {% </section_card> %}
+                {% endif %}
+            </aside>
+            <div class="member-sheet__main">
+                {{ <page_tabs label={who.name} tabs={sheet.sections} /> }}
+                {% if sheet.signals %}
+                    <ul class="member-signals" aria-label="{{ text.mp_signals }}">
+                        {% for signal in sheet.signals %}
+                            <li>{{ <badge label={signal.label} tone={signal.tone} icon={signal.icon} /> }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {% if sheet.summary %}
+                    {% if sheet.note %}
+                        <div class="member-note">
+                            {% if sheet.may_moderate %}
+                                {% <callout text={sheet.note} title={text.mp_note}> %}
+                                {{ <button label={text.mp_edit_note} href={sheet.case ~ "/notes"} variant="ghost" size="sm" /> }}
+                                {% </callout> %}
+                            {% else %}
+                                {{ <callout text={sheet.note} title={text.mp_note} /> }}
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    <section class="member-tiles" aria-label="{{ text.mp_brief }}">
+                        {% for tile in sheet.summary.tiles %}{{ <kpi_tile label={tile.label} value={tile.value} hint={tile.hint} /> }}{% endfor %}
+                    </section>
+                    {% set curve = sheet.summary.curve %}
+                    {% set about = "" %}
+                    {% if curve %}
+                        {% set about = curve.description %}
+                    {% endif %}
+                    {% <section_card title={text.mp_activity_title} description={about}> %}
+                    {% if curve and curve.card %}
+                        <div data-keeps-chart>{{ <chart_card card={curve.card} text={text} /> }}</div>
+                    {% else %}
+                        <p class="member-none">{{ text.mp_activity_empty }}</p>
+                    {% endif %}
+                    {% </section_card> %}
+                    {% if sheet.summary.climate %}
+                        {% set climate = sheet.summary.climate %}
+                        {{ <member_climate_card
+                            title={text.aegis_member_title}
+                            description={text.aegis_member_desc}
+                            empty_text={text.aegis_member_none}
+                            emotions_label={climate.emotions_label}
+                            recent_title={text.aegis_member_recent}
+                            metrics={climate.metrics}
+                            emotions={climate.emotions}
+                            points={climate.points}
+                            detections={climate.detections}
+                            has_data={climate.has_data}
+                        /> }}
+                    {% endif %}
+                {% elif sheet.timeline %}
+                    {% <section_card title={text.mp_timeline_title} description={text.mp_timeline_desc} flush={true}> %}
+                    <div class="member-sheet__filters">{{ <filters label={text.mp_timeline_title} filters={sheet.timeline.filters} /> }}</div>
+                    {% if sheet.timeline.has_failed %}
+                        {{ <empty_state title={text.mp_timeline_error} icon="history" /> }}
+                    {% elif sheet.timeline.months %}
+                        {{ <member_timeline timeline={sheet.timeline} text={text} /> }}
+                    {% else %}
+                        {{ <empty_state title={text.mp_timeline_empty} description={text.mp_timeline_empty_desc} icon="history" /> }}
+                    {% endif %}
+                    {% </section_card> %}
+                {% elif sheet.relations %}
+                    {% set talks = sheet.relations.talks %}
+                    {% if talks %}
+                        <div class="member-pair">
+                            {% <section_card title={text.mp_where}> %}{{ <bar_list items={talks.channels} empty={text.mp_where_empty} /> }}{% </section_card> %}
+                            {% <section_card title={text.mp_with_whom}> %}
+                            {% if talks.peers %}
+                                <ul class="member-people">
+                                    {% for peer in talks.peers %}
+                                        <li>{{ <linked_user member={peer.member} /> }}<span>{{ peer.total }}</span></li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="member-none">{{ text.mp_with_whom_empty }}</p>
+                            {% endif %}
+                            {% </section_card> %}
+                        </div>
+                    {% else %}
+                        {% <section_card flush={true}> %}{{ <empty_state title={text.mp_load_error} icon="users" /> }}{% </section_card> %}
+                    {% endif %}
+                    {% if sheet.relations.linked %}
+                        {% <section_card title={text.mp_linked}> %}
+                        <ul class="member-people">
+                            {% for account in sheet.relations.linked %}
+                                <li>{{ <linked_user member={account.member} /> }}<span>{{ account.status }}</span></li>
+                            {% endfor %}
+                        </ul>
+                        {% </section_card> %}
+                    {% endif %}
+                {% elif sheet.attributes %}
+                    {% set known = sheet.attributes %}
+                    <div class="member-pair">
+                        {% if known.roles %}
+                            {% <section_card title={known.roles_title}> %}
+                            <ul class="member-roles">
+                                {% for role in known.roles %}
+                                    <li>
+                                        <span data-style="background: {{ role.color }};" aria-hidden="true"></span>{{ role.name }}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                            {% </section_card> %}
+                        {% endif %}
+                        {% if known.changes %}
+                            {% <section_card title={text.mcm_identity_history} description={text.mcm_identity_history_desc}> %}
+                            <ul class="member-changes">
+                                {% for change in known.changes %}
+                                    <li>
+                                        {{ <icon name={change.icon} size={12} /> }}
+                                        <span class="member-changes__value">{{ change.value }}</span>
+                                        <small>{{ change.date }}</small>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                            <p class="member-changes__more">
+                                {{ <button label={text.mcm_see_more} href={sheet.case ~ "/identite"} variant="ghost" size="sm" full={true} /> }}
+                            </p>
+                            {% </section_card> %}
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if page.sheet %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/actions/copy.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "js/shared/local_dates.js" %}'></script>
+        {% if page.sheet.summary %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/chart_card.js" %}'></script>
+        {% endif %}
+        {% if page.sheet.timeline %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "js/pages/dashboard/moderation/member_sheet.js" %}'></script>
+        {% endif %}
+    {% endif %}
+{% endblock scripts %}

@@ -1,0 +1,5 @@
+{# A box to check, among others of a list: the label around it is the caller's.
+   Its script may leave it half checked. #}
+{% component checkbox(name: string, value: string) %}
+<input class="checkbox" type="checkbox" name="{{ name }}" value="{{ value }}">
+{% endcomponent checkbox %}

@@ -1,14 +1,16 @@
 //! `/dashboard/{guild_id}/forms/{form}/responses`: what was answered, one by one
 //! or put together, and the file of it all.
 use chrono_tz::Tz;
+use runique::prelude::serde_json::{Map, Value};
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
     prelude::*,
 };
-use serde_json::{Map, Value};
 
 use super::{MODULE, PATH, is_form_id, responses_of, statistics::Statistics, texts};
 use crate::common::response::Failure;
+use crate::guild::custom_forms;
+use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -181,8 +183,17 @@ pub async fn responses(
                 read(&visit, &form, from, SHOWN).await
             }
         };
-        let path = format!("/custom-forms/{form}");
-        let (answer, responses) = tokio::join!(visit.ask_bot::<Answer>(&path), responses);
+        let (answer, responses) = tokio::join!(
+            read_answer::<Answer>(async {
+                custom_forms::read_one(
+                    visit.engine(),
+                    visit.member.clone(),
+                    path_with("form_id", &form)?,
+                )
+                .await
+            }),
+            responses
+        );
         let (name, questions) = answer.map_or_else(
             || (None, Vec::new()),
             |Answer { form }| {
@@ -267,8 +278,17 @@ pub async fn export_responses(
     let search = asked
         .map(|Query(asked)| asked.q.to_lowercase())
         .unwrap_or_default();
-    let path = format!("/custom-forms/{form}");
-    let (answer, responses) = tokio::join!(visit.ask_bot::<Answer>(&path), every(&visit, &form));
+    let (answer, responses) = tokio::join!(
+        read_answer::<Answer>(async {
+            custom_forms::read_one(
+                visit.engine(),
+                visit.member.clone(),
+                path_with("form_id", &form)?,
+            )
+            .await
+        }),
+        every(&visit, &form)
+    );
     let (Some(Answer { form: read }), Some(responses)) = (answer, responses) else {
         return Ok(StatusCode::BAD_GATEWAY.into_response());
     };

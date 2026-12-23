@@ -103,6 +103,8 @@
                                         type="button"
                                         data-writes="PUT {{ command_access.api }}"
                                         data-body="{{ {"commandRestrictions": opened.others} | json_encode }}"
+                                        data-confirms-label="{{ text.commands_clear_all }}"
+                                        data-confirms-tone="warning"
                                         data-confirms="{{ text.commands_clear_all }} ?"
                                         data-tells-why>{{ text.commands_clear_all }}</button>
                             {% endif %}

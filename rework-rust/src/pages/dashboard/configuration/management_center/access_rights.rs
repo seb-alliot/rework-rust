@@ -2,6 +2,7 @@
 //! `access_rights.js` writes the rules of the sections that changed.
 use std::collections::BTreeMap;
 
+use runique::prelude::serde_json;
 use runique::prelude::*;
 
 use super::{

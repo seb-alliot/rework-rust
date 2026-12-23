@@ -1,12 +1,14 @@
 //! What happens to a player at the end of a journey. A server changes the events
 //! every server has by making its own version of them.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     Known,
     titles::{self, Title},
 };
+use crate::guild::economy::adventure_events;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     discord_text::{Piece, pieces},
     emojis::Emojis,
@@ -86,6 +88,8 @@ struct Delete {
     label: String,
     icon: &'static str,
     question: String,
+    confirm_label: String,
+    tone: &'static str,
 }
 
 #[derive(Serialize)]
@@ -122,7 +126,10 @@ struct Form {
 impl AdventuresTab {
     pub async fn of(known: &Known<'_>) -> Option<Self> {
         let (answer, titles) = tokio::join!(
-            known.visit.ask_bot::<Answer>("/economy/events"),
+            read_answer::<Answer>(adventure_events::read(
+                known.visit.engine(),
+                known.visit.member.clone()
+            )),
             titles::saved(known.visit),
         );
         let Answer { mut events, limits } = answer?;
@@ -198,6 +205,8 @@ impl Delete {
                     text("eco_events_restore_confirm"),
                     text("eco_events_restore_confirm_desc")
                 ),
+                confirm_label: text("eco_events_restore_btn"),
+                tone: "warning",
             }
         } else {
             Self {
@@ -205,6 +214,8 @@ impl Delete {
                 label: text("eco_events_delete_btn"),
                 icon: "trash-2",
                 question: text_with("eco_events_delete_confirm", &[("title", &event.title)]),
+                confirm_label: text("common_delete"),
+                tone: "danger",
             }
         }
     }

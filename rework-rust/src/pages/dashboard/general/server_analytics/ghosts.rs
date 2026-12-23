@@ -10,6 +10,9 @@ use super::{
     dates::{instant, written_day},
     overview::Ask,
 };
+use crate::guild::access::Own;
+use crate::guild::members::ghost_members;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     form_choices::{self, Choice},
     shown_members::{MemberFiles, ShownMember},
@@ -264,9 +267,19 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
     }
     let may_manage = ask.visit.member.access.can_manage_settings();
     let (overview, list, runs, roles) = tokio::join!(
-        ask.visit.ask_bot::<OverviewAnswer>("/ghost-members"),
+        read_answer::<OverviewAnswer>(ghost_members::read(
+            ask.visit.engine(),
+            Own(ask.visit.member.clone())
+        )),
         ask.visit.ask_bot::<MembersAnswer>(&list_path),
-        ask.visit.ask_bot::<RunsAnswer>("/ghost-members/runs"),
+        read_answer::<RunsAnswer>(async {
+            ghost_members::read_runs(
+                ask.visit.engine(),
+                Own(ask.visit.member.clone()),
+                query_in("/ghost-members/runs")?,
+            )
+            .await
+        }),
         async {
             if may_manage {
                 form_choices::roles(ask.visit).await

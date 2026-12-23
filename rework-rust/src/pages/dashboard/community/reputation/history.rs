@@ -7,11 +7,13 @@ use super::{
     answer::{Answer, Page, Vote},
 };
 use crate::{
-    common::format::is_discord_id,
+    common::{format::is_discord_id, response::Failure},
+    guild::reputation::votes,
     pages::dashboard::shared::{
         measures::PageTab,
         member_visit::Visit,
         page_links::query_of,
+        route_answers::{query_in, read_answer},
         shown_members::{MemberFiles, ShownMember},
         translated_texts::{date_and_time, signed, text, text_with},
     },
@@ -24,7 +26,7 @@ pub struct History {
     address: String,
     periods: Vec<PageTab>,
     member: Option<OneMember>,
-    /// `None` when the bot doesn't answer.
+    /// `None` when it can't be read.
     votes: Option<Vec<Shown>>,
     more: Option<String>,
 }
@@ -50,6 +52,7 @@ struct Shown {
     removal: String,
     /// The question to answer before it is removed.
     confirms: String,
+    confirm_label: String,
 }
 
 pub async fn load(
@@ -66,16 +69,16 @@ pub async fn load(
         .as_deref()
         .filter(|id| is_discord_id(id))
         .unwrap_or_default();
-    let page = visit
-        .ask_bot::<Page>(&format!(
-            "/reputation/votes{}",
-            query_of(&[
-                ("period", period.code()),
-                ("userId", member),
-                ("cursor", asked.cursor.as_deref().unwrap_or_default()),
-            ])
-        ))
-        .await;
+    let query = query_of(&[
+        ("period", period.code()),
+        ("userId", member),
+        ("cursor", asked.cursor.as_deref().unwrap_or_default()),
+    ]);
+    let page = read_answer::<Page>(async {
+        let query = query_in(&format!("/reputation/votes{query}"))?;
+        Ok::<_, Failure>(votes::read(visit.engine(), visit.member.clone(), query).await)
+    })
+    .await;
     let to = |period: &str, member: &str, cursor: &str| {
         let filters = [("period", period), ("member", member), ("cursor", cursor)];
         address(id, "/history", &filters)
@@ -136,26 +139,30 @@ fn shown(vote: Vote, files: &MemberFiles, zone: &Tz) -> Shown {
     );
     let points = vote.value.unwrap_or_default();
     let is_adjustment = vote.kind == ADJUSTMENT;
+    let removal = text(if is_adjustment {
+        "rep_delete_adjustment_title"
+    } else {
+        "rep_delete_vote_title"
+    });
     Shown {
         adjustment: is_adjustment
             .then(|| text_with("rep_history_adjustment", &[("points", &signed(points))])),
         takes: points < 0,
-        removal: text(if is_adjustment {
-            "rep_delete_adjustment_title"
-        } else {
-            "rep_delete_vote_title"
-        }),
+        confirm_label: text("rep_delete_vote_confirm"),
         confirms: if is_adjustment {
-            text_with(
-                "rep_delete_adjustment_desc",
-                &[
-                    ("points", &points.to_string()),
-                    ("receiver", &receiver.name),
-                ],
+            format!(
+                "{removal}\n\n{}",
+                text_with(
+                    "rep_delete_adjustment_desc",
+                    &[
+                        ("points", &points.to_string()),
+                        ("receiver", &receiver.name),
+                    ],
+                ),
             )
         } else {
             format!(
-                "{}\n\n• {}",
+                "{removal}\n\n{}\n\n• {}",
                 text_with(
                     "rep_delete_vote_desc",
                     &[("giver", &giver.name), ("receiver", &receiver.name)],
@@ -163,6 +170,7 @@ fn shown(vote: Vote, files: &MemberFiles, zone: &Tz) -> Shown {
                 text("rep_delete_vote_impact_gains"),
             )
         },
+        removal,
         date: date_and_time(&vote.created_at, zone),
         id: vote.id,
         giver,

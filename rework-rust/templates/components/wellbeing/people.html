@@ -21,7 +21,8 @@
      id="wb-people"
      data-load-failed="{{ text.toast_wb_load_failed }}"
      data-update-failed="{{ text.toast_wb_update_failed }}"
-     data-deletes="{{ text.wb_profiles_delete_q }} {{ text.wb_profiles_delete_warn }}"
+     data-deletes-label="{{ text.wb_profiles_delete_confirm }}"
+     data-deletes="{{ text.wb_profiles_delete_q }}&#10;{{ text.wb_profiles_delete_warn }}"
      data-title="{{ text.wb_profiles_title }}"
      {% if people.asked %}data-asked="{{ people.asked }}"{% endif %}>
     <section class="wb-people__list stack wb-tight"

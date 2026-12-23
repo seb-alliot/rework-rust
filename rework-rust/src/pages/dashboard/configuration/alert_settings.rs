@@ -1,9 +1,10 @@
 //! `/dashboard/{guild_id}/alerts`: who opens the dashboard besides the
 //! administrators, where the bot raises its alerts, and what it reports.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use crate::common::response::Failure;
+use crate::pages::dashboard::shared::route_answers::read_state;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -39,6 +40,7 @@ const TEXTS: &[&str] = &[
     "nset_reset_button",
     "nset_reset_desc",
     "nset_reset_title",
+    "nset_reset_confirm_button",
     "nset_section_discord_desc",
     "nset_section_discord_title",
     "nset_section_notifications_desc",
@@ -126,7 +128,7 @@ pub async fn alert_settings(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let (answer, roles, channels) = tokio::join!(
-        visit.ask_bot::<Answer>("/state"),
+        read_state::<Answer>(&visit),
         form_choices::roles(&visit),
         form_choices::writable_channels(&visit),
     );

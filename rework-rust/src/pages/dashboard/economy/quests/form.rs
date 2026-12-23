@@ -1,6 +1,6 @@
 //! The form of a quest: a saved one, a template or a blank one.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{
     Answer, Conditions, HOURS_PER_DAY, HOURS_PER_WEEK, Quest, Reward,

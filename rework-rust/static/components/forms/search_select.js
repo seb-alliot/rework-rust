@@ -13,7 +13,8 @@ function element(tag, className, attributes = {}) {
 function addSearch(select) {
   const { id } = select;
   const enhanced = select.hasAttribute('data-searchable-select');
-  const options = [...select.options].filter((option) => option.value);
+  const offered = () => [...select.options].filter((option) => option.value);
+  let options = offered();
   const picked = () => select.value ? select.selectedOptions[0]?.text ?? '' : '';
   const box = element('div', 'search-select');
   const input = element('input', 'input', {
@@ -208,6 +209,11 @@ function addSearch(select) {
 
   // Another script may pick too.
   select.addEventListener('change', () => { input.value = picked(); });
+  // Or offer others.
+  new MutationObserver(() => {
+    options = offered();
+    if (list.hidden) input.value = picked();
+  }).observe(select, { childList: true });
 
   // The label now leads to the search.
   select.id = `${id}-value`;

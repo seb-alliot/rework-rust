@@ -1,0 +1,156 @@
+//! `GET /staff/members`: the whole staff, each with their active warnings,
+//! their blacklist, their ongoing trial periods and their grade in each pole.
+//!
+//! The pages of the absences and of the planning only ask whether someone is
+//! blacklisted or on trial: without the section, that much stays and the
+//! reason goes.
+use runique::prelude::serde_json::{Value, json};
+use runique::prelude::*;
+
+use super::{DIRECTORY, grades_from_discord, member_sheet::shown_warning, poles};
+use crate::{
+    common::{format::iso_date, response::Failure},
+    entities::{
+        staff_blacklist as blacklist, staff_hierarchy as pole, staff_member,
+        staff_member_hierarchy_grade as pole_grade, staff_warning as warning,
+        testing_period::{self as period, TestingPeriodStatus},
+    },
+    guild::{
+        absences::rows, access::InGuild, features::sections::Sections, network::data_server,
+        tutoring::trial_periods::shown_period,
+    },
+};
+
+const DISCIPLINE: &str = "discipline";
+const TUTORING: &str = "tutoring";
+
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let open = Sections::of(db, &member, DIRECTORY).await?;
+    let sees = |section: &str| member.access.can_manage_settings() || open.rights(section).can_view;
+    let (sees_discipline, sees_tutoring) = (sees(DISCIPLINE), sees(TUTORING));
+    let data_id = data_server(db, &member.guild_id).await;
+    grades_from_discord::follow(&engine, &member.guild_id, &data_id).await;
+
+    let staff = staff_member::Entity::find()
+        .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
+        .order_by_asc(staff_member::Column::Grade)
+        .order_by_asc(staff_member::Column::CreatedAt)
+        .all(db)
+        .await?;
+    if staff.is_empty() {
+        return Ok(Json(json!({ "members": [] })).into_response());
+    }
+    let lines: Vec<&str> = staff.iter().map(|member| member.id.as_str()).collect();
+    let warnings = async {
+        if !sees_discipline {
+            return Ok(Vec::new());
+        }
+        warning::Entity::find()
+            .filter(warning::Column::StaffUserId.is_in(lines.iter().copied()))
+            .filter(warning::Column::IsActive.eq(true))
+            .all(db)
+            .await
+    };
+    let blacklisted = blacklist::Entity::find()
+        .filter(blacklist::Column::StaffUserId.is_in(lines.iter().copied()))
+        .filter(blacklist::Column::IsActive.eq(true))
+        .all(db);
+    let periods = period::Entity::find()
+        .filter(period::Column::StaffUserId.is_in(lines.iter().copied()))
+        .filter(period::Column::Status.eq(TestingPeriodStatus::Ongoing))
+        .all(db);
+    let grades = pole_grade::Entity::find()
+        .filter(pole_grade::Column::StaffMemberId.is_in(lines.iter().copied()))
+        .order_by_asc(pole_grade::Column::CreatedAt)
+        .all(db);
+    let (warnings, blacklisted, periods, grades) =
+        tokio::try_join!(warnings, blacklisted, periods, grades)?;
+
+    // Each pole is read once, however many members it has.
+    let pole_ids: HashSet<&str> = grades
+        .iter()
+        .map(|grade| grade.hierarchy_id.as_str())
+        .collect();
+    let known_poles = if pole_ids.is_empty() {
+        Vec::new()
+    } else {
+        pole::Entity::find()
+            .filter(pole::Column::Id.is_in(pole_ids))
+            .all(db)
+            .await?
+    };
+    let known_poles: HashMap<&str, Value> = known_poles
+        .iter()
+        .map(|pole| (pole.id.as_str(), poles::shown(pole)))
+        .collect();
+
+    let members: Vec<Value> = staff
+        .iter()
+        .map(|member| {
+            let line = &member.id;
+            let mut shown = rows::staff_member(member);
+            shown["warnings"] = warnings
+                .iter()
+                .filter(|warning| warning.staff_user_id == *line)
+                .map(shown_warning)
+                .collect();
+            shown["blacklistEntries"] = blacklisted
+                .iter()
+                .filter(|entry| entry.staff_user_id == *line)
+                .map(|entry| shown_entry(entry, sees_discipline))
+                .collect();
+            shown["testingPeriods"] = periods
+                .iter()
+                .filter(|period| period.staff_user_id == *line)
+                .map(|period| {
+                    if sees_tutoring {
+                        shown_period(period)
+                    } else {
+                        json!({ "id": period.id, "status": period.status.db_value() })
+                    }
+                })
+                .collect();
+            shown["hierarchyGrades"] = grades
+                .iter()
+                .filter(|grade| grade.staff_member_id == *line)
+                .map(|grade| {
+                    json!({
+                        "id": grade.id,
+                        "staffMemberId": grade.staff_member_id,
+                        "hierarchyId": grade.hierarchy_id,
+                        "grade": grade.grade,
+                        "joinedAt": iso_date(&grade.joined_at),
+                        "createdAt": iso_date(&grade.created_at),
+                        "updatedAt": iso_date(&grade.updated_at),
+                        "hierarchy": known_poles.get(grade.hierarchy_id.as_str()),
+                    })
+                })
+                .collect();
+            shown
+        })
+        .collect();
+    Ok(Json(json!({ "members": members })).into_response())
+}
+
+fn shown_entry(entry: &blacklist::Model, in_full: bool) -> Value {
+    if !in_full {
+        return json!({ "id": entry.id, "isActive": entry.is_active });
+    }
+    json!({
+        "id": entry.id,
+        "guildId": entry.guild_id,
+        "staffUserId": entry.staff_user_id,
+        "issuedByUserId": entry.issued_by_user_id,
+        "reason": entry.reason,
+        "startDate": iso_date(&entry.start_date),
+        "endDate": entry.end_date.as_ref().map(iso_date),
+        "isActive": entry.is_active,
+        "notes": entry.notes,
+        "createdAt": iso_date(&entry.created_at),
+        "updatedAt": iso_date(&entry.updated_at),
+    })
+}

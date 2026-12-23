@@ -1,0 +1,93 @@
+{# `logs`: a `LogsTab` of `pages/dashboard/moderation/member_case/logs.rs`. They are
+   filtered by `member_case.js`. #}
+{% component case_logs(logs, text) %}
+{% if logs.logs %}
+    {{ <search_focus form="case-log-filters" results="case-log-results" label={text.mcm_search_logs} close_label={text.common_close} /> }}
+    <form class="case-toolbar" id="case-log-filters" data-log-filters>
+        <select class="input"
+                name="module"
+                aria-label="{{ text.mcm_all_modules }}">
+            <option value="">{{ text.mcm_all_modules }}</option>
+            {% for module in logs.modules %}<option value="{{ module }}">{{ module }}</option>{% endfor %}
+        </select>
+        <select class="input"
+                name="source"
+                aria-label="{{ text.mcm_all_sources }}">
+            <option value="">{{ text.mcm_all_sources }}</option>
+            {% for source in logs.sources %}<option value="{{ source }}">{{ source }}</option>{% endfor %}
+        </select>
+        <label>
+            <span>{{ text.mcm_date_from }}</span>
+            <input class="input" type="date" name="from">
+        </label>
+        <label>
+            <span>{{ text.mcm_date_to }}</span>
+            <input class="input" type="date" name="to">
+        </label>
+        <select class="input"
+                name="order"
+                aria-label="{{ text.mcm_sort_newest }}">
+            <option value="desc">{{ text.mcm_sort_newest }}</option>
+            <option value="asc">{{ text.mcm_sort_oldest }}</option>
+        </select>
+    </form>
+    <div class="case-results" id="case-log-results">
+    <p class="case-quiet"
+       data-log-count="{{ logs.count }}"
+       aria-live="polite"></p>
+    <ol class="section-card case-logs" data-logs>
+        {% for log in logs.logs %}
+            <li data-module="{{ log.module }}"
+                data-source="{{ log.source }}"
+                data-at="{{ log.at }}"
+                data-searched="{{ log.searched }}">
+                <i aria-hidden="true"></i>
+                <div>
+                    <p class="case-list__head">
+                        <b>{{ log.action }}</b><small>{{ <local_date date={log.date} /> }}</small>
+                    </p>
+                    <small>{{ log.module }} · {{ log.source }}</small>
+                    {% if log.details %}
+                        <div class="log log__details case-logs__details">
+                            {% if log.channel or log.details.short %}
+                                <p>
+                                    {% if log.channel %}
+                                        <span class="log__field"><b>{{ text.lg_channel_label }}</b> {{ log.channel }}</span>
+                                    {% endif %}
+                                    {% for field in log.details.short %}{{ <log_field field={field} /> }}{% endfor %}
+                                </p>
+                            {% endif %}
+                            {% for field in log.details.long %}
+                                <blockquote>
+                                    {{ <log_field field={field} title={text.lg_col_details} long={true} /> }}
+                                </blockquote>
+                            {% endfor %}
+                            {% if log.details.links %}
+                                <p class="log__links">
+                                    {% for link in log.details.links %}
+                                        <a href="{{ link.href }}" target="_blank" rel="noopener noreferrer">{{ <icon name={link.icon} size={12} /> }}{{ link.label }}</a>
+                                    {% endfor %}
+                                </p>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ol>
+    <div data-no-log hidden>
+        {% <section_card flush={true}> %}
+        {% <empty_state title={text.mcm_no_log_match} icon="search"> %}
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-clears-logs>
+            {{ <icon name="rotate-ccw" size={15} /> }}{{ text.mcx_clear_filters }}
+        </button>
+        {% </empty_state> %}
+        {% </section_card> %}
+    </div>
+    </div>
+{% else %}
+    {% <section_card flush={true}> %}{{ <empty_state title={text.mcm_no_log} icon="history" /> }}{% </section_card> %}
+{% endif %}
+{% endcomponent case_logs %}

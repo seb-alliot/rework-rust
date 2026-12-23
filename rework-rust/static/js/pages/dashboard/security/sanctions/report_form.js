@@ -1,6 +1,7 @@
 // The report of a sanction, written in its dossier: the articles it names,
 // its proofs (links, files sent, transcripts, messages taken from Discord), and
 // what the bot asks before it keeps it, as the form of `Sanctions.svelte`.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { markdownOf } from 'kotbo/markdown';
 
@@ -88,7 +89,7 @@ if (form) {
     const [picked] = file.files;
     file.value = '';
     if (!picked) return;
-    if (picked.size > 10 * 1024 * 1024) return alert(box.dataset.tooLarge);
+    if (picked.size > 10 * 1024 * 1024) return notices.error(box.dataset.tooLarge);
     const label = uploads.querySelector('span');
     const before = label.textContent;
     uploads.disabled = true;
@@ -104,7 +105,7 @@ if (form) {
       const answer = await send('POST', `${box.dataset.api}/sanctions/evidence-files`, { sanctionId: box.dataset.sanction || null, fileName: picked.name, mimeType: picked.type, data });
       if (answer?.id) addLinks([`${location.origin}/sanction-evidence/${answer.id}`]);
     } catch (error) {
-      alert(error?.message === 'read' ? box.dataset.readError : (typeof error?.reason === 'string' && error.reason) || box.dataset.uploadError);
+      notices.error(error?.message === 'read' ? box.dataset.readError : (typeof error?.reason === 'string' && error.reason) || box.dataset.uploadError);
     } finally {
       uploads.disabled = false;
       label.textContent = before;

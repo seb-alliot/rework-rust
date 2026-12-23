@@ -1,19 +1,18 @@
 //! `/leveling/rewards`: the role a member gets on reaching a level. They
 //! belong to the server itself, even inside a network.
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::json;
 
+use super::LEVELING;
 use crate::{
-    common::{bot_cache::forget_server_at_once, request::JsonBody, response::Failure},
+    cache::shared_with_bot::forget_server_at_once,
+    common::{request::JsonBody, response::Failure},
     entities::level_role_reward::{ActiveModel, Column, Entity},
     guild::{
         access::{InGuild, Own},
         features::sections::{self, Sections},
     },
 };
-
-/// The module, and its section.
-const LEVELING: &str = "leveling";
 
 #[derive(Deserialize)]
 pub struct RewardInPath {

@@ -9,6 +9,8 @@ use super::{
     answer::{Config, Saved},
 };
 use crate::common::response::Failure;
+use crate::guild::economy;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -226,7 +228,10 @@ pub async fn quick_setup(
 ) -> Result<Response, Failure> {
     let (shell, answer) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Saved>("/economy/config"),
+        read_answer::<Saved>(economy::settings::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());

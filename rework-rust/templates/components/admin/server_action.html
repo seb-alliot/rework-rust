@@ -1,0 +1,14 @@
+{# What an administrator does to a server: what the bot answers is said. `asks`:
+   the question to answer first, `yes` what its button says. #}
+{% component server_action(label: string, icon: string, writes: string, done: string, body_sent: string = "{}", asks: string = "", yes: string = "", tone: string = "warning", kind: string = "secondary", says: string = "") %}
+<button class="btn btn-{{ kind }} btn-md btn-full"
+        type="button"
+        data-writes="{{ writes }}"
+        data-body="{{ body_sent }}"
+        data-tells-why
+        {% if says %}data-says="{{ says }}"{% else %}data-says-if="message" data-says="{message}" data-warns-if="!message" data-warning="{{ done }}" data-warning-tone="success"{% endif %}
+        {% if asks %}data-confirms="{{ asks }}" data-confirms-label="{{ yes }}" data-confirms-tone="{{ tone }}"{% endif %}>
+    {{ <icon name={icon} size={14} /> }}
+    {{ label }}
+</button>
+{% endcomponent server_action %}

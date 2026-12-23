@@ -1,8 +1,10 @@
 //! The form of a creature.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{FULL_WEIGHT_AT, LEAST_WEIGHT, Loot, Monster};
+use crate::guild::economy;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     economy::{
         difficulties::level,
@@ -125,7 +127,10 @@ impl Form {
             monster.is_boss
         });
         let (items, roles) = tokio::join!(
-            known.visit.ask_bot::<Items>("/economy/items"),
+            read_answer::<Items>(economy::items::read(
+                known.visit.engine(),
+                known.visit.member.clone()
+            )),
             form_choices::roles(known.visit),
         );
         let config = known.config;

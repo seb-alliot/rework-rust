@@ -1,7 +1,7 @@
 //! Where the bot writes and the roles it knows: for the whole server, then for
 //! each section.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{
     Asked, Section,

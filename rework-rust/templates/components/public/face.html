@@ -1,0 +1,22 @@
+{# The picture of a member. `face`: a `Face` of `pages/public_pages/server/mod.rs`.
+   `size`: `xs`, `sm`, `md` or `lg`. #}
+{% component public_face(face, size: string = "sm") %}
+{% if face.avatar %}
+    <img class="pub-face pub-face--{{ size }}"
+         src="{{ face.avatar }}"
+         alt=""
+         loading="lazy"
+         crossorigin="anonymous">
+{% else %}
+    <span class="pub-face pub-face--{{ size }}"
+          aria-hidden="true"
+          data-style="background: {{ face.color }};">{{ face.initial }}</span>
+{% endif %}
+{% endcomponent public_face %}
+{# The same with their name. #}
+{% component public_member(face, size: string = "sm") %}
+<span class="pub-member">
+    {{ <public_face face={face} size={size} /> }}
+    <span class="pub-member__name">{{ face.name }}</span>
+</span>
+{% endcomponent public_member %}

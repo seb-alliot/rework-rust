@@ -2,14 +2,13 @@
 //! reminded of, alone or about a task, a call or a meeting of the planning.
 //! The bot sends each one when its time comes, in the channel chosen or in a
 //! private message.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::{access::InGuild, network::data_server};
 use crate::{
-    bot::live_updates,
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        bot_cache::forget_server,
         db::now,
         format::{is_discord_id, iso_date},
         request::JsonBody,
@@ -21,6 +20,7 @@ use crate::{
         staff_call as call, staff_meeting as meeting, staff_reminder as reminder,
         staff_task as task,
     },
+    routes::bot_rust::live_updates,
 };
 
 /// `GET /reminders`: the member's own, not yet sent, the soonest first.
@@ -190,7 +190,7 @@ async fn is_channel_of(guild_id: &str, channel_id: &str) -> Result<bool, Failure
 
 /// The bot reads the server again, and the plannings open on it too.
 async fn told(engine: &AEngine, guild_id: &str) {
-    forget_server(engine, guild_id).await;
+    forget_server_at_once(engine, guild_id).await;
     live_updates::tell_pages(guild_id, live_updates::PLANNING);
 }
 

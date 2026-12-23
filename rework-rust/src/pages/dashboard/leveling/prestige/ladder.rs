@@ -1,6 +1,6 @@
 //! The ladder of tiers, drawn by a curve, and what an absence costs.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{
     answer::{Overview, Tier},

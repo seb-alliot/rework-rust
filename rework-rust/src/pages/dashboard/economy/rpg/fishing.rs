@@ -1,7 +1,7 @@
 //! What bites, and what a filled fishing book gives. A server changes the species
 //! every server has by making its own version of them.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     Known,
@@ -9,6 +9,8 @@ use super::{
     prizes::{Fact, Names, Offered, Prize, Prizes},
     titles,
 };
+use crate::guild::economy;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     discord_text::{Piece, pieces},
     emojis::Emojis,
@@ -116,6 +118,8 @@ struct Delete {
     label: String,
     icon: &'static str,
     question: String,
+    confirm_label: String,
+    tone: &'static str,
 }
 
 #[derive(Serialize)]
@@ -163,7 +167,10 @@ struct RewardForm {
 impl FishingTab {
     pub async fn of(known: &Known<'_>) -> Option<Self> {
         let (answer, roles) = tokio::join!(
-            known.visit.ask_bot::<Answer>("/economy/fish"),
+            read_answer::<Answer>(economy::fish::read(
+                known.visit.engine(),
+                known.visit.member.clone()
+            )),
             form_choices::roles(known.visit),
         );
         let answer = answer?;
@@ -271,6 +278,8 @@ impl Delete {
                     text("eco_fish_restore_confirm"),
                     text("eco_fish_restore_confirm_desc")
                 ),
+                confirm_label: text("eco_fish_restore_btn"),
+                tone: "warning",
             }
         } else {
             Self {
@@ -278,6 +287,8 @@ impl Delete {
                 label: text("eco_fish_delete_btn"),
                 icon: "trash-2",
                 question: text_with("eco_fish_delete_confirm", &[("name", &fish.name)]),
+                confirm_label: text("common_delete"),
+                tone: "danger",
             }
         }
     }

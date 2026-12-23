@@ -6,9 +6,9 @@
 //! to the time zone asked, the server's by default.
 use chrono::{Datelike, LocalResult, NaiveDate, NaiveTime, TimeDelta, TimeZone, Timelike};
 use chrono_tz::Tz;
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
-use serde_json::{Map, Value, json};
 
 use super::{
     Asked, enter_to_read,
@@ -97,7 +97,11 @@ pub async fn read(
 
 /// The time zone asked when it exists, otherwise the server's, Paris for a
 /// server that has none left.
-async fn reading_zone(db: &ADb, guild_id: &str, asked: Option<&str>) -> Result<Tz, DbErr> {
+pub(in crate::guild) async fn reading_zone(
+    db: &ADb,
+    guild_id: &str,
+    asked: Option<&str>,
+) -> Result<Tz, DbErr> {
     if let Some(zone) = asked.and_then(|name| name.parse::<Tz>().ok()) {
         return Ok(zone);
     }
@@ -125,7 +129,7 @@ fn start_of(day: NaiveDate, zone: Tz) -> NaiveDateTime {
 }
 
 /// The day of the week, Sunday first, and the hour of a UTC instant in `zone`.
-fn slot_of(instant: NaiveDateTime, zone: Tz) -> (NaiveDate, usize, usize) {
+pub(in crate::guild) fn slot_of(instant: NaiveDateTime, zone: Tz) -> (NaiveDate, usize, usize) {
     let local = zone.from_utc_datetime(&instant);
     let weekday = local.weekday().num_days_from_sunday() as usize;
     (local.date_naive(), weekday, local.hour() as usize)

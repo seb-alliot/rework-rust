@@ -1,0 +1,35 @@
+/* The frame of a server's public pages (`components/public/shell.html`), over
+   `preview.css` which holds the look a server picks. */
+.pub-shell { min-height: 100vh; border: 0; border-radius: 0; overflow-x: hidden; }
+.pub-shell h1, .pub-shell h2, .pub-shell h3 { font-family: var(--pub-font, var(--font-headline)); }
+.pub-shell__page { position: relative; z-index: 1; display: grid; gap: 2rem; width: 100%; max-width: 64rem; margin: 0 auto; padding: 2.5rem 1rem; box-sizing: border-box; }
+@media (min-width: 640px) { .pub-shell__page { padding: 2.5rem 1.5rem; } }
+.pub-shell--narrow .pub-shell__page { max-width: 48rem; }
+.pub-shell--wide .pub-shell__page { max-width: 72rem; }
+.pub-shell.pub-compact .pub-shell__page { gap: 1.25rem; padding-top: 1.5rem; padding-bottom: 1.5rem; }
+.pub-shell__banner { height: 8rem; }
+@media (min-width: 640px) { .pub-shell__banner { height: 11rem; } }
+.pub-shell__header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.875rem; padding: 1rem; }
+@media (min-width: 640px) { .pub-shell__header { padding: 1.25rem; } }
+.pub-shell__names { flex: 1 1 10rem; min-width: 0; }
+.pub-shell__names h1 { margin: 0; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.025em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pub-shell__names p { display: flex; align-items: center; gap: 0.375rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.pub-shell__names p .icon { flex: none; color: var(--primary-color); }
+.pub-shell__names p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pub-shell__choices { display: flex; align-items: center; gap: 0.5rem; }
+.pub-shell__live { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--on-success-container-color); }
+.pub-shell__live::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--success-color); animation: pub-live 2s ease-in-out infinite; }
+@keyframes pub-live { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .pub-shell__live::before { animation: none; } }
+.pub-shell__languages { display: flex; padding: 0.125rem; border: 1px solid var(--outline-variant); border-radius: 999px; background: var(--surface-container); }
+.pub-shell__languages button { padding: 0.25rem 0.625rem; border: 0; border-radius: 999px; background: none; color: var(--on-surface-variant); font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+.pub-shell__languages button:hover { color: var(--on-surface); }
+.pub-shell__languages button[aria-pressed="true"] { background: var(--surface-container-lowest); color: var(--on-surface); box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }
+.pub-shell__theme { display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 1px solid var(--outline-variant); border-radius: 999px; background: var(--surface-container); color: var(--on-surface-variant); cursor: pointer; }
+.pub-shell__theme:hover { color: var(--on-surface); }
+/* The sun in the dark, the moon in the light. */
+.dark .pub-shell__theme .icon:last-child, .light .pub-shell__theme .icon:first-child { display: none; }
+.pub-shell__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 1.25rem; border-top: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: 0.75rem; }
+.pub-shell__footer b, .pub-shell__footer a { color: var(--on-surface); font-weight: 600; }
+.pub-shell__footer a { text-decoration: none; }
+.pub-shell__footer a:hover { color: var(--primary-color); }

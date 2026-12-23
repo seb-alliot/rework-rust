@@ -1,0 +1,17 @@
+{# A server the console leads to, with its number of members. #}
+{% component console_server(server) %}
+<a class="server-line" href="/admin/servers/{{ server.id }}">
+    <span class="server-line__icon">
+        {% if server.icon %}
+            <img src="{{ server.icon }}"
+                 alt=""
+                 loading="lazy"
+                 crossorigin="anonymous">
+        {% else %}
+            {{ server.initial }}
+        {% endif %}
+    </span>
+    <span class="server-line__name">{{ server.name }}</span>
+    <span class="server-line__count">{{ server.members }}</span>
+</a>
+{% endcomponent console_server %}

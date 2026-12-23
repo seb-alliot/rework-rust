@@ -7,12 +7,14 @@ pub mod configuration;
 pub mod economy;
 pub mod general;
 pub mod integrations;
-mod layout;
+// Its bar is over the member's space too.
+pub(crate) mod layout;
 pub mod leveling;
 pub mod moderation;
 pub mod old_addresses;
 pub mod security;
-mod shared;
+// The pages outside the dashboard read its texts and name its members too.
+pub(in crate::pages) mod shared;
 pub mod staff;
 
 use runique::{
@@ -46,11 +48,14 @@ pub async fn first_server(
 
 /// The gates answer the API in JSON: in a page, a visitor signs in and comes
 /// back, a member without access picks another server.
-pub(in crate::pages::dashboard) fn turned_away(refusal: Response, uri: &Uri) -> Response {
+pub(in crate::pages) fn turned_away(refusal: Response, uri: &Uri) -> Response {
     match refusal.status() {
         StatusCode::UNAUTHORIZED => {
-            Redirect::to(&format!("/api/auth/discord/login?returnTo={}", uri.path()))
-                .into_response()
+            let asked = uri
+                .path_and_query()
+                .map_or(uri.path(), |asked| asked.as_str());
+            let back = urlencoding::encode(asked);
+            Redirect::to(&format!("/login?returnTo={back}")).into_response()
         }
         StatusCode::FORBIDDEN => Redirect::to(SERVERS).into_response(),
         _ => refusal,

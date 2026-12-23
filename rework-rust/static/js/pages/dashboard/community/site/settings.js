@@ -1,11 +1,12 @@
 // The settings of the site: the address is checked as it is typed and changing
 // it is asked first, the automatic site is sent as the bot keeps it, and the
 // site is only deleted once its address is typed.
+import { asks } from 'kotbo/notices';
 import { refusalOf } from './address.js';
 
 const form = document.querySelector('[data-settings-form]');
 const slug = form.elements.slug;
-const { slug: savedSlug, baseUrl, slugQuestion } = form.dataset;
+const { slug: savedSlug, baseUrl, slugQuestion, slugLabel } = form.dataset;
 const isRefused = () => slug.value !== savedSlug && refusalOf(slug.value) !== null;
 
 slug.addEventListener('input', () => {
@@ -18,12 +19,17 @@ slug.addEventListener('input', () => {
 });
 
 // Heard before the declared actions, which send the form.
-form.addEventListener('submit', (event) => {
+let isSure = false;
+form.addEventListener('submit', async (event) => {
+  if (!isRefused() && (isSure || slug.value === savedSlug)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (isRefused()) return;
   const question = slugQuestion.replace('{old}', savedSlug).replace('{next}', slug.value);
-  if (isRefused() || (slug.value !== savedSlug && !confirm(question))) {
-    event.preventDefault();
-    event.stopPropagation();
-  }
+  const { submitter } = event;
+  isSure = await asks(question, { confirmLabel: slugLabel });
+  if (isSure) form.requestSubmit(submitter);
+  isSure = false;
 });
 form.addEventListener('kotbo:write', ({ detail }) => {
   for (const body of detail.bodies) {

@@ -1,11 +1,18 @@
 //! `/dashboard/{guild_id}/setup`: what is left to set, and where to start.
-use runique::{axum::response::Redirect, prelude::*};
+//! `?part=structure` answers the panel that lays the server out alone.
+mod structure;
+mod texts;
+
+use runique::{
+    axum::{extract::rejection::QueryRejection, response::Redirect},
+    prelude::*,
+};
 
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         member_visit::Visit,
-        page_links::{link_to, svelte_page},
+        page_links::link_to,
         setup_steps::step_texts,
         translated_texts::{Texts, text, text_with, texts},
     },
@@ -46,18 +53,6 @@ const PRESETS: [(&str, &str, &str, &str); 5] = [
     ),
 ];
 
-const TEXTS: &[&str] = &[
-    "qsh_desc",
-    "qsh_title",
-    "setup_all_done",
-    "setup_do_now",
-    "setup_page_desc",
-    "setup_page_title",
-    "setup_progress",
-    "st_description",
-    "st_title",
-];
-
 /// What `pages/dashboard/general/server_setup.html` shows.
 #[derive(Serialize)]
 struct SetupPage {
@@ -67,8 +62,8 @@ struct SetupPage {
     next: Vec<StepLine>,
     groups: Vec<Group>,
     presets: Vec<Preset>,
-    /// The channels and roles laid out at once, in the Svelte dashboard.
-    structure: String,
+    /// The page of the plans.
+    plans: String,
     text: Texts,
 }
 
@@ -100,13 +95,24 @@ struct Preset {
     href: String,
 }
 
+#[derive(Default, Deserialize)]
+#[serde(default)]
+pub struct Asked {
+    part: Option<String>,
+}
+
 pub async fn setup(
     Extension(engine): Extension<AEngine>,
+    asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
 ) -> Result<Response, Failure> {
     let id = visit.guild_id();
     if !visit.member.access.can_manage_settings() {
         return Ok(Redirect::to(&link_to(id, "/")).into_response());
+    }
+    let Query(asked) = asked.unwrap_or_default();
+    if asked.part.as_deref() == Some("structure") {
+        return structure::part(&engine, visit).await;
     }
     let progress = async { Progress::read(&engine.db, id).await.map_err(Failure::from) };
     let (shell, progress) =
@@ -151,8 +157,8 @@ pub async fn setup(
                 href: link_to(id, path),
             })
             .collect(),
-        structure: svelte_page(id, "/setup#structure"),
-        text: texts(TEXTS),
+        plans: link_to(id, "/billing"),
+        text: texts(texts::TEXTS),
     };
     Ok(visit.show(TEMPLATE, &shell, "setup", &page).await)
 }

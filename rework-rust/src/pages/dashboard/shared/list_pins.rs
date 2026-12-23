@@ -1,7 +1,7 @@
 //! The doing lists something of another module is pinned in: a task, a
 //! suggestion.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     form_choices::Choice,
@@ -10,7 +10,9 @@ use super::{
     page_links::link_to,
     translated_texts::{text, text_with},
 };
+use crate::guild::doing_lists;
 use crate::pages::dashboard::layout::page_frame::Overview;
+use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 
 const MODULE: &str = "doing_lists";
 /// Every list takes them.
@@ -36,7 +38,7 @@ struct Known {
 struct Pinned {
     id: String,
     list_id: String,
-    source_id: String,
+    source_id: Option<String>,
 }
 
 /// The menu of one element.
@@ -55,9 +57,15 @@ impl PinLists {
             return None;
         }
         Some(Self {
-            known: visit
-                .ask_bot::<Known>(&format!("/doing-lists/for/{source}"))
-                .await?,
+            known: read_answer::<Known>(async {
+                doing_lists::read_for_source(
+                    visit.engine(),
+                    visit.member.clone(),
+                    path_with("source", source)?,
+                )
+                .await
+            })
+            .await?,
             source,
             guild_id: visit.guild_id().to_string(),
         })
@@ -68,7 +76,7 @@ impl PinLists {
         let pinned = |list: &str| {
             items
                 .iter()
-                .find(|item| item.source_id == element && item.list_id == list)
+                .find(|item| item.source_id.as_deref() == Some(element) && item.list_id == list)
         };
         let mut menu: Vec<_> = lists
             .iter()

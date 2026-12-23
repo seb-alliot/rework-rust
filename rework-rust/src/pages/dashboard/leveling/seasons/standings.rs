@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use crate::pages::dashboard::shared::{
-    page_links::svelte_page,
+    page_links::link_to,
     translated_texts::{number, text_with},
 };
 
@@ -116,7 +116,7 @@ impl Person {
                 .avatar_url
                 .clone()
                 .filter(|url| url.starts_with(DISCORD_IMAGES)),
-            href: svelte_page(guild_id, &format!("/members/{}", self.user_id)),
+            href: link_to(guild_id, &format!("/members/{}", self.user_id)),
             title: text_with("sx_open_member", &[("name", name)]),
             score,
             share: None,

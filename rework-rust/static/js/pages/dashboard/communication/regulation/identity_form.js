@@ -1,6 +1,7 @@
 // The settings of the identity check. They belong to a module of their own, whose
 // route closes with it: it is turned on before they are written, off after.
 import { bodyOf, markSaved } from 'kotbo/actions';
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const form = document.getElementById('identity-form');
@@ -29,7 +30,7 @@ form.addEventListener('submit', async (event) => {
     markSaved(form);
     form.dispatchEvent(new CustomEvent('kotbo:written', { bubbles: true, cancelable: true }));
   } catch ({ reason }) {
-    alert(typeof reason === 'string' ? reason : document.body.dataset.saveFailed);
+    notices.error(typeof reason === 'string' ? reason : document.body.dataset.saveFailed);
   } finally {
     for (const button of buttons) button.disabled = false;
     form.dispatchEvent(new Event('change', { bubbles: true }));

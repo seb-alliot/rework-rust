@@ -4,6 +4,8 @@ use chrono_tz::Tz;
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::scheduled_tasks;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -193,7 +195,7 @@ pub async fn schedules(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, tasks, channels, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Vec<Task>>("/schedules"),
+        read_answer::<Vec<Task>>(scheduled_tasks::read(visit.engine(), visit.member.clone())),
         form_choices::writable_channels(&visit),
         visit.timezone(&engine),
     );

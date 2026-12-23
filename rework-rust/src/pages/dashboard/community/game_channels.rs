@@ -7,6 +7,10 @@ use runique::{
 };
 
 use crate::common::response::Failure;
+use crate::guild::fun;
+use crate::guild::fun::confessions;
+use crate::guild::fun::emoji_riddles;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -113,6 +117,8 @@ struct Game {
     channel: fn(&Settings) -> &Option<String>,
     /// The path that starts it again.
     reset: Option<&'static str>,
+    /// How serious it is to start it again.
+    tone: &'static str,
 }
 
 const GAMES: [Game; 8] = [
@@ -122,6 +128,7 @@ const GAMES: [Game; 8] = [
         field: "funCountingChannelId",
         channel: |saved| &saved.fun_counting_channel_id,
         reset: Some("counting"),
+        tone: "warning",
     },
     Game {
         key: "guess",
@@ -129,6 +136,7 @@ const GAMES: [Game; 8] = [
         field: "funGuessNumberChannelId",
         channel: |saved| &saved.fun_guess_number_channel_id,
         reset: Some("guess-number"),
+        tone: "usual",
     },
     Game {
         key: "wordchain",
@@ -136,6 +144,7 @@ const GAMES: [Game; 8] = [
         field: "funWordChainChannelId",
         channel: |saved| &saved.fun_word_chain_channel_id,
         reset: Some("word-chain"),
+        tone: "warning",
     },
     Game {
         key: "emojiriddle",
@@ -143,6 +152,7 @@ const GAMES: [Game; 8] = [
         field: "funEmojiRiddleChannelId",
         channel: |saved| &saved.fun_emoji_riddle_channel_id,
         reset: Some("emoji-riddle"),
+        tone: "warning",
     },
     Game {
         key: "oneword",
@@ -150,6 +160,7 @@ const GAMES: [Game; 8] = [
         field: "funOneWordStoryChannelId",
         channel: |saved| &saved.fun_one_word_story_channel_id,
         reset: None,
+        tone: "usual",
     },
     Game {
         key: "neversay",
@@ -157,6 +168,7 @@ const GAMES: [Game; 8] = [
         field: "funNeverSayChannelId",
         channel: |saved| &saved.fun_never_say_channel_id,
         reset: None,
+        tone: "usual",
     },
     Game {
         key: "emojionly",
@@ -164,6 +176,7 @@ const GAMES: [Game; 8] = [
         field: "funEmojiOnlyChannelId",
         channel: |saved| &saved.fun_emoji_only_channel_id,
         reset: None,
+        tone: "usual",
     },
     Game {
         key: "imageofday",
@@ -171,6 +184,7 @@ const GAMES: [Game; 8] = [
         field: "funImageOfDayChannelId",
         channel: |saved| &saved.fun_image_of_day_channel_id,
         reset: None,
+        tone: "usual",
     },
 ];
 
@@ -302,6 +316,8 @@ struct Reset {
     path: &'static str,
     label: String,
     question: String,
+    confirms: String,
+    tone: &'static str,
 }
 
 #[derive(Serialize)]
@@ -385,18 +401,30 @@ pub async fn fun(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, answer, zone, channels, confessions, riddles) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>(PATH),
+        read_answer::<Answer>(fun::read(visit.engine(), visit.member.clone())),
         visit.timezone(&engine),
         form_choices::writable_channels(&visit),
         async {
             match tab {
-                Tab::Confessions => visit.ask_bot::<Confessions>("/fun/confessions").await,
+                Tab::Confessions => {
+                    read_answer::<Confessions>(confessions::read(
+                        visit.engine(),
+                        visit.member.clone(),
+                    ))
+                    .await
+                }
                 _ => None,
             }
         },
         async {
             match tab {
-                Tab::Riddles => visit.ask_bot::<Riddles>("/fun/emoji-riddles").await,
+                Tab::Riddles => {
+                    read_answer::<Riddles>(emoji_riddles::read(
+                        visit.engine(),
+                        visit.member.clone(),
+                    ))
+                    .await
+                }
                 _ => None,
             }
         },
@@ -570,6 +598,8 @@ impl Game {
                 path,
                 label: text(&format!("fun_reset_{}_btn", self.key)),
                 question: text(&format!("fun_reset_{}_confirm_title", self.key)),
+                confirms: text(&format!("fun_reset_{}_confirm_btn", self.key)),
+                tone: self.tone,
             }),
         }
     }

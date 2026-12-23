@@ -1,6 +1,6 @@
 //! The settings of AegisAI, and the modules drawn from it.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::Scale;
 use crate::pages::dashboard::{

@@ -6,6 +6,8 @@
 .identity-card__picture { position: relative; display: block; flex: none; border-radius: 999px; }
 .identity-card__picture img { width: 4.5rem; height: 4.5rem; border: 3px solid var(--surface-container-lowest); border-radius: 999px; background: var(--surface-container); object-fit: cover; }
 .identity-card__picture img.identity-card__image--square { border-radius: 1.375rem; }
+/* For who has no picture, as large as one. */
+.identity-card__initial { display: flex; align-items: center; justify-content: center; width: 4.5rem; height: 4.5rem; border: 3px solid var(--surface-container-lowest); border-radius: 999px; color: #ffffff; font-size: 1.75rem; font-weight: 700; }
 .identity-card__picture--next { margin-left: -1.25rem; }
 .identity-card__picture--next img { width: 2.75rem; height: 2.75rem; }
 .identity-card__heading h2 { font-family: var(--font-headline); font-size: 1.25rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }

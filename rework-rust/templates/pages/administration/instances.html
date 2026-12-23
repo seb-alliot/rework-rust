@@ -1,0 +1,166 @@
+{% extends "layouts/administration.html" %}
+{# `instances`: an `InstancesPage` of `pages/administration/instances.rs`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/choice_cards.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/instances.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    <button class="btn btn-secondary btn-md" type="button" data-rereads>
+        {{ <icon name="refresh-cw" size={13} /> }}
+        {{ instances.text.cns_refresh }}
+    </button>
+{% endblock actions %}
+{% block content %}
+    {% set text = instances.text %}
+    <div class="console__parts">
+        {{ <callout title={text.cns_inst_about_title} text={text.cns_inst_about} /> }}
+        <div id="instance-figures" data-live-part="">
+            {% if instances.failure %}
+                {% <callout level="danger" title={text.cns_inst_failed} text={instances.failure}> %}
+                <button class="btn btn-secondary btn-sm" type="button" data-rereads>
+                    {{ <icon name="refresh-cw" size={13} /> }}
+                    {{ text.cns_retry }}
+                </button>
+                {% </callout> %}
+            {% else %}
+                <div class="metric-tabs metric-tabs--still"
+                     role="group"
+                     aria-label="{{ text.cns_inst_figures }}">
+                    {% for figure in instances.figures %}
+                        <div class="metric-tab">
+                            <span class="metric-tab__label">{{ figure.label }}</span>
+                            <span class="metric-tab__value">{{ figure.value }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        <div class="console__parts" data-searched-list>
+            {{ <admin_list_tools tools={instances.tools} /> }}
+            <section class="admin-card admin-table admin-table--bare">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.cns_inst_bot }}</th>
+                            <th class="is-number is-roomy" scope="col">{{ text.cns_space_servers }}</th>
+                            <th class="is-number is-wide" scope="col">{{ text.cns_col_members }}</th>
+                            <th class="is-wider" scope="col">{{ text.cns_inst_version }}</th>
+                            <th class="is-roomy" scope="col">{{ text.cns_inst_last_ping }}</th>
+                            <th scope="col">{{ text.cns_col_state }}</th>
+                            <th scope="col">
+                                <span class="sr-only">{{ text.cns_actions }}</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="instances"
+                           data-live-part=""
+                           {% if instances.failure %}data-unread{% endif %}>
+                        {% for bot in instances.rows %}
+                            <tr data-words="{{ bot.words }}" data-states="{{ bot.states }}">
+                                <td>
+                                    <div class="admin-name">
+                                        <span class="admin-name__picture admin-name__picture--round">
+                                            {% if bot.avatar %}
+                                                <img src="{{ bot.avatar }}" alt="" loading="lazy">
+                                            {% else %}
+                                                {{ <icon name="server" size={14} /> }}
+                                            {% endif %}
+                                        </span>
+                                        <span>
+                                            <span class="instance-name__title">
+                                                <b>{{ bot.name }}</b>
+                                                {% if bot.is_official %}{{ <admin_badge label={text.cns_inst_official} tone="info" size="sm" /> }}{% endif %}
+                                            </span>
+                                            <small class="is-code">{{ bot.id }}</small>
+                                            {% if bot.address %}<small title="{{ bot.address }}">{{ bot.address }}</small>{% endif %}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="is-number is-roomy">{{ bot.servers }}</td>
+                                <td class="is-number is-wide">{{ bot.members }}</td>
+                                <td class="is-code is-wider">{{ bot.version or "–" }}</td>
+                                <td class="is-roomy">
+                                    {% if bot.is_online %}
+                                        {{ <admin_badge label={text.cns_inst_online} tone="success" size="sm" dot={true} /> }}
+                                    {% else %}
+                                        {{ <admin_badge label={text.cns_inst_silent} size="sm" dot={true} /> }}
+                                    {% endif %}
+                                    <p data-dated-title="{date}" data-date="{{ bot.pinged_at }}">{{ bot.pinged }}</p>
+                                </td>
+                                <td>
+                                    {% if bot.ban %}
+                                        {{ <admin_badge label={bot.ban.mode} tone="danger" size="sm" /> }}
+                                        <p>{{ <dated_text said={bot.ban.since} /> }}</p>
+                                        {% if bot.ban.reason %}<p class="admin-table__cut" title="{{ bot.ban.reason }}">{{ bot.ban.reason }}</p>{% endif %}
+                                    {% else %}
+                                        {{ <admin_badge label={text.cns_inst_active} size="sm" /> }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="admin-table__actions">
+                                        {% if bot.unban %}
+                                            {{ <unban_instance unban={bot.unban} label={text.cns_inst_unban} /> }}
+                                        {% else %}
+                                            <button class="btn btn-danger btn-sm"
+                                                    type="button"
+                                                    data-bans="{{ bot.bans }}"
+                                                    data-id="{{ bot.id }}"
+                                                    data-title="{{ bot.ban_title }}"
+                                                    data-said="{{ bot.ban_said }}"
+                                                    {% if bot.is_official %}data-official{% endif %}>
+                                                {{ <icon name="ban" size={13} /> }}
+                                                {{ text.cns_inst_ban }}
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div data-none-yet hidden>
+                    {{ <empty_state icon="server" title={text.cns_inst_none} description={text.cns_inst_none_desc} /> }}
+                </div>
+                <div data-none-found hidden>
+                    {{ <empty_state icon="server" title={text.cns_inst_none_found} description={text.cns_inst_none_found_desc} /> }}
+                </div>
+            </section>
+        </div>
+        <div id="instance-orphans" data-live-part=""{% if not instances.orphans %} hidden{% endif %}>
+            {% if instances.orphans %}
+                {% <admin_card title={text.cns_inst_orphans} description={text.cns_inst_orphans_desc} padded={false}> %}
+                <ul class="instance-bans">
+                    {% for orphan in instances.orphans %}
+                        <li>
+                            <div>
+                                <b>{{ orphan.name }}</b>
+                                <small>{{ <dated_text said={orphan.about} /> }}</small>
+                            </div>
+                            {% if orphan.unban %}{{ <unban_instance unban={orphan.unban} label={text.cns_inst_unban} /> }}{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% </admin_card> %}
+            {% endif %}
+        </div>
+        {{ <ban_instance modes={instances.modes} text={text} /> }}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/searched_list.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/instances.js" %}'></script>
+{% endblock scripts %}

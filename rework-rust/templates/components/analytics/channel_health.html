@@ -30,7 +30,7 @@
             {% for row in health.rows %}
                 <tr>
                     <th scope="row">
-                        {{ row.name }}
+                        {{ <sheet_link name={row.name} href={row.sheet} /> }}
                         {% if row.category %}<span class="channel-health__sub">{{ row.category }}</span>{% endif %}
                     </th>
                     <td>

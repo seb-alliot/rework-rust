@@ -14,6 +14,7 @@ use crate::pages::dashboard::shared::{
     charts::{Chart, Kind, Plot, Series},
     measures::{Change, MetricTab},
     member_visit::Visit,
+    page_links::server_sheet,
     shown_members::{MemberFiles, ShownMember},
     translated_texts::{date_and_time, day, decimal, number, short_day, text, text_with},
 };
@@ -63,6 +64,8 @@ pub struct Sheet {
     code: String,
     title: String,
     link: String,
+    /// The sheet of the server.
+    server: Option<String>,
     banner_url: String,
     pictures: Vec<Picture>,
     badges: Vec<Badge>,
@@ -263,7 +266,10 @@ impl Sheet {
             urlencoding::encode(at.zone.name())
         );
         let details = visit.ask_bot::<Details>(&path).await;
-        Self::of(details, listed, days, at)
+        Self {
+            server: server_sheet(visit.guild_id(), visit.guild_id()),
+            ..Self::of(details, listed, days, at)
+        }
     }
 
     fn of(details: Option<Details>, listed: Option<&Listed>, days: &str, at: &Opened) -> Self {
@@ -278,6 +284,7 @@ impl Sheet {
         let mut sheet = Sheet {
             title: text_with("d7_inv_title", &[("code", at.code)]),
             link: format!("https://discord.gg/{code}"),
+            server: None,
             banner_url: String::new(),
             pictures: Vec::new(),
             badges: Vec::new(),

@@ -1,5 +1,6 @@
 // The resources the cell sends to who needs help, saved all at once, and the
 // message it leaves in a channel for members to write to it.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const help = document.getElementById('wb-resources');
@@ -65,9 +66,9 @@ async function save(saves) {
     for (const saved of savedNow) add(saved);
     count();
     countOnTab(savedNow.length);
-    alert(help.dataset.saved);
+    notices.success(help.dataset.saved);
   } catch (error) {
-    alert((typeof error.reason === 'string' && error.reason) || help.dataset.failed);
+    notices.error((typeof error.reason === 'string' && error.reason) || help.dataset.failed);
   } finally {
     saves.disabled = false;
   }
@@ -123,9 +124,9 @@ if (posts) {
     posts.disabled = true;
     try {
       await send('POST', panel.dataset.api, picked === OWN ? { channelId: channel.value, text: own.value } : { channelId: channel.value, template: picked || undefined });
-      alert(panel.dataset.posted);
+      notices.success(panel.dataset.posted);
     } catch (error) {
-      alert((typeof error.reason === 'string' && error.reason) || panel.dataset.failed);
+      notices.error((typeof error.reason === 'string' && error.reason) || panel.dataset.failed);
     } finally {
       ready();
     }

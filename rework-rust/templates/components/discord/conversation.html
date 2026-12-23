@@ -6,6 +6,7 @@
     {% if label %}aria-label="{{ label }}"{% endif %}>
     {% for message in messages %}
         <li class="discord-conversation__item"
+            data-message="{{ message.id }}"
             data-day="{{ message.day }}"
             data-searched="{{ message.searched }}">
             {% if message.day_label %}

@@ -8,8 +8,11 @@ use super::{
     chart_card::{relative_delta, written_minutes, written_number},
     overview::Ask,
 };
+use crate::guild::analytics::channel_tree;
 use crate::pages::dashboard::shared::{
     measures::PageTab,
+    page_links::{category_sheet, channel_sheet},
+    route_answers::{query_in, read_answer},
     translated_texts::{change_in, percent, text, text_with},
 };
 
@@ -81,8 +84,8 @@ struct Group {
     /// The key its rows are found by, to fold it.
     key: String,
     name: String,
-    /// Its own name, or « Sans catégorie ».
-    is_named: bool,
+    /// `None` for « Sans catégorie ».
+    sheet: Option<String>,
     fold_label: String,
     unfold_label: String,
     line: Line,
@@ -92,6 +95,7 @@ struct Group {
 #[derive(Serialize)]
 struct Row {
     name: String,
+    sheet: Option<String>,
     /// `voice`, `forum` or empty, for its icon.
     kind: &'static str,
     quiet: Option<String>,
@@ -112,13 +116,16 @@ struct Line {
 
 /// `None` when the bot didn't answer.
 pub async fn load(ask: &Ask<'_>, asked: &Asked) -> Option<ChannelTree> {
-    let tree = ask
-        .visit
-        .ask_bot::<Tree>(&format!(
-            "/analytics/channel-tree?{}",
-            ask.settings.period_query()
-        ))
-        .await?;
+    let address = format!("/analytics/channel-tree?{}", ask.settings.period_query());
+    let tree = read_answer::<Tree>(async {
+        channel_tree::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&address)?,
+        )
+        .await
+    })
+    .await?;
     let by_activity = asked.sort.as_deref() == Some("activity");
     let today = chrono::Utc::now().with_timezone(ask.zone).date_naive();
     let totals = &tree.totals;
@@ -157,7 +164,11 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked) -> Option<ChannelTree> {
                     .unwrap_or_else(|| text("anx_channels_no_category"));
                 Group {
                     key: category.id.clone().unwrap_or_else(|| "none".to_string()),
-                    is_named: category.id.is_some(),
+                    sheet: category
+                        .id
+                        .as_deref()
+                        .and_then(|id| category_sheet(ask.visit.guild_id(), id))
+                        .map(|sheet| ask.settings.over_period(&sheet)),
                     fold_label: text_with("anx_channels_collapse", &[("name", &name)]),
                     unfold_label: text_with("anx_channels_expand", &[("name", &name)]),
                     name,
@@ -171,7 +182,10 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked) -> Option<ChannelTree> {
                     channels: category
                         .channels
                         .iter()
-                        .map(|channel| row(channel, totals, today))
+                        .map(|channel| Row {
+                            sheet: channel_sheet(ask.visit.guild_id(), &channel.id),
+                            ..row(channel, totals, today)
+                        })
                         .collect(),
                 }
             })
@@ -194,12 +208,15 @@ fn row(channel: &Channel, totals: &Totals, today: NaiveDate) -> Row {
     };
     Row {
         name: channel.name.clone(),
+        sheet: None,
         kind: match channel.kind.as_str() {
             "voice" => "voice",
             "forum" => "forum",
             _ => "",
         },
-        quiet: (!voice).then(|| quiet(channel, today)).flatten(),
+        quiet: (!voice)
+            .then(|| quiet(channel.last_active_date.as_deref(), today))
+            .flatten(),
         line: Line {
             messages: if voice {
                 "–".to_string()
@@ -265,11 +282,9 @@ fn trend(now: f64, before: f64) -> Line {
 }
 
 /// « Silencieux depuis N jours » after a week, or never active.
-fn quiet(channel: &Channel, today: NaiveDate) -> Option<String> {
-    let Some(last) = channel
-        .last_active_date
-        .as_deref()
-        .and_then(|key| NaiveDate::parse_from_str(key.get(..10)?, "%Y-%m-%d").ok())
+pub fn quiet(last_active_date: Option<&str>, today: NaiveDate) -> Option<String> {
+    let Some(last) =
+        last_active_date.and_then(|key| NaiveDate::parse_from_str(key.get(..10)?, "%Y-%m-%d").ok())
     else {
         return Some(text("anx_channel_never_active"));
     };

@@ -1,10 +1,11 @@
 //! `/linked-accounts`: the links between accounts, which those who moderate
 //! read, confirm, reject and remove.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::{Doing, enter, refused};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{format::iso_date, request::JsonBody, response::Failure},
     discord::server,
     entities::{
@@ -190,6 +191,7 @@ pub async fn decide(
         };
         tell_both(db, &member, [first.as_str(), second.as_str()], told).await;
     }
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(row(&decided)).into_response())
 }
 
@@ -226,6 +228,7 @@ pub async fn remove(
         severity: Severity::Warning,
     };
     tell_both(db, &member, [first.as_str(), second.as_str()], told).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "success": true })).into_response())
 }
 

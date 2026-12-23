@@ -26,6 +26,7 @@ pub const TEXTS: &[&str] = &[
     "recruit_confirm_delete_form_title",
     "recruit_confirm_regen_desc",
     "recruit_confirm_regen_title",
+    "recruit_confirm_regen_btn",
     "recruit_copied_btn",
     "recruit_copy_btn",
     "recruit_copy_id",

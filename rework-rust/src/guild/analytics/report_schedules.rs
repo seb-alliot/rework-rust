@@ -3,16 +3,17 @@
 //! is read and written. The free plan has none.
 use chrono::{Datelike, NaiveDate, NaiveTime, Offset, TimeDelta, TimeZone};
 use chrono_tz::Tz;
+use runique::prelude::serde_json::{Value, json};
 use runique::{
     prelude::*,
     translation::{t, tf},
 };
-use serde_json::{Value, json};
 
 use super::{
     discord_id, discord_ids, enter, enter_to_configure, is_on_free_plan, paid_plan_only, rounded,
 };
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{format::iso_date, request::JsonBody, response::Failure, sent_values::number},
     entities::analytics_report_schedule::{ActiveModel, Column, Entity, Model},
     guild::{
@@ -126,7 +127,7 @@ fn schedule_in(body: &Value) -> Result<Schedule, &'static str> {
 /// The instant the clocks of `zone` show `hour` on `day`. The offset is read
 /// again at the instant found: on the day the clocks change, the morning
 /// hasn't the evening's.
-fn instant_of(zone: Tz, day: NaiveDate, hour: i32) -> NaiveDateTime {
+pub(in crate::guild) fn instant_of(zone: Tz, day: NaiveDate, hour: i32) -> NaiveDateTime {
     let on_the_clock = day.and_time(NaiveTime::MIN) + TimeDelta::hours(i64::from(hour));
     let ahead = |at: NaiveDateTime| {
         let seconds = zone.offset_from_utc_datetime(&at).fix().local_minus_utc();
@@ -239,6 +240,7 @@ pub async fn add(
     }
     .insert(db)
     .await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok((StatusCode::CREATED, Json(shown(&schedule))).into_response())
 }
 
@@ -272,6 +274,7 @@ pub async fn change(
     schedule.enabled = Set(sent.enabled);
     schedule.next_run_at = Set(next_run_at);
     schedule.update(db).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }
 
@@ -291,5 +294,6 @@ pub async fn remove(
     if removed.rows_affected == 0 {
         return Err(not_found());
     }
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

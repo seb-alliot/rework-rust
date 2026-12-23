@@ -77,7 +77,7 @@ impl IntoResponse for SessionError {
 }
 
 /// What Redis holds, as JSON. Dates are in milliseconds.
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Session {
     version: u8,
@@ -93,6 +93,11 @@ pub struct Session {
 }
 
 impl Session {
+    /// Whether the member signed in `hours` ago or more.
+    pub fn is_older_than(&self, hours: i64) -> bool {
+        Utc::now().timestamp_millis() - self.created_at >= hours * 60 * 60 * 1000
+    }
+
     /// The member's Discord token; `None` when it can't be decrypted.
     pub fn access_token(&self) -> Option<String> {
         decrypt(&self.discord_access_token)

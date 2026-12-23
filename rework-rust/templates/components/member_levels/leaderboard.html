@@ -129,6 +129,6 @@
 {% endcomponent level_leaderboard %}
 {# The tag of their server and the badge of their boost. #}
 {% component member_marks(member) %}
-{% if member.tag %}{{ <server_tag tag={member.tag.tag} badge_url={member.tag.badge_url or ""} /> }}{% endif %}
+{% if member.tag %}{{ <server_tag tag={member.tag.tag} badge_url={member.tag.badge_url or ""} href={member.tag.sheet or ""} /> }}{% endif %}
 {% if member.boost %}{{ <booster_badge step={member.boost.step} title={member.boost.title} /> }}{% endif %}
 {% endcomponent member_marks %}

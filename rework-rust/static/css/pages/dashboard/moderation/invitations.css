@@ -106,6 +106,8 @@ a.iv-top__row:hover { border-color: color-mix(in srgb, var(--primary-color) 30%,
 @media (max-width: 52rem) { .iv-sheet { grid-template-columns: minmax(0, 1fr); } }
 .iv-sheet__rail { display: flex; flex-direction: column; gap: 0.75rem; }
 .iv-sheet__pair, .iv-sheet__actions { display: grid; gap: 0.5rem; }
+.iv-sheet__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.iv-sheet__pair .btn { justify-content: center; }
 .iv-sheet__rail .btn { justify-content: center; }
 .iv-sheet__main { min-width: 0; align-content: start; }
 .iv-kpis-card { padding: 1.25rem; }

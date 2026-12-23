@@ -17,6 +17,8 @@ use self::{
     settings::Settings,
 };
 use crate::common::response::Failure;
+use crate::guild::message_logs;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     communication::regulation::{arrival::Lists, identity::Identity},
     layout::page_frame,
@@ -131,7 +133,10 @@ pub async fn double_accounts(
     let (shell, suspects, telemetry) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
         visit.ask_bot::<Suspects>("/detections"),
-        visit.ask_bot::<Telemetry>("/message-logs/stats"),
+        read_answer::<Telemetry>(message_logs::read_state(
+            visit.engine(),
+            visit.member.clone()
+        )),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());

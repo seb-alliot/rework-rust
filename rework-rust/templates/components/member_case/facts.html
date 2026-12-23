@@ -1,0 +1,54 @@
+{# What several tabs of the detailed file of a member show. #}
+{# `rows`: `Fact`s of `pages/dashboard/moderation/member_case/said.rs`. #}
+{% component case_facts(rows) %}
+<dl class="case-facts">
+    {% for row in rows %}
+        <div>
+            <dt>{{ row.label }}</dt>
+            <dd {% if row.is_alert %}class="is-alert"{% endif %}
+                {% if row.language %}data-language-name="{{ row.language }}"{% endif %}>
+                {{ <local_date date={row.value} /> }}
+            </dd>
+        </div>
+    {% endfor %}
+</dl>
+{% endcomponent case_facts %}
+{# `inviter`: that of an `Origin` of `member_case/summary.rs`, if any. #}
+{% component case_inviter(inviter, text) %}
+{% if inviter %}
+    {% if inviter.href %}
+        <a class="case-person" href="{{ inviter.href }}" title="{{ text.mcm_open_inviter }}">{{ <user name={inviter.name} avatar_url={inviter.avatar_url or ""} size="sm" /> }}</a>
+    {% else %}
+        <span class="case-person">{{ <user name={inviter.name} avatar_url={inviter.avatar_url or ""} size="sm" /> }}</span>
+    {% endif %}
+{% else %}
+    <span class="case-quiet">{{ text.mcm_unknown_origin }}</span>
+{% endif %}
+{% endcomponent case_inviter %}
+{# `code`: a `Code` of the same file, if any. #}
+{% component case_invite_code(code, text) %}
+{% if code %}
+    <a class="case-code" href="{{ code.href }}" title="{{ text.mcm_open_invites_view }}">{{ code.code }}</a>
+{% else %}
+    <span class="case-quiet">-</span>
+{% endif %}
+{% endcomponent case_invite_code %}
+{# `roles`: a `Roles`; `more`: how many aren't shown, `href` leading to them. #}
+{% component case_roles(roles, text, more: integer = 0, href: string = "") %}
+{% if roles.shown %}
+    <ul class="member-roles">
+        {% for role in roles.shown %}
+            <li>
+                <span data-style="background: {{ role.color }};" aria-hidden="true"></span>{{ role.name }}
+            </li>
+        {% endfor %}
+        {% if more > 0 %}
+            <li>
+                <a href="{{ href }}">+{{ more }}</a>
+            </li>
+        {% endif %}
+    </ul>
+{% else %}
+    <p class="member-none">{{ text.mcm_no_role }}</p>
+{% endif %}
+{% endcomponent case_roles %}

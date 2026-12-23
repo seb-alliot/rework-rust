@@ -1,14 +1,24 @@
 //! `/api/dashboard/guilds/{guild_id}/lotteries/{lottery_id}`: deleting a
 //! draft, and noting that a prize the staff hands over itself was given.
 //!
-//! Everything else stays with the bot: it validates offers and prizes with
-//! the rules its Discord buttons follow, and publishes and draws on Discord.
+//! The lotteries and their figures are read here too, and their drafts
+//! written. Everything else stays with the bot: it publishes and draws on
+//! Discord, and keeps the announcement of an open lottery up to date.
+pub mod drafts;
+pub mod listing;
+pub mod member_purchases;
+pub mod overview;
+pub mod public_page;
+pub mod sales;
+mod stored;
+
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::json;
 
 use crate::{
-    bot::live_updates::{self, tell_pages},
+    cache::shared_with_bot::forget_server_at_once,
     common::{db::now, response::Failure},
+    discord::present_members::{Known, usual_picture},
     entities::{lottery, lottery_winner as winner},
     guild::{
         access::{InGuild, Own},
@@ -16,11 +26,14 @@ use crate::{
         journal,
         network::data_server,
     },
+    routes::bot_rust::live_updates::{self, tell_pages},
 };
 
 /// The module, and its section.
 const LOTTERY: &str = "lottery";
 const JOURNAL: &str = "Loterie";
+/// The size of the pictures, in pixels.
+const PICTURE: u16 = 32;
 
 #[derive(Deserialize)]
 pub struct LotteryInPath {
@@ -34,8 +47,36 @@ pub struct WinnerInPath {
 }
 
 /// A refusal the page recognises by its code.
+fn refused_with(status: StatusCode, code: &str, why: &str) -> Failure {
+    Failure::Refused(status, json!({ "error": why, "code": code }))
+}
+
 fn refused(code: &str, why: &str) -> Failure {
-    Failure::Refused(StatusCode::CONFLICT, json!({ "error": why, "code": code }))
+    refused_with(StatusCode::CONFLICT, code, why)
+}
+
+/// What each member played is for those who manage the server.
+fn admins_only() -> Failure {
+    let why = "Permissions insuffisantes";
+    refused_with(StatusCode::FORBIDDEN, "lot_forbidden", why)
+}
+
+/// `line` with the name and the picture of the member it is about, `null` for
+/// someone who left.
+pub(in crate::guild) fn with_identity(
+    mut line: Value,
+    user_id: &str,
+    known: &HashMap<String, Known>,
+) -> Value {
+    let name = known.get(user_id).and_then(Known::shown_here);
+    let picture = name.map(|_| {
+        let own = known.get(user_id).and_then(Known::picture_here);
+        own.map_or_else(|| usual_picture(user_id), str::to_string)
+    });
+    line["userId"] = json!(user_id);
+    line["name"] = json!(name);
+    line["avatarUrl"] = json!(picture);
+    line
 }
 
 async fn note(db: &ADb, member: &InGuild, action: &str, details: &str) {
@@ -83,6 +124,7 @@ pub async fn remove(
         &lottery_id,
     )
     .await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     tell_pages(&member.guild_id, live_updates::LOTTERIES);
     Ok(Json(json!({ "ok": true })).into_response())
 }
@@ -125,6 +167,7 @@ pub async fn deliver(
 
     let details = format!("Gagnant {winner_id} de la loterie {lottery_id}");
     note(db, &member, "Lot de loterie remis", &details).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     tell_pages(&member.guild_id, live_updates::LOTTERIES);
     Ok(Json(json!({ "ok": true })).into_response())
 }

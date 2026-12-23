@@ -1,0 +1,20 @@
+//! The texts the templates read.
+pub const TEXTS: &[&str] = &[
+    "d1_cookies_link",
+    "d1_privacy_link",
+    "login_error_heading",
+    "login_pitch_lead",
+    "login_pitch_note",
+    "login_pitch_struck",
+    "login_pitch_tail",
+    "login_preview_caption",
+    "login_privacy_notice",
+    "login_redirecting",
+    "login_retry",
+    "login_sketch_analytics",
+    "login_sketch_logs",
+    "login_sketch_servers",
+    "login_subtitle",
+    "login_title",
+    "login_with_discord",
+];

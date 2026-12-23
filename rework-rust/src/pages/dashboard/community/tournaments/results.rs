@@ -20,7 +20,7 @@ pub struct PlayTab {
 
 #[derive(Serialize)]
 struct Recent {
-    /// `None` when the bot doesn't answer.
+    /// `None` when it can't be read.
     history: Option<HistoryRows>,
 }
 

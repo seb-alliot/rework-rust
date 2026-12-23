@@ -1,6 +1,6 @@
 //! What the bot answers about the doing lists, as `DoingLists.svelte` reads it.
+use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
-use runique::serde_json::Value as Json;
 
 /// `GET …/doing-lists`.
 #[derive(Deserialize)]

@@ -3,32 +3,40 @@
 //!
 //! Planning, opening and closing a season stay with the bot: it reads every
 //! member's experience and hands out Discord roles.
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
-use serde_json::json;
 
 use crate::{
-    bot::live_updates,
+    cache::shared_with_bot::forget_server_at_once,
     common::response::Failure,
     entities::leveling_season::{self as season, SeasonStatus},
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
+    guild::{
+        access::Own,
+        features::sections::{self, Sections},
+        network::data_server,
+    },
+    routes::bot_rust::live_updates,
 };
 
 /// The module, and its section.
-const SEASONS: &str = "seasons";
+pub(super) const SEASONS: &str = "seasons";
 
 #[derive(Deserialize)]
 pub struct SeasonInPath {
-    season_id: String,
+    pub(super) season_id: String,
 }
 
 /// `DELETE /seasons/{season_id}`: only a season that hasn't started yet.
 pub async fn remove(
     Extension(engine): Extension<AEngine>,
-    member: InGuild,
+    Own(member): Own,
     Path(SeasonInPath { season_id }): Path<SeasonInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    Sections::of(db, &member, SEASONS).await?;
+    let rights = Sections::of(db, &member, SEASONS).await?.rights(SEASONS);
+    if !member.access.can_manage_settings() && !rights.can_delete {
+        return Err(sections::admins_only());
+    }
     let data_id = data_server(db, &member.guild_id).await;
     let removed = season::Entity::delete_many()
         .filter(season::Column::Id.eq(season_id))
@@ -41,6 +49,7 @@ pub async fn remove(
         let why = json!({ "error": t("api.season_not_deletable"), "code": "sea_not_deletable" });
         return Err(Failure::Refused(StatusCode::NOT_FOUND, why));
     }
+    forget_server_at_once(&engine, &member.guild_id).await;
     live_updates::tell_pages(&member.guild_id, live_updates::SEASONS);
     Ok(Json(json!({ "ok": true })).into_response())
 }

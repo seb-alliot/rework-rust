@@ -1,4 +1,5 @@
 // Pins pages to the menu, and opens it as a drawer on a small screen.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const sidebar = document.getElementById('sidebar');
@@ -21,7 +22,7 @@ async function togglePin(button) {
     await send('PATCH', `/api/dashboard/guilds/${document.body.dataset.guild}/settings`, { sidebarFavorites: next });
     location.reload();
   } catch {
-    alert(document.body.dataset.saveFailed);
+    notices.error(document.body.dataset.saveFailed);
   }
 }
 

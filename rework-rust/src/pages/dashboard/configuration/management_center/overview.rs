@@ -47,13 +47,13 @@ struct Row {
 }
 
 #[derive(Serialize)]
-struct Language {
+pub struct Language {
     description: String,
     options: Vec<SelectOption>,
 }
 
 #[derive(Serialize)]
-struct TimeZone {
+pub struct TimeZone {
     description: String,
     options: Vec<SelectOption>,
 }
@@ -134,7 +134,7 @@ fn is_restricted(feature: &Feature) -> bool {
 }
 
 impl Language {
-    fn of(saved: &SavedSettings) -> Self {
+    pub fn of(saved: &SavedSettings) -> Self {
         let detected = LANGUAGES
             .iter()
             .find(|(code, _)| saved.discord_language == Some(code))
@@ -168,7 +168,7 @@ impl Language {
 }
 
 impl TimeZone {
-    fn of(saved: &SavedSettings) -> Self {
+    pub fn of(saved: &SavedSettings) -> Self {
         Self {
             description: match saved.timezone.parse::<Tz>() {
                 Ok(zone) => {

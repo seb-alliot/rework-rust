@@ -1,0 +1,110 @@
+{# The questions of a quiz, in the editor of its event. `questions`: a list of
+   `Question` of `pages/dashboard/moderation/event_editor/sections.rs`. Each one
+   is an item of `questions`, and each of its options an item of `options`:
+   `event_editor.js` sends them as the bot takes them, with the place of the
+   right one. #}
+{% component quiz_option(option, name: string, text) %}
+<div class="event-option" data-row data-item="options">
+    <input type="radio"
+           name="{{ name }}"
+           data-field="correct"
+           data-numbered-label="{{ text.eve_mark_correct }}"
+           {% if option.is_correct %}checked{% endif %}>
+    <input class="input"
+           name="text"
+           data-numbered-label="{{ text.eve_option_n }}"
+           value="{{ option.text }}">
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            aria-label="{{ text.eve_remove_option }}"
+            title="{{ text.eve_min_two_options }}"
+            data-removes>{{ <icon name="x" size={15} /> }}</button>
+</div>
+{% endcomponent quiz_option %}
+{% component quiz_question(question, key: string, text) %}
+{% set correct = "correct-" ~ key %}
+<fieldset class="event-item event-item--question"
+          data-row
+          data-item="questions">
+    <div class="event-item__side">
+        <div class="event-item__head">
+            <span class="event-item__name"
+                  data-numbered="{{ text.eve_question_label | replace(from="{number}", to="{n}") }}"></span>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    aria-label="{{ text.eve_remove_question }}"
+                    title="{{ text.eve_remove_question }}"
+                    data-removes>{{ <icon name="trash-2" size={15} /> }}</button>
+        </div>
+        {% set id = "quiz-text-" ~ key %}
+        {% <field id={id} label={text.eve_field_question_text}> %}
+        <input class="input"
+               id="{{ id }}"
+               name="text"
+               placeholder="{{ text.eve_question_text_ph }}"
+               value="{{ question.text }}">
+        {% </field> %}
+        {% set id = "quiz-image-" ~ key %}
+        {% <field id={id} label={text.eve_field_image_url}> %}
+        <input class="input"
+               id="{{ id }}"
+               name="imageUrl"
+               placeholder="https://…"
+               value="{{ question.image }}">
+        {% </field> %}
+    </div>
+    <fieldset class="event-options" data-rows data-least="2">
+        <legend>{{ text.eve_options_label }}</legend>
+        {% for option in question.options %}
+            {{ <quiz_option option={option} name={correct} text={text} /> }}
+        {% endfor %}
+        <template>
+            {% set fresh = {"text": "", "is_correct": false} %}
+            {{ <quiz_option option={fresh} name={correct} text={text} /> }}
+        </template>
+        <div class="event-options__foot">
+            <span>{{ text.eve_correct_answer_hint }}</span>
+            <button class="btn btn-ghost btn-sm" type="button" data-adds>{{ text.eve_btn_add_option }}</button>
+        </div>
+    </fieldset>
+</fieldset>
+{% endcomponent quiz_question %}
+{% component quiz_questions(questions, text) %}
+{% set count = questions | length %}
+{% set count_text = count ~ "" %}
+<section class="section-card"
+         data-rows
+         data-questions
+         data-csv-error="{{ text.eve_csv_format_error }}"
+         data-new-question="{{ text.eve_new_question_default }}">
+    <header class="section-card__header">
+        <span class="section-card__icon">{{ <icon name="help-circle" /> }}</span>
+        <div class="section-card__titles">
+            <h2 class="section-card__title"
+                data-counts-rows="{{ text.eve_quiz_questions_title }}">
+                {{ text.eve_quiz_questions_title | replace(from="{count}", to=count_text) }}
+            </h2>
+        </div>
+        <div class="section-card__actions">
+            <input type="file" accept=".csv,.txt" hidden data-csv-file>
+            <button class="btn btn-ghost btn-sm" type="button" data-imports-csv>
+                {{ <icon name="upload" size={15} /> }}{{ text.eve_btn_import_csv }}
+            </button>
+            <button class="btn btn-secondary btn-sm" type="button" data-adds>
+                {{ <icon name="plus" size={15} /> }}{{ text.eve_btn_add_question }}
+            </button>
+        </div>
+    </header>
+    <div class="section-card__body event-items">
+        {% for question in questions %}
+            {% set key = loop.index ~ "" %}
+            {{ <quiz_question question={question} key={key} text={text} /> }}
+        {% endfor %}
+        <template>
+            {% set fresh = {"text": text.eve_new_question_default, "image": "", "options": [{"text": "Option 1", "is_correct": true}, {"text": "Option 2", "is_correct": false}]} %}
+            {{ <quiz_question question={fresh} key="NEW" text={text} /> }}
+        </template>
+        <p class="event-items__none">{{ text.eve_no_questions }}</p>
+    </div>
+</section>
+{% endcomponent quiz_questions %}

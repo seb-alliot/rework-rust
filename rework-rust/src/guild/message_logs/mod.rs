@@ -3,8 +3,8 @@
 mod recording;
 mod search;
 
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::json;
 
 pub use self::{
     recording::{state, write as configure},
@@ -15,7 +15,8 @@ use super::{
     features::sections::{self, Sections},
 };
 use crate::{
-    common::{bot_cache::forget_server, response::Failure, sent_values::date_in},
+    cache::shared_with_bot::forget_server_at_once,
+    common::{response::Failure, sent_values::date_in},
     entities::message_log::{Column, Entity},
 };
 
@@ -85,7 +86,7 @@ pub async fn remove_many(
 ) -> Result<Response, Failure> {
     check_write(&engine.db, &member, "api.messages_delete_admins_only").await?;
     let deleted = remove_matching(&engine.db, &member.guild_id, &removed).await;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true, "deleted": deleted? })).into_response())
 }
 
@@ -127,7 +128,7 @@ pub async fn remove(
         .filter(Column::GuildId.eq(member.guild_id.as_str()))
         .exec(&engine.db)
         .await;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     if removed?.rows_affected == 0 {
         return Err(Failure::refused(
             StatusCode::NOT_FOUND,

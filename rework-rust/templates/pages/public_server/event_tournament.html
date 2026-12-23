@@ -1,0 +1,70 @@
+{# `tournament`: a `TournamentPage` of
+   `pages/public_pages/server/events/tournament.rs`. #}
+{% extends "layouts/public.html" %}
+{% block title %}{{ tournament.title }}{% endblock title %}
+{% block styles %}
+    {% if tournament.description %}<meta name="description" content="{{ tournament.description }}">{% endif %}
+    {% include "pages/public_server/event_styles.html" %}
+    <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = tournament.text %}
+    {% set shown = tournament.shown %}
+    <div data-server-page data-server-id="{{ tournament.server_id }}">
+        <main class="event-page"
+              id="event-page"
+              data-live-part=""
+              {% if shown and shown.header.state == "live" %}data-refresh="20"{% endif %}>
+            {% if tournament.notice %}
+                {{ <event_page_notice notice={tournament.notice} text={text} /> }}
+            {% else %}
+                {% <event_page_header header={shown.header} icon="trophy" text={text}> %}
+                {% if not shown.header.state %}
+                    <span class="event-pill event-pill--primary">{{ text.tn_registrations_open }}</span>
+                {% endif %}
+                {% if not shown.waits %}
+                    <span data-file-name="{{ shown.header.title }}" data-board="?tab=board">
+                        <button class="btn btn-secondary btn-md" type="button" data-exports-board>
+                            {{ <icon name="image" size={15} /> }}{{ text.tn_export_png }}
+                        </button>
+                    </span>
+                {% endif %}
+                {% </event_page_header> %}
+                {% if shown.about %}<p class="event-about">{{ shown.about }}</p>{% endif %}
+                {% if shown.champion %}
+                    <div class="section-card event-champion">
+                        <span aria-hidden="true">🏆</span>
+                        <p>
+                            {{ text.tn_champion }}<b>{{ shown.champion }}</b>
+                        </p>
+                    </div>
+                {% endif %}
+                {% if shown.waits %}
+                    {{ <empty_state title={text.tn_public_not_started_title} description={shown.waits} icon="users" /> }}
+                {% else %}
+                    {{ <page_tabs label={text.tn_tabs_label} tabs={shown.tabs} /> }}
+                    {% if shown.board %}
+                        <div class="event-board">{{ <bracket_board board={shown.board} /> }}</div>
+                        {% if shown.header.state == "live" %}<p class="event-quiet">{{ text.tn_public_refresh_hint }}</p>{% endif %}
+                    {% else %}
+                        {{ <bracket_standings standings={shown.standings} text={text} /> }}
+                    {% endif %}
+                {% endif %}
+                {{ <event_page_footer text={text} /> }}
+            {% endif %}
+        </main>
+        <p class="event-failed" role="alert" data-event-failed="{{ text.tn_export_failed }}" hidden></p>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/server_page.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/board_image.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/public_server/events.js" %}'></script>
+{% endblock scripts %}

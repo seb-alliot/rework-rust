@@ -1,0 +1,63 @@
+{# A report opened beside the list: its text, its status and its conversation.
+   `panel`: a `Panel` of `pages/administration/feedback.rs`. #}
+{% component feedback_panel(panel, text) %}
+<header class="modal__header">
+    <div class="modal__titles">
+        <h2 class="modal__title" id="feedback-drawer-title">{{ panel.title }}</h2>
+        <p class="modal__description">{{ panel.kind }}</p>
+    </div>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-closes
+            aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+</header>
+<form class="modal__body report-panel"
+      data-writes="POST /api/feedback/{{ panel.id }}/messages"
+      data-tells-why
+      data-says="{{ text.toast_reply_sent }}">
+    <div class="report-panel__text">
+        <p>{{ panel.message }}</p>
+        <small>{{ panel.place }} · {{ <local_date date={panel.date} /> }}</small>
+    </div>
+    <div class="report-panel__statuses"
+         role="group"
+         aria-label="{{ text.cns_fb_status_label }}">
+        {% for status in panel.statuses %}
+            <button type="button"
+                    aria-pressed="{{ status.is_current }}"
+                    {% if not status.is_current %}data-writes="POST /api/admin/feedback/{{ panel.id }}/status" data-body='{"status": "{{ status.value }}"}' data-sends-form formnovalidate data-tells-why data-says="{{ status.changed }}"{% endif %}>
+                {{ status.label }}
+            </button>
+        {% endfor %}
+    </div>
+    {% if panel.messages %}
+        <ul class="report-panel__messages">
+            {% for message in panel.messages %}
+                <li {% if message.is_staff %}class="is-staff"{% endif %}>
+                    <small>{{ message.author }} · {{ <local_date date={message.date} /> }}</small>
+                    <p>{{ message.content }}</p>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <div class="report-panel__reply">
+        <textarea class="input"
+                  id="feedback-reply"
+                  name="message"
+                  rows="3"
+                  aria-label="{{ text.cns_fb_reply_label }}"
+                  placeholder="{{ text.cns_fb_reply_ph }}"></textarea>
+        <div>
+            <small>{{ text.cns_fb_reply_hint }}</small>
+            <button class="btn btn-secondary btn-md"
+                    type="submit"
+                    data-why="{{ text.cns_fb_reply_none }}"
+                    title="{{ text.cns_fb_reply_none }}"
+                    disabled>
+                {{ <icon name="send" size={14} /> }}
+                {{ text.cns_fb_reply }}
+            </button>
+        </div>
+    </div>
+</form>
+{% endcomponent feedback_panel %}

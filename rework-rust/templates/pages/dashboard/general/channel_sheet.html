@@ -1,0 +1,94 @@
+{# `page`: a `ChannelPage` of
+   `pages/dashboard/general/server_analytics/channel_sheet/mod.rs`. #}
+{% extends "layouts/dashboard.html" %}
+{% block title %}{{ page.name }} · {{ shell.guild.name }}{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/server_tag.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/data/identity_card.css" %}'>
+    <link rel="stylesheet" href='{% static "components/dashboard/table.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/chart_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/discord/conversation.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/moderation/member_sheet.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/moderation/member_case.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/general/analytics_sheets.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = page.text %}
+    {% if not page.sheet %}
+        {{ <callout text={page.refusal} title={text.chd_load_error} level="danger" /> }}
+    {% else %}
+        {% set sheet = page.sheet %}
+        {% set rail = sheet.rail %}
+        {% set badges -%}
+            <span class="sheet-kind" aria-hidden="true">{{ <icon name={rail.icon} size={15} /> }}</span>
+            {% for badge in rail.badges %}{{ <badge label={badge.label} tone={badge.tone} icon={badge.icon} /> }}{% endfor %}
+        {%- endset %}
+        <div class="member-sheet">
+            <aside class="member-sheet__rail">
+                {{ <identity_card title={page.name} subtitle={rail.subtitle} pictures={rail.pictures} badges_html={badges} facts={rail.facts} /> }}
+            </aside>
+            <div class="member-sheet__main">
+                <div class="sheet-head">
+                    {{ <page_tabs label={text.chd_subtitle} tabs={sheet.groups} /> }}
+                    {{ <filters label={text.chd_trend_title} filters={sheet.periods} /> }}
+                </div>
+                {% if sheet.tabs %}{{ <page_tabs label={text.chd_tab_activity} tabs={sheet.tabs} /> }}{% endif %}
+                {% if sheet.is_gone %}{{ <callout text={text.chd_channel_gone} level="warning" /> }}{% endif %}
+                {% if sheet.summary %}
+                    {{ <channel_summary summary={sheet.summary} text={text} /> }}
+                {% elif sheet.activity %}
+                    {{ <channel_activity activity={sheet.activity} text={text} /> }}
+                {% elif sheet.people %}
+                    {% set people = sheet.people %}
+                    {% set total -%}{{ <badge label={people.total} /> }}{%- endset %}
+                    {% set hint = "" %}
+                    {% if people.may_open %}
+                        {% set hint = text.chd_click_to_open_member %}
+                    {% endif %}
+                    {% <section_card title={text.chd_top_contributors} description={hint} actions={total} flush={true}> %}
+                    {{ <channel_people people={people} /> }}
+                    {% </section_card> %}
+                {% elif sheet.posted %}
+                    {{ <channel_posted posted={sheet.posted} text={text} /> }}
+                {% elif sheet.deleted %}
+                    {{ <channel_deleted deleted={sheet.deleted} text={text} /> }}
+                {% elif sheet.settings %}
+                    {{ <channel_settings settings={sheet.settings} text={text} /> }}
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if page.sheet %}
+        {% set tab = page.sheet.tab %}
+        <script {% csp %}
+                type="module"
+                src='{% static "js/shared/local_dates.js" %}'></script>
+        {% if tab == "resume" or tab == "activite" %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/analytics/chart_card.js" %}'></script>
+        {% elif tab == "contenu" or tab == "moderation" %}
+            <script {% csp %}
+                    type="module"
+                    src='{% static "components/discord/conversation.js" %}'></script>
+        {% endif %}
+    {% endif %}
+{% endblock scripts %}

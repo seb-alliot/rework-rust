@@ -1,14 +1,12 @@
 //! `/api/dashboard/guilds/{guild_id}/patch-notes`: the channel where the server
 //! receives Kotbo's announcements. It follows the bot's own announcement channel.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::{access::InGuild, journal, language, save};
 use crate::{
-    common::{
-        bot_cache::forget_server, db::read_column, format::is_discord_id, request::JsonBody,
-        response::Failure,
-    },
+    cache::shared_with_bot::forget_server_at_once,
+    common::{db::read_column, format::is_discord_id, request::JsonBody, response::Failure},
     discord::{
         DiscordError,
         followed_channels::{follow, unfollow},
@@ -58,7 +56,7 @@ pub async fn write(
         return Err(refused("api.channel_invalid"));
     };
     let moved = move_to(&engine.db, &member.guild_id, channel_id).await;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     let is_old_kept = moved?;
     journal::note(
         &engine.db,

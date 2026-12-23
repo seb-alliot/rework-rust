@@ -5,6 +5,8 @@
         type="button"
         data-writes="{{ write.writes }}"
         data-body="{{ write.body }}"
+        data-confirms-label="{{ write.confirm_label }}"
+        data-confirms-tone="{{ write.tone }}"
         {% if write.confirms %}data-confirms="{{ write.confirms }}"{% endif %}
         data-tells-why
         {% if icon_only %}aria-label="{{ write.label }}" title="{{ write.label }}"{% endif %}>

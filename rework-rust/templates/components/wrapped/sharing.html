@@ -1,0 +1,42 @@
+{# What a member decides of their Wrapped in the window that shares it, or of the
+   server's for who manages it: shown and filled by `js/pages/wrapped/share.js`.
+   `name`: the one of its radios. #}
+{% component wrapped_sharing(text, name: string) %}
+<div class="list-row" data-share-row="public" hidden>
+    <span class="list-row__text">
+        <span class="list-row__label" data-share-label></span>
+        <span class="list-row__description" data-share-about></span>
+    </span>
+    {{ <toggle name="public" label={text.wr_share_public} /> }}
+</div>
+<div class="list-row" data-share-row="layout" hidden>
+    <span class="list-row__text">
+        <span class="list-row__label">{{ text.wr_share_layout }}</span>
+        <span class="list-row__description" data-share-about></span>
+    </span>
+    {% set layouts = [
+        {"value": "poster", "label": text.wr_share_layout_poster},
+        {"value": "mosaic", "label": text.wr_share_layout_mosaic}
+    ] %}
+    {{ <segmented name={name} label={text.wr_share_layout} options={layouts} value="poster" /> }}
+</div>
+<div class="list-row" data-share-row="link" hidden>
+    <span class="list-row__text">
+        <span class="list-row__label">{{ text.wr_share_link }}</span>
+        <span class="list-row__description">{{ text.wr_share_link_desc }}</span>
+    </span>
+    <button type="button" class="btn btn-secondary btn-sm" data-copies-link>
+        {{ <icon name="copy" size={15} /> }}{{ text.wr_share_copy }}
+    </button>
+</div>
+{% endcomponent wrapped_sharing %}
+
+{% component wrapped_sending(text) %}
+<div class="list-row" data-share-row="discord" hidden>
+    <span class="list-row__text">
+        <span class="list-row__label">{{ text.wr_dc_title }}</span>
+        <span class="list-row__description">{{ text.wr_dc_row_desc }}</span>
+    </span>
+    <button type="button" class="btn btn-primary btn-sm" data-sends-to-discord>{{ text.wr_dc_button }}</button>
+</div>
+{% endcomponent wrapped_sending %}

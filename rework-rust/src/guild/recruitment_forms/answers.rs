@@ -1,6 +1,6 @@
 //! `GET /recruitment/forms/{form_id}/responses`: what candidates answered.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{Doing, FormInPath, enter, form_of};
 use crate::{

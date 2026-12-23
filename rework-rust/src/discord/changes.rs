@@ -24,7 +24,7 @@ impl<'a> Target<'a> {
     }
 
     /// As Discord numbers them.
-    fn kind(self) -> u8 {
+    pub(super) fn kind(self) -> u8 {
         match self {
             Self::Role(_) => 0,
             Self::Member(_) => 1,

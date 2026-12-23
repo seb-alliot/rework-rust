@@ -1,5 +1,7 @@
 // The curve of the levels, drawn as it is set: `components/member_levels/progression.html`.
 // It is counted as `level_curve.rs` and the bot do.
+import { notices } from 'kotbo/notices';
+
 const form = document.getElementById('progression');
 const { saved, earns, roles, text } = JSON.parse(form.dataset.drawn);
 const LIMITS = { baseXp: [1, 10_000], linearXp: [0, 10_000], exponent: [1, 4], maxLevel: [0, 1_000] };
@@ -181,6 +183,6 @@ form.addEventListener('click', ({ target }) => {
 form.addEventListener('kotbo:written', ({ target, detail }) => {
   if (target !== form) return;
   const { resynced } = detail.answer ?? {};
-  if (resynced === null) alert(text.lv_toast_resync_failed);
-  else if (resynced > 0) alert(resynced === 1 ? text.lv_toast_resynced_one : filled('lv_toast_resynced', { count: number(resynced) }));
+  if (resynced === null) notices.error(text.lv_toast_resync_failed);
+  else if (resynced > 0) notices.success(resynced === 1 ? text.lv_toast_resynced_one : filled('lv_toast_resynced', { count: number(resynced) }));
 });

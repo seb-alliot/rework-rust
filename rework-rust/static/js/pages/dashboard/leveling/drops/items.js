@@ -1,5 +1,6 @@
 // The items of the game that may fall: picked among the catalogue, each with its
 // share of the draw. The shares must make a hundred to be saved.
+import { notices } from 'kotbo/notices';
 import { ITEMS, fill, follow, form, partOf, settingsOf } from './form_state.js';
 
 const TINTS = 4;
@@ -105,7 +106,7 @@ form.addEventListener('submit', (event) => {
   if (!items.length || total === TOTAL) return;
   event.preventDefault();
   event.stopPropagation();
-  alert(fill(totalError, { total }));
+  notices.error(fill(totalError, { total }));
 }, true);
 
 follow(draw);

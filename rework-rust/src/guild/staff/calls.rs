@@ -2,8 +2,8 @@
 //!
 //! Planning, changing and canceling a call stay with the bot: it opens the
 //! voice channel and invites on Discord.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use crate::{
     common::response::Failure,

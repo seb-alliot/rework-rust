@@ -1,28 +1,43 @@
 //! What the routes of a module check once the member is in: the module runs,
 //! and its section is open to them.
+use runique::prelude::serde_json::json;
 use runique::{
     prelude::*,
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use serde_json::json;
 
 use super::rights::{self, Rights, RightsMap};
 use crate::{
     common::response::Failure,
     discord::server,
     entities::guild,
-    guild::{access::InGuild, modules},
+    guild::{
+        access::InGuild,
+        modules::{self, states::States},
+    },
     settings::SETTINGS,
 };
 
 /// The modules the setup of a server configures before anything is paid for:
 /// their routes stay open until it ends, even with the module off. The bot keeps
 /// the same list (`WIZARD_CONFIG_SEGMENTS`).
-const SET_UP_FIRST: [&str; 2] = ["logs", "quests"];
+const SET_UP_FIRST: [&str; 10] = [
+    "automod",
+    "raid_protection",
+    "welcome_goodbye",
+    "regulation",
+    "tickets",
+    "leveling",
+    "logs",
+    "economy",
+    "quests",
+    "drops",
+];
 
-/// The member's rights in the sections of a server where the module runs.
-pub struct Sections(RightsMap);
+/// The member's rights in the sections of a server where the module runs, and
+/// the modules that run on it.
+pub struct Sections(RightsMap, States);
 
 impl Sections {
     /// Refuses a server the database doesn't know, and one where `module` is off.
@@ -33,6 +48,17 @@ impl Sections {
     /// The same whatever runs: for the page a module is turned on from.
     pub async fn of_any_module(db: &ADb, member: &InGuild) -> Result<Self, Failure> {
         Self::read(db, member, None).await
+    }
+
+    /// The same, and refuses who may neither manage the server nor see the
+    /// section of `module`.
+    pub async fn to_see(db: &ADb, member: &InGuild, module: &str) -> Result<Self, Failure> {
+        let sections = Self::of(db, member, module).await?;
+        if member.access.can_manage_settings() || sections.rights(module).can_view {
+            Ok(sections)
+        } else {
+            Err(closed(module))
+        }
     }
 
     async fn read(db: &ADb, member: &InGuild, module: Option<&str>) -> Result<Self, Failure> {
@@ -72,12 +98,29 @@ impl Sections {
             &features,
         )
         .await?;
-        Ok(Self(rights))
+        Ok(Self(rights, running))
     }
 
     /// The rights in the section `key`, none in a section that doesn't exist.
     pub fn rights(&self, key: &str) -> Rights {
         self.0.get(key).copied().unwrap_or_default()
+    }
+
+    /// Whether the section `key` is closed to the member. One without rules
+    /// isn't.
+    pub fn hides(&self, key: &str) -> bool {
+        self.0.get(key).is_some_and(|rights| !rights.can_view)
+    }
+
+    /// Whether the module `key` was turned off. One the server doesn't know
+    /// wasn't.
+    pub fn is_off(&self, key: &str) -> bool {
+        self.1.get(key) == Some(&false)
+    }
+
+    /// Whether the module `key` runs on the server.
+    pub fn runs(&self, key: &str) -> bool {
+        self.1.get(key) == Some(&true)
     }
 }
 

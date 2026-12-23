@@ -1,0 +1,75 @@
+{# A server opened beside the list. `panel`: a `Panel` of
+   `pages/administration/servers/panel.rs`. #}
+{% component server_panel(panel, text) %}
+{% set address = "/api/admin/guilds/" ~ panel.id %}
+<header class="modal__header">
+    <div class="modal__titles">
+        <h2 class="modal__title" id="server-drawer-title">{{ panel.name }}</h2>
+        <p class="modal__description server-panel__id">{{ panel.id }}</p>
+    </div>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-closes
+            aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+</header>
+<div class="modal__body server-panel">
+    <div class="server-panel__head">
+        <span class="server-line__icon">
+            {% if panel.icon %}
+                <img src="{{ panel.icon }}" alt="" crossorigin="anonymous">
+            {% else %}
+                {{ <icon name="server" size={22} /> }}
+            {% endif %}
+        </span>
+        <div>
+            {{ <admin_badge label={panel.plan} tone={panel.plan_tone} /> }}
+            {{ <admin_badge label={panel.shard} size="sm" /> }}
+            <p>{{ <dated_text said={panel.about} /> }}</p>
+        </div>
+    </div>
+    <section class="server-panel__box">
+        <h3>{{ text.cns_collection }}</h3>
+        {% for job in panel.collections %}
+            <div class="server-panel__job">
+                <p>
+                    <span>{{ job.name }}</span>
+                    {{ <admin_badge label={job.status} tone={job.tone} size="sm" /> }}
+                </p>
+                {% if job.detail %}<small>{{ job.detail }}</small>{% endif %}
+                {% if job.error %}<small class="is-bad">{{ job.error }}</small>{% endif %}
+            </div>
+        {% endfor %}
+        {% if panel.stage %}<p class="server-panel__stage">{{ panel.stage }}</p>{% endif %}
+    </section>
+    <section class="server-panel__box">
+        <h3>{{ text.cns_storage }}</h3>
+        {{ <admin_facts facts={panel.storage} /> }}
+    </section>
+    <section class="server-panel__box">
+        <h3>{{ text.cns_plan_and_setup }}</h3>
+        {{ <admin_facts facts={panel.setup} /> }}
+        <dl class="admin-facts">
+            <div>
+                <dt>{{ text.cns_onboarding }}</dt>
+                <dd>{{ <dated_text said={panel.onboarding} /> }}</dd>
+            </div>
+        </dl>
+    </section>
+    <section class="server-panel__actions">
+        <h3>{{ text.cns_actions }}</h3>
+        <button class="btn btn-secondary btn-md btn-full"
+                type="button"
+                data-invites="{{ panel.id }}">
+            {{ <icon name="link" size={14} /> }}
+            {{ text.cns_invite_create }}
+        </button>
+        {{ <server_action label={text.cns_rescan} icon="search" writes={"POST " ~ address ~ "/rescan-stats"} body_sent='{"force": false}' done={text.asrv_action_done} /> }}
+        {{ <server_action label={text.cns_resync} icon="refresh-cw" writes={"POST " ~ address ~ "/resync-all"} asks={panel.resync_question} yes={text.cns_resync_confirm} done={text.asrv_action_done} /> }}
+        {{ <server_action label={text.cns_template_reopen} icon="layers" writes={"POST " ~ address ~ "/reset-server-template"} asks={panel.template_question} yes={text.cns_template_confirm} done={text.asrv_action_done} /> }}
+        {% if panel.may_skip %}
+            {{ <server_action label={text.cns_skip} icon="skip-forward" writes={"POST " ~ address ~ "/skip-onboarding"} asks={panel.skip_question} yes={text.cns_skip_confirm} done={text.asrv_action_done} /> }}
+        {% endif %}
+        {{ <server_action label={text.cns_leave} icon="log-out" writes={"POST " ~ address ~ "/leave"} asks={panel.leave_question} yes={text.cns_leave_confirm} tone="danger" kind="danger" done={text.asrv_action_done} says={panel.left} /> }}
+    </section>
+</div>
+{% endcomponent server_panel %}

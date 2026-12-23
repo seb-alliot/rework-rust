@@ -1,9 +1,11 @@
 //! `/dashboard/{guild_id}/members`: the server's members, searched and sorted by
-//! the bot. Each opens their file in the Svelte dashboard.
+//! the bot. Each opens their sheet, `member_sheet/`.
 use chrono_tz::Tz;
+use runique::prelude::serde_json;
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::members::progression_export;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -11,6 +13,7 @@ use crate::pages::dashboard::{
         form_choices::{Select, SelectOption},
         member_visit::Visit,
         page_links::link_to,
+        route_answers::read_answer,
         translated_texts::{Texts, ago, day, number, text, text_with, texts},
     },
 };
@@ -239,7 +242,8 @@ pub async fn export_progression(visit: Visit) -> Result<Response, Failure> {
     struct Progression {
         members: Vec<serde_json::Map<String, serde_json::Value>>,
     }
-    let Some(progression) = visit.ask_bot::<Progression>("/exports/progression").await else {
+    let read = progression_export::read(visit.engine(), visit.member.clone());
+    let Some(progression) = read_answer::<Progression>(read).await else {
         return Ok(StatusCode::BAD_GATEWAY.into_response());
     };
     let titles = EXPORTED.map(|(name, _)| match name {

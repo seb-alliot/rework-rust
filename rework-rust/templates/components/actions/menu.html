@@ -1,7 +1,7 @@
 {# A button opening a list of links and buttons. `id`: unique in the page.
    `items`: a list of `{label, href, icon, description}`, the last two optional.
    Without `href`, an item is a button: `opens`, the id of a `modal`; `writes`
-   with `body`, `confirms`, `says` and `goes_to`, as `declared_actions.js` reads them; or
+   with `body`, `confirms` (its `confirm_label` and its `tone`), `says` and `goes_to`, as `declared_actions.js` reads them; or
    `step`, for the script of the page. `text`: written on the button too. The browser opens and closes the menu
    (`popover`); `menu.js` places it. #}
 {% component menu(id: string, label: string, items, icon: string = "ellipsis", text: string = "") %}
@@ -26,6 +26,8 @@
         {% elif item.writes %}
             <button class="menu__item{% if item.danger %} menu__item--danger{% endif %}" type="button" data-writes="{{ item.writes }}" data-body="{{ item.body or "{}" }}"
                 {% if item.confirms %}data-confirms="{{ item.confirms }}"{% endif %}
+                {% if item.confirm_label %}data-confirms-label="{{ item.confirm_label }}"{% endif %}
+                {% if item.tone %}data-confirms-tone="{{ item.tone }}"{% endif %}
                 {% if item.says %}data-says="{{ item.says }}"{% endif %}
                 {% if item.goes_to %}data-goes-to="{{ item.goes_to }}"{% endif %}
                 data-tells-why>{{ content }}</button>

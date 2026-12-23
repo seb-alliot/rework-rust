@@ -29,3 +29,6 @@ TODO.md
 
 # Aide-mémoire local
 /commande.txt
+
+# Sauvegardes de la base : données réelles, jamais dans git
+/backups/

@@ -17,6 +17,9 @@
             {% for area in chart.areas %}
                 <polygon class="chart__area" points="{{ area.points }}" data-style="--area-color: {{ area.color }};"><title>{{ area.label }}</title></polygon>
             {% endfor %}
+            {% for bar in chart.bars %}
+                <rect class="chart__bar" x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.width }}" height="{{ bar.height }}" data-style="--chart-color: {{ bar.color }};"></rect>
+            {% endfor %}
             {% for line in chart.lines %}
                 <polyline class="chart__line" points="{{ line.points }}" data-style="--line-color: {{ line.color }};"><title>{{ line.label }}</title></polyline>
             {% endfor %}

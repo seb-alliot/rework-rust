@@ -1,0 +1,36 @@
+/* `/{guild_id}/giveaways` and `/{guild_id}/lotteries`
+   (`components/public_server/giveaways.html` and `lotteries.html`): the cards of
+   the list, and the sheet of one of them. */
+.gvw-card { display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: 1.25rem; }
+.gvw-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.gvw-card__head b { min-width: 0; font-size: 1rem; font-weight: 600; line-height: 1.375; overflow-wrap: anywhere; }
+.gvw-card__about { display: -webkit-box; overflow: hidden; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.gvw-card__counts { display: flex; flex-wrap: wrap; gap: 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; }
+.gvw-card__counts > span { display: inline-flex; align-items: center; gap: 0.375rem; }
+.gvw-card__end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; margin-top: auto; padding-top: 0.75rem; border-top: 1px solid var(--outline-variant); }
+.gvw-card__end > b { color: var(--primary-color); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.gvw-card__winners { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; width: 100%; }
+
+.gvw-sheet { display: grid; gap: 1.5rem; padding: 1.5rem; overflow: hidden; }
+.gvw-sheet > * { min-width: 0; }
+@media (min-width: 640px) { .gvw-sheet { padding: 2rem; } }
+.gvw-sheet > header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.gvw-sheet > header > div { display: grid; justify-items: start; gap: 0.5rem; min-width: 0; }
+.gvw-sheet > header h2 { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+.gvw-sheet > header h2 .icon { flex: none; margin-top: 0.375rem; }
+.gvw-sheet > header > a { padding: 0.625rem 1rem; border-radius: 0.5rem; text-decoration: none; }
+.gvw-sheet > header > a:hover { background: color-mix(in srgb, var(--tone) 20%, transparent); }
+.gvw-sheet__image { width: calc(100% + 3rem); max-width: none; max-height: 16rem; margin: -1.5rem -1.5rem 0; object-fit: cover; }
+@media (min-width: 640px) { .gvw-sheet__image { width: calc(100% + 4rem); margin: -2rem -2rem 0; } }
+.gvw-sheet__about { color: var(--on-surface-variant); font-size: 0.875rem; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; }
+.gvw-sheet__winners { display: grid; gap: 0.5rem; }
+@media (min-width: 640px) { .gvw-sheet__winners { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gvw-sheet__winners li { display: flex; align-items: center; gap: 0.75rem; min-width: 0; padding: 0.625rem 0.75rem; border: 1px solid color-mix(in srgb, var(--success-color) 15%, transparent); border-radius: 0.5rem; background: color-mix(in srgb, var(--success-color) 5%, transparent); }
+.gvw-sheet__winners .icon { flex: none; color: var(--success-color); }
+.gvw-sheet__pending { border-color: color-mix(in srgb, var(--warning-color) 15%, transparent); background: color-mix(in srgb, var(--warning-color) 5%, transparent); color: var(--warning-color); }
+.gvw-sheet > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1.25rem; border-top: 1px solid var(--outline-variant); }
+
+.gvw-prizes { display: grid; gap: 0.375rem; }
+.gvw-prizes li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container); font-size: 0.875rem; }
+.gvw-winner { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.gvw-winner > small { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }

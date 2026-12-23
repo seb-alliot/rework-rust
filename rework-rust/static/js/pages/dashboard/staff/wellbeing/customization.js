@@ -1,6 +1,7 @@
 // What the cell words for itself, a block saved at a time: the bot answers what
 // it kept, which the block then shows. The other tabs were written with the
 // words of before: leaving this one after a change reads the page again.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { shownTab } from './shown_tab.js';
 
@@ -131,10 +132,10 @@ async function work(written, kinds, said) {
   settleAll();
   try {
     keep((await written()).customization, kinds);
-    alert(said);
+    notices.success(said);
     return true;
   } catch (error) {
-    alert((typeof error.reason === 'string' && error.reason) || own.dataset.failed);
+    notices.error((typeof error.reason === 'string' && error.reason) || own.dataset.failed);
     return false;
   } finally {
     isBusy = false;
@@ -144,7 +145,7 @@ async function work(written, kinds, said) {
 
 const save = (kind, value) => work(() => send('PUT', own.dataset.api, { [kind]: value }), [kind], own.dataset.says);
 
-own.addEventListener('click', ({ target }) => {
+own.addEventListener('click', async ({ target }) => {
   const button = target.closest('[data-does]');
   if (!button || button.disabled) return;
   const block = button.closest('[data-kind]');
@@ -152,7 +153,7 @@ own.addEventListener('click', ({ target }) => {
   if (does === 'take') {
     const source = button.closest('[data-source]');
     const kinds = [...source.querySelectorAll('input:checked')].map((kind) => kind.value);
-    if (kinds.length === 0 || isBusy || !confirm(own.dataset.importAsks)) return;
+    if (kinds.length === 0 || isBusy || !await asks(own.dataset.importAsks, { confirmLabel: own.dataset.importLabel })) return;
     work(() => send('POST', `${own.dataset.api}/import`, { guildId: source.dataset.source, kinds }), kinds, own.dataset.imported).then((isTaken) => {
       // Refused, what was picked stays to ask again.
       if (!isTaken) return;

@@ -1,0 +1,95 @@
+{# The column of the detailed file of a member. `page`: a `CasePage`, `content`: its
+   `Content`, of `pages/dashboard/moderation/member_case/mod.rs`. #}
+{% component case_rail(page, content, text) %}
+{% set rail = content.rail %}
+{% set badges -%}
+    {% for badge in rail.badges %}{{ <badge label={badge.label} tone={badge.tone} icon={badge.icon} /> }}{% endfor %}
+    {% if rail.server_tag %}{{ <server_tag tag={rail.server_tag.text} badge_url={rail.server_tag.badge_url} title={rail.server_tag.server or text.mcm_open_server_details} href={rail.server_tag.sheet or ""} /> }}{% endif %}
+    {% if rail.boost %}{{ <booster_badge step={rail.boost.step} title={rail.boost.title} size={15} /> }}{% endif %}
+{%- endset %}
+{{ <identity_card
+    title={page.name}
+    subtitle={rail.handle}
+    banner_url={rail.banner_url}
+    pictures={rail.pictures}
+    badges_html={badges}
+    facts={rail.facts}
+/> }}
+{% if content.may_moderate %}
+    {% <section_card title={text.mcm_mod_actions}> %}
+    <div class="case-actions">
+        {% for action in content.actions %}
+            <button class="btn btn-{% if action.is_danger %}danger{% else %}secondary{% endif %} btn-sm"
+                    type="button"
+                    data-opens="member-action"
+                    data-picks-action="{{ action.value }}"
+                    aria-haspopup="dialog">{{ <icon name={action.icon} size={15} /> }}{{ action.label }}</button>
+        {% endfor %}
+        {% if content.has_notes %}
+            {% if content.note %}
+                {{ <button label={text.fiche_note_edit} opens="member-note" icon="edit-3" variant="primary" size="sm" full={true} /> }}
+            {% else %}
+                {{ <button label={text.fiche_note_add} opens="member-note" icon="edit-3" variant="primary" size="sm" full={true} /> }}
+            {% endif %}
+        {% endif %}
+    </div>
+    {% </section_card> %}
+{% endif %}
+<div class="case-links">
+    {% if content.may_moderate %}
+        {% set asked = rail.verification %}
+        <span {% if asked.refused %}title="{{ asked.refused }}"
+              {% elif asked.last %}data-dated-title="{{ text.mcm_verif_requested_on }}" data-date="{{ asked.last }}"{% endif %}>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-writes="POST {{ page.api }}/members/{{ page.id }}/actions"
+                    data-body="{{ {"type": "REQUEST_VERIFICATION", "reason": text.mcm_verif_reason} | json_encode }}"
+                    data-confirms-label="{{ text.mcm_verif_confirm }}"
+                    data-confirms-tone="warning"
+                    data-confirms="{{ text.mcm_verif_title }}&#10;{{ text.mcm_verif_desc }}"
+                    data-says="{{ text.mcm_verif_sent }}"
+                    data-tells-why
+                    {% if asked.refused %}disabled{% endif %}>
+                {{ <icon name="shield-alert" size={15} /> }}{{ text.mcm_request_verification }}
+            </button>
+        </span>
+        <details class="case-hint">
+            <summary aria-label="{{ text.mcm_verif_info }}">{{ <icon name="info" size={14} /> }}</summary>
+            <p>{{ text.mcm_verif_info }}</p>
+        </details>
+    {% endif %}
+    {{ <button label={text.mcm_open_profile} href={page.sheet} icon="maximize-2" variant="ghost" size="sm" /> }}
+</div>
+{% set risk = rail.risk %}
+<section class="section-card">
+    <div class="section-card__body case-risk case-risk--{{ risk.tone }}">
+        <p class="case-risk__head">
+            <strong>{{ text.mcm_risk_score }}</strong><small>{{ risk.seniority }}</small>
+        </p>
+        <p class="case-risk__score">
+            <b>{{ risk.score }}</b><span>/100</span>{{ <badge label={risk.label} tone={risk.tone} /> }}
+        </p>
+        <div class="case-bar" aria-hidden="true">
+            <span data-style="width: {{ risk.score }}%;"></span>
+        </div>
+        <p class="case-quiet">{{ text.mcm_risk_desc }}</p>
+    </div>
+</section>
+{% if rail.channels %}
+    {% <section_card title={text.mcm_top_channels}> %}
+    <ul class="case-channels">
+        {% for channel in rail.channels %}
+            <li>
+                <p>
+                    <span>{{ <sheet_link name={"#" ~ channel.name} href={channel.sheet} title={text.mcm_open_channel_details} /> }}</span><small>{{ channel.count }} · {{ channel.percent }} %</small>
+                </p>
+                <div class="case-bar" aria-hidden="true">
+                    <span data-style="width: {{ channel.percent }}%;"></span>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+    {% </section_card> %}
+{% endif %}
+{% if rail.layout %}<a class="case-settings" href="{{ rail.layout }}">{{ text.mcl_settings_link }}</a>{% endif %}
+{% endcomponent case_rail %}

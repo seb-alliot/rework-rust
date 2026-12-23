@@ -6,7 +6,7 @@
 //!   section, and the members holding a writer's role named by the site,
 //!   who often can't open the dashboard;
 //! - the comments: those who manage the site or moderate the blog.
-use runique::{axum::http, prelude::*, translation::t};
+use runique::{axum::http, prelude::*, translation::t, utils::aliases::ADb};
 
 use super::refused;
 use crate::{
@@ -30,11 +30,14 @@ const BLOG: &str = "site_blog";
 /// The signed-in member on a server whose site they may work on, for the
 /// routes under `/api/site-admin/{guild_id}`. The others are refused before
 /// the route runs.
+#[derive(Clone)]
 pub struct SiteMember {
     pub user_id: String,
     pub guild_id: String,
     /// The site of the server, when it has one.
     pub site: Option<site::Model>,
+    /// Whether the member may open the dashboard, and not the site alone.
+    pub dashboard: bool,
     pub manage: bool,
     pub wiki: bool,
     pub blog: bool,
@@ -79,54 +82,27 @@ impl<S: Send + Sync> FromRequestParts<S> for SiteMember {
         let db = &engine.db;
         let user_id = session.user_id.clone();
 
-        // The site is the server's own, even inside a network.
-        let (access, site) = tokio::join!(
+        let (access, member) = tokio::join!(
             access::resolve(db, &guild_id, &user_id),
-            site::Entity::find()
-                .filter(site::Column::GuildId.eq(guild_id.as_str()))
-                .one(db),
+            Self::without_rights(db, &guild_id, &user_id),
         );
         let access = access.map_err(IntoResponse::into_response)?;
-        let site = site.map_err(|error| Failure::from(error).into_response())?;
-
-        let mut member = Self {
-            user_id,
-            guild_id,
-            site,
-            manage: false,
-            wiki: false,
-            blog: false,
-            moderate_comments: false,
-            view_stats: false,
-        };
+        let mut member = member.map_err(IntoResponse::into_response)?;
         if let Some(access) = access {
             let in_guild = InGuild {
                 session,
-                guild_id: member.guild_id.clone(),
+                guild_id,
                 access,
             };
-            let sections = Sections::of_any_module(db, &in_guild)
+            member
+                .open_by_sections(db, &in_guild)
                 .await
                 .map_err(IntoResponse::into_response)?;
-            let (whole, wiki, blog) = (
-                sections.rights(SITE),
-                sections.rights(WIKI),
-                sections.rights(BLOG),
-            );
-            member.manage = access.can_manage_settings() || whole.can_configure;
-            member.wiki = member.manage || wiki.can_configure || wiki.can_moderate;
-            member.blog = member.manage || blog.can_configure || blog.can_moderate;
-            member.moderate_comments = member.manage || blog.can_moderate;
-            member.view_stats = member.manage || whole.can_view;
             if !is_read && access == Access::BotAdmin {
                 access::activity::written(db.clone(), &in_guild, parts);
             }
         }
-        if !(member.wiki && member.blog) {
-            let (wiki, blog) = member.writes_by_role().await;
-            member.wiki |= wiki;
-            member.blog |= blog;
-        }
+        member.open_by_role().await;
 
         if access.is_some() || member.wiki || member.blog {
             Ok(member)
@@ -137,6 +113,62 @@ impl<S: Send + Sync> FromRequestParts<S> for SiteMember {
 }
 
 impl SiteMember {
+    /// The rights on the site of someone the gate of the dashboard already let
+    /// in, for a page showing it. For reading only.
+    pub async fn of(db: &ADb, in_guild: &InGuild) -> Result<Self, Failure> {
+        let user_id = &in_guild.session.user_id;
+        let mut member = Self::without_rights(db, &in_guild.guild_id, user_id).await?;
+        member.open_by_sections(db, in_guild).await?;
+        member.open_by_role().await;
+        Ok(member)
+    }
+
+    /// The member and the site, which is the server's own even inside a
+    /// network.
+    async fn without_rights(db: &ADb, guild_id: &str, user_id: &str) -> Result<Self, Failure> {
+        let site = site::Entity::find()
+            .filter(site::Column::GuildId.eq(guild_id))
+            .one(db)
+            .await?;
+        Ok(Self {
+            user_id: user_id.to_string(),
+            guild_id: guild_id.to_string(),
+            site,
+            dashboard: false,
+            manage: false,
+            wiki: false,
+            blog: false,
+            moderate_comments: false,
+            view_stats: false,
+        })
+    }
+
+    /// Gives what the sections of the dashboard open to the member.
+    async fn open_by_sections(&mut self, db: &ADb, in_guild: &InGuild) -> Result<(), Failure> {
+        let sections = Sections::of_any_module(db, in_guild).await?;
+        let (whole, wiki, blog) = (
+            sections.rights(SITE),
+            sections.rights(WIKI),
+            sections.rights(BLOG),
+        );
+        self.dashboard = true;
+        self.manage = in_guild.access.can_manage_settings() || whole.can_configure;
+        self.wiki = self.manage || wiki.can_configure || wiki.can_moderate;
+        self.blog = self.manage || blog.can_configure || blog.can_moderate;
+        self.moderate_comments = self.manage || blog.can_moderate;
+        self.view_stats = self.manage || whole.can_view;
+        Ok(())
+    }
+
+    /// Gives what the writer's roles named by the site open.
+    async fn open_by_role(&mut self) {
+        if !(self.wiki && self.blog) {
+            let (wiki, blog) = self.writes_by_role().await;
+            self.wiki |= wiki;
+            self.blog |= blog;
+        }
+    }
+
     /// Whether one of the member's roles lets them write the wiki, and the
     /// blog. A member Discord can't tell about holds none, as in the bot.
     async fn writes_by_role(&self) -> (bool, bool) {

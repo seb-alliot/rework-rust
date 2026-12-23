@@ -1,0 +1,63 @@
+{# Where a quiz or a CTF is played, and what starts it. `launch`: a `Launch` of
+   `pages/dashboard/moderation/event_editor/sections.rs`. Only the value of the
+   picked trigger is sent. #}
+{% component event_launch(launch, channels, text) %}
+{% <section_card title={text.eve_section_launch} description={text.eve_section_launch_desc} icon="play" flush={true}> %}
+<div class="event-rows">
+    {% <settings_row label={text.eve_field_game_channel} description={text.eve_game_channel_desc} label_for="ev-game-channel"> %}
+    {{ <event_choice
+        id="ev-game-channel"
+        name="channelId"
+        choices={channels}
+        value={launch.channel}
+        none={text.eve_channel_pick} /> }}
+    {% </settings_row> %}
+    {% <settings_row label={text.eve_field_trigger_type} label_for="ev-trigger"> %}
+    <select class="input event-editor__wide"
+            id="ev-trigger"
+            name="triggerType"
+            data-or-null
+            data-empties-trigger>
+        {% for trigger in launch.triggers %}
+            <option value="{{ trigger.value }}"{% if trigger.picked %} selected{% endif %}>{{ trigger.label }}</option>
+        {% endfor %}
+    </select>
+    {% </settings_row> %}
+    <fieldset class="event-editor__part"
+              data-when="triggerType"
+              data-is="MEMBER_COUNT"
+              {% if launch.trigger != "MEMBER_COUNT" %}hidden disabled{% endif %}>
+        {% <settings_row label={text.eve_field_target_members} label_for="ev-members"> %}
+        <input class="input event-editor__count"
+               id="ev-members"
+               type="number"
+               name="triggerValue"
+               min="1"
+               placeholder="1000"
+               value="{{ launch.member_count }}">
+        {% </settings_row> %}
+    </fieldset>
+    <fieldset class="event-editor__part"
+              data-when="triggerType"
+              data-is="SCHEDULED"
+              {% if launch.trigger != "SCHEDULED" %}hidden disabled{% endif %}>
+        {% <settings_row label={text.eve_field_trigger_date} label_for="ev-when"> %}
+        <input class="input event-editor__wide"
+               id="ev-when"
+               type="datetime-local"
+               name="triggerValue"
+               data-local-instant
+               {% if launch.starts_at %}data-instant="{{ launch.starts_at }}"{% endif %}>
+        {% </settings_row> %}
+    </fieldset>
+    <div data-when="triggerType"
+         data-is="*"
+         data-stays-sent
+         {% if not launch.trigger %}hidden{% endif %}>
+        {% <settings_row label={text.eve_trigger_status}> %}
+        <span class="event-editor__status">{{ launch.status }}</span>
+        {% </settings_row> %}
+    </div>
+</div>
+{% </section_card> %}
+{% endcomponent event_launch %}

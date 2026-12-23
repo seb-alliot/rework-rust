@@ -3,6 +3,7 @@
 // show more of the journal. Opening the editor or a replay is asked of
 // `editor.js` and `replay.js` by the events `kotbo:workflow-edit` and
 // `kotbo:workflow-replay`; the address opens them too.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { read } from './read.js';
 import { decodeWorkflowShare, encodeWorkflowShare, moderationActions } from '../../../../shared/workflow/share.js';
@@ -28,7 +29,7 @@ cards?.addEventListener('click', async ({ target }) => {
     if (!workflow) return;
     if (sharing) {
       await navigator.clipboard.writeText(encodeWorkflowShare({ name: workflow.name, description: workflow.description, graph: workflow.graph }));
-      alert(words.copied);
+      notices.success(words.copied);
     } else {
       await send('POST', `${api}/workflows`, {
         name: words.copyName.replaceAll('{name}', workflow.name),
@@ -36,11 +37,11 @@ cards?.addEventListener('click', async ({ target }) => {
         enabled: false,
         graph: workflow.graph,
       });
-      alert(words.duplicated);
+      notices.success(words.duplicated);
       location.reload();
     }
   } catch ({ reason }) {
-    alert(failure(reason, words.failed));
+    notices.error(failure(reason, words.failed));
   } finally {
     button.disabled = false;
   }
@@ -48,14 +49,15 @@ cards?.addEventListener('click', async ({ target }) => {
 
 // ── A shared code: it opens in the editor, switched off ──
 const importing = document.querySelector('[data-imports]');
-importing?.addEventListener('submit', (event) => {
+importing?.addEventListener('submit', async (event) => {
   event.preventDefault();
   const words = importing.dataset;
   const result = decodeWorkflowShare(importing.elements.code.value);
-  if ('error' in result) return alert(result.error === 'version' ? words.version : words.invalid);
+  if ('error' in result) return notices.error(result.error === 'version' ? words.version : words.invalid);
   const names = { BanMember: words.ban, KickMember: words.kick, TimeoutMember: words.timeout, DeleteMessage: words.delete };
   const moderation = moderationActions(result.workflow.graph);
-  if (moderation.length && !confirm(`${words.moderation}\n\n${moderation.map((action) => `• ${names[action]}`).join('\n')}`)) return;
+  const question = [words.moderation, ...moderation.map((action) => `• ${names[action]}`)].join('\n');
+  if (moderation.length && !await asks(question, { confirmLabel: words.confirmsLabel, tone: 'warning' })) return;
   importing.reset();
   const { name, description, graph } = result.workflow;
   dispatchEvent(new CustomEvent('kotbo:workflow-edit', { detail: { name, description: description ?? '', graph, notice: words.imported } }));
@@ -120,7 +122,7 @@ more?.addEventListener('click', async () => {
     if (found.length) runs.dataset.before = found[found.length - 1].startedAt;
     more.hidden = found.length < Number(page);
   } catch ({ reason }) {
-    alert(failure(reason, runs.dataset.failed));
+    notices.error(failure(reason, runs.dataset.failed));
   } finally {
     more.disabled = false;
   }

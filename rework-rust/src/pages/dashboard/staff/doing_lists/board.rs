@@ -2,8 +2,8 @@
 use std::collections::HashMap;
 
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use runique::serde_json::json;
 
 use super::{
     Rights,
@@ -342,10 +342,11 @@ fn step_menu(known: &Known, step: &Step, at: usize, held: usize, api: &str) -> V
             text("dl_column_delete_desc"),
         ];
         if held > 0 {
-            asked.push(text_with(
+            let impact = text_with(
                 "dl_column_delete_impact",
                 &[("count", &held.to_string()), ("target", &target.name)],
-            ));
+            );
+            asked.push(format!("• {impact}"));
         }
         items.push(MenuItem {
             label: text("common_delete"),

@@ -11,6 +11,8 @@ use super::{
     dates::{from_now, precisely},
     meter::Meter,
 };
+use crate::guild::staff;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     form_choices::Choice,
     member_visit::Visit,
@@ -159,7 +161,9 @@ impl Warnings {
 impl Warning {
     /// `None` when the bot doesn't answer, or keeps them from the member.
     pub async fn ask_all(visit: &Visit) -> Option<Vec<Self>> {
-        let answer = visit.ask_bot::<Answer>("/staff/warnings").await?;
+        let answer =
+            read_answer::<Answer>(staff::warnings::read(visit.engine(), visit.member.clone()))
+                .await?;
         Some(answer.warnings)
     }
 

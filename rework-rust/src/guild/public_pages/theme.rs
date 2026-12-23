@@ -1,12 +1,15 @@
 //! `/public-theme`: the look a server gives all its public pages. It is
 //! served as it is to visitors without an account: only the keys known stay,
 //! with values within bounds.
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::prelude::*;
-use serde_json::{Map, Value, json};
 
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        bot_cache::forget_server_at_once, db::read_column, request::JsonBody, response::Failure,
+        db::{create_or_change, read_column},
+        request::JsonBody,
+        response::Failure,
         sent_values::cut,
     },
     entities::guild,
@@ -14,7 +17,6 @@ use crate::{
         access::InGuild,
         custom_forms::appearance,
         journal::{self, Entry},
-        not_found, save,
     },
 };
 
@@ -66,13 +68,12 @@ pub async fn write(
     let db = &engine.db;
     let theme = cleaned(sent.get("theme"));
 
-    let changes = guild::ActiveModel {
+    let row = guild::ActiveModel {
+        id: Set(member.guild_id.clone()),
         public_theme: Set(theme.clone().map(Value::Object)),
         ..Default::default()
     };
-    if !save(db, &member.guild_id, changes).await? {
-        return Ok(not_found());
-    }
+    create_or_change(db, row, &[guild::Column::Id]).await?;
     let details = match &theme {
         Some(theme) => {
             let keys: Vec<&str> = KEYS

@@ -1,7 +1,7 @@
-//! What the bot answers about the server's health: `/pulse`, `/predictions` and
+//! What is answered about the server's health: `/pulse`, `/predictions` and
 //! the alert rules on the score.
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
-use serde_json::Value;
 
 /// `/pulse`.
 #[derive(Deserialize)]

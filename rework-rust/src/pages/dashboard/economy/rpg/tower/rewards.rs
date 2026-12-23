@@ -1,7 +1,7 @@
 //! What the tower gives: the goods its shop sells, and what the players win the
 //! first time they reach a floor.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     Tower,

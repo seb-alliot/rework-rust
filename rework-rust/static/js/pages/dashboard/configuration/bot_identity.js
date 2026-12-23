@@ -2,6 +2,7 @@
 // preview that follows the profile, the start that waits for the bot to say how
 // it went, the token tried on Discord before it is kept, the switches, the
 // domain checked, and the bot looked for again when the tab comes back.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const page = document.querySelector('[data-identity]');
@@ -27,7 +28,7 @@ async function start(button) {
   for (const each of document.querySelectorAll('[data-starts]')) each.disabled = true;
   try {
     await send('POST', `${api}/custom-bot/start`);
-    alert(page.dataset.starting);
+    notices.success(page.dataset.starting);
     for (const wait of [3000, 5000, 8000]) {
       await sleep(wait);
       const config = (await status().catch(() => null))?.config;
@@ -35,7 +36,7 @@ async function start(button) {
     }
     location.reload();
   } catch (error) {
-    alert(reasonOf(error));
+    notices.error(reasonOf(error));
     for (const each of document.querySelectorAll('[data-starts]')) each.disabled = false;
     button?.focus();
   }
@@ -86,7 +87,9 @@ if (form) {
   show();
 
   form.addEventListener('kotbo:written', ({ detail }) => {
-    alert(told(detail.answer?.profileErrors, form.dataset.partial) || form.dataset.savedText);
+    const partial = told(detail.answer?.profileErrors, form.dataset.partial);
+    if (partial) notices.error(partial);
+    else notices.success(form.dataset.savedText);
   });
 }
 
@@ -95,7 +98,7 @@ if (form) {
 const own = document.querySelector('[data-toggles-own]');
 own?.addEventListener('change', async () => {
   const next = own.checked;
-  if (!next && own.dataset.confirm && !confirm(own.dataset.confirm)) {
+  if (!next && own.dataset.confirm && !await asks(own.dataset.confirm, { confirmLabel: own.dataset.confirmsLabel, tone: 'warning' })) {
     own.checked = true;
     return;
   }
@@ -103,10 +106,10 @@ own?.addEventListener('change', async () => {
   try {
     const answer = await send('PATCH', `${api}/custom-bot`, { enabled: next });
     const partial = told(answer?.profileErrors, own.dataset.partial);
-    if (partial) alert(partial);
+    if (partial) notices.error(partial);
     location.reload();
   } catch (error) {
-    alert(reasonOf(error));
+    notices.error(reasonOf(error));
     own.checked = !next;
     own.disabled = false;
   }
@@ -117,10 +120,10 @@ domainOnly?.addEventListener('change', async () => {
   domainOnly.disabled = true;
   try {
     await send('PATCH', `${api}/custom-bot`, { customDomainOnly: domainOnly.checked });
-    alert(domainOnly.dataset.savedText);
+    notices.success(domainOnly.dataset.savedText);
     location.reload();
   } catch (error) {
-    alert(reasonOf(error));
+    notices.error(reasonOf(error));
     domainOnly.checked = !domainOnly.checked;
     domainOnly.disabled = false;
   }
@@ -160,7 +163,7 @@ if (connect) {
     try {
       const result = await send('POST', `${api}/custom-bot/validate`, { botToken: value });
       if (!result?.valid) {
-        alert(result?.error || connect.dataset.invalid);
+        notices.error(result?.error || connect.dataset.invalid);
         submit.disabled = false;
         return;
       }
@@ -168,11 +171,11 @@ if (connect) {
         botToken: value,
         ...('hasClient' in connect.dataset ? {} : { botClientId: result.bot.id }),
       });
-      alert(fill(connect.dataset.valid, { name: result.bot.username, id: result.bot.id }));
+      notices.success(fill(connect.dataset.valid, { name: result.bot.username, id: result.bot.id }));
       if (answer?.config?.isRunning) await start();
       else location.reload();
     } catch (error) {
-      alert(reasonOf(error));
+      notices.error(reasonOf(error));
       submit.disabled = false;
     }
   });
@@ -182,10 +185,10 @@ document.querySelector('[data-checks-invite]')?.addEventListener('click', async 
   button.disabled = true;
   try {
     const answer = await status();
-    if (!answer?.ownBot?.botInGuild) alert(button.dataset.notYet);
+    if (!answer?.ownBot?.botInGuild) notices.error(button.dataset.notYet);
     else location.reload();
   } catch (error) {
-    alert(reasonOf(error));
+    notices.error(reasonOf(error));
   }
   button.disabled = false;
 });
@@ -241,10 +244,12 @@ document.querySelector('[data-verifies-domain]')?.addEventListener('click', asyn
       cell.textContent = isOk ? button.dataset.ok : button.dataset.missing;
       cell.className = `cb-dns__check ${isOk ? 'cb-ok' : 'cb-missing'}`;
     }
-    alert(result?.verified ? button.dataset.verified : button.dataset.notReady);
-    if (result?.verified) location.reload();
+    if (result?.verified) {
+      notices.success(button.dataset.verified);
+      location.reload();
+    } else notices.error(button.dataset.notReady);
   } catch (error) {
-    alert(reasonOf(error));
+    notices.error(reasonOf(error));
   }
   button.disabled = false;
 });
@@ -258,6 +263,6 @@ document.addEventListener('click', async ({ target }) => {
     button.classList.add('cb-copied');
     setTimeout(() => button.classList.remove('cb-copied'), 1500);
   } catch (error) {
-    alert(reasonOf(error));
+    notices.error(reasonOf(error));
   }
 });

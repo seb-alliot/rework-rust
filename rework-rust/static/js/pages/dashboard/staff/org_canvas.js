@@ -2,6 +2,7 @@
 // moved with the mouse, a finger or the arrow keys, lines drawn between poles.
 // Where they stand is saved apart (`/staff/org-canvas`); only a pole's parent
 // is real data.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { canAttach, moveHierarchy } from 'kotbo/staff-moves';
 
@@ -25,14 +26,14 @@ if (board?.dataset.edits === 'true') {
   let timer;
   function persist() {
     clearTimeout(timer);
-    timer = setTimeout(() => send('PUT', `${server}/org-canvas`, { canvas }).catch(() => alert(texts.saveFailedText)), 600);
+    timer = setTimeout(() => send('PUT', `${server}/org-canvas`, { canvas }).catch(() => notices.error(texts.saveFailedText)), 600);
   }
   // Each move of the bot's own data reads the page again.
   async function moved(move) {
     try {
       if (!(await move())) return;
     } catch {
-      alert(texts.failedText);
+      notices.error(texts.failedText);
     }
     location.reload();
   }
@@ -210,7 +211,7 @@ if (board?.dataset.edits === 'true') {
       try {
         await send('PUT', `${server}/org-canvas`, { canvas });
       } catch {
-        alert(texts.saveFailedText);
+        notices.error(texts.saveFailedText);
       }
       location.reload();
       return;
@@ -258,7 +259,7 @@ if (board?.dataset.edits === 'true') {
     const link = picked;
     toggleLinking();
     if (choice === 'parent') {
-      if (!canAttach(poles, link.to, link.from)) return alert(texts.failedText);
+      if (!canAttach(poles, link.to, link.from)) return notices.error(texts.failedText);
       moved(() => moveHierarchy(server, poles, link.to, link.from));
       return;
     }

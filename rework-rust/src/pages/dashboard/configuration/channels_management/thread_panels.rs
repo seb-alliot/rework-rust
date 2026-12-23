@@ -9,9 +9,11 @@ use super::{
 };
 use crate::{
     common::format::is_discord_id,
+    guild::{access::Own, channels::thread_panels::overview},
     pages::dashboard::shared::{
         form_choices::{self, Choice, SelectOption, channel_name, keeping},
         member_visit::Visit,
+        route_answers::read_answer,
         translated_texts::{number, text, text_with},
     },
 };
@@ -264,7 +266,7 @@ struct ButtonForm {
 
 pub async fn load(visit: &Visit, here: &str, asked: &Asked) -> Option<ThreadPanels> {
     let (answer, channels, roles) = tokio::join!(
-        visit.ask_bot::<Answer>("/auto-thread/panels"),
+        read_answer::<Answer>(overview::read(visit.engine(), Own(visit.member.clone()))),
         form_choices::text_channels(visit),
         form_choices::roles(visit),
     );

@@ -1,0 +1,25 @@
+{# What leads to the Wrapped of the server: its styles, the portal, and the banner
+   shown until it is opened or put off. Copied by `wrapped_invite.js` once the
+   Wrapped is open: a page costs nothing more before. #}
+{% component wrapped_invite(text, guild_name: string) %}
+<template data-wrapped-invite>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/sticker.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/portal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/dashboard/wrapped_invite.css" %}'>
+    {{ <wrapped_portal /> }}
+    <div class="wrapped-invite" role="status">
+        <div class="holo-sticker wrapped-invite__sticker">
+            <span data-wrapped-mark="88"></span>
+            <div class="wrapped-invite__text">
+                <p class="wrapped-invite__title">{{ text.wr_banner_title }}</p>
+                <p>{{ text.wr_banner_desc | replace(from="{guild}", to=guild_name) }}</p>
+            </div>
+            <div class="wrapped-invite__answers">
+                <button class="btn btn-primary btn-sm" type="button" data-opens-wrapped>{{ text.wr_banner_open }}</button>
+                <button class="btn btn-secondary btn-sm" type="button" data-puts-off-wrapped>{{ text.wr_banner_dismiss }}</button>
+            </div>
+        </div>
+    </div>
+</template>
+{% endcomponent wrapped_invite %}

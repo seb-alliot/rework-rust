@@ -256,6 +256,7 @@
           data-says="{{ text.tu_decision_passed_done }}"
           data-warns-if="period.status=FAILED"
           data-warning="{{ text.tu_decision_failed_done }}"
+          data-warning-tone="success"
           data-tells-why
           data-decision>
         {{ <segmented name="status" label={text.tu_decision_title} options={shown.statuses} value="PASSED" stretch={true} /> }}

@@ -1,13 +1,15 @@
 //! `/dashboard/{guild_id}/social-networks`: the channels, streamers, repositories
 //! and models whose news the bot announces. A tab for each network; the follow
 //! being written is in the address (`?new=1`, `?edit={id}`).
+use runique::prelude::serde_json::Value;
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
     prelude::*,
 };
-use serde_json::Value;
 
 use crate::common::{format::is_discord_id, response::Failure};
+use crate::guild::social_follows;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -358,7 +360,10 @@ pub async fn social_networks(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, follows, channels, roles) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<HashMap<String, Vec<Follow>>>("/social-follows"),
+        read_answer::<HashMap<String, Vec<Follow>>>(social_follows::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
         form_choices::writable_channels(&visit),
         form_choices::roles(&visit),
     );

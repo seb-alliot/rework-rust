@@ -9,6 +9,8 @@ use super::{
     chart_card::{SERIES, written_number},
     overview::Ask,
 };
+use crate::guild::analytics::concentration;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     charts::{Chart, Kind, Plot, Series},
     measures::{Change, Figure, PageTab},
@@ -62,13 +64,20 @@ pub async fn load(ask: &Ask<'_>) -> Option<Concentration> {
     } else {
         "messages"
     };
-    let answer = ask
-        .visit
-        .ask_bot::<Answer>(&format!(
+    let answer = read_answer::<Answer>(async {
+        let path = format!(
             "/analytics/conversation/concentration?{}&metric={metric}",
             settings.query()
-        ))
-        .await?;
+        );
+        concentration::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&path)?,
+            ask.visit.request_to(&path),
+        )
+        .await
+    })
+    .await?;
     let metrics = [
         ("messages", "anx_metric_messages"),
         ("voice", "anx_metric_voice"),

@@ -16,6 +16,9 @@ use runique::{
 };
 
 use crate::common::response::Failure;
+use crate::guild::access::Own;
+use crate::guild::leveling;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -136,7 +139,11 @@ pub async fn member_levels(
     let answer = if is_off {
         None
     } else {
-        visit.ask_bot::<Answer>("/leveling").await
+        read_answer::<Answer>(leveling::settings::read(
+            visit.engine(),
+            Own(visit.member.clone()),
+        ))
+        .await
     };
     let is_home = tab == Tab::Presets;
     let count = answer

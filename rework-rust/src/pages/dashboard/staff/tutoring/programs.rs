@@ -1,13 +1,15 @@
 //! `/tutoring/programs`: the objectives to acquire, by step, and the rhythm of
 //! the tutorings, as `TutoringPrograms.svelte`. An objective is edited in a
 //! modal the address opens: `?item={id}`, or `?item=new&step={step}`.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     Asked, Choice, PATH, Targets,
     answer::{Candidates, ConfigAnswer, Item, Items},
 };
+use crate::guild::tutoring;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     form_choices::{self, Choice as Role},
     member_visit::Visit,
@@ -82,9 +84,18 @@ struct Editor {
 
 pub async fn load(visit: &Visit, asked: &Asked) -> Option<Programs> {
     let (config, items, candidates, roles) = tokio::join!(
-        visit.ask_bot::<ConfigAnswer>("/tutoring/config"),
-        visit.ask_bot::<Items>("/tutoring/items"),
-        visit.ask_bot::<Candidates>("/tutoring/candidates"),
+        read_answer::<ConfigAnswer>(tutoring::settings::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
+        read_answer::<Items>(tutoring::objectives::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
+        read_answer::<Candidates>(tutoring::candidates::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
         form_choices::roles(visit),
     );
     let mut items = items?.items;

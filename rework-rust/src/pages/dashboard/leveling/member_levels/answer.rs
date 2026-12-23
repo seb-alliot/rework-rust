@@ -1,6 +1,6 @@
 //! What the bot answers about the levels.
+use runique::prelude::serde_json::{Map, Value};
 use runique::prelude::*;
-use serde_json::{Map, Value};
 
 use super::level_curve::{Gains, LevelCurve, USUAL};
 

@@ -1,8 +1,8 @@
 //! The assistant of a rule, as `TagRuleWizard.svelte`: what it aims at, what
 //! it does, who it touches today, its name. Opened by `?rule=new` (with
 //! `&template=`) or `?rule={id}`; `tag_rule_wizard.js` leads its steps.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{
     Rule,
@@ -43,10 +43,20 @@ pub struct Wizard {
     guild_id: String,
 }
 
+/// The server a new rule aims at from the start.
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Target {
+    pub guild_id: String,
+    pub name: Option<String>,
+    pub icon_url: Option<String>,
+}
+
 impl Wizard {
     pub fn of(
         editing: Option<Rule>,
         template: Option<&str>,
+        target: Option<Target>,
         jail_configured: bool,
         roles: &[Choice],
         here: &str,
@@ -77,6 +87,11 @@ impl Wizard {
         let mut draft = blank;
         if let (Value::Object(draft), Value::Object(filled)) = (&mut draft, filled) {
             draft.extend(filled);
+        }
+        if let Some(target) = target {
+            draft["targetGuildId"] = json!(target.guild_id);
+            draft["targetName"] = json!(target.name);
+            draft["targetIcon"] = json!(target.icon_url);
         }
         if let Some(rule) = &editing {
             draft = json!({

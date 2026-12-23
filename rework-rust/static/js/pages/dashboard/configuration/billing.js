@@ -1,4 +1,5 @@
 // The billing page: `templates/pages/dashboard/configuration/billing.html`.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const page = document.querySelector('[data-billing]');
@@ -15,7 +16,7 @@ async function during(button, work, failure) {
   try {
     await work();
   } catch (problem) {
-    alert(problem.explained ?? problem.reason ?? failure);
+    notices.error(problem.explained ?? problem.reason ?? failure);
     label.textContent = before;
     for (const other of buttons) other.disabled = false;
   }
@@ -27,7 +28,7 @@ function leaveFor(answer) {
   location.href = answer.url;
 }
 
-page.addEventListener('click', (event) => {
+page.addEventListener('click', async (event) => {
   const interval = event.target.closest('[data-picks-interval]');
   if (interval) {
     page.dataset.interval = interval.dataset.picksInterval;
@@ -73,10 +74,11 @@ page.addEventListener('click', (event) => {
   if (transfers) {
     const picked = page.querySelector('[data-transfer-target]').selectedOptions[0];
     if (!picked?.value) return;
-    if (!confirm(said.transferQuestion.replace('{server}', picked.textContent))) return;
+    const question = said.transferQuestion.replace('{server}', picked.textContent);
+    if (!await asks(question, { confirmLabel: said.transferLabel, tone: 'warning' })) return;
     during(transfers, async () => {
       await send('POST', `${said.api}/billing/transfer`, { targetGuildId: picked.value });
-      alert(said.transferDone);
+      notices.success(said.transferDone);
       location.href = picked.dataset.href;
     }, said.transferFailed);
     return;
@@ -113,5 +115,5 @@ if (said.checkout === 'success' && !address.searchParams.has('fresh')) {
   address.searchParams.delete('checkout');
   address.searchParams.delete('fresh');
   history.replaceState(null, '', address);
-  if (said.checkout === 'cancelled') alert(said.cancelled);
+  if (said.checkout === 'cancelled') notices.info(said.cancelled);
 }

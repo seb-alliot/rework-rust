@@ -1,0 +1,76 @@
+{# What `js/shared/notices.js` shows: the notices at the foot of the page, the
+   window that asks to confirm, and the one with a text to copy. The dashboard's
+   layout holds them, once; `modal.js` closes the windows. `text`:
+   `channel_links_link_copied`, `common_close`, `common_copy`, `common_delete`,
+   `confirm_impacts_title`, and the texts `d7_…` of the window. #}
+{% component notices(text) %}
+<div class="notices" aria-live="polite" data-notices-shown>
+    <template>
+        {{ <notice tone="success" icon="check" close_label={text.common_close} /> }}
+        {{ <notice tone="error" icon="alert-triangle" close_label={text.common_close} /> }}
+        {{ <notice tone="warning" icon="alert-triangle" close_label={text.common_close} /> }}
+        {{ <notice tone="info" icon="info" close_label={text.common_close} /> }}
+    </template>
+</div>
+<dialog class="modal confirmation"
+        id="confirmation"
+        aria-labelledby="confirmation-title"
+        aria-describedby="confirmation-about">
+    <form class="confirmation__form" method="dialog">
+        <div class="confirmation__head">
+            <span class="confirmation__icon" aria-hidden="true" data-icon-info>{{ <icon name="info" size={17} /> }}</span>
+            <span class="confirmation__icon" aria-hidden="true" data-icon-alert>{{ <icon name="alert-triangle" size={17} /> }}</span>
+            <div class="confirmation__asked">
+                <h2 class="modal__title" id="confirmation-title" data-usual="{{ text.d7_confirm_required }}"></h2>
+                <p class="confirmation__about" id="confirmation-about"></p>
+            </div>
+        </div>
+        <div class="confirmation__impacts" data-impacts>
+            <p>{{ text.confirm_impacts_title }}</p>
+            <ul></ul>
+            <template>
+                <li>{{ <icon name="arrow-right" size={13} /> }}<span></span></li>
+            </template>
+        </div>
+        <label class="confirmation__word" data-word>
+            <span>{{ text.d7_type_to_confirm_pre }} <b></b> {{ text.d7_type_to_confirm_post }}</span>
+            <input type="text" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="confirmation__answers">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.d7_cancel }}</button>
+            <button class="btn btn-primary"
+                    value="yes"
+                    data-confirms-it
+                    data-usual="{{ text.d7_confirm }}"
+                    data-deletes="{{ text.common_delete }}"></button>
+        </div>
+    </form>
+</dialog>
+<dialog class="modal confirmation" id="offered" aria-labelledby="offered-title">
+    <div class="confirmation__form">
+        <h2 class="modal__title" id="offered-title"></h2>
+        <div class="confirmation__word">
+            <input type="text" readonly aria-labelledby="offered-title">
+        </div>
+        <div class="confirmation__answers">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_close }}</button>
+            <button class="btn btn-primary"
+                    type="button"
+                    data-copies-it
+                    data-copied="{{ text.channel_links_link_copied }}">
+                {{ <icon name="copy" size={15} /> }}{{ text.common_copy }}
+            </button>
+        </div>
+    </div>
+</dialog>
+{% endcomponent notices %}
+{% component notice(tone: string, icon: string, close_label: string) %}
+<div class="notice notice--{{ tone }}"
+     {% if tone == "error" %}role="alert"{% endif %}>
+    {{ <icon name={icon} size={16} /> }}
+    <p data-said></p>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            aria-label="{{ close_label }}">{{ <icon name="x" size={14} /> }}</button>
+</div>
+{% endcomponent notice %}

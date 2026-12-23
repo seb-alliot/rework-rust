@@ -3,6 +3,7 @@
 import { bodyOf } from 'kotbo/actions';
 import { drawCondition } from 'kotbo/auto-thread-conditions';
 import { acceptsAll, checkSettings, exampleName, readWritten, written } from 'kotbo/auto-thread-rules';
+import { notices } from 'kotbo/notices';
 
 const form = document.querySelector('#auto-thread');
 const find = (wanted) => form.querySelector(wanted);
@@ -101,7 +102,7 @@ form.addEventListener('submit', (event) => {
   if (!refusal || !channelId.value) return;
   event.preventDefault();
   event.stopPropagation();
-  alert(refusal);
+  notices.error(refusal);
 });
 
 // The order of those of the channel, changed in its place: the edits stay.
@@ -142,7 +143,7 @@ const fillArea = (text) => {
 
 function textOfSettings() {
   const { settings, refusal: code } = checkSettings(bodyOf(form));
-  if (code) alert(reasons[code] ?? code);
+  if (code) notices.error(reasons[code] ?? code);
   return settings && written(settings);
 }
 
@@ -167,7 +168,7 @@ const DOES = {
       await navigator.clipboard.writeText(text);
       said.textContent = tools.dataset.copied;
     } catch {
-      alert(tools.dataset.refused);
+      notices.error(tools.dataset.refused);
     }
   },
   download() {
@@ -182,13 +183,13 @@ const DOES = {
     try {
       fillArea(await navigator.clipboard.readText());
     } catch {
-      alert(tools.dataset.refused);
+      notices.error(tools.dataset.refused);
     }
   },
   open: () => file.click(),
   import() {
     const { settings, refusal: code } = readWritten(area.value);
-    if (code) return alert(reasons[code] ?? code);
+    if (code) return notices.error(reasons[code] ?? code);
     take(settings);
     said.textContent = said.dataset.imported;
     importer.focus();

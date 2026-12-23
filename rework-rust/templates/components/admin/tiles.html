@@ -1,0 +1,9 @@
+{# The figures at the top of a page of the console. `tiles`: a list of `Tile` of
+   `pages/administration/figures.rs`. #}
+{% component admin_tiles(tiles) %}
+<div class="admin-tiles">
+    {% for tile in tiles %}
+        {{ <admin_stat label={tile.label} value={tile.value} hint={tile.hint} icon={tile.icon} tone={tile.tone} sparkline_id={"tile-" ~ loop.index} sparkline_points={tile.spark or ""} href={tile.href} /> }}
+    {% endfor %}
+</div>
+{% endcomponent admin_tiles %}

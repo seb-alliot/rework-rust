@@ -1,0 +1,3 @@
+{# Some blocks of the home page, asked for by its script. `home`: a `BlocksPart` of
+   `pages/dashboard/general/home/mod.rs`. #}
+{% for block in home.blocks %}{{ <home_block block={block} api={home.api} text={home.text} /> }}{% endfor %}

@@ -10,6 +10,8 @@ use super::{
     filters::Settings,
     overview::Ask,
 };
+use crate::guild::analytics::period_comparison;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     charts::{Chart, Kind, Plot, Series},
     measures::{Change, MetricTab, PageTab},
@@ -245,7 +247,15 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked) -> Weekly {
         asking.back,
         if asking.is_month { "month" } else { "week" }
     );
-    let answer = ask.visit.ask_bot::<Answer>(&path).await;
+    let answer = read_answer::<Answer>(async {
+        period_comparison::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&path)?,
+        )
+        .await
+    })
+    .await;
     let href = |changed: Asking| asking.href(settings, metric, changed);
     let spans = [(false, "anx_pc_week"), (true, "anx_pc_month")]
         .into_iter()

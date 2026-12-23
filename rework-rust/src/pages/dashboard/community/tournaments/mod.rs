@@ -3,26 +3,28 @@
 //! tournament (`?t={id}`) with its tab, its phase (`&phase=1`), the match whose
 //! result is entered (`&match=0-W-1-0`) or the matches picked by hand
 //! (`&layout=1`), and the studio (`?new=1`, `?edit={id}`).
-mod answer;
+pub(in crate::pages) mod answer;
 mod entrants;
 mod hand_layout;
-mod labels;
+pub(in crate::pages) mod labels;
 mod list;
 mod match_form;
-mod phase_board;
+pub(in crate::pages) mod phase_board;
 mod results;
-mod sheet;
-mod studio;
+pub(in crate::pages) mod sheet;
+pub(in crate::pages) mod studio;
 
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::tournaments::{listing, sheet as guild_sheet};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         form_choices,
         member_visit::Visit,
         page_links::link_to,
+        route_answers::{path_with, read_answer},
         translated_texts::{Texts, texts},
     },
 };
@@ -212,12 +214,22 @@ enum Content {
     Studio(Box<Studio>),
 }
 
-/// Ids end up in the addresses asked of the bot.
+/// Whether it may be the id of a tournament.
 fn is_id(id: &str) -> bool {
     (1..=LONGEST_ID).contains(&id.len())
         && id
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+}
+
+/// A tournament, with its entrants and its board.
+async fn detail_of(visit: &Visit, id: &str) -> Option<Detail> {
+    read_answer(async {
+        let id = path_with("tournament_id", id)?;
+        let sheet = guild_sheet::read(visit.engine(), visit.member.clone(), id);
+        Ok::<_, Failure>(sheet.await)
+    })
+    .await
 }
 
 pub async fn tournaments(
@@ -230,13 +242,10 @@ pub async fn tournaments(
     let may_manage = visit.member.access.can_manage_settings();
     let edited = asked.edit.as_deref().filter(|_| may_manage);
     let opened = edited.or(asked.t.as_deref()).filter(|id| is_id(id));
-    let detail = async {
-        let path = format!("{PATH}/{}", opened?);
-        visit.ask_bot::<Detail>(&path).await
-    };
+    let detail = async { detail_of(&visit, opened?).await };
     let (shell, answer, detail, channels, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>(PATH),
+        read_answer::<Answer>(listing::read(visit.engine(), visit.member.clone())),
         detail,
         form_choices::writable_channels(&visit),
         visit.timezone(&engine),

@@ -1,10 +1,11 @@
 //! `/tickets/macros`: the answers the staff sends in one click, and what
 //! each does to the ticket besides.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
         db::now,
         format::{iso_date, strings_in},
@@ -156,6 +157,7 @@ pub async fn add(
     new.guild_id = Set(data_id);
 
     let saved = new.insert(db).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok((StatusCode::CREATED, Json(json!({ "macro": shown(&saved) }))).into_response())
 }
 
@@ -186,6 +188,7 @@ pub async fn change(
         Some(saved) if changed.rows_affected > 0 => saved,
         _ => return Err(refused(StatusCode::NOT_FOUND, "api.ticket_macro_not_found")),
     };
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "macro": shown(&saved) })).into_response())
 }
 
@@ -206,5 +209,6 @@ pub async fn remove(
     if deleted.rows_affected == 0 {
         return Err(refused(StatusCode::NOT_FOUND, "api.ticket_macro_not_found"));
     }
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "success": true })).into_response())
 }

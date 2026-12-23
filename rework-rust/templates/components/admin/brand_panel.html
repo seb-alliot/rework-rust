@@ -1,0 +1,68 @@
+{# An instance opened beside the list, with the servers it serves. `panel`: a
+   `Panel` of `pages/administration/whitelabel.rs`. #}
+{% component brand_panel(panel, text) %}
+{% set address = "/api/admin/whitelabel/" ~ panel.id ~ "/guilds" %}
+<header class="modal__header">
+    <div class="modal__titles">
+        <h2 class="modal__title" id="instance-drawer-title">{{ panel.name }}</h2>
+        <p class="modal__description brand-panel__id">{{ panel.slug }}</p>
+    </div>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-closes
+            aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+</header>
+<div class="modal__body brand-panel">
+    {{ <admin_facts facts={panel.facts} /> }}
+    {% if panel.is_custom %}
+        <p>{{ text.cns_wl_custom_about }}</p>
+    {% else %}
+        <section class="brand-served">
+            <header>
+                <h3>{{ text.cns_wl_attached }}</h3>
+                {% if panel.is_full %}
+                    {{ <admin_badge label={panel.count} tone="warning" /> }}
+                {% else %}
+                    {{ <admin_badge label={panel.count} /> }}
+                {% endif %}
+            </header>
+            {% if panel.served %}
+                <ul>
+                    {% for server in panel.served %}
+                        <li>
+                            <span>{% if server.name %}<b>{{ server.name }}</b>{% endif %}<small>{{ server.id }}</small></span>
+                            <button class="btn btn-danger btn-sm"
+                                    type="button"
+                                    data-writes="DELETE {{ address }}/{{ server.id }}"
+                                    data-tells-why
+                                    data-says="{{ text.awl_guild_detached }}">{{ text.cns_wl_detach }}</button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>{{ text.cns_wl_attached_none }}</p>
+            {% endif %}
+            {% if panel.is_full %}
+                <p>{{ text.cns_wl_full }}</p>
+            {% elif panel.others is none %}
+                {{ <callout level="danger" text={text.cns_wl_servers_unknown} /> }}
+            {% else %}
+                <form data-writes="POST {{ address }}"
+                      data-submits-on-change
+                      data-attaches
+                      data-tells-why
+                      data-says="{{ text.awl_guild_attached }}">
+                    {% <field id="attached-server" label={text.cns_wl_attach}> %}
+                    <select class="input" id="attached-server" name="guildId" required>
+                        <option value="">{{ text.cns_wl_attach_ph }}</option>
+                        {% for server in panel.others %}
+                            <option value="{{ server.id }}">{{ server.name }} ({{ server.id }})</option>
+                        {% endfor %}
+                    </select>
+                    {% </field> %}
+                </form>
+            {% endif %}
+        </section>
+    {% endif %}
+</div>
+{% endcomponent brand_panel %}

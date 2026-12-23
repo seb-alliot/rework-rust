@@ -1,0 +1,9 @@
+/* `pages/administration/no_access.html` */
+.refused-bar { position: sticky; top: 0; z-index: 30; }
+/* No menu to open beside the page. */
+.refused-bar .topbar__menu { display: none; }
+.refused { display: grid; justify-items: center; gap: 0.5rem; max-width: 32rem; margin: 0 auto; padding: 6rem 1rem; text-align: center; }
+.refused__icon { display: grid; width: 3.5rem; height: 3.5rem; margin-bottom: 0.75rem; place-items: center; border-radius: 1rem; background: var(--surface-container); color: var(--on-surface-variant); }
+.refused h1 { margin: 0; font-size: 1.125rem; font-weight: 600; }
+.refused p { color: var(--on-surface-variant); font-size: 0.875rem; line-height: 1.6; }
+.refused__ways { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.75rem; }

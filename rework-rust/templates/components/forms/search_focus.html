@@ -1,0 +1,36 @@
+{# A search that takes the whole screen: its field is only a door, which brings
+   the typing to the top, the filters `form` under it and the results `results`
+   (both ids of the page) being filtered below. The field is the `q` of `form`,
+   whose page searches as it is typed in. Goes with `search_focus.js`. #}
+{% component search_focus(form: string, results: string, label: string, close_label: string, value: string = "") %}
+<button type="button"
+        class="input search-focus__door{% if not value %} is-empty{% endif %}"
+        aria-haspopup="dialog"
+        data-search-door="{{ form }}">
+    {{ <icon name="search" size={15} /> }}<span data-empty="{{ label }}">{% if value %}{{ value }}{% else %}{{ label }}{% endif %}</span>
+</button>
+<dialog class="search-focus"
+        aria-label="{{ label }}"
+        data-search-of="{{ form }}">
+    <div class="search-focus__bar">
+        <label class="search-focus__field">
+            {{ <icon name="search" size={16} /> }}
+            <input type="search"
+                   name="q"
+                   form="{{ form }}"
+                   value="{{ value }}"
+                   enterkeyhint="search"
+                   autocomplete="off"
+                   placeholder="{{ label }}"
+                   aria-label="{{ label }}">
+        </label>
+        <button type="button"
+                class="btn btn-ghost btn-sm"
+                data-search-closes>{{ close_label }}</button>
+    </div>
+    <div class="search-focus__filters" data-takes="{{ form }}"></div>
+    <div class="search-focus__results"
+         aria-live="polite"
+         data-takes="{{ results }}"></div>
+</dialog>
+{% endcomponent search_focus %}

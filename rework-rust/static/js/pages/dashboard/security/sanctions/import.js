@@ -1,6 +1,7 @@
 // The import of sanctions kept by another bot, as `ImportSanctionsModal.svelte`
 // and `importParser.ts`: a JSON, CSV or XLSX file, whose columns are guessed
 // from their headings and may be corrected before anything is sent.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const box = document.querySelector('[data-import]');
@@ -301,10 +302,10 @@ if (box) {
         rows: valid.map(({ errors, ...row }) => ({ ...row, reason: row.reason || words.defaultReason })),
         source,
       });
-      alert(say(words.summary, { imported: answer?.imported ?? 0, skipped: answer?.skippedDuplicates ?? 0, errors: answer?.errors?.length ?? 0 }));
+      notices.success(say(words.summary, { imported: answer?.imported ?? 0, skipped: answer?.skippedDuplicates ?? 0, errors: answer?.errors?.length ?? 0 }));
       location.reload();
     } catch ({ reason }) {
-      alert(typeof reason === 'string' && reason ? reason : words.failed);
+      notices.error(typeof reason === 'string' && reason ? reason : words.failed);
       drawPreview();
     }
   });

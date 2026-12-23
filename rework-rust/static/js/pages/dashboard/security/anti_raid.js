@@ -4,6 +4,7 @@
 // The simulation of a quarantine, whose answer shows how many members it would
 // touch, then the button that applies it; and the images dropped on Kotbo
 // Vision, made smaller here, then sent one by one.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const MOST_SIDE = 1280;
@@ -88,7 +89,7 @@ async function upload(drop, files) {
     }
     done += 1;
   }
-  alert(filled(summary, total));
+  notices.success(filled(summary, total));
   location.reload();
 }
 

@@ -1,0 +1,32 @@
+{# The last raid of `clan_board.html`. #}
+{% set recap = board.recap %}
+<div class="board-two">
+    <section class="pub-card clan-list">
+        <header class="clan-list__head">
+            <h2>
+                {{ <icon name="crown" size={16} /> }}{{ <emoji_text segments={recap.emoji} /> }}{{ recap.boss }}
+            </h2>
+            <p>{{ <dated_text said={recap.ended} /> }}</p>
+        </header>
+        <ul class="board-teams">
+            {% for team in recap.teams %}
+                <li {% if team.is_winner %}data-won{% endif %}>
+                    {% if team.is_winner %}
+                        {{ <icon name="trophy" size={14} /> }}
+                    {% else %}
+                        {{ <icon name="shield" size={14} /> }}
+                    {% endif %}
+                    <b>{{ team.name }}</b><small>{{ team.said }}</small>
+                </li>
+            {% else %}
+                <li class="clan-nothing">{{ text.clan_board_raid_no_team }}</li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% if recap.strikers %}
+        <section class="pub-card clan-list">
+            {{ <public_clan_list_head title={text.clan_board_raid_strikers} icon="medal" /> }}
+            {{ <adventure_players players={recap.strikers} /> }}
+        </section>
+    {% endif %}
+</div>

@@ -192,6 +192,8 @@
                                 <button class="btn btn-ghost btn-sm btn-icon"
                                         type="button"
                                         data-writes="DELETE {{ social.api }}/{{ follow.id }}"
+                                        data-confirms-label="{{ text.social_unfollow_tooltip }}"
+                                        data-confirms-tone="warning"
                                         data-confirms="{{ text.social_unfollow_tooltip }} : {{ follow.name }} ?"
                                         data-goes-to="{{ social.address }}"
                                         data-tells-why

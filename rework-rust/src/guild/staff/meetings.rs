@@ -2,8 +2,8 @@
 //!
 //! Planning, changing and canceling a meeting stay with the bot: it keeps
 //! the Discord event and the announcement in step.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use crate::{
     common::response::Failure,

@@ -4,10 +4,12 @@
 //!
 //! Changing the settings and everything that locks the server stay with the
 //! bot: it applies them on Discord.
+pub mod file_rules;
 pub mod invite_lineage;
 pub mod invite_requests;
 pub mod jail;
 pub mod reports;
+pub mod security_audit;
 pub mod settings;
 pub mod spam_samples;
 pub mod spam_settings;
@@ -33,6 +35,7 @@ const MOST_LISTED: u64 = 100;
 enum Doing {
     Reading,
     Writing,
+    Removing,
 }
 
 /// Refuses a server where the module is off, and a member the section doesn't
@@ -48,6 +51,7 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> 
         Doing::Reading if rights.can_view => Ok(()),
         Doing::Reading => Err(sections::closed(RAID_PROTECTION)),
         Doing::Writing if rights.can_configure => Ok(()),
-        Doing::Writing => Err(sections::admins_only()),
+        Doing::Removing if rights.can_delete => Ok(()),
+        Doing::Writing | Doing::Removing => Err(sections::admins_only()),
     }
 }

@@ -1,5 +1,7 @@
 // A board: lights up the matches of the player pointed at, and, on a phone, shows
-// one round at a time. The boards drawn after the page loaded work too.
+// one round at a time. The boards drawn after the page loaded work too. A player
+// named in the `data-lit` of a board stays lit when no other is pointed at;
+// `kotbo:lit` says that it changed.
 function light(board, id) {
   for (const place of board.querySelectorAll('.is-lit')) place.classList.remove('is-lit');
   if (id) for (const place of board.querySelectorAll(`[data-entrant="${CSS.escape(id)}"]`)) place.classList.add('is-lit');
@@ -7,11 +9,14 @@ function light(board, id) {
 
 document.addEventListener('pointerover', ({ target }) => {
   const board = target.closest?.('[data-board]');
-  if (board) light(board, target.closest('[data-entrant]')?.dataset.entrant);
+  if (board) light(board, target.closest('[data-entrant]')?.dataset.entrant || board.dataset.lit);
 });
 document.addEventListener('pointerout', ({ target, relatedTarget }) => {
   const board = target.closest?.('[data-board]');
-  if (board && !board.contains(relatedTarget)) light(board);
+  if (board && !board.contains(relatedTarget)) light(board, board.dataset.lit);
+});
+document.addEventListener('kotbo:lit', () => {
+  for (const board of document.querySelectorAll('[data-board]')) light(board, board.dataset.lit);
 });
 
 /** Shows the round at `step` from the one shown. */

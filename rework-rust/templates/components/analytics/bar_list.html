@@ -1,12 +1,12 @@
 {# Each item provides a preformatted value and a width between 0 and 100, and
-   may have a `sub`, said beside its label. #}
+   may have a `sub`, said beside its label, and an `href` its label leads to. #}
 {% component bar_list(items, color: string = "var(--series-1)", empty: string = "") %}
 {% if items %}
     <ul class="analytics-bar-list">
         {% for item in items %}
             <li class="analytics-bar-list__item">
                 <div class="analytics-bar-list__heading">
-                    <span class="analytics-bar-list__label">{{ item.label }}
+                    <span class="analytics-bar-list__label">{% if item.href is defined and item.href %}<a class="sheet-link" href="{{ item.href }}">{{ item.label }}</a>{% else %}{{ item.label }}{% endif %}
                         {% if item.sub is defined %}
                             {% if item.sub %}<small class="analytics-bar-list__sub">{{ item.sub }}</small>{% endif %}
                         {% endif %}

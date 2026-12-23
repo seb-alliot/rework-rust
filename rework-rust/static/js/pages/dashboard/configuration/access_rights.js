@@ -2,6 +2,7 @@
 // holder in a section. The bot keeps the rules of a section as a whole, so each
 // section that changed is written with all its rules, those the page doesn't
 // show included.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const boxesOf = (row) => [...row.querySelectorAll('[data-right]')];
@@ -48,7 +49,7 @@ async function save(form, rules, button) {
     location.reload();
   } catch ({ reason }) {
     button.disabled = false;
-    alert(reason || document.body.dataset.saveFailed);
+    notices.error(reason || document.body.dataset.saveFailed);
   }
 }
 
@@ -89,9 +90,9 @@ for (const copy of document.querySelectorAll('[data-copies-rights]')) {
   };
   name();
   copy.addEventListener('change', name);
-  copy.addEventListener('submit', (event) => {
+  copy.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!confirm(`${button.textContent} ?`)) return;
+    if (!await asks(`${button.textContent} ?`)) return;
     const targets = picked();
     const rules = rulesIn(form);
     for (const [feature, list] of Object.entries(rules)) {

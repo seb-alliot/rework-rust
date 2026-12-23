@@ -5,6 +5,7 @@
 //   <dialog id="ask-report">
 // The report has its own period, set by the sentence or by its picker: the
 // page takes it when the report is closed.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { reportToText, reportsOf } from './report.js';
 import { channelMention, memberMention, normalize, parseStatQuery, searchViews, targetView, titleWords } from './words.js';
@@ -198,7 +199,7 @@ function start() {
       } catch (error) {
         if (!/: 402$/.test(error.message)) throw error;
         palette.close();
-        alert(t('anx_ask_quota'));
+        notices.error(t('anx_ask_quota'));
         return;
       }
     }
@@ -305,8 +306,9 @@ function start() {
 
   function lineOf(item) {
     const content = [el('span', '', el('span', '', item.label), item.sub ? el('span', '', item.sub) : null), el('b', '', item.value)];
-    // A member leads to their file; a channel has no page of its own here.
-    const file = item.open?.kind === 'member' ? fileOf(item.open.id) : null;
+    // A member leads to their file, a channel to its sheet.
+    const { kind, id } = item.open ?? {};
+    const file = kind === 'member' ? fileOf(id) : kind === 'channel' ? `${asked.channelSheets}${encodeURIComponent(id)}` : null;
     return el('li', '', file ? Object.assign(el('a', 'ask-report__line', ...content), { href: file }) : el('div', 'ask-report__line', ...content));
   }
 
@@ -378,7 +380,7 @@ function start() {
       label.textContent = t('anx_ask_copied');
       setTimeout(() => { label.textContent = usual; }, 2000);
     } catch {
-      alert(t('common_error'));
+      notices.error(t('common_error'));
     }
   });
   // Closed, one way or another: the page shows the view, with the report's period.

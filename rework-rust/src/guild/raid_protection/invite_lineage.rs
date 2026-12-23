@@ -4,8 +4,8 @@
 //!
 //! Putting a whole branch in quarantine stays with the bot: it acts on
 //! Discord.
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::json;
 
 use super::{Doing, enter};
 use crate::{

@@ -1,6 +1,7 @@
 // The message being written: its fields, what Discord will show of it, the
 // models kept in this browser, and what is sent to the bot.
 import { markdownOf } from 'kotbo/markdown';
+import { notices } from 'kotbo/notices';
 
 const page = document.querySelector('[data-embed-builder]');
 const form = page.querySelector('[data-embed-form]');
@@ -168,7 +169,7 @@ form.addEventListener('submit', (event) => {
   }
   event.preventDefault();
   event.stopPropagation();
-  if (refusal && channelId.value) alert(refusal);
+  if (refusal && channelId.value) notices.error(refusal);
 });
 form.addEventListener('kotbo:write', ({ detail }) => {
   const embed = written();

@@ -1,7 +1,7 @@
 //! `/simulation/sessions`: the exercises done, and how each incident was
 //! answered.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::refused;
 use crate::{

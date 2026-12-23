@@ -2,9 +2,9 @@
 //! over the last seven days, next to the seven before, and whether their
 //! activity fell enough to worry.
 use chrono::TimeDelta;
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::Condition;
-use serde_json::json;
 
 use super::{DIRECTORY, section_closed};
 use crate::{
@@ -29,7 +29,7 @@ const WORRYING_FALL: f64 = 60.0;
 
 #[derive(Deserialize)]
 pub struct MemberInPath {
-    user_id: String,
+    pub user_id: String,
 }
 
 /// What a member did between two dates.

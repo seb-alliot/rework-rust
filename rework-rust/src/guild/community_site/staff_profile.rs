@@ -1,12 +1,13 @@
 //! `/staff-profile`: what a staff member writes about themselves for the
 //! team page of the site, and whether they stay off it.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::OnConflict;
-use serde_json::{Value, json};
 
 use super::SiteMember;
 use crate::{
-    common::{bot_cache, db::now, request::JsonBody, response::Failure},
+    cache::shared_with_bot,
+    common::{db::now, request::JsonBody, response::Failure},
     entities::site_staff_profile::{ActiveModel, Column, Entity, Model},
     guild::network::data_server,
     user::access::staffed,
@@ -92,7 +93,7 @@ pub async fn write(
     .await?;
     let card = kept(db, &data_id, &member.user_id).await?;
     // The bot keeps the team page of each server.
-    bot_cache::forget_server_at_once(&engine, &member.guild_id).await;
+    shared_with_bot::forget_server_at_once(&engine, &member.guild_id).await;
 
     let (bio, hidden) = card.map_or((None, false), |card| (card.bio, card.hidden));
     let profile = json!({ "bio": bio.unwrap_or_default(), "hidden": hidden });

@@ -1,0 +1,236 @@
+//! `GET /analytics/conversation/responses`: how long a message waits for
+//! someone else to answer, and how many never are, by day and by channel.
+use std::ops::AddAssign;
+
+use runique::prelude::serde_json::{Value, json};
+use runique::{prelude::*, utils::aliases::ADb};
+
+use super::{
+    Asked, discord_server, enter_paid_analysis, kept_or_read,
+    periods::{Range, each_day, key},
+    rounded,
+    scope::Scope,
+    share,
+};
+use crate::{
+    common::{format::merged, response::Failure},
+    entities::channel_response_daily_stat::{Column, Entity},
+    guild::access::InGuild,
+};
+
+const KEPT_SECONDS: u64 = 300;
+const MOST_CHANNELS: usize = 50;
+/// The brackets of waiting: their name, and the seconds they go from and to.
+const BRACKETS: [(&str, f64, f64); 5] = [
+    ("under1m", 0.0, 60.0),
+    ("under5m", 60.0, 300.0),
+    ("under15m", 300.0, 900.0),
+    ("under1h", 900.0, 3600.0),
+    ("under6h", 3600.0, 21_600.0),
+];
+
+/// The answered, the unanswered, the seconds waited, then each bracket.
+type Sums = (i64, i64, i64, i64, i64, i64, i64, i64);
+/// The same with what they are added up by.
+type SumsOf = (String, i64, i64, i64, i64, i64, i64, i64, i64);
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct Waits {
+    answered: i64,
+    unanswered: i64,
+    seconds: i64,
+    brackets: [i64; 5],
+}
+
+impl From<Sums> for Waits {
+    fn from((answered, unanswered, seconds, a, b, c, d, e): Sums) -> Self {
+        Self {
+            answered,
+            unanswered,
+            seconds,
+            brackets: [a, b, c, d, e],
+        }
+    }
+}
+
+impl AddAssign for Waits {
+    fn add_assign(&mut self, other: Self) {
+        self.answered += other.answered;
+        self.unanswered += other.unanswered;
+        self.seconds += other.seconds;
+        for (sum, count) in self.brackets.iter_mut().zip(other.brackets) {
+            *sum += count;
+        }
+    }
+}
+
+impl Waits {
+    fn turns(&self) -> i64 {
+        self.answered + self.unanswered
+    }
+
+    /// The middle wait in seconds, placed within its bracket.
+    pub fn median(&self) -> Option<i64> {
+        let total: i64 = self.brackets.iter().sum();
+        let half = total as f64 / 2.0;
+        let mut seen = 0.0;
+        for ((_, from, to), count) in BRACKETS.iter().zip(self.brackets) {
+            let count = count as f64;
+            if count > 0.0 && seen + count >= half {
+                return Some(rounded(from + (half - seen) / count * (to - from)) as i64);
+            }
+            seen += count;
+        }
+        None
+    }
+
+    /// How many are never answered, in percent.
+    pub fn unanswered_share(&self) -> Option<f64> {
+        share(self.unanswered, self.turns())
+    }
+
+    fn shown(&self) -> Value {
+        let brackets: Vec<Value> = BRACKETS
+            .iter()
+            .zip(self.brackets)
+            .map(|((name, ..), count)| json!({ "key": name, "count": count }))
+            .collect();
+        let average =
+            (self.answered > 0).then(|| rounded(self.seconds as f64 / self.answered as f64) as i64);
+        json!({
+            "turns": self.turns(),
+            "answered": self.answered,
+            "unanswered": self.unanswered,
+            "unansweredRate": self.unanswered_share(),
+            "medianSec": self.median(),
+            "avgSec": average,
+            "buckets": brackets,
+        })
+    }
+}
+
+/// The waits of the `days`, added up `by` channel or by day.
+fn sums(guild_id: &str, by: Column, (start, end): (String, String)) -> Select<Entity> {
+    Entity::find()
+        .select_only()
+        .column(by)
+        .column_as(Column::Answered.sum(), "answered")
+        .column_as(Column::Unanswered.sum(), "unanswered")
+        .column_as(Column::DelaySumSec.sum(), "seconds")
+        .column_as(Column::Under1m.sum(), "under1m")
+        .column_as(Column::Under5m.sum(), "under5m")
+        .column_as(Column::Under15m.sum(), "under15m")
+        .column_as(Column::Under1h.sum(), "under1h")
+        .column_as(Column::Under6h.sum(), "under6h")
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::DateKey.gte(start))
+        .filter(Column::DateKey.lte(end))
+        .group_by(by)
+}
+
+fn named(sums: Vec<SumsOf>) -> impl Iterator<Item = (String, Waits)> {
+    sums.into_iter()
+        .map(|(name, a, b, c, d, e, f, g, h)| (name, Waits::from((a, b, c, d, e, f, g, h))))
+}
+
+/// The waits of each channel over the `days`, a thread apart from its channel.
+pub(super) async fn waits_by_channel(
+    db: &ADb,
+    guild_id: &str,
+    days: (String, String),
+) -> Result<Vec<(String, Waits)>, DbErr> {
+    let found = sums(guild_id, Column::ChannelId, days)
+        .into_tuple::<SumsOf>()
+        .all(db)
+        .await?;
+    Ok(named(found).collect())
+}
+
+/// `GET /analytics/conversation/responses`. The waits are counted by channel:
+/// a filter of members is only told to be ignored.
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Query(asked): Query<Asked>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter_paid_analysis(db, &member).await?;
+    let guild_id = member.guild_id.as_str();
+    let range = Range::asked(&asked);
+    let scope = Scope::asked(db, guild_id, &asked).await?;
+    let cache_key = format!(
+        "guild:{guild_id}:analytics:conversation:responses:{}",
+        scope.cache_key(&range)
+    );
+    kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
+        let summed_by = |by: Column, days: (String, String)| {
+            sums(guild_id, by, days)
+                .filter(scope.of_channels(Expr::col((Entity, Column::ChannelId))))
+                .into_tuple::<SumsOf>()
+                .all(db)
+        };
+        let (by_channel, by_day, before) = tokio::try_join!(
+            summed_by(Column::ChannelId, range.keys()),
+            summed_by(Column::DateKey, range.keys()),
+            summed_by(Column::DateKey, range.previous_keys()),
+        )?;
+        let mut previous = Waits::default();
+        for (_, waits) in named(before) {
+            previous += waits;
+        }
+        let days: HashMap<String, Waits> = named(by_day).collect();
+
+        let (server, answered) = discord_server(guild_id).await;
+        let server = (*server).as_ref();
+        let mut total = Waits::default();
+        // A thread counts for its channel.
+        let mut channels: HashMap<String, Waits> = HashMap::new();
+        for (channel_id, waits) in named(by_channel) {
+            let around = server.map_or(channel_id.as_str(), |server| {
+                server.channel_around(&channel_id)
+            });
+            *channels.entry(around.to_string()).or_default() += waits;
+            total += waits;
+        }
+        let mut channels: Vec<(String, Waits)> = channels
+            .into_iter()
+            .filter(|(_, waits)| waits.turns() > 0)
+            .collect();
+        channels.sort_by(|a, b| b.1.turns().cmp(&a.1.turns()).then_with(|| a.0.cmp(&b.0)));
+        let channels: Vec<Value> = channels
+            .iter()
+            .take(MOST_CHANNELS)
+            .map(|(channel_id, waits)| {
+                let channel = server.and_then(|server| server.channel(channel_id));
+                let who = json!({
+                    "channelId": channel_id,
+                    "name": channel.map(|channel| &channel.name),
+                });
+                merged([who, waits.shown()])
+            })
+            .collect();
+        let daily: Vec<Value> = each_day(range.start, range.end)
+            .into_iter()
+            .map(|day| {
+                let day = key(day);
+                let waits = days.get(&day).copied().unwrap_or_default();
+                json!({
+                    "dateKey": day,
+                    "medianSec": waits.median(),
+                    "unansweredRate": waits.unanswered_share(),
+                    "turns": waits.turns(),
+                })
+            })
+            .collect();
+        let read = json!({
+            "range": range.shown(),
+            "userIgnored": scope.is_by_member(),
+            "total": total.shown(),
+            "previous": previous.shown(),
+            "daily": daily,
+            "channels": channels,
+        });
+        Ok((read, answered && scope.is_certain))
+    })
+    .await
+}

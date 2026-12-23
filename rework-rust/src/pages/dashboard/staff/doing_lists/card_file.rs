@@ -3,8 +3,8 @@
 use std::collections::HashSet;
 
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use runique::serde_json::json;
 
 use super::{
     Rights,
@@ -140,10 +140,10 @@ impl CardFile {
                 "dl_card_remove_desc"
             }),
         ];
-        removal.extend(
-            assignee
-                .map(|member| text_with("dl_card_remove_task_kept", &[("name", member.name())])),
-        );
+        removal.extend(assignee.map(|member| {
+            let kept = text_with("dl_card_remove_task_kept", &[("name", member.name())]);
+            format!("• {kept}")
+        }));
 
         Some(Self {
             id: card.id.clone(),

@@ -1,8 +1,8 @@
 //! When an action counts for a quest, and what the quest gives besides coins
 //! and experience. The bot reads both back at each action: nothing it doesn't
 //! know is kept.
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
-use serde_json::Value;
 
 use crate::common::{
     format::strings_in,

@@ -24,9 +24,15 @@ pub struct Settings {
     /// Encrypts the secrets of the servers: `CUSTOM_BOT_ENCRYPTION_KEY`, else
     /// `JWT_SECRET`.
     pub secrets_key: Option<String>,
+    /// Encrypts the cases of the support teams: `WELLBEING_ENCRYPTION_KEY`,
+    /// else `JWT_SECRET`.
+    pub wellbeing_key: Option<String>,
     /// Signs the links to files kept for moderation:
     /// `TRANSCRIPT_SIGNING_SECRET`, else `JWT_SECRET`.
     pub link_signing_secret: Option<String>,
+    /// Signs the direct links to the MCP server: `MCP_OAUTH_JWT_SECRET`, else
+    /// `MCP_OAUTH_CODE_SECRET`, else `JWT_SECRET`.
+    pub mcp_signing_secret: Option<String>,
     /// Without its trailing `/`.
     pub dashboard_url: String,
     pub dashboard_origin: String,
@@ -55,7 +61,11 @@ impl Settings {
             discord_owner_id: text("DISCORD_CLIENT_OWNER_ID"),
             jwt_secret: text("JWT_SECRET").unwrap_or_default(),
             secrets_key: text("CUSTOM_BOT_ENCRYPTION_KEY").or_else(|| text("JWT_SECRET")),
+            wellbeing_key: text("WELLBEING_ENCRYPTION_KEY").or_else(|| text("JWT_SECRET")),
             link_signing_secret: text("TRANSCRIPT_SIGNING_SECRET").or_else(|| text("JWT_SECRET")),
+            mcp_signing_secret: text("MCP_OAUTH_JWT_SECRET")
+                .or_else(|| text("MCP_OAUTH_CODE_SECRET"))
+                .or_else(|| text("JWT_SECRET")),
             dashboard_origin: origin_of(&dashboard_url),
             dashboard_url: dashboard_url.trim_end_matches('/').to_string(),
             site_proxy_secret: text("SITE_PROXY_SECRET"),

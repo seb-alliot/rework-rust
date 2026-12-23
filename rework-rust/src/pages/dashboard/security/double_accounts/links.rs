@@ -3,6 +3,9 @@ use chrono::{DateTime, Utc};
 use chrono_tz::Tz;
 use runique::prelude::*;
 
+use crate::guild::access::Own;
+use crate::guild::members::double_accounts;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
     shown_members::{MemberFiles, ShownMember},
@@ -83,7 +86,15 @@ impl Links {
         here: &str,
         zone: &Tz,
     ) -> Option<Self> {
-        let answer = visit.ask_bot::<Answer>("/linked-accounts").await?;
+        let answer = read_answer::<Answer>(async {
+            double_accounts::read(
+                visit.engine(),
+                Own(visit.member.clone()),
+                query_in("/linked-accounts")?,
+            )
+            .await
+        })
+        .await?;
         let status = STATUSES
             .iter()
             .map(|(value, ..)| *value)

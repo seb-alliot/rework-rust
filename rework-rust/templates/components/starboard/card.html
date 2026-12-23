@@ -48,6 +48,8 @@
                         data-writes="PATCH {{ api }}"
                         data-body="{{ card.exclusion.body }}"
                         data-tells-why
+                        data-confirms-label="{{ text.starboard_exclude_confirm }}"
+                        data-confirms-tone="danger"
                         data-confirms="{{ card.exclusion.confirms }}"
                         aria-label="{{ text.starboard_exclude_title }}"
                         title="{{ text.starboard_exclude_title }}">
@@ -67,6 +69,8 @@
                             type="button"
                             data-writes="POST {{ api }}/entries/{{ card.id }}/block"
                             data-tells-why
+                            data-confirms-label="{{ text.starboard_block_confirm }}"
+                            data-confirms-tone="danger"
                             data-confirms="{{ card.removal }}">
                         {{ <icon name="eye-off" size={15} /> }}{{ text.starboard_block_action }}
                     </button>

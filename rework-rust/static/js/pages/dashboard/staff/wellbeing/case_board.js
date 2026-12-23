@@ -2,6 +2,7 @@
 // card dragged to another column moves the case as its file would; in a step
 // it keeps its status. The cell adds, renames and removes its steps. With the
 // keyboard, the file of a case offers the same choices.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { ask, asked, boardCases, caseOf, change, showAs, showsBoard } from './case_list.js';
 import { askWhyClosed, open, openedCase, pane, readAgain } from './open_case.js';
@@ -13,7 +14,7 @@ const both = document.getElementById('wb-cases');
 const views = document.querySelector('.wb-views__switch');
 const search = board.querySelector('[data-board-search]');
 const tag = board.querySelector('[data-board-tag]');
-const { api, updateFailed, removes } = board.dataset;
+const { api, updateFailed, removes, removesLabel } = board.dataset;
 const mayWrite = 'mayWrite' in board.dataset;
 
 let dragged = null;
@@ -22,7 +23,7 @@ let isBusy = false;
 const columns = () => [...board.querySelectorAll('[data-column]')];
 /** The steps of the cell, as the bot takes them. */
 const stages = () => [...board.querySelectorAll('[data-stage-column]')].map((column) => ({ id: column.dataset.stageColumn, label: column.getAttribute('aria-label') }));
-const tellWhy = (error) => alert((typeof error.reason === 'string' && error.reason) || updateFailed);
+const tellWhy = (error) => notices.error((typeof error.reason === 'string' && error.reason) || updateFailed);
 
 /** The column a case is in: its step if the cell still has it and the case isn't closed, else its status. */
 function columnOf(row) {
@@ -120,9 +121,10 @@ function writeNew(isWritten) {
 
 const STEPS = {
   'stage-rename': (button) => rename(button.closest('[data-column]'), true),
-  'stage-remove'(button) {
+  async 'stage-remove'(button) {
     const removed = button.closest('[data-column]');
-    if (!confirm(removes.replace('{name}', removed.getAttribute('aria-label')))) return;
+    const question = removes.replace('{name}', removed.getAttribute('aria-label'));
+    if (!await asks(question, { confirmLabel: removesLabel, tone: 'danger' })) return;
     saveStages(stages().filter((stage) => stage.id !== removed.dataset.stageColumn));
   },
   'stage-new': () => writeNew(true),
@@ -156,9 +158,9 @@ board.addEventListener('submit', (event) => {
   saveStages(stages().map((stage) => (stage.id === renamed ? { id: renamed, label } : stage)));
 });
 
-const asks = () => ask(search.value, tag?.value ?? '');
-search.addEventListener('input', asks);
-tag?.addEventListener('change', asks);
+const askAgain = () => ask(search.value, tag?.value ?? '');
+search.addEventListener('input', askAgain);
+tag?.addEventListener('change', askAgain);
 
 board.addEventListener('dragstart', (event) => {
   const picked = event.target.closest?.('[data-card]');

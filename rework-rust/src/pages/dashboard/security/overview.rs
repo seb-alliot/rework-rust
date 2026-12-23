@@ -2,10 +2,13 @@
 //! what it found, as `SecurityAudit.svelte`. The filters are those of the
 //! address: `?severity=`, `?category=`, `?resolved=1`.
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use crate::common::response::Failure;
+use crate::guild::access::Own;
+use crate::guild::raid_protection::security_audit;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -286,7 +289,15 @@ pub async fn overview(
     let (shell, zone, answer) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
         visit.timezone(&engine),
-        visit.ask_bot::<Answer>("/raid-protection/audit"),
+        read_answer::<Answer>(async {
+            security_audit::read(
+                visit.engine(),
+                Own(visit.member.clone()),
+                query_in("/raid-protection/audit")?,
+                visit.request_to("/raid-protection/audit"),
+            )
+            .await
+        }),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());

@@ -1,7 +1,7 @@
 //! The lists of the server, each on its card, and the form that makes or
 //! changes one.
+use runique::prelude::serde_json::{self, json};
 use runique::prelude::*;
-use runique::serde_json::{self, json};
 
 use super::{
     Rights,
@@ -67,7 +67,8 @@ impl ListOptions {
             ];
             if list.counts.total > 0 {
                 let count = list.counts.total.to_string();
-                asked.push(text_with("dl_delete_impact", &[("count", &count)]));
+                let impact = text_with("dl_delete_impact", &[("count", &count)]);
+                asked.push(format!("• {impact}"));
             }
             items.push(MenuItem {
                 label: text("common_delete"),

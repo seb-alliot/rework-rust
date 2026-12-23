@@ -10,6 +10,7 @@ import {
   resolveNodeInputs,
   resolveNodeOutputs,
 } from '../../../../shared/workflow/catalog.js';
+import { asks } from 'kotbo/notices';
 import { PORT_COLORS, canConnect } from '../../../../shared/workflow/types.js';
 import { isModulePaused } from '../../../../shared/workflow/modules.js';
 import { layoutGraph, placeNewNode } from '../../../../shared/workflow/layout.js';
@@ -565,7 +566,7 @@ export function graphEditor(host, {
       // included, once said.
       const previous = nodes.filter((node) => getNodeDef(node.type)?.category === 'trigger');
       if (previous.length > 0) {
-        if (!confirm(text.wf_replace_trigger_confirm)) return null;
+        if (!await asks(text.wf_replace_trigger_confirm, { tone: 'warning' })) return null;
         const removed = new Set(previous.map((node) => node.id));
         nodes = nodes.filter((node) => !removed.has(node.id));
         edges = edges.filter((edge) => !removed.has(edge.source) && !removed.has(edge.target));
@@ -831,8 +832,8 @@ export function graphEditor(host, {
       el('div', { class: 'wf-graph__templates' }, WORKFLOW_TEMPLATES.map((template) => el('button', {
         type: 'button',
         class: 'wf-graph__template',
-        onclick: () => {
-          if (nodes.length > 0 && !confirm(text.wf_apply_template_confirm)) return;
+        onclick: async () => {
+          if (nodes.length > 0 && !await asks(text.wf_apply_template_confirm, { tone: 'warning' })) return;
           nodes = template.graph.nodes.map((node) => ({ id: node.id, type: node.type, position: { ...node.position }, config: { ...(node.config ?? {}) } }));
           edges = template.graph.edges.map((edge) => ({ ...edge }));
           box.close();

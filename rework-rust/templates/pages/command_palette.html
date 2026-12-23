@@ -1,0 +1,13 @@
+{# What the search palette leads to, read once by its script. `palette`: a `Palette`
+   of `pages/dashboard/layout/command_palette.rs`. #}
+{% set text = palette.text %}
+<div data-palette-rows
+     data-pinned="{{ palette.pinned | json_encode }}"
+     data-general="{{ text.nav_group_general }}"
+     data-actions="{{ text.cp_group_actions }}"
+     data-group-pinned="{{ text.cp_group_pinned }}"
+     data-group-recent="{{ text.cp_group_recent }}"
+     data-page="{{ text.cp_page }}">
+    {% for row in palette.rows %}{{ <palette_row row={row} /> }}{% endfor %}
+</div>
+{{ <feedback_dialog text={text} /> }}

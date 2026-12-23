@@ -1,6 +1,7 @@
 // The cases of the cell as a list, or in columns: kept by filter, search and
 // tag, sorted, and counted again when one changes. The bin is read when it is opened, and a
 // case leaves it put back, or erased once two members of the cell asked.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const list = document.getElementById('wb-list');
@@ -163,7 +164,7 @@ async function readBin() {
   } catch { /* Said below. */ }
   // Written by the page's own server.
   if (read) binned.innerHTML = read;
-  if (!read || binned.querySelector('[data-unread]')) alert(loadFailed);
+  if (!read || binned.querySelector('[data-unread]')) notices.error(loadFailed);
 }
 
 let busy = false;
@@ -175,14 +176,14 @@ async function inBin(button, write) {
   try {
     await write();
   } catch (error) {
-    alert((typeof error.reason === 'string' && error.reason) || button.dataset.failed);
+    notices.error((typeof error.reason === 'string' && error.reason) || button.dataset.failed);
   } finally {
     busy = false;
     button.disabled = false;
   }
 }
 
-list.addEventListener('click', ({ target }) => {
+list.addEventListener('click', async ({ target }) => {
   const picked = target.closest('[data-filter]');
   if (picked) {
     filter = picked.dataset.filter;
@@ -194,17 +195,19 @@ list.addEventListener('click', ({ target }) => {
   if (restores) {
     inBin(restores, async () => {
       const { item } = await send('POST', `${api}/cases/${encodeURIComponent(restores.dataset.restores)}/restore`);
-      alert(restores.dataset.says);
+      notices.success(restores.dataset.says);
       // The list is read again from the server, and opens on the case put back.
       location.assign(`${location.pathname}?${new URLSearchParams({ case: item.id })}`);
     });
     return;
   }
   const erases = target.closest('[data-erases]');
-  if (!erases || (erases.dataset.confirms && !confirm(erases.dataset.confirms))) return;
+  if (!erases) return;
+  const { confirms, confirmsLabel, confirmsTone } = erases.dataset;
+  if (confirms && !await asks(confirms, { confirmLabel: confirmsLabel, tone: confirmsTone })) return;
   inBin(erases, async () => {
     await send('POST', erases.dataset.erases);
-    alert(erases.dataset.says);
+    notices.success(erases.dataset.says);
     await readBin();
   });
 });

@@ -1,6 +1,7 @@
 // The page of the news: the list filtered as its search is typed, the article
 // and the link of a category refused while they lack what the bot needs, and
 // the article drawn as it will read while it is written.
+import { notices } from 'kotbo/notices';
 
 // The list.
 const search = document.querySelector('[data-search]');
@@ -31,7 +32,7 @@ for (const [id, names] of Object.entries(NEEDED)) {
     if (names.every((name) => form.elements[name].value.trim())) return;
     event.preventDefault();
     event.stopPropagation();
-    alert(form.dataset.needsBoth);
+    notices.error(form.dataset.needsBoth);
   });
 }
 

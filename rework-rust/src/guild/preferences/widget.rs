@@ -1,10 +1,11 @@
 //! `/widget`: the card a member of the staff pins to their Discord profile.
 //! Reading who has one, and renewing one's own token. Pushing the card to
 //! Discord stays with the bot.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
         crypto::{hex, random_bytes},
         db::now,
@@ -103,5 +104,6 @@ pub async fn renew_token(
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
     let token = renew(db, &id).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "success": true, "token": token })).into_response())
 }

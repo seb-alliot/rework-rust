@@ -1,0 +1,105 @@
+{# The lotteries of a server, dressed as its giveaways. `lottery`: a `Shown` of
+   `pages/public_pages/server/lotteries.rs`. #}
+{% component public_lottery_card(lottery, text) %}
+<a class="pub-card gvw-card" href="{{ lottery.href }}">
+    <span class="gvw-card__head">
+        <b>{{ lottery.title }}</b>
+        <span class="pub-pill pub-pill--{% if lottery.is_open %}primary{% else %}success{% endif %}">{{ lottery.status }}</span>
+    </span>
+    {% if lottery.prizes_line %}
+        <span class="gvw-card__about">{{ lottery.prizes_line }}</span>
+    {% endif %}
+    <span class="gvw-card__counts">
+        <span>{{ <icon name="ticket" size={12} /> }}{{ lottery.tickets }}</span>
+        <span>{{ <icon name="users" size={12} /> }}{{ lottery.participants }}</span>
+    </span>
+    <span class="gvw-card__end">
+        {% if lottery.is_open %}
+            <b>{{ <public_lottery_draw lottery={lottery} over={text.lot_draw_due} /> }}</b>
+        {% elif lottery.winners %}
+            <span class="gvw-card__winners">
+                {% for winner in lottery.winners %}{{ <public_lottery_winner winner={winner} /> }}{% endfor %}
+            </span>
+        {% else %}
+            <span class="pub-quiet pub-quiet--none">{{ text.lot_public_no_winner }}</span>
+        {% endif %}
+    </span>
+</a>
+{% endcomponent public_lottery_card %}
+{# When it is drawn, and in how long. #}
+{% component public_lottery_draw(lottery, over: string) %}
+<span data-when-over="{{ over }}">{{ <dated_text said={lottery.draw} /> }}<span data-until="{{ lottery.until }}" data-relative>…</span>{{ lottery.draw_end }}</span>
+{% endcomponent public_lottery_draw %}
+{% component public_lottery_winner(winner) %}
+<span class="gvw-winner"><small>#{{ winner.rank }}</small>{{ <public_member face={winner.face} /> }}</span>
+{% endcomponent public_lottery_winner %}
+{% component public_lottery(lottery, text) %}
+<section class="pub-card gvw-sheet">
+    {% if lottery.image %}
+        <img class="gvw-sheet__image" src="{{ lottery.image }}" alt="">
+    {% endif %}
+    <header>
+        <div>
+            <span class="pub-pill pub-pill--{% if lottery.is_open %}primary{% else %}success{% endif %}">{{ lottery.status }}</span>
+            <h2>{{ lottery.title }}</h2>
+        </div>
+        {% if lottery.message_url %}
+            <a class="pub-pill pub-pill--primary"
+               href="{{ lottery.message_url }}"
+               target="_blank"
+               rel="noopener noreferrer">{{ <icon name="external-link" size={13} /> }}{{ text.lot_btn_view_discord }}</a>
+        {% endif %}
+    </header>
+    <div class="pub-tiles">
+        <div>
+            {% if lottery.is_open %}
+                <p class="pub-label">{{ text.lot_public_draw }}</p>
+                <p>{{ <public_lottery_draw lottery={lottery} over={text.lot_draw_due} /> }}</p>
+            {% else %}
+                <p class="pub-label">{{ text.lot_status_drawn }}</p>
+                <p>{{ <local_date date={lottery.drawn} /> }}</p>
+            {% endif %}
+        </div>
+        <div>
+            <p class="pub-label">{{ text.lot_stat_tickets }}</p>
+            <p>{{ lottery.tickets }}</p>
+        </div>
+        <div>
+            <p class="pub-label">{{ text.lot_stat_participants }}</p>
+            <p>{{ lottery.participant_count }}</p>
+        </div>
+    </div>
+    {% if lottery.description %}<p class="gvw-sheet__about">{{ lottery.description }}</p>{% endif %}
+    <div class="pub-stack pub-stack--tight">
+        <h3 class="pub-label">
+            {% if lottery.is_open %}
+                {{ text.lot_prizes_heading }}
+            {% else %}
+                {{ text.lot_winners_heading }}
+            {% endif %}
+        </h3>
+        <ul class="gvw-prizes">
+            {% for place in lottery.prizes %}
+                <li>
+                    {% if place.winner %}
+                        {{ <public_lottery_winner winner={place.winner} /> }}
+                    {% else %}
+                        <span class="gvw-winner"><small>#{{ place.rank }}</small></span>
+                    {% endif %}
+                    <span>{{ place.prize }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% if lottery.is_open %}
+        <div class="pub-stack pub-stack--tight">
+            <h3 class="pub-label">{{ text.lot_offers_heading }}</h3>
+            <ul class="pub-pills">
+                {% for offer in lottery.offers %}<li class="pub-pill pub-pill--primary">{{ offer }}</li>{% endfor %}
+            </ul>
+            <p class="pub-quiet">{{ lottery.limits }}</p>
+        </div>
+        <p class="pub-hint">{{ <icon name="info" size={13} /> }}{{ text.lot_public_join_hint }}</p>
+    {% endif %}
+</section>
+{% endcomponent public_lottery %}

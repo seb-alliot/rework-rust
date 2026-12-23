@@ -77,3 +77,21 @@ pub fn merged<const PARTS: usize>(parts: [Value; PARTS]) -> Value {
     }
     Value::Object(whole)
 }
+
+/// `number` in base 36, as the bot writes its short dates.
+pub fn base36(mut number: u64) -> String {
+    const DIGITS: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+    let mut digits = Vec::new();
+    loop {
+        digits.push(DIGITS[(number % 36) as usize]);
+        number /= 36;
+        if number == 0 {
+            break;
+        }
+    }
+    digits
+        .iter()
+        .rev()
+        .map(|digit| char::from(*digit))
+        .collect()
+}

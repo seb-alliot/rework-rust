@@ -1,0 +1,35 @@
+{# The header of an event's page. `header`: a `Header` of
+   `pages/public_pages/server/events/mod.rs`. What it can do goes between its
+   tags. #}
+{% component event_page_header(header, icon: string, text) %}
+<header class="section-card event-head">
+    {% if header.server_icon %}
+        <img src="{{ header.server_icon }}" alt="" crossorigin="anonymous">
+    {% else %}
+        <span class="event-head__icon">{{ <icon name={icon} size={22} /> }}</span>
+    {% endif %}
+    <div class="event-head__names">
+        <p>{{ header.server }}</p>
+        <h1>{{ header.title }}</h1>
+    </div>
+    <div class="event-head__state">
+        {% if header.state == "live" %}
+            <span class="event-pill event-pill--live">{{ text.tn_live }}</span>
+        {% elif header.state == "over" %}
+            <span class="event-pill">{{ text.ev_status_completed }}</span>
+        {% endif %}
+        {{ body }}
+    </div>
+</header>
+{% endcomponent event_page_header %}
+{# In place of the event. `notice`: a `Notice`. #}
+{% component event_page_notice(notice, text) %}
+<div {% if notice.is_failure %}role="alert"{% endif %}>
+    {% <empty_state title={notice.title} description={notice.text} icon={notice.icon}> %}
+    {% if notice.is_failure %}<a class="btn btn-secondary btn-md" href="">{{ text.common_retry }}</a>{% endif %}
+    {% </empty_state> %}
+</div>
+{% endcomponent event_page_notice %}
+{% component event_page_footer(text) %}
+<footer class="event-foot">{{ <icon name="zap" size={12} /> }}{{ text.tn_powered_by }}</footer>
+{% endcomponent event_page_footer %}

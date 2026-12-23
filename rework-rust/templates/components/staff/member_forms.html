@@ -88,6 +88,7 @@
                             <button class="btn btn-ghost btn-sm btn-icon"
                                     type="button"
                                     data-writes="DELETE {{ address }}/{{ held.pole_id }}"
+                                    data-confirms-label="{{ text.sm_confirm_remove_btn }}"
                                     data-confirms="{{ text.sm_confirm_remove_member_hierarchy_title }}"
                                     data-tells-why
                                     aria-label="{{ text.sm_confirm_remove_btn }}{% if held.pole %} {{ held.pole.name }}{% endif %}">

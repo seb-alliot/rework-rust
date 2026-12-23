@@ -1,15 +1,18 @@
 //! The channels of a server, to choose from.
 pub mod auto_threads;
+pub mod by_channel;
+pub mod channel_analysis;
 pub mod channel_health;
 pub mod channel_link_invites;
+pub mod channel_links;
 pub mod management_settings;
 pub mod sticky_messages;
 mod temp_voice_policy;
 pub mod thread_panels;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use runique::translation::t;
-use serde_json::{Value, json};
 
 use super::access::InGuild;
 use crate::{

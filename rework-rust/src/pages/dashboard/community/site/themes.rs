@@ -3,7 +3,7 @@
 //! sits. The owner's settings go over the theme, a missing one being the
 //! theme's own.
 use runique::prelude::Serialize;
-use runique::serde_json::Value;
+use runique::prelude::serde_json::Value;
 
 #[derive(Serialize, Clone, Copy)]
 pub struct Palette {

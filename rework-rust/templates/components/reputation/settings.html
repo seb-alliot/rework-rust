@@ -146,6 +146,8 @@
               data-writes="POST {{ api }}/reset"
               data-body='{"scope": "member"}'
               data-tells-why
+              data-confirms-label="{{ text.rep_reset_member_confirm }}"
+              data-confirms-tone="danger"
               data-asks="{{ settings.reset_member }}"
               data-resets-member>
             <div>
@@ -169,6 +171,8 @@
                     data-writes="POST {{ api }}/reset"
                     data-body='{"scope": "guild"}'
                     data-tells-why
+                    data-confirms-label="{{ text.rep_reset_guild_confirm }}"
+                    data-confirms-tone="danger"
                     data-confirms="{{ settings.reset_everyone }}"
                     data-confirms-word="{{ text.rep_reset_guild_word }}">
                 {{ <icon name="alert-triangle" size={15} /> }}{{ text.rep_reset_guild_confirm }}

@@ -1,0 +1,61 @@
+{# What the rail and the notes open; `member_case.js` writes the first after the
+   sanction picked. `content`: a `Content` of
+   `pages/dashboard/moderation/member_case/mod.rs`. #}
+{% component case_dialogs(page, content, text) %}
+{% set first = content.actions[0] %}
+{% <modal id="member-action" title={first.asks} close_label={text.common_close}> %}
+<form class="stack"
+      data-member-action
+      data-writes="POST {{ page.api }}/members/{{ page.id }}/actions"
+      data-actions="{{ content.actions | json_encode }}"
+      data-usual-reason="{{ text.mcm_default_reason }}"
+      data-says-if="!recordFailed"
+      data-says="{{ first.done }}"
+      data-warns-if="recordFailed"
+      data-warning="{{ first.unrecorded }}"
+      data-tells-why>
+    {{ <segmented name="type" label={text.mcm_mod_actions} options={content.actions} value={first.value} /> }}
+    {% <field id="action-reason" label={text.mcm_sanction_reason}> %}
+    <textarea class="input"
+              id="action-reason"
+              name="reason"
+              rows="3"
+              placeholder="{{ text.mcm_reason_placeholder }}"></textarea>
+    {% </field> %}
+    <fieldset class="case-fieldset" data-lasting hidden disabled>
+        {% <field id="action-duration" label={text.mcm_duration_timeout}> %}
+        <select class="input" id="action-duration" name="durationMs" data-number>
+            <option value="1800000">{{ text.mcm_duration_30m }}</option>
+            <option value="3600000" selected>{{ text.mcm_duration_1h }}</option>
+            <option value="86400000">{{ text.mcm_duration_1d }}</option>
+            <option value="604800000">{{ text.mcm_duration_7d }}</option>
+            <option value="2419200000">{{ text.mcm_duration_28d }}</option>
+        </select>
+        {% </field> %}
+    </fieldset>
+    <p class="case-explained" data-about></p>
+    <div class="form-buttons">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-primary" type="submit" data-submit>{{ first.label }}</button>
+    </div>
+</form>
+{% </modal> %}
+{% if content.has_notes %}
+    {% <modal id="member-note" title={text.mcm_mod_notes} description={page.name} close_label={text.common_close}> %}
+    <form class="stack"
+          data-writes="PATCH {{ page.api }}/members/{{ page.id }}/note"
+          data-tells-why>
+        <label class="sr-only" for="moderator-note">{{ text.mcm_mod_notes_sr }}</label>
+        <textarea class="input case-note"
+                  id="moderator-note"
+                  name="note"
+                  placeholder="{{ text.mcm_add_note_placeholder }}">{{ content.note }}</textarea>
+        <p class="case-quiet">{{ text.mcm_mod_notes_desc }}</p>
+        <div class="form-buttons">
+            <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+            {{ <button label={text.mcm_save} kind="submit" variant="primary" icon="check" /> }}
+        </div>
+    </form>
+    {% </modal> %}
+{% endif %}
+{% endcomponent case_dialogs %}

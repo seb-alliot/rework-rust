@@ -9,15 +9,14 @@ mod scenario_rules;
 pub mod scenarios;
 pub mod sessions;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_query::OnConflict;
-use serde_json::{Value, json};
 
 use super::{access::InGuild, journal, network::data_server};
 use crate::{
-    common::{
-        bot_cache::forget_server, db::now, format::iso_date, request::JsonBody, response::Failure,
-    },
+    cache::shared_with_bot::forget_server_at_once,
+    common::{db::now, format::iso_date, request::JsonBody, response::Failure},
     entities::{simulation_config as config, simulation_scenario as scenario},
 };
 
@@ -120,7 +119,7 @@ pub async fn configure(
         )
         .exec_with_returning(db)
         .await?;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     let channel = settings.test_channel_id.as_deref().unwrap_or("aucun");
     let details = format!("Actif : {}, salon de test : {channel}.", settings.enabled);
     note(db, &member, "Mise à jour simulateur", &details).await;

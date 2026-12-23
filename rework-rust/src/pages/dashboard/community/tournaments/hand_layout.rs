@@ -1,7 +1,7 @@
 //! The matches of the first round picked by hand, or the group or the lobby of
 //! each. `tournament_hand_layout.js` puts the rooms together from the picks.
+use runique::prelude::serde_json::{self, json};
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     answer::{Phase, PhaseKind, PhaseView, Tournament},

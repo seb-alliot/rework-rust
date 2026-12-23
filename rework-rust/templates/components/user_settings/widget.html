@@ -1,0 +1,220 @@
+{# The widget tab. `widget`: a `Widget` of
+   `pages/dashboard/general/user_settings/widget.rs`. `widget.js` runs its
+   buttons and writes the member's token where it is shown. #}
+{% component user_widget(widget, text, api: string) %}
+<div class="us-widget"
+     data-widget
+     data-api="{{ api }}"
+     data-token="{{ widget.token }}"
+     data-said="{{ widget.said | json_encode }}"
+     {% if widget.is_active %}data-active{% endif %}>
+    <div class="us-widget__stats">
+        {% if widget.is_active %}
+            {{ <stat
+                icon="check-circle"
+                tone="success"
+                value={widget.state}
+                label={text.pwp_your_widget} /> }}
+        {% else %}
+            {{ <stat icon="x-circle" value={widget.state} label={text.pwp_your_widget} /> }}
+        {% endif %}
+        {{ <stat
+            icon="users"
+            tone="primary"
+            value={widget.count}
+            label={text.pwp_active_widgets} /> }}
+    </div>
+    <div class="us-widget__cards">
+        {% <section_card title={text.pwp_actions} icon="zap"> %}
+        <div class="us-widget__actions">
+            {% if widget.is_active %}
+                <button class="btn btn-primary btn-md" type="button" data-does="refresh">
+                    {{ <icon name="refresh-cw" size={15} /> }}{{ text.pwp_refresh_mine }}
+                </button>
+                <button class="btn btn-danger btn-md" type="button" data-does="deactivate">
+                    {{ <icon name="x" size={15} /> }}{{ text.pwp_disable }}
+                </button>
+            {% else %}
+                <button class="btn btn-primary btn-md" type="button" data-does="activate">
+                    {{ <icon name="check" size={15} /> }}{{ text.pwp_enable }}
+                </button>
+            {% endif %}
+            <button class="btn btn-secondary btn-md"
+                    type="button"
+                    data-does="refresh-all">
+                {{ <icon name="refresh-cw" size={15} /> }}{{ text.pwp_refresh_all }}
+            </button>
+        </div>
+        {% </section_card> %}
+        {% <section_card title={text.pwp_how} icon="info"> %}
+        <ol class="us-steps">
+            <li>
+                <span class="us-steps__number">1</span>
+                <span>{{ text.pwp_step1 }}</span>
+            </li>
+            <li>
+                <span class="us-steps__number">2</span>
+                <span>{{ text.pwp_step2_before }} <code>/widget activer</code> {{ text.pwp_step2_after }}</span>
+            </li>
+            <li>
+                <span class="us-steps__number">3</span>
+                <span>{{ text.pwp_step3 }} <kbd data-on-apple="⌘+R">Ctrl+R</kbd>.</span>
+            </li>
+        </ol>
+        {% </section_card> %}
+        {% if widget.is_active %}
+            <section class="us-install">
+                <div class="us-install__text">
+                    <p class="us-install__kind">{{ <icon name="terminal" size={16} /> }}{{ text.pwp_local_install }}</p>
+                    <h3>{{ text.pwp_board_title }}</h3>
+                    <p>{{ text.pwp_board_desc }}</p>
+                    <ol class="us-install__steps">
+                        <li>
+                            <span>01</span> {{ text.pwp_board_s1 }}
+                        </li>
+                        <li>
+                            {% set on_pc = text.pwp_board_s2 | replace(from="{shortcut}", to="Ctrl+Shift+I") %}
+                            {% set on_apple = text.pwp_board_s2 | replace(from="{shortcut}", to="⌘+⌥+I") %}
+                            <span>02</span> <span data-on-apple="{{ on_apple }}">{{ on_pc }}</span>
+                        </li>
+                        <li>
+                            <span>03</span> {{ text.pwp_board_s3 }}
+                        </li>
+                        <li>
+                            <span>04</span> {{ text.pwp_board_s4 }}
+                        </li>
+                    </ol>
+                </div>
+                <div class="us-install__actions">
+                    <button class="btn btn-primary btn-md" type="button" data-copies-script>
+                        {{ <icon name="copy" size={15} /> }}<span>{{ text.pwp_copy_script }}</span>
+                    </button>
+                    <a href="/kotbo-widget-discord-v2.js"
+                       target="_blank"
+                       rel="noopener noreferrer">{{ text.pwp_view_file }}</a>
+                </div>
+            </section>
+            <div class="us-widget__wide">
+                {% <section_card title={text.pwp_devices_title} description={text.pwp_devices_desc} icon="smartphone"> %}
+                <div class="us-devices">
+                    <div class="us-token">
+                        <p class="us-token__title">{{ text.pwp_token }}</p>
+                        <div class="us-token__row">
+                            <code class="us-token__value" data-token-shown>••••••••••••••••••••••••••••••••</code>
+                            <button class="btn btn-secondary btn-sm" type="button" data-shows-token>{{ text.pwp_show }}</button>
+                            <button class="btn btn-secondary btn-sm"
+                                    type="button"
+                                    data-copies="token"
+                                    data-label="{{ text.pwp_copy }}">{{ text.pwp_copy }}</button>
+                            <button class="btn btn-secondary btn-sm btn-icon"
+                                    type="button"
+                                    aria-label="{{ text.pwp_rotate_token }}"
+                                    title="{{ text.pwp_rotate_token }}"
+                                    data-renews-token>{{ <icon name="refresh-cw" size={15} /> }}</button>
+                        </div>
+                        <p class="us-note">{{ text.pwp_token_hint }}</p>
+                    </div>
+                    <div class="us-devices__list">
+                        <div class="us-device">
+                            <div>
+                                <p class="us-device__name">{{ <icon name="apple" size={16} /> }}iOS · Scriptable</p>
+                                <ol>
+                                    <li>
+                                        {{ text.pwp_ios_s1_before }} <strong>Scriptable</strong> {{ text.pwp_ios_s1_after }}
+                                    </li>
+                                    <li>{{ text.pwp_ios_s2 }}</li>
+                                    <li>{{ text.pwp_ios_s3 }}</li>
+                                    <li>
+                                        {{ text.pwp_ios_s4 }} <code data-ios-parameter></code>
+                                    </li>
+                                </ol>
+                            </div>
+                            <div class="us-device__actions">
+                                <a class="btn btn-secondary btn-sm btn-full"
+                                   href="/mobile-widgets/kotbo-widget.scriptable.js"
+                                   target="_blank"
+                                   rel="noopener noreferrer">{{ <icon name="download" size={15} /> }}{{ text.pwp_download_script }}</a>
+                                <button class="btn btn-ghost btn-sm btn-full"
+                                        type="button"
+                                        data-copies="ios"
+                                        data-label="{{ text.pwp_copy_param }}">{{ text.pwp_copy_param }}</button>
+                            </div>
+                        </div>
+                        <div class="us-device">
+                            <div>
+                                <p class="us-device__name">{{ <icon name="smartphone" size={16} /> }}Android · KWGT</p>
+                                <ol>
+                                    <li>
+                                        {{ text.pwp_android_s1_before }} <strong>KWGT Kustom Widget Maker</strong> {{ text.pwp_android_s1_after }}
+                                    </li>
+                                    <li>{{ text.pwp_android_s2 }}</li>
+                                    <li>{{ text.pwp_android_s3 }}</li>
+                                </ol>
+                            </div>
+                            <div class="us-device__actions">
+                                <a class="btn btn-secondary btn-sm btn-full"
+                                   href="/mobile-widgets/kwgt-guide.txt"
+                                   target="_blank"
+                                   rel="noopener noreferrer">{{ <icon name="download" size={15} /> }}{{ text.pwp_view_guide }}</a>
+                                <button class="btn btn-ghost btn-sm btn-full"
+                                        type="button"
+                                        data-copies="url"
+                                        data-label="{{ text.pwp_copy_data_url }}">{{ text.pwp_copy_data_url }}</button>
+                            </div>
+                        </div>
+                        <div class="us-device">
+                            <div>
+                                <p class="us-device__name">{{ <icon name="monitor" size={16} /> }}Windows 11 · Edge</p>
+                                <ol>
+                                    <li>
+                                        {{ text.pwp_win_s1 }} <strong>Microsoft Edge</strong>
+                                    </li>
+                                    <li>{{ text.pwp_win_s2 }}</li>
+                                    <li>{{ text.pwp_win_s3 }}</li>
+                                </ol>
+                                <p class="us-note">{{ text.pwp_win_note }}</p>
+                            </div>
+                        </div>
+                        <div class="us-device">
+                            <div>
+                                <p class="us-device__name">{{ <icon name="terminal" size={16} /> }}Linux · Waybar / Conky</p>
+                                <ol>
+                                    <li>{{ text.pwp_linux_s1 }}</li>
+                                    <li>
+                                        {{ text.pwp_linux_s2_before }} <code>chmod +x</code> {{ text.pwp_linux_s2_after }}
+                                    </li>
+                                    <li>{{ text.pwp_linux_s3 }}</li>
+                                </ol>
+                            </div>
+                            <div class="us-device__actions">
+                                <a class="btn btn-secondary btn-sm btn-full"
+                                   href="/desktop-widgets/linux-widgets-guide.txt"
+                                   target="_blank"
+                                   rel="noopener noreferrer">{{ <icon name="download" size={15} /> }}{{ text.pwp_view_guide }}</a>
+                                <button class="btn btn-ghost btn-sm btn-full"
+                                        type="button"
+                                        data-copies="url"
+                                        data-label="{{ text.pwp_copy_data_url }}">{{ text.pwp_copy_data_url }}</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% </section_card> %}
+            </div>
+        {% endif %}
+        {% if widget.has_cards %}
+            {% <section_card title={text.pwp_staff_title} icon="users" flush={true}> %}
+            <ul class="us-staff">
+                {% for subscriber in widget.subscribers %}
+                    <li>
+                        <span class="us-staff__id">{{ subscriber.user_id }}</span>
+                        <span class="us-staff__since">{{ subscriber.since }}</span>
+                        <span class="us-staff__state">{{ text.pwp_active }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% </section_card> %}
+        {% endif %}
+    </div>
+</div>
+{% endcomponent user_widget %}

@@ -2,6 +2,7 @@
 // after a write and when something changes on the server. The page is loaded
 // whole only for its dialogs.
 import { followChanges } from 'kotbo/live';
+import { notices } from 'kotbo/notices';
 import { isDragging, drawGhost, followPointer, slotAt, writtenAt } from 'kotbo/planning-drag';
 import { askRemoval, closeBubble, openBubble } from 'kotbo/planning-bubble';
 import { draftOf, fillDraft, prepareForms, saveDraft, takeDraft, withDates } from 'kotbo/planning-forms';
@@ -134,7 +135,7 @@ function putOff(later) {
       try {
         await send('POST', reminders, { ...JSON.parse(reminder), targetTime: new Date(at).toISOString() });
       } catch (error) {
-        alert(error.reason || document.body.dataset.saveFailed);
+        notices.error(error.reason || document.body.dataset.saveFailed);
         throw error;
       }
     },

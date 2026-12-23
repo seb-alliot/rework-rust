@@ -1,0 +1,126 @@
+{# What most blocks of the home page show. `card`: a `Card` of
+   `pages/dashboard/general/home/cards.rs`. #}
+{% component home_card(card, title: string, text) %}
+<header class="home-block__header">
+    <div>
+        <h2 class="home-block__title">
+            {% if card.icon %}{{ <icon name={card.icon} size={16} /> }}{% endif %}
+            {{ title }}
+        </h2>
+        {% if card.hint %}<p class="home-block__note">{{ card.hint }}</p>{% endif %}
+    </div>
+    {% if card.state %}{{ <badge label={card.state} tone="success" /> }}{% endif %}
+    {% if card.link %}<a class="home-block__link" href="{{ card.link.href }}">{{ card.link.label }}</a>{% endif %}
+</header>
+{% if card.curve %}
+    <svg class="home-curve"
+         viewBox="0 0 100 100"
+         preserveAspectRatio="none"
+         data-style="color: {{ card.curve.color }};"
+         aria-hidden="true">
+        <polygon points="0,100 {{ card.curve.points }} 100,100"></polygon>
+        <polyline points="{{ card.curve.points }}"></polyline>
+    </svg>
+{% endif %}
+{% if card.figures %}
+    <dl class="home-figures">
+        {% for figure in card.figures %}
+            <div>
+                <dd class="{% if figure.tone %}home-tone--{{ figure.tone }}{% endif %}">
+                    {{ figure.value }}{% if figure.unit %}<small>{{ figure.unit }}</small>{% endif %}
+                    {% if figure.change %}<span class="home-figures__change home-tone--{{ figure.change.tone }}">{{ figure.change.text }}</span>{% endif %}
+                </dd>
+                {% if figure.label %}
+                    <dt>
+                        {% if figure.icon %}{{ <icon name={figure.icon} size={13} /> }}{% endif %}
+                        <span>{{ figure.label }}</span>
+                    </dt>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </dl>
+{% endif %}
+{% if card.facts %}
+    <dl class="home-facts">
+        {% for fact in card.facts %}
+            <div>
+                <dt>{{ fact.label }}</dt>
+                <dd class="{% if fact.tone %}home-tone--{{ fact.tone }}{% endif %}">
+                    {% if fact.icon %}{{ <icon name={fact.icon} size={10} /> }}{% endif %}
+                    {{ fact.value }}
+                </dd>
+                {% if fact.fill is defined and fact.fill is not none %}
+                    <span class="home-facts__bar" aria-hidden="true"><i data-style="width: {{ fact.fill }}%;"></i></span>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </dl>
+{% endif %}
+{% for note in card.notes %}
+    <p class="home-block__note{% if note.tone %} home-tone--{{ note.tone }}{% endif %}">{{ note.text }}</p>
+{% endfor %}
+{% if card.empty %}
+    <div class="home-empty">
+        {% if card.empty.icon %}{{ <icon name={card.empty.icon} size={18} /> }}{% endif %}
+        <p>{{ card.empty.title }}</p>
+        {% if card.empty.hint %}<p class="home-block__note">{{ card.empty.hint }}</p>{% endif %}
+    </div>
+{% else %}
+    <div class="home-parts">
+        {% for part in card.parts %}
+            <section {% if part.lines and part.lines[0].is_more %}class="home-more"{% endif %}>
+                {% if part.title %}<h3 class="home-block__note">{{ part.title }}</h3>{% endif %}
+                {% if part.lines %}
+                    <ul class="home-lines">
+                        {% for line in part.lines %}
+                            <li class="home-line{% if line.is_more %} home-more{% endif %}">{{ <home_line line={line} text={text} /> }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endcomponent home_card %}
+{# `line`: a `Line` of the same file. #}
+{% component home_line(line, text) %}
+{% if line.icon %}<span class="home-line__icon">{{ <icon name={line.icon} size={11} /> }}</span>{% endif %}
+{% if line.dot %}<span class="home-line__dot home-tone--{{ line.dot }}" aria-hidden="true"></span>{% endif %}
+{% if line.is_done is defined and line.is_done is not none %}
+    <span class="home-line__step" aria-hidden="true">{% if line.is_done %}{{ <icon name="check" size={10} /> }}{% endif %}</span>
+{% endif %}
+<div class="home-line__text">
+    {% if line.about %}
+        <p class="home-line__about">
+            {% if line.about.tone %}
+                {{ <badge label={line.about.label} tone={line.about.tone} /> }}
+            {% else %}
+                <span class="home-tone--primary">{{ line.about.label }}</span>
+            {% endif %}
+            <span>{{ line.about.when }}</span>
+        </p>
+    {% endif %}
+    <p class="home-line__title{% if line.is_done %} home-line__title--done{% endif %}">
+        {% if line.href %}<a href="{{ line.href }}">{{ line.title }}</a>{% else %}{{ line.title }}{% endif %}
+        {% if line.is_done %}<span class="sr-only">({{ text.dl_status_done }})</span>{% endif %}
+        {% if line.about and line.aside %}<span class="home-block__note">· {{ line.aside }}</span>{% endif %}
+    </p>
+    {% if line.detail or line.date %}
+        <p class="home-line__detail{% if line.is_late %} home-tone--danger{% endif %}">
+            {% if line.detail %}{{ line.detail }}{% endif %}
+            {% if line.detail and line.date %}·{% endif %}
+            {% if line.date %}{{ <dated_text said={line.date} /> }}{% endif %}
+        </p>
+    {% endif %}
+</div>
+{% if line.aside and not line.about %}<span class="home-block__note">{{ line.aside }}</span>{% endif %}
+{% if line.badge %}{{ <badge label={line.badge.text} tone={line.badge.tone} /> }}{% endif %}
+{% if line.reads %}
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-writes="PATCH {{ line.reads }}"
+            data-body='{"read": true}'
+            title="{{ text.ntf_mark_read }}"
+            aria-label="{{ text.ntf_mark_read }}">{{ <icon name="check" size={12} /> }}</button>
+{% endif %}
+{% endcomponent home_line %}

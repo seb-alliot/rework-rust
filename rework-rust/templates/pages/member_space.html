@@ -1,0 +1,238 @@
+{# `space`: a `MemberSpace` of `pages/member_space/mod.rs`. The lists are read
+   and drawn by `js/pages/member_space.js`, from the `<template>`s below. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {{ space.text.me_title }} · Kotbo
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/dashboard/topbar.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/list_group.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/general/profile.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/notices.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/member_space.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = space.text %}
+    {% csrf %}
+    {% if space.shell %}
+        <div class="me-bar">{{ <topbar shell={space.shell} lang={lang} /> }}</div>
+    {% endif %}
+    <main class="me"
+          id="main-content"
+          data-user="{{ space.user_id }}"
+          data-guild="{% if space.shell %}{{ space.shell.guild_id }}{% endif %}"
+          data-open-guilds="{{ space.open_guilds | json_encode }}"
+          data-site-reasons="{{ space.site_reasons }}"
+          data-said="{{ space.said | json_encode }}">
+        <header class="me-who">
+            {% if space.avatar_url %}
+                <img class="me-who__avatar"
+                     src="{{ space.avatar_url }}"
+                     alt=""
+                     width="88"
+                     height="88"
+                     crossorigin="anonymous">
+            {% else %}
+                <span class="me-who__avatar"
+                      data-style="background: {{ space.color }};"
+                      aria-hidden="true">{{ space.initial }}</span>
+            {% endif %}
+            <div class="me-who__text">
+                <h1>{{ text.me_title }}</h1>
+                <p class="me-who__name">@{{ space.username }}</p>
+                <p class="me-who__about">{{ text.me_subtitle }}</p>
+            </div>
+            <div class="me-who__links">
+                <a class="btn btn-secondary btn-sm" href="/profile/{{ space.user_id }}">{{ <icon name="user" size={15} /> }}{{ text.me_view_public }}</a>
+                {% if space.has_dashboard %}
+                    <a class="btn btn-ghost btn-sm" href="/">{{ <icon name="arrow-left" size={15} /> }}{{ text.me_back_dashboard }}</a>
+                {% else %}
+                    <button class="btn btn-ghost btn-sm" type="button" data-signs-out>
+                        {{ <icon name="log-out" size={15} /> }}{{ text.navbar_logout }}
+                    </button>
+                {% endif %}
+            </div>
+        </header>
+        {% if not space.has_dashboard %}
+            {# Often someone who comes to add the bot. #}
+            <section class="section-card me-invite">
+                <h2>{{ text.me_manage_server }}</h2>
+                <p>{{ text.me_manage_server_desc }}</p>
+                <a class="btn btn-primary" href="/servers">{{ text.me_add_kotbo_cta }}{{ <icon name="arrow-right" size={15} /> }}</a>
+            </section>
+        {% endif %}
+        <div class="section-card me-skeleton"
+             aria-busy="true"
+             data-profile-loading>
+            <i></i><i></i>
+        </div>
+        <form data-profile hidden>
+            {% <list_group title={text.me_profile_title} footer={text.me_profile_desc}> %}
+            <div class="me-bio">
+                <div>
+                    <label class="list-row__label" for="me-bio">{{ text.me_bio_label }}</label>
+                    <span class="me-bio__count"><span data-bio-length>0</span>/{{ space.longest_bio }}</span>
+                </div>
+                <textarea class="input"
+                          id="me-bio"
+                          name="bio"
+                          rows="4"
+                          maxlength="{{ space.longest_bio }}"
+                          placeholder="{{ text.me_bio_ph }}"></textarea>
+            </div>
+            {% <list_row label={text.me_public_label} description={text.me_public_desc} icon="globe"> %}
+            {{ <toggle name="isPublic" label={text.me_public_label} /> }}
+            {% </list_row> %}
+            <div class="me-part" data-no-profile hidden>{{ <callout text={text.me_no_profile} /> }}</div>
+            <div class="me-actions" data-profile-actions hidden>
+                <button class="btn btn-ghost btn-sm" type="reset">{{ text.common_cancel }}</button>
+                <button class="btn btn-primary btn-sm" type="submit">{{ text.me_save }}</button>
+            </div>
+            {% </list_group> %}
+        </form>
+        <div data-birthdays hidden>
+            {% <list_group title={text.me_bday_title} footer={text.me_bday_footer}> %}
+            {% </list_group> %}
+        </div>
+        <div class="me-tournaments" data-tournaments hidden></div>
+        {% <section_card title={text.me_tickets_title} description={text.me_tickets_desc} icon="life-buoy" flush={true}> %}
+        <div class="me-tickets" data-tickets>
+            <p class="me-quiet" role="status" data-tickets-loading>{{ text.me_tickets_loading }}</p>
+            <p class="me-quiet" data-tickets-empty hidden>{{ text.me_tickets_empty }}</p>
+            <div class="me-tickets__list" data-tickets-list hidden></div>
+            <div class="me-ticket" data-ticket hidden>
+                <div class="me-ticket__head">
+                    <h3 data-ticket-reason></h3>
+                    <button type="button" data-ticket-close>{{ text.common_close }}</button>
+                </div>
+                <div class="me-ticket__messages" data-ticket-messages></div>
+                <form class="me-ticket__reply" data-ticket-reply>
+                    <input class="input"
+                           name="content"
+                           aria-label="{{ text.a11y_ticket_reply }}"
+                           placeholder="{{ text.me_tickets_reply_ph }}"
+                           autocomplete="off"
+                           required>
+                    <button class="btn btn-primary btn-sm" type="submit">{{ text.tkt2_send }}</button>
+                </form>
+            </div>
+        </div>
+        {% </section_card> %}
+        {{ <profile_rank_card card={space.rank_card} text={text} /> }}
+        <div data-sites hidden>
+            {% <section_card title={text.ste_space_title} description={text.ste_space_desc} icon="pencil"> %}
+            <div class="me-sites" data-sites-list></div>
+            {% </section_card> %}
+        </div>
+        {% if space.has_dashboard %}
+            {% <list_group> %}
+            {{ <list_row label={text.me_add_kotbo_cta} description={text.me_manage_server_desc} icon="plus" href="/servers" /> }}
+            {% </list_group> %}
+        {% endif %}
+    </main>
+    {# What was just saved, or why it wasn't. #}
+    <p class="me-notice" data-notice hidden></p>
+    <template data-birthday>
+        <form class="me-birthday">
+            <p class="list-row__label" data-server-name></p>
+            <div class="me-birthday__date">
+                <select class="input" name="day">
+                    <option value="">{{ text.me_bday_day_ph }}</option>
+                </select>
+                <select class="input" name="month">
+                    <option value="">{{ text.me_bday_month_ph }}</option>
+                </select>
+            </div>
+            <div class="me-birthday__calendar">
+                <span>{{ text.me_bday_calendar }}</span>
+                {{ <toggle name="show" label={text.me_bday_calendar} /> }}
+            </div>
+            <div class="me-birthday__actions" data-birthday-actions>
+                <button class="btn btn-ghost btn-sm" type="button" data-birthday-remove>{{ text.me_bday_remove }}</button>
+                <button class="btn btn-primary btn-sm" type="submit">{{ text.me_save }}</button>
+            </div>
+        </form>
+    </template>
+    <template data-tournament-group>
+        <section class="list-group">
+            <h2 class="list-group__title"></h2>
+            <div class="section-card section-card--flush list-group__rows"></div>
+            <p class="list-group__footer"></p>
+        </section>
+    </template>
+    <template data-tournament>
+        <a class="list-row" target="_blank" rel="noopener noreferrer">
+            <span class="list-row__icon" data-won>{{ <icon name="trophy" /> }}</span>
+            <span class="list-row__icon" data-played>{{ <icon name="flag" /> }}</span>
+            <span class="list-row__text">
+                <span class="list-row__label"></span>
+                <span class="list-row__description"></span>
+            </span>
+            {{ <icon name="external-link" size={15} /> }}
+        </a>
+    </template>
+    <template data-site>
+        <div class="me-site">
+            <div class="me-site__head">
+                <img alt="" width="28" height="28" crossorigin="anonymous" hidden>
+                <a class="me-site__name" target="_blank" rel="noopener"></a>
+                <button class="btn btn-secondary btn-sm" type="button" data-writes-for="WIKI" hidden>
+                    {{ <icon name="plus" size={15} /> }}{{ text.ste_new_wiki_page }}
+                </button>
+                <button class="btn btn-secondary btn-sm" type="button" data-writes-for="BLOG" hidden>
+                    {{ <icon name="plus" size={15} /> }}{{ text.ste_new_article }}
+                </button>
+            </div>
+            <ul class="me-site__pages"></ul>
+        </div>
+    </template>
+    <template data-site-page>
+        <li>
+            <a>
+                <span class="me-site__title">
+                    <span data-kind="WIKI">{{ <icon name="book" /> }}</span>
+                    <span data-kind="BLOG">{{ <icon name="pen" /> }}</span>
+                    <span data-page-title></span>
+                </span>
+                <span class="me-site__status"></span>
+            </a>
+        </li>
+    </template>
+    {{ <notices text={space.text} /> }}
+{% endblock content %}
+{% block scripts %}
+    {# First: it names the server the others read. #}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/member_space.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/actions/menu.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/dashboard/topbar.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/declared_actions.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/general/profile_rank_card.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
+{% endblock scripts %}

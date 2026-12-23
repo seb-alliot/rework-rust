@@ -319,13 +319,12 @@ impl Dossier {
                 format!("@{}", sanction.target_tag)
             },
             deletes: format!(
-                "{} {} {} {}. {}\n\n{}",
+                "{} {} {} {}. {}",
                 text("sc_delete_confirm_pre"),
                 kind,
                 text("sc_for_target"),
                 sanction.target_tag,
                 text("sc_irreversible"),
-                text_with("sc_type_delete", &[("word", &text("sc_delete_keyword"))]),
             ),
             delete_word: text("sc_delete_keyword"),
             title: kind,
@@ -339,6 +338,14 @@ impl Dossier {
             form,
             may_create,
             may_delete: reader.is_admin,
+        }
+    }
+
+    /// Out of the sanctions page, a sanction isn't deleted.
+    pub fn without_delete(self) -> Self {
+        Self {
+            may_delete: false,
+            ..self
         }
     }
 }

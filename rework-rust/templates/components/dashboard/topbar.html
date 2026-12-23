@@ -1,6 +1,6 @@
 {# `shell`: a `Shell` of `pages/dashboard/layout/page_frame.rs`. `menu.js` places its two
    menus. #}
-{% component topbar(shell, lang: string) %}
+{% component topbar(shell, lang: string, has_palette: bool = false) %}
 <header class="topbar">
     <button class="btn btn-ghost btn-sm btn-icon topbar__menu"
             type="button"
@@ -38,6 +38,12 @@
            title="{{ shell.paired.title }}">{{ <icon name="arrow-right" size={13} /> }}<span>{{ shell.paired.label }}</span></a>
     {% endif %}
     <span class="topbar__space"></span>
+    {# On a small screen, shown by `wrapped_invite.js` as the one of the menu. #}
+    <a class="topbar__wrapped"
+       href="/wrapped?guild={{ shell.guild_id }}"
+       aria-label="{{ shell.text.wr_nav }}"
+       data-wrapped-link
+       hidden><span data-wrapped-mark="30"></span></a>
     <a class="btn btn-ghost btn-sm btn-icon topbar__inbox"
        href="{{ shell.inbox.href }}"
        aria-label="{{ shell.inbox.label }}">
@@ -67,6 +73,12 @@
            href="https://docs.kotbo.fr/"
            target="_blank"
            rel="noopener noreferrer">{{ <icon name="book" size={15} /> }}{{ shell.text.navbar_documentation }}</a>
+        {# Its window comes with the search palette. #}
+        {% if has_palette %}
+            <button class="menu__item" type="button" data-opens-feedback>
+                {{ <icon name="bug" size={15} /> }}{{ shell.text.navbar_feedback }}
+            </button>
+        {% endif %}
         <div class="account-menu__choice">
             <span>{{ shell.text.nav_theme }}</span>
             <span class="account-menu__options">

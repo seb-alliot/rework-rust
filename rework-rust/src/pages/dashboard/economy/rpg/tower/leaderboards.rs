@@ -1,13 +1,13 @@
 //! Who climbed the highest, since the season began and today.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{Tower, navigation::Section};
 use crate::pages::dashboard::{
     economy::rpg::Known,
     shared::{
         measures::PageTab,
-        page_links::svelte_page,
+        page_links::link_to,
         translated_texts::{day, number, text, text_with},
     },
 };
@@ -99,7 +99,7 @@ fn file(user_id: &str, known: &Known) -> Option<String> {
     let file = format!("/members/{user_id}");
     known
         .shows_files
-        .then(|| svelte_page(known.visit.guild_id(), &file))
+        .then(|| link_to(known.visit.guild_id(), &file))
 }
 
 /// The first `most` of the season; `in_full`: with their climbs and their rooms.

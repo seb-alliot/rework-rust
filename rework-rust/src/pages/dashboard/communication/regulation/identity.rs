@@ -2,6 +2,8 @@
 use runique::prelude::*;
 
 use super::arrival::Lists;
+use crate::guild::members::security_verification;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     form_choices::{Choice, SelectOption, keeping},
     member_visit::Visit,
@@ -228,7 +230,11 @@ impl Identity {
     /// `with_warns`: with what the warns trigger, as Security > Multi-accounts
     /// shows it.
     pub async fn ask(visit: &Visit, lists: &Lists, with_warns: bool) -> Self {
-        let answer = visit.ask_bot::<Settings>("/verification").await;
+        let answer = read_answer::<Settings>(security_verification::read(
+            visit.engine(),
+            visit.member.clone(),
+        ))
+        .await;
         let is_module_on = answer.is_some();
         let saved = answer.unwrap_or_default();
         let options = |list: &[(&str, &str)], picked: &str| -> Vec<SelectOption> {

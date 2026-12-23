@@ -1,6 +1,7 @@
 // `components/giveaways/settings.html`: the settings of the contests. Saving
 // them applies them to the server and keeps them under a name; a saved one is
 // put back in one click, what is in place being kept aside first.
+import { asks } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 import { draw, unfold } from './announcement_preview.js';
 import { api, bonusRoles, freeName, known, lookOf, roleName, said, settingsIn, whyNot } from './known.js';
@@ -168,7 +169,7 @@ async function apply(preset) {
   const overwritten = Object.keys(preset.settings);
   const backup = presets.some((one) => bringsBack(one, overwritten, settings)) ? '' : freePresetName();
   const asked = [said.applies.replace('{name}', preset.name), said.appliesWhat + (backup ? ` ${said.appliesBackup.replace('{name}', backup)}` : '')];
-  if (!confirm(asked.join('\n\n'))) return;
+  if (!await asks(asked.join('\n'), { confirmLabel: said.appliesLabel, tone: 'warning' })) return;
   await writing(async () => {
     if (backup) {
       // What the page shows, and not what the server holds: a change typed
@@ -201,7 +202,7 @@ async function rename(row, preset) {
 }
 
 async function remove(preset) {
-  if (!confirm(`${said.deletesSaved}\n\n${said.deletesSavedWhat}`)) return;
+  if (!await asks(`${said.deletesSaved}\n${said.deletesSavedWhat}`, { tone: 'danger' })) return;
   await writing(() => send('DELETE', `${api}/config/presets/${encodeURIComponent(preset.id)}`), said.savedNotDeleted);
 }
 

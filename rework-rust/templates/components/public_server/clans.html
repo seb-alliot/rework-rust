@@ -1,0 +1,301 @@
+{# What the pages about the clans of a server share. Their data is in
+   `pages/public_pages/server/clans/`. #}
+{# The dates of the season. `season`: a `Season` of `season.rs`. #}
+{% component public_clan_season(season) %}
+<div class="pub-pills">
+    <span class="pub-pill">{{ <icon name="calendar" size={12} /> }}<span>{% for date in season.dates %}{{ <dated_text said={date} /> }}{% endfor %}</span></span>
+    {% if season.left %}
+        <span class="pub-pill{% if not season.left.is_over %} pub-pill--warning{% endif %}">{{ <icon name="clock" size={12} /> }}{{ season.left.text }}</span>
+    {% endif %}
+</div>
+{% endcomponent public_clan_season %}
+{# The search, whose words go in the address as they are typed. #}
+{% component public_clan_search(text, search: string, tab: string) %}
+<form class="clan-search" method="get" data-page-search>
+    <label class="pub-search">
+        {{ <icon name="search" size={16} /> }}
+        <input type="search"
+               id="clan-search"
+               name="q"
+               value="{{ search }}"
+               autocomplete="off"
+               placeholder="{{ text.clan_public_search_placeholder }}"
+               aria-label="{{ text.clan_public_search_placeholder }}">
+    </label>
+    <input type="hidden" name="tab" value="{{ tab }}">
+</form>
+{% endcomponent public_clan_search %}
+{# The head of a list. #}
+{% component public_clan_list_head(title: string, about: string = "", icon: string = "") %}
+<header class="clan-list__head">
+    <h2>{% if icon %}{{ <icon name={icon} size={16} /> }}{% endif %}{{ title }}</h2>
+    {% if about %}<p>{{ about }}</p>{% endif %}
+    {% if body %}{{ body }}{% endif %}
+</header>
+{% endcomponent public_clan_list_head %}
+{# The members of a clan. `clan`: a `ClanCard` of `scores.rs`. #}
+{% component public_clan_members(clan, text) %}
+{% if clan.people %}
+    <ol class="clan-people">
+        {% for one in clan.people %}
+            <li>
+                <span class="clan-rank"
+                      {% if one.podium %}data-podium="{{ one.podium }}"{% endif %}>{{ one.rank }}</span>
+                {{ <public_member face={one.face} size="md" /> }}
+                {% if one.points %}
+                    <b class="clan-points">{{ one.points }}</b>
+                {% else %}
+                    <small class="pub-quiet pub-quiet--none">{{ text.clan_public_no_points_yet }}</small>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+    {% if clan.more %}<p class="clan-more">{{ clan.more }}</p>{% endif %}
+{% else %}
+    <p class="clan-nothing">{{ text.clan_public_no_members_found }}</p>
+{% endif %}
+{% endcomponent public_clan_members %}
+{# `debtors`: `DebtorRow`s of `debts.rs`. #}
+{% component public_clan_debtors(debtors, are_ranked: bool = false) %}
+<ol class="clan-people">
+    {% for debtor in debtors %}
+        <li>
+            {% if are_ranked %}<span class="clan-rank clan-rank--debt">{{ loop.index }}</span>{% endif %}
+            {{ <public_member face={debtor.face} size="md" /> }}
+            <span class="clan-owed"><b>{{ debtor.owed }}</b>
+                {% if debtor.engaged %}<small>{{ debtor.engaged }}</small>{% endif %}
+            </span>
+        </li>
+    {% endfor %}
+</ol>
+{% endcomponent public_clan_debtors %}
+{# What the members bet. `bets`: a `Bets` of `bets.rs`. #}
+{% component public_clan_bets(bets, text) %}
+{% if bets.nothing %}
+    <p class="pub-card clan-nothing">{{ bets.nothing }}</p>
+{% endif %}
+{% if bets.bettors %}
+    <section class="pub-card clan-list">
+        {% <public_clan_list_head title={text.clan_public_bettors_title} about={text.clan_public_bettors_desc} icon="trophy"> %}
+        {% if bets.rewards %}
+            <p>
+                {{ bets.rewards.points }}
+                {% if bets.rewards.role %}{{ bets.rewards.role }}{% endif %}
+            </p>
+        {% endif %}
+        {% </public_clan_list_head> %}
+        <div class="clan-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>{{ text.clan_public_col_user }}</th>
+                        <th>{{ text.clan_public_bettors_col_record }}</th>
+                        <th>{{ text.clan_public_bettors_col_streak }}</th>
+                        <th>{{ text.clan_public_bettors_col_net }}</th>
+                        {% if bets.rewards %}<th>{{ text.clan_public_bettors_col_reward }}</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bettor in bets.bettors %}
+                        <tr>
+                            <td>
+                                <span class="clan-rank"
+                                      {% if bettor.podium %}data-podium="{{ bettor.podium }}"{% endif %}>{{ bettor.place }}</span>
+                            </td>
+                            <td>{{ <public_member face={bettor.face} /> }}</td>
+                            <td>
+                                <b class="clan-gain">{{ bettor.wins }}</b> / <b class="clan-gain" data-loss>{{ bettor.losses }}</b>
+                            </td>
+                            <td>
+                                {% if bettor.streak %}
+                                    <span class="pub-pill pub-pill--warning">{{ bettor.streak }}</span>
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td>
+                                <b class="clan-gain" {% if bettor.is_loss %}data-loss{% endif %}>{{ bettor.net }}</b>
+                            </td>
+                            {% if bets.rewards %}
+                                <td>
+                                    {% if bettor.reward %}
+                                        {% if bettor.takes_role %}
+                                            <span class="pub-pill pub-pill--primary"
+                                                  {% if bets.rewards.role_color %}data-style="--tone: {{ bets.rewards.role_color }};"{% endif %}>{{ text.clan_public_bettors_top1 }}</span>
+                                        {% endif %}
+                                        <span class="pub-pill pub-pill--warning">{{ bettor.reward }}</span>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endif %}
+{% if bets.bets %}
+    <section class="pub-card clan-list">
+        {{ <public_clan_list_head title={text.clan_public_bets_title} about={text.clan_public_bets_desc} icon="sparkles" /> }}
+        <ul class="clan-bets">
+            {% for bet in bets.bets %}
+                <li>
+                    <p>
+                        <b>{{ bet.subject }}</b><small>{{ bet.when }}</small>
+                    </p>
+                    <p>
+                        <span class="clan-bets__won">{{ <icon name="crown" size={14} /> }}{{ bet.winners }}
+                            {% if bet.side %}<small>({{ bet.side }})</small>{% endif %}
+                        </span>
+                        <small>vs</small>
+                        <span class="pub-quiet">{{ bet.losers }}</span>
+                        <b class="clan-gain">{{ bet.gain }}</b>
+                        {% if bet.credit %}<span class="pub-pill pub-pill--danger">{{ bet.credit }}</span>{% endif %}
+                    </p>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}
+{% endcomponent public_clan_bets %}
+{# What the members owe. `debts`: a `DebtsTab` of `debts.rs`. #}
+{% component public_clan_debts(debts, text) %}
+<div class="clan-figures">
+    <div class="pub-card">
+        <p>{{ text.clan_public_debt_total_label }}</p>
+        <b data-tone="debt">{{ debts.total }}</b>
+        {% if debts.engaged %}
+            <small title="{{ text.clan_public_debt_engaged_desc }}">{{ debts.engaged }}</small>
+        {% endif %}
+    </div>
+    <div class="pub-card">
+        <p>{{ text.clan_public_debt_people_label }}</p>
+        <b>{{ debts.people }}</b>
+        {% if debts.is_partial %}<small>{{ text.clan_public_debt_search_scope }}</small>{% endif %}
+    </div>
+    <div class="pub-card">
+        <p>{{ text.clan_public_debt_average_label }}</p>
+        <b data-tone="average">{{ debts.average }}</b>
+        <small>{{ text.clan_public_debt_average_hint }}</small>
+    </div>
+</div>
+{% if debts.nothing %}
+    <p class="pub-card clan-nothing">{{ debts.nothing }}</p>
+{% else %}
+    <div class="clan-columns">
+        {% for clan in debts.clans %}
+            <article class="pub-card clan-column" data-style="--clan: {{ clan.color }};">
+                <header>
+                    <h2><i class="clan-dot"></i>{{ clan.name }}</h2>
+                    <span class="pub-pill">{{ clan.count }}</span>
+                    <p class="clan-score">
+                        {{ text.clan_public_debt_clan_total }}
+                        <span class="clan-owed"><b>{{ clan.total }}</b>
+                            {% if clan.engaged %}<small>{{ clan.engaged }}</small>{% endif %}
+                        </span>
+                    </p>
+                </header>
+                {% if clan.debtors %}
+                    {{ <public_clan_debtors debtors={clan.debtors} are_ranked={true} /> }}
+                    {% if clan.more %}<p class="clan-more">{{ clan.more }}</p>{% endif %}
+                {% else %}
+                    <p class="clan-nothing">{{ text.clan_public_debt_clan_clear }}</p>
+                {% endif %}
+            </article>
+        {% endfor %}
+    </div>
+    {% if debts.unaffiliated %}
+        <section class="pub-card clan-list">
+            {{ <public_clan_list_head title={text.clan_public_debt_unaffiliated_title} about={text.clan_public_debt_unaffiliated_desc} /> }}
+            {{ <public_clan_debtors debtors={debts.unaffiliated} /> }}
+        </section>
+    {% endif %}
+{% endif %}
+{% endcomponent public_clan_debts %}
+{# What a point was won with. `score`: a `ScoreRow` of `scores.rs`. #}
+{% component public_clan_source(score) %}
+<span class="pub-pill clan-source" data-tone="{{ score.tone }}">
+    {% if score.icon %}{{ <icon name={score.icon} size={10} /> }}{% endif %}{{ score.source }}
+</span>
+{% endcomponent public_clan_source %}
+{# Who won it: a member, or a whole clan. #}
+{% component public_clan_scorer(score, text) %}
+{% if score.is_clan %}
+    <span class="pub-member" data-style="--clan: {{ score.color }};">
+        <i class="clan-dot"></i>
+        <span class="pub-member__name">{{ score.face.name }}</span>
+        <span class="pub-pill clan-source">{{ text.clan_public_clan_badge }}</span>
+    </span>
+{% else %}
+    {{ <public_member face={score.face} /> }}
+{% endif %}
+{% endcomponent public_clan_scorer %}
+{% component public_clan_won(score, text) %}
+<b class="clan-gain" {% if score.is_loss %}data-loss{% endif %}>{{ score.amount }}</b>
+{% if score.credit %}
+    <small class="clan-credit" title="{{ text.clan_public_credit_share_desc }}">{{ score.credit }}</small>
+{% endif %}
+{% endcomponent public_clan_won %}
+{# The latest points, across the page. #}
+{% component public_clan_scores(scores, text) %}
+<section class="pub-card clan-list">
+    {{ <public_clan_list_head title={text.clan_public_recent_scores_title} about={text.clan_public_recent_scores_desc} icon="activity" /> }}
+    {% if scores %}
+        <div class="clan-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>{{ text.clan_public_col_date }}</th>
+                        <th>{{ text.clan_public_col_user }}</th>
+                        <th>{{ text.clan_public_col_source }}</th>
+                        <th>{{ text.clan_public_col_score }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for score in scores %}
+                        <tr>
+                            <td class="pub-quiet">{{ score.when }}</td>
+                            <td>{{ <public_clan_scorer score={score} text={text} /> }}</td>
+                            <td>{{ <public_clan_source score={score} /> }}</td>
+                            <td>{{ <public_clan_won score={score} text={text} /> }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="clan-nothing">{{ text.clan_public_no_recent_scores }}</p>
+    {% endif %}
+</section>
+{% endcomponent public_clan_scores %}
+{# The same beside something else, as high as it. #}
+{% component public_clan_latest(scores, text) %}
+<div class="clan-latest">
+    <section class="pub-card clan-list">
+        {{ <public_clan_list_head title={text.clan_public_recent_scores_title} about={text.clan_public_recent_scores_desc} icon="activity" /> }}
+        {% if scores %}
+            <ul>
+                {% for score in scores %}
+                    <li>
+                        <div>
+                            <p>
+                                {{ <public_clan_scorer score={score} text={text} /> }}
+                                {{ <public_clan_source score={score} /> }}
+                            </p>
+                            <small>{{ score.when }}
+                                {% if score.clan %}· {{ score.clan }}{% endif %}
+                            </small>
+                        </div>
+                        <p>{{ <public_clan_won score={score} text={text} /> }}</p>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="clan-nothing">{{ text.clan_public_no_recent_scores }}</p>
+        {% endif %}
+    </section>
+</div>
+{% endcomponent public_clan_latest %}

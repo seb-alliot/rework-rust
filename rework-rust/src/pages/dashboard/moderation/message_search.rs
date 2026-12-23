@@ -1,6 +1,7 @@
 //! `/dashboard/{guild_id}/message-search`: the messages the bot recorded, and
 //! what it records. The search is in the address.
 use chrono_tz::Tz;
+use runique::prelude::serde_json;
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
     prelude::*,
@@ -14,7 +15,7 @@ use crate::pages::dashboard::{
         form_choices::{self, Choice, SelectOption},
         measures::PageTab,
         member_visit::Visit,
-        page_links::{link_to, svelte_page},
+        page_links::link_to,
         translated_texts::{Texts, day_and_time, number, text, text_with, texts},
     },
 };
@@ -550,7 +551,7 @@ impl Message {
                 )
             }),
             author_href: (!self.is_bot)
-                .then(|| svelte_page(guild_id, &format!("/members/{}", self.author_id))),
+                .then(|| link_to(guild_id, &format!("/members/{}", self.author_id))),
             avatar_url: self
                 .author_avatar
                 .filter(|avatar| avatar.starts_with("https://")),

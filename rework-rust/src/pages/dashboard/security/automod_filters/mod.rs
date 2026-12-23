@@ -13,6 +13,8 @@ use super::{
     settings_cards::{self, Config},
 };
 use crate::common::response::Failure;
+use crate::guild::automod;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -72,7 +74,7 @@ pub async fn automod_filters<PathRejection>(
     };
     let (shell, answer, channels, places, roles) = tokio::join!(
         page_frame::load(&engine, &visit.member, FILTERS),
-        visit.ask_bot::<Answer>("/automod"),
+        read_answer::<Answer>(automod::filters::read(visit.engine(), visit.member.clone())),
         form_choices::text_channels(&visit),
         form_choices::categories_and_channels(&visit),
         form_choices::roles(&visit),

@@ -1,8 +1,11 @@
 //! The prepared answers of the support, what they do once sent, and the
 //! signature of whoever reads the page.
+use runique::prelude::serde_json::{self, json};
 use runique::prelude::*;
 
 use super::{PATH, Rights};
+use crate::guild::tickets;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     discord_text::{Piece, pieces},
     emojis::Emojis,
@@ -176,9 +179,15 @@ pub async fn load(
     guild_name: &str,
 ) -> Option<Macros> {
     let (answer, signature, config, roles) = tokio::join!(
-        visit.ask_bot::<Answer>("/tickets/macros"),
-        visit.ask_bot::<SignatureAnswer>("/tickets/signature"),
-        visit.ask_bot::<Config>("/tickets/config"),
+        read_answer::<Answer>(tickets::macros::read(visit.engine(), visit.member.clone())),
+        read_answer::<SignatureAnswer>(tickets::signature::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
+        read_answer::<Config>(tickets::settings::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
         form_choices::roles(visit),
     );
     let macros = answer?.macros;
@@ -243,7 +252,7 @@ pub async fn load(
             me: me.clone(),
         },
         samples: serde_json::Value::Object(samples).to_string(),
-        steps: serde_json::json!({
+        steps: json!({
             "message": text("tkm2_step_message"),
             "retype": text("tkm2_step_retype"),
             "roles": text("tkm2_step_roles"),

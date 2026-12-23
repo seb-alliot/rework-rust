@@ -1,0 +1,59 @@
+{% extends "layouts/administration.html" %}
+{# `support`: a `SupportPage` of `pages/administration/support_server.rs`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/support_server.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = support.text %}
+    {% if support.form %}
+        {% set form = support.form %}
+        <form class="console__parts"
+              id="support-server"
+              data-out-of-reach="{{ text.admin_support_unassignable }}"
+              data-writes="PUT /api/admin/support-server"
+              data-nulls="guildId statusChannelId betaRoleId premiumRoleId"
+              data-tells-why
+              data-says="{{ text.admin_support_saved }}">
+            {% <admin_card title={text.admin_support_server} description={text.admin_support_server_desc}> %}
+            <div class="support-fields support-fields--pair">
+                {{ <support_pick name="guildId" label={text.admin_support_server} none={text.admin_support_none} options={form.servers} /> }}
+                {{ <support_pick name="statusChannelId" label={text.admin_support_channel} none={text.admin_support_none} options={form.channels} /> }}
+            </div>
+            <div class="support-unreachable"
+                 data-unreachable
+                 {% if not form.is_unreachable %}hidden{% endif %}>
+                {{ <callout level="danger" text={text.admin_support_unreachable} /> }}
+            </div>
+            {% </admin_card> %}
+            {% <admin_card title={text.admin_support_beta} description={text.admin_support_beta_desc}> %}
+            <div class="support-fields">
+                {{ <support_pick name="betaRoleId" label={text.admin_support_role} none={text.admin_support_none} options={form.beta_roles} /> }}
+                {{ <text_field name="betaUserIds" label={text.admin_support_ids} value={form.beta_ids} rows={4} /> }}
+                {% if form.beta_names %}<p>{{ form.beta_names }}</p>{% endif %}
+            </div>
+            {% </admin_card> %}
+            {% <admin_card title={text.admin_support_premium} description={text.admin_support_premium_desc}> %}
+            <div class="support-fields">
+                {{ <support_pick name="premiumRoleId" label={text.admin_support_role} none={text.admin_support_none} options={form.premium_roles} /> }}
+                {{ <text_field name="premiumUserIds" label={text.admin_support_premium_extra} value={form.premium_ids} rows={4} /> }}
+                <p>{{ form.premium_names }}</p>
+            </div>
+            {% </admin_card> %}
+            <div class="support-save">
+                <button class="btn btn-primary btn-md" type="submit">{{ text.admin_support_save }}</button>
+            </div>
+        </form>
+    {% else %}
+        {{ <callout level="danger" title={text.d7_loading_error} text={support.failure or ""} /> }}
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if support.form %}
+        <script {% csp %}
+                type="module"
+                src='{% static "js/pages/administration/support_server.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

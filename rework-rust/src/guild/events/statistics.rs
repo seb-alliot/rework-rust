@@ -1,7 +1,7 @@
 //! `GET /events/{event_id}/stats`: who solved each challenge of a flag hunt,
 //! or how the answers to a quiz question are spread.
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Map, Value, json};
 
 use super::{EventInPath, kind_of};
 use crate::{

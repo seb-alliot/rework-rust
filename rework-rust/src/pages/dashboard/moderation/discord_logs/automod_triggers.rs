@@ -3,6 +3,8 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::Tab;
+use crate::guild::automod::discord_triggers;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
     page_links::link_to,
@@ -116,11 +118,11 @@ impl AutomodTriggers {
             .into_iter()
             .find(|(days, _)| *days == asked.days)
             .unwrap_or(PERIODS[0]);
-        let report = visit
-            .ask_bot::<Report>(&format!(
-                "/automod/discord-events?days={days}&limit={MOST_EVENTS}"
-            ))
-            .await?;
+        let report = read_answer::<Report>(async {
+            let path = format!("/automod/discord-events?days={days}&limit={MOST_EVENTS}");
+            discord_triggers::read(visit.engine(), visit.member.clone(), query_in(&path)?).await
+        })
+        .await?;
         // The address of Analytics already carries its period and filters.
         let joined = if page.contains('?') { '&' } else { '?' };
         Some(Self {

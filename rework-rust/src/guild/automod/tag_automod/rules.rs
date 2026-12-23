@@ -1,18 +1,18 @@
 //! `/tag-automod/rules`: the tags a server blocks or allows, by the server
 //! they come from or by their text.
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::{
     prelude::*,
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use serde_json::{Map, Value, json};
 
 use super::{
     Doing, SANCTION_MINUTES, action, discord_id, enter, note, one_of, settings::LONGEST_TAG,
     tell_changed, whole_or_none,
 };
 use crate::{
-    bot::internal,
+    cache::shared_with_bot::forget_server_at_once,
     common::{
         format::{iso_date, merged},
         request::JsonBody,
@@ -21,9 +21,10 @@ use crate::{
     },
     entities::tag_automod_rule::{ActiveModel, Column, Entity, Model},
     guild::{access::Own, network::data_server},
+    routes::bot_rust::tag_automod::check_pattern,
 };
 
-const MOST_RULES: u64 = 100;
+pub(super) const MOST_RULES: u64 = 100;
 const LONGEST_NAME: usize = 80;
 const LONGEST_SERVER_NAME: usize = 100;
 const LONGEST_MESSAGE: usize = 1500;
@@ -41,8 +42,6 @@ const AFTER_A_WAVE: &str = "WAVE";
 
 /// The only place a server icon is accepted from.
 const DISCORD_IMAGES: &str = "https://cdn.discordapp.com/";
-
-const LONGEST_WAIT: Duration = Duration::from_secs(5);
 
 #[derive(Deserialize)]
 pub struct RuleInPath {
@@ -202,8 +201,7 @@ async fn check_written_right(regex: Option<String>) -> Result<(), Failure> {
         return Ok(());
     };
     let sent = json!({ "pattern": pattern });
-    let checked: Result<Checked, String> =
-        internal::ask("tag-automod/check-pattern", &sent, LONGEST_WAIT).await;
+    let checked: Result<Checked, String> = check_pattern(&sent).await;
     match checked {
         Ok(Checked { valid: true }) => Ok(()),
         Ok(Checked { valid: false }) => Err(refused(&t("api.tag_rule_regex_invalid"))),
@@ -271,6 +269,7 @@ pub async fn add(
         &details,
     )
     .await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     tell_changed(&member.guild_id);
     Ok((StatusCode::CREATED, Json(json!({ "rule": shown(&rule) }))).into_response())
 }
@@ -312,6 +311,7 @@ pub async fn change(
         &rule.name,
     )
     .await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     tell_changed(&member.guild_id);
     Ok(Json(json!({ "rule": shown(&rule) })).into_response())
 }
@@ -336,11 +336,12 @@ pub async fn remove(
         &rule.name,
     )
     .await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     tell_changed(&member.guild_id);
     Ok(Json(json!({ "ok": true })).into_response())
 }
 
-fn shown(rule: &Model) -> Value {
+pub(super) fn shown(rule: &Model) -> Value {
     merged([
         json!({
             "id": rule.id,

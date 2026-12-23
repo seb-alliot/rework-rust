@@ -2,14 +2,16 @@
 //! and after.
 use chrono::{NaiveDate, NaiveTime, SecondsFormat};
 use chrono_tz::Tz;
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
-use serde_json::Value;
 
 use super::{Tab, text_comparison::Comparison};
+use crate::guild::discord_logs::structural_changes;
 use crate::pages::dashboard::shared::{
     form_choices::{self, Choice, SelectOption, keeping},
     member_visit::Visit,
     page_links::link_to,
+    route_answers::{query_in, read_answer},
     translated_texts::{day, number, text, text_with},
 };
 
@@ -204,9 +206,18 @@ impl StructuralChanges {
         let page = asked.page.parse::<i64>().unwrap_or(1).max(1);
         let search = asked.search(page, zone);
         let (found, config, executors, channels) = tokio::join!(
-            visit.ask_bot::<Found>(&search),
-            visit.ask_bot::<ConfigAnswer>("/audit-events/config"),
-            visit.ask_bot::<Executors>("/audit-events/executors"),
+            read_answer::<Found>(async {
+                structural_changes::read(visit.engine(), visit.member.clone(), query_in(&search)?)
+                    .await
+            }),
+            read_answer::<ConfigAnswer>(structural_changes::read_settings(
+                visit.engine(),
+                visit.member.clone()
+            )),
+            read_answer::<Executors>(structural_changes::read_authors(
+                visit.engine(),
+                visit.member.clone()
+            )),
             form_choices::writable_channels(visit),
         );
         let Found { events, total } = found?;

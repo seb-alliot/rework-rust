@@ -1,0 +1,97 @@
+{# « Envoyer sur Discord »: a channel of a server with Kotbo, any server through
+   Discord's own page, or a private message. Run by `js/pages/wrapped/discord.js`,
+   which shows one `data-view` at a time. #}
+{% component wrapped_discord(text) %}
+{% <modal id="wrapped-discord" title={text.wr_dc_title} close_label={text.wr_close} description={text.wr_dc_sub}> %}
+<div class="wr-discord__sent" aria-live="polite" data-view="sent" hidden>
+    <p data-sent-text></p>
+    <div>
+        <a class="btn btn-primary btn-sm"
+           target="_blank"
+           rel="noopener noreferrer"
+           data-sent-link
+           hidden>{{ text.wr_dc_view_message }}</a>
+        <button type="button" class="btn btn-secondary btn-sm" data-closes>{{ text.wr_dc_close }}</button>
+    </div>
+</div>
+<div data-view="choose">
+    {% <list_group> %}
+    {% for way in [
+        ["channel", text.wr_dc_channel, text.wr_dc_channel_desc],
+        ["webhook", text.wr_dc_any, text.wr_dc_any_desc],
+        ["dm", text.wr_dc_dm, text.wr_dc_dm_desc]
+    ] %}
+        <button type="button" class="list-row wr-discord__way" data-way="{{ way[0] }}">
+            <span class="list-row__text">
+                <span class="list-row__label">{{ way[1] }}</span>
+                <span class="list-row__description">{{ way[2] }}</span>
+            </span>
+            {{ <icon name="chevron-right" size={15} /> }}
+        </button>
+    {% endfor %}
+    {% </list_group> %}
+</div>
+<form class="wr-discord" data-view="send" hidden>
+    <div>
+        <button type="button" class="btn btn-ghost btn-sm" data-discord-back>{{ <icon name="arrow-left" size={15} /> }}{{ text.wr_dc_back }}</button>
+    </div>
+    <p class="wr-discord__quiet" aria-live="polite" data-targets="loading" data-for="channel">{{ text.wr_loading }}</p>
+    <div data-targets="failed" data-for="channel">
+        <p class="wr-share__error" role="alert">{{ text.wr_dc_err_unknown }}</p>
+        <button type="button" class="btn btn-secondary btn-sm" data-targets-retry>{{ text.wr_retry }}</button>
+    </div>
+    <p class="wr-discord__quiet" data-targets="none" data-for="channel">{{ text.wr_dc_no_target }}</p>
+    <div class="wr-discord__field" data-targets="ready" data-for="channel">
+        <label for="wr-dc-guild">{{ text.wr_dc_server }}</label>
+        <div class="wr-discord__server">
+            <img alt="" width="28" height="28" crossorigin="anonymous" data-target-icon hidden>
+            {{ <searchable_select
+                id="wr-dc-guild"
+                name="server"
+                options={[]}
+                clearable={false}
+                no_results={text.e6_searchable_select_no_results}
+            /> }}
+        </div>
+    </div>
+    <div class="wr-discord__field" data-targets="ready" data-for="channel">
+        <label for="wr-dc-channel">{{ text.wr_dc_channel_label }}</label>
+        {{ <searchable_select
+            id="wr-dc-channel"
+            name="channel"
+            options={[]}
+            clearable={false}
+            no_results={text.e6_searchable_select_no_results}
+        /> }}
+    </div>
+    <p class="wr-discord__quiet" data-for="webhook">{{ text.wr_dc_any_explain }}</p>
+    <p class="wr-discord__quiet" data-for="dm">{{ text.wr_dc_dm_explain }}</p>
+    <label class="wr-discord__field" data-targets="ready" data-for="channel webhook">
+        <span>{{ text.wr_dc_message }}</span>
+        <textarea class="input"
+                  name="message"
+                  rows="2"
+                  maxlength="200"
+                  placeholder="{{ text.wr_dc_message_ph }}"></textarea>
+        <small aria-live="polite" data-message-length></small>
+    </label>
+    <figure class="wr-discord__preview" data-targets="ready" data-for="channel">
+        <figcaption>{{ text.wr_announce_preview }}</figcaption>
+        <p data-preview-message></p>
+        <p class="wr-discord__link" data-preview-link></p>
+    </figure>
+    <p class="wr-discord__quiet" data-targets="ready" data-for="channel webhook dm" data-consent="blocked">{{ text.wr_dc_server_admin_only }}</p>
+    <label class="wr-discord__consent"
+           data-targets="ready"
+           data-for="channel webhook dm"
+           data-consent="asked">
+        <input type="checkbox" name="consent">
+        <span data-consent-text></span>
+    </label>
+    <button type="submit" class="btn btn-primary" data-targets="ready" data-for="channel">{{ text.wr_dc_send }}</button>
+    <button type="submit" class="btn btn-primary" data-for="webhook">{{ text.wr_dc_authorize }}</button>
+    <button type="submit" class="btn btn-primary" data-for="dm">{{ text.wr_dc_send_dm }}</button>
+    <p class="wr-share__error" role="alert" data-send-error hidden></p>
+</form>
+{% </modal> %}
+{% endcomponent wrapped_discord %}

@@ -1,8 +1,8 @@
 //! Kotbo Vision (`VisionPanel.svelte`): what it blocked, the images it doubts,
 //! the lists of the server and their images. The list opened is `?list=` of the
 //! address, `server` being the server's own catalog.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::settings::{VISION_SANCTIONS, durations};
 use crate::pages::dashboard::security::settings_cards::{Pick, label_of};

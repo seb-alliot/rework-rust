@@ -1,0 +1,17 @@
+/* `/admin/security`. */
+.security-lists { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1rem; }
+.security-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; padding: 1rem; border-bottom: 1px solid var(--outline-variant); }
+.security-form .is-code { font-family: ui-monospace, monospace; }
+.security-none { padding: 1.5rem 1.25rem; color: var(--on-surface-variant); font-size: 0.875rem; text-align: center; }
+.global-accounts { margin: 0; padding: 0; list-style: none; }
+.global-accounts li { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; }
+.global-accounts li + li { border-top: 1px solid var(--outline-variant); }
+.global-accounts li > div { flex: 1; min-width: 0; }
+.global-accounts img, .global-accounts__initial { width: 2.25rem; height: 2.25rem; flex: none; border-radius: 50%; }
+.global-accounts__initial { display: grid; place-items: center; background: color-mix(in srgb, var(--on-surface) 8%, transparent); color: var(--on-surface-variant); font-size: 0.875rem; font-weight: 600; }
+.global-accounts b { display: block; overflow: hidden; font-size: 0.875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.global-accounts small { display: block; color: var(--on-surface-variant); font-family: ui-monospace, monospace; font-size: 0.6875rem; }
+.global-accounts p { margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.75rem; overflow-wrap: anywhere; }
+@media (max-width: 639px) { .security-form--reasoned { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 640px) { .security-form--reasoned { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; } }
+@media (min-width: 1024px) { .security-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

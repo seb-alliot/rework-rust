@@ -32,6 +32,8 @@ pub struct Names {
     pub guild_id: String,
     pub channels: HashMap<String, String>,
     pub roles: HashMap<String, String>,
+    /// Those the page knows; the others are left unnamed.
+    pub members: HashMap<String, String>,
 }
 
 #[derive(Serialize, Default)]
@@ -205,7 +207,10 @@ impl Names {
             };
             rest = after;
             match mention {
-                Mention::Member(_) => plain.push_str("@utilisateur"),
+                Mention::Member(id) => {
+                    plain.push('@');
+                    plain.push_str(self.members.get(id).map_or("utilisateur", String::as_str));
+                }
                 Mention::Role(id) => {
                     plain.push('@');
                     plain.push_str(self.roles.get(id).map_or("role-inconnu", String::as_str));

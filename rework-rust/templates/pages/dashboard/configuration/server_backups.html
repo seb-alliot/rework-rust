@@ -159,6 +159,8 @@
                                 <button class="btn btn-ghost btn-sm"
                                         type="button"
                                         data-writes="POST {{ backups.api }}/{{ backup.id }}/restore"
+                                        data-confirms-label="{{ text.backups_restore_btn }}"
+                                        data-confirms-tone="warning"
                                         data-confirms="{{ backup.restore_question }}"
                                         data-says="{{ text.backups_restore_toast }}"
                                         data-tells-why>

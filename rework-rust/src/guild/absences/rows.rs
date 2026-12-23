@@ -1,7 +1,7 @@
 //! The rows of the staff's planning as the dashboard reads them: every column,
 //! under the name the database gives it.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use crate::{
     common::format::iso_date,

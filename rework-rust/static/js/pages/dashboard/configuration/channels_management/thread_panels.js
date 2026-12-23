@@ -2,6 +2,7 @@
 // be on Discord. What refuses it is what the bot checks (`packages/shared/src/threadPanel`).
 import { bodyOf } from 'kotbo/actions';
 import { markdownOf } from 'kotbo/markdown';
+import { notices } from 'kotbo/notices';
 
 const form = document.querySelector('#thread-panel');
 const find = (wanted) => form.querySelector(wanted);
@@ -150,7 +151,7 @@ form.addEventListener('submit', (event) => {
   if (!refusal || !form.elements.channelId.value) return;
   event.preventDefault();
   event.stopPropagation();
-  alert(refusal);
+  notices.error(refusal);
 });
 
 show(shown);

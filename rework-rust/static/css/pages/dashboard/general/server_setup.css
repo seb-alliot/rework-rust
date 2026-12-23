@@ -1,4 +1,4 @@
-.setup-page { display: grid; gap: 1rem; }
+.setup-page, .setup-page__part { display: grid; gap: 1rem; }
 .setup-page__progress { display: flex; align-items: center; gap: 0.75rem; font-size: 0.8125rem; font-weight: 500; }
 .setup-page__progress .setup__bar { flex: 1; margin: 0; }
 .setup-page__next { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.875rem; }

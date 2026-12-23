@@ -1,8 +1,8 @@
 //! `GET /staff/config`: the roles and channels the staff runs with, and how
 //! warnings turn into a demotion. They are settings of the server itself,
 //! even inside a network.
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
-use serde_json::json;
 
 use super::enter;
 use crate::{common::response::Failure, entities::guild, guild::access::InGuild};

@@ -1,8 +1,8 @@
 //! The form of a lottery: new, copied from another, or saved. Once it is open,
 //! only its texts, its date and its look change. The bot checks what it is sent.
 use chrono::TimeDelta;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     answer::{Answer, ButtonLook, Item, LONGEST, Lottery, Offer, Price, Prize, SHORTEST, Status},

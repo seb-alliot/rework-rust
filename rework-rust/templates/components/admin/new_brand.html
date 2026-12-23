@@ -1,0 +1,87 @@
+{# The window that makes an instance of the bot under another brand. `created`:
+   what is said then, its name read in the answer. #}
+{% component new_brand(text, created: string) %}
+<dialog class="modal modal--md"
+        id="new-instance"
+        aria-labelledby="new-instance-title"
+        data-changes-parts>
+    <form data-writes="POST /api/admin/whitelabel"
+          data-omits="apiPort discordRedirectUri"
+          data-tells-why
+          data-says="{{ created }}">
+        <header class="modal__header">
+            <div class="modal__titles">
+                <h2 class="modal__title" id="new-instance-title">{{ text.cns_wl_new_title }}</h2>
+            </div>
+            <button class="btn btn-ghost btn-sm btn-icon"
+                    type="button"
+                    data-closes
+                    aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+        </header>
+        <div class="modal__body brand-form">
+            <div class="brand-form__pair">
+                {{ <text_field name="slug" label={text.cns_wl_slug} placeholder={text.cns_wl_slug_ph} required={true} /> }}
+                {{ <text_field name="name" label={text.cns_wl_name} placeholder={text.cns_wl_name_ph} required={true} /> }}
+            </div>
+            <fieldset>
+                <legend>{{ text.cns_wl_discord_app }}</legend>
+                {{ <brand_secret name="discordToken" label={text.cns_wl_token} /> }}
+                <div class="brand-form__pair">
+                    {{ <text_field name="discordClientId" label={text.cns_wl_client_id} placeholder="123456…" required={true} /> }}
+                    {{ <brand_secret name="discordClientSecret" label={text.cns_wl_client_secret} /> }}
+                </div>
+                {{ <text_field name="discordRedirectUri" label={text.cns_wl_redirect_uri} placeholder="https://api.commu.fr/api/auth/discord/callback" /> }}
+            </fieldset>
+            <fieldset>
+                <legend>{{ text.cns_wl_dashboard }}</legend>
+                <div class="brand-form__pair">
+                    {{ <text_field name="dashboardUrl" label={text.cns_wl_dashboard_url} placeholder="https://panel.commu.fr" /> }}
+                    {{ <text_field name="apiPort" label={text.cns_wl_port} kind="number" placeholder="8788" /> }}
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>{{ text.cns_wl_brand }}</legend>
+                <div class="brand-form__pair">
+                    {{ <text_field name="brandName" label={text.cns_wl_brand_name} placeholder={text.cns_wl_brand_name_ph} /> }}
+                    {% <field id="brand-color-pick" label={text.cns_wl_brand_color}> %}
+                    <span class="brand-color">
+                        <input id="brand-color-pick" type="color" value="#5865f2">
+                        <input class="input"
+                               name="brandColor"
+                               value="#5865F2"
+                               placeholder="#5865F2"
+                               aria-label="{{ text.cns_wl_brand_color_hex }}">
+                    </span>
+                    {% </field> %}
+                </div>
+                {{ <text_field name="brandLogoUrl" label={text.cns_wl_brand_logo} placeholder="https://…" /> }}
+                {{ <text_field name="brandFooterText" label={text.cns_wl_brand_footer} placeholder="Powered by…" /> }}
+            </fieldset>
+            <fieldset>
+                <legend>{{ text.cns_wl_owner }}</legend>
+                <div class="brand-form__pair">
+                    {{ <text_field name="ownerId" label={text.cns_wl_owner_id} placeholder="123456789…" required={true} /> }}
+                    {{ <number_field id="maxGuilds" name="maxGuilds" label={text.cns_wl_max_servers} value="1" min={1} required={false} /> }}
+                </div>
+            </fieldset>
+        </div>
+        <footer class="modal__footer">
+            <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.d7_cancel }}</button>
+            <button class="btn btn-primary btn-md"
+                    type="submit"
+                    data-why="{{ text.common_reason_fill_field }}">{{ text.cns_wl_create }}</button>
+        </footer>
+    </form>
+</dialog>
+{% endcomponent new_brand %}
+{# A secret of its Discord application, which the browser must not fill. #}
+{% component brand_secret(name: string, label: string) %}
+{% <field id={name} label={label} required={true}> %}
+<input class="input"
+       id="{{ name }}"
+       type="password"
+       name="{{ name }}"
+       autocomplete="off"
+       required>
+{% </field> %}
+{% endcomponent brand_secret %}

@@ -1,0 +1,130 @@
+{% extends "layouts/administration.html" %}
+{# `whitelabel`: an `InstancesPage` of `pages/administration/whitelabel.rs`. #}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/admin/facts.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/whitelabel.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    <button class="btn btn-primary btn-md" type="button" data-opens="new-instance">
+        {{ <icon name="plus" size={14} /> }}
+        {{ whitelabel.text.cns_wl_new }}
+    </button>
+{% endblock actions %}
+{% block content %}
+    {% set text = whitelabel.text %}
+    <div class="console__parts">
+        <div class="console__parts"
+             id="brand-failures"
+             data-live-part=""
+             {% if not whitelabel.failures %}hidden{% endif %}>
+            {% for failure in whitelabel.failures %}{{ <callout level="danger" text={failure} /> }}{% endfor %}
+        </div>
+        <section class="admin-card admin-table" id="brands" data-live-part="">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ text.cns_wl_instance }}</th>
+                        <th class="is-number" scope="col">{{ text.cns_wl_servers }}</th>
+                        <th class="is-wide" scope="col">{{ text.cns_wl_dashboard }}</th>
+                        <th class="brand-switch" scope="col">{{ text.cns_wl_active }}</th>
+                        <th scope="col">
+                            <span class="sr-only">{{ text.cns_actions }}</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for brand in whitelabel.rows %}
+                        <tr>
+                            <td>
+                                <a class="admin-name" href="{{ brand.opens }}">
+                                    <span class="admin-name__picture" data-style="{{ brand.tint }}">
+                                        {% if brand.logo %}
+                                            <img src="{{ brand.logo }}" alt="" loading="lazy">
+                                        {% else %}
+                                            {{ <icon name="bot" size={16} /> }}
+                                        {% endif %}
+                                    </span>
+                                    <span>
+                                        <b>{{ brand.name }}</b>
+                                        {% if brand.custom %}
+                                            <span class="brand-custom">
+                                                {{ <admin_badge label={text.cns_wl_custom_bot} tone="info" /> }}
+                                                <small>{{ brand.custom }}</small>
+                                            </span>
+                                        {% else %}
+                                            <small class="is-code">{{ brand.slug }}</small>
+                                        {% endif %}
+                                    </span>
+                                </a>
+                            </td>
+                            <td class="is-number">
+                                <b>{{ brand.servers }}</b>
+                            </td>
+                            <td class="is-wide">
+                                <p class="admin-table__cut">{{ brand.address }}</p>
+                                {% if brand.port %}<p class="is-code">{{ brand.port }}</p>{% endif %}
+                                {% if brand.state %}
+                                    <p {% if brand.state.error %}class="is-bad" title="{{ brand.state.error }}"{% endif %}>{{ brand.state.label }}</p>
+                                {% endif %}
+                            </td>
+                            <td class="brand-switch">
+                                <button class="toggle"
+                                        type="button"
+                                        role="switch"
+                                        aria-checked="{{ brand.is_on }}"
+                                        aria-label="{{ brand.turn_on }}"
+                                        data-writes="POST /api/admin/whitelabel/{{ brand.id }}/{{ brand.action }}"
+                                        {% if brand.stop_question %}data-confirms="{{ brand.stop_question }}" data-confirms-label="{{ text.cns_wl_stop }}" data-confirms-tone="danger"{% endif %}
+                                        data-tells-why
+                                        data-says="{{ brand.turned }}"></button>
+                            </td>
+                            <td>
+                                <div class="admin-table__actions">
+                                    <a class="btn btn-secondary btn-sm btn-icon"
+                                       href="{{ brand.opens }}"
+                                       title="{{ text.cns_wl_details }}"
+                                       aria-label="{{ brand.details }}">{{ <icon name="settings" size={13} /> }}</a>
+                                    <button class="btn btn-danger btn-sm btn-icon"
+                                            type="button"
+                                            title="{{ text.cns_wl_delete }}"
+                                            aria-label="{{ brand.remove }}"
+                                            data-writes="DELETE /api/admin/whitelabel/{{ brand.id }}"
+                                            data-confirms="{{ brand.remove_question }}"
+                                            data-confirms-label="{{ text.common_delete }}"
+                                            data-tells-why
+                                            data-says="{{ text.awl_instance_deleted }}">{{ <icon name="trash" size={13} /> }}</button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if not whitelabel.rows %}
+                {{ <empty_state icon="layers" title={text.cns_wl_none} description={text.cns_wl_none_desc} /> }}
+            {% endif %}
+        </section>
+        <dialog class="modal drawer"
+                id="instance-drawer"
+                aria-labelledby="instance-drawer-title">
+            <div id="instance-panel" data-live-part="">
+                {% if whitelabel.panel %}{{ <brand_panel panel={whitelabel.panel} text={text} /> }}{% endif %}
+            </div>
+        </dialog>
+        {{ <new_brand text={text} created={whitelabel.created} /> }}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/opened_drawer.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/whitelabel.js" %}'></script>
+{% endblock scripts %}

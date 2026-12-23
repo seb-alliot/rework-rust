@@ -6,6 +6,7 @@
 //       <… draggable="true">        what it is dragged by
 //       <button data-shifts="-1">   up; `1` is down
 //       <… data-numbered="… {n}">   is read out with its number
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 /** The writes follow one another: the bot keeps the last order. */
@@ -22,7 +23,7 @@ function saveOrder(list) {
   const { order, orderName } = list.dataset;
   const body = { [orderName]: rows.map((row) => row.dataset.id) };
   writing = writing.then(() => send(...order.split(' ', 2), body)).catch(({ reason }) => {
-    alert(typeof reason === 'string' ? reason : document.body.dataset.saveFailed);
+    notices.error(typeof reason === 'string' ? reason : document.body.dataset.saveFailed);
     location.reload();
   });
 }

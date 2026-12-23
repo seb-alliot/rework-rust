@@ -1,0 +1,49 @@
+/* `/{guild_id}/rpg` and the RPG of `/{guild_id}/clan-rpg`
+   (`components/public_server/adventures.html`). */
+.adv-clock { color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.adv-refresh { display: flex; align-items: center; justify-content: center; gap: 0.375rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+
+.adv-raid { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 1.5rem; }
+.adv-raid h2 { display: flex; align-items: center; gap: 0.5rem; font-size: 1.125rem; font-weight: 600; }
+.adv-raid h2 .icon, .adv-raid .adv-clock { color: var(--primary-color); }
+.adv-raid[data-open] :is(h2 .icon, .adv-clock) { color: var(--error-color); }
+.adv-raid .adv-clock { font-size: 0.8125rem; font-weight: 600; }
+.adv-raid > p { width: 100%; color: var(--on-surface-variant); font-size: 0.75rem; }
+
+.adv-quests { display: grid; gap: 0.75rem; }
+@media (min-width: 640px) { .adv-quests { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.adv-quests > div { padding: 1rem 1.25rem; }
+.adv-quest { display: grid; gap: 0.25rem; }
+.adv-quest p { color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.6; }
+.adv-quest p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.adv-quest b { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--on-surface); font-size: 0.8125rem; font-weight: 600; }
+.adv-quest b .icon { flex: none; color: var(--on-surface-variant); }
+
+.adv-players li { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 1.25rem; }
+.adv-players li + li { border-top: 1px solid var(--outline-variant); }
+.adv-players li > span:first-child { flex: none; width: 1.75rem; color: var(--on-surface-variant); font-size: 0.8125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.adv-players .pub-member { flex: 1; }
+.adv-players small { color: var(--on-surface-variant); font-size: 0.6875rem; text-align: right; }
+
+.adv-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.adv-clans { display: grid; gap: 0.75rem; }
+@media (min-width: 1280px) { .adv-clans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.adv-clans > article { display: grid; align-content: start; gap: 0.75rem; min-width: 0; padding: 1.25rem; }
+.adv-clans header { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.adv-clans header small { width: 1.25rem; color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 700; }
+.adv-clans header h3 { overflow: hidden; font-size: 1rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.adv-clans header > :last-child { flex: none; margin-left: auto; }
+.adv-bars { display: grid; gap: 0.75rem 1rem; }
+@media (min-width: 640px) { .adv-bars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.adv-bar { --bar: var(--primary-color); display: grid; gap: 0.25rem; min-width: 0; }
+.adv-bar--raid { --bar: #ef4444; }
+.adv-bar[data-done] { --bar: #10b981; }
+.adv-bar > p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem; }
+.adv-bar b { display: inline-flex; align-items: center; gap: 0.375rem; min-width: 0; font-weight: 600; }
+.adv-bar b .icon { flex: none; color: var(--on-surface-variant); }
+.adv-bar--raid b .icon { color: var(--bar); }
+.adv-bar p > span { color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+.adv-bar em { color: var(--success-color); font-style: normal; }
+.adv-bar .pub-bar { height: 0.4375rem; }
+.adv-bar .pub-bar > i { transition: width 0.5s; }

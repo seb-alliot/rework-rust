@@ -3,8 +3,8 @@
 //!
 //! These are settings of the server itself, even inside a network. Saving
 //! them stays with the bot: it mirrors the banned words in Discord's AutoMod.
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
-use serde_json::json;
 
 use crate::{
     common::response::Failure,

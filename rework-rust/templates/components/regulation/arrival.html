@@ -63,6 +63,8 @@
             aria-label="{{ text.regulation_accept_toggle }}"
             data-writes="PATCH {{ server }}/settings"
             data-body='{"regulationVerificationEnabled": {{ not acceptance.is_on }}}'
+            data-confirms-label="{{ text.regulation_warning_modal_confirm }}"
+            data-confirms-tone="warning"
             {% if not acceptance.is_on %}data-confirms="{{ acceptance.question }}"{% endif %}
             data-tells-why></button>
     {% </settings_row> %}

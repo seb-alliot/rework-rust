@@ -1,6 +1,7 @@
 // What the sanctions page does in the browser, whatever its tab: the export of
 // the list, the rows picked for a grouped action, the filters of a column, the
 // switch shared with the appeals, the approval of a permission.
+import { asks, notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const json = (id) => JSON.parse(document.getElementById(id)?.textContent ?? 'null');
@@ -57,14 +58,17 @@ if (bar) {
   for (const button of bar.querySelectorAll('[data-bulk]')) {
     button.addEventListener('click', async () => {
       const ids = picked();
-      if (!ids.length || !confirm(`${button.dataset.confirm} (${bar.dataset.selected.replace('{count}', ids.length)})`)) return;
+      if (!ids.length) return;
+      const question = `${button.dataset.confirm} (${bar.dataset.selected.replace('{count}', ids.length)})`;
+      const tone = button.dataset.bulk === 'delete' ? 'danger' : 'warning';
+      if (!await asks(question, { confirmLabel: button.textContent.trim(), tone })) return;
       for (const each of bar.querySelectorAll('button')) each.disabled = true;
       try {
         const answer = await send('POST', `${api}/sanctions/bulk`, { action: button.dataset.bulk, sanctionIds: ids });
-        alert(bar.dataset.done.replace('{count}', answer?.count ?? ids.length));
+        notices.success(bar.dataset.done.replace('{count}', answer?.count ?? ids.length));
         location.reload();
       } catch ({ reason }) {
-        alert(typeof reason === 'string' && reason ? reason : bar.dataset.failed);
+        notices.error(typeof reason === 'string' && reason ? reason : bar.dataset.failed);
         for (const each of bar.querySelectorAll('button')) each.disabled = false;
       }
     });
@@ -99,7 +103,7 @@ for (const toggle of document.querySelectorAll('[data-dm-on-ban]')) {
       await send(...toggle.dataset.dmOnBan.split(' ', 2), { notifyOnBanDM: toggle.checked });
     } catch {
       toggle.checked = !toggle.checked;
-      alert(toggle.dataset.failed);
+      notices.error(toggle.dataset.failed);
     } finally {
       toggle.disabled = false;
     }
@@ -108,12 +112,16 @@ for (const toggle of document.querySelectorAll('[data-dm-on-ban]')) {
 
 // ── A permission approved or refused: a refusal without a reason asks first ──
 for (const form of document.querySelectorAll('form[data-reject-confirm]')) {
-  form.addEventListener('submit', (event) => {
-    const decision = event.submitter?.dataset.decision ?? 'APPROVED';
+  let isSure = false;
+  form.addEventListener('submit', async (event) => {
+    const { submitter } = event;
+    const decision = submitter?.dataset.decision ?? 'APPROVED';
     form.elements.decision.value = decision;
-    if (decision === 'REJECTED' && !form.elements.reason.value.trim() && !confirm(form.dataset.rejectConfirm)) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
+    if (isSure || decision !== 'REJECTED' || form.elements.reason.value.trim()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    isSure = await asks(form.dataset.rejectConfirm, { confirmLabel: form.dataset.rejectLabel, tone: 'warning' });
+    if (isSure) form.requestSubmit(submitter);
+    isSure = false;
   });
 }

@@ -1,10 +1,11 @@
 //! `/raid-protection/reports`: the members reported by others, and what the
 //! staff made of each report.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Value, json};
 
 use super::{Doing, MOST_LISTED, enter};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
         db::now,
         format::iso_date,
@@ -82,6 +83,7 @@ pub async fn decide(
     report.handled_at = Set(Some(now()));
 
     let report = report.update(db).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "report": shown(&report) })).into_response())
 }
 

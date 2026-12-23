@@ -1,7 +1,7 @@
 //! `/dashboard/{guild_id}/notifications`: the member's inbox, all their servers
 //! together.
+use runique::prelude::serde_json::Value;
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
-use serde_json::Value;
 
 use crate::pages::dashboard::{
     layout::page_frame::{self, Shell},

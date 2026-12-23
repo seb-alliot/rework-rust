@@ -71,6 +71,19 @@ impl AssignableRoles {
         Self { roles, bot: None }
     }
 
+    /// For a page that only names some of them, each with its id.
+    pub fn named(roles: impl IntoIterator<Item = (String, String)>) -> Self {
+        let roles = roles
+            .into_iter()
+            .map(|(id, name)| Role {
+                id,
+                name,
+                position: 0,
+            })
+            .collect();
+        Self { roles, bot: None }
+    }
+
     /// `None` when the bot doesn't know what it may do.
     pub fn given_by(self, bot: Option<BotRights>) -> Self {
         Self { bot, ..self }

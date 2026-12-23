@@ -1,0 +1,142 @@
+{# The figures of a channel. `summary`: a `Summary`, `activity`: an `ActivityTab`,
+   `people`: a `People`, all of
+   `pages/dashboard/general/server_analytics/channel_sheet/mod.rs`. #}
+{% component channel_summary(summary, text) %}
+{% set peak -%}
+    {% if summary.peak %}{{ <badge label={summary.peak} tone="warning" /> }}{% endif %}
+{%- endset %}
+{% set everyone -%}
+    {{ <button label={text.chd_tab_people} href={summary.people_href} variant="ghost" size="sm" icon="arrow-right" /> }}
+{%- endset %}
+<div class="sheet-split">
+    <div class="sheet-column">
+        {% <section_card title={text.chd_trend_title} description={summary.description} actions={peak}> %}
+        {% if summary.curve %}
+            <div data-keeps-chart>{{ <chart_card card={summary.curve} text={text} /> }}</div>
+        {% else %}
+            <p class="sheet-none">{{ text.chd_no_data }}</p>
+        {% endif %}
+        {% </section_card> %}
+        {% <section_card> %}
+        <dl class="case-kpis">
+            <div>
+                <dt>{{ <icon name="pie-chart" size={13} /> }}{{ text.chd_kpi_share }}</dt>
+                <dd>
+                    {{ summary.share }}<small>{{ summary.rank }}</small>
+                </dd>
+            </div>
+            <div>
+                <dt>{{ <icon name="calendar" size={13} /> }}{{ text.chd_kpi_active_days }}</dt>
+                <dd>
+                    {{ summary.active_days }}<span class="sheet-of">/{{ summary.period }}</span><small>{{ summary.a_day }}</small>
+                </dd>
+            </div>
+            <div>
+                <dt>{{ <icon name="users" size={13} /> }}{{ text.chd_kpi_authors }}</dt>
+                <dd>
+                    {{ summary.authors }}<small>{{ text.chd_kpi_authors_hint }}</small>
+                </dd>
+            </div>
+            <div>
+                <dt>{{ <icon name="mic" size={13} /> }}{{ text.chd_kpi_voice }}</dt>
+                <dd>
+                    {{ summary.voice }}<small>{{ summary.voice_share }}</small>
+                </dd>
+            </div>
+        </dl>
+        {% </section_card> %}
+        {% <section_card title={text.chd_top_contributors} actions={everyone} flush={true}> %}
+        {{ <channel_people people={summary.people} /> }}
+        {% </section_card> %}
+    </div>
+    {% <section_card title={text.chd_health_title} description={summary.health_description}> %}
+    {{ <sheet_facts rows={summary.health} /> }}
+    {% if summary.is_excluded %}<p class="sheet-warned">{{ text.chd_health_excluded }}</p>{% endif %}
+    {% </section_card> %}
+</div>
+{% endcomponent channel_summary %}
+{# The people who write there, the first ones first. #}
+{% component channel_people(people) %}
+{% if people.rows %}
+    <ol class="case-list">
+        {% for row in people.rows %}
+            <li class="sheet-ranked">
+                <span class="sheet-ranked__rank">{{ row.rank }}</span>
+                <div>
+                    <p class="case-list__head">
+                        {{ <sheet_person person={row.person} /> }}<small>{{ row.value }}</small>
+                    </p>
+                    <div class="case-bar" aria-hidden="true">
+                        <span data-style="width: {{ row.percent }}%;"></span>
+                    </div>
+                </div>
+            </li>
+        {% endfor %}
+    </ol>
+{% else %}
+    <p class="sheet-none">{{ people.empty }}</p>
+{% endif %}
+{% endcomponent channel_people %}
+{% component channel_activity(activity, text) %}
+{% if activity.curve %}
+    {% <section_card> %}
+    <div data-keeps-chart>{{ <chart_card card={activity.curve} text={text} /> }}</div>
+    {% </section_card> %}
+{% endif %}
+{% set week = activity.week %}
+{% set peak -%}
+    {% if week.peak %}{{ <badge label={week.peak} tone="warning" /> }}{% endif %}
+{%- endset %}
+{% <section_card title={text.chd_heatmap_title} description={week.description} actions={peak}> %}
+{% if week.empty %}
+    <p class="sheet-none">{{ week.empty }}</p>
+{% else %}
+    <div class="table-scroll">
+        <table class="sheet-week">
+            <thead>
+                <tr>
+                    <td></td>
+                    {% for hour in week.hours %}<th scope="col">{{ hour }}</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for day in week.rows %}
+                    <tr>
+                        <th scope="row">{{ day.name }}</th>
+                        {% for slot in day.slots %}
+                            <td title="{{ slot.title }}" data-style="{{ slot.style }}">
+                                <span class="sr-only">{{ slot.title }}</span>
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% </section_card> %}
+{% <section_card title={text.chd_daily_table} flush={true}> %}
+<div class="table-scroll sheet-tall">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">{{ text.chd_col_date }}</th>
+                <th scope="col" class="table__number">{{ text.chd_metric_messages }}</th>
+                <th scope="col" class="table__number">{{ text.chd_metric_authors }}</th>
+                <th scope="col" class="table__number">{{ text.chd_metric_voice }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for day in activity.days %}
+                <tr>
+                    <th scope="row">{{ <local_date date={day.date} /> }}</th>
+                    <td class="table__number">{{ day.messages }}</td>
+                    <td class="table__number">{{ day.authors }}</td>
+                    <td class="table__number">{{ day.voice }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% </section_card> %}
+{% endcomponent channel_activity %}

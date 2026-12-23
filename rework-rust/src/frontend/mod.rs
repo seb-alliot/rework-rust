@@ -21,7 +21,7 @@ pub use self::{
     robots::robots_txt,
 };
 
-/// `/` and `/{*path}`: the routes before them answer first.
+/// `/` and every page no route answers.
 pub async fn serve_browser_request(request: Request) -> Response {
     if !matches!(*request.method(), Method::GET | Method::HEAD) {
         return StatusCode::NOT_FOUND.into_response();

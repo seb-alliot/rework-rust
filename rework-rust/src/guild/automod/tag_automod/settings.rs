@@ -2,21 +2,23 @@
 //! itself: a value it doesn't accept is left out, the others are saved.
 use std::ops::RangeInclusive;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Value, json};
 
 use super::{
-    Doing, SANCTION_MINUTES, action, discord_id, enter, note, one_of, tell_changed, whole,
-    whole_or_none,
+    Doing, MILDEST_ACTION, SANCTION_MINUTES, action, discord_id, enter, note, one_of, tell_changed,
+    whole, whole_or_none,
 };
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
+        db::create_or_change,
         format::{iso_date, merged},
         request::JsonBody,
         response::Failure,
         sent_values::{length, text},
     },
-    entities::tag_automod_config::{ActiveModel, Entity, Model},
+    entities::tag_automod_config::{ActiveModel, Column, Model},
     guild::access::Own,
 };
 
@@ -282,15 +284,9 @@ pub async fn configure(
     // The settings name channels and roles of this server: they stay its own
     // in a network.
     let guild_id = member.guild_id.as_str();
-    let saved = Entity::find_by_id(guild_id).one(db).await?;
-
-    let is_new = saved.is_none();
-    let mut row: ActiveModel = match saved {
-        Some(saved) => saved.into(),
-        None => ActiveModel {
-            guild_id: Set(guild_id.to_string()),
-            ..Default::default()
-        },
+    let mut row = ActiveModel {
+        guild_id: Set(guild_id.to_string()),
+        ..Default::default()
     };
     let mut written = Vec::new();
     for (name, setting) in &SETTINGS {
@@ -302,19 +298,64 @@ pub async fn configure(
         }
     }
 
-    let saved = if is_new {
-        row.insert(db).await?
-    } else {
-        row.update(db).await?
-    };
+    let saved = create_or_change(db, row, &[Column::GuildId]).await?;
 
     let details = format!("Champs : {}", written.join(", "));
     note(db, &member, "Réglages de l'automod des tags", &details).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     tell_changed(guild_id);
     Ok(Json(json!({ "config": shown(saved) })).into_response())
 }
 
-fn shown(config: Model) -> Value {
+/// The settings of a server that never saved any.
+pub(super) fn usual() -> Value {
+    merged([
+        json!({
+            "enabled": false,
+            "testMode": false,
+            "onJoin": true,
+            "onTagChange": true,
+            "exemptRoleIds": [],
+            "exemptUserIds": [],
+            "alertChannelId": null,
+            "allowlistOnly": false,
+            "allowlistAction": MILDEST_ACTION,
+            "allowlistDurationMin": null,
+            "sharedListEnabled": false,
+            "sharedListAction": MILDEST_ACTION,
+            "sharedListDurationMin": null,
+            "presetCategories": [],
+            "presetAction": MILDEST_ACTION,
+            "presetDurationMin": null,
+            "presetExcluded": [],
+        }),
+        json!({
+            "waveEnabled": false,
+            "waveMode": "ADAPTIVE",
+            "wavePreset": "NORMAL",
+            "waveThreshold": 5,
+            "waveWindowSec": 120,
+            "waveAction": "JAIL",
+            "waveDurationMin": null,
+            "waveBlockHours": 24,
+            "waveReportFleet": true,
+            "newAccountEnabled": false,
+            "newAccountDays": 7,
+            "newAccountScope": "UNKNOWN",
+            "newAccountAction": MILDEST_ACTION,
+            "newAccountDurationMin": null,
+            "massAdoptEnabled": false,
+            "massAdoptThreshold": 5,
+            "massAdoptWindowMin": 60,
+            "massAdoptAction": MILDEST_ACTION,
+            "impersonationEnabled": false,
+            "impersonationAction": MILDEST_ACTION,
+            "impersonationDurationMin": null,
+        }),
+    ])
+}
+
+pub(super) fn shown(config: Model) -> Value {
     merged([
         json!({
             "guildId": config.guild_id,

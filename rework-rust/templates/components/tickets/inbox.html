@@ -590,6 +590,7 @@
                                 type="button"
                                 data-writes="POST {{ api }}/wellbeing/cases/from-ticket"
                                 data-body="{{ side.wellbeing.body }}"
+                                data-confirms-label="{{ text.tk_wb_transfer_confirm }}"
                                 data-confirms="{{ text.tk_wb_transfer_q }}&#10;&#10;{{ text.tk_wb_transfer_desc }}"
                                 data-goes-to="{{ side.wellbeing.goes_to }}"
                                 data-tells-why>
@@ -653,7 +654,7 @@
                     <div>
                         <div class="tmp__name-line">
                             <p class="tmp__name">{{ member.name }}</p>
-                            {% if member.tag %}{{ <server_tag tag={member.tag.tag} badge_url={member.tag.badge_url or ""} /> }}{% endif %}
+                            {% if member.tag %}{{ <server_tag tag={member.tag.tag} badge_url={member.tag.badge_url or ""} href={member.tag.sheet or ""} /> }}{% endif %}
                             {% if member.boost %}{{ <booster_badge step={member.boost.step} title={member.boost.title} /> }}{% endif %}
                         </div>
                         <p class="tmp__handle">{{ member.handle }}</p>

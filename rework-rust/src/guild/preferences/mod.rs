@@ -5,13 +5,14 @@ pub mod layout_presets;
 mod todo;
 pub mod widget;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::translation::t;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::TransactionTrait;
-use serde_json::{Value, json};
 
 use super::{access::Own, timezone};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
         db::{now, set_if_present},
         request::{JsonBody, keep_sent_null},
@@ -92,6 +93,7 @@ pub async fn write(
     let saved = on_server(&transaction, guild_id, user_id).await?;
     transaction.commit().await?;
     let settings = shown(saved.as_ref(), saved.as_ref());
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true, "settings": settings })).into_response())
 }
 

@@ -1,6 +1,6 @@
 //! What each level asks for, and the roles it gives.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{
     answer::{Answer, Clans, Config, RoleResync},

@@ -1,9 +1,9 @@
 //! `PATCH /api/dashboard/guilds/{guild_id}/settings`: the channels, the roles and
 //! the switches of a server. Only the fields sent change.
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 use runique::translation::t;
 use sea_orm::TransactionTrait;
-use serde_json::Value;
 
 use super::{
     access::InGuild,
@@ -13,8 +13,8 @@ use super::{
     not_found, save, state,
 };
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        bot_cache::forget_server,
         db::set_if_present,
         format::{discord_id_in, strings_in},
         request::JsonBody,
@@ -140,7 +140,7 @@ pub async fn write(
 
     let followed = lock::follow(&engine.db, &before).await;
     // The settings are saved, whether the channels followed or not.
-    forget_server(&engine, guild_id).await;
+    forget_server_at_once(&engine, guild_id).await;
     followed?;
     if !only_favorites {
         journal::note(

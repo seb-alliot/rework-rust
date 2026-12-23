@@ -1,36 +1,40 @@
 //! `/dashboard/{guild_id}/security/filters/tags`: the automod of the servers'
 //! tags (`/tag-automod`), as `TagAutomod.svelte`. Each part saves as it changes.
 //! `?templates=1` shows the templates; `?rule=new` or `?rule={id}` opens the
-//! assistant (`wizard.rs`), `&template=` filling it; `?events=` shows more of
-//! the journal.
-mod labels;
+//! assistant (`wizard.rs`), `&template=` filling it and `&server=` aiming it;
+//! `?events=` shows more of the journal.
+pub mod labels;
 mod texts;
 mod wizard;
 
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::prelude::*;
-use serde_json::{Map, Value, json};
 
 use self::{
     labels::{
         Action, action_label, action_text, actions, minutes_written, status_of, trigger_label,
     },
-    wizard::Wizard,
+    wizard::{Target, Wizard},
 };
 use super::{
     filter_tabs::{FILTERS, filter_page, filter_tabs},
     settings_cards::{Config, is_on, listed},
 };
-use crate::common::response::Failure;
+use crate::common::{format::is_discord_id, response::Failure};
+use crate::guild::access::Own;
+use crate::guild::automod::tag_automod;
+use crate::guild::automod::tag_automod::events;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         form_choices::{self, Choice, keeping},
         measures::PageTab,
         member_visit::Visit,
-        page_links::{link_to, svelte_page},
+        page_links::link_to,
         translated_texts::{Texts, day_and_time, text, text_with, texts},
     },
 };
@@ -74,8 +78,17 @@ pub struct Asked {
     rule: Option<String>,
     #[serde(default)]
     template: Option<String>,
+    /// The server a new rule aims at, as its sheet asks.
+    #[serde(default)]
+    server: Option<String>,
     #[serde(default)]
     events: Option<u32>,
+}
+
+/// `/tag-automod/search`.
+#[derive(Default, Deserialize)]
+struct FoundServers {
+    servers: Vec<Target>,
 }
 
 /// `/tag-automod`.
@@ -331,13 +344,24 @@ pub async fn tag_automod(
         .unwrap_or(EVENTS_PAGE)
         .clamp(EVENTS_PAGE, MOST_EVENTS);
     let events_path = format!("/tag-automod/events?limit={shown_events}");
-    let (shell, answer, events, channels, roles, zone) = tokio::join!(
+    let (shell, answer, events, channels, roles, zone, target) = tokio::join!(
         page_frame::load(&engine, &visit.member, FILTERS),
-        visit.ask_bot::<Answer>("/tag-automod"),
-        visit.ask_bot::<Events>(&events_path),
+        read_answer::<Answer>(tag_automod::overview::read(
+            visit.engine(),
+            Own(visit.member.clone())
+        )),
+        read_answer::<Events>(async {
+            events::read(
+                visit.engine(),
+                Own(visit.member.clone()),
+                query_in(&events_path)?,
+            )
+            .await
+        }),
         form_choices::text_channels(&visit),
         form_choices::roles(&visit),
         visit.timezone(&engine),
+        aimed_at(&visit, asked.server.as_deref()),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -421,6 +445,7 @@ pub async fn tag_automod(
             Wizard::of(
                 editing,
                 asked.template.as_deref(),
+                target,
                 answer.jail_configured,
                 &roles,
                 &here,
@@ -563,7 +588,7 @@ pub async fn tag_automod(
                     let (status, tone) = status_of(&event.status);
                     ShownEvent {
                         user: event.user_tag.unwrap_or_else(|| event.user_id.clone()),
-                        profile: svelte_page(id, &format!("/members/{}", event.user_id)),
+                        profile: link_to(id, &format!("/members/{}", event.user_id)),
                         tag: event.tag.unwrap_or_else(|| "?".to_string()),
                         trigger: trigger_label(&event.trigger),
                         action: action_label(&event.action),
@@ -817,4 +842,28 @@ fn scan_texts() -> String {
         );
     }
     Value::Object(said).to_string()
+}
+
+/// The server `asked` names, as Kotbo knows it; without its name if it doesn't.
+async fn aimed_at(visit: &Visit, asked: Option<&str>) -> Option<Target> {
+    let id = asked.filter(|id| is_discord_id(id))?;
+    let found = read_answer::<FoundServers>(async {
+        let path = format!("/tag-automod/search?q={id}");
+        tag_automod::servers::read_found(
+            visit.engine(),
+            Own(visit.member.clone()),
+            query_in(&path)?,
+        )
+        .await
+    })
+    .await
+    .unwrap_or_default();
+    let known = found
+        .servers
+        .into_iter()
+        .find(|server| server.guild_id == id);
+    Some(known.unwrap_or_else(|| Target {
+        guild_id: id.to_string(),
+        ..Target::default()
+    }))
 }

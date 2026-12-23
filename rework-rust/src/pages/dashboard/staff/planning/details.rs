@@ -1,7 +1,7 @@
 //! What opens from the planning: everything about one of its items, and what
 //! can be done with it.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     Rights,

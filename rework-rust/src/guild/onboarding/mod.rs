@@ -4,15 +4,15 @@ mod acquisition;
 pub mod landing_funnel;
 mod screens;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::translation::t;
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use self::acquisition::Step;
 use super::{access::InGuild, modules::plan, not_found, save};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        bot_cache::forget_server,
         db::{now, read_column},
         request::JsonBody,
         response::{Failure, json_error},
@@ -72,7 +72,7 @@ pub async fn write(
         ..Default::default()
     };
     save(&engine.db, &member.guild_id, changes).await?;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     if !steps.is_empty() {
         acquisition::reached(&engine.db, &member.guild_id, steps);
     }
@@ -120,12 +120,43 @@ pub async fn complete(
         Ok(false)
     };
     // Before looking at the failure: `deferred` may be saved already.
-    forget_server(&engine, guild_id).await;
+    forget_server_at_once(&engine, guild_id).await;
     if closed? {
         let completed = Step::completed(reason, &state.into());
         acquisition::reached(&engine.db, guild_id, vec![completed]);
     }
     Ok(Json(json!({ "ok": true })).into_response())
+}
+
+/// What an administrator of the bot gets when they end a server's setup.
+pub enum Skipped {
+    UnknownServer,
+    AlreadyDone,
+    Done,
+}
+
+/// Takes a server out of the setup, on the plan it has.
+pub async fn skip(engine: &AEngine, guild_id: &str) -> Result<Skipped, DbErr> {
+    let Some(state) = saved(engine, guild_id).await? else {
+        return Ok(Skipped::UnknownServer);
+    };
+    if !close(&engine.db, guild_id).await? {
+        return Ok(Skipped::AlreadyDone);
+    }
+    forget_server_at_once(engine, guild_id).await;
+    let completed = Step::completed("admin_skip", &state.unwrap_or_default());
+    acquisition::reached(&engine.db, guild_id, vec![completed]);
+    Ok(Skipped::Done)
+}
+
+/// Records that a server got Kotbo as a gift, for a while.
+pub fn gift_redeemed(db: &ADb, guild_id: &str, plan: &'static str, months: u32, reason: String) {
+    let redeemed = Step::GiftRedeemed {
+        plan,
+        months,
+        reason,
+    };
+    acquisition::reached(db, guild_id, vec![redeemed]);
 }
 
 /// Marks the setup as done; `false` when it already was.

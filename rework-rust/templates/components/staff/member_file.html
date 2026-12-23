@@ -1,8 +1,13 @@
 {# `file`: a `MemberFile` of
    `pages/dashboard/staff/staff_management/member_file.rs`. Opens with the page. #}
 {% component staff_member_file(file, server: string, text) %}
+{% <modal id="member-file" title={file.person.name} description={file.person.handle} close_label={text.common_close} size="xl" closes_to={file.closes_to}> %}
+{{ <staff_member_content file={file} server={server} text={text} /> }}
+{% </modal> %}
+{% endcomponent staff_member_file %}
+{# The same out of its dialog: the tab « Staff » of the detailed file of a member. #}
+{% component staff_member_content(file, server: string, text) %}
 {% set person = file.person %}
-{% <modal id="member-file" title={person.name} description={person.handle} close_label={text.common_close} size="xl" closes_to={file.closes_to}> %}
 <div class="stack"
      data-member="{{ person.id }}"
      data-name="{{ person.name }}"
@@ -116,8 +121,7 @@
         </section>
     </div>
 </div>
-{% </modal> %}
-{% endcomponent staff_member_file %}
+{% endcomponent staff_member_content %}
 {# `held`: a `HeldGrade`. #}
 {% component staff_held_grade(held) %}
 {% if held.pole %}

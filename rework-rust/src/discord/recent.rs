@@ -78,6 +78,34 @@ impl<T> Recent<T> {
         }
     }
 
+    /// The answer already kept for `key`, without asking or waiting.
+    pub fn kept(&self, key: &str) -> Option<Arc<T>> {
+        self.kept_and_due(key).map(|(value, _)| value)
+    }
+
+    /// Like `kept`, and whether it should be asked again by now.
+    pub fn kept_and_due(&self, key: &str) -> Option<(Arc<T>, bool)> {
+        let slot = {
+            let slots = self.slots.lock().unwrap_or_else(PoisonError::into_inner);
+            Arc::clone(slots.get(key)?)
+        };
+        let known = slot.try_lock().ok()?;
+        let known = known.as_ref()?;
+        let age = known.asked_at.elapsed();
+        (age < self.stale).then(|| (Arc::clone(&known.value), age >= self.ttl))
+    }
+
+    /// Keeps what was asked at `asked_at` without holding the answer back
+    /// meanwhile, unless a newer one came in between.
+    pub async fn renew(&self, key: &str, value: T, asked_at: Instant) {
+        let slot = self.slot(key);
+        let mut slot = slot.lock().await;
+        if slot.as_ref().is_none_or(|known| known.asked_at < asked_at) {
+            let value = Arc::new(value);
+            *slot = Some(Known { value, asked_at });
+        }
+    }
+
     fn slot(&self, key: &str) -> Slot<T> {
         let mut slots = self.slots.lock().unwrap_or_else(PoisonError::into_inner);
         // The key is only copied for a new slot.

@@ -1,8 +1,10 @@
 //! Every channel, with what the bot does in it.
 use runique::prelude::*;
 
+use crate::guild::{access::Own, channels::by_channel};
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
+    route_answers::read_answer,
     translated_texts::{text, text_with},
 };
 
@@ -75,7 +77,8 @@ struct Row {
 }
 
 pub async fn load(visit: &Visit) -> Option<ByChannel> {
-    let Answer { channels, features } = visit.ask_bot("/channels-management/by-channel").await?;
+    let read = by_channel::read(visit.engine(), Own(visit.member.clone()));
+    let Answer { channels, features } = read_answer(read).await?;
     let named = |key: &str| {
         features.get(key).cloned().unwrap_or_else(|| match key {
             PINNED => text("cm_bc_feature_sticky"),

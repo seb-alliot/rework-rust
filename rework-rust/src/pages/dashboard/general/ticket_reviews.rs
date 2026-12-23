@@ -4,6 +4,7 @@
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::{format::is_discord_id, response::Failure};
+use crate::guild::tickets::satisfaction;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -12,6 +13,7 @@ use crate::pages::dashboard::{
         measures::{Change, MetricTab, PageTab},
         member_visit::Visit,
         page_links::link_to,
+        route_answers::{query_in, read_answer},
         shown_members::MemberFiles,
         translated_texts::{
             Texts, ago, decimal, number, percent, short_day, text, text_with, texts,
@@ -301,9 +303,19 @@ pub async fn load(
         asked.reviews_path(),
     );
     let (overall, trend, found) = tokio::join!(
-        visit.ask_bot::<Overall>("/satisfaction"),
-        visit.ask_bot::<Trend>(&trend_path),
-        visit.ask_bot::<Found>(&reviews_path),
+        read_answer::<Overall>(satisfaction::read(visit.engine(), visit.member.clone())),
+        read_answer::<Trend>(async {
+            satisfaction::read_trend(visit.engine(), visit.member.clone(), query_in(&trend_path)?)
+                .await
+        }),
+        read_answer::<Found>(async {
+            satisfaction::read_reviews(
+                visit.engine(),
+                visit.member.clone(),
+                query_in(&reviews_path)?,
+            )
+            .await
+        }),
     );
     let links = Links {
         asked: &asked,

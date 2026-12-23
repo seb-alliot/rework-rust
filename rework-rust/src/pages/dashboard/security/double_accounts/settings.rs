@@ -1,9 +1,11 @@
 //! The roles of the workflow and the automatic detection, in the row of the
 //! module (`/notifications/features`). Its switch is the module's own, in the
 //! menu: this row only takes its settings.
+use runique::prelude::serde_json::{self, json};
 use runique::prelude::*;
-use serde_json::json;
 
+use crate::guild::notifications::feature_settings;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     form_choices::{self, Choice, keeping},
     member_visit::Visit,
@@ -54,7 +56,7 @@ impl Settings {
     /// `None` when the bot doesn't answer, or has no row for the module.
     pub async fn ask(visit: &Visit) -> Option<Self> {
         let (answer, roles) = tokio::join!(
-            visit.ask_bot::<Answer>("/notifications/features"),
+            read_answer::<Answer>(feature_settings::read(visit.engine(), visit.member.clone())),
             form_choices::roles(visit),
         );
         let feature = answer?

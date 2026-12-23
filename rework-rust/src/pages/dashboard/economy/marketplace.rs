@@ -4,12 +4,14 @@ use chrono_tz::Tz;
 use runique::{axum::extract::rejection::PathRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::economy::marketplace;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         measures::PageTab,
         member_visit::Visit,
-        page_links::{link_to, svelte_page},
+        page_links::link_to,
         translated_texts::{Texts, day, number, text, text_with, texts, without_custom_emoji},
     },
 };
@@ -163,7 +165,7 @@ pub async fn marketplace(
     };
     let (shell, answer, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>("/marketplace"),
+        read_answer::<Answer>(marketplace::read(visit.engine(), visit.member.clone())),
         visit.timezone(&engine),
     );
     let (Some((shell, state)), zone) = (shell?, zone?) else {
@@ -283,7 +285,7 @@ impl Market<'_> {
             avatar_url: person.and_then(|person| person.avatar_url.clone()),
             file: self
                 .shows_files
-                .then(|| svelte_page(self.guild_id, &format!("/members/{id}"))),
+                .then(|| link_to(self.guild_id, &format!("/members/{id}"))),
         }
     }
 }

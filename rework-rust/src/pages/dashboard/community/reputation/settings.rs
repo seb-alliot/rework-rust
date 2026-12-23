@@ -99,18 +99,19 @@ pub async fn load(visit: &Visit, state: &Overview, answer: Answer) -> Settings {
         ),
         xp: reward(XP, "leveling", "rep_rewards_xp_module_off"),
         coins: reward(COINS, "economy", "rep_rewards_coins_module_off"),
-        reset_member: format!("{}\n\n{kept}", text("rep_reset_member_desc")),
+        reset_member: format!(
+            "{}\n\n{}\n\n{kept}",
+            text("rep_reset_member_title"),
+            text("rep_reset_member_desc"),
+        ),
         reset_everyone: format!(
-            "{}\n\n{kept}\n• {}\n\n{}",
+            "{}\n\n{}\n\n{kept}\n• {}",
+            text("rep_reset_guild_title"),
             text_with(
                 "rep_reset_guild_desc",
                 &[("count", &answer.stats.total_votes.to_string())],
             ),
             text("rep_reset_impact_irreversible"),
-            text_with(
-                "eco_reset_confirm_label",
-                &[("word", &text("rep_reset_guild_word"))],
-            ),
         ),
         config,
     }

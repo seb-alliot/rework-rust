@@ -1,0 +1,92 @@
+{# The panel that lays the server out, asked for by the script of `/setup`.
+   `structure`: a `StructurePart` of
+   `pages/dashboard/general/server_setup/structure.rs`. #}
+{% set text = structure.text %}
+{% if structure.refusal %}
+    {{ <callout text={structure.refusal} level="danger" /> }}
+{% else %}
+    {% set panel = structure.panel %}
+    <div class="structure"
+         data-panel
+         data-api="{{ panel.rules.api }}"
+         data-plan="{{ panel.rules.plan }}"
+         data-matches="{{ panel.rules.matches }}"
+         data-selection="{{ panel.rules.selection }}"
+         data-usual="{{ panel.rules.usual }}"
+         data-full="{{ panel.rules.full }}"
+         data-module-names="{{ panel.rules.module_names }}"
+         data-says="{{ panel.rules.says }}"
+         data-confirms="{{ text.st_confirm_title }}"
+         data-confirms-label="{{ text.st_confirm_label }}"
+         data-confirms-count="{{ text.st_confirm_desc }}"
+         data-confirms-modules="{{ text.st_confirm_modules }}"
+         {% if panel.applied %}data-applied{% endif %}
+         {% if panel.rules.can_apply %}data-can-apply{% endif %}>
+        {% if panel.maturity %}
+            {% if panel.maturity.is_takeover %}
+                {% <callout text={text.stp_takeover_desc} title={text.stp_takeover} level="warning"> %}
+                {% if panel.maturity.observed %}<p class="plan-note">{{ panel.maturity.observed }}</p>{% endif %}
+                <button class="btn btn-secondary btn-sm" type="button" data-does="picks-full">{{ text.stp_check_all }}</button>
+                {% </callout> %}
+            {% else %}
+                {% <callout text={text.stp_fresh_desc} title={text.stp_fresh}> %}
+                {% if panel.maturity.observed %}<p class="plan-note">{{ panel.maturity.observed }}</p>{% endif %}
+                {% </callout> %}
+            {% endif %}
+        {% endif %}
+        {% if panel.applied %}
+            <div class="callout callout--success" role="status">
+                <span class="callout__icon">{{ <icon name="check" /> }}</span>
+                <div class="callout__body">
+                    <p class="callout__title">{{ text.st_applied_title }}</p>
+                    <p class="callout__text">{{ <dated_text said={panel.applied} /> }} {{ text.st_applied_hint }}</p>
+                </div>
+            </div>
+        {% elif panel.missing %}
+            {% <callout text={panel.missing} title={text.st_perm_missing_title} level="danger"> %}
+            <p class="plan-note">{{ text.st_perm_admin_hint }}</p>
+            {% </callout> %}
+        {% elif panel.is_administrator %}
+            {{ <callout text={text.st_perm_ok} level="success" /> }}
+        {% endif %}
+        {% if panel.language %}{{ <plan_language language={panel.language} text={text} /> }}{% endif %}
+        <div class="structure__columns">
+            <fieldset class="structure__options" data-options {% if panel.applied %}disabled{% endif %}>
+                <legend class="sr-only">{{ text.st_options_title }}</legend>
+                <header class="structure__header">
+                    <div>
+                        <h3>{{ text.st_options_title }}</h3>
+                        <p class="plan-note">{{ text.st_options_hint }}</p>
+                    </div>
+                    <button class="btn btn-ghost btn-sm" type="button" data-does="picks-all">{{ text.st_select_all }}</button>
+                    <button class="btn btn-ghost btn-sm" type="button" data-does="picks-none">{{ text.st_select_none }}</button>
+                    <button class="btn btn-ghost btn-sm" type="button" data-does="picks-usual">{{ text.st_reset_selection }}</button>
+                </header>
+                {% for section in panel.sections %}{{ <plan_section section={section} text={text} /> }}{% endfor %}
+                {% if panel.verification %}{{ <plan_verification verification={panel.verification} text={text} /> }}{% endif %}
+                {% if panel.modules %}{{ <plan_modules modules={panel.modules} text={text} /> }}{% endif %}
+            </fieldset>
+            <aside class="structure__aside">
+                <h3>{{ text.st_preview_title }}</h3>
+                <p class="plan-note">{{ text.st_preview_hint }}</p>
+                {{ <plan_preview preview={panel.preview} modules={panel.modules} text={text} /> }}
+                <p class="plan-note" data-shown-with="welcome.rules" hidden>
+                    {{ <icon name="info" size={13} /> }}<span>{{ text.st_rules_notice }}</span>
+                </p>
+                <button class="btn btn-primary btn-full"
+                        type="button"
+                        data-does="lays-out"
+                        data-busy-label="{{ text.st_applying }}"
+                        disabled>{{ <icon name="sparkles" size={16} /> }}<span data-label>{{ text.st_apply }}</span></button>
+                <p class="plan-note structure__counts">
+                    <span data-counts="channels" data-text="{{ text.st_count_channels }}"></span>
+                    · <span data-counts="roles" data-text="{{ text.st_count_roles }}"></span>
+                    <span data-counts="modules" data-text="· {{ text.st_modules_count }}"></span>
+                </p>
+            </aside>
+        </div>
+        {% for existing in panel.existing %}
+            <template data-options="{{ existing.kind }}">{% for option in existing.options %}<option value="{{ option.id }}">{{ option.label }}</option>{% endfor %}</template>
+        {% endfor %}
+    </div>
+{% endif %}

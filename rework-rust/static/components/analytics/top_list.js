@@ -3,17 +3,16 @@
 //   [data-top-whole]     the whole list: searched by name, fifty rows a page
 const PAGE = 50;
 
-for (const list of document.querySelectorAll('[data-top-list]')) {
-  const modes = list.querySelectorAll('[data-top-mode]');
-  for (const mode of modes) {
-    mode.addEventListener('click', () => {
-      for (const other of modes) other.setAttribute('aria-pressed', String(other === mode));
-      for (const shown of list.querySelectorAll('[data-top-shown]')) {
-        shown.hidden = shown.dataset.topShown !== mode.dataset.topMode;
-      }
-    });
+// On the document: the home page draws its rankings again.
+document.addEventListener('click', ({ target }) => {
+  const mode = target.closest('[data-top-mode]');
+  if (!mode) return;
+  const list = mode.closest('[data-top-list]');
+  for (const other of list.querySelectorAll('[data-top-mode]')) other.setAttribute('aria-pressed', String(other === mode));
+  for (const shown of list.querySelectorAll('[data-top-shown]')) {
+    shown.hidden = shown.dataset.topShown !== mode.dataset.topMode;
   }
-}
+});
 
 for (const whole of document.querySelectorAll('[data-top-whole]')) {
   const rows = [...whole.querySelectorAll('.top-row')];

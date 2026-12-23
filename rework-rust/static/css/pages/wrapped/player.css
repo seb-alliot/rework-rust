@@ -1,0 +1,94 @@
+/* The player of a Wrapped's slides and the frame it shares with the recap: the
+   screen, the controls and the sound (`js/pages/wrapped/player.js`). */
+.wr-overlay {
+  --wr-spring: cubic-bezier(.34, 1.56, .64, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b0a14;
+  color: #fff;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  .wr-overlay, .wr-recap-tiles {
+    --wr-spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1);
+  }
+}
+
+.wr-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  /* Or the browser takes the vertical gesture (scrolling, pulling to refresh). */
+  touch-action: none;
+  transition: transform .25s ease;
+}
+.wr-stage.is-dragging { transition: none; }
+.wr-stage:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+.wr-paused { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); z-index: 6; }
+.wr-scene { position: absolute; inset: 0; }
+.wr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.wr-overlay :where(button) { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+/* The controls: rounded glass. */
+.wr-top, .wr-bottom { position: absolute; left: 0; right: 0; z-index: 8; display: flex; align-items: center; pointer-events: none; }
+.wr-top { top: 0; justify-content: space-between; padding: 24px 28px 0; }
+.wr-bottom { bottom: 0; justify-content: space-between; padding: 0 28px 28px; }
+.wr-top > *, .wr-bottom > * { pointer-events: auto; }
+@media (max-width: 600px) { .wr-top { padding: 16px 14px 0; } .wr-bottom { padding: 0 14px 20px; } }
+.wr-who { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; font-weight: 700; letter-spacing: .01em; color: #fff; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wr-who img { width: 28px; height: 28px; border-radius: 22%; object-fit: cover; flex: none; }
+.wr-tools { display: flex; gap: 10px; }
+.wr-sq { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgb(255 255 255 / .28); border-radius: 999px; background: rgb(255 255 255 / .14); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #fff; cursor: pointer; box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 6px 18px -8px rgb(0 0 0 / .5); transition: background-color .15s, transform .15s cubic-bezier(.34, 1.56, .64, 1); }
+.wr-sq:not(.wr-sq--solid):hover:not(:disabled) { background: rgb(255 255 255 / .26); }
+.wr-sq:hover:not(:disabled) { transform: scale(1.06); }
+.wr-sq:active:not(:disabled) { transform: scale(.94); }
+.wr-sq:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.wr-sq:disabled { opacity: .35; cursor: default; }
+.wr-sq--lg { width: 58px; height: 58px; }
+/* Next: pearly, like the card of the recap. */
+.wr-sq--solid { color: #17181c; border-color: rgb(255 255 255 / .8); background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .85) 46%, transparent 62%) 0 0 / 230% 100%, conic-gradient(from 150deg at 35% 30%, #ddd3f8, #d2e9fa, #dcf5e2, #faf4cf, #f9dbe6, #ddd3f8 78%, #dbdee6 90%, #ddd3f8); animation: holo-shine 6s ease-in-out infinite alternate; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .7), 0 10px 26px -10px rgb(0 0 0 / .55); }
+
+@media (max-width: 600px) { .wr-sq--lg { width: 52px; height: 52px; } }
+
+/* The dot of the slide shown stretches and fills up. */
+.wr-dots { display: flex; align-items: center; justify-content: center; flex: 1; min-width: 0; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.wr-dots li { position: relative; width: 8px; height: 8px; border-radius: 99px; background: rgb(255 255 255 / .85); overflow: hidden; transition: width .35s cubic-bezier(.34, 1.56, .64, 1), background-color .2s; }
+.wr-dots li.is-past { opacity: .95; }
+.wr-dots li.is-next { opacity: .45; }
+.wr-dots li.is-now { width: 34px; background: rgb(255 255 255 / .3); }
+.wr-dots li.is-now i { position: absolute; inset: 0 auto 0 0; display: block; background: #fff; }
+@media (max-width: 600px) { .wr-dots { gap: 6px; } .wr-dots li.is-now { width: 24px; } }
+@media (max-width: 380px) { .wr-dots li:not(.is-now):not(.is-near) { display: none; } }
+
+/* The volume unfolds under the button, on hover or focus. */
+.wr-sound { position: relative; }
+.wr-sound-pop { position: absolute; top: 100%; right: 0; padding-top: 8px; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .2s, transform .25s cubic-bezier(.23, 1, .32, 1), visibility 0s .25s; }
+.wr-sound:hover .wr-sound-pop, .wr-sound:focus-within .wr-sound-pop { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.wr-sound-pop > div { display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 999px; background: rgb(255 255 255 / .18); border: 1px solid rgb(255 255 255 / .28); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 10px 24px -10px rgb(0 0 0 / .55); }
+.wr-sound input { width: 120px; height: 24px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.wr-sound input::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: linear-gradient(90deg, #fff var(--p, 100%), rgb(255 255 255 / .3) var(--p, 100%)); }
+.wr-sound input::-moz-range-track { height: 4px; border-radius: 99px; background: rgb(255 255 255 / .3); }
+.wr-sound input::-moz-range-progress { height: 4px; border-radius: 99px; background: #fff; }
+.wr-sound input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 4px rgb(0 0 0 / .4); }
+.wr-sound input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 4px rgb(0 0 0 / .4); }
+.wr-sound input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 99px; }
+@media (prefers-reduced-motion: reduce) { .wr-sound-pop { transition: none; } }
+
+/* Closing: the slide folds down into a circle, as it came, then fades. */
+.wr-overlay.wr-closing { animation: wr-out .46s cubic-bezier(.77, 0, .175, 1) forwards; pointer-events: none; }
+.wr-overlay.wr-closing .wr-top, .wr-overlay.wr-closing .wr-bottom { transition: opacity .2s ease, transform .3s ease; opacity: 0; transform: translateY(10px); }
+.wr-overlay.wr-closing .sc-in { transition: opacity .25s ease, transform .4s cubic-bezier(.4, 0, 1, 1); opacity: 0; transform: translateY(26px) scale(.97); }
+@keyframes wr-out {
+  from { clip-path: circle(150% at 50% 110%); opacity: 1; }
+  70% { opacity: 1; }
+  to { clip-path: circle(0% at 50% 110%); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .wr-overlay.wr-closing { animation: none; opacity: 0; } }
+.wr-sound:not([data-level="loud"]) .wr-sound__loud, .wr-sound[data-level="none"] .wr-sound__low, .wr-sound:not([data-level="none"]) .wr-sound__none { display: none; }

@@ -217,6 +217,8 @@
                             <button class="btn btn-ghost btn-sm btn-icon"
                                     type="button"
                                     data-writes="{{ held.removes.writes }}"
+                                    data-confirms-label="{{ text.eco_inventory_remove_btn }}"
+                                    data-confirms-tone="danger"
                                     data-confirms="{{ held.removes.question }}"
                                     data-tells-why
                                     aria-label="{{ held.removes.question }}"
@@ -227,6 +229,8 @@
                                 <button class="btn btn-ghost btn-sm btn-icon"
                                         type="button"
                                         data-writes="{{ held.removes_all.writes }}"
+                                        data-confirms-label="{{ text.eco_inventory_remove_btn }}"
+                                        data-confirms-tone="danger"
                                         data-confirms="{{ held.removes_all.question }}"
                                         data-tells-why
                                         aria-label="{{ text.eco_inventory_remove_all }}"

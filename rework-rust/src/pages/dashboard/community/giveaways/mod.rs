@@ -1,7 +1,7 @@
 //! `/dashboard/{guild_id}/giveaways`: contests the members join in one click
 //! and the bot draws the winners of. `/modeles` keeps contests ready under a
 //! name; `/configuration` says who runs them, who may join and what the
-//! announcement looks like. The API stays on the bot.
+//! announcement looks like.
 mod contests;
 mod form_choices;
 mod known;
@@ -12,6 +12,10 @@ mod texts;
 use runique::{axum::extract::rejection::PathRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::giveaways;
+use crate::guild::giveaways::prize_items;
+use crate::guild::giveaways::saved_settings;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -127,11 +131,20 @@ pub async fn giveaways(
     let (shell, zone, contests, settings, templates, presets, items, channels, roles) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
         visit.timezone(&engine),
-        visit.ask_bot::<Contests>("/giveaways"),
-        visit.ask_bot::<SavedSettings>("/giveaways/config"),
-        visit.ask_bot::<Templates>("/giveaways/templates"),
-        visit.ask_bot::<Presets>("/giveaways/config/presets"),
-        visit.ask_bot::<Items>("/giveaways/items"),
+        read_answer::<Contests>(giveaways::listing::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
+        read_answer::<SavedSettings>(giveaways::settings::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
+        read_answer::<Templates>(giveaways::templates::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
+        read_answer::<Presets>(saved_settings::read(visit.engine(), visit.member.clone())),
+        read_answer::<Items>(prize_items::read(visit.engine(), visit.member.clone())),
         shared_choices::text_channels(&visit),
         shared_choices::roles(&visit),
     );

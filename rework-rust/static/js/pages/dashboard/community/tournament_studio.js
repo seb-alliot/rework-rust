@@ -6,6 +6,7 @@
 //   data-numbers-list                 a list of numbers in one field
 //   data-keeps-quiet                  the drawing doesn't depend on it
 //   data-does="kind.0.SWISS"          a step, done by the server
+import { notices } from 'kotbo/notices';
 import { applyComputedStyles } from 'kotbo/styles';
 
 const PATIENCE = 300;
@@ -88,7 +89,7 @@ async function draw(step) {
   place.removeAttribute('aria-busy');
   if (html === null) {
     // The button stays off: what would be saved isn't what is shown.
-    alert(document.body.dataset.saveFailed);
+    notices.error(document.body.dataset.saveFailed);
     return;
   }
   replace(html);

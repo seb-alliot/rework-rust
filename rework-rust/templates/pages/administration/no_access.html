@@ -1,0 +1,50 @@
+{# `refused`: a `NoAccess` of `pages/administration/no_access.rs`. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {{ refused.title }} · Kotbo
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/dashboard/topbar.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/notices.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/no_access.css" %}'>
+{% endblock styles %}
+{% block said %}data-save-failed="{{ refused.text.save_failed }}"{% endblock said %}
+{% block content %}
+    {% set text = refused.text %}
+    {% csrf %}
+    {% if refused.shell %}
+        <div class="refused-bar">{{ <topbar shell={refused.shell} lang={lang} /> }}</div>
+    {% endif %}
+    <main class="refused" id="main-content">
+        <span class="refused__icon">{{ <icon name="lock" size={26} /> }}</span>
+        <h1>{{ refused.title }}</h1>
+        <p>{{ refused.about }}</p>
+        <div class="refused__ways">
+            {% if refused.adds_server %}
+                <a class="btn btn-primary" href="/servers">{{ <icon name="plus" size={15} /> }}{{ text.d7_add_to_server }}</a>
+            {% endif %}
+            <a class="btn {% if refused.adds_server %}btn-secondary{% else %}btn-primary{% endif %}"
+               href="">{{ text.common_retry }}</a>
+            <button class="btn btn-secondary" type="button" data-signs-out>{{ text.navbar_logout }}</button>
+        </div>
+    </main>
+    {{ <notices text={text} /> }}
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/actions/menu.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/dashboard/topbar.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
+{% endblock scripts %}

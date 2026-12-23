@@ -17,6 +17,8 @@ use super::{
     parts::{Bar, bars},
     time_series::Aggregate,
 };
+use crate::guild::analytics;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     charts::{Chart, Layer, spark, stacked},
     measures::{Change, Figure},
@@ -196,8 +198,17 @@ struct MemberRow {
 pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Climate> {
     let settings = ask.settings;
     let path = format!("/analytics/climate?{}", settings.period_query());
-    let (answer, annotations) =
-        tokio::join!(ask.visit.ask_bot::<Answer>(&path), read_annotations(ask));
+    let (answer, annotations) = tokio::join!(
+        read_answer::<Answer>(async {
+            analytics::climate::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&path)?,
+            )
+            .await
+        }),
+        read_annotations(ask)
+    );
     let answer = answer?;
     let (now, before) = (&answer.current, &answer.previous);
     let mut climate = Climate {

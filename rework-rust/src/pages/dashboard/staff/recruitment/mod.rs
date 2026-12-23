@@ -23,6 +23,12 @@ use self::{
     settings::Settings,
 };
 use crate::common::response::Failure;
+use crate::guild::custom_forms;
+use crate::guild::recruitment::candidatures;
+use crate::guild::recruitment::eligible_tutors;
+use crate::guild::recruitment_forms;
+use crate::guild::staff::poles;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -88,15 +94,22 @@ impl Known {
             return Self {
                 candidatures: None,
                 forms: Forms::default(),
-                google_forms: visit.ask_bot("/recruitment/forms").await,
+                google_forms: read_answer(recruitment_forms::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                ))
+                .await,
                 tutors: Vec::new(),
                 hierarchies: Vec::new(),
             };
         }
         let ((candidatures, forms), tutors, hierarchies) = tokio::join!(
             candidatures_and_forms(visit),
-            visit.ask_bot::<TutorsAnswer>("/recruitment/tutors"),
-            visit.ask_bot::<HierarchiesAnswer>("/staff/hierarchies"),
+            read_answer::<TutorsAnswer>(eligible_tutors::read(
+                visit.engine(),
+                visit.member.clone()
+            )),
+            read_answer::<HierarchiesAnswer>(poles::read(visit.engine(), visit.member.clone())),
         );
         Self {
             candidatures,
@@ -114,9 +127,19 @@ impl Known {
 /// answer: a form that can't be read leaves its ids as they are.
 async fn candidatures_and_forms(visit: &Visit) -> (Option<Vec<Candidate>>, Forms) {
     let (candidatures, own, custom) = tokio::join!(
-        visit.ask_bot::<CandidaturesAnswer>("/recruitment/candidatures"),
-        visit.ask_bot::<FormsAnswer>("/recruitment/forms"),
-        visit.ask_bot::<FormsAnswer>("/custom-forms?includeStructure=true"),
+        read_answer::<CandidaturesAnswer>(candidatures::read(visit.engine(), visit.member.clone())),
+        read_answer::<FormsAnswer>(recruitment_forms::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
+        read_answer::<FormsAnswer>(async {
+            custom_forms::read(
+                visit.engine(),
+                visit.member.clone(),
+                query_in("/custom-forms?includeStructure=true")?,
+            )
+            .await
+        }),
     );
     (
         candidatures.map(CandidaturesAnswer::read),

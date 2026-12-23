@@ -3,8 +3,8 @@
 //! done. For the server's administrators.
 //!
 //! Choosing the channel stays with the bot: it checks it may write there.
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
-use serde_json::json;
 
 use crate::{
     auth::signed_in::SignedIn,

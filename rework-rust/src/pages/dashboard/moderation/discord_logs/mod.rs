@@ -17,6 +17,7 @@ use self::{
 };
 use super::journal_table::{Asked, Column, Entry, Journal, JournalTable, State};
 use crate::common::response::Failure;
+use crate::pages::dashboard::shared::route_answers::read_state;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -261,7 +262,7 @@ pub async fn discord_logs(
         match tab {
             Tab::Journal => {
                 let Query(asked) = asked.unwrap_or_default();
-                let state = visit.ask_bot::<State>("/state").await;
+                let state = read_state::<State>(&visit).await;
                 page.journal = state.map(|state| JOURNAL.table(state, asked, id, &zone));
             }
             Tab::Changes => {

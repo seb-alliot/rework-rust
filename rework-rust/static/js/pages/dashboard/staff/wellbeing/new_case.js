@@ -2,6 +2,7 @@
 // page, the file of someone, or a distress signal. The bot proposes the member
 // of the cell who carries the least. Once the case is created, the page comes
 // back with it open.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const dialog = document.getElementById('wb-new');
@@ -119,10 +120,10 @@ async function create() {
       tagIds: [...form.querySelectorAll('[data-new-tag][aria-pressed="true"]')].map((tag) => tag.dataset.newTag),
     });
     dialog.close();
-    alert(created);
+    notices.success(created);
     location.assign(`${location.pathname}?${new URLSearchParams({ case: item.id })}`);
   } catch (error) {
-    alert((typeof error.reason === 'string' && error.reason) || failed);
+    notices.error((typeof error.reason === 'string' && error.reason) || failed);
   } finally {
     isCreating = false;
     creates.disabled = false;

@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use runique::serde_json::json;
 
 use super::{
     candidates::status_badge,

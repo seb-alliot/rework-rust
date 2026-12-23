@@ -1,7 +1,7 @@
 //! `GET /appeals` and `/appeals/{appeal_id}`: the appeals of a server, and one
 //! of them with what the staff needs to judge it.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{

@@ -11,7 +11,12 @@ use super::{
     overview::{Ask, read_annotations},
     time_series::Aggregate,
 };
-use crate::pages::dashboard::shared::translated_texts::{duration, percent, text};
+use crate::guild::analytics::response_times;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
+use crate::pages::dashboard::shared::{
+    page_links::channel_sheet,
+    translated_texts::{duration, percent, text},
+};
 
 /// What the bot answers to `/analytics/conversation/responses`.
 #[derive(Deserialize, Default)]
@@ -53,6 +58,7 @@ struct Daily {
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct ChannelSummary {
+    channel_id: String,
     name: Option<String>,
     turns: f64,
     unanswered_rate: Option<f64>,
@@ -81,6 +87,7 @@ struct Delay {
 #[derive(Serialize)]
 struct Row {
     name: String,
+    sheet: Option<String>,
     turns: String,
     median: String,
     unanswered: String,
@@ -93,8 +100,17 @@ struct Row {
 /// `None` when the bot didn't answer.
 pub async fn load(ask: &Ask<'_>) -> Option<Responses> {
     let path = format!("/analytics/conversation/responses?{}", ask.settings.query());
-    let (answer, annotations) =
-        tokio::join!(ask.visit.ask_bot::<Answer>(&path), read_annotations(ask),);
+    let (answer, annotations) = tokio::join!(
+        read_answer::<Answer>(async {
+            response_times::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&path)?,
+            )
+            .await
+        }),
+        read_annotations(ask),
+    );
     let answer = answer?;
     let total = &answer.total;
     let previous = &answer.previous;
@@ -244,6 +260,7 @@ pub async fn load(ask: &Ask<'_>) -> Option<Responses> {
         channels: channels
             .into_iter()
             .map(|channel| Row {
+                sheet: channel_sheet(ask.visit.guild_id(), &channel.channel_id),
                 name: channel
                     .name
                     .as_ref()

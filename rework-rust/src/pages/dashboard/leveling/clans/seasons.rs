@@ -1,6 +1,6 @@
 //! The season under way, and when the next ones start by themselves.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{Asked, answer::Overview, next_season, season_badge};
 use crate::pages::dashboard::shared::translated_texts::{Texts, texts};

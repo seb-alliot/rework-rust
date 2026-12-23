@@ -6,7 +6,7 @@
 //! `?vote=new` or `?vote={id}`, `?forum=new` or `?forum={id}`.
 use chrono_tz::Tz;
 use runique::prelude::Serialize;
-use runique::serde_json::json;
+use runique::prelude::serde_json::json;
 
 use super::saved::{CatalogRole, ForumAnswer, ForumCategory, ForumPost, VoteSite, VotesAnswer};
 use crate::common::format::without_accents;

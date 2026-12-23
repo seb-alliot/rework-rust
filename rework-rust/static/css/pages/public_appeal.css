@@ -1,0 +1,50 @@
+/* `/appeal/{guild_id}` (`pages/public_appeal.html`), over `public_form.css`. */
+.pa-head { display: flex; align-items: center; gap: 1rem; padding: 1.5rem; }
+.pa-head .pf-logo { flex-shrink: 0; width: 4rem; height: 4rem; margin: 0; }
+.pa-head > div { min-width: 0; }
+.pa-head h1 { margin: 0; font-size: 1.5rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-head p { margin: 0.25rem 0 0; color: var(--on-surface-variant); font-size: 0.875rem; }
+.pa-head p.pa-head__welcome { margin-top: 0.5rem; color: var(--form-color); line-height: 1.6; }
+.pa-states { display: grid; gap: 1rem; }
+.pa-notice { display: flex; flex-direction: column; align-items: center; padding: 2rem; text-align: center; }
+.pa-notice > .icon { margin-bottom: 1rem; color: color-mix(in srgb, var(--on-surface-variant) 30%, transparent); }
+.pa-notice h2 { margin: 0 0 0.5rem; font-size: 1.125rem; font-weight: 600; }
+.pa-notice p { margin: 0; color: var(--on-surface-variant); font-size: 0.875rem; line-height: 1.6; }
+.pa-notice p b { font-weight: 600; }
+.pa-notice p.pa-notice__reason { margin-top: 0.75rem; font-size: 0.75rem; }
+.pa-accent { color: var(--form-color); }
+.pa-discord { margin-top: 1.5rem; padding: 0.75rem 1.5rem; background: #5865f2; text-decoration: none; }
+.pa-asked { display: grid; gap: 1rem; padding: 1.5rem; border-color: rgb(59 130 246 / 0.3); }
+.pa-asked__head { display: flex; align-items: center; gap: 0.75rem; }
+.pa-asked__head .icon { flex-shrink: 0; color: #3b82f6; }
+.pa-asked__head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+.pa-asked__head p { margin: 0.125rem 0 0; color: var(--on-surface-variant); font-size: 0.75rem; }
+.pa-asked .pf-error { margin: 0; }
+.pa-thread { display: grid; gap: 0.75rem; max-height: 20rem; padding-right: 0.25rem; overflow-y: auto; }
+.pa-thread:empty { display: none; }
+.pa-thread > div { padding: 0.75rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 15%, transparent); border-radius: 0.5rem; background: var(--surface); font-size: 0.875rem; }
+.pa-thread > div.pa-thread__staff { border-color: rgb(59 130 246 / 0.2); background: rgb(59 130 246 / 0.05); }
+.pa-thread header { display: flex; justify-content: space-between; margin-bottom: 0.25rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.pa-thread p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pa-end { display: flex; justify-content: flex-end; }
+.pa-end--last { padding-bottom: 2rem; }
+.pa-history { display: grid; gap: 1rem; padding: 1.5rem; }
+.pa-history h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.875rem; font-weight: 600; }
+.pa-account { display: flex; align-items: center; gap: 0.75rem; padding: 1.25rem; }
+.pa-account img { width: 2.5rem; height: 2.5rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 999px; }
+.pa-account > div { flex: 1; min-width: 0; }
+.pa-account p { margin: 0; font-size: 0.875rem; font-weight: 600; }
+.pa-account p + p { margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; }
+.pa-sanctions { padding: 1.25rem; }
+.pa-sanction { padding: 0.75rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 20%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container) 40%, transparent); transition: border-color 0.15s, background 0.15s; }
+.pa-sanction--picked { border-color: color-mix(in srgb, var(--primary-color) 50%, transparent); background: color-mix(in srgb, var(--primary-color) 5%, transparent); }
+.pa-sanction label { display: flex; align-items: flex-start; gap: 0.75rem; cursor: pointer; }
+.pa-sanction input, .pa-native input { flex-shrink: 0; width: 1rem; height: 1rem; accent-color: var(--primary-color); }
+.pa-sanction input { margin-top: 0.25rem; }
+.pa-sanction label > span { flex: 1; min-width: 0; }
+.pa-sanction b { display: block; font-size: 0.875rem; font-weight: 600; }
+.pa-sanction b small { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; }
+.pa-sanction em { display: block; margin-top: 0.125rem; color: color-mix(in srgb, var(--on-surface-variant) 80%, transparent); font-size: 0.75rem; font-style: normal; overflow-wrap: anywhere; }
+.pa-sanction textarea { margin-top: 0.75rem; padding: 0.625rem 0.75rem; background: var(--surface); }
+.pa-native { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.75rem; font-size: 0.875rem; cursor: pointer; }
+.pa-native:hover { background: color-mix(in srgb, var(--surface-container) 50%, transparent); }

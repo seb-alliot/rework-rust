@@ -27,6 +27,15 @@ impl Tokens {
         3600
     }
 
+    /// An access token Discord gave earlier, with nothing to renew it.
+    pub fn without_renewal(access_token: String, expires_in: i64) -> Self {
+        Self {
+            access_token,
+            refresh_token: None,
+            expires_in,
+        }
+    }
+
     /// When the access token ends, in milliseconds.
     pub fn expires_at(&self, now: i64) -> i64 {
         now.saturating_add(self.expires_in.max(60).saturating_mul(1000))

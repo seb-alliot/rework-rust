@@ -1,8 +1,7 @@
 //! `GET /tickets/config`: how the support of the server is set up. These
-//! are settings of the server itself, even inside a network; saving them
-//! rebuilds the panel on Discord and stays with the bot.
+//! are settings of the server itself, even inside a network.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{
@@ -11,7 +10,8 @@ use crate::{
     guild::access::InGuild,
 };
 
-fn shown(server: &guild::Model) -> Value {
+/// The settings as the page reads them.
+pub(super) fn shown(server: &guild::Model) -> Value {
     merged([
         json!({
             "ticketReplyProfiles": server.ticket_reply_profiles,

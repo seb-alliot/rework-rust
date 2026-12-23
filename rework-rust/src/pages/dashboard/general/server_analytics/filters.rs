@@ -39,6 +39,13 @@ pub struct Asked {
     all: Option<String>,
 }
 
+impl Asked {
+    /// As it is asked, whatever it is.
+    pub fn period(&self) -> Option<&str> {
+        self.period.as_deref()
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Period {
     Days(u32),
@@ -82,10 +89,20 @@ impl ChartView {
     }
 }
 
+/// Another page than Analytics that holds a curve: its address, and what it
+/// says already that isn't the curve's.
+#[derive(Clone)]
+struct Place {
+    address: String,
+    kept: Vec<(&'static str, String)>,
+}
+
 /// What the page shows, read from its address.
 #[derive(Clone)]
 pub struct Settings {
     guild_id: String,
+    /// `None` in Analytics itself.
+    place: Option<Place>,
     pub period: Period,
     /// The bounds of a custom period, once applied.
     pub applied: Option<(String, String)>,
@@ -137,6 +154,18 @@ fn is_on(value: Option<&String>) -> bool {
     value.is_some_and(|value| value == "1")
 }
 
+fn with_params(address: &str, params: &[(&str, String)]) -> String {
+    let query: Vec<String> = params
+        .iter()
+        .map(|(name, value)| format!("{name}={}", urlencoding::encode(value)))
+        .collect();
+    if query.is_empty() {
+        address.to_string()
+    } else {
+        format!("{address}?{}", query.join("&"))
+    }
+}
+
 impl Settings {
     pub fn of(asked: Asked, guild_id: &str, limit: Option<u32>) -> Self {
         let mut period = match asked.period.as_deref() {
@@ -163,6 +192,7 @@ impl Settings {
         }
         Self {
             guild_id: guild_id.to_string(),
+            place: None,
             period,
             applied,
             compare: asked.compare.as_deref() != Some("0"),
@@ -180,6 +210,39 @@ impl Settings {
             smooth: is_on(asked.smooth.as_ref()),
             forecast: is_on(asked.forecast.as_ref()),
             all: filled(asked.all),
+        }
+    }
+
+    /// The settings of a curve shown by another page, over its own `days`.
+    pub fn elsewhere(
+        asked: Asked,
+        address: &str,
+        kept: Vec<(&'static str, String)>,
+        days: u32,
+    ) -> Self {
+        Self {
+            place: Some(Place {
+                address: address.to_string(),
+                kept,
+            }),
+            period: Period::Days(days),
+            applied: None,
+            ..Self::of(asked, "", None)
+        }
+    }
+
+    /// The settings of a sheet that follows the period alone, at its own `address`.
+    pub fn at(self, address: &str) -> Self {
+        let kept = self.period_params();
+        let days = self.days();
+        Self {
+            place: Some(Place {
+                address: address.to_string(),
+                kept,
+            }),
+            period: Period::Days(days),
+            applied: None,
+            ..self
         }
     }
 
@@ -252,18 +315,31 @@ impl Settings {
             + usize::from(self.exclude_staff)
     }
 
-    /// What the address holds, its usual values left out.
-    fn params(&self) -> Vec<(&'static str, String)> {
-        let mut params = Vec::new();
-        match self.period {
-            Period::Days(USUAL_DAYS) => {}
-            Period::Days(days) => params.push(("period", days.to_string())),
-            Period::Custom => params.push(("period", "custom".to_string())),
+    /// The period as the address holds it, nothing for the usual one.
+    fn period_params(&self) -> Vec<(&'static str, String)> {
+        if let Some(place) = &self.place {
+            return place.kept.clone();
         }
+        let mut params = match self.period {
+            Period::Days(USUAL_DAYS) => Vec::new(),
+            Period::Days(days) => vec![("period", days.to_string())],
+            Period::Custom => vec![("period", "custom".to_string())],
+        };
         if let Some((from, to)) = &self.applied {
             params.push(("from", from.clone()));
             params.push(("to", to.clone()));
         }
+        params
+    }
+
+    /// The link to `address` over the same period.
+    pub fn over_period(&self, address: &str) -> String {
+        with_params(address, &self.period_params())
+    }
+
+    /// What the address holds, its usual values left out.
+    fn params(&self) -> Vec<(&'static str, String)> {
+        let mut params = self.period_params();
         if !self.compare {
             params.push(("compare", "0".to_string()));
         }
@@ -352,6 +428,9 @@ impl Settings {
 
     /// The address of the view `tab`.
     pub fn address(&self, tab: &str) -> String {
+        if let Some(place) = &self.place {
+            return place.address.clone();
+        }
         if tab == "overview" {
             format!("{}/analytics", home_of(&self.guild_id))
         } else {
@@ -369,15 +448,7 @@ impl Settings {
                 params.push((name, value.clone()));
             }
         }
-        let query: Vec<String> = params
-            .iter()
-            .map(|(name, value)| format!("{name}={}", urlencoding::encode(value)))
-            .collect();
-        if query.is_empty() {
-            self.address(tab)
-        } else {
-            format!("{}?{}", self.address(tab), query.join("&"))
-        }
+        with_params(&self.address(tab), &params)
     }
 
     /// The fields a form of the page sends along with its own.

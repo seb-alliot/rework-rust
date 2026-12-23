@@ -6,6 +6,8 @@ use runique::{prelude::*, translation::current_lang};
 
 use super::{PATH, Rights};
 use crate::common::format::is_discord_id;
+use crate::guild::tickets::transcript_reading;
+use crate::pages::dashboard::shared::route_answers::{path_with, query_in, read_answer};
 use crate::pages::dashboard::shared::{
     discord_conversation::{Conversation, ShownMessage, user_name},
     member_visit::Visit,
@@ -135,14 +137,29 @@ pub async fn load(
         && id
             .chars()
             .all(|character| character.is_ascii_alphanumeric() || matches!(character, '_' | '-'));
-    let read_path = format!("/tickets/transcripts/{id}");
-    let (answer, read) = tokio::join!(visit.ask_bot::<ListAnswer>(&list_path), async {
-        if is_id {
-            Some(visit.ask_bot::<ReadAnswer>(&read_path).await)
-        } else {
-            None
+    let (answer, read) = tokio::join!(
+        read_answer::<ListAnswer>(async {
+            transcript_reading::read(visit.engine(), visit.member.clone(), query_in(&list_path)?)
+                .await
+        }),
+        async {
+            if is_id {
+                Some(
+                    read_answer::<ReadAnswer>(async {
+                        transcript_reading::read_one(
+                            visit.engine(),
+                            visit.member.clone(),
+                            path_with("transcript_id", &id)?,
+                        )
+                        .await
+                    })
+                    .await,
+                )
+            } else {
+                None
+            }
         }
-    });
+    );
     let guild = visit.guild_id();
     let list = link_to(
         guild,

@@ -1,0 +1,157 @@
+{# What is in a channel, and what was taken out of it. `posted`: a `Posted`,
+   `deleted`: a `Deleted`, of
+   `pages/dashboard/general/server_analytics/channel_sheet/messages.rs`. #}
+{% component channel_posted(posted, text) %}
+{% <section_card> %}
+<dl class="case-kpis case-kpis--3">
+    <div>
+        <dt>{{ <icon name="paperclip" size={13} /> }}{{ text.chd_counter_attachments }}</dt>
+        <dd>
+            {{ posted.attachments }}
+        </dd>
+    </div>
+    <div>
+        <dt>{{ <icon name="reply" size={13} /> }}{{ text.chd_counter_replies }}</dt>
+        <dd>
+            {{ posted.replies }}
+        </dd>
+    </div>
+    <div>
+        <dt>{{ <icon name="cpu" size={13} /> }}{{ text.chd_counter_bots }}</dt>
+        <dd>
+            {{ posted.from_bots }}
+        </dd>
+    </div>
+</dl>
+{% </section_card> %}
+<div class="member-pair">
+    {% <section_card title={text.chd_pinned_title} flush={true}> %}
+    {% if posted.pinned %}
+        <ul class="case-list sheet-tall">
+            {% for pinned in posted.pinned %}
+                <li>
+                    <small>{{ pinned.author }} · {{ <local_date date={pinned.date} /> }}</small>
+                    <p class="sheet-text">{{ pinned.content }}</p>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="sheet-none">{{ text.chd_no_pinned }}</p>
+    {% endif %}
+    {% </section_card> %}
+    {% <section_card title={text.chd_threads_title} flush={true}> %}
+    {% if posted.threads %}
+        <ul class="case-list sheet-tall">
+            {% for thread in posted.threads %}
+                <li class="sheet-line">
+                    <span><b>{{ thread.name }}</b><small>{{ thread.detail }}</small></span>
+                    {% if thread.state %}{{ <badge label={thread.state[0]} tone={thread.state[1]} /> }}{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="sheet-none">{{ text.chd_no_threads }}</p>
+    {% endif %}
+    {% </section_card> %}
+</div>
+{% <section_card title={text.chd_recent_messages} flush={true}> %}
+{% if posted.messages %}
+    {{ <channel_messages messages={posted.messages} text={text} /> }}
+{% else %}
+    <p class="sheet-none">{{ posted.empty }}</p>
+{% endif %}
+{% </section_card> %}
+{% if posted.links %}
+    {% <section_card title={text.chd_links_title} flush={true}> %}
+    <ul class="case-list">
+        {% for link in posted.links %}
+            <li class="sheet-line">
+                <span><b>{{ link.server }} · {{ link.channel }}</b><small>{{ link.direction }}</small></span>
+                {{ <badge label={link.state} tone={link.tone} /> }}
+            </li>
+        {% endfor %}
+    </ul>
+    {% </section_card> %}
+{% endif %}
+{% endcomponent channel_posted %}
+{# `messages`: `Shown`s of the same file. #}
+{% component channel_messages(messages, text) %}
+<ul class="case-messages sheet-tall">
+    {% for message in messages %}
+        <li>
+            <div class="sheet-about">
+                {{ <sheet_person person={message.author} /> }}
+                {% if message.has_media %}<span class="sheet-media">{{ text.chd_has_media }}</span>{% endif %}
+                {% if message.deleted %}<span>{{ <dated_text said={message.deleted} /> }}</span>{% endif %}
+            </div>
+            {{ <discord_conversation messages={message.drawn} text={text} /> }}
+            {% if message.is_empty %}
+                <p class="case-quiet">
+                    <em>{{ text.chd_empty_message }}</em>
+                </p>
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>
+{% endcomponent channel_messages %}
+{% component channel_deleted(deleted, text) %}
+{% if not deleted.is_recorded %}
+    {% <section_card> %}
+    <p class="sheet-none">{{ text.chd_logging_required }}</p>
+    {% </section_card> %}
+{% else %}
+    {% <section_card> %}
+    <dl class="case-kpis case-kpis--2">
+        <div>
+            <dt>{{ <icon name="trash" size={13} /> }}{{ text.chd_deleted_messages }}</dt>
+            <dd class="is-alert">
+                {{ deleted.deleted }}
+            </dd>
+        </div>
+        <div>
+            <dt>{{ <icon name="edit-3" size={13} /> }}{{ text.chd_edited_messages }}</dt>
+            <dd>
+                {{ deleted.edited }}
+            </dd>
+        </div>
+    </dl>
+    {% </section_card> %}
+    <div class="sheet-split sheet-split--narrow-first">
+        {% <section_card title={text.chd_top_deleted} flush={true}> %}
+        {% if deleted.most %}
+            <ul class="case-list">
+                {% for author in deleted.most %}
+                    <li class="sheet-line">
+                        {{ <sheet_person person={author[0]} /> }}<span class="is-alert">{{ author[1] }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="sheet-none">{{ text.chd_no_deleted }}</p>
+        {% endif %}
+        {% </section_card> %}
+        {% <section_card title={text.chd_recent_deleted} flush={true}> %}
+        {% if deleted.messages %}
+            {{ <channel_messages messages={deleted.messages} text={text} /> }}
+        {% else %}
+            <p class="sheet-none">{{ text.chd_no_deleted }}</p>
+        {% endif %}
+        {% </section_card> %}
+    </div>
+{% endif %}
+{% if deleted.alerts %}
+    {% <section_card title={text.chd_health_alerts} flush={true}> %}
+    <ul class="case-list">
+        {% for alert in deleted.alerts %}
+            <li>
+                <p class="case-list__head">
+                    <b>{{ alert.kind }}</b>{{ <badge label={alert.status} /> }}
+                </p>
+                <p class="case-quiet">{{ alert.reason }}</p>
+                <p class="case-quiet">{{ <local_date date={alert.date} /> }} · {{ alert.confidence }}</p>
+            </li>
+        {% endfor %}
+    </ul>
+    {% </section_card> %}
+{% endif %}
+{% endcomponent channel_deleted %}

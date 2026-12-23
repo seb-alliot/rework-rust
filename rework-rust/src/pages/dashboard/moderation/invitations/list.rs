@@ -245,6 +245,8 @@ struct MenuItem {
     writes: Option<String>,
     body: Option<&'static str>,
     confirms: Option<String>,
+    confirm_label: Option<String>,
+    tone: &'static str,
     says: Option<String>,
     danger: bool,
 }
@@ -310,6 +312,8 @@ fn menu(invite: &Invite, details: String, names: String, at: &Where) -> Vec<Menu
         icon: "trash-2",
         writes: Some(format!("POST {api}/purge")),
         confirms: Some(text_with("iv_purge_confirm", &[("code", code)])),
+        confirm_label: Some(text("iv_purge")),
+        tone: "danger",
         says: Some(text_with("iv_purge_done", &[("count", "{purgedCount}")])),
         danger: true,
         ..MenuItem::default()

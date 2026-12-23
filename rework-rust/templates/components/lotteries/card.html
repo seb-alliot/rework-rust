@@ -34,6 +34,7 @@
                     <button class="btn btn-primary btn-sm"
                             type="button"
                             data-writes="POST {{ url }}/publish"
+                            data-confirms-label="{{ text.lot_btn_publish }}"
                             data-confirms="{{ card.questions.publish }}"
                             data-tells-why
                             {% if card.blocker %}disabled title="{{ card.blocker }}"{% endif %}>
@@ -50,6 +51,7 @@
                     <button class="btn btn-ghost btn-sm btn-icon"
                             type="button"
                             data-writes="DELETE {{ url }}"
+                            data-confirms-label="{{ text.lot_btn_delete }}"
                             data-confirms="{{ card.questions.delete }}"
                             data-tells-why
                             aria-label="{{ text.lot_btn_delete }}"
@@ -61,6 +63,8 @@
                     <button class="btn btn-secondary btn-sm"
                             type="button"
                             data-writes="POST {{ url }}/draw"
+                            data-confirms-label="{{ text.lot_btn_draw }}"
+                            data-confirms-tone="warning"
                             data-confirms="{{ card.questions.draw }}"
                             data-tells-why>
                         {{ <icon name="gift" size={15} /> }}{{ text.lot_btn_draw }}
@@ -68,6 +72,8 @@
                     <button class="btn btn-danger btn-sm"
                             type="button"
                             data-writes="POST {{ url }}/cancel"
+                            data-confirms-label="{{ text.lot_btn_cancel }}"
+                            data-confirms-tone="danger"
                             data-confirms="{{ card.questions.cancel }}"
                             data-tells-why>
                         {{ <icon name="x" size={15} /> }}{{ text.lot_btn_cancel }}
@@ -199,6 +205,8 @@
                                 <button class="btn btn-ghost btn-sm"
                                         type="button"
                                         data-writes="POST {{ url }}/winners/{{ winner.id }}/reroll"
+                                        data-confirms-label="{{ text.lot_btn_reroll }}"
+                                        data-confirms-tone="warning"
                                         data-confirms="{{ winner.reroll_question }}"
                                         data-tells-why>
                                     {{ <icon name="rotate-ccw" size={15} /> }}{{ text.lot_btn_reroll }}

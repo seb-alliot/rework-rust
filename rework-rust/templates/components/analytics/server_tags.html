@@ -24,7 +24,7 @@
                             </span>
                             <div class="content-bars__body">
                                 <div class="content-bars__head">
-                                    <span class="content-bars__label">{{ server.label }}</span>
+                                    <span class="content-bars__label">{{ <sheet_link name={server.label} href={server.sheet} /> }}</span>
                                     <span class="content-bars__sub">{{ server.sub }}</span>
                                 </div>
                                 <span class="analytics-bar-list__track"><span class="analytics-bar-list__fill"
@@ -65,7 +65,7 @@
                             data-name="{{ wearer.searched }}"
                             data-group="{{ wearer.server_id }}">
                             <span class="tags__who">{{ <linked_user member={wearer.member} detail={wearer.server} size="md" /> }}</span>
-                            {{ <server_tag tag={wearer.tag} badge_url={wearer.badge} /> }}
+                            {{ <server_tag tag={wearer.tag} badge_url={wearer.badge} title={wearer.server} href={wearer.sheet or ""} /> }}
                         </li>
                     {% endfor %}
                 </ul>

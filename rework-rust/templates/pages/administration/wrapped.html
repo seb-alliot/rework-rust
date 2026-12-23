@@ -1,0 +1,224 @@
+{% extends "layouts/administration.html" %}
+{# `wrapped`: a `WrappedPage` of `pages/administration/wrapped/mod.rs`. #}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/badge.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/list_group.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/slides.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/player.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/recap.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/sticker.css" %}'>
+    <link rel="stylesheet" href='{% static "css/pages/wrapped/portal.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/wrapped.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = wrapped.text %}
+    <div class="console__parts"
+         data-wrapped
+         data-said="{{ wrapped.said | json_encode }}"
+         data-words="{{ wrapped.words | json_encode }}">
+        <div id="wrapped-failure"
+             data-live-part=""
+             {% if not wrapped.failure %}hidden{% endif %}>
+            {% if wrapped.failure %}{{ <callout level="danger" title={text.cns_wrp_failed} text={wrapped.failure} /> }}{% endif %}
+        </div>
+        {% <admin_card title={text.cns_wrp_target} icon="target" tone="primary" description={text.cns_wrp_target_about}> %}
+        <form class="wrapped-tools" id="wrapped-target" novalidate>
+            <div class="wrapped-tools__fields">
+                {% <field id="wrapped-guild" label={text.cns_col_server}> %}
+                {% if wrapped.servers %}
+                    <select class="input" id="wrapped-guild" name="guild">
+                        {% for server in wrapped.servers %}
+                            <option value="{{ server.id }}"
+                                    data-name="{{ server.name }}"
+                                    {% if server.id == wrapped.guild %}selected{% endif %}>{{ server.name }} ({{ server.id }})</option>
+                        {% endfor %}
+                    </select>
+                {% else %}
+                    <input class="input"
+                           id="wrapped-guild"
+                           name="guild"
+                           value="{{ wrapped.guild }}"
+                           placeholder="{{ text.cns_wrp_server_ph }}">
+                {% endif %}
+                {% </field> %}
+                {% <field id="wrapped-user" label={text.cns_wrp_member_id}> %}
+                <input class="input"
+                       id="wrapped-user"
+                       name="user"
+                       value="{{ wrapped.user_id }}"
+                       placeholder="{{ text.cns_wrp_member_ph }}">
+                {% </field> %}
+                <div class="wrapped-tools__kind">
+                    <span class="field__label" aria-hidden="true">{{ text.cns_wrp_col_type }}</span>
+                    {{ <segmented name="kind" label={text.cns_wrp_type_label} options={wrapped.kinds} value="member" /> }}
+                </div>
+                {% <field id="wrapped-as-of" label={text.cns_wrp_as_of}> %}
+                <input class="input" id="wrapped-as-of" name="asOf" type="date">
+                {% </field> %}
+            </div>
+            <div class="wrapped-tools__actions">
+                <button class="btn btn-primary btn-md"
+                        type="button"
+                        data-does="generate"
+                        data-needs-target>
+                    {{ <icon name="refresh-cw" size={15} /> }}
+                    {{ text.cns_wrp_generate }}
+                </button>
+                <button class="btn btn-secondary btn-md"
+                        type="button"
+                        data-does="raw"
+                        data-needs-target>
+                    {{ <icon name="code" size={15} /> }}
+                    {{ text.cns_wrp_raw }}
+                </button>
+                <button class="btn btn-secondary btn-md"
+                        type="button"
+                        data-does="preview"
+                        data-needs-target>
+                    {{ <icon name="play" size={15} /> }}
+                    {{ text.cns_wrp_preview }}
+                </button>
+            </div>
+        </form>
+        {% </admin_card> %}
+        {% <admin_card title={text.cns_wrp_lock} icon="lock" description={text.cns_wrp_lock_about}> %}
+        <div class="wrapped-tools" id="wrapped-lock" data-live-part="">
+            {% if wrapped.lock %}
+                <div class="wrapped-facts">
+                    {% if wrapped.lock.is_open %}
+                        {{ <admin_badge label={text.cns_wrp_open_all} tone="success" dot={true} /> }}
+                    {% else %}
+                        {{ <admin_badge label={text.cns_wrp_locked} tone="warning" dot={true} /> }}
+                    {% endif %}
+                    <span>{{ text.cns_wrp_opening }} <b>{{ <local_date date={wrapped.lock.opens} /> }}</b></span>
+                    <span>{{ text.cns_wrp_freeze }} <b>{{ <local_date date={wrapped.lock.freezes} /> }}</b></span>
+                    <span>{{ text.cns_wrp_override }} <b>{{ wrapped.lock.exception }}</b></span>
+                </div>
+            {% endif %}
+            {% set lock = "PUT /api/admin/wrapped/lock/" ~ wrapped.guild %}
+            <div class="wrapped-tools__actions">
+                <button class="btn btn-secondary btn-md"
+                        type="button"
+                        data-writes="{{ lock }}"
+                        data-body='{"open": true}'
+                        data-confirms="{{ text.cns_wrp_open_question }}"
+                        data-confirms-label="{{ text.cns_wrp_open_confirm }}"
+                        data-confirms-tone="warning"
+                        data-tells-why
+                        data-says="{{ text.wr_admin_lock_open }}"
+                        {% if not wrapped.has_server %}disabled{% endif %}>
+                    {{ <icon name="unlock" size={15} /> }}
+                    {{ text.cns_wrp_open }}
+                </button>
+                <button class="btn btn-secondary btn-md"
+                        type="button"
+                        data-writes="{{ lock }}"
+                        data-body='{"open": false}'
+                        data-tells-why
+                        data-says="{{ text.wr_admin_lock_closed }}"
+                        {% if not wrapped.has_server %}disabled{% endif %}>
+                    {{ <icon name="lock" size={15} /> }}
+                    {{ text.cns_wrp_close }}
+                </button>
+                <button class="btn btn-ghost btn-md"
+                        type="button"
+                        data-writes="{{ lock }}"
+                        data-body='{"open": null}'
+                        data-tells-why
+                        data-says="{{ text.wr_admin_lock_reset }}"
+                        {% if not wrapped.has_server %}disabled{% endif %}>{{ text.cns_wrp_reset }}</button>
+                <button class="btn btn-danger btn-md"
+                        type="button"
+                        data-purges
+                        data-writes="DELETE /api/admin/wrapped/guilds/{{ wrapped.guild }}"
+                        data-confirms="{{ text.cns_wrp_purge_question }}"
+                        data-confirms-label="{{ text.cns_wrp_purge_confirm }}"
+                        data-tells-why
+                        data-says="{{ wrapped.purged }}"
+                        {% if not wrapped.has_server %}disabled{% endif %}>
+                    {{ <icon name="trash" size={15} /> }}
+                    {{ text.cns_wrp_purge }}
+                </button>
+            </div>
+        </div>
+        {% </admin_card> %}
+        <div data-announces {% if not wrapped.has_server %}hidden{% endif %}>
+            {% <admin_card title={text.cns_wrp_announce} icon="send" description={text.cns_wrp_announce_about}> %}
+            {{ <wrapped_announcement announcement={wrapped.announcement} text={text} /> }}
+            {% </admin_card> %}
+        </div>
+        {% <admin_card title={text.cns_wrp_generations} icon="database" description={text.cns_wrp_generations_about}> %}
+        <div class="admin-table wrapped-table" id="wrapped-generations" data-live-part="">
+            {% if wrapped.generations %}
+                <table aria-label="{{ text.cns_wrp_generations_label }}">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.cns_wrp_col_type }}</th>
+                            <th scope="col">{{ text.cns_wrp_col_route }}</th>
+                            <th scope="col">{{ text.cns_wrp_col_computed }}</th>
+                            <th scope="col">{{ text.cns_wrp_col_length }}</th>
+                            <th scope="col">{{ text.cns_wrp_col_size }}</th>
+                            <th scope="col">{{ text.cns_wrp_col_frozen }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for made in wrapped.generations %}
+                            <tr>
+                                <td>
+                                    <b>{{ made.kind }}</b>
+                                    {% if made.user_id %}<p class="is-code">{{ made.user_id }}</p>{% endif %}
+                                </td>
+                                <td>{{ text.cns_wrp_small if made.is_small else text.cns_wrp_full }}</td>
+                                <td>{{ <local_date date={made.computed} /> }}</td>
+                                <td>{{ made.length }}</td>
+                                <td>{{ made.size }}</td>
+                                <td>{{ <local_date date={made.frozen} /> }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="admin-none">{{ text.cns_wrp_generations_none }}</p>
+            {% endif %}
+        </div>
+        {% </admin_card> %}
+        <div data-raw hidden>
+            {% <admin_card title={text.cns_wrp_raw_title} icon="code" description={text.cns_wrp_raw_about}> %}
+            <div class="wrapped-tools">
+                <div class="wrapped-facts">
+                    <span class="admin-badge admin-badge--primary" data-raw-part="kind"></span>
+                    <span data-raw-part="made"></span>
+                </div>
+                <div class="wrapped-gaps">
+                    <p>
+                        <b data-raw-part="title"></b>
+                    </p>
+                    <div data-raw-part="gaps"></div>
+                    <p data-raw-part="none">{{ text.cns_wrp_gaps_none }}</p>
+                    <p data-raw-part="dropped"></p>
+                </div>
+                <pre class="wrapped-json"
+                     role="region"
+                     tabindex="0"
+                     aria-label="{{ text.cns_wrp_json_label }}"
+                     data-raw-part="json"></pre>
+            </div>
+            {% </admin_card> %}
+        </div>
+        <div data-wrapped-stage></div>
+        {{ <wrapped_parts text={text} mine={true} /> }}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/wrapped.js" %}'></script>
+{% endblock scripts %}

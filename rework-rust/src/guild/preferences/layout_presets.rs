@@ -1,13 +1,14 @@
 //! `/api/dashboard/guilds/{guild_id}/layout-presets`: the layouts of the home
 //! page a member saved under a name, to put back later or to share with a
 //! link.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 use sea_orm::{Condition, TransactionTrait};
-use serde_json::{Value, json};
 
 use super::{ActiveModel as SettingsChange, Column as SettingsColumn, Entity as Settings};
 use crate::{
     auth::signed_in::SignedIn,
+    cache::shared_with_bot::forget_server_at_once,
     common::{
         crypto::random_text, db::now, format::iso_date, request::JsonBody, response::Failure,
     },
@@ -56,7 +57,9 @@ pub async fn create(
         is_public: Set(is_public.unwrap_or(false)),
         ..sent.saved_by(&member.guild_id, &member.session.user_id)
     };
-    created(preset.insert(&engine.db).await?)
+    let preset = preset.insert(&engine.db).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
+    created(preset)
 }
 
 /// `POST /layout-presets/import`: a preset someone else shared, kept as the
@@ -75,7 +78,9 @@ pub async fn import(
         is_public: Set(false),
         ..sent.saved_by(&member.guild_id, &member.session.user_id)
     };
-    created(preset.insert(&engine.db).await?)
+    let preset = preset.insert(&engine.db).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
+    created(preset)
 }
 
 /// `DELETE /layout-presets/{preset_id}`
@@ -93,6 +98,7 @@ pub async fn remove(
     if removed.rows_affected == 0 {
         return Err(not_found());
     }
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }
 
@@ -121,6 +127,7 @@ pub async fn share(
     shared.share_token = Set(Some(token.clone()));
     shared.is_public = Set(true);
     shared.update(db).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({
         "shareToken": token,
         "shareUrl": format!("/?importPreset={token}"),
@@ -161,6 +168,7 @@ pub async fn apply(
         .exec(&transaction)
         .await?;
     transaction.commit().await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true, "layout": preset.layout })).into_response())
 }
 

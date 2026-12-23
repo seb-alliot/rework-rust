@@ -1,12 +1,15 @@
 //! The threads the bot opens under new messages: one form for the rules of a
 //! channel. The address says which one is edited (`?config=`).
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
-use serde_json::Value;
 
 use super::{
     Asked,
     choice_cards::{Card, Described, cards},
 };
+use crate::guild::access::Own;
+use crate::guild::channels::auto_threads;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::{
     common::format::is_discord_id,
     pages::dashboard::shared::{
@@ -121,7 +124,7 @@ struct Config {
     trigger: String,
     conditions: Value,
     naming_mode: String,
-    naming_rules: Vec<NamingRule>,
+    naming_rules: Option<Vec<NamingRule>>,
     archive_minutes: i64,
     rename_permission: String,
     allow_bots: bool,
@@ -143,7 +146,7 @@ impl Default for Config {
             trigger: "all".to_string(),
             conditions: Value::Null,
             naming_mode: "first_line".to_string(),
-            naming_rules: Vec::new(),
+            naming_rules: None,
             archive_minutes: 1440,
             rename_permission: "moderators".to_string(),
             allow_bots: false,
@@ -239,7 +242,10 @@ struct Tried {
 
 pub async fn load(visit: &Visit, here: &str, asked: &Asked) -> Option<AutoThreads> {
     let (answer, channels, roles) = tokio::join!(
-        visit.ask_bot::<Answer>("/auto-thread/configs"),
+        read_answer::<Answer>(auto_threads::read_configs(
+            visit.engine(),
+            Own(visit.member.clone())
+        )),
         form_choices::text_channels(visit),
         form_choices::roles(visit),
     );
@@ -402,7 +408,12 @@ impl Edited {
                 })
                 .collect(),
             namings: picked(&NAMINGS, &settings.naming_mode),
-            rules: settings.naming_rules.iter().map(RuleRow::of).collect(),
+            rules: settings
+                .naming_rules
+                .iter()
+                .flatten()
+                .map(RuleRow::of)
+                .collect(),
             new_rule: RuleRow::of(&NamingRule {
                 kind: "template".to_string(),
                 value: Some("{displayName}".to_string()),

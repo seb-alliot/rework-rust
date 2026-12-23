@@ -1,0 +1,35 @@
+/* What lays the home page out: the bar, the tools of each block, the library and
+   the layouts kept. */
+.home--editing .home-block { outline: 1px dashed var(--outline-variant); outline-offset: 2px; cursor: grab; }
+.home--editing .home-block__body { padding-top: 2.75rem; opacity: 0.85; }
+.home-block--dragged { opacity: 0.4; }
+.home--editing .home-block--target { outline: 2px solid var(--primary-color); }
+.home-tools { position: absolute; z-index: 2; top: 0.5rem; right: 0.5rem; display: flex; gap: 0.125rem; padding: 0.125rem; border: 1px solid var(--outline-variant); border-radius: 999px; background: var(--surface-container); cursor: default; }
+.home-tools__size { min-width: 2.25rem; padding-inline: 0.375rem; font-variant-numeric: tabular-nums; }
+.home-handle { position: absolute; z-index: 1; border-radius: 999px; background: var(--outline-variant); touch-action: none; }
+.home-handle:hover { background: var(--primary-color); }
+.home-handle--cols { top: 50%; right: 0.125rem; width: 0.3125rem; height: 2.5rem; transform: translateY(-50%); cursor: ew-resize; }
+.home-handle--rows { bottom: 0.125rem; left: 50%; width: 2.5rem; height: 0.3125rem; transform: translateX(-50%); cursor: ns-resize; }
+
+.home-bar { position: fixed; z-index: 30; bottom: 1.25rem; left: 50%; display: flex; align-items: center; gap: 0.375rem; max-width: calc(100vw - 1.5rem); padding: 0.5rem; border: 1px solid var(--outline-variant); border-radius: 999px; background: var(--surface-container); box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.4); transform: translateX(-50%); }
+.home-said { position: fixed; z-index: 40; bottom: 5.5rem; left: 50%; max-width: calc(100vw - 2rem); padding: 0.625rem 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-high); color: var(--on-surface); font-size: 0.8125rem; transform: translateX(-50%); }
+
+.home-library, .home-presets { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.home-library { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.home-library--templates { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+.home-choice { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.875rem; background: var(--surface-container-lowest); }
+.home-choice--picks { width: 100%; height: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.home-choice--picks:hover { border-color: var(--primary-color); background: var(--surface-hover); }
+.home-choice__title { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.8125rem; font-weight: 600; }
+.home-choice__icon { display: grid; flex: none; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 0.5rem; background: var(--surface-container); color: var(--on-surface-variant); }
+.home-choice__end { display: flex; justify-content: flex-end; margin-top: auto; }
+.home-presets__title { margin: 0 0 0.5rem; font-size: 0.8125rem; font-weight: 600; }
+.home-choice > .home-presets__title { margin: 0; }
+.home-presets__fields { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; }
+.home-presets__fields .input { flex: 1 1 12rem; }
+.home-preset { display: flex; align-items: center; gap: 0.25rem; padding: 0.625rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.home-preset > div { flex: 1; min-width: 0; }
+
+@media (max-width: 767px) {
+  .home-bar__wide, .home-tools__size, .home-handle { display: none; }
+}

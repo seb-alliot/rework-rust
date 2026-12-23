@@ -1,7 +1,7 @@
 //! What is beside the planning: the tasks with no day yet, the absences to
 //! decide, the member's day.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     address::Address,

@@ -5,8 +5,10 @@
 {% set place = "js/shared/place_by_button.js" %}
 {% set styles = "js/shared/computed_styles.js" %}
 {% set zones = "js/shared/zoned_time.js" %}
+{% set dates = "js/shared/local_dates.js" %}
 {% set floors = "js/pages/dashboard/economy/rpg/tower/floors.js" %}
 {% set undo = "js/shared/undo.js" %}
+{% set notices = "js/shared/notices.js" %}
 {% set live = "js/shared/live_updates.js" %}
 {% set parts = "js/shared/live_parts.js" %}
 {% set marks = "js/shared/discord_markdown.js" %}
@@ -21,6 +23,30 @@
 {% set staff_moves = "js/pages/dashboard/staff/staff_moves.js" %}
 {% set xlsx = "js/shared/xlsx_file.js" %}
 {% set tag_automod = "components/tag_automod/tag_automod.js" %}
+{% set public_look = "js/shared/public_look.js" %}
+{% set rich_editor = "js/vendor/rich_editor.js" %}
+{% set search_focus = "components/forms/search_focus.js" %}
+{% set palette_search = "components/navigation/palette_search.js" %}
+{% set site_shared = "js/shared/site/index.js" %}
+{# Read by `pages/wrapped.html`, `pages/my_wrapped.html`, and the dashboard, which
+   opens the portal to them. #}
+{% set wrapped_modules = [
+    ["texts", "js/pages/wrapped/texts.js"],
+    ["art", "js/pages/wrapped/art.js"],
+    ["stories", "js/pages/wrapped/stories.js"],
+    ["sound", "js/pages/wrapped/sound.js"],
+    ["slides", "js/pages/wrapped/slides.js"],
+    ["player", "js/pages/wrapped/player.js"],
+    ["recap", "js/pages/wrapped/recap.js"],
+    ["portal", "js/pages/wrapped/portal.js"],
+    ["share-images", "js/pages/wrapped/share_images.js"],
+    ["share", "js/pages/wrapped/share.js"],
+    ["experience", "js/pages/wrapped/experience.js"],
+    ["sharing", "js/pages/wrapped/sharing.js"],
+    ["discord", "js/pages/wrapped/discord.js"],
+    ["compare", "js/pages/wrapped/compare.js"],
+    ["reactions", "js/pages/wrapped/reactions.js"]
+] %}
 <script {% csp %} type="importmap">
 {
   "imports": {
@@ -28,8 +54,10 @@
     "kotbo/place": "{{ place | static | safe }}",
     "kotbo/styles": "{{ styles | static | safe }}",
     "kotbo/zoned-time": "{{ zones | static | safe }}",
+    "kotbo/dates": "{{ dates | static | safe }}",
     "kotbo/tower-floors": "{{ floors | static | safe }}",
     "kotbo/undo": "{{ undo | static | safe }}",
+    "kotbo/notices": "{{ notices | static | safe }}",
     "kotbo/live": "{{ live | static | safe }}",
     "kotbo/live-parts": "{{ parts | static | safe }}",
     "kotbo/markdown": "{{ marks | static | safe }}",
@@ -43,15 +71,25 @@
     "kotbo/form-preview": "{{ form_preview | static | safe }}",
     "kotbo/staff-moves": "{{ staff_moves | static | safe }}",
     "kotbo/xlsx": "{{ xlsx | static | safe }}",
-    "kotbo/tag-automod": "{{ tag_automod | static | safe }}"
+    "kotbo/tag-automod": "{{ tag_automod | static | safe }}",
+    "kotbo/public-look": "{{ public_look | static | safe }}",
+    "kotbo/search-focus": "{{ search_focus | static | safe }}",
+    "kotbo/palette-search": "{{ palette_search | static | safe }}",
+    "kotbo/rich-editor": "{{ rich_editor | static | safe }}",
+    "kotbo/site": "{{ site_shared | static | safe }}"
+    {%- if wrapped is defined or shell is defined %}{% for module in wrapped_modules %},
+    "kotbo/wrapped-{{ module[0] }}": "{{ module[1] | static | safe }}"
+    {%- endfor %}{% endif %}
   }{% if send | static_integrity %},
   "integrity": {
     "{{ send | static | safe }}": "{{ send | static_integrity | safe }}",
     "{{ place | static | safe }}": "{{ place | static_integrity | safe }}",
     "{{ styles | static | safe }}": "{{ styles | static_integrity | safe }}",
     "{{ zones | static | safe }}": "{{ zones | static_integrity | safe }}",
+    "{{ dates | static | safe }}": "{{ dates | static_integrity | safe }}",
     "{{ floors | static | safe }}": "{{ floors | static_integrity | safe }}",
     "{{ undo | static | safe }}": "{{ undo | static_integrity | safe }}",
+    "{{ notices | static | safe }}": "{{ notices | static_integrity | safe }}",
     "{{ live | static | safe }}": "{{ live | static_integrity | safe }}",
     "{{ parts | static | safe }}": "{{ parts | static_integrity | safe }}",
     "{{ marks | static | safe }}": "{{ marks | static_integrity | safe }}",
@@ -65,7 +103,15 @@
     "{{ form_preview | static | safe }}": "{{ form_preview | static_integrity | safe }}",
     "{{ staff_moves | static | safe }}": "{{ staff_moves | static_integrity | safe }}",
     "{{ xlsx | static | safe }}": "{{ xlsx | static_integrity | safe }}",
-    "{{ tag_automod | static | safe }}": "{{ tag_automod | static_integrity | safe }}"
+    "{{ tag_automod | static | safe }}": "{{ tag_automod | static_integrity | safe }}",
+    "{{ public_look | static | safe }}": "{{ public_look | static_integrity | safe }}",
+    "{{ search_focus | static | safe }}": "{{ search_focus | static_integrity | safe }}",
+    "{{ palette_search | static | safe }}": "{{ palette_search | static_integrity | safe }}",
+    "{{ rich_editor | static | safe }}": "{{ rich_editor | static_integrity | safe }}",
+    "{{ site_shared | static | safe }}": "{{ site_shared | static_integrity | safe }}"
+    {%- if wrapped is defined or shell is defined %}{% for module in wrapped_modules %},
+    "{{ module[1] | static | safe }}": "{{ module[1] | static_integrity | safe }}"
+    {%- endfor %}{% endif %}
   }{% endif %}
 }
 </script>

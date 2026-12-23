@@ -8,12 +8,14 @@ use super::{
     overview::until_one_gets_there,
 };
 use crate::{
-    common::format::is_discord_id,
+    common::{format::is_discord_id, response::Failure},
+    guild::starboard::gallery,
     pages::dashboard::shared::{
         form_choices::{Select, SelectOption},
         measures::PageTab,
         member_visit::Visit,
         page_links::query_of,
+        route_answers::{query_in, read_answer},
         translated_texts::{text, text_with},
     },
 };
@@ -40,7 +42,7 @@ pub struct Entries {
     periods: Vec<PageTab>,
     sorts: Vec<PageTab>,
     member: Option<OneMember>,
-    /// `None` when the bot doesn't answer.
+    /// `None` when it can't be read.
     cards: Option<Vec<Card>>,
     /// What to say when there is none; empty when the filters are why.
     none: String,
@@ -87,9 +89,11 @@ pub async fn load(visit: &Visit, threshold: i64, reader: &Reader<'_>, asked: &As
         ("authorId", filters.member),
         ("cursor", asked.cursor.as_deref().unwrap_or_default()),
     ]);
-    let page = visit
-        .ask_bot::<Page>(&format!("/starboard/entries{query}"))
-        .await;
+    let page = read_answer::<Page>(async {
+        let query = query_in(&format!("/starboard/entries{query}"))?;
+        Ok::<_, Failure>(gallery::read(visit.engine(), visit.member.clone(), query).await)
+    })
+    .await;
     let is_filtered = filters.period != USUAL_PERIOD || !channel.is_empty() || !member.is_empty();
     Entries {
         address: address(filters.guild_id, "/entries", &[]),

@@ -1,10 +1,12 @@
 //! The tests of the welcome: several versions of its message given at random
 //! to the newcomers, then compared on who stays and who starts talking.
 use chrono_tz::Tz;
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::answer::{Experiment, Experiments, MetricResult, Results, Variant};
+use crate::guild::welcome_experiments;
+use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 use crate::pages::dashboard::shared::{
     form_choices::SelectOption,
     member_visit::Visit,
@@ -170,9 +172,15 @@ pub async fn load(
     let open = asked.and_then(|id| listed.experiments.iter().find(|each| each.id == id));
     let results = match open {
         Some(experiment) => {
-            let read = visit
-                .ask_bot::<Results>(&format!("{PATH}/{}/results", experiment.id))
-                .await;
+            let read = read_answer::<Results>(async {
+                welcome_experiments::read_results(
+                    visit.engine(),
+                    visit.member.clone(),
+                    path_with("experiment_id", &experiment.id)?,
+                )
+                .await
+            })
+            .await;
             Some(ResultsShown {
                 title: text_with("wx_results_title", &[("name", &experiment.name)]),
                 table: read.map(|results| table(experiment, &results, listed.can_edit, api)),

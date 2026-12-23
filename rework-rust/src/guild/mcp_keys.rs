@@ -3,31 +3,38 @@
 //! in the name of who made it: the bot refuses it once that member loses their
 //! rights on the server. Only its SHA-256 is kept.
 //!
-//! The bot runs the MCP server: it keeps the connection logs and signs the
-//! direct links (`/mcp-logs`, `/mcp-keys/{key_id}/direct-url`).
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use serde_json::{Value, json};
+//! The bot runs the MCP server: it keeps the connection logs (`/mcp-logs`).
+use runique::prelude::serde_json::{Value, json};
+use runique::{axum::http::HeaderMap, prelude::*, translation::t, utils::aliases::ADb};
 
 use super::{
     access::{InGuild, Own},
     features::sections::{self, Sections},
+    mcp::discovery::public_base,
 };
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        bot_cache::forget_server,
         crypto::{hex, random_bytes, sha256_hex},
         db::now,
         format::iso_date,
+        json_web_token,
         request::JsonBody,
         response::Failure,
     },
     entities::mcp_api_key::{self as key, McpKeyPermission},
+    settings::SETTINGS,
 };
 
 /// The section of the management center that opens the keys.
 const MCP: &str = "mcp_integrations";
 /// What a key reads when nothing is chosen.
 const USUAL_PERMISSIONS: [&str; 3] = ["READ_STATS", "READ_MEMBERS", "READ_SANCTIONS"];
+
+/// Who signs a direct link and who it is for: the bot checks both.
+const DIRECT_LINK: &str = "kotbo-mcp-direct";
+/// Thirty days.
+const DIRECT_LINK_SECONDS: i64 = 30 * 24 * 60 * 60;
 
 /// What the member is about to do.
 #[derive(Clone, Copy)]
@@ -122,7 +129,7 @@ pub async fn create(
     }
     .insert(db)
     .await?;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     let answer = json!({
         "id": created.id,
         "name": created.name,
@@ -158,8 +165,56 @@ pub async fn turn_off(
         .filter(key::Column::GuildId.eq(member.guild_id.as_str()))
         .exec(db)
         .await?;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
+}
+
+/// `GET /mcp-keys/{key_id}/direct-url`: an address that signs in with the key
+/// by itself, for the assistants that can't send one.
+pub async fn read_direct_link(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Path(KeyInPath { key_id }): Path<KeyInPath>,
+    headers: HeaderMap,
+) -> Result<Response, Failure> {
+    let (db, guild_id) = (&engine.db, member.guild_id.as_str());
+    enter(db, &member, Doing::Reading).await?;
+    let found: Option<String> = key::Entity::find_by_id(key_id)
+        .select_only()
+        .column(key::Column::Id)
+        .filter(key::Column::GuildId.eq(guild_id))
+        .filter(key::Column::IsActive.eq(true))
+        .into_tuple()
+        .one(db)
+        .await?;
+    let Some(key_id) = found else {
+        return Err(refused(StatusCode::NOT_FOUND, "api.mcp_key_not_found"));
+    };
+    let Some(secret) = SETTINGS.mcp_signing_secret.as_deref() else {
+        tracing::warn!("lien MCP direct impossible : aucun secret de signature");
+        let why = "api.mcp_direct_link_failed";
+        return Err(refused(StatusCode::INTERNAL_SERVER_ERROR, why));
+    };
+
+    let now = Utc::now();
+    let end = now + chrono::Duration::seconds(DIRECT_LINK_SECONDS);
+    let claims = json!({
+        "guildId": guild_id,
+        "typ": "mcp_direct",
+        "scope": "mcp",
+        "iat": now.timestamp(),
+        "exp": end.timestamp(),
+        "aud": DIRECT_LINK,
+        "iss": DIRECT_LINK,
+        "sub": key_id,
+    });
+    let token = json_web_token::sign(secret, &claims);
+    let base = public_base(&headers);
+    Ok(Json(json!({
+        "directUrl": format!("{base}/api/mcp-direct/{guild_id}/{token}"),
+        "expiresAt": iso_date(&end.naive_utc()),
+    }))
+    .into_response())
 }
 
 /// The permissions asked for, without those that don't exist; the usual ones

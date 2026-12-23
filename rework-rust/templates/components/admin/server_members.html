@@ -1,0 +1,136 @@
+{# Who is on a server. `members`: a `Members` of
+   `pages/administration/server_sheet/members.rs`; `server_sheet.js` reads whom
+   it shares with another server. #}
+{% component console_server_members(members, text) %}
+{% <admin_card title={text.cns_cohorts_title} description={text.cns_cohorts_about}> %}
+    {% if members.months %}
+        <div class="cohorts">
+            <table>
+                <caption class="sr-only">{{ text.cns_cohorts_title }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ text.cns_month }}</th>
+                        <th scope="col">{{ text.cns_arrivals }}</th>
+                        <th scope="col">{{ text.cns_kept_1d }}</th>
+                        <th scope="col">{{ text.cns_kept_7d }}</th>
+                        <th scope="col">{{ text.cns_kept_30d }}</th>
+                        <th scope="col">{{ text.cns_still_here }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for month in members.months %}
+                        <tr>
+                            <th scope="row">{{ month.name }}</th>
+                            <td>{{ month.joined }}</td>
+                            {% for kept in month.kept %}
+                                <td>
+                                    <span class="cohorts__kept cohorts__kept--{{ kept.tone }}">{{ kept.value }}</span>
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="admin-none">{{ text.cns_cohorts_empty }}</p>
+    {% endif %}
+{% </admin_card> %}
+<div class="sheet-columns">
+    {% <admin_card title={text.cns_profile_title} description={members.profile_about}> %}
+        <h3 class="sheet-part">{{ text.cns_ages_title }}</h3>
+        {{ <admin_bars bars={members.ages} /> }}
+        {% if members.locales %}
+            <h3 class="sheet-part">{{ text.cns_languages_title }}</h3>
+            {{ <admin_bars bars={members.locales} /> }}
+        {% endif %}
+    {% </admin_card> %}
+    {% <admin_card title={text.cns_roles_title}> %}
+        {{ <admin_bars bars={members.roles} /> }}
+        <h3 class="sheet-part">{{ text.cns_tags_title }}</h3>
+        {{ <admin_bars bars={members.tags} /> }}
+    {% </admin_card> %}
+    {% <admin_card title={text.cns_active_title} description={members.active_about}> %}
+        {{ <admin_bars bars={members.active} /> }}
+    {% </admin_card> %}
+    {% <admin_card title={text.cns_staff_title} description={text.cns_staff_about}> %}
+        <p class="sheet-badges">
+            {% for badge in members.staff_badges %}
+                {{ <admin_badge label={badge.label} tone={badge.tone} /> }}
+            {% endfor %}
+        </p>
+        {{ <admin_bars bars={members.moderators} /> }}
+    {% </admin_card> %}
+    {% <admin_card title={text.cns_risk_title} description={members.risk_about}> %}
+        {{ <admin_bars bars={members.sanctioned} /> }}
+        {% if members.toxic %}
+            <h3 class="sheet-part">{{ text.cns_toxic_title }}</h3>
+            {{ <admin_bars bars={members.toxic} /> }}
+        {% endif %}
+    {% </admin_card> %}
+    {% <admin_card title={text.cns_sources_title} description={members.sources_about}> %}
+        {% if members.sources %}
+            {{ <admin_bars bars={members.sources} /> }}
+        {% else %}
+            <p class="admin-none">{{ text.cns_sources_empty }}</p>
+        {% endif %}
+        {% if members.links %}
+            <h3 class="sheet-part">{{ text.cns_links_title }}</h3>
+            {{ <admin_bars bars={members.links} /> }}
+        {% endif %}
+        {% if members.left_soon %}<p class="sheet-note">{{ members.left_soon }}</p>{% endif %}
+    {% </admin_card> %}
+</div>
+{% <admin_card title={text.cns_shared_title} description={text.cns_shared_about}> %}
+    {% if members.neighbours %}
+        <ul class="shared-servers">
+            {% for other in members.neighbours %}
+                <li>
+                    <span class="shared-servers__icon">
+                        {% if other.icon %}
+                            <img src="{{ other.icon }}"
+                                 alt=""
+                                 loading="lazy"
+                                 crossorigin="anonymous">
+                        {% endif %}
+                    </span>
+                    {% if other.href %}
+                        <a href="{{ other.href }}">{{ other.name }}</a>
+                    {% else %}
+                        <span>{{ other.name }}</span>
+                    {% endif %}
+                    <b>{{ other.count }}</b>
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            data-reads-shared="{{ other.reads }}"
+                            data-with="{{ other.name }}">
+                        {{ <icon name="users" size={13} /> }}
+                        {{ text.cns_shared_who }}
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+        <div class="shared-members"
+             data-shared
+             data-title="{{ text.cns_shared_with }}"
+             data-title-first="{{ text.cns_shared_first }}"
+             aria-live="polite"
+             hidden>
+            <p></p>
+            <ul></ul>
+            <template>
+                <li>
+                    <img alt=""
+                         width="24"
+                         height="24"
+                         loading="lazy"
+                         crossorigin="anonymous">
+                    <b></b><small></small>
+                </li>
+            </template>
+        </div>
+    {% else %}
+        <p class="admin-none">{{ text.cns_shared_empty }}</p>
+    {% endif %}
+{% </admin_card> %}
+{% endcomponent console_server_members %}

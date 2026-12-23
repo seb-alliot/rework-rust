@@ -5,6 +5,8 @@
 use runique::prelude::*;
 
 use super::{advanced, chart_card::written_number, overview::Ask};
+use crate::guild::analytics::rising_words;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::translated_texts::{change_in, text, text_with};
 
 /// What the bot answers to `/analytics/insights/words`.
@@ -119,7 +121,14 @@ struct CloudWord {
 pub async fn load(ask: &Ask<'_>) -> Words {
     let path = format!("/analytics/insights/words?{}", ask.settings.period_query());
     let (rising, counted) = tokio::join!(
-        ask.visit.ask_bot::<Rising>(&path),
+        read_answer::<Rising>(async {
+            rising_words::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&path)?,
+            )
+            .await
+        }),
         advanced::read::<Counted>(ask, "words"),
     );
     let rising_note = rising

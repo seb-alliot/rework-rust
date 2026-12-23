@@ -1,0 +1,26 @@
+/* `/admin/feedback`. */
+.report-filters { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.reports { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
+.reports a { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-lowest); color: inherit; text-decoration: none; }
+.reports a:hover { border-color: color-mix(in srgb, var(--primary-color) 35%, transparent); background: var(--surface-container-low); }
+.reports__top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.reports__top b { font-size: 0.75rem; font-weight: 500; }
+.reports__top small { margin-left: auto; font-variant-numeric: tabular-nums; }
+.reports small, .report-panel small { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.reports__text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.875rem; overflow-wrap: anywhere; }
+
+.report-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.report-panel p { font-size: 0.875rem; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
+.report-panel__text { display: grid; gap: 0.5rem; padding: 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
+.report-panel__text small { word-break: break-all; }
+.report-panel__statuses { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.report-panel__statuses button { height: 1.75rem; padding: 0 0.75rem; border: 1px solid var(--outline-variant); border-radius: 999px; background: none; color: var(--on-surface-variant); font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+.report-panel__statuses button:hover { border-color: color-mix(in srgb, var(--primary-color) 40%, transparent); }
+.report-panel__statuses button:disabled { opacity: 0.6; }
+.report-panel__statuses [aria-pressed="true"] { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 12%, transparent); color: var(--primary-color); }
+.report-panel__messages { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.report-panel__messages li { margin-right: 1.5rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.report-panel__messages .is-staff { margin-right: 0; margin-left: 1.5rem; border-color: color-mix(in srgb, var(--primary-color) 25%, transparent); background: color-mix(in srgb, var(--primary-color) 6%, transparent); }
+.report-panel__messages small { font-weight: 600; }
+.report-panel__reply { display: grid; gap: 0.5rem; }
+.report-panel__reply > div { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }

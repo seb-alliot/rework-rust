@@ -59,7 +59,9 @@
                         data-stays
                         data-tells-why
                         data-says="{{ text.cm_scan_launched }}"
-                        data-confirms="{{ text.cm_confirm_recompute_title }}  {{ text.cm_confirm_recompute_desc }}">
+                        data-confirms-label="{{ text.cm_recompute }}"
+                        data-confirms-tone="warning"
+                        data-confirms="{{ text.cm_confirm_recompute_title }}&#10;{{ text.cm_confirm_recompute_desc }}">
                     {{ text.cm_force_rescan }}
                 </button>
             {%- endset %}

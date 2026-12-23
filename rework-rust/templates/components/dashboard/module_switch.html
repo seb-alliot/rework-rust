@@ -1,6 +1,6 @@
 {# What turns a module on or off. `switch`: a `Switch` of
    `pages/dashboard/configuration/modules.rs`. #}
-{% component module_switch(switch, refused: string) %}
+{% component module_switch(switch, refused: string, confirm_label: string) %}
 <button class="toggle"
         type="button"
         role="switch"
@@ -11,6 +11,8 @@
         data-says-if="pending"
         data-says="{{ switch.deferred }}"
         data-tells-why
+        data-confirms-label="{{ confirm_label }}"
+        data-confirms-tone="warning"
         {% if switch.question %}data-confirms="{{ switch.question }}"{% endif %}
         {% if not switch.may_use %}disabled title="{{ refused }}"{% endif %}></button>
 {% endcomponent module_switch %}

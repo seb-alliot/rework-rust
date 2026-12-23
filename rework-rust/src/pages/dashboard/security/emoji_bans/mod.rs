@@ -6,11 +6,14 @@ mod texts;
 
 use std::collections::HashSet;
 
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::filter_tabs::{FILTERS, filter_page, filter_tabs};
 use crate::common::{format::is_discord_id, response::Failure};
+use crate::guild::access::Own;
+use crate::guild::automod::emoji_bans;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -190,7 +193,7 @@ pub async fn emoji_bans(
         .map(|source| format!("/emoji-bans/sources/{source}"));
     let (shell, answer, servers, assets) = tokio::join!(
         page_frame::load(&engine, &visit.member, FILTERS),
-        visit.ask_bot::<Answer>("/emoji-bans"),
+        read_answer::<Answer>(emoji_bans::read(visit.engine(), Own(visit.member.clone()))),
         async {
             if query.is_empty() {
                 None

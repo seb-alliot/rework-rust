@@ -1,5 +1,6 @@
 // The ladder of the prestige, drawn as it is set, and what an absence costs:
 // `components/prestige/ladder.html`. Counted as `ladder_curve.rs` and the bot do.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const form = document.getElementById('prestige-ladder');
@@ -245,7 +246,7 @@ form.addEventListener('click', async ({ target }) => {
   const previews = target.closest('[data-previews-decay]');
   if (!previews) return;
   const report = await fetch(previews.dataset.previewsDecay).then((response) => (response.ok ? response.json() : null)).catch(() => null);
-  if (!report) return alert(text.prg_load_error);
+  if (!report) return notices.error(text.prg_load_error);
   const said = find('decay-preview');
   said.textContent = filled('prg_decay_preview', { affected: report.affected, rpLost: report.rpLost });
   said.hidden = false;

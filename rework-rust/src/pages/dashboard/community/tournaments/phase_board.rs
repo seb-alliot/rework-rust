@@ -145,6 +145,15 @@ impl<'a> Painter<'a> {
         }
     }
 
+    /// For a page that only shows. `avatars`: the pictures by entrant.
+    pub fn to_show(avatars: HashMap<&'a str, &'a str>, zone: Tz) -> Self {
+        Self {
+            avatars,
+            zone,
+            match_address: None,
+        }
+    }
+
     pub fn zone(&self) -> &Tz {
         &self.zone
     }

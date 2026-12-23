@@ -219,6 +219,8 @@
                                         type="button"
                                         data-writes="POST {{ api }}/status"
                                         data-body='{"status": "SCHEDULED"}'
+                                        data-confirms-label="{{ text.camp_launch }}"
+                                        data-confirms-tone="warning"
                                         data-confirms="{{ campaign.launch_question }}"
                                         data-tells-why>
                                     {{ <icon name="play" size={14} /> }}{{ text.camp_launch }}

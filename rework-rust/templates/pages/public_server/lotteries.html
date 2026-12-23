@@ -1,0 +1,45 @@
+{# `lotteries`: a `LotteriesPage` of `pages/public_pages/server/lotteries.rs`. #}
+{% extends "layouts/public.html" %}
+{% block title %}{{ lotteries.title }}{% endblock title %}
+{% block styles %}
+    <meta name="description" content="{{ lotteries.description }}">
+    {% include "pages/public_server/styles.html" %}
+    <link rel="stylesheet"
+          href='{% static "css/pages/public_server/giveaways.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = lotteries.text %}
+    <div data-server-page
+         data-server-id="{{ lotteries.server.id }}"
+         data-guild-name="{{ lotteries.server.name }}"
+         data-guild-icon="{{ lotteries.server.icon or "" }}">
+        {% <public_shell text={text} lang={lang} subtitle={text.lot_public_subtitle} icon="ticket" width="narrow" live={true}> %}
+        <div class="pub-page-content">
+            {% if lotteries.is_one %}
+                <a class="pub-back" href="{{ lotteries.list_href }}">{{ <icon name="arrow-left" size={13} /> }}{{ text.lot_public_back }}</a>
+            {% endif %}
+            {% if lotteries.notice %}
+                {{ <public_state notice={lotteries.notice} /> }}
+            {% elif lotteries.detail %}
+                {{ <public_lottery lottery={lotteries.detail} text={text} /> }}
+            {% else %}
+                {% for section in lotteries.sections %}
+                    <section class="pub-stack">
+                        <h2 class="pub-heading">{{ <icon name={section.icon} size={15} /> }}{{ section.title }}</h2>
+                        <div class="pub-cards">
+                            {% for lottery in section.lotteries %}
+                                {{ <public_lottery_card lottery={lottery} text={text} /> }}
+                            {% endfor %}
+                        </div>
+                    </section>
+                {% endfor %}
+            {% endif %}
+        </div>
+        {% </public_shell> %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/server_page.js" %}'></script>
+{% endblock scripts %}

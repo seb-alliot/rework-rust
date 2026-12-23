@@ -1,7 +1,7 @@
 //! The journal of a server, as a table to search, filter and sort: what the staff
 //! changed in the dashboard (`activity_log`), or what happened on Discord
 //! (`discord_logs`).
-mod details;
+pub mod details;
 
 use std::collections::BTreeSet;
 
@@ -12,7 +12,7 @@ use self::details::{Author, Details, Names};
 use crate::common::format::name_sort_key;
 use crate::pages::dashboard::shared::{
     form_choices::{Select, SelectOption},
-    page_links::{link_to, svelte_page},
+    page_links::link_to,
     translated_texts::{day, number, text, text_with},
 };
 
@@ -226,6 +226,7 @@ impl Journal {
             guild_id: guild_id.to_string(),
             channels: by_id(discord_channels.into_iter().chain(discord_voice_channels)),
             roles: by_id(discord_roles),
+            ..Default::default()
         };
         let lines: Vec<Line> = audit_trail
             .into_iter()
@@ -371,7 +372,7 @@ impl Journal {
             user: author.name,
             file: author
                 .id
-                .map(|id| svelte_page(guild_id, &format!("/members/{id}"))),
+                .map(|id| link_to(guild_id, &format!("/members/{id}"))),
             channel,
             module_page: page.map(|(_, page)| link_to(guild_id, page)),
             module: entry.module,

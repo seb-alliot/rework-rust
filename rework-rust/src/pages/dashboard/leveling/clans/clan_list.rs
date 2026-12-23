@@ -1,7 +1,7 @@
 //! The clans of the server, what they all share, and what the bot is doing to
 //! their members.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{
     Asked, Places,

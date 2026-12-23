@@ -1,9 +1,7 @@
 //! What the scripts of the page work from: the settings as they stand, the
 //! templates, the saved settings, and what the forms offer to pick.
-use runique::{
-    prelude::*,
-    serde_json::{Value as Json, json},
-};
+use runique::prelude::serde_json::{Value as Json, json};
+use runique::prelude::*;
 
 use super::saved::{Item, SavedSettings};
 use super::templates::PRIZES_TO_SET;
@@ -206,6 +204,7 @@ pub struct Said {
     saved_not_deleted: String,
     applies: String,
     applies_what: String,
+    applies_label: String,
     applies_backup: String,
     deletes_saved: String,
     deletes_saved_what: String,
@@ -224,6 +223,7 @@ impl Said {
             saved_not_deleted: text("giv_cfg_preset_error_delete"),
             applies: text_with("giv_cfg_preset_confirm_apply_title", &named),
             applies_what: text("giv_cfg_preset_confirm_apply_desc"),
+            applies_label: text("giv_cfg_preset_apply"),
             applies_backup: text_with("giv_cfg_preset_confirm_apply_backup", &named),
             deletes_saved: text("giv_cfg_preset_confirm_delete_title"),
             deletes_saved_what: text("giv_cfg_preset_confirm_delete_desc"),

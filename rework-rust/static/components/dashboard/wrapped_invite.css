@@ -1,0 +1,20 @@
+/* The shadow is the parent's: the outline of the sticker would cut its own. */
+.wrapped-invite { margin-bottom: 1.25rem; filter: drop-shadow(0 3px 10px rgb(0 0 0 / 0.22)); }
+.wrapped-invite__sticker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 30px;
+  /* The conic gradient of the round sticker would leave a dot in the middle. */
+  background:
+    linear-gradient(115deg, #0000 30%, rgb(255 255 255 / 0.85) 46%, #0000 62%) 0 0 / 230% 100%,
+    linear-gradient(105deg, #d2e9fa, #dcf5e2 24%, #faf4cf 42%, #f9dbe6 62%, #ddd3f8 82%, #dbdee6);
+  box-shadow: none;
+}
+.wrapped-invite__sticker svg { display: block; flex: none; }
+.wrapped-invite__text { flex: 1 1 14rem; min-width: 0; font-size: 0.8125rem; }
+.wrapped-invite__text p { margin: 0; }
+.wrapped-invite__text .wrapped-invite__title { font-size: 1.125rem; font-weight: 800; }
+.wrapped-invite__answers { display: flex; gap: 0.5rem; }

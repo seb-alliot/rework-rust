@@ -1,0 +1,91 @@
+{# `sanctions`: a `SanctionsTab` of
+   `pages/dashboard/moderation/member_case/sanctions.rs`. #}
+{% component case_sanctions(sanctions, api: string, text) %}
+{% if sanctions.elsewhere %}
+    {% set elsewhere = sanctions.elsewhere %}
+    {% set breakdown -%}
+        <div class="case-breakdown">
+            {% for kind in elsewhere.breakdown %}{{ <badge label={kind.label} tone={kind.tone} /> }}{% endfor %}
+        </div>
+    {%- endset %}
+    {% <section_card title={text.mcm_cross_server_record} description={elsewhere.description} icon="globe" actions={breakdown} flush={true}> %}
+    <ul class="case-list">
+        {% for given in elsewhere.recent %}
+            <li class="case-given">
+                <span class="case-tile case-tile--{{ given.look.tone }}">{{ <icon name={given.look.icon} size={15} /> }}</span>
+                <div>
+                    <p>
+                        <b>{{ given.look.label }}</b>
+                        {% if given.lasting %}<small>· {{ given.lasting }}</small>{% endif %}
+                    </p>
+                    {% if given.reason %}<small title="{{ given.reason }}">{{ given.reason }}</small>{% endif %}
+                    <small title="{{ given.server }}">{{ given.server }}</small>
+                </div>
+                {{ <case_status look={given.look} /> }}
+                <small class="case-given__date">{{ <local_date date={given.date} /> }}</small>
+            </li>
+        {% endfor %}
+    </ul>
+    <p class="case-foot">
+        <span>{{ <icon name="lock" size={12} /> }}{{ text.mcm_same_instance }}</span>
+        {% if elsewhere.more %}<span>{{ elsewhere.more }}</span>{% endif %}
+    </p>
+    {% </section_card> %}
+{% endif %}
+{% if sanctions.sanctions %}
+    {% <section_card flush={true}> %}
+    <div class="table-scroll">
+        <table class="table case-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ text.mcm_col_date }}</th>
+                    <th scope="col">{{ text.mcm_col_action }}</th>
+                    <th scope="col">{{ text.mcm_col_status }}</th>
+                    <th scope="col">{{ text.mcm_col_reason }}</th>
+                    <th scope="col">
+                        <span class="sr-only">{{ text.mcm_col_report }}</span>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sanction in sanctions.sanctions %}
+                    <tr>
+                        <td class="table__quiet">{{ <local_date date={sanction.date} /> }}</td>
+                        <td>
+                            <div class="case-given">
+                                <span class="case-tile case-tile--{{ sanction.look.tone }}">{{ <icon name={sanction.look.icon} size={13} /> }}</span>
+                                <div>
+                                    <b>{{ sanction.look.label }}</b><small>{{ sanction.by }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ <case_status look={sanction.look} /> }}</td>
+                        <td>
+                            <span class="case-reason" title="{{ sanction.reason }}">{{ sanction.reason }}</span>
+                        </td>
+                        <td class="case-table__end">
+                            {% if sanction.report %}
+                                {{ <button label={text.mcx_report} href={sanction.report} icon="file-text" size="sm" /> }}
+                            {% else %}
+                                <small>{{ text.mcm_no_report }}</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% </section_card> %}
+{% else %}
+    {% <section_card flush={true}> %}{{ <empty_state title={text.mcm_clean_record} icon="check-circle" /> }}{% </section_card> %}
+{% endif %}
+{% if sanctions.dossier %}{{ <sanction_dossier dossier={sanctions.dossier} api={api} text={text} /> }}{% endif %}
+{% endcomponent case_sanctions %}
+{# `look`: a `Look` of the same file. #}
+{% component case_status(look) %}
+{% if look.is_active %}
+    {{ <badge label={look.status} tone="danger" /> }}
+{% else %}
+    {{ <badge label={look.status} tone="success" /> }}
+{% endif %}
+{% endcomponent case_status %}

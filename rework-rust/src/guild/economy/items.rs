@@ -1,22 +1,14 @@
 //! `GET /economy/items`: the items of the shop, those of the server and
 //! those the game ships with, which belong to no server.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use sea_orm::Condition;
-use serde_json::{Value, json};
 
-use super::enter;
+use super::{enter, reward_checks::items_of};
 use crate::{
     common::response::Failure,
     entities::rpg_item::{Column, Entity, Model},
     guild::{access::InGuild, network::data_server},
 };
-
-/// The items a server plays with.
-fn of_server(data_id: &str) -> Condition {
-    Condition::any()
-        .add(Column::GuildId.is_null())
-        .add(Column::GuildId.eq(data_id))
-}
 
 pub(super) fn shown(item: &Model) -> Value {
     json!({
@@ -56,7 +48,7 @@ pub async fn read(
     let data_id = data_server(db, &member.guild_id).await;
 
     let items = Entity::find()
-        .filter(of_server(&data_id))
+        .filter(items_of(&data_id))
         .order_by_asc(Column::Price)
         .all(db)
         .await?;

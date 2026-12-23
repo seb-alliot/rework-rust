@@ -1,0 +1,131 @@
+{% extends "layouts/administration.html" %}
+{# `server`: a `ServerSheet` of `pages/administration/server_sheet/mod.rs`. #}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/admin/bars.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/facts.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/heatmap.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/admin/content_mix.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/server_sheet.css" %}'>
+{% endblock styles %}
+{% block lead %}
+    <span class="sheet-icon">
+        {% if server.icon %}
+            <img src="{{ server.icon }}" alt="" crossorigin="anonymous">
+        {% elif server.initial %}
+            {{ server.initial }}
+        {% else %}
+            {{ <icon name="server" size={28} /> }}
+        {% endif %}
+    </span>
+{% endblock lead %}
+{% block actions %}
+    <button class="btn btn-secondary btn-md"
+            type="button"
+            data-copies-id="{{ server.id }}"
+            data-copied="{{ server.text.pf_copied }}">
+        {{ <icon name="copy" size={15} /> }}
+        {{ server.text.cns_copy_id }}
+    </button>
+    {% if server.links %}
+        <button class="btn btn-secondary btn-md"
+                type="button"
+                data-invites="{{ server.id }}"
+                data-no-invite="{{ server.text.asrv_no_invite }}"
+                data-invite-failed="{{ server.text.asrv_invite_error }}">
+            {{ <icon name="link" size={15} /> }}
+            {{ server.text.cns_invite }}
+        </button>
+        {{ <button label={server.text.cns_sheet_wrapped} icon="sparkles" href={server.links.wrapped} /> }}
+        <a class="btn btn-primary btn-md"
+           href="{{ server.links.dashboard }}"
+           target="_blank"
+           rel="noopener">
+            {{ <icon name="external-link" size={15} /> }}
+            {{ server.text.cns_open_dashboard }}
+        </a>
+    {% endif %}
+{% endblock actions %}
+{% block content %}
+    <div class="console__parts" id="server-sheet" data-live-part="">
+        {% if server.failure %}
+            {% <callout level="danger" text={server.failure}> %}
+                <button class="btn btn-secondary btn-sm" type="button" data-rereads>
+                    {{ <icon name="refresh-cw" size={13} /> }}
+                    {{ server.text.cns_retry }}
+                </button>
+            {% </callout> %}
+        {% endif %}
+        {% if server.sheet and server.sheet.banner %}
+            <img class="sheet-banner"
+                 src="{{ server.sheet.banner }}"
+                 alt=""
+                 crossorigin="anonymous">
+        {% endif %}
+        <div class="sheet-choices">
+            <div data-shows-panels="view">
+                {{ <filters label={server.text.cns_sheet_label} filters={server.views} /> }}
+            </div>
+            {{ <filters label={server.text.cns_period} filters={server.periods} /> }}
+        </div>
+        {% if server.sheet %}
+            {% set sheet = server.sheet %}
+            <div class="console__parts"
+                 data-panel="view:overview"
+                 {% if sheet.view != "overview" %}hidden{% endif %}>
+                {{ <console_server_overview overview={sheet.overview} text={server.text} /> }}
+            </div>
+            <div class="console__parts"
+                 data-panel="view:activity"
+                 {% if sheet.view != "activity" %}hidden{% endif %}>
+                {{ <console_server_activity activity={sheet.activity} text={server.text} /> }}
+            </div>
+            <div class="console__parts"
+                 data-panel="view:setup"
+                 {% if sheet.view != "setup" %}hidden{% endif %}>
+                {{ <console_server_setup setup={sheet.setup} text={server.text} /> }}
+            </div>
+            <div class="console__parts"
+                 data-panel="view:moderation"
+                 {% if sheet.view != "moderation" %}hidden{% endif %}>
+                {{ <console_server_moderation moderation={sheet.moderation} text={server.text} /> }}
+            </div>
+            <div class="console__parts"
+                 data-panel="view:journal"
+                 {% if sheet.view != "journal" %}hidden{% endif %}>
+                {{ <console_server_journal entries={sheet.journal} text={server.text} /> }}
+            </div>
+            {% if sheet.members_failure %}
+                <div class="console__parts" data-panel="view:members">
+                    {{ <callout level="danger" text={sheet.members_failure} /> }}
+                </div>
+            {% elif sheet.members %}
+                <div class="console__parts" data-panel="view:members">
+                    {{ <console_server_members members={sheet.members} text={server.text} /> }}
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/shown_panels.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/server_invite.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/server_sheet.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/local_hours.js" %}'></script>
+{% endblock scripts %}

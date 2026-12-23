@@ -1,7 +1,7 @@
 //! `GET /analytics/growth-retention`: day by day, the members who came minus
 //! those who left, and the share of the server that was active.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{
     Asked, enter_paid_analysis,

@@ -12,11 +12,14 @@
                     {% if level.is_current or not may_manage %}disabled{% endif %}
                     data-writes="POST {{ api }}/shield"
                     data-body="{{ level.body }}"
+                    data-confirms-label="{{ level.confirm_label }}"
+                    data-confirms-tone="danger"
                     {% if level.confirm %}data-confirms="{{ level.confirm }}"{% endif %}
                     data-says-if="!warnings.0"
                     data-says="{{ level.says }}"
                     data-warns-if="warnings.0"
                     data-warning="{{ level.partial }}"
+                    data-warning-tone="success"
                     data-tells-why>
                 <span class="shield-level__title">{{ level.title }}</span>
                 <span class="shield-level__name">{{ level.name }}</span>
@@ -83,6 +86,8 @@
                 type="button"
                 data-writes="POST {{ api }}/{{ control.address }}"
                 data-body="{{ control.body }}"
+                data-confirms-label="{{ text.arx_emergency_confirm_button }}"
+                data-confirms-tone="danger"
                 {% if control.confirm %}data-confirms="{{ control.confirm }}"{% endif %}
                 data-says="{{ control.says }}"
                 data-tells-why

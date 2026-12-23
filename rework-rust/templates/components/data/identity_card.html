@@ -1,5 +1,6 @@
-{# Optional HTML badges are pre-rendered trusted snippets; image/fact actions become ordinary links. #}
-{% component identity_card(title: string, subtitle: string = "", banner_url: string = "", square: bool = false, pictures = [], badges_html: string = "", facts = []) %}
+{# Optional HTML badges are pre-rendered trusted snippets; image/fact actions become ordinary links.
+   A picture without `src` shows its `initial` over its `color`. #}
+{% component identity_card(title: string, subtitle: string = "", banner_url: string = "", square: bool = false, pictures = [], badges_html = "", facts = []) %}
 <section class="identity-card">
     {% if banner_url %}
         <img class="identity-card__banner"
@@ -19,11 +20,17 @@
                         {% else %}
                             <span class="identity-card__picture{% if not loop.first %} identity-card__picture--next{% endif %}">
                             {% endif %}
-                            <img src="{{ picture.src }}"
-                                 alt="{{ picture.alt }}"
-                                 loading="lazy"
-                                 {% if square and loop.first %}class="identity-card__image--square"{% endif %}
-                                 crossorigin="anonymous">
+                            {% if picture.src %}
+                                <img src="{{ picture.src }}"
+                                     alt="{{ picture.alt }}"
+                                     loading="lazy"
+                                     {% if square and loop.first %}class="identity-card__image--square"{% endif %}
+                                     crossorigin="anonymous">
+                            {% else %}
+                                <span class="identity-card__initial"
+                                      data-style="background: {{ picture.color }};"
+                                      aria-hidden="true">{{ picture.initial }}</span>
+                            {% endif %}
                             {% if picture.href %}
                             </a>
                         {% else %}
@@ -50,7 +57,11 @@
                                          loading="lazy"
                                          crossorigin="anonymous">
                                 {% endif %}
-                                <span>{{ fact.value }}</span>
+                                {% if fact.date %}
+                                    <span>{{ <local_date date={fact.date} /> }}</span>
+                                {% else %}
+                                    <span>{{ fact.value }}</span>
+                                {% endif %}
                                 {% if fact.href %}<span aria-hidden="true">›</span></a>{% endif %}
                         </dd>
                     </div>

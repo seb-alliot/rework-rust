@@ -1,5 +1,9 @@
 //! The bot's own emojis, written `:ktb_check:` or `<:ktb_check:id>` in a text.
-use std::{collections::HashMap, sync::LazyLock, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::{Arc, LazyLock},
+    time::Duration,
+};
 
 use runique::prelude::{Deserialize, serde_json, tokio, tracing};
 
@@ -30,24 +34,52 @@ static BOT_EMOJIS: LazyLock<Vec<BotEmoji>> = LazyLock::new(|| {
 static UPLOADED: LazyLock<Recent<HashMap<String, String>>> =
     LazyLock::new(|| Recent::new(TTL, STALE));
 
+/// An emoji the bot has on Discord.
+pub struct OnDiscord {
+    pub key: &'static str,
+    pub name: &'static str,
+    /// As a message writes it.
+    pub written: String,
+    pub glyph: &'static str,
+}
+
+/// The emojis the bot has on Discord, none when it doesn't answer.
+pub async fn on_discord() -> Vec<OnDiscord> {
+    let Some(uploaded) = uploaded().await else {
+        return Vec::new();
+    };
+    let emojis = BOT_EMOJIS.iter().filter_map(|emoji| {
+        Some(OnDiscord {
+            key: &emoji.key,
+            name: &emoji.name,
+            written: uploaded.get(&emoji.name)?.clone(),
+            glyph: &emoji.glyph,
+        })
+    });
+    emojis.collect()
+}
+
+async fn uploaded() -> Option<Arc<HashMap<String, String>>> {
+    match tokio::time::timeout(PATIENCE, UPLOADED.get("", false, ask())).await {
+        Ok(Ok(uploaded)) => Some(uploaded),
+        Ok(Err(error)) => {
+            tracing::warn!(%error, "emojis du bot illisibles");
+            None
+        }
+        Err(_) => {
+            tracing::warn!("emojis du bot trop longs à lire");
+            None
+        }
+    }
+}
+
 /// What each name of the bot's emojis is replaced with.
 pub struct Emojis(HashMap<&'static str, String>);
 
 impl Emojis {
     /// As Discord shows them, a plain one for those it doesn't have.
     pub async fn of_discord() -> Self {
-        let asked = tokio::time::timeout(PATIENCE, UPLOADED.get("", false, ask())).await;
-        let uploaded = match asked {
-            Ok(Ok(uploaded)) => Some(uploaded),
-            Ok(Err(error)) => {
-                tracing::warn!(%error, "emojis du bot illisibles");
-                None
-            }
-            Err(_) => {
-                tracing::warn!("emojis du bot trop longs à lire");
-                None
-            }
-        };
+        let uploaded = uploaded().await;
         Self::naming(|emoji| {
             uploaded
                 .as_ref()

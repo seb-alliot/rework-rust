@@ -1,12 +1,14 @@
 //! The shop of the server: what it sells, its codes, its orders and its
 //! settings.
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::Known;
+use crate::guild::{access::Own, economy::shop::overview};
 use crate::pages::dashboard::shared::{
     form_choices::{Choice, SelectOption, keeping},
+    route_answers::read_answer,
     translated_texts::{day, day_and_time, number, text, text_with, without_custom_emoji},
 };
 use crate::settings::SETTINGS;
@@ -352,11 +354,15 @@ fn or_empty(value: Option<i64>) -> String {
 }
 
 impl ShopTab {
-    /// `None` when the bot doesn't answer.
+    /// `None` when it can't be read.
     pub async fn of(known: &Known<'_>, zone: Tz) -> Option<Self> {
         let guild_id = known.visit.guild_id();
         let api = format!("/api/shop-admin/{guild_id}");
-        let answer = known.visit.ask_bot_at::<Answer>(&api).await?;
+        let answer = read_answer::<Answer>(overview::read(
+            known.visit.engine(),
+            Own(known.visit.member.clone()),
+        ))
+        .await?;
         let reader = Reader {
             answer: &answer,
             address: known.address,

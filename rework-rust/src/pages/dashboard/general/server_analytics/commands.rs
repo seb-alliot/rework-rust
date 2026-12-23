@@ -11,6 +11,8 @@ use super::{
     overview::{Ask, read_annotations},
     time_series::Aggregate,
 };
+use crate::guild::analytics;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     charts::spark,
     measures::Figure,
@@ -143,8 +145,17 @@ struct TopUser {
 pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Commands> {
     let settings = ask.settings;
     let path = format!("/analytics/commands/stats?{}", settings.period_query());
-    let (answer, annotations) =
-        tokio::join!(ask.visit.ask_bot::<Answer>(&path), read_annotations(ask),);
+    let (answer, annotations) = tokio::join!(
+        read_answer::<Answer>(async {
+            analytics::commands::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&path)?,
+            )
+            .await
+        }),
+        read_annotations(ask),
+    );
     let answer = answer?;
     let totals = &answer.totals;
     let is_empty = totals.uses == 0.0 && totals.previous_uses == 0.0;

@@ -249,6 +249,8 @@
                                     <button class="btn btn-danger btn-sm"
                                             type="button"
                                             data-writes="POST {{ seasons.api }}/{{ running.head.id }}/end"
+                                            data-confirms-label="{{ text.sea_btn_end_season }}"
+                                            data-confirms-tone="warning"
                                             data-confirms="{{ running.end_question }}"
                                             data-tells-why>
                                         {{ <icon name="flag" size={15} /> }}{{ text.sea_btn_end_season }}
@@ -296,6 +298,7 @@
                                 <button class="btn btn-secondary btn-sm"
                                         type="button"
                                         data-writes="POST {{ seasons.api }}/{{ now.next.id }}/start"
+                                        data-confirms-label="{{ text.sea_btn_start }}"
                                         data-confirms="{{ now.next.start_question }}"
                                         data-tells-why>
                                     {{ <icon name="zap" size={15} /> }}{{ text.sea_btn_start_now }}
@@ -364,6 +367,7 @@
                                     <button class="btn btn-secondary btn-sm"
                                             type="button"
                                             data-writes="POST {{ seasons.api }}/{{ season.head.id }}/start"
+                                            data-confirms-label="{{ text.sea_btn_start }}"
                                             data-confirms="{{ season.start_question }}"
                                             data-goes-to="{{ seasons.address }}"
                                             data-tells-why
@@ -381,6 +385,7 @@
                                     <button class="btn btn-ghost btn-sm btn-icon"
                                             type="button"
                                             data-writes="DELETE {{ seasons.api }}/{{ season.head.id }}"
+                                            data-confirms-label="{{ text.sea_btn_delete }}"
                                             data-confirms="{{ season.delete_question }}"
                                             data-tells-why
                                             aria-label="{{ text.sea_btn_delete }}"

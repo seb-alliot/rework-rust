@@ -10,6 +10,11 @@ mod texts;
 use runique::prelude::*;
 
 use crate::common::response::Failure;
+use crate::guild::custom_forms;
+use crate::guild::language;
+use crate::guild::recruitment::status_panels;
+use crate::guild::staff::poles;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -68,11 +73,18 @@ pub async fn custom_forms(
             return None;
         }
         let (forms, hierarchies, panels, channels, language) = tokio::join!(
-            visit.ask_bot::<Forms>("/custom-forms"),
-            visit.ask_bot::<Hierarchies>("/staff/hierarchies"),
-            visit.ask_bot::<Panels>("/recruitment/panels"),
+            read_answer::<Forms>(async {
+                custom_forms::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                    query_in("/custom-forms")?,
+                )
+                .await
+            }),
+            read_answer::<Hierarchies>(poles::read(visit.engine(), visit.member.clone())),
+            read_answer::<Panels>(status_panels::read(visit.engine(), visit.member.clone())),
             form_choices::writable_channels(&visit),
-            visit.ask_bot::<Language>("/language"),
+            read_answer::<Language>(language::read(visit.engine(), visit.member.clone())),
         );
         let forms = forms?.forms;
         let hierarchies = hierarchies.unwrap_or_default().hierarchies;

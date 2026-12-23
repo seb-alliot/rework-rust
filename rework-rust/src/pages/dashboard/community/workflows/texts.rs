@@ -2,6 +2,7 @@
 pub const TEXTS: &[&str] = &[
     "banner_unsaved_desc",
     "banner_unsaved_title",
+    "banner_unsaved_leave",
     "bot_wf_badword_reason",
     "bot_wf_badword_warning",
     "bot_wf_levelup",

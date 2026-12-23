@@ -1,8 +1,9 @@
 //! `GET /staff/alerts`: for each member of the staff, a progression score and
-//! whether their messages fell by half against their usual month.
+//! whether their messages fell by half against their usual month. The page of
+//! the leadership reads the same at `GET /leadership`.
 use chrono::TimeDelta;
-use runique::prelude::*;
-use serde_json::{Value, json};
+use runique::prelude::serde_json::{Value, json};
+use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{DIRECTORY, section_closed};
 use crate::{
@@ -34,6 +35,21 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let open = Sections::of(db, &member, DIRECTORY).await?;
+    answer(db, &member, &open).await
+}
+
+/// `GET /leadership`: the bot closes this path with the section, not with its
+/// module.
+pub async fn read_for_leadership(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let open = Sections::of_any_module(db, &member).await?;
+    answer(db, &member, &open).await
+}
+
+async fn answer(db: &ADb, member: &InGuild, open: &Sections) -> Result<Response, Failure> {
     if !member.access.can_manage_settings() && !open.rights(DIRECTORY).can_view {
         return Err(section_closed());
     }

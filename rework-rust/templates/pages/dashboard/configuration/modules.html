@@ -44,7 +44,7 @@
                     {% if opened.plan %}
                         {{ <button label={text.mc_see_plans} href={modules.plans} variant="primary" size="sm" /> }}
                     {% elif opened.switch %}
-                        {{ <module_switch switch={opened.switch} refused={text.common_reason_no_permission} /> }}
+                        {{ <module_switch switch={opened.switch} refused={text.common_reason_no_permission} confirm_label={text.mc_confirm_disable_label} /> }}
                     {% endif %}
                 </div>
                 {% if opened.requires %}
@@ -115,7 +115,7 @@
                                        href="{{ module.settings }}">{{ text.mc_configure }}{{ <icon name="arrow-right" size={13} /> }}</a>
                                 {% endif %}
                                 {% if module.switch %}
-                                    {{ <module_switch switch={module.switch} refused={text.common_reason_no_permission} /> }}
+                                    {{ <module_switch switch={module.switch} refused={text.common_reason_no_permission} confirm_label={text.mc_confirm_disable_label} /> }}
                                 {% endif %}
                             {% endif %}
                         </li>
@@ -139,6 +139,8 @@
                             type="button"
                             data-writes="POST {{ modules.api }}"
                             data-body='{"presetKey": "{{ preset.key }}"}'
+                            data-confirms-label="{{ text.mc_apply }}"
+                            data-confirms-tone="warning"
                             data-confirms="{{ preset.question }}"
                             data-tells-why
                             {% if not modules.may_apply %}disabled title="{{ text.common_reason_no_permission }}"{% endif %}>

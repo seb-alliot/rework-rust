@@ -1,0 +1,74 @@
+/* Following an event: `pages/dashboard/moderation/event_control.html`. */
+.event-steps { display: contents; }
+.event-control { padding-bottom: 5rem; }
+.event-control__quiet { margin: 0; color: var(--on-surface-variant); font-size: 0.875rem; }
+.event-control__score { color: var(--primary-color); }
+.event-measures { display: grid; gap: 1rem; }
+@media (min-width: 640px) { .event-measures { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.event-measure--primary { background: color-mix(in srgb, var(--primary-color) 10%, transparent); color: var(--primary-color); }
+.event-measure--tertiary { background: color-mix(in srgb, var(--tertiary-color, var(--primary-color)) 10%, transparent); color: var(--tertiary-color, var(--primary-color)); }
+.event-measure--success { background: color-mix(in srgb, var(--success-color) 10%, transparent); color: var(--success-color); }
+
+/* The registrations. */
+.event-registration__team { margin: 0 0 0.25rem; font-weight: 600; }
+.event-registration__with { margin: 0.25rem 0 0; color: var(--on-surface-variant); font-size: 0.75rem; }
+.event-registration__answers { display: grid; gap: 0.125rem; margin: 0; font-size: 0.75rem; }
+.event-registration__answers dt { display: inline; font-weight: 500; }
+.event-registration__answers dd { display: inline; margin: 0; color: var(--on-surface-variant); }
+.event-registration__actions { text-align: right; }
+
+/* The challenges of a flag hunt. */
+.event-challenges { display: grid; gap: 1rem; }
+@media (min-width: 768px) { .event-challenges { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.event-solves { display: grid; gap: 0.25rem; max-height: 10rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; font-size: 0.875rem; }
+.event-solves li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.375rem 0.75rem; border-radius: 0.375rem; background: var(--surface-container-high); }
+.event-solves span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-solves small { flex: none; color: var(--on-surface-variant); font-size: 0.75rem; }
+
+/* The answers to a question of a quiz. */
+.event-chart { display: grid; align-items: center; gap: 2.5rem; }
+@media (min-width: 1024px) { .event-chart { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.event-chart__ring { position: relative; width: 14rem; height: 14rem; margin: 0 auto; }
+.event-chart__ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.event-chart__ring circle { transition: all 0.7s ease-out; }
+.event-chart__total { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.event-chart__total b { font-size: 1.5rem; font-weight: 600; }
+.event-chart__total small { color: var(--on-surface-variant); font-size: 0.75rem; }
+.event-chart__options { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.event-chart__options li { display: grid; gap: 0.375rem; }
+.event-chart__option { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem; }
+.event-chart__option span { display: flex; align-items: center; gap: 0.5rem; }
+.event-chart__option small { color: var(--on-surface-variant); font-size: 0.875rem; }
+.event-chart__right { color: var(--success-color); font-weight: 600; }
+.event-chart__bar { height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--surface-container-high); }
+.event-chart__bar i { display: block; height: 100%; border-radius: 999px; transition: all 0.7s ease-out; }
+
+/* A tournament. */
+.tournament-panel__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.tournament-panel__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tournament-panel__off { opacity: 0.45; cursor: not-allowed; }
+.tournament-panel__off:hover { background: transparent; color: var(--on-surface-variant); }
+.tournament-panel__board { overflow-x: auto; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
+.tournament-panel__figure { text-align: center; }
+.tournament-board { display: block; max-width: none; }
+.tournament-board__match { cursor: pointer; }
+.tournament-board__match:focus-visible { outline: 2px solid #f0803c; outline-offset: 2px; }
+.tournament-seeds { margin: 0; padding: 0; list-style: none; }
+.tournament-seeds li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; }
+.tournament-seeds li + li { border-top: 1px solid var(--outline-variant); }
+.tournament-seeds__seed { width: 2rem; text-align: center; }
+.tournament-seeds__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tournament-seeds select { width: 12rem; }
+.tournament-seeds__warning { padding: 1rem 1rem 0; }
+
+/* The score of a match. */
+.tournament-sets { display: grid; grid-template-columns: 1fr 5rem 5rem 2rem; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
+.tournament-sets b { overflow: hidden; font-weight: 500; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.tournament-sets input, .tournament-scores input { text-align: center; }
+.tournament-sets__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1.25rem; }
+.tournament-scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.tournament-scores label { display: grid; gap: 0.375rem; font-size: 0.875rem; font-weight: 500; }
+.tournament-scores input { font-size: 1.125rem; }
+.tournament-match__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.tournament-match__foot span { display: flex; gap: 0.5rem; margin-left: auto; }
+.tournament-match__foot [hidden] { display: none; }

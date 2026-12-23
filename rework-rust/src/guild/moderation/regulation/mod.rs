@@ -1,8 +1,8 @@
 //! The rules of the server.
 pub mod lock;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use crate::{common::format::iso_date, entities::guild_regulation_article};
 

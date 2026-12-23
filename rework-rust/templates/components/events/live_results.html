@@ -1,0 +1,126 @@
+{# What a quiz, a flag hunt or a seasonal event shows while it is played.
+   `results`: a `Results` of
+   `pages/dashboard/moderation/event_control/live_results.rs`. #}
+{% component event_challenges(challenges, text) %}
+{% if not challenges %}
+    {% <section_card flush={true}> %}{{ <empty_state title={text.evc_waiting_stats} icon="flag" /> }}{% </section_card> %}
+{% else %}
+    <div class="event-challenges">
+        {% for challenge in challenges %}
+            {% set solved -%}
+                {{ <badge label={challenge.solved} tone="success" /> }}
+            {%- endset %}
+            {% <section_card title={challenge.title} description={challenge.reward} icon="flag" actions={solved}> %}
+            {% if challenge.solves %}
+                <ul class="event-solves">
+                    {% for solve in challenge.solves %}
+                        <li>
+                            <span>{{ solve.name }}</span>
+                            <small>{{ solve.time }}</small>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="event-control__quiet">{{ text.evc_no_solves }}</p>
+            {% endif %}
+            {% </section_card> %}
+        {% endfor %}
+    </div>
+{% endif %}
+{% endcomponent event_challenges %}
+{# How the answers to the question asked are spread. #}
+{% component event_chart(chart, text) %}
+{% set live -%}
+    {{ <badge label={text.evc_live_badge} tone="success" /> }}
+{%- endset %}
+{% <section_card title={chart.question} icon="pie-chart" actions={live}> %}
+<div class="event-chart">
+    <div class="event-chart__ring">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+            {% for option in chart.options %}
+                {% if option.count > 0 %}
+                    <circle r="40" cx="50" cy="50" fill="transparent" stroke="{{ option.colour }}" stroke-width="20" stroke-dasharray="{{ option.dashes }}" stroke-dashoffset="{{ option.offset }}" />
+                {% endif %}
+            {% endfor %}
+        </svg>
+        <div class="event-chart__total">
+            <b>{{ chart.total }}</b>
+            <small>{{ text.evc_responses_unit }}</small>
+        </div>
+    </div>
+    <ul class="event-chart__options">
+        {% for option in chart.options %}
+            <li>
+                <div class="event-chart__option">
+                    <span {% if option.is_right %}class="event-chart__right"{% endif %}>
+                        {% if option.is_right %}{{ <icon name="check" size={14} /> }}{% endif %}
+                        {{ option.label }}
+                    </span>
+                    <small>{{ option.detail }}</small>
+                </div>
+                <div class="event-chart__bar">
+                    <i data-style="width: {{ option.percent }}%; background-color: {{ option.colour }};"></i>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% </section_card> %}
+{% endcomponent event_chart %}
+{# The ranking of those who play. #}
+{% component event_players(players, last_heading: string, text) %}
+{% <section_card title={text.evc_tab_participants} icon="users" flush={true}> %}
+{% if not players %}
+    {{ <empty_state title={text.evc_no_participants} icon="users" /> }}
+{% else %}
+    <div class="table-scroll">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>{{ text.evc_col_user }}</th>
+                    <th>{{ text.evc_col_score }}</th>
+                    <th>{{ last_heading }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for player in players %}
+                    <tr>
+                        <td>{{ <linked_user member={player.member} /> }}</td>
+                        <td>
+                            <b class="event-control__score">{{ player.score }}</b>
+                        </td>
+                        <td>
+                            {% if player.answer %}
+                                {% if player.answer.is_right %}
+                                    {{ <badge label={player.answer.label} tone="success" /> }}
+                                {% else %}
+                                    {{ <badge label={player.answer.label} tone="danger" /> }}
+                                {% endif %}
+                            {% else %}
+                                <span class="table__quiet">{{ player.last }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% </section_card> %}
+{% endcomponent event_players %}
+{% component event_results(results, text) %}
+{% if results.tabs %}
+    {{ <page_tabs label={text.evc_tabs_label} tabs={results.tabs} /> }}
+{% endif %}
+{% if results.shown == "challenges" %}
+    {{ <event_challenges challenges={results.challenges} text={text} /> }}
+{% elif results.shown == "chart" %}
+    {% if results.chart %}
+        {{ <event_chart chart={results.chart} text={text} /> }}
+    {% else %}
+        {% <section_card flush={true}> %}{{ <empty_state title={text.evc_waiting_first_responses} icon="zap" /> }}{% </section_card> %}
+    {% endif %}
+{% else %}
+    {{ <event_players players={results.players} last_heading={results.last_heading} text={text} /> }}
+{% endif %}
+{% endcomponent event_results %}

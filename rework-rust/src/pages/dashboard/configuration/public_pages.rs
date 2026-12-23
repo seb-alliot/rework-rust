@@ -2,7 +2,11 @@
 //! and where the bot announces the Wrapped.
 use runique::prelude::*;
 
+use crate::auth::signed_in::SignedIn;
 use crate::common::response::Failure;
+use crate::guild::public_pages;
+use crate::guild::wrapped::announcement;
+use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame::{self, Shell},
     shared::{
@@ -79,6 +83,7 @@ const TEXTS: &[&str] = &[
     "wr_announce_msg_body",
     "wr_announce_msg_button",
     "wr_announce_preview",
+    "wr_announce_save_error",
     "wr_announce_title",
     "wr_announce_toggle",
 ];
@@ -184,12 +189,22 @@ pub async fn public_pages(
         if !may_manage {
             return None;
         }
-        let path = format!("/api/user/wrapped/guilds/{id}/announce");
-        visit.ask_bot_at::<Announce>(&path).await
+        read_answer::<Announce>(async {
+            announcement::read(
+                visit.engine(),
+                SignedIn(visit.member.session.clone()),
+                path_with("guild_id", id)?,
+            )
+            .await
+        })
+        .await
     };
     let (shell, answer, announce, channels) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>("/public-theme"),
+        read_answer::<Answer>(public_pages::theme::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
         announce,
         form_choices::writable_channels(&visit),
     );

@@ -1,7 +1,7 @@
 //! `GET /fun/confessions`: the latest anonymous confessions, without their
 //! authors.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{

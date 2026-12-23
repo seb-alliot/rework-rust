@@ -1,6 +1,6 @@
 //! `GET /staff/clearance-levels`: how far a member of the staff is trusted.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{

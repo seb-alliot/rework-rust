@@ -1,0 +1,22 @@
+//! The texts the templates read.
+pub const TEXTS: &[&str] = &[
+    "me_edit_profile",
+    "ppf_back",
+    "ppf_badges",
+    "ppf_banner_alt",
+    "ppf_bio",
+    "ppf_events_history",
+    "ppf_file",
+    "ppf_footer",
+    "ppf_home",
+    "ppf_login",
+    "ppf_no_badges",
+    "ppf_no_events",
+    "ppf_not_found",
+    "ppf_private",
+    "ppf_private_desc",
+    "ppf_private_title",
+    "ppf_staff_cta",
+    "ppf_staff_cta_desc",
+    "ppf_staff_space",
+];

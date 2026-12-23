@@ -1,9 +1,11 @@
 //! What the players, or their teams, reach within a time to be rewarded. The quests
 //! of `/quests` are the same ones, with their conditions: they are kept as they are.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::Known;
+use crate::guild::economy::quests;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     economy::quests::objectives,
     shared::{
@@ -161,7 +163,11 @@ struct Group {
 
 impl QuestsTab {
     pub async fn of(known: &Known<'_>) -> Option<Self> {
-        let answer = known.visit.ask_bot::<Answer>("/economy/quests").await?;
+        let answer = read_answer::<Answer>(quests::read(
+            known.visit.engine(),
+            known.visit.member.clone(),
+        ))
+        .await?;
         let edited = known
             .asked
             .edit

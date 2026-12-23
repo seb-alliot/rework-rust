@@ -2,10 +2,10 @@
 //! being written is in the address (`?edit={id}`, `?new=blank` or a template's
 //! key); `?new` alone shows the templates.
 mod form;
-pub(super) mod objectives;
+pub(in crate::pages) mod objectives;
 
+use runique::prelude::serde_json::{self, Value};
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
-use serde_json::Value;
 
 use self::{
     form::Form,

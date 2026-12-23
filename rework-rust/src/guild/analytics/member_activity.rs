@@ -1,8 +1,8 @@
 //! `GET /analytics/members?userId=` and `GET /analytics/correlation`: the
 //! messages and the voice minutes of the members, day by day for one of them,
 //! and summed for each one to set the two against each other.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Value, json};
 
 use super::{
     Asked, enter_paid_analysis, enter_to_read,

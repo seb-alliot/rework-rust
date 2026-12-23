@@ -6,8 +6,8 @@
 //! browser, and `embed_builder.js` draws the preview and sends the message.
 mod texts;
 
+use runique::prelude::serde_json::{Map, Value as Json, json};
 use runique::prelude::*;
-use runique::serde_json::{Map, Value as Json, json};
 
 use crate::{
     common::response::Failure,

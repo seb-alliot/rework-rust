@@ -1,7 +1,7 @@
 //! `GET /tutoring/candidates`: what "New tutoring" offers to choose from:
 //! the staff, the poles, the grades and the sections a newcomer can be given.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Value, json};
 
 use super::{Doing, enter, is_in_charge, staff_line};
 use crate::{

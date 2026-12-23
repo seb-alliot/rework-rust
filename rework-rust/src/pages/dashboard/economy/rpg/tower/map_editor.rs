@@ -1,7 +1,7 @@
 //! The floors drawn by the server. The editor is drawn by its script, from the
 //! data written here in the page; the bot checks everything again.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{Tower, texts::EDITOR_TEXTS};
 use crate::pages::dashboard::{

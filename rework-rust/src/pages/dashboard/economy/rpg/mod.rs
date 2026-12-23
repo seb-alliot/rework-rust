@@ -24,6 +24,8 @@ use self::{
     tower::TowerTab,
 };
 use super::currency::Currency;
+use crate::guild::economy;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::{
     common::response::Failure,
     pages::dashboard::{
@@ -88,6 +90,7 @@ const TEXTS: &[&str] = &[
     "eco_bestiary_import_dropped_loot",
     "eco_bestiary_import_hint",
     "eco_bestiary_import_invalid",
+    "eco_bestiary_import_confirm_apply",
     "eco_bestiary_is_boss_desc",
     "eco_bestiary_is_boss_title",
     "eco_bestiary_name",
@@ -251,6 +254,7 @@ const TEXTS: &[&str] = &[
     "eco_raid_spells_label",
     "eco_raid_spells_title",
     "eco_raid_start_unsaved",
+    "eco_raid_start",
     "eco_raid_team_mode_title",
     "eco_raid_title",
     "eco_raid_toast_restored",
@@ -522,7 +526,10 @@ pub async fn rpg(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, saved, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Saved>("/economy/config"),
+        read_answer::<Saved>(economy::settings::read(
+            visit.engine(),
+            visit.member.clone()
+        )),
         visit.timezone(&engine),
     );
     let Some((shell, state)) = shell? else {

@@ -1,7 +1,7 @@
 //! Who plays: the staff adds, renames, replaces and orders the entrants before
 //! the start; then the list is fixed, but for the names and those who leave.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::{
     answer::{Detail, Player, Registered, Status},
@@ -176,14 +176,17 @@ impl Row {
                 if entrant.withdrawn {
                     write("trn_reinstate")
                 } else {
-                    write("trn_withdraw").asking(
-                        &named("trn_withdraw_confirm_title"),
-                        &text("trn_withdraw_confirm_desc"),
-                    )
+                    write("trn_withdraw")
+                        .asking(
+                            &named("trn_withdraw_confirm_title"),
+                            &text("trn_withdraw_confirm_desc"),
+                        )
+                        .at_risk()
                 }
             }),
-            remove: rights.lists.then(|| {
-                Write::new(named("trn_entrant_remove_named"), format!("DELETE {api}")).asking(
+            remove: rights.lists.then(|| Write {
+                confirm_label: text("trn_entrant_remove"),
+                ..Write::new(named("trn_entrant_remove_named"), format!("DELETE {api}")).asking(
                     &text("trn_entrant_remove_title"),
                     &named("trn_entrant_remove_desc"),
                 )

@@ -2,6 +2,7 @@
 // selected, fills the text with a template and shows what it will look like.
 // A text already written, in `data-markdown`, is drawn the same way.
 import { markdownOf, readMarkdown } from 'kotbo/markdown';
+import { confirms } from 'kotbo/notices';
 
 const SHORTCUTS = { b: '**', i: '*', u: '__' };
 
@@ -9,7 +10,7 @@ for (const field of document.querySelectorAll('[data-markdown-field]')) {
   const text = field.querySelector('textarea');
   const shown = field.querySelector('[data-shown-markdown]');
   const preview = field.querySelector('[data-previews]');
-  const { sample, replaces, none } = field.dataset;
+  const { sample, replaces, replacesAbout, replacesLabel, none } = field.dataset;
 
   const count = () => { field.querySelector('[data-count]').textContent = text.value.length; };
   const write = (content, from, to) => {
@@ -48,7 +49,7 @@ for (const field of document.querySelectorAll('[data-markdown-field]')) {
     else surround(kind);
   }
 
-  field.addEventListener('click', ({ target }) => {
+  field.addEventListener('click', async ({ target }) => {
     const button = target.closest('button');
     if (!button) return;
     const { mark: kind, start, template } = button.dataset;
@@ -56,7 +57,7 @@ for (const field of document.querySelectorAll('[data-markdown-field]')) {
     if (kind || start || template) show(false);
     if (kind) mark(kind);
     else if (start) startLine(start);
-    else if (template && (!text.value.trim() || confirm(replaces))) write(template.replaceAll('\\n', '\n'), 0, text.value.length);
+    else if (template && (!text.value.trim() || await confirms({ title: replaces, description: replacesAbout, confirmLabel: replacesLabel, tone: 'warning' }))) write(template.replaceAll('\\n', '\n'), 0, text.value.length);
   });
   text.addEventListener('keydown', (event) => {
     const kind = (event.ctrlKey || event.metaKey) && SHORTCUTS[event.key.toLowerCase()];

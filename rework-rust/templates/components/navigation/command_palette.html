@@ -1,0 +1,76 @@
+{# The search palette of the dashboard and of the console: Ctrl K, `/`, or a
+   button with `data-opens-palette`. Its rows are asked for when it first opens
+   (`pages/command_palette.html`). #}
+{% component command_palette(text) %}
+<dialog class="palette"
+        id="command-palette"
+        aria-label="{{ text.a11y_command_palette }}"
+        data-index="{% static "components/navigation/search_index.json" %}">
+    <div class="palette__head">
+        <label class="palette__field">
+            {{ <icon name="search" size={16} /> }}
+            <input type="text"
+                   placeholder="{{ text.cp_search_ph }}"
+                   aria-label="{{ text.cp_search_ph }}"
+                   role="combobox"
+                   aria-expanded="true"
+                   aria-controls="palette-found"
+                   autocomplete="off"
+                   spellcheck="false">
+        </label>
+        <button class="kbd"
+                type="button"
+                data-closes
+                aria-label="{{ text.common_close }}">Esc</button>
+    </div>
+    <div class="palette__list">
+        <p class="palette__none"
+           role="status"
+           data-none="{{ text.cp_no_result }}"
+           hidden></p>
+        <div id="palette-found" role="listbox" aria-label="{{ text.a11y_command_palette }}"></div>
+    </div>
+    <div class="palette__foot">
+        <span><kbd class="kbd">↑↓</kbd>{{ text.cp_hint_navigate }}</span>
+        <span><kbd class="kbd">↵</kbd>{{ text.cp_hint_open }}</span>
+        <span><kbd class="kbd">Esc</kbd>{{ text.common_close }}</span>
+    </div>
+</dialog>
+{% endcomponent command_palette %}
+{# `row`: a `Row` of `pages/dashboard/layout/command_palette.rs`. #}
+{% component palette_row(row) %}
+{% if row.href %}
+    <a class="palette__row"
+       href="{{ row.href }}"
+{% else %}
+    <button class="palette__row"
+            type="button"
+            {% if row.does in ["light", "dark"] %}data-theme-choice="{{ row.does }}"{% endif %}
+            {% if row.does in ["feedback", "missing"] %}data-opens-feedback{% endif %}
+            {% if row.does == "logout" %}data-signs-out{% endif %}
+            data-does="{{ row.does }}"
+{% endif %}
+       role="option"
+       tabindex="-1"
+       data-group="{{ row.group }}"
+       data-words="{{ row.words }}"
+       data-path="{{ row.path }}">
+        <span class="palette__icon" aria-hidden="true">{{ <icon name={row.icon} size={15} /> }}</span>
+        <span class="palette__said">
+            <span class="palette__label">{{ row.label }}</span>
+            <span class="palette__about">{{ row.about }}</span>
+        </span>
+        <kbd class="kbd" aria-hidden="true">↵</kbd>
+{% if row.href %}</a>{% else %}</button>{% endif %}
+{% endcomponent palette_row %}
+{# The button that opens it, over a menu. #}
+{% component palette_button(label: string) %}
+<button class="palette-button"
+        type="button"
+        data-opens-palette
+        aria-keyshortcuts="Control+K">
+    {{ <icon name="search" size={14} /> }}
+    <span>{{ label }}</span>
+    <kbd class="kbd"><span data-mod-key>Ctrl</span> K</kbd>
+</button>
+{% endcomponent palette_button %}

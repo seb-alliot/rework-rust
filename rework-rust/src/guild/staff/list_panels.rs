@@ -1,7 +1,7 @@
 //! `GET /staff/list-panels`: the messages listing the staff in the channels
 //! of the server. They belong to the server itself, even inside a network.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::enter;
 use crate::{

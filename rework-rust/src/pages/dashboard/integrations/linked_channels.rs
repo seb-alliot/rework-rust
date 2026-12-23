@@ -4,6 +4,7 @@
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::channels::channel_links;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -11,6 +12,7 @@ use crate::pages::dashboard::{
         form_choices::{self, Choice, SelectOption},
         member_visit::Visit,
         page_links::link_to,
+        route_answers::read_answer,
         translated_texts::{Texts, number, text, text_with, texts},
     },
 };
@@ -175,7 +177,7 @@ struct LinkedChannelsPage {
     address: String,
     api: String,
     count: String,
-    /// `None` when the bot doesn't answer.
+    /// `None` when it can't be read.
     links: Option<Vec<Card>>,
     form: Option<Form>,
     text: Texts,
@@ -184,7 +186,7 @@ struct LinkedChannelsPage {
 #[derive(Serialize)]
 struct Form {
     channels: Vec<Choice>,
-    /// `None` when the bot doesn't answer.
+    /// `None` when it can't be read.
     servers: Option<Vec<Server>>,
     modes: Vec<SelectOption>,
     written: Vec<SelectOption>,
@@ -205,7 +207,7 @@ struct Card {
     relays: Vec<Relay>,
     keeps_copies: bool,
     delete_question: String,
-    /// Those of the open one; `None` when the bot doesn't answer.
+    /// Those of the open one; `None` when it can't be read.
     servers_to_add: Option<Vec<Server>>,
     modes: Vec<SelectOption>,
 }
@@ -248,7 +250,7 @@ pub async fn linked_channels(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, links) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Vec<Link>>(PATH),
+        read_answer::<Vec<Link>>(channel_links::read(visit.engine(), visit.member.clone())),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -302,7 +304,8 @@ pub async fn linked_channels(
 }
 
 async fn servers_managed(visit: &Visit) -> Option<Vec<Server>> {
-    let servers: Vec<Server> = visit.ask_bot("/channel-links/other-guilds").await?;
+    let answer = channel_links::read_other_servers(visit.engine(), visit.member.clone());
+    let servers: Vec<Server> = read_answer(answer).await?;
     let named = servers.into_iter().map(|server| Server {
         label: text_with("channel_links_target_channel", &[("server", &server.name)]),
         channels: server

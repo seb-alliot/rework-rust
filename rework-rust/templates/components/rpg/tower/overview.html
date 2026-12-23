@@ -77,6 +77,8 @@
     {% if board.season %}
         <form class="tower-season"
               data-writes="{{ board.season.writes }}"
+              data-confirms-label="{{ text.eco_tower_season_btn }}"
+              data-confirms-tone="warning"
               data-confirms="{{ board.season.question }}"
               data-tells-why>
             <label title="{{ text.eco_tower_season_reset_milestones_hint }}">

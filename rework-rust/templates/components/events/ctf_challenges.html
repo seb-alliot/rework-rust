@@ -1,0 +1,112 @@
+{# The challenges of a CTF, in the editor of its event. `challenges`: a list of
+   `Challenge` of `pages/dashboard/moderation/event_editor/sections.rs`. Each
+   one is an item of `ctfChallenges`, in the order of the page. #}
+{% component ctf_challenge(challenge, key: string, roles, text) %}
+<fieldset class="event-item" data-row data-item="ctfChallenges">
+    <div class="event-item__head">
+        <span class="event-item__name event-item__name--success"
+              data-numbered="{{ text.eve_challenge_label | replace(from="{number}", to="{n}") }}"></span>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                aria-label="{{ text.eve_remove_challenge }}"
+                title="{{ text.eve_remove_challenge }}"
+                data-removes>{{ <icon name="trash-2" size={15} /> }}</button>
+    </div>
+    <div class="event-item__fields">
+        {% set id = "ctf-title-" ~ key %}
+        {% <field id={id} label={text.eve_field_challenge_title}> %}
+        <input class="input"
+               id="{{ id }}"
+               name="title"
+               placeholder="{{ text.eve_challenge_title_ph }}"
+               value="{{ challenge.title }}">
+        {% </field> %}
+        {% set id = "ctf-flag-" ~ key %}
+        {% <field id={id} label={text.eve_field_flag}> %}
+        <input class="input event-item__flag"
+               id="{{ id }}"
+               name="flag"
+               value="{{ challenge.flag }}">
+        {% </field> %}
+        <div class="event-item__whole">
+            {% set id = "ctf-description-" ~ key %}
+            {% <field id={id} label={text.eve_field_challenge_desc}> %}
+            <textarea class="input"
+                      id="{{ id }}"
+                      name="description"
+                      rows="3"
+                      placeholder="{{ text.eve_challenge_desc_ph }}">{{ challenge.description }}</textarea>
+            {% </field> %}
+        </div>
+        {% set id = "ctf-points-" ~ key %}
+        {% <field id={id} label={text.eve_field_points}> %}
+        <input class="input"
+               id="{{ id }}"
+               type="number"
+               name="points"
+               min="0"
+               value="{{ challenge.points }}"
+               data-number>
+        {% </field> %}
+        {% set id = "ctf-xp-" ~ key %}
+        {% <field id={id} label={text.eve_field_xp_reward}> %}
+        <input class="input"
+               id="{{ id }}"
+               type="number"
+               name="xpReward"
+               min="0"
+               value="{{ challenge.xp_reward }}"
+               data-number>
+        {% </field> %}
+        {% set id = "ctf-role-" ~ key %}
+        {% <field id={id} label={text.eve_field_role_reward}> %}
+        {{ <event_choice
+            id={id}
+            name="roleIdReward"
+            choices={roles}
+            value={challenge.role}
+            none={text.eve_role_none}
+            in_item={true} /> }}
+        {% </field> %}
+        {% set id = "ctf-image-" ~ key %}
+        {% <field id={id} label={text.eve_field_image_url}> %}
+        <input class="input"
+               id="{{ id }}"
+               name="imageUrl"
+               placeholder="https://…"
+               value="{{ challenge.image }}">
+        {% </field> %}
+    </div>
+</fieldset>
+{% endcomponent ctf_challenge %}
+{% component ctf_challenges(challenges, roles, text) %}
+{% set count = challenges | length %}
+{% set count_text = count ~ "" %}
+<section class="section-card" data-rows>
+    <header class="section-card__header">
+        <span class="section-card__icon">{{ <icon name="flag" /> }}</span>
+        <div class="section-card__titles">
+            <h2 class="section-card__title"
+                data-counts-rows="{{ text.eve_ctf_challenges_title }}">
+                {{ text.eve_ctf_challenges_title | replace(from="{count}", to=count_text) }}
+            </h2>
+        </div>
+        <div class="section-card__actions">
+            <button class="btn btn-secondary btn-sm" type="button" data-adds>
+                {{ <icon name="plus" size={15} /> }}{{ text.eve_btn_add_challenge }}
+            </button>
+        </div>
+    </header>
+    <div class="section-card__body event-items">
+        {% for challenge in challenges %}
+            {% set key = loop.index ~ "" %}
+            {{ <ctf_challenge challenge={challenge} key={key} roles={roles} text={text} /> }}
+        {% endfor %}
+        <template>
+            {% set fresh = {"title": text.eve_new_challenge_default, "description": "", "flag": "FLAG{...}", "points": 100, "xp_reward": 0, "role": "", "image": ""} %}
+            {{ <ctf_challenge challenge={fresh} key="NEW" roles={roles} text={text} /> }}
+        </template>
+        <p class="event-items__none">{{ text.eve_no_challenges }}</p>
+    </div>
+</section>
+{% endcomponent ctf_challenges %}

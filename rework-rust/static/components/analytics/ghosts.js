@@ -1,6 +1,7 @@
 // Silent members of Analytics: the statuses counted again, the search of the
 // table sent as it is written, and the cleanup in two steps: who would be
 // kicked, then their number written to confirm.
+import { notices } from 'kotbo/notices';
 import { send } from 'kotbo/send';
 
 const SEARCH_WAIT = 350;
@@ -9,7 +10,7 @@ const filled = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[
 const root = document.querySelector('[data-ghosts]');
 if (root) {
   const { api, failed } = root.dataset;
-  const why = (error) => alert((typeof error.reason === 'string' && error.reason) || failed);
+  const why = (error) => notices.error((typeof error.reason === 'string' && error.reason) || failed);
 
   /** Shows `button` at work while `task` runs. */
   async function busy(button, task) {
@@ -33,7 +34,7 @@ if (root) {
     const answer = await busy(recompute, () => send('POST', `${api}/recompute`));
     if (!answer) return;
     const total = Object.values(answer.counts ?? {}).reduce((sum, count) => sum + count, 0);
-    alert(filled(root.dataset.recomputed, { n: total }));
+    notices.success(filled(root.dataset.recomputed, { n: total }));
     location.reload();
   });
 
@@ -112,7 +113,7 @@ if (root) {
     });
 
     previewButton.addEventListener('click', async () => {
-      if (targets().length === 0) return alert(texts.pickOne);
+      if (targets().length === 0) return notices.error(texts.pickOne);
       confirmBox.value = '';
       const answer = await busy(previewButton, () => send('POST', `${api}/prune/preview`, { statuses: targets() }));
       if (answer) preview = answer;
@@ -122,7 +123,7 @@ if (root) {
     confirmBox.addEventListener('input', show);
 
     execute.addEventListener('click', async () => {
-      if (!isConfirmed()) return alert(execute.dataset.unconfirmed);
+      if (!isConfirmed()) return notices.error(execute.dataset.unconfirmed);
       const result = await busy(execute, () => send('POST', `${api}/prune`, {
         statuses: targets(),
         userIds: preview.candidates.map((candidate) => candidate.userId),
@@ -130,9 +131,9 @@ if (root) {
         reason: root.querySelector('[name="pruneReason"]')?.value || texts.reason || undefined,
       }));
       if (!result) return show();
-      if (result.status === 'COMPLETED') alert(filled(texts.done, { n: result.successCount }));
-      else if (result.status === 'PARTIAL') alert(filled(texts.partial, { n: result.successCount, f: result.failureCount }));
-      else alert(texts.noneDone);
+      if (result.status === 'COMPLETED') notices.success(filled(texts.done, { n: result.successCount }));
+      else if (result.status === 'PARTIAL') notices.warning(filled(texts.partial, { n: result.successCount, f: result.failureCount }));
+      else notices.error(texts.noneDone);
       location.reload();
     });
 

@@ -8,18 +8,18 @@ mod sending;
 
 use chrono::TimeDelta;
 use reqwest::Url;
+use runique::prelude::serde_json::{Value, json};
 use runique::{
     prelude::*,
     translation::{t, tf},
     utils::aliases::ADb,
 };
 use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
-use serde_json::{Value, json};
 
 use super::{access::InGuild, journal};
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        bot_cache::forget_server,
         crypto::random_text,
         db::now,
         format::iso_date,
@@ -124,7 +124,7 @@ pub async fn create(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let added = add(&engine.db, &member, &body).await;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     let (webhook, secret) = added?;
     let events = webhook.events.as_deref().unwrap_or_default().join(", ");
     let details = format!(
@@ -189,7 +189,7 @@ pub async fn change(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let changed = change_sent(&engine.db, &member.guild_id, &webhook_id, &body).await;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     let (webhook, fields) = changed?;
     let fields = if fields.is_empty() {
         "aucun changement".to_string()
@@ -258,7 +258,7 @@ pub async fn remove(
         .filter(Column::Id.eq(webhook.id.as_str()))
         .exec(&engine.db)
         .await;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     removed?;
     let details = format!("« {} » vers {}.", webhook.name, host_of(&webhook.url));
     note(&engine.db, &member, "Suppression webhook sortant", &details).await;
@@ -306,7 +306,7 @@ pub async fn rotate_secret(
     }
     .update(&engine.db)
     .await;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     changed?;
     let details = format!("« {} ».", webhook.name);
     note(
@@ -328,7 +328,7 @@ pub async fn test(
     let webhook = find(&engine.db, &member.guild_id, &webhook_id).await?;
     let sent = sending::ping(&engine.db, webhook).await;
     // Too many failures may have turned it off.
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "result": sent? })).into_response())
 }
 
@@ -369,7 +369,7 @@ pub async fn send_again(
 ) -> Result<Response, Failure> {
     let (webhook, past) = find_delivery(&engine.db, &member.guild_id, &path).await?;
     let sent = sending::send(&engine.db, webhook, past.event, past.payload).await;
-    forget_server(&engine, &member.guild_id).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "result": sent? })).into_response())
 }
 

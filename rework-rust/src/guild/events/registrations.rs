@@ -1,15 +1,60 @@
-//! `DELETE /events/{event_id}/registrations/{user_id}`: takes a member off an
-//! event they registered to.
+//! `GET /events/{event_id}/registrations` and
+//! `DELETE /events/{event_id}/registrations/{user_id}`: who signed up to an
+//! event, and taking one of them off.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::json;
 
-use super::kind_of;
+use super::{EventInPath, kind_of};
 use crate::{
-    bot::live_updates::{self, tell_pages},
-    common::response::Failure,
+    cache::shared_with_bot::forget_server_at_once,
+    common::{response::Failure, whole_row::whole_row},
+    discord::identities::{of_members, once_each, shown_of},
     entities::custom_event_registration::{Column, Entity},
     guild::access::InGuild,
+    routes::bot_rust::live_updates::{self, tell_pages},
 };
+
+const PICTURE: u16 = 256;
+
+/// The first to sign up first, each with their name and picture of today, and
+/// those of their team.
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Path(EventInPath { event_id }): Path<EventInPath>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    kind_of(db, &member, &event_id).await?;
+    let registrations = Entity::find()
+        .filter(Column::EventId.eq(event_id))
+        .order_by_asc(Column::CreatedAt)
+        .all(db)
+        .await?;
+
+    let everyone = registrations.iter().flat_map(|registration| {
+        let team = registration.team_member_ids.iter().flatten();
+        std::iter::once(&registration.user_id).chain(team)
+    });
+    let everyone = once_each(everyone.map(String::as_str));
+    let who = of_members(db, &member.guild_id, &everyone, PICTURE).await?;
+
+    let registrations: Vec<Value> = registrations
+        .iter()
+        .map(|registration| {
+            let (name, picture) = shown_of(&who, &registration.user_id);
+            let team = registration.team_member_ids.iter().flatten();
+            let team: Vec<Value> = team
+                .map(|id| json!({ "id": id, "name": shown_of(&who, id).0.unwrap_or(id) }))
+                .collect();
+            let mut shown = whole_row(registration);
+            shown["username"] = json!(name.or(registration.username.as_deref()));
+            shown["avatarUrl"] = json!(picture);
+            shown["teamMembers"] = json!(team);
+            shown
+        })
+        .collect();
+    Ok(Json(json!({ "registrations": registrations })).into_response())
+}
 
 #[derive(Deserialize)]
 pub struct RegistrationInPath {
@@ -31,6 +76,7 @@ pub async fn remove(
         .exec(db)
         .await?;
 
+    forget_server_at_once(&engine, &member.guild_id).await;
     tell_pages(&member.guild_id, live_updates::EVENTS);
     Ok(Json(json!({ "ok": true })).into_response())
 }

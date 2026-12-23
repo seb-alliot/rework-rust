@@ -23,6 +23,7 @@ pub const TEXTS: &[&str] = &[
     "mcp_create_intro",
     "mcp_description",
     "mcp_deselect_all",
+    "mcp_delete_modal_confirm",
     "mcp_direct_url_desc",
     "mcp_direct_url_expires",
     "mcp_direct_url_title",

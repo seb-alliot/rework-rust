@@ -40,6 +40,7 @@
       data-says="{{ pinned.rejected }}"
       data-warns-if="!posted"
       data-warning="{{ text.cm_sticky_saved_not_posted }}"
+      data-warning-tone="error"
       data-needs-one="channelId"
       data-needs-one-text="{{ text.cm_sticky_channel_required }}">
     <fieldset class="section-card__body stack settings-form"
@@ -231,7 +232,7 @@
                             type="button"
                             data-writes="DELETE {{ api }}/sticky/{{ message.channel_id }}"
                             data-tells-why
-                            data-confirms="{{ text.cm_sticky_confirm_delete_title }}  {{ text.cm_sticky_confirm_delete_desc }}">
+                            data-confirms="{{ text.cm_sticky_confirm_delete_title }}&#10;{{ text.cm_sticky_confirm_delete_desc }}">
                         {{ <icon name="trash-2" size={15} /> }}{{ text.common_delete }}
                     </button>
                 {% else %}

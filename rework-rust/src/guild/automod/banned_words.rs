@@ -3,12 +3,12 @@
 //!
 //! The bot keeps the lists in memory and copies them to Discord's AutoMod: it
 //! is told after each write.
+use runique::prelude::serde_json::{Value, json};
 use runique::{
     prelude::*,
     translation::{Lang, t, tf},
     utils::aliases::ADb,
 };
-use serde_json::{Value, json};
 
 use crate::guild::{
     access::{InGuild, Own},
@@ -17,9 +17,8 @@ use crate::guild::{
     network::data_server,
 };
 use crate::{
-    bot::after_write::{self, tell_bot},
+    cache::shared_with_bot::forget_server_at_once,
     common::{
-        bot_cache::forget_server,
         db::{now, read_column},
         request::JsonBody,
         response::Failure,
@@ -29,6 +28,7 @@ use crate::{
         banned_word::{self, Column, Entity},
         guild,
     },
+    routes::bot_rust::after_write::{self, tell_bot},
 };
 
 /// The pages that read the list: nicknames, which also writes it, and AutoMod,
@@ -36,7 +36,7 @@ use crate::{
 const NICKNAMES: &str = "nickname_moderation";
 const AUTOMOD: &str = "automod";
 
-const CATEGORIES: [&str; 7] = [
+pub const CATEGORIES: [&str; 7] = [
     "custom",
     "racism",
     "threat",
@@ -45,7 +45,7 @@ const CATEGORIES: [&str; 7] = [
     "hate",
     "insult",
 ];
-const LONGEST_WORD: usize = 100;
+pub const LONGEST_WORD: usize = 100;
 /// What Discord allows in a nickname.
 const LONGEST_NICKNAME: usize = 32;
 
@@ -67,6 +67,11 @@ static RESERVED: LazyLock<Vec<String>> = LazyLock::new(|| {
     }
     pieces
 });
+
+/// Whether refusing `word` would refuse the nickname given in place of one.
+pub fn is_reserved(word: &str) -> bool {
+    RESERVED.iter().any(|piece| word.contains(piece.as_str()))
+}
 
 enum Doing {
     Reading,
@@ -114,7 +119,7 @@ pub async fn add(
     if word.is_empty() {
         return Err(refused("api.banned_word_missing"));
     }
-    if RESERVED.iter().any(|piece| word.contains(piece.as_str())) {
+    if is_reserved(word) {
         return Err(refused("api.banned_word_reserved"));
     }
     if is_allowed_in_nicknames(db, &member.guild_id, word).await? {
@@ -247,7 +252,7 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> 
 /// The bot reads the server again, forgets the list it kept, copies it to
 /// AutoMod and tells the pages open.
 async fn told(engine: &AEngine, guild_id: &str) {
-    forget_server(engine, guild_id).await;
+    forget_server_at_once(engine, guild_id).await;
     tell_bot(guild_id, after_write::BANNED_WORDS);
 }
 

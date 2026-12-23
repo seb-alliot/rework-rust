@@ -1,0 +1,117 @@
+{% extends "layouts/administration.html" %}
+{# `audit`: an `AuditPage` of `pages/administration/audit/mod.rs`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/facts.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/audit.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    <button class="btn btn-secondary btn-md"
+            type="button"
+            data-exports
+            data-header="{{ audit.text.cns_aud_csv }}"
+            data-says="{{ audit.text.aaud_exported }}"
+            {% if not audit.days %}disabled title="{{ audit.text.common_reason_select_one }}"{% endif %}>
+        {{ <icon name="download" size={13} /> }}
+        {{ audit.text.cns_aud_export }}
+    </button>
+    <button class="btn btn-secondary btn-md" type="button" data-rereads>
+        {{ <icon name="refresh-cw" size={13} /> }}
+        {{ audit.text.cns_refresh }}
+    </button>
+{% endblock actions %}
+{% block content %}
+    {% set text = audit.text %}
+    <div class="console__parts">
+        <div id="audit-figures" data-live-part="">
+            <div class="metric-tabs metric-tabs--still"
+                 role="group"
+                 aria-label="{{ text.cns_aud_figures }}">
+                {% for figure in audit.figures %}
+                    <div class="metric-tab">
+                        <span class="metric-tab__label">{{ figure.label }}</span>
+                        <span class="metric-tab__value" data-figure="{{ figure.name }}">{{ figure.value }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="audit-tools">
+            <label class="admin-tools__search">
+                {{ <icon name="search" size={15} /> }}
+                <input type="search"
+                       id="audit-search"
+                       value="{{ audit.search }}"
+                       placeholder="{{ text.cns_aud_search }}"
+                       aria-label="{{ text.cns_aud_search }}"
+                       autocomplete="off">
+                <button type="button"
+                        data-clears
+                        aria-label="{{ text.cns_search_clear }}"
+                        {% if not audit.search %}hidden{% endif %}>{{ <icon name="x" size={13} /> }}</button>
+            </label>
+            <div class="audit-tools__picks" id="audit-filters" data-live-part="">
+                {{ <filters label={text.cns_aud_window} filters={audit.windows} /> }}
+                {{ <filters label={text.cns_aud_outcome} filters={audit.outcomes} /> }}
+                {% if audit.groups %}
+                    <label class="audit-tools__type">
+                        {{ text.cns_aud_type }}
+                        <select id="audit-action">
+                            <option value="">{{ text.cns_aud_all_actions }}</option>
+                            {% for group in audit.groups %}
+                                <optgroup label="{{ group.label }}">
+                                    {% for option in group.options %}
+                                        <option value="{{ option.value }}"
+                                                {% if option.picked %}selected{% endif %}>{{ option.label }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                            {% endfor %}
+                        </select>
+                    </label>
+                {% endif %}
+            </div>
+        </div>
+        <div data-journal>
+            <div class="audit-journal" id="audit-journal" data-live-part="">
+                {% if audit.failure %}
+                    {{ <callout level="danger" title={text.d7_loading_error} text={audit.failure} /> }}
+                {% elif not audit.days %}
+                    {{ <empty_state icon="clipboard-list" title={text.cns_aud_none} description={text.cns_aud_none_about} /> }}
+                {% endif %}
+                <div class="audit-journal" data-items>
+                    {% for day in audit.days %}
+                        <section data-day="{{ day.key }}">
+                            <header class="audit-day">
+                                <h2>{{ day.label }}</h2>
+                                <small data-day-count>{{ day.count }}</small>
+                            </header>
+                            <ul class="audit-lines">
+                                {% for line in day.lines %}{{ <audit_line line={line} text={text} /> }}{% endfor %}
+                            </ul>
+                        </section>
+                    {% endfor %}
+                </div>
+                {% if audit.more %}
+                    <a class="audit-more" href="{{ audit.more }}" data-more>{{ text.cns_aud_more }}</a>
+                {% endif %}
+            </div>
+        </div>
+        <dialog class="modal drawer"
+                id="audit-drawer"
+                aria-labelledby="audit-drawer-title">
+            <div data-opened></div>
+        </dialog>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/audit.js" %}'></script>
+{% endblock scripts %}

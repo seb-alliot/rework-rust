@@ -4,6 +4,7 @@
 //! follows every filter; one view at a time.
 use std::collections::HashMap;
 
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{
@@ -11,8 +12,12 @@ use super::{
     overview::Ask,
     parts::{Ban, Bar, Shares, bars, share_of},
 };
+use crate::guild::access::Own;
+use crate::guild::automod::emoji_bans;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     measures::{Change, Figure, PageTab},
+    page_links::{channel_sheet, server_sheet},
     translated_texts::{percent, text, text_with},
 };
 
@@ -88,6 +93,7 @@ struct Domain {
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct GifChannel {
+    channel_id: String,
     name: Option<String>,
     count: f64,
 }
@@ -145,7 +151,11 @@ pub async fn load(ask: &Ask<'_>, view: &'static str, asked: &Asked) -> Option<Co
     let shows_bans = matches!(view, "emojis" | "stickers");
     let bans = async {
         if shows_bans {
-            ask.visit.ask_bot::<BanList>("/emoji-bans").await
+            read_answer::<BanList>(emoji_bans::read(
+                ask.visit.engine(),
+                Own(ask.visit.member.clone()),
+            ))
+            .await
         } else {
             None
         }
@@ -220,7 +230,7 @@ pub async fn load(ask: &Ask<'_>, view: &'static str, asked: &Asked) -> Option<Co
                 label: text("eb_ban"),
                 writes: format!("POST {}/emoji-bans", ask.api),
                 body: Some(
-                    serde_json::json!({
+                    json!({
                         "kind": kind,
                         "key": key,
                         "name": name,
@@ -328,11 +338,14 @@ pub async fn load(ask: &Ask<'_>, view: &'static str, asked: &Asked) -> Option<Co
                 &emojis.iter().map(|emoji| emoji.count).collect::<Vec<_>>(),
                 None,
             );
-            shown.side = server_bars(if is_reactions {
-                &answer.reaction_servers
-            } else {
-                &answer.emoji_servers
-            });
+            shown.side = server_bars(
+                ask.visit.guild_id(),
+                if is_reactions {
+                    &answer.reaction_servers
+                } else {
+                    &answer.emoji_servers
+                },
+            );
             let custom = read("emojiGuild") + read("emojiExternal");
             let animated = share_of(read("emojiAnimated"), custom);
             let only = share_of(read("emojiOnly"), messages);
@@ -426,7 +439,7 @@ pub async fn load(ask: &Ask<'_>, view: &'static str, asked: &Asked) -> Option<Co
                     .collect::<Vec<_>>(),
                 None,
             );
-            shown.side = server_bars(&answer.sticker_servers);
+            shown.side = server_bars(ask.visit.guild_id(), &answer.sticker_servers);
         }
         "gifs" => {
             let gifs = [
@@ -477,6 +490,7 @@ pub async fn load(ask: &Ask<'_>, view: &'static str, asked: &Asked) -> Option<Co
                             .map_or_else(|| text("anx_channel_deleted"), |name| format!("#{name}")),
                         value_label: written_number(channel.count),
                         color: Some(SERIES[1]),
+                        href: channel_sheet(ask.visit.guild_id(), &channel.channel_id),
                         ..Bar::default()
                     })
                     .collect(),
@@ -700,7 +714,7 @@ fn family_label(family: &str) -> String {
 }
 
 /// The servers the emojis or the stickers come from.
-fn server_bars(servers: &[Server]) -> Vec<Bar> {
+fn server_bars(guild_id: &str, servers: &[Server]) -> Vec<Bar> {
     bars(
         servers
             .iter()
@@ -720,6 +734,10 @@ fn server_bars(servers: &[Server]) -> Vec<Bar> {
                     )),
                     value_label: written_number(server.count),
                     color: Some(if known { SERIES[2] } else { SERIES_NEUTRAL }),
+                    href: server
+                        .guild_id
+                        .as_deref()
+                        .and_then(|id| server_sheet(guild_id, id)),
                     ..Bar::default()
                 }
             })

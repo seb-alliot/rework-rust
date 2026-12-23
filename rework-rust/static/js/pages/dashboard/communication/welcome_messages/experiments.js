@@ -1,6 +1,8 @@
 // The tests of the welcome: the day one started, written the browser's way,
 // and, in the window of a test, the letter of each version, what it is, and
 // the share of the newcomers it gets.
+import { notices } from 'kotbo/notices';
+
 const LETTERS = 'ABCD';
 /** The control and the version it is compared to always stay. */
 const KEPT = 2;
@@ -40,6 +42,6 @@ for (const form of document.querySelectorAll('[data-test-form]')) {
     if (form.querySelector('[name="name"]').value.trim()) return;
     event.preventDefault();
     event.stopPropagation();
-    alert(form.dataset.refusesNameless);
+    notices.error(form.dataset.refusesNameless);
   });
 }

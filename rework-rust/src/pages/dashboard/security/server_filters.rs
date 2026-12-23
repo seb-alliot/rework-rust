@@ -6,6 +6,10 @@ use runique::prelude::*;
 
 use super::filter_tabs::{FILTERS, filter_page, filter_tabs};
 use crate::common::response::Failure;
+use crate::guild::access::Own;
+use crate::guild::raid_protection;
+use crate::guild::raid_protection::file_rules;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -223,8 +227,11 @@ pub async fn server_filters(
 ) -> Result<Response, Failure> {
     let (shell, answer, rules, targets) = tokio::join!(
         page_frame::load(&engine, &visit.member, FILTERS),
-        visit.ask_bot::<Answer>("/raid-protection"),
-        visit.ask_bot::<FileRules>("/raid-protection/file-rules"),
+        read_answer::<Answer>(raid_protection::settings::read(
+            visit.engine(),
+            Own(visit.member.clone())
+        )),
+        read_answer::<FileRules>(file_rules::read(visit.engine(), Own(visit.member.clone()))),
         form_choices::categories_and_channels(&visit),
     );
     let Some((shell, state)) = shell? else {

@@ -3,8 +3,8 @@
 //! what the bot already keeps of each member, when they left and how much
 //! they wrote each day.
 use chrono::NaiveDate;
+use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Map, Value, json};
 
 use super::{
     Doing, ExperimentInPath, METRICS, USUAL_METRIC, enter, experiment_of,

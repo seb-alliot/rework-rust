@@ -1,0 +1,141 @@
+{# `leveling`: a `LevelingPage` of `pages/public_pages/server/leveling.rs`. The
+   ranking is read and drawn by `js/pages/public_server/leveling.js`. #}
+{% extends "layouts/public.html" %}
+{% block title %}{{ leveling.title }}{% endblock title %}
+{% block styles %}
+    <meta name="description" content="{{ leveling.description }}">
+    {% include "pages/public_server/styles.html" %}
+    <link rel="stylesheet"
+          href='{% static "css/pages/public_server/leveling.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = leveling.text %}
+    <div data-leveling
+         data-server-id="{{ leveling.guild_id }}"
+         data-user-id="{{ leveling.user_id }}"
+         data-said="{{ leveling.said | json_encode }}">
+        {% <public_shell text={text} lang={lang} subtitle={text.leveling_public_header_subtitle} icon="trophy" width="narrow" live={true}> %}
+        <div class="pub-page-content lvl" aria-busy="true">
+            <div class="lvl-waiting" data-waiting aria-hidden="true">
+                <i></i><i></i><i></i>
+            </div>
+            <div class="pub-card pub-state pub-state--failure"
+                 role="alert"
+                 data-state="failed"
+                 hidden>
+                <span class="pub-state__icon">{{ <icon name="alert-triangle" size={22} /> }}</span>
+                <h2>{{ text.leveling_public_error_title }}</h2>
+                <p data-why>{{ text.leveling_public_error_loading }}</p>
+            </div>
+            <div class="pub-card pub-state" data-state="closed" hidden>
+                <span class="pub-state__icon">{{ <icon name="lock" size={22} /> }}</span>
+                <h2>{{ text.leveling_public_disabled_title }}</h2>
+                <p>{{ text.leveling_public_disabled_desc }}</p>
+            </div>
+            <div class="pub-page-content" data-state="open" hidden>
+                <section class="pub-card lvl-picked" data-picked hidden>
+                    <span data-face></span>
+                    <div>
+                        <p class="lvl-picked__name">
+                            <span class="pub-pill pub-pill--primary" data-rank></span>
+                            <b data-name></b>
+                            <span data-level></span>
+                        </p>
+                        <p class="pub-quiet" data-gap></p>
+                    </div>
+                    <button type="button" class="lvl-share" data-share>
+                        {{ <icon name="share-2" size={13} /> }}<span aria-live="polite">{{ text.lpx_share }}</span>
+                    </button>
+                </section>
+                <div class="pub-numbers" data-numbers hidden>
+                    <p class="pub-card">
+                        <b data-number="members"></b>{{ text.leveling_public_stat_members }}
+                    </p>
+                    <p class="pub-card">
+                        <b data-number="highest"></b>{{ text.leveling_public_stat_max_level }}
+                    </p>
+                    <p class="pub-card">
+                        <b data-number="average"></b>{{ text.leveling_public_stat_avg_level }}
+                    </p>
+                    <p class="pub-card">
+                        <b data-number="xp"></b>{{ text.leveling_public_stat_total_xp }}
+                    </p>
+                </div>
+                <section class="pub-stack" data-podium hidden>
+                    <h2 class="pub-heading">{{ text.leveling_public_top_trio }}</h2>
+                    <ol class="lvl-podium">
+                    </ol>
+                </section>
+                <section class="pub-card lvl-list">
+                    <div class="lvl-list__head">
+                        <h2>{{ text.leveling_public_members_title }}</h2>
+                        <label class="pub-search">
+                            {{ <icon name="search" size={14} /> }}
+                            <input type="search"
+                                   id="leaderboard-search"
+                                   autocomplete="off"
+                                   placeholder="{{ text.leveling_public_search_placeholder }}"
+                                   aria-label="{{ text.leveling_public_search_placeholder }}">
+                        </label>
+                    </div>
+                    <div class="lvl-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>{{ text.leveling_public_col_rank }}</th>
+                                    <th>{{ text.leveling_public_col_member }}</th>
+                                    <th>{{ text.leveling_public_col_level }}</th>
+                                    <th>{{ text.leveling_public_col_xp }}</th>
+                                    <th>{{ text.leveling_public_col_progress }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                        <div class="pub-none" data-none hidden>
+                            {{ <icon name="search" size={20} /> }}
+                            <p></p>
+                            <button type="button" class="pub-clear" data-clear>{{ text.leveling_public_clear_filter }}</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <template data-place>
+                <li class="pub-card">
+                    <p class="lvl-podium__rank">
+                        <span></span>{{ <icon name="crown" size={18} /> }}
+                    </p>
+                    <p class="lvl-podium__who">
+                        <span data-face></span>
+                        <span><b data-name></b><small data-level></small></span>
+                    </p>
+                    <p class="lvl-podium__xp">
+                        {{ text.leveling_public_total_xp_label }}<b data-xp></b>
+                    </p>
+                </li>
+            </template>
+            <template data-row>
+                <tr>
+                    <td data-rank></td>
+                    <td>
+                        <button type="button" class="lvl-member">
+                            <span data-face></span>
+                            <span><b data-name></b><small data-username></small></span>
+                        </button>
+                    </td>
+                    <td data-level></td>
+                    <td data-xp></td>
+                    <td>
+                        <span class="lvl-progress"><span class="pub-bar"><i></i></span><small></small></span>
+                    </td>
+                </tr>
+            </template>
+        </div>
+        {% </public_shell> %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/public_server/leveling.js" %}'></script>
+{% endblock scripts %}

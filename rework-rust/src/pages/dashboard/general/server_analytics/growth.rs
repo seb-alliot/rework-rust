@@ -11,6 +11,8 @@ use super::{
     overview::{Ask, read_legacy_as},
     parts::{Bar, bars},
 };
+use crate::guild::analytics::growth_sources;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     charts::{Chart, Kind, Layer, Plot, Series, stacked},
     measures::{Change, Figure},
@@ -207,7 +209,15 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>, is_free: bool) -> Op
         if is_free {
             None
         } else {
-            ask.visit.ask_bot::<InsightsAnswer>(&insights_path).await
+            read_answer::<InsightsAnswer>(async {
+                growth_sources::read(
+                    ask.visit.engine(),
+                    ask.visit.member.clone(),
+                    query_in(&insights_path)?,
+                )
+                .await
+            })
+            .await
         }
     };
     let (activity, legacy, insights) = tokio::join!(

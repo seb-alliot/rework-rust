@@ -1,8 +1,11 @@
 //! The titles the players wear, what each one adds, and who has it.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use super::Known;
+use crate::guild::economy::players;
+use crate::guild::economy::titles;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     form_choices::Choice,
     member_visit::Visit,
@@ -114,7 +117,7 @@ struct Bonus {
 /// The titles of the server, for what gives one; empty when the bot doesn't
 /// answer.
 pub async fn saved(visit: &Visit) -> Vec<Title> {
-    let answer = visit.ask_bot::<Answer>("/economy/titles").await;
+    let answer = read_answer::<Answer>(titles::read(visit.engine(), visit.member.clone())).await;
     answer.map(|answer| answer.titles).unwrap_or_default()
 }
 
@@ -144,10 +147,19 @@ impl TitlesTab {
             if !known.may_manage {
                 return None;
             }
-            known.visit.ask_bot::<Players>("/economy/players").await
+            read_answer::<Players>(players::read(
+                known.visit.engine(),
+                known.visit.member.clone(),
+            ))
+            .await
         };
-        let (answer, players) =
-            tokio::join!(known.visit.ask_bot::<Answer>("/economy/titles"), players);
+        let (answer, players) = tokio::join!(
+            read_answer::<Answer>(titles::read(
+                known.visit.engine(),
+                known.visit.member.clone()
+            )),
+            players
+        );
         let titles = answer?.titles;
         let players = players.map(|answer| answer.players).unwrap_or_default();
         let edited = known

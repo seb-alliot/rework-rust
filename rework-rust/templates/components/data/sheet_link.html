@@ -1,0 +1,12 @@
+{# The name of a channel or of a server, leading to its sheet: `href` as
+   `channel_sheet` and `server_sheet` of `pages/dashboard/shared/page_links.rs`
+   give it, nothing for what isn't known any more. #}
+{% component sheet_link(name: string, href = "", title: string = "") %}
+{% if href %}
+    <a class="sheet-link"
+       href="{{ href }}"
+       {% if title %}title="{{ title }}"{% endif %}>{{ name }}</a>
+{% else %}
+    {{ name }}
+{% endif %}
+{% endcomponent sheet_link %}

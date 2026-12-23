@@ -45,6 +45,7 @@ pub const TEXTS: &[&str] = &[
     "suggestions_decisions_desc",
     "suggestions_decisions_heading",
     "suggestions_delete_title",
+    "suggestions_delete_confirm",
     "suggestions_empty_title",
     "suggestions_filter_label",
     "suggestions_guards_account_label",

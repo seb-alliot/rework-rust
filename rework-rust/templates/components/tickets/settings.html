@@ -677,6 +677,7 @@ previews and what is still missing. #}
             <button class="btn btn-secondary btn-sm"
                     type="button"
                     data-writes="POST {{ server }}/config/setup"
+                    data-confirms-label="{{ text.e1_tickets_confirm_setup_btn }}"
                     data-confirms="{{ text.e1_tickets_confirm_setup_title }}&#10;&#10;{{ text.e1_tickets_confirm_setup_desc }}"
                     data-tells-why
                     data-sets-up>
@@ -685,6 +686,7 @@ previews and what is still missing. #}
             <button class="btn btn-primary btn-sm"
                     type="button"
                     data-writes="POST {{ server }}/config/send-embed"
+                    data-confirms-label="{{ text.e1_tickets_confirm_panel_btn }}"
                     data-confirms="{{ text.e1_tickets_confirm_panel_title }}&#10;&#10;{{ text.e1_tickets_confirm_panel_desc }}"
                     data-stays
                     data-says="{{ text.e1_tickets_panel_sent }}"

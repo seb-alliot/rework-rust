@@ -31,6 +31,11 @@ pub enum Step {
         server_kind: Option<String>,
         tracks: Vec<String>,
     },
+    GiftRedeemed {
+        plan: &'static str,
+        months: u32,
+        reason: String,
+    },
 }
 
 impl Step {
@@ -108,6 +113,14 @@ async fn record(db: &ADb, guild_id: &str, step: Step) -> Result<(), DbErr> {
                 "tracks": tracks,
             })),
         ),
+        Step::GiftRedeemed {
+            plan,
+            months,
+            reason,
+        } => (
+            "gift_redeemed",
+            Some(serde_json::json!({ "plan": plan, "months": months, "reason": reason })),
+        ),
     };
     acquisition_event::ActiveModel {
         step: Set(name.to_string()),
@@ -175,6 +188,10 @@ async fn record(db: &ADb, guild_id: &str, step: Step) -> Result<(), DbErr> {
                 row.server_kind = Set(server_kind);
             }
             row.tracks = Set(Some(tracks));
+        }
+        Step::GiftRedeemed { .. } => {
+            let origin = known.activation_origin.filter(|origin| !origin.is_empty());
+            row.activation_origin = Set(origin.or_else(|| Some("GIFT".to_string())));
         }
         Step::SetupBack { .. } => return Ok(()),
     }

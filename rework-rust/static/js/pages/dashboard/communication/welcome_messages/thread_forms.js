@@ -1,6 +1,8 @@
 // The three forms of the welcome thread: a hex code beside each color, how many
 // rows a list holds, the sequence and the menu checked before they leave, the
 // address a choice of the menu opens, and the roles that replace one another.
+import { notices } from 'kotbo/notices';
+
 const whole = document.getElementById('welcome-thread');
 const texts = JSON.parse(whole.dataset.texts);
 const [settings, steps, pages] = ['settings', 'steps', 'pages'].map((name) => document.getElementById(`welcome-thread-${name}`));
@@ -10,7 +12,7 @@ const rowsOf = (form) => [...form.querySelectorAll('[data-row]')];
 function refuse(event, why) {
   event.preventDefault();
   event.stopPropagation();
-  alert(why);
+  notices.error(why);
 }
 
 // A color and its code hold the same value.

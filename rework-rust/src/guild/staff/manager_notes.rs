@@ -3,8 +3,8 @@
 //!
 //! Writing and deleting a note stay with the bot: a report is copied to the
 //! staff's own server.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Value, json};
 
 use super::{enter, line_named, section_closed};
 use crate::{

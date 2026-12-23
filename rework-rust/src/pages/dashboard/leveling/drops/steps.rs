@@ -1,8 +1,6 @@
 //! The sliders of the simple settings: each notch sets two fields at once.
-use runique::{
-    prelude::*,
-    serde_json::{Value as Json, json},
-};
+use runique::prelude::serde_json::{Value as Json, json};
+use runique::prelude::*;
 
 use super::rules::{ACTIVITY_STEPS, JACKPOT_STEPS};
 use crate::pages::dashboard::shared::translated_texts::text;

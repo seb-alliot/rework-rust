@@ -36,6 +36,7 @@ pub const TEXTS: &[&str] = &[
     "cbd_open_portal",
     "cbd_own_desc",
     "cbd_own_title",
+    "cbd_own_off_action",
     "cbd_preview",
     "cbd_profile_desc_kotbo",
     "cbd_profile_desc_own",

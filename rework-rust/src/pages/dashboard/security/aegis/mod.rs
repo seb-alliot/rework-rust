@@ -6,8 +6,8 @@ mod review;
 mod settings;
 mod texts;
 
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
-use serde_json::Value;
 
 use self::{
     review::Review,

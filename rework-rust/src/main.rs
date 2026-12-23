@@ -3,6 +3,7 @@ mod administration;
 mod auth;
 mod bot;
 mod branding;
+mod cache;
 mod common;
 mod discord;
 mod entities;
@@ -49,6 +50,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::args().nth(1).as_deref() == Some("seed") {
         return seed::run(&db).await;
     }
+
+    // Kotbo's own limit: the members whose name Discord is asked for one page,
+    // the others showing their identifier. Ten when this line is absent.
+    discord::identities::ask_about_at_most(10);
 
     // The base of the absolute links Runique writes, such as `og_image`.
     let mut app = builder::new(config);

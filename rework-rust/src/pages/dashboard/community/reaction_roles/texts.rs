@@ -22,6 +22,7 @@ pub const TEXTS: &[&str] = &[
     "reaction_roles_desc",
     "reaction_roles_discard_desc",
     "reaction_roles_discard_title",
+    "reaction_roles_discard_confirm",
     "reaction_roles_duplicate_tooltip",
     "reaction_roles_edit_button_title",
     "reaction_roles_embed_color_desc",

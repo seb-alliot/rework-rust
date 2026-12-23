@@ -1,6 +1,8 @@
 // `pages/dashboard/configuration/ai_connection.html`, as `MCPSettings.svelte`:
 // the form of a new key and what it shows once made, the direct links, the
 // guide of each assistant, and the widget to embed.
+import { notices } from 'kotbo/notices';
+
 const page = document.querySelector('[data-connection]');
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
 
@@ -40,7 +42,7 @@ for (const part of document.querySelectorAll('[data-direct]')) {
       button.hidden = true;
       await navigator.clipboard.writeText(link.directUrl).catch(() => {});
     } catch {
-      alert(page.dataset.directFailed);
+      notices.error(page.dataset.directFailed);
       button.disabled = false;
       button.textContent = label;
     }

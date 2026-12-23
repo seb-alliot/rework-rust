@@ -1,7 +1,7 @@
 //! `GET /raid-protection/spam/samples`: the messages the anti-spam weighed,
 //! the latest first, for the staff to say which were spam.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use super::{Doing, MOST_LISTED, enter};
 use crate::{

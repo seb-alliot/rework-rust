@@ -1,0 +1,18 @@
+{# What is due in the wellbeing cell. `agenda`: an `Agenda` of
+   `pages/dashboard/general/home/wellbeing_agenda.rs`; `privacy`: what is said
+   under it. #}
+{% component wellbeing_agenda(agenda, privacy: string) %}
+{% <section_card title={agenda.title} icon="shield"> %}
+<ul class="agenda">
+    {% for due in agenda.dues %}
+        <li>
+            <a class="agenda__due" href="{{ due.href }}">
+                <span class="agenda__label">{{ <icon name={due.icon} size={14} /> }}{{ due.label }}</span>
+                <span class="agenda__date{% if due.is_overdue %} agenda__date--overdue{% endif %}">{{ due.date }}</span>
+            </a>
+        </li>
+    {% endfor %}
+</ul>
+<p class="agenda__privacy">{{ privacy }}</p>
+{% </section_card> %}
+{% endcomponent wellbeing_agenda %}

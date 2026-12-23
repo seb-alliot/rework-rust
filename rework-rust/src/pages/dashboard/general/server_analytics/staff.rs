@@ -6,6 +6,8 @@ use super::{
     chart_card::{relative_delta, written_number},
     overview::{Ask, read_legacy_as},
 };
+use crate::guild::analytics::staff_response;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     measures::{Change, Figure},
     shown_members::{MemberFiles, ShownMember},
@@ -310,7 +312,15 @@ pub async fn tickets(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<TicketD
         settings.period_query(),
         urlencoding::encode(ask.zone.name())
     );
-    let answer: TicketsAnswer = ask.visit.ask_bot(&path).await?;
+    let answer: TicketsAnswer = read_answer(async {
+        staff_response::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&path)?,
+        )
+        .await
+    })
+    .await?;
     let tickets = &answer.tickets;
     let compare = settings.compare;
     // A delay is better lower.

@@ -1,14 +1,17 @@
 //! `/dashboard/{guild_id}/events`: the server's quizzes, tournaments and other
-//! events. Editing and running one is the Svelte dashboard's.
+//! events. One is edited in `event_editor`, and run in `event_control`.
 use chrono_tz::Tz;
+use runique::prelude::serde_json::json;
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::guild::events;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
         member_visit::Visit,
-        page_links::{link_to, svelte_page},
+        page_links::link_to,
         translated_texts::{Texts, day, number, text, text_with, texts},
     },
 };
@@ -243,7 +246,7 @@ pub async fn events(
     let Query(Asked { status: shown }) = asked.unwrap_or_default();
     let (shell, answer, zone) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<Answer>("/events"),
+        read_answer::<Answer>(events::reading::read(visit.engine(), visit.member.clone())),
         visit.timezone(&engine),
     );
     let (Some((shell, state)), zone) = (shell?, zone?) else {
@@ -260,7 +263,7 @@ pub async fn events(
             .filter(|_| may_manage)
             .map(KindCard::of)
             .collect(),
-        opens: svelte_page(id, "/events/edit/{event.id}"),
+        opens: link_to(id, "/events/edit/{event.id}"),
         text: texts(TEXTS),
     };
     Ok(visit.show(TEMPLATE, &shell, "events", &page).await)
@@ -327,7 +330,7 @@ impl Row {
             "CANCELLED" => (text("ev_status_cancelled"), "danger"),
             other => (other.to_string(), "neutral"),
         };
-        let edit = svelte_page(guild_id, &format!("/events/edit/{}", event.id));
+        let edit = link_to(guild_id, &format!("/events/edit/{}", event.id));
         let is_tournament = event.kind == "TOURNAMENT" && event.status != "DRAFT";
         Self {
             detail: [
@@ -384,7 +387,7 @@ impl Event {
         Action {
             label: text(label),
             icon,
-            href: svelte_page(guild_id, &format!("/events/control/{}", self.id)),
+            href: link_to(guild_id, &format!("/events/control/{}", self.id)),
             is_main: true,
         }
     }
@@ -397,10 +400,8 @@ impl Event {
         ];
         let people = self.counts.people();
         if people > 0 {
-            lines.push(text_with(
-                "ev_delete_impact_people",
-                &[("count", &number(people))],
-            ));
+            let impact = text_with("ev_delete_impact_people", &[("count", &number(people))]);
+            lines.push(format!("• {impact}"));
         }
         lines.join("\n\n")
     }
@@ -408,7 +409,7 @@ impl Event {
 
 impl KindCard {
     fn of(kind: &Kind) -> Self {
-        let body = serde_json::json!({
+        let body = json!({
             "title": text(kind.title),
             "type": kind.key,
             "description": "",

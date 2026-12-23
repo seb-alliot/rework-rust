@@ -20,7 +20,8 @@
             <form class="update__channel"
                   data-writes="PUT /api/dashboard/guilds/{{ shell.guild_id }}/patch-notes"
                   data-warns-if="oldFollowKept"
-                  data-warning="{{ text.upd_channel_old_kept }}">
+                  data-warning="{{ text.upd_channel_old_kept }}"
+                  data-warning-tone="error">
                 <select class="input"
                         name="channelId"
                         aria-label="{{ text.upd_channel_placeholder }}"

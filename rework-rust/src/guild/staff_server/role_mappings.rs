@@ -1,11 +1,12 @@
 //! `…/staff-server/{link_id}/mappings`: which Discord role of the staff
 //! server stands for which role of the community's.
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
-use serde_json::json;
 
 use super::{enter_to_remove, own_link};
 use crate::{
-    common::response::Failure, entities::staff_server_role_mapping as mapping, guild::access::Own,
+    cache::shared_with_bot::forget_server_at_once, common::response::Failure,
+    entities::staff_server_role_mapping as mapping, guild::access::Own,
 };
 
 #[derive(Deserialize)]
@@ -33,5 +34,6 @@ pub async fn remove(
         let why = t("api.staff_link_mapping_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     }
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

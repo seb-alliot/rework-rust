@@ -2,12 +2,12 @@
 //! the server: visitors, those who click "Join", those who arrive through
 //! the site's invitation, and those still there a week later.
 use chrono::{Days, NaiveDate, NaiveTime, Utc};
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use super::{SiteMember, forbidden, refused};
 use crate::{
-    common::{db::now, request::non_empty, response::Failure},
+    common::{db::now, request::non_empty, response::Failure, sent_values::leading_number},
     entities::{
         community_site as site, guild_invite, member_invite, site_daily_stat as stat,
         site_visitor as visitor,
@@ -35,6 +35,15 @@ const ON_A_PAGE: &str = "path:";
 pub struct Asked {
     #[serde(default, deserialize_with = "non_empty")]
     days: Option<String>,
+}
+
+impl Asked {
+    /// What a page of the dashboard asks for.
+    pub fn over(days: &str) -> Self {
+        Self {
+            days: Some(days.to_string()),
+        }
+    }
 }
 
 /// `GET /analytics?days=`: the visits of the last days, next to the same
@@ -191,25 +200,6 @@ pub async fn read(
         "devices": devices,
     });
     Ok(Json(json!({ "report": report })).into_response())
-}
-
-/// The whole number `text` starts with, as the bot reads `days`: `12abc` is
-/// twelve, and what starts with no digit is no number.
-fn leading_number(text: &str) -> Option<i64> {
-    let text = text.trim_start();
-    let (is_negative, digits) = match text.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, text.strip_prefix('+').unwrap_or(text)),
-    };
-    let end = digits
-        .find(|c: char| !c.is_ascii_digit())
-        .unwrap_or(digits.len());
-    if end == 0 {
-        return None;
-    }
-    // Too long for a number: far beyond what is kept anyway.
-    let number = digits[..end].parse::<i64>().unwrap_or(i64::MAX);
-    Some(if is_negative { -number } else { number })
 }
 
 /// The `most` highest counts, the highest first; the name settles a tie.

@@ -331,6 +331,8 @@
                     type="button"
                     data-writes="PATCH {{ api }}/config"
                     data-body='{"enabled": false}'
+                    data-confirms-label="{{ text.eco_pause_action }}"
+                    data-confirms-tone="warning"
                     data-confirms="{{ settings.pause_question }}"
                     data-tells-why>
                 {{ <icon name="pause" size={15} /> }}{{ text.eco_pause_action }}

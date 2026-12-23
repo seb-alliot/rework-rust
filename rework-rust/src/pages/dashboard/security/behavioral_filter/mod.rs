@@ -4,8 +4,8 @@
 mod review;
 mod texts;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use self::review::{Review, Sample};
 use super::{
@@ -13,6 +13,10 @@ use super::{
     settings_cards::{self, Card, Config, Field, Row, chips, fields, number, place, switch, when},
 };
 use crate::common::response::Failure;
+use crate::guild::access::Own;
+use crate::guild::raid_protection::spam_samples;
+use crate::guild::raid_protection::spam_settings;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -40,8 +44,8 @@ pub struct Asked {
 /// `/raid-protection/spam?days=14`.
 #[derive(Deserialize)]
 struct Answer {
-    #[serde(default)]
-    config: Config,
+    /// `None` until they are saved.
+    config: Option<Config>,
     stats: Option<Stats>,
 }
 
@@ -204,8 +208,22 @@ pub async fn behavioral_filter(
     let settings_path = format!("/raid-protection/spam?days={DAYS}");
     let (shell, answer, samples, channels, places, roles) = tokio::join!(
         page_frame::load(&engine, &visit.member, FILTERS),
-        visit.ask_bot::<Answer>(&settings_path),
-        visit.ask_bot::<Samples>(samples_path),
+        read_answer::<Answer>(async {
+            spam_settings::read(
+                visit.engine(),
+                Own(visit.member.clone()),
+                query_in(&settings_path)?,
+            )
+            .await
+        }),
+        read_answer::<Samples>(async {
+            spam_samples::read(
+                visit.engine(),
+                Own(visit.member.clone()),
+                query_in(samples_path)?,
+            )
+            .await
+        }),
         form_choices::text_channels(&visit),
         form_choices::categories_and_channels(&visit),
         form_choices::roles(&visit),
@@ -220,6 +238,7 @@ pub async fn behavioral_filter(
         config.extend(
             answer
                 .config
+                .unwrap_or_default()
                 .into_iter()
                 .filter(|(_, value)| !value.is_null()),
         );

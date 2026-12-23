@@ -1,8 +1,8 @@
 //! `POST /api/shop-admin/{guild_id}/offers/reorder` and
 //! `DELETE /api/shop-admin/{guild_id}/offers/{offer_id}`.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::{Condition, TransactionTrait};
-use serde_json::{Value, json};
 
 use super::{MOST_OFFERS, enter};
 use crate::{
@@ -16,7 +16,7 @@ use crate::{
 
 #[derive(Deserialize)]
 pub struct OfferInPath {
-    offer_id: String,
+    pub(super) offer_id: String,
 }
 
 /// `POST /offers/reorder`: the offers in the order of the `ids` sent. An

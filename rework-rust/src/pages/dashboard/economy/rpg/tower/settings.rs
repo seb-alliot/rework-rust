@@ -1,7 +1,7 @@
 //! The settings of the tower, as the bot keeps them. It takes them whole: what a
 //! form leaves out would go back to its usual value.
+use runique::prelude::serde_json::{self, Value};
 use runique::prelude::*;
-use serde_json::Value;
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]

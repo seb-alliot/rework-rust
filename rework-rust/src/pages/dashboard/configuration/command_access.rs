@@ -3,6 +3,7 @@
 use runique::{axum::extract::rejection::QueryRejection, prelude::*};
 
 use crate::common::response::Failure;
+use crate::pages::dashboard::shared::route_answers::read_state;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -191,7 +192,7 @@ pub async fn command_access(
     let Query(asked) = asked.unwrap_or_default();
     let (shell, answer) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
-        visit.ask_bot::<State>("/state"),
+        read_state::<State>(&visit),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());

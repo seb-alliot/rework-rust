@@ -13,6 +13,7 @@ use sea_orm::TransactionTrait;
 
 use crate::{
     bot::relay::forward_to_bot,
+    cache::shared_with_bot::forget_server_at_once,
     common::response::Failure,
     guild::{
         access::Own,
@@ -72,5 +73,6 @@ pub async fn write(
         features::change(&transaction, &member.guild_id, key, changes).await?;
     }
     transaction.commit().await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Response::from_parts(parts, Body::from(body)))
 }

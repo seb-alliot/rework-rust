@@ -1,10 +1,33 @@
 //! Discord's permissions, one bit each.
 
+pub const KICK_MEMBERS: u128 = 1 << 1;
+pub const BAN_MEMBERS: u128 = 1 << 2;
 pub const ADMINISTRATOR: u128 = 1 << 3;
+pub const MANAGE_CHANNELS: u128 = 1 << 4;
 pub const MANAGE_GUILD: u128 = 1 << 5;
+pub const ADD_REACTIONS: u128 = 1 << 6;
+pub const VIEW_AUDIT_LOG: u128 = 1 << 7;
 pub const VIEW_CHANNEL: u128 = 1 << 10;
+pub const SEND_MESSAGES: u128 = 1 << 11;
 pub const MANAGE_MESSAGES: u128 = 1 << 13;
+pub const EMBED_LINKS: u128 = 1 << 14;
+pub const ATTACH_FILES: u128 = 1 << 15;
+pub const READ_MESSAGE_HISTORY: u128 = 1 << 16;
+pub const MENTION_EVERYONE: u128 = 1 << 17;
+pub const USE_EXTERNAL_EMOJIS: u128 = 1 << 18;
+pub const CONNECT: u128 = 1 << 20;
+pub const MOVE_MEMBERS: u128 = 1 << 24;
+pub const MANAGE_NICKNAMES: u128 = 1 << 27;
+pub const MANAGE_ROLES: u128 = 1 << 28;
 pub const MANAGE_WEBHOOKS: u128 = 1 << 29;
+pub const MANAGE_EXPRESSIONS: u128 = 1 << 30;
+pub const MANAGE_EVENTS: u128 = 1 << 33;
+pub const MANAGE_THREADS: u128 = 1 << 34;
+pub const CREATE_PUBLIC_THREADS: u128 = 1 << 35;
+pub const USE_EXTERNAL_STICKERS: u128 = 1 << 37;
+pub const SEND_MESSAGES_IN_THREADS: u128 = 1 << 38;
+pub const MODERATE_MEMBERS: u128 = 1 << 40;
+pub const CREATE_EVENTS: u128 = 1 << 44;
 
 /// The permissions by bit, under the names the dashboard knows.
 const NAMES: [(u32, &str); 53] = [
@@ -67,6 +90,11 @@ const NAMES: [(u32, &str); 53] = [
 /// 128 bits leave room for them.
 pub fn parse(permissions: &str) -> u128 {
     permissions.parse().unwrap_or(0)
+}
+
+/// Whether they include `needed`. An administrator has every permission.
+pub fn include(permissions: u128, needed: u128) -> bool {
+    permissions & (ADMINISTRATOR | needed) != 0
 }
 
 /// Whether they let their holder manage the server.

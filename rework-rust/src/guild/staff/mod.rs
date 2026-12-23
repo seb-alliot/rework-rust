@@ -6,24 +6,31 @@
 //! member acts on Discord roles and stays with the bot.
 pub mod activity_alerts;
 pub mod api_keys;
+pub mod call_rights;
 pub mod calls;
 pub mod clearance_levels;
+pub mod evaluations;
+mod grades_from_discord;
 pub mod list_panels;
 pub mod manager_notes;
 pub mod meetings;
 pub mod member_sheet;
+pub mod members;
 pub mod organisation_chart;
+pub mod organisation_schema;
 pub mod poles;
 pub mod polls;
 pub mod resignations;
 pub mod roles;
+pub mod separators;
 pub mod settings;
 pub mod tasks;
+pub mod warnings;
 pub mod weekly_scorecard;
 
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::Condition;
-use serde_json::json;
 
 use crate::{
     common::response::Failure,

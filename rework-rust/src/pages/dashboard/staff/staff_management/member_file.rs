@@ -12,6 +12,8 @@ use super::{
     person::{People, Person, messages},
     warnings::Warning,
 };
+use crate::guild::staff::member_sheet;
+use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
 use crate::pages::dashboard::shared::{
     member_visit::Visit,
     translated_texts::{day, decimal, number, text, text_with},
@@ -81,9 +83,15 @@ struct InForce {
 
 impl MemberFile {
     pub async fn load(visit: &Visit, people: &People<'_>, member: &Member) -> Self {
-        let asked = format!("/staff/members/{}", member.user_id);
         let (answer, warnings, levels) = tokio::join!(
-            visit.ask_bot::<Answer>(&asked),
+            read_answer::<Answer>(async {
+                member_sheet::read(
+                    visit.engine(),
+                    visit.member.clone(),
+                    path_with("user_id", &member.user_id)?,
+                )
+                .await
+            }),
             Warning::ask_all(visit),
             Level::ask_all(visit),
         );
@@ -144,6 +152,16 @@ impl MemberFile {
             warns: people.may_warn(member),
             whole_file: named.file,
             closes_to: people.view.address(&[]),
+        }
+    }
+}
+
+impl MemberFile {
+    /// Shown in their file as a member: it doesn't lead to itself.
+    pub fn within_whole_file(self) -> Self {
+        Self {
+            whole_file: None,
+            ..self
         }
     }
 }

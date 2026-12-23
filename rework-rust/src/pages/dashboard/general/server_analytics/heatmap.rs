@@ -6,6 +6,8 @@ use std::collections::HashMap;
 use runique::prelude::*;
 
 use super::{chart_card::relative_delta, overview::Ask};
+use crate::guild::analytics::activity_heatmap;
+use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
 use crate::pages::dashboard::shared::{
     measures::{Figure, PageTab},
     translated_texts::{change_in, decimal, percent, text, text_with},
@@ -133,7 +135,15 @@ pub async fn load(ask: &Ask<'_>) -> Option<Heatmap> {
         "/analytics/heatmap?{period}&compare=1&tz={}",
         urlencoding::encode(ask.zone.name())
     );
-    let answer = ask.visit.ask_bot::<Answer>(&path).await?;
+    let answer = read_answer::<Answer>(async {
+        activity_heatmap::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&path)?,
+        )
+        .await
+    })
+    .await?;
     let metric = METRICS
         .iter()
         .find(|(id, _)| settings.metric.as_deref() == Some(id))

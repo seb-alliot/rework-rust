@@ -3,9 +3,10 @@
 //!
 //! Changing them stays with the bot: it checks each channel on Discord.
 mod event_types;
+pub mod structural_changes;
 
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
-use serde_json::{Value, json};
 
 use self::event_types::EVENT_TYPES;
 use crate::{

@@ -1,13 +1,13 @@
 //! `/api/dashboard/guilds/{guild_id}/absences/config`: where the absences are
 //! announced, and which levels of the staff manage them.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 use sea_orm::TransactionTrait;
-use serde_json::{Value, json};
 
 use super::{Doing, enter, rows, told};
 use crate::{
     common::{
-        db::{now, set_if_present},
+        db::{create_or_change, now, set_if_present},
         request::JsonBody,
         response::Failure,
     },
@@ -125,7 +125,9 @@ pub async fn write(
     if let Some(address) = sent.webhook_url {
         metadata["webhookUrl"] = json!(address);
     }
-    let changes = settings::ActiveModel {
+    let row = settings::ActiveModel {
+        guild_id: Set(guild_id.to_string()),
+        feature_key: Set(super::ABSENCES.to_string()),
         feature_name: Set(SECTION_NAME.to_string()),
         channel_id: set_if_present(sent.channel_id.map(|id| Some(id.to_string()))),
         notification_role_id: set_if_present(
@@ -135,26 +137,8 @@ pub async fn write(
         metadata: Set(Some(metadata)),
         ..Default::default()
     };
-    let feature_id = match existing {
-        Some(saved) => {
-            let id = saved.id.clone();
-            settings::ActiveModel {
-                id: Set(saved.id),
-                ..changes
-            }
-            .update(&transaction)
-            .await?;
-            id
-        }
-        None => {
-            let created = settings::ActiveModel {
-                guild_id: Set(guild_id.to_string()),
-                feature_key: Set(super::ABSENCES.to_string()),
-                ..changes
-            };
-            created.insert(&transaction).await?.id
-        }
-    };
+    let key = [settings::Column::GuildId, settings::Column::FeatureKey];
+    let feature_id = create_or_change(&transaction, row, &key).await?.id;
 
     level_rule::Entity::delete_many()
         .filter(level_rule::Column::FeatureId.eq(feature_id.as_str()))

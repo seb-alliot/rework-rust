@@ -1,8 +1,8 @@
 //! `GET /events` and `GET /events/{event_id}`: the events of a server, then
 //! one of them with its questions, its challenges, its players and those who
 //! signed up.
+use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
-use serde_json::{Value, json};
 
 use super::{EVENTS, EventInPath};
 use crate::{

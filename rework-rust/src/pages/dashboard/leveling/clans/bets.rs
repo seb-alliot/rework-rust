@@ -1,4 +1,5 @@
 //! The bets in clan points: their rules, who owes points, and the last ones.
+use runique::prelude::serde_json;
 use runique::prelude::*;
 
 use super::{
@@ -6,6 +7,9 @@ use super::{
     answer::{Bet, BetSettings, Debt, Overview, Side, Wagers},
     version_of,
 };
+use crate::guild::access::Own;
+use crate::guild::clans::bets;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     form_choices::{Choice, keeping},
     member_visit::Visit,
@@ -72,7 +76,7 @@ pub async fn load(
     roles: Vec<Choice>,
 ) -> BetsTab {
     let settings = overview.bets.clone();
-    let wagers = visit.ask_bot::<Wagers>("/clans/bets").await;
+    let wagers = read_answer::<Wagers>(bets::read(visit.engine(), Own(visit.member.clone()))).await;
     let (bets, debts, bet_count, debt_count) = wagers.map_or_else(
         || (Vec::new(), Vec::new(), 0, 0),
         |wagers| {

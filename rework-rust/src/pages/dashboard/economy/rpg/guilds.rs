@@ -2,11 +2,13 @@
 use runique::prelude::*;
 
 use super::Known;
+use crate::guild::economy::guilds;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::shared::{
     discord_text::{Piece, pieces},
     emojis::Emojis,
     form_choices::SelectOption,
-    page_links::svelte_page,
+    page_links::link_to,
     translated_texts::{number, text_with},
 };
 
@@ -116,11 +118,12 @@ struct Form {
 
 impl GuildsTab {
     pub async fn of(known: &Known<'_>) -> Option<Self> {
-        let guilds = known
-            .visit
-            .ask_bot::<Answer>("/economy/guilds")
-            .await?
-            .guilds;
+        let guilds = read_answer::<Answer>(guilds::read(
+            known.visit.engine(),
+            known.visit.member.clone(),
+        ))
+        .await?
+        .guilds;
         let search = known.asked.q.as_deref().unwrap_or_default().trim();
         let looked_for = search.to_lowercase();
         let edited = known
@@ -203,7 +206,7 @@ impl Row {
             name: member.display_name.clone(),
             file: known
                 .shows_files
-                .then(|| svelte_page(known.visit.guild_id(), &file)),
+                .then(|| link_to(known.visit.guild_id(), &file)),
             progress: text_with(
                 "eco_player_level_xp",
                 &[

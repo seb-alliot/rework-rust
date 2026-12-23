@@ -5,10 +5,12 @@
 mod texts;
 
 use chrono::{DateTime, Utc};
+use runique::prelude::serde_json::{self, Value};
 use runique::prelude::*;
-use serde_json::Value;
 
 use crate::common::response::Failure;
+use crate::guild::mcp_keys;
+use crate::pages::dashboard::shared::route_answers::read_answer;
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
@@ -311,13 +313,16 @@ pub async fn mcp_settings(
     let zone = visit.timezone(&engine).await?;
     let api = format!("/api/dashboard/guilds/{id}");
     let wants_logs = asked.logs.is_some();
-    let (keys, logs) = tokio::join!(visit.ask_bot::<Vec<Key>>("/mcp-keys"), async {
-        if wants_logs {
-            visit.ask_bot::<Logs>("/mcp-logs").await
-        } else {
-            None
+    let (keys, logs) = tokio::join!(
+        read_answer::<Vec<Key>>(mcp_keys::read(visit.engine(), visit.member.clone())),
+        async {
+            if wants_logs {
+                visit.ask_bot::<Logs>("/mcp-logs").await
+            } else {
+                None
+            }
         }
-    });
+    );
     let endpoint = format!("{}/api/mcp/{id}", SETTINGS.dashboard_url);
 
     let all: Vec<Permission> = PERMISSIONS

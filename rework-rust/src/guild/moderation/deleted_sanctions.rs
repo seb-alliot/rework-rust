@@ -4,8 +4,8 @@
 //!
 //! Deleting and restoring stay with the bot, which names the member on
 //! Discord.
+use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use serde_json::{Value, json};
 
 use crate::{
     common::{format::iso_date, response::Failure},

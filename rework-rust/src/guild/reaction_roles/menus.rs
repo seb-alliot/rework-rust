@@ -1,0 +1,112 @@
+//! `GET /reaction-roles`: the menus, who holds their roles, and whether their
+//! messages are still on Discord. They are the server's own, even inside a
+//! network.
+use runique::prelude::serde_json::{Map, Value, json};
+use runique::{prelude::*, tokio::task::JoinSet};
+
+use super::REACTION_ROLES;
+use crate::{
+    cache::role_menus,
+    common::{response::Failure, whole_row::whole_row},
+    discord::{
+        bot_rights,
+        server::{self, Server, kind},
+    },
+    entities::reaction_role_menu::{Column, Entity, Model},
+    guild::{access::InGuild, features::sections::Sections},
+};
+
+/// How many members hold each role of the menus; a role gone from the server
+/// is left out.
+async fn holders(server: &Server, menus: &[Model]) -> Map<String, Value> {
+    let role_ids: HashSet<&str> = menus
+        .iter()
+        .filter_map(|menu| menu.options.as_array())
+        .flatten()
+        .filter_map(|option| option["roleId"].as_str())
+        .collect();
+    if role_ids.is_empty() {
+        return Map::new();
+    }
+    let sizes = match role_menus::role_sizes(server.id()).await {
+        Ok(sizes) => sizes,
+        Err(error) => {
+            tracing::warn!(%error, guild_id = server.id(), "membres par rôle illisibles");
+            return Map::new();
+        }
+    };
+    server
+        .roles
+        .iter()
+        .filter(|role| role_ids.contains(role.id.as_str()))
+        .map(|role| {
+            let members = sizes.get(&role.id).copied().unwrap_or(0);
+            (role.id.clone(), json!(members))
+        })
+        .collect()
+}
+
+/// Whether the message of each menu is still on Discord: `ok`, `missing`, or
+/// `unknown` when Discord doesn't say. The menus are asked about together.
+async fn statuses(server: &Server, menus: &[Model]) -> Map<String, Value> {
+    let mut statuses = Map::new();
+    let mut answers = JoinSet::new();
+    for menu in menus {
+        let holds_messages = server.channel(&menu.channel_id).is_none_or(|channel| {
+            !matches!(channel.kind, kind::CATEGORY | kind::FORUM | kind::MEDIA)
+        });
+        let message_id = menu.message_id.clone().filter(|id| !id.is_empty());
+        let Some(message_id) = message_id.filter(|_| holds_messages) else {
+            statuses.insert(menu.id.to_string(), json!("missing"));
+            continue;
+        };
+        let (menu_id, channel_id) = (menu.id.to_string(), menu.channel_id.clone());
+        answers.spawn(async move {
+            let status = match role_menus::is_message_there(&channel_id, &message_id).await {
+                Some(true) => "ok",
+                Some(false) => "missing",
+                None => "unknown",
+            };
+            (menu_id, status)
+        });
+    }
+    while let Some(answer) = answers.join_next().await {
+        if let Ok((menu_id, status)) = answer {
+            statuses.insert(menu_id, json!(status));
+        }
+    }
+    statuses
+}
+
+/// `GET /reaction-roles`, the latest first.
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    Sections::to_see(db, &member, REACTION_ROLES).await?;
+    let guild_id = member.guild_id.as_str();
+    let menus = Entity::find()
+        .filter(Column::GuildId.eq(guild_id))
+        .order_by_desc(Column::CreatedAt)
+        .all(db);
+    let (menus, asked, bot) = tokio::join!(
+        menus,
+        server::server(guild_id),
+        bot_rights::on_server(guild_id),
+    );
+    let menus = menus?;
+    let asked = asked.ok();
+    let (holders, statuses) = match asked.as_deref().and_then(Option::as_ref) {
+        Some(server) => tokio::join!(holders(server, &menus), statuses(server, &menus)),
+        None => (Map::new(), Map::new()),
+    };
+    let menus: Vec<Value> = menus.iter().map(whole_row).collect();
+    Ok(Json(json!({
+        "menus": menus,
+        "botRoleAccess": bot.map(|bot| bot.over_roles()),
+        "memberCounts": holders,
+        "messageStatuses": statuses,
+    }))
+    .into_response())
+}

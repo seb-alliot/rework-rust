@@ -5,12 +5,12 @@
 //! Nobody is signed in. Only the first steps of the funnel may be told, each
 //! field is cut, and an address may only tell so many. Neither the address
 //! nor a cookie is kept: the measure needs no consent that way.
+use runique::prelude::serde_json::{Map, Value};
 use runique::{
     axum::{body::Bytes, http::HeaderMap},
     prelude::*,
     translation::t,
 };
-use serde_json::{Map, Value};
 
 use crate::{
     common::{

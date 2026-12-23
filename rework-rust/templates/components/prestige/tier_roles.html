@@ -45,6 +45,7 @@
                             data-says="{{ text.prg_roles_created }}"
                             data-warns-if="!created"
                             data-warning="{{ text.prg_roles_created_none }}"
+                            data-warning-tone="success"
                             {% if not roles.has_bare_tiers %}disabled{% endif %}>
                         {{ <icon name="sparkles" size={15} /> }}{{ text.prg_roles_provision_action }}
                     </button>
@@ -57,11 +58,13 @@
                     <button class="btn btn-danger btn-sm"
                             type="button"
                             data-writes="DELETE {{ api }}/tier-roles"
+                            data-confirms-label="{{ text.prg_roles_delete_action }}"
                             data-confirms="{{ roles.delete_asks }}"
                             data-says-if="!failed"
                             data-says="{{ text.prg_roles_deleted }}"
                             data-warns-if="failed"
                             data-warning="{{ text.prg_roles_deleted_partial }}"
+                            data-warning-tone="success"
                             {% if not roles.has_linked_roles %}disabled{% endif %}>
                         {{ <icon name="trash-2" size={15} /> }}{{ text.prg_roles_delete_action }}
                     </button>

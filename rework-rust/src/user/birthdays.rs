@@ -3,8 +3,8 @@
 //!
 //! Reading and giving a date stay with the bot: it checks on Discord that
 //! the member is in the server.
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use serde_json::json;
 
 use crate::{
     auth::signed_in::SignedIn,
