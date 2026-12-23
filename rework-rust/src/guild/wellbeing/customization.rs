@@ -3,7 +3,8 @@
 //! the database, they are checked again.
 //!
 //! `GET /wellbeing/customization/sources`: the cells of the network they can
-//! be copied from: names, never a case.
+//! be copied from: names, never a case. The writes are in
+//! `customization_changes`.
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::prelude::*;
 
@@ -49,7 +50,7 @@ pub struct Labeled {
 }
 
 #[derive(Serialize)]
-struct Step {
+pub struct Step {
     label: String,
     #[serde(rename = "dueHours")]
     due_hours: i64,
@@ -73,21 +74,7 @@ impl Customization {
         let steps = crisis_steps(read(|config| &config.crisis_tasks));
         let crisis_default = steps.is_empty();
         Self {
-            categories: labeled(
-                read(|config| &config.case_categories),
-                12,
-                40,
-                is_id,
-                |raw| {
-                    let template = raw.get("template").and_then(Value::as_str);
-                    let template = cut(template.unwrap_or_default().trim(), LONGEST_TEMPLATE);
-                    let plan = raw
-                        .get("planId")
-                        .and_then(Value::as_str)
-                        .filter(|id| is_id(id));
-                    Some(json!({ "template": template, "planId": plan }))
-                },
-            ),
+            categories: categories(read(|config| &config.case_categories)),
             crisis_tasks: if crisis_default {
                 FIRST_CRISIS_STEPS
                     .iter()
@@ -100,30 +87,60 @@ impl Customization {
                 steps
             },
             crisis_default,
-            task_plans: labeled(read(|config| &config.task_plans), 10, 40, is_id, |raw| {
-                let steps = plan_steps(raw.get("tasks").unwrap_or(&Value::Null));
-                (!steps.is_empty()).then(|| json!({ "tasks": steps }))
-            }),
-            tags: labeled(read(|config| &config.case_tags), 12, 30, is_id, |_| {
-                Some(json!({}))
-            }),
-            note_templates: labeled(
-                read(|config| &config.note_templates),
-                10,
-                40,
-                is_id,
-                |raw| {
-                    let text = trimmed(raw.get("text"), LONGEST_TEMPLATE)?;
-                    Some(json!({ "text": text }))
-                },
-            ),
+            task_plans: task_plans(read(|config| &config.task_plans)),
+            tags: tags(read(|config| &config.case_tags)),
+            note_templates: note_templates(read(|config| &config.note_templates)),
         }
     }
+
+    /// The tasks of the plan `id`, and in how many days each one is due.
+    pub fn plan(&self, id: &str) -> Option<Vec<(String, Option<i64>)>> {
+        let plan = self.task_plans.iter().find(|plan| plan.id == id)?;
+        let tasks = objects(plan.more.get("tasks")?);
+        let tasks = tasks.filter_map(|task| {
+            let label = task.get("label")?.as_str()?.to_owned();
+            Some((label, task.get("dueDays").and_then(Value::as_i64)))
+        });
+        Some(tasks.collect())
+    }
+}
+
+pub fn categories(list: &Value) -> Vec<Labeled> {
+    labeled(list, 12, 40, is_id, |raw| {
+        let template = raw.get("template").and_then(Value::as_str);
+        let template = cut(template.unwrap_or_default().trim(), LONGEST_TEMPLATE);
+        let plan = raw
+            .get("planId")
+            .and_then(Value::as_str)
+            .filter(|id| is_id(id));
+        Some(json!({ "template": template, "planId": plan }))
+    })
+}
+
+pub fn task_plans(list: &Value) -> Vec<Labeled> {
+    labeled(list, 10, 40, is_id, |raw| {
+        let steps = plan_steps(raw.get("tasks").unwrap_or(&Value::Null));
+        (!steps.is_empty()).then(|| json!({ "tasks": steps }))
+    })
+}
+
+pub fn tags(list: &Value) -> Vec<Labeled> {
+    labeled(list, 12, 30, is_id, |_| Some(json!({})))
+}
+
+pub fn note_templates(list: &Value) -> Vec<Labeled> {
+    labeled(list, 10, 40, is_id, |raw| {
+        let text = trimmed(raw.get("text"), LONGEST_TEMPLATE)?;
+        Some(json!({ "text": text }))
+    })
 }
 
 /// The columns the cell added to its board.
 pub fn board_columns(config: Option<&config::Model>) -> Vec<Labeled> {
-    let columns = config.map_or(&Value::Null, |config| &config.board_columns);
+    columns(config.map_or(&Value::Null, |config| &config.board_columns))
+}
+
+pub fn columns(columns: &Value) -> Vec<Labeled> {
     let is_column = |id: &str| is_id(id) && !id.bytes().any(|byte| byte.is_ascii_uppercase());
     labeled(columns, 6, 40, is_column, |_| Some(json!({})))
 }
@@ -166,7 +183,7 @@ fn labeled(
     items
 }
 
-fn crisis_steps(list: &Value) -> Vec<Step> {
+pub fn crisis_steps(list: &Value) -> Vec<Step> {
     objects(list)
         .filter_map(|raw| {
             Some(Step {

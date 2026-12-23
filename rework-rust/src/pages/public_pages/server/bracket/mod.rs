@@ -32,6 +32,7 @@ const TEMPLATE: &str = "pages/public_server/bracket.html";
 const READ_AGAIN_EVERY: f64 = 30.0;
 
 const TEXTS: &[&str] = &[
+    "e6_searchable_select_no_results",
     "trn_col_place",
     "trn_draw_title",
     "trn_follow_label",

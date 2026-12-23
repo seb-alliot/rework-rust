@@ -1,0 +1,50 @@
+{# The history sent again to AegisAI. `training`: a `TrainingCard` of
+   `pages/administration/ai_supervision/training.rs`; `ai_supervision.js` says how
+   many servers were started. #}
+{% component ai_training(training, text) %}
+{% set all %}
+    <button class="btn btn-primary btn-sm"
+            type="button"
+            data-writes="POST /api/admin/aegis/training/sync"
+            data-confirms="{{ training.question }}"
+            data-confirms-label="{{ text.cns_ai_training_start }}"
+            data-confirms-tone="warning"
+            data-tells-why
+            {% if training.stopped %}disabled title="{{ training.stopped }}"{% endif %}>
+        {{ <icon name="refresh-cw" size={13} /> }}
+        {{ text.cns_ai_training_all }}
+    </button>
+{% endset %}
+{% <admin_card title={text.cns_ai_training} description={text.cns_ai_training_about} actions={all}> %}
+{% if training.failure %}
+    {{ <callout level="danger" text={training.failure} /> }}
+{% elif training.rows %}
+    <ul class="ai-lines">
+        {% for row in training.rows %}
+            <li>
+                <div>
+                    <b>{{ row.name }}</b>
+                    <small>{{ row.progress }}</small>
+                    {% if row.error %}<small class="is-bad">{{ row.error }}</small>{% endif %}
+                </div>
+                {{ <admin_badge label={row.state} tone={row.tone} dot={true} pulse={row.is_running} /> }}
+                <button class="btn btn-secondary btn-sm"
+                        type="button"
+                        data-writes="POST /api/admin/aegis/training/sync"
+                        data-body='{"guildId": "{{ row.id }}"}'
+                        data-confirms="{{ row.question }}"
+                        data-confirms-label="{{ row.yes }}"
+                        data-confirms-tone="warning"
+                        data-tells-why
+                        {% if row.is_active or not training.is_configured %}disabled{% endif %}>
+                    {% if row.can_resume %}{{ <icon name="play" size={13} /> }}{% else %}{{ <icon name="refresh-cw" size={13} /> }}{% endif %}
+                    {{ row.action }}
+                </button>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="admin-none">{{ text.cns_ai_training_none }}</p>
+{% endif %}
+{% </admin_card> %}
+{% endcomponent ai_training %}

@@ -403,7 +403,7 @@ const PROPERTY_EXAMPLES = {
   isBot: () => text.wfp_no, roles: () => text.wfp_role, content: () => text.wfp_message,
   author: () => 'Alice', channel: () => text.wfp_channel, length: () => '16',
   name: () => text.wfp_channel, categoryName: () => 'Discussion', memberCount: () => '250',
-  hour: () => '14', weekday: () => 'lundi', coins: () => '100', memberToday: () => '1', memberThisHour: () => '1',
+  hour: () => '14', weekday: () => text.anx_rep_day_1, coins: () => '100', memberToday: () => '1', memberThisHour: () => '1',
 };
 
 /** `previewTemplate` of `workflowPreview.ts`, as one text. */

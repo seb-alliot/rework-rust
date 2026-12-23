@@ -1,0 +1,116 @@
+{# Where the announcements go: the two sources, then each server. `channels`: a
+   `Channels` of `pages/administration/broadcast/channels.rs`; `channels.js`
+   writes what is chosen. #}
+{% component broadcast_source_fields(id: string, lang: string, sources, chosen, server_label: string, channel_label: string, save: string, text, may_follow: bool = false) %}
+<form data-source="{{ lang }}">
+    <div class="bc-halves">
+        {% <field id={id ~ "-server"} label={server_label}> %}
+        <select class="input" id="{{ id }}-server" name="guildId">
+            <option value="">{{ text.cns_bc_pick_server }}</option>
+            {% for server in sources.servers %}
+                <option value="{{ server.id }}"
+                        {% if server.id == chosen.server %}selected{% endif %}>{{ server.name }}</option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+        {% <field id={id ~ "-channel"} label={channel_label}> %}
+        <select class="input"
+                id="{{ id }}-channel"
+                name="channelId"
+                {% if not chosen.server %}disabled{% endif %}>
+            <option value="">{{ text.cns_bc_pick_channel }}</option>
+            {% for channel in chosen.channels %}
+                <option value="{{ channel.id }}"
+                        {% if channel.id == chosen.channel %}selected{% endif %}>{{ channel.name }}</option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+    </div>
+    <div class="bc-line bc-line--wraps">
+        <button class="btn btn-primary btn-sm" data-saves-source data-busy="{{ text.ste_saving }}" disabled>{{ save }}</button>
+        {% if chosen.server %}
+            {% if may_follow %}
+                <button class="btn btn-secondary btn-sm" type="button" data-follows-all data-busy="{{ text.cns_bc_following }}">{{ text.cns_bc_follow_all }}</button>
+            {% endif %}
+            <button class="btn btn-ghost btn-sm" type="button" data-clears-source>{{ text.ba_remove }}</button>
+        {% endif %}
+    </div>
+</form>
+{% endcomponent broadcast_source_fields %}
+{% component broadcast_channels(channels, text) %}
+{% set sources = channels.sources %}
+<div class="console__parts">
+    <div id="bc-channels-failure" data-live-part="">
+        {% if channels.failure %}{{ <callout level="danger" text={channels.failure} /> }}{% endif %}
+    </div>
+    {% <admin_card title={text.cns_bc_en_card} description={text.cns_bc_en_desc}> %}
+    <div id="bc-source-en" data-live-part="">
+        {{ <broadcast_source_fields id="bc-en" lang="en" sources={sources} chosen={sources.en} server_label={text.cns_bc_en_server} channel_label={text.cns_bc_en_channel} save={text.cns_bc_en_save} text={text} /> }}
+    </div>
+    {% </admin_card> %}
+    {% <admin_card title={text.cns_bc_fr_card} description={text.cns_bc_fr_desc}> %}
+    <div id="bc-source-fr" data-live-part="">
+        {{ <broadcast_source_fields id="bc-fr" lang="fr" sources={sources} chosen={sources.fr} server_label={text.cns_bc_fr_server} channel_label={text.cns_bc_fr_channel} save={text.cns_bc_fr_save} text={text} may_follow={true} /> }}
+    </div>
+    <div class="bc-summary" data-followed role="status" hidden>
+        <p class="bc-box"><b data-followed-title></b> <span data-followed-counts></span></p>
+        <div class="bc-alert bc-alert--warning" data-unfollowed hidden>
+            <b data-unfollowed-title></b>
+            <ul></ul>
+            <p>{{ text.cns_bc_sum_help }}</p>
+        </div>
+    </div>
+    {% </admin_card> %}
+    <div class="console__parts" data-searched-list>
+        {{ <admin_list_tools tools={channels.tools} /> }}
+        <table class="bc-servers">
+            <thead class="sr-only">
+                <tr>
+                    <th scope="col">{{ text.cns_col_server }}</th>
+                    <th scope="col">{{ text.announcements_broadcast_channel }}</th>
+                </tr>
+            </thead>
+            <tbody id="bc-servers"
+                   data-live-part=""
+                   {% if channels.failure %}data-unread{% endif %}>
+                {% for server in channels.rows %}
+                    <tr data-words="{{ server.words }}" data-states="{{ server.states }}">
+                        <td>
+                            <span class="server-line__icon">
+                                {% if server.icon %}
+                                    <img src="{{ server.icon }}" alt="" loading="lazy" crossorigin="anonymous">
+                                {% else %}
+                                    {{ <icon name="server" size={15} /> }}
+                                {% endif %}
+                            </span>
+                            <b>{{ server.name }}</b>
+                            {{ <admin_badge label={server.status} tone={server.tone} size="sm" /> }}
+                            {% if server.may_follow %}
+                                <button class="btn btn-secondary btn-sm"
+                                        type="button"
+                                        data-follows="{{ server.id }}"
+                                        data-server-name="{{ server.name }}">{{ text.cns_bc_srv_follow }}</button>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <select class="input"
+                                    data-channel-of="{{ server.id }}"
+                                    data-server-name="{{ server.name }}"
+                                    aria-label="{{ text.cns_bc_srv_channel | replace(from="{name}", to=server.name) }}">
+                                {% if server.is_missing %}<option value="{{ server.chosen }}" selected disabled>{{ text.e1_tickets_status_orphaned }}</option>{% endif %}
+                                <option value="">{{ text.cns_bc_srv_none }}</option>
+                                {% for channel in server.channels %}
+                                    <option value="{{ channel.id }}"
+                                            {% if channel.id == server.chosen %}selected{% endif %}>{{ channel.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="admin-none" data-none-yet hidden>{{ text.cns_servers_none }}</p>
+        <p class="admin-none" data-none-found hidden>{{ text.cns_bil_none }}</p>
+    </div>
+</div>
+{% endcomponent broadcast_channels %}

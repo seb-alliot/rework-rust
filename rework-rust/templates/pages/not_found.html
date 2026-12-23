@@ -1,0 +1,71 @@
+{# `missing`: a `NotFound` of `pages/not_found.rs`. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {{ missing.text.nf_title }} · Kotbo
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    {% if missing.signed_in %}
+        <link rel="stylesheet" href='{% static "components/actions/menu.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/dashboard/topbar.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/feedback/notices.css" %}'>
+        <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/navigation/command_palette.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/actions/segmented.css" %}'>
+        <link rel="stylesheet" href='{% static "components/forms/field.css" %}'>
+        <link rel="stylesheet"
+              href='{% static "components/feedback/feedback_dialog.css" %}'>
+    {% endif %}
+    <link rel="stylesheet" href='{% static "css/pages/not_found.css" %}'>
+{% endblock styles %}
+{% block said %}data-save-failed="{{ missing.text.save_failed }}"{% endblock said %}
+{% block content %}
+    {% set text = missing.text %}
+    {% csrf %}
+    {% if missing.shell %}
+        <div class="missing-bar">{{ <topbar shell={missing.shell} lang={lang} has_palette={true} /> }}</div>
+    {% endif %}
+    <main class="missing" id="main-content">
+        <span class="missing__icon">{{ <icon name="alert-triangle" size={64} /> }}</span>
+        <h1>{{ text.nf_title }}</h1>
+        <p>{{ text.nf_desc }}</p>
+        <div class="missing__ways">
+            {% if missing.signed_in %}
+                <button class="btn btn-primary" type="button" data-opens-palette>{{ <icon name="search" size={15} /> }}{{ text.nf_search }}</button>
+            {% endif %}
+            <a class="btn {% if missing.signed_in %}btn-secondary{% else %}btn-primary{% endif %}"
+               href="/">{{ <icon name="home" size={15} /> }}{{ text.nf_back_home }}</a>
+        </div>
+        {% if missing.signed_in %}
+            <button class="missing__report" type="button" data-opens-feedback>{{ text.nf_report_link }}</button>
+        {% endif %}
+    </main>
+    {% if missing.signed_in %}
+        {{ <notices text={text} /> }}
+        {{ <command_palette text={text} /> }}
+    {% endif %}
+{% endblock content %}
+{% block scripts %}
+    {% if missing.signed_in %}
+        <script {% csp %}
+                type="module"
+                src='{% static "components/actions/menu.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/dashboard/topbar.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/navigation/command_palette.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/feedback/feedback_dialog.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/layout/modal.js" %}'></script>
+    {% endif %}
+{% endblock scripts %}

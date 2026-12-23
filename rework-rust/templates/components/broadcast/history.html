@@ -1,0 +1,165 @@
+{# The announcements sent and scheduled. `history`: a `History` of
+   `pages/administration/broadcast/history.rs`; `history.js` sorts them. #}
+{% component broadcast_history(history, text) %}
+<div id="bc-history" data-live-part="">
+    {% if history.failure %}
+        {{ <callout level="danger" text={history.failure} /> }}
+    {% elif history.rows %}
+        <section class="admin-card admin-table">
+            <table data-sorted-table>
+                <thead>
+                    <tr>
+                        {{ <sorted_heading label={text.cns_aud_on_broadcast} by="title" /> }}
+                        {{ <sorted_heading label={text.cns_fb_status} by="status" /> }}
+                        {{ <sorted_heading label={text.cns_bc_col_reach} by="reach" class="is-number" /> }}
+                        {{ <sorted_heading label={text.cns_aud_date} by="date" order="descending" class="is-number is-wide" /> }}
+                        <th scope="col">
+                            <span class="sr-only">{{ text.cns_actions }}</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sent in history.rows %}
+                        <tr data-sort-title="{{ sent.title }}"
+                            data-sort-status="{{ sent.status_key }}"
+                            data-sort-reach="{{ sent.succeeded_count }}"
+                            data-sort-date="{{ sent.created_at }}">
+                            <td>
+                                <div class="bc-sent">
+                                    <i data-style="background: {{ sent.color }}"></i>
+                                    <span>
+                                        <b>{{ sent.title }}</b>
+                                        <small>{{ sent.message }}</small>
+                                    </span>
+                                    {% if sent.has_image %}{{ <icon name="image" size={13} /> }}{% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                {{ <admin_badge label={sent.status.label} tone={sent.status.tone} /> }}
+                                {% if sent.scheduled %}<p>{{ <local_date date={sent.scheduled} /> }}</p>{% endif %}
+                            </td>
+                            <td class="is-number">
+                                <b class="is-good">{{ sent.succeeded }}</b> / <span {% if sent.has_failures %}class="is-bad"{% endif %}>{{ sent.failed }}</span>
+                                <p>{{ sent.total }}</p>
+                            </td>
+                            <td class="is-number is-wide">
+                                {{ <local_date date={sent.date} /> }}
+                                {% if sent.username %}<p>{{ sent.username }}</p>{% endif %}
+                            </td>
+                            <td>
+                                <div class="admin-table__actions">
+                                    {% if sent.is_scheduled %}
+                                        <button class="btn btn-ghost btn-sm btn-icon"
+                                                type="button"
+                                                data-writes="POST /api/admin/broadcast/{{ sent.id }}/cancel"
+                                                data-confirms="{{ sent.cancel_question }}"
+                                                data-confirms-label="{{ text.cns_bc_cancel }}"
+                                                data-confirms-tone="danger"
+                                                data-tells-why
+                                                data-says="{{ text.cns_bc_cancelled }}"
+                                                aria-label="{{ text.cns_bc_cancel }}"
+                                                title="{{ text.cns_bc_cancel }}">{{ <icon name="ban" size={13} /> }}</button>
+                                    {% else %}
+                                        <a class="btn btn-ghost btn-sm btn-icon"
+                                           href="{{ sent.opens }}"
+                                           aria-label="{{ text.cns_bc_report }}"
+                                           title="{{ text.cns_bc_report }}">{{ <icon name="list-checks" size={13} /> }}</a>
+                                    {% endif %}
+                                    <button class="btn btn-ghost btn-sm btn-icon"
+                                            type="button"
+                                            data-takes-back="{{ sent.id }}"
+                                            aria-label="{{ text.cns_bc_reuse }}"
+                                            title="{{ text.cns_bc_reuse }}">{{ <icon name="copy" size={13} /> }}</button>
+                                    <button class="btn btn-danger btn-sm btn-icon"
+                                            type="button"
+                                            data-writes="DELETE /api/admin/broadcast/{{ sent.id }}"
+                                            data-confirms="{{ text.cns_bc_entry_ask }}"
+                                            data-tells-why
+                                            data-says="{{ text.cns_bc_entry_deleted }}"
+                                            aria-label="{{ text.common_delete }}"
+                                            title="{{ text.common_delete }}">{{ <icon name="trash" size={13} /> }}</button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% else %}
+        {{ <empty_state icon="megaphone" title={text.cns_bc_none} description={text.cns_bc_none_about} /> }}
+    {% endif %}
+</div>
+{% endcomponent broadcast_history %}
+{# What became of an announcement on each server. `report`: a `Report` of the same
+   file. #}
+{% component broadcast_report(report, text) %}
+<header class="modal__header">
+    <div class="modal__titles">
+        <h2 class="modal__title" id="bc-report-title">{{ text.cns_bc_report }}</h2>
+        <p class="modal__description">{{ report.title }}</p>
+    </div>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-closes
+            aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+</header>
+<div class="modal__body bc-stack">
+    {% if report.feedback_failure %}{{ <callout level="danger" title={text.cns_bc_rep_feedback} text={report.feedback_failure} /> }}{% endif %}
+    {% if report.feedback %}
+        <section class="bc-box">
+            <div class="bc-label"><h3>{{ text.cns_bc_rep_feedback }}</h3><span>{{ report.feedback.count }}</span></div>
+            {% for entry in report.feedback.entries %}
+                <div class="bc-feedback">
+                    <p>{{ entry.content }}</p>
+                    <small>{{ entry.server }} · {{ <local_date date={entry.date} /> }}</small>
+                </div>
+            {% else %}
+                <p class="admin-none">{{ text.cns_bc_rep_feedback_none }}</p>
+            {% endfor %}
+        </section>
+    {% endif %}
+    {% if report.poll_failure %}{{ <callout level="danger" title={text.cns_bc_rep_poll} text={report.poll_failure} /> }}{% endif %}
+    {% if report.poll %}
+        <section class="bc-box">
+            <div class="bc-label">
+                <h3>{{ text.cns_bc_rep_poll }}</h3>
+                <span>{{ report.poll.votes }}{% if report.poll.closes %} · {{ <dated_text said={report.poll.closes} /> }}{% endif %}</span>
+            </div>
+            {% for option in report.poll.options %}
+                <div class="bc-votes">
+                    <p><span>{{ option.label }}</span><small>{{ option.said }}</small></p>
+                    <div><i data-style="width: {{ option.percent }}%"></i></div>
+                </div>
+            {% endfor %}
+            {% if report.poll.turnout %}<small>{{ report.poll.turnout }}</small>{% endif %}
+        </section>
+    {% endif %}
+    {% if report.failure %}
+        {{ <callout level="danger" text={report.failure} /> }}
+    {% else %}
+        <div class="filters">
+            {% for pick in report.picks %}
+                <button class="filters__link"
+                        type="button"
+                        data-picks-status="{{ pick.status }}"
+                        {% if loop.first %}aria-current="true"{% endif %}>
+                    {{ pick.label }} <span class="filters__count">{{ pick.count }}</span>
+                </button>
+            {% endfor %}
+        </div>
+        <ul class="bc-deliveries">
+            {% for line in report.rows %}
+                <li data-status="{{ line.status_key }}">
+                    <div>
+                        <b>{{ line.server }}</b>
+                        <small>{{ line.channel }} · {{ line.server_id }}</small>
+                        {% if line.reason %}<p>{{ line.reason }}</p>{% endif %}
+                    </div>
+                    {{ <admin_badge label={line.status.label} tone={line.status.tone} size="sm" /> }}
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="admin-none" data-no-delivery {% if report.rows %}hidden{% endif %}>{{ text.cns_bc_rep_none }}</p>
+    {% endif %}
+</div>
+{% endcomponent broadcast_report %}

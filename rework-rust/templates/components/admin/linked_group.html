@@ -1,0 +1,41 @@
+{# The accounts of a group and what links them, beside the list. `group`: a
+   `GroupLine` of `pages/administration/linked_accounts.rs`. #}
+{% component linked_group(group, text) %}
+<header class="modal__header">
+    <div class="modal__titles">
+        <h2 class="modal__title" id="linked-drawer-title">{{ text.cns_lnk_group }}</h2>
+        <p class="modal__description">{{ group.count }} · {{ group.servers }}</p>
+    </div>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-closes
+            aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+</header>
+<div class="modal__body linked-panel">
+    <section>
+        <h3>{{ text.cns_lnk_members }}</h3>
+        {% for account in group.accounts %}
+            <div class="linked-panel__account">
+                {{ <user name={account.name} avatar_url={account.avatar or ""} detail={account.handle} size="sm" /> }}
+                <small>{{ account.servers }}</small>
+                <code>{{ account.id }}</code>
+            </div>
+        {% endfor %}
+    </section>
+    <section>
+        <h3>{{ group.links_title }}</h3>
+        {% for link in group.links %}
+            <div class="linked-panel__link">
+                <p>{{ link.one }} <span aria-hidden="true">↔</span> {{ link.other }}</p>
+                <p class="linked-group__about">
+                    {{ <admin_badge label={link.server} size="sm" /> }}
+                    {% if link.is_manual %}{{ <admin_badge label={text.cns_lnk_manual} tone="primary" size="sm" /> }}{% else %}{{ <admin_badge label={text.cns_lnk_detected} tone="info" size="sm" /> }}{% endif %}
+                    {% if link.is_validated %}{{ <admin_badge label={text.cns_lnk_link_validated} tone="success" size="sm" /> }}{% else %}{{ <admin_badge label={text.cns_lnk_pending} tone="warning" size="sm" /> }}{% endif %}
+                    <small>{{ <local_date date={link.date} /> }}</small>
+                </p>
+                {% if link.reason %}<p class="linked-panel__reason">{{ link.reason }}</p>{% endif %}
+            </div>
+        {% endfor %}
+    </section>
+</div>
+{% endcomponent linked_group %}

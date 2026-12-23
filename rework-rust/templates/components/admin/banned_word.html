@@ -1,0 +1,31 @@
+{# The three things a refused word is made of, in the form that sends them. #}
+{% component banned_word_fields(text, categories, word: string = "", category: string = "", is_on: bool = true, turn_on: string = "") %}
+<input class="input is-code"
+       name="word"
+       value="{{ word }}"
+       aria-label="{{ text.cns_wrd_word }}"
+       maxlength="100"
+       required>
+<select class="input"
+        name="category"
+        aria-label="{{ text.cns_wrd_category }}">
+    {% for one in categories %}
+        <option value="{{ one.value }}"
+                {% if one.value == category %}selected{% endif %}>{{ one.label }}</option>
+    {% endfor %}
+</select>
+<input class="toggle"
+       type="checkbox"
+       role="switch"
+       name="enabled"
+       aria-label="{{ turn_on or text.cns_wrd_active }}"
+       {% if is_on %}checked{% endif %}>
+{% endcomponent banned_word_fields %}
+{# The page of words before or after this one; without `href`, there is none. #}
+{% component word_page(label: string, href: string = "") %}
+{% if href %}
+    <a class="btn btn-secondary btn-sm" href="{{ href }}">{{ label }}</a>
+{% else %}
+    <button class="btn btn-secondary btn-sm" type="button" disabled>{{ label }}</button>
+{% endif %}
+{% endcomponent word_page %}

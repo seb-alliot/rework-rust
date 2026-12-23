@@ -1,0 +1,145 @@
+{% extends "layouts/administration.html" %}
+{# `supervision`: an `AiSupervision` of `pages/administration/ai_supervision/mod.rs`. #}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/admin/bars.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/ai_supervision.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    <div id="ai-periods" data-live-part="">
+        {{ <filters label={supervision.text.cns_period} filters={supervision.periods} /> }}
+    </div>
+{% endblock actions %}
+{% block content %}
+    {% set text = supervision.text %}
+    <div class="console__parts"
+         data-supervision
+         data-started="{{ text.admin_aegis_sync_started }}"
+         data-running="{{ text.admin_aegis_sync_running }}">
+        <div class="console__parts" id="ai-aegis" data-live-part="">
+            {% if supervision.failure %}
+                {% <callout level="danger" text={supervision.failure}> %}
+                <button class="btn btn-secondary btn-sm" type="button" data-rereads>
+                    {{ <icon name="refresh-cw" size={13} /> }}
+                    {{ text.cns_retry }}
+                </button>
+                {% </callout> %}
+            {% endif %}
+            <h2 class="ai-title">{{ text.cns_ai_aegis }}</h2>
+            {% set queue = supervision.queue %}
+            {% <admin_card> %}
+            <div class="ai-queue">
+                <div>
+                    <p>
+                        {{ <admin_badge label={queue.label} tone={queue.tone} dot={true} pulse={queue.is_alarming} /> }}
+                        <small>{{ queue.backend }}</small>
+                    </p>
+                    <p>{{ queue.about }}</p>
+                </div>
+                {% if queue.facts %}
+                    <dl>
+                        {% for fact in queue.facts %}
+                            <div>
+                                <dt>{{ fact.label }}</dt>
+                                <dd>{{ <local_date date={fact.value} /> }}</dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                {% endif %}
+            </div>
+            {% </admin_card> %}
+            {{ <admin_still_figures label={text.cns_ai_aegis_figures} figures={supervision.aegis_figures} /> }}
+            <div class="ai-columns ai-columns--wide">
+                {% set drawings %}
+                    <div data-shows-panels="drawing">
+                        {{ <filters label={text.cns_drawing_label} filters={supervision.drawings} /> }}
+                    </div>
+                {% endset %}
+                {% <admin_card title={text.cns_ai_by_day} actions={drawings}> %}
+                {% for drawn in supervision.charts %}
+                    <div data-panel="drawing:{{ drawn.name }}"
+                         {% if not drawn.is_shown %}hidden{% endif %}>
+                        {{ <series_chart chart={drawn.chart} /> }}
+                    </div>
+                {% else %}
+                    <p class="admin-none">{{ text.cns_ai_by_day_none }}</p>
+                {% endfor %}
+                {% </admin_card> %}
+                {% <admin_card title={text.cns_ai_climate} description={supervision.emotions_about}> %}
+                {% if supervision.emotions %}
+                    <ul class="ai-emotions">
+                        {% for emotion in supervision.emotions %}
+                            <li>
+                                <span>{{ emotion.label }}</span>
+                                <i><b data-style="width: {{ emotion.width }}%;"></b></i>
+                                <small>{{ emotion.share }}</small>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="admin-none">{{ text.cns_ai_climate_none }}</p>
+                {% endif %}
+                {% </admin_card> %}
+            </div>
+            <div class="ai-columns ai-columns--three">
+                {% <admin_card title={text.cns_ai_kinds}> %}{{ <admin_bars bars={supervision.kinds} /> }}{% </admin_card> %}
+                {% <admin_card title={text.cns_ai_actions}> %}{{ <admin_bars bars={supervision.actions} /> }}{% </admin_card> %}
+                {% <admin_card title={text.cns_ai_servers}> %}{{ <admin_bars bars={supervision.servers} /> }}{% </admin_card> %}
+            </div>
+        </div>
+        <div id="ai-training" data-live-part="">{{ <ai_training training={supervision.training} text={text} /> }}</div>
+        <div class="console__parts" id="ai-vision" data-live-part="">
+            <h2 class="ai-title">{{ text.cns_ai_vision }}</h2>
+            {{ <admin_still_figures label={text.cns_ai_vision_figures} figures={supervision.vision_figures} /> }}
+            <div class="ai-columns">
+                {% <admin_card title={text.cns_ai_sources} description={text.cns_ai_sources_about}> %}
+                {{ <admin_bars bars={supervision.sources} /> }}
+                {% </admin_card> %}
+                {% <admin_card title={text.cns_ai_top_domains}> %}
+                {% if supervision.domains %}
+                    <ul class="ai-lines">
+                        {% for domain in supervision.domains %}
+                            <li>
+                                <div>
+                                    <b class="is-code">{{ domain.domain }}</b>
+                                    <small>{{ domain.about }}</small>
+                                </div>
+                                {% if domain.is_global %}{{ <admin_badge label={text.cns_wrp_global} tone="primary" size="sm" /> }}{% endif %}
+                                <strong>{{ domain.hits }}</strong>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="admin-none">{{ text.cns_ai_top_domains_none }}</p>
+                {% endif %}
+                {% </admin_card> %}
+            </div>
+        </div>
+        <div id="ai-gallery" data-live-part="">
+            {{ <ai_gallery gallery={supervision.gallery} days={supervision.days} drawing={supervision.drawing} text={text} /> }}
+        </div>
+        <dialog class="modal modal--lg"
+                id="line-drawer"
+                aria-labelledby="ai-image-title">
+            <div data-opened></div>
+        </dialog>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/shown_panels.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/opened_line.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/supervision/ai_supervision.js" %}'></script>
+{% endblock scripts %}

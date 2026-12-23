@@ -1,0 +1,28 @@
+/* `/admin/config`. */
+.bot-errors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.bot-errors__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.bot-errors__head > div { flex: 1; min-width: 12rem; }
+.bot-errors__head h2 { display: flex; align-items: center; gap: 0.625rem; font-size: 0.9375rem; font-weight: 600; }
+.bot-errors__head h2 .icon { color: var(--error-color); }
+.bot-errors__head p { margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.bot-errors__list { padding: 0.75rem; }
+.bot-errors__list ul { margin: 0; padding: 0; list-style: none; }
+.bot-errors__list li { padding: 0.25rem 0; }
+.bot-errors__list li + li { border-top: 1px solid var(--outline-variant); }
+.bot-errors__said { padding: 1.5rem; text-align: center; }
+.bot-error { display: flex; align-items: flex-start; gap: 0.5rem; }
+.bot-error > .btn { margin-top: 0.375rem; }
+.bot-error__opens { display: flex; min-width: 0; flex: 1; align-items: flex-start; gap: 0.75rem; padding: 0.625rem 0.75rem; border-radius: 0.75rem; color: inherit; text-decoration: none; }
+.bot-error__opens:hover { background: color-mix(in srgb, var(--on-surface) 4%, transparent); }
+.bot-error__opens > .icon { flex: none; margin-top: 0.125rem; color: var(--on-surface-variant); }
+.bot-error__text { display: grid; min-width: 0; flex: 1; gap: 0.25rem; }
+.bot-error__text code { display: -webkit-box; overflow: hidden; color: var(--error-color); font-family: ui-monospace, monospace; font-size: 0.8125rem; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.bot-error__text small { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; }
+.bot-error__times { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 0.75rem; margin: 0 0.5rem 0.75rem 2.25rem; }
+.bot-error__times > div { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.bot-error__times > a { color: var(--primary-color); font-size: 0.8125rem; font-weight: 600; text-decoration: none; }
+.bot-error__times > a:hover { text-decoration: underline; }
+/* A terminal: dark in both themes. */
+.bot-error__time { padding: 0.75rem; border-radius: 0.75rem; background: #0d1117; color: rgba(255, 255, 255, 0.8); }
+.bot-error__time p { margin-bottom: 0.5rem; color: rgba(255, 255, 255, 0.5); font-size: 0.75rem; }
+.bot-error__time pre { max-height: 16rem; margin: 0; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 0.75rem; overflow-wrap: anywhere; white-space: pre-wrap; }

@@ -1,0 +1,182 @@
+{# The text of an announcement, in French then in English. `draft`: the
+   `BroadcastPage` of `pages/administration/broadcast/mod.rs`; the scripts of
+   `js/pages/administration/communication/broadcast/` do the rest. #}
+{% component broadcast_words(broadcast, text) %}
+{% set usual = broadcast.usual %}
+{% set limits = broadcast.limits %}
+{% set marks = [["bold", "B", text.cns_bc_bold], ["italic", "I", text.cns_bc_italic], ["underline", "U", text.cns_bc_underline], ["strike", "S", text.cns_bc_strike], ["spoiler", "||...||", text.cns_bc_spoiler]] %}
+{% set blocks = [["code", "code", text.cns_bc_code], ["codeblock", "terminal", text.cns_bc_codeblock], ["quote", "message-square", text.cns_bc_quote], ["link", "link", text.cns_bc_link]] %}
+{% <admin_card title={text.cns_bc_write_card} icon="pencil" tone="primary"> %}
+<div class="bc-stack">
+    <div class="field">
+        <div class="bc-label">
+            <label class="field__label" for="bc-title">{{ text.e1_tickets_field_title }}</label>
+            <span data-counts="title" data-longest="{{ limits.title }}"></span>
+        </div>
+        <div class="bc-line">
+            <input class="input"
+                   id="bc-title"
+                   name="title"
+                   value="{{ usual.title }}"
+                   placeholder="{{ text.cns_bc_title_ph }}"
+                   autocomplete="off">
+            <button class="btn btn-ghost btn-icon"
+                    type="button"
+                    data-picks-emoji="title"
+                    title="{{ text.cns_bc_emoji_pick }}"
+                    aria-label="{{ text.cns_bc_title_emoji }}">{{ <icon name="smile" size={16} /> }}</button>
+        </div>
+        <p class="field__hint">{{ text.cns_bc_title_hint }}</p>
+    </div>
+    <div class="field">
+        <div class="bc-label">
+            <label class="field__label" for="bc-message">{{ text.d1_fb_field_message }}</label>
+            <span data-counts="message" data-longest="{{ limits.message }}"></span>
+        </div>
+        <div class="bc-message">
+            <div class="bc-marks" role="toolbar" aria-controls="bc-message" aria-label="{{ text.d1_dme_markdown_discord }}">
+                {% for mark in marks %}
+                    <button class="bc-marks__{{ mark[0] }}"
+                            type="button"
+                            data-mark="{{ mark[0] }}"
+                            title="{{ mark[2] }}"
+                            aria-label="{{ mark[2] }}">{{ mark[1] }}</button>
+                {% endfor %}
+                <span></span>
+                {% for mark in blocks %}
+                    <button type="button"
+                            data-mark="{{ mark[0] }}"
+                            title="{{ mark[2] }}"
+                            aria-label="{{ mark[2] }}">{{ <icon name={mark[1]} size={13} /> }}</button>
+                {% endfor %}
+                <span></span>
+                <button class="bc-marks__emojis"
+                        type="button"
+                        data-picks-emoji="message"
+                        title="{{ text.cns_bc_emojis_title }}">{{ <icon name="smile" size={12} /> }}{{ text.cns_bc_emojis }}</button>
+                <span class="bc-marks__wide"></span>
+                <button class="bc-marks__wide" type="button" data-mark="everyone" title="{{ text.cns_bc_everyone }}">@everyone</button>
+                <button class="bc-marks__wide" type="button" data-mark="here" title="{{ text.cns_bc_here }}">@here</button>
+            </div>
+            <textarea class="input"
+                      id="bc-message"
+                      name="message"
+                      rows="9"
+                      placeholder="{{ text.cns_bc_message_ph }}"></textarea>
+        </div>
+    </div>
+    <div class="field">
+        <div class="bc-label">
+            <label class="field__label" for="bc-footer">{{ text.embed_builder_footer_header }}</label>
+            <span data-counts="footerText" data-longest="{{ limits.footer }}"></span>
+        </div>
+        <input class="input" id="bc-footer" name="footerText" value="{{ usual.footer }}" autocomplete="off">
+    </div>
+    <fieldset class="bc-box">
+        <legend>{{ text.cns_bc_english }}</legend>
+        <input class="input"
+               name="titleEn"
+               value="{{ usual.title_en }}"
+               placeholder="{{ usual.title_en }}"
+               aria-label="{{ text.cns_bc_title_en }}"
+               autocomplete="off">
+        <textarea class="input"
+                  name="messageEn"
+                  rows="6"
+                  lang="en"
+                  placeholder="{{ text.cns_bc_message_en_ph }}"
+                  aria-label="{{ text.cns_bc_message_en }}"></textarea>
+        <input class="input"
+               name="footerEn"
+               value="{{ usual.footer_en }}"
+               aria-label="{{ text.cns_bc_footer_en }}"
+               autocomplete="off">
+    </fieldset>
+    <div class="field">
+        <label class="field__label" for="bc-color">{{ text.cns_bc_color }}</label>
+        <div class="bc-colours">
+            <input id="bc-color" type="color" name="picker" value="{{ usual.color | lower }}">
+            <input class="input is-code"
+                   name="color"
+                   value="{{ usual.color }}"
+                   aria-label="{{ text.cns_bc_color_hex }}"
+                   autocomplete="off"
+                   spellcheck="false">
+            {% for colour in broadcast.colours %}
+                <button type="button"
+                        data-colour="{{ colour.hex }}"
+                        data-style="background: {{ colour.hex }}"
+                        title="{{ colour.name }} ({{ colour.hex }})"
+                        aria-label="{{ colour.name }} ({{ colour.hex }})"
+                        aria-pressed="false"></button>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% </admin_card> %}
+{% endcomponent broadcast_words %}
+{# A poll, or a button that opens a form to answer: one or the other. #}
+{% component broadcast_questions(broadcast, text) %}
+{% set limits = broadcast.limits %}
+{% <admin_card title={text.cns_bc_ask_card} description={text.cns_bc_ask_desc} icon="bar-chart-3" tone="primary"> %}
+<div class="bc-stack">
+    <div class="bc-checks">
+        <label class="bc-check"><input class="checkbox" type="checkbox" name="poll">{{ text.cns_bc_poll_add }}</label>
+        <label class="bc-check"><input class="checkbox" type="checkbox" name="feedback">{{ text.cns_bc_feedback_add }}</label>
+    </div>
+    <div class="bc-box" data-shown-when="poll" hidden>
+        <div class="bc-label">
+            <b>{{ text.cns_bc_poll_choices }}</b>
+            <button class="bc-link" type="button" data-adds-option>{{ text.cns_bc_poll_more }}</button>
+        </div>
+        <ul class="bc-options" data-options data-fewest="{{ limits.fewest_options }}" data-most="{{ limits.most_options }}"></ul>
+        <template data-option>
+            <li>
+                <input class="input" name="option" maxlength="{{ limits.option }}" autocomplete="off">
+                <button class="btn btn-ghost btn-icon"
+                        type="button"
+                        data-removes-option
+                        aria-label="{{ text.cns_bc_poll_remove }}"
+                        title="{{ text.cns_bc_poll_remove }}">{{ <icon name="trash-2" size={14} /> }}</button>
+            </li>
+        </template>
+    </div>
+    <div class="bc-box" data-shown-when="feedback" hidden>
+        {% <field id="bc-feedback-label" label={text.cns_bc_feedback_label}> %}
+        <input class="input"
+               id="bc-feedback-label"
+               name="feedbackLabel"
+               maxlength="{{ limits.option }}"
+               value="{{ broadcast.usual.feedback_label }}"
+               placeholder="{{ broadcast.usual.feedback_label }}"
+               autocomplete="off">
+        {% </field> %}
+    </div>
+    <div data-shown-when="asking" hidden>
+        {% <field id="bc-closes" label={text.cns_bc_closes_at}> %}
+        <input class="input" id="bc-closes" type="datetime-local" name="closesAt">
+        {% </field> %}
+    </div>
+</div>
+{% </admin_card> %}
+{% endcomponent broadcast_questions %}
+{# When it goes out, if not at once. #}
+{% component broadcast_plan(text) %}
+{% set shortcuts = [["1h", text.cns_bc_in_1h], ["3h", text.cns_bc_in_3h], ["tonight", text.cns_bc_tonight], ["tomorrow", text.cns_bc_tomorrow]] %}
+{% <admin_card title={text.cns_bc_plan_card} icon="clock" tone="warning"> %}
+<div class="bc-box">
+    <label class="bc-check"><input class="checkbox" type="checkbox" name="later">{{ text.cns_bc_plan_later }}</label>
+    <div class="bc-stack bc-stack--tight" data-shown-when="later" hidden>
+        <input class="input" type="datetime-local" name="sendsAt" aria-label="{{ text.cns_bc_plan_date }}">
+        <div class="bc-shortcuts">
+            <span>{{ text.cns_bc_shortcuts }}</span>
+            {% for shortcut in shortcuts %}
+                <button class="btn btn-secondary btn-sm" type="button" data-plans="{{ shortcut[0] }}">{{ shortcut[1] }}</button>
+            {% endfor %}
+        </div>
+        <p class="field__error" data-shown-when="dateInvalid" hidden>{{ text.cns_bc_plan_invalid }}</p>
+        <p class="field__hint" data-shown-when="dateValid" hidden>{{ text.cns_bc_plan_about }}</p>
+    </div>
+</div>
+{% </admin_card> %}
+{% endcomponent broadcast_plan %}

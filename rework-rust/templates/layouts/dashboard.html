@@ -43,7 +43,12 @@
     </head>
     <body class="dashboard"
           data-guild="{{ shell.guild_id }}"
-          data-save-failed="{{ shell.text.save_failed }}">
+          data-save-failed="{{ shell.text.save_failed }}"
+          data-select-no-result="{{ shell.text.e6_searchable_select_no_results }}"
+          data-select-clear="{{ shell.text.common_clear }}"
+          data-select-create="{{ shell.text.e6_searchable_select_create }}"
+          data-select-remove="{{ shell.text.announcements_role_action_remove }}"
+          data-select-all-selected="{{ shell.text.e6_multi_select_all_selected }}">
         <a class="skip-link" href="#main-content">{{ shell.text.mlx_skip }}</a>
         {% csrf %}
         {{ <sidebar shell={shell} /> }}

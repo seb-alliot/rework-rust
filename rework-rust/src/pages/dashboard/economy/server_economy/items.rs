@@ -46,13 +46,13 @@ const RARITIES: [(&str, &str); 5] = [
 const COMMON: &str = "COMMON";
 
 /// What a scroll puts on a piece of equipment (`RPG_ENCHANTMENTS` of
-/// `@kotbo/contracts`, which writes them in French only).
+/// `@kotbo/contracts`): the names of its texts, and of the kinds it goes on.
 struct Enchantment {
     id: &'static str,
     emoji: &'static str,
     name: &'static str,
     description: &'static str,
-    slots: &'static str,
+    slots: &'static [&'static str],
 }
 
 const HIGHEST_TIER: i64 = 3;
@@ -60,65 +60,65 @@ const ENCHANTMENTS: [Enchantment; 9] = [
     Enchantment {
         id: "flame",
         emoji: "🔥",
-        name: "Embrasement",
-        description: "+6 % de dégâts par palier.",
-        slots: "weapon",
+        name: "eco_enchant_flame",
+        description: "eco_enchant_flame_desc",
+        slots: &["ecx_item_weapon"],
     },
     Enchantment {
         id: "keen",
         emoji: "🗡️",
-        name: "Tranchant",
-        description: "+4 % de chances de coup critique par palier.",
-        slots: "weapon, accessory",
+        name: "eco_enchant_keen",
+        description: "eco_enchant_keen_desc",
+        slots: &["ecx_item_weapon", "ecx_item_accessory"],
     },
     Enchantment {
         id: "sunder",
         emoji: "🪓",
-        name: "Brise-Armure",
-        description: "Ignore 7 % de la défense adverse par palier.",
-        slots: "weapon",
+        name: "eco_enchant_sunder",
+        description: "eco_enchant_sunder_desc",
+        slots: &["ecx_item_weapon"],
     },
     Enchantment {
         id: "vampiric",
         emoji: "🩸",
-        name: "Vampirisme",
-        description: "Rend 5 % des dégâts infligés en PV par palier.",
-        slots: "weapon",
+        name: "eco_enchant_vampiric",
+        description: "eco_enchant_vampiric_desc",
+        slots: &["ecx_item_weapon"],
     },
     Enchantment {
         id: "bulwark",
         emoji: "🛡️",
-        name: "Rempart",
-        description: "+6 % de défense par palier.",
-        slots: "armor",
+        name: "eco_enchant_bulwark",
+        description: "eco_enchant_bulwark_desc",
+        slots: &["ecx_item_armor"],
     },
     Enchantment {
         id: "vitality",
         emoji: "❤️",
-        name: "Vitalité",
-        description: "+5 % de PV maximum par palier.",
-        slots: "armor, accessory",
+        name: "eco_enchant_vitality",
+        description: "eco_enchant_vitality_desc",
+        slots: &["ecx_item_armor", "ecx_item_accessory"],
     },
     Enchantment {
         id: "thorns",
         emoji: "🌵",
-        name: "Épines",
-        description: "Renvoie 8 % des dégâts subis à l'attaquant par palier.",
-        slots: "armor",
+        name: "eco_enchant_thorns",
+        description: "eco_enchant_thorns_desc",
+        slots: &["ecx_item_armor"],
     },
     Enchantment {
         id: "warding",
         emoji: "✨",
-        name: "Sauvegarde",
-        description: "Annule 3 % des dégâts subis par palier.",
-        slots: "armor",
+        name: "eco_enchant_warding",
+        description: "eco_enchant_warding_desc",
+        slots: &["ecx_item_armor"],
     },
     Enchantment {
         id: "swiftness",
         emoji: "🌪️",
-        name: "Célérité",
-        description: "+4 % de vitesse par palier.",
-        slots: "accessory, weapon",
+        name: "eco_enchant_swiftness",
+        description: "eco_enchant_swiftness_desc",
+        slots: &["ecx_item_accessory", "ecx_item_weapon"],
     },
 ];
 
@@ -220,7 +220,7 @@ struct Rewards {
 struct EnchantmentChoice {
     id: &'static str,
     label: String,
-    description: &'static str,
+    description: String,
     slots: String,
     picked: bool,
 }
@@ -230,6 +230,15 @@ fn rarity_name(rarity: &str) -> String {
         .iter()
         .find(|(id, _)| *id == rarity)
         .map_or_else(|| rarity.to_owned(), |(_, name)| text(name))
+}
+
+/// `weapon, accessory`, in the language of the visitor.
+fn kinds_named(names: &[&str]) -> String {
+    names
+        .iter()
+        .map(|name| text(name).to_lowercase())
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 impl ItemsTab {
@@ -463,9 +472,12 @@ impl ItemForm {
                 .iter()
                 .map(|entry| EnchantmentChoice {
                     id: entry.id,
-                    label: format!("{} {}", entry.emoji, entry.name),
-                    description: entry.description,
-                    slots: text_with("eco_item_enchant_slots", &[("slots", entry.slots)]),
+                    label: format!("{} {}", entry.emoji, text(entry.name)),
+                    description: text(entry.description),
+                    slots: text_with(
+                        "eco_item_enchant_slots",
+                        &[("slots", &kinds_named(entry.slots))],
+                    ),
                     picked: enchantment == Some(entry.id),
                 })
                 .collect(),

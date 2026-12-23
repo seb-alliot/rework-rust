@@ -210,7 +210,8 @@
             {% set leaving = file.resignation %}
             {% if leaving.pending %}
                 {% <section_card title={text.pf_resignation}> %}
-                {{ <callout text={"« " ~ leaving.pending.reason ~ " »"} level="warning" title={text.pf_resignation_pending} /> }}
+                {% set reason = text.cns_bc_ok_quote | replace(from="{text}", to=leaving.pending.reason) %}
+                {{ <callout text={reason} level="warning" title={text.pf_resignation_pending} /> }}
                 <p class="pf-quiet">{{ leaving.pending.said }}</p>
                 <p class="pf-resign__review">{{ text.pf_resignation_review }}</p>
                 {% </section_card> %}

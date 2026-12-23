@@ -382,6 +382,7 @@ pub const TEXTS: &[&str] = &[
     "tp_preview_label",
     "tp_preview_title",
     "tp_preview_user",
+    "tp_preview_username",
     "tp_publish",
     "tp_publish_save_first",
     "tp_publish_unsaved",

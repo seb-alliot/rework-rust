@@ -1,0 +1,163 @@
+{# The windows over the draft: what is about to be sent, the templates, the
+   pictures and the emojis. `broadcast`: the `BroadcastPage` of
+   `pages/administration/broadcast/mod.rs`. #}
+{% component broadcast_windows(broadcast, text) %}
+{% set answers %}
+    <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+    <button class="btn btn-primary" type="button" data-sends>
+        <span data-shown-when="sending" hidden>{{ text.d1_fb_sending }}</span>
+        <span data-shown-when="idle">
+            <span data-shown-when="now">{{ <icon name="send" size={14} /> }}{{ text.cns_bc_ok_go }}</span>
+            <span data-shown-when="later" hidden>{{ <icon name="clock" size={14} /> }}{{ text.cns_bc_ok_plan }}</span>
+        </span>
+    </button>
+{% endset %}
+{% <modal id="bc-confirmation" title={text.cns_bc_ok_send} close_label={text.common_close} footer={answers}> %}
+<div class="bc-stack">
+    <div class="bc-box bc-asked">
+        <div>
+            <i data-confirmed-colour></i>
+            <p>
+                <small>{{ text.cns_bc_ok_title }}</small>
+                <b data-written="title"></b>
+            </p>
+            <span data-shown-when="now">{{ <admin_badge label={text.cns_bc_ok_now} tone="primary" size="sm" /> }}</span>
+            <span data-shown-when="later" hidden>{{ <admin_badge label={text.cns_bc_ok_later} tone="info" size="sm" /> }}</span>
+        </div>
+        <p data-written="quote"></p>
+    </div>
+    <dl class="bc-recap">
+        <div>
+            <dt>{{ text.cns_bc_ok_route }}</dt>
+            <dd>{{ text.cns_bc_ok_route_about }}</dd>
+        </div>
+        <div>
+            <dt>{{ text.cns_bc_col_reach }}</dt>
+            <dd data-written="confirmedMode"></dd>
+        </div>
+        <div>
+            <dt>{{ text.at_trigger_media }}</dt>
+            <dd data-written="confirmedPictures"></dd>
+        </div>
+    </dl>
+</div>
+{% </modal> %}
+{% <modal id="bc-new-template" title={text.cns_bc_new_title} close_label={text.common_close} size="sm"> %}
+<form class="bc-stack" data-new-template>
+    {% <field id="bc-template-name" label={text.giv_tpl_name_label}> %}
+    <input class="input"
+           id="bc-template-name"
+           name="name"
+           placeholder="{{ text.cns_bc_new_ph }}"
+           autocomplete="off">
+    {% </field> %}
+    <div class="bc-line bc-line--end">
+        <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>
+        <button class="btn btn-primary">{{ text.common_save }}</button>
+    </div>
+</form>
+{% </modal> %}
+{% <modal id="bc-templates" title={text.cns_bc_kept_title} close_label={text.common_close} size="lg"> %}
+<div id="bc-templates-list" data-live-part="">
+    {% if broadcast.templates.failure %}
+        {{ <callout level="danger" text={broadcast.templates.failure} /> }}
+    {% elif broadcast.templates.rows %}
+        <p class="bc-about">{{ text.cns_bc_kept_about }}</p>
+        {{ <broadcast_templates templates={broadcast.templates} load={text.cns_bc_kept_load} text={text} /> }}
+    {% else %}
+        {{ <empty_state icon="bookmark" title={text.cns_bc_kept_none} description={text.cns_bc_kept_none_about} /> }}
+    {% endif %}
+</div>
+{% </modal> %}
+{% <modal id="bc-library" title={text.cns_bc_lib_image} close_label={text.common_close} size="lg"> %}
+<div id="bc-library-list"
+     data-live-part=""
+     data-title-image="{{ text.cns_bc_lib_image }}"
+     data-title-thumbnail="{{ text.cns_bc_lib_thumbnail }}">
+    {% if broadcast.library.failure %}
+        {{ <callout level="danger" text={broadcast.library.failure} /> }}
+    {% elif broadcast.library.pictures %}
+        <p class="bc-about">{{ text.cns_bc_lib_about }}</p>
+        <ul class="bc-library">
+            {% for picture in broadcast.library.pictures %}
+                <li>
+                    <button type="button" data-picks-picture="{{ picture.url }}">
+                        <span class="bc-library__frame"><img src="{{ picture.url }}" alt="" loading="lazy"></span>
+                        <span class="bc-library__about">
+                            <b title="{{ picture.name }}">{{ picture.name }}</b>
+                            <small>{{ picture.weight }}</small>
+                        </span>
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        {{ <empty_state icon="image" title={text.cns_bc_media_none} description={text.cns_bc_lib_none_about} /> }}
+    {% endif %}
+</div>
+{% </modal> %}
+{% <modal id="bc-emojis" title={text.cns_bc_emo_title} close_label={text.common_close}> %}
+<div class="bc-stack">
+    <div class="bc-line">
+        <input class="input"
+               type="search"
+               data-searches-emojis
+               placeholder="{{ text.cns_bc_emo_search_ph }}"
+               aria-label="{{ text.d1_emoji_search }}"
+               autocomplete="off">
+        <small data-emojis-count role="status"></small>
+    </div>
+    <div class="bc-emojis" id="bc-emojis-list" data-live-part="">
+        {% for emoji in broadcast.emojis %}
+            <button type="button"
+                    data-emoji="{{ emoji.inserted }}"
+                    data-key="{{ emoji.key }}"
+                    data-name="{{ emoji.name }}"
+                    data-formatted="{{ emoji.formatted }}"
+                    data-glyph="{{ emoji.glyph }}"
+                    title=":{{ emoji.key }}:"
+                    aria-label=":{{ emoji.key }}:">
+                {% if emoji.image %}
+                    <img src="{{ emoji.image }}" alt="" width="24" height="24" loading="lazy" crossorigin="anonymous">
+                {% else %}
+                    {{ emoji.glyph }}
+                {% endif %}
+            </button>
+        {% endfor %}
+    </div>
+    <p class="admin-none" data-no-emoji hidden>{{ text.cns_bc_emo_none }}</p>
+    <p class="bc-about">
+        {{ text.e7_alr_field_target }}
+        <b data-emoji-target="title">{{ text.cns_bc_ok_title }}</b>
+        <b data-emoji-target="message" hidden>{{ text.cns_bc_emo_body }}</b>
+    </p>
+</div>
+{% </modal> %}
+{% endcomponent broadcast_windows %}
+{# The templates, in their window and under their tab. `load`: what the button that
+   takes one says. #}
+{% component broadcast_templates(templates, load: string, text) %}
+<ul class="bc-templates">
+    {% for template in templates.rows %}
+        <li>
+            <div class="bc-label">
+                <b>{{ template.name }}</b>
+                <i data-style="background: {{ template.color }}"></i>
+            </div>
+            <small>{{ template.title }}</small>
+            <p>{{ template.message }}</p>
+            <div class="bc-line">
+                <button class="btn btn-secondary btn-sm" type="button" data-takes-back="{{ template.id }}">{{ load }}</button>
+                <button class="btn btn-danger btn-sm btn-icon"
+                        type="button"
+                        data-writes="DELETE /api/admin/broadcast/templates/{{ template.id }}"
+                        data-confirms="{{ text.giv_tpl_confirm_delete_title }}"
+                        data-tells-why
+                        data-says="{{ text.cns_bc_template_deleted }}"
+                        aria-label="{{ text.giv_tpl_delete_title }}"
+                        title="{{ text.giv_tpl_delete_title }}">{{ <icon name="trash" size={12} /> }}</button>
+            </div>
+        </li>
+    {% endfor %}
+</ul>
+{% endcomponent broadcast_templates %}

@@ -1,6 +1,6 @@
 {# The search of a list of the console, what narrows it and how many rows are
-   left. `tools`: a `ListTools` of `pages/administration/searched_list.rs`;
-   `js/pages/administration/searched_list.js` does the rest. #}
+   left. What else it does goes between its tags. `tools`: a `ListTools` of `pages/administration/searched_list.rs`;
+   `js/pages/administration/shared/searched_list.js` does the rest. #}
 {% component admin_list_tools(tools) %}
 <div class="admin-tools">
     <label class="admin-tools__search">
@@ -21,6 +21,7 @@
             </button>
         {% endfor %}
     </div>
+    {% if body %}{{ body }}{% endif %}
     <p class="admin-tools__count"
        role="status"
        data-one="{{ tools.one }}"

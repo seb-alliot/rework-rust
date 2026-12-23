@@ -9,9 +9,19 @@
 .admin-tools__search button { position: absolute; top: 50%; right: 0.625rem; display: grid; width: 1.5rem; height: 1.5rem; place-items: center; border: 0; border-radius: 0.5rem; background: none; color: var(--on-surface-variant); cursor: pointer; transform: translateY(-50%); }
 .admin-tools__count { margin-left: auto; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 
+/* A search sent once it is validated: `components/admin/search_form.html`. */
+.admin-search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.admin-search .admin-tools__search { flex: 1 1 16rem; }
+
 .admin-table { overflow-x: auto; }
 .admin-table table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
 .admin-table th { padding: 0.75rem 1rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; text-align: left; white-space: nowrap; }
+/* A column that sorts the table. */
+.admin-table th button { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.admin-table th button:hover, .admin-table [aria-sort] { color: var(--on-surface); }
+.admin-table th button .icon { opacity: 0; }
+.admin-table [aria-sort] button .icon { color: var(--primary-color); opacity: 1; }
+.admin-table [aria-sort="ascending"] button .icon { transform: rotate(180deg); }
 .admin-table td { padding: 0.75rem 1rem; }
 .admin-table td p { margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
 .admin-table td p.is-bad { color: var(--error-color); }

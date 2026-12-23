@@ -2,6 +2,7 @@
 use reqwest::Url;
 use runique::translation::t;
 use runique::{axum::http, prelude::*};
+use sea_orm::SqlErr;
 
 use crate::discord::DiscordError;
 
@@ -59,6 +60,20 @@ impl Failure {
     pub fn refused(status: StatusCode, why: &str) -> Self {
         Self::Refused(status, serde_json::json!({ "error": why }))
     }
+}
+
+/// What a write the database turned down for one of its own rules answers: the
+/// row is already there, or another one still needs it.
+pub fn refused_by_rule(error: DbErr) -> Failure {
+    let (why, code) = match error.sql_err() {
+        Some(SqlErr::UniqueConstraintViolation(_)) => ("api.already_exists", "duplicate"),
+        Some(SqlErr::ForeignKeyConstraintViolation(_)) => {
+            ("api.still_used", "constraint_violation")
+        }
+        _ => return Failure::Db(error),
+    };
+    let why = serde_json::json!({ "error": t(why), "code": code });
+    Failure::Refused(StatusCode::CONFLICT, why)
 }
 
 impl From<DbErr> for Failure {

@@ -70,7 +70,7 @@ pub fn load(overview: &Overview, channels: Option<Vec<Choice>>) -> Announcements
             .unwrap_or_default(),
         demotion: config.announce_demotion_message.clone().unwrap_or_default(),
         sample: json!({
-            "user": "@Membre",
+            "user": format!("@{}", text("mb_member_fallback")),
             "tier": name_at(SAMPLE_TIER, "Gold I"),
             "from": name_at(SAMPLE_FROM, "Silver III"),
             "rp": "2 000",

@@ -438,7 +438,7 @@ const TRAILER = {
 
   tickets: () => html`
     ${headed('wr_k_tickets_kick', 'wr_k_tickets_hero', 'wr_k_tickets_lead')}
-    ${phone(-5, html`<p class="mk-k">kotbo.fr</p><p class="mk-t">${told('wr_k_mk_ticket')}</p><div class="mk-field">E-mail<span>nom@exemple.fr</span></div><span class="mk-btn">OK</span>`, 'e sm')}`,
+    ${phone(-5, html`<p class="mk-k">kotbo.fr</p><p class="mk-t">${told('wr_k_mk_ticket')}</p><div class="mk-field">E-mail<span>${told('wr_k_mk_email')}</span></div><span class="mk-btn">OK</span>`, 'e sm')}`,
 
   dash: () => html`
     ${headed('wr_k_dash_kick', 'wr_k_dash_hero', 'wr_k_dash_lead')}

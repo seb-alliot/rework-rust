@@ -1,0 +1,115 @@
+{% extends "layouts/administration.html" %}
+{# `features`: a `FeaturePages` of `pages/administration/feature_pages.rs`. #}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/feature_pages.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    {% set text = features.text %}
+    <button class="btn btn-secondary btn-md"
+            type="button"
+            title="{{ text.cns_ftp_import_about }}"
+            data-writes="POST /api/admin/feature-pages/import"
+            data-changes-parts
+            data-tells-why
+            data-says-if="created"
+            data-says="{{ features.imported }}"
+            data-warns-if="!created"
+            data-warning="{{ features.all_there }}"
+            data-warning-tone="success">
+        {{ <icon name="download" size={14} /> }}
+        {{ text.cns_ftp_import }}
+    </button>
+    <span id="feature-new" data-live-part="">
+        <a class="btn btn-primary btn-md" href="{{ features.opens_new }}">
+            {{ <icon name="plus" size={14} /> }}
+            {{ text.cns_ftp_new }}
+        </a>
+    </span>
+{% endblock actions %}
+{% block content %}
+    {% set text = features.text %}
+    <div class="console__parts">
+        <div class="console__parts" id="feature-notes" data-live-part="">
+            {% if not features.can_rebuild %}{{ <callout level="warning" text={text.cns_ftp_no_rebuild} /> }}{% endif %}
+            {% if features.without_draft %}<p class="feature-note">{{ features.without_draft }}</p>{% endif %}
+            {% if features.failure %}{{ <callout level="danger" text={features.failure} /> }}{% endif %}
+        </div>
+        <div class="console__parts" data-searched-list>
+            {{ <admin_list_tools tools={features.tools} /> }}
+            <section class="admin-card admin-table admin-table--bare">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.cns_ftp_page }}</th>
+                            <th scope="col">{{ text.cns_col_state }}</th>
+                            <th class="is-number is-wide" scope="col">{{ text.cns_ftp_updated }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="feature-list"
+                           data-live-part=""
+                           {% if features.failure %}data-unread{% endif %}>
+                        {% for row in features.rows %}
+                            <tr data-words="{{ row.words }}" data-states="{{ row.state }}">
+                                <td>
+                                    <a class="admin-name" href="{{ row.opens }}">
+                                        <span>
+                                            <b>{{ row.name }}</b>
+                                            <small class="is-code">{{ row.addresses }}</small>
+                                        </span>
+                                    </a>
+                                </td>
+                                <td>
+                                    {% if row.is_published %}
+                                        {{ <admin_badge label={text.cns_ftp_published} tone="success" dot={true} /> }}
+                                    {% else %}
+                                        {{ <admin_badge label={text.cns_ftp_draft} dot={true} /> }}
+                                    {% endif %}
+                                    {% if row.missing %}<p>{{ row.missing }}</p>{% endif %}
+                                </td>
+                                <td class="is-number is-wide">{{ <local_date date={row.date} /> }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div data-none-yet hidden>
+                    {{ <empty_state icon="globe" title={text.cns_ftp_none} description={text.cns_ftp_none_about} /> }}
+                </div>
+                <div data-none-found hidden>
+                    {{ <empty_state icon="globe" title={text.cns_ftp_none_found} description={text.cns_ftp_none_found_about} /> }}
+                </div>
+            </section>
+        </div>
+        <dialog class="modal drawer feature-drawer"
+                id="feature-drawer"
+                aria-labelledby="feature-drawer-title">
+            <div id="feature-panel" data-live-part="">
+                {% if features.editor %}{{ <feature_page_editor editor={features.editor} text={text} /> }}{% endif %}
+            </div>
+        </dialog>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/searched_list.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/actions/tabs.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/forms/repeated_rows.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/communication/feature_pages.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/opened_drawer.js" %}'></script>
+{% endblock scripts %}

@@ -187,11 +187,11 @@ impl Author {
 }
 
 impl Names {
-    /// `text` with its mentions named; the members' identifiers are left out.
-    fn read(&self, text: &str) -> Vec<Piece> {
+    /// `written` with its mentions named; the members' identifiers are left out.
+    fn read(&self, written: &str) -> Vec<Piece> {
         let mut pieces = Vec::new();
         let mut plain = String::new();
-        let mut rest = text;
+        let mut rest = written;
         while let Some(start) = rest.find(['<', '(']) {
             let (before, found) = rest.split_at(start);
             plain.push_str(before);
@@ -209,11 +209,13 @@ impl Names {
             match mention {
                 Mention::Member(id) => {
                     plain.push('@');
-                    plain.push_str(self.members.get(id).map_or("utilisateur", String::as_str));
+                    let name = self.members.get(id).cloned();
+                    plain.push_str(&name.unwrap_or_else(|| text("act_unknown_member_name")));
                 }
                 Mention::Role(id) => {
                     plain.push('@');
-                    plain.push_str(self.roles.get(id).map_or("role-inconnu", String::as_str));
+                    let name = self.roles.get(id).cloned();
+                    plain.push_str(&name.unwrap_or_else(|| text("act_unknown_role_name")));
                 }
                 Mention::Channel(id) => {
                     if !plain.is_empty() {
@@ -222,7 +224,8 @@ impl Names {
                     let name = self
                         .channels
                         .get(id)
-                        .map_or("salon-inconnu", String::as_str);
+                        .cloned()
+                        .unwrap_or_else(|| text("lg_unknown_channel_name"));
                     pieces.push(Piece {
                         text: format!("#{name}"),
                         href: Some(format!(

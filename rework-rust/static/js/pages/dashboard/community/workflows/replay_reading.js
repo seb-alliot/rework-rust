@@ -2,6 +2,7 @@
 // Discord (or would have done, for a trial). `workflowReplay.ts` and
 // `workflowTest.ts`.
 import { getNodeDef } from '../../../../shared/workflow/catalog.js';
+import { text } from './dom.js';
 
 /** The label of an input or an output, its id when it has none. */
 export function portLabel(nodeType, portId, side) {
@@ -14,7 +15,7 @@ const EMPTY = { kind: 'empty', text: '-' };
 /** `{kind, text}`: a `mention` is shown as a badge, as Discord does. */
 export function readValue(value) {
   if (value === null || value === undefined || value === '') return EMPTY;
-  if (typeof value === 'boolean') return { kind: 'text', text: value ? 'oui' : 'non' };
+  if (typeof value === 'boolean') return { kind: 'text', text: value ? text.wfp_yes : text.wfp_no };
   if (Array.isArray(value)) {
     if (value.length === 0) return EMPTY;
     return { kind: 'text', text: value.map((item) => readValue(item).text).join(', ') };
@@ -52,13 +53,13 @@ export function messagePreviewOf(nodeType, inputs, config = {}) {
   switch (nodeType) {
     case 'SendMessage':
     case 'KeepMessage':
-      return { channel: channelName(inputs.channel, 'salon'), content: textOf(inputs.text) };
+      return { channel: channelName(inputs.channel, text.wfm_preview_channel), content: textOf(inputs.text) };
     case 'ReplyToMessage':
-      return { channel: 'salon', content: textOf(inputs.text) };
+      return { channel: text.wfm_preview_channel, content: textOf(inputs.text) };
     case 'SendEmbed': {
       const content = textOf(inputs.content);
       return {
-        channel: channelName(inputs.channel, 'salon'),
+        channel: channelName(inputs.channel, text.wfm_preview_channel),
         ...(content ? { content } : {}),
         embed: { title: textOf(inputs.title), description: textOf(inputs.description), color: embedColor(config.color) },
       };

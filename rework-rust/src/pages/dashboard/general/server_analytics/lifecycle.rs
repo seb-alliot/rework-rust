@@ -245,9 +245,12 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
                     String::new()
                 } else {
                     format!(
-                        "{} → {} j",
+                        "{} → {}",
                         written_number(member.previous_days),
-                        written_number(member.recent_days)
+                        text_with(
+                            "an_adv_duration_days",
+                            &[("n", &written_number(member.recent_days))]
+                        )
                     )
                 },
             })

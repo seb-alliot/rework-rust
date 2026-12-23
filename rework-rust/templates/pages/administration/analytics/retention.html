@@ -1,0 +1,81 @@
+{% extends "layouts/administration.html" %}
+{# `analytics`: a `Page<Retention>` of `pages/administration/analytics/`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/cohorts.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/analytics.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    {{ <admin_analytics_actions head={analytics.head} /> }}
+{% endblock actions %}
+{% block content %}
+    {% set text = analytics.text %}
+    {% set shown = analytics.shown %}
+    <div class="console__parts" id="retention" data-live-part="">
+        {% if analytics.failure %}{{ <admin_analytics_failure failure={analytics.failure} retry={analytics.head.text.cns_retry} /> }}{% endif %}
+        {% if shown.risks %}{{ <admin_still_figures label={text.cns_an_ret_risks} figures={shown.risks} /> }}{% endif %}
+        {% if shown.cohorts %}
+            {% <admin_card title={text.cns_an_ret_cohorts} description={text.cns_an_ret_cohorts_about}> %}
+            {% if shown.cohorts.rows %}
+                <div class="cohort-wrap">
+                    <table class="cohort">
+                        <thead>
+                            <tr>
+                                <th class="cohort__head" scope="col">{{ text.cns_an_ret_arrived }}</th>
+                                <th class="cohort__num" scope="col">{{ text.cns_space_servers }}</th>
+                                {% for month in shown.cohorts.months %}<th scope="col">{{ month }}</th>{% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in shown.cohorts.rows %}
+                                <tr>
+                                    <th class="cohort__head" scope="row">{{ row.month }}</th>
+                                    <td class="cohort__num">{{ row.servers }}</td>
+                                    {% for cell in row.cells %}
+                                        {% if cell.text %}
+                                            <td class="cohort__cell cohort__cell--filled{% if cell.is_strong %} cohort__cell--strong{% endif %}"
+                                                data-style="--cohort-strength: {{ cell.strength }}%;">{{ cell.text }}</td>
+                                        {% else %}
+                                            <td class="cohort__cell"></td>
+                                        {% endif %}
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="analytics-note">{{ text.cns_an_ret_unit }}</p>
+            {% else %}
+                {{ <empty_state icon="clock" title={text.cns_an_ret_cohorts_none} description={text.cns_an_ret_cohorts_none_about} /> }}
+            {% endif %}
+            {% </admin_card> %}
+        {% endif %}
+        {% if shown.modules %}
+            <div class="analytics-columns">
+                {% <admin_card title={text.cns_an_ret_adopted} description={text.cns_an_ret_adopted_about}> %}
+                {{ <bar_list items={shown.modules.adopted} empty={text.cns_an_ret_adopted_none} /> }}
+                {% </admin_card> %}
+                {% <admin_card title={text.cns_an_ret_dropped} description={text.cns_an_ret_dropped_about}> %}
+                {{ <bar_list items={shown.modules.dropped} color="var(--error-color)" empty={text.cns_an_ret_dropped_none} /> }}
+                {% </admin_card> %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/analytics/exported_file.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/analytics/kept_filters.js" %}'></script>
+{% endblock scripts %}

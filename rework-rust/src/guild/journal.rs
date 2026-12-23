@@ -81,19 +81,20 @@ pub async fn add(db: &ADb, member: &InGuild, entry: Entry<'_>) -> Result<(), DbE
         || format!("Serveur {}", member.guild_id),
         |server| server.name.clone(),
     );
-    add_about(db, member, entry, name).await
+    add_in(db, member, &member.guild_id, entry, name).await
 }
 
-/// The same about `context` instead of the server: the accounts a link holds.
-async fn add_about(
+/// Writes in the journal of the server `guild_id`, about `context`.
+async fn add_in(
     db: &ADb,
     member: &InGuild,
+    guild_id: &str,
     entry: Entry<'_>,
     context: String,
 ) -> Result<(), DbErr> {
     let session = &member.session;
     dashboard_audit_log::ActiveModel {
-        guild_id: Set(member.guild_id.clone()),
+        guild_id: Set(guild_id.to_string()),
         user: Set(format!("{} ({})", session.username, session.user_id)),
         action: Set(entry.action.to_string()),
         context: Set(context),
@@ -117,10 +118,21 @@ pub async fn note(db: &ADb, member: &InGuild, entry: Entry<'_>) {
     }
 }
 
-/// [`note`] about `context` instead of the server.
+/// [`note`] about `context` instead of the server: the accounts a link holds.
 pub async fn note_about(db: &ADb, member: &InGuild, entry: Entry<'_>, context: String) {
+    note_in(db, member, &member.guild_id, entry, context).await;
+}
+
+/// [`note`] in the journal of another server, `guild_id`, about `context`.
+pub async fn note_in(
+    db: &ADb,
+    member: &InGuild,
+    guild_id: &str,
+    entry: Entry<'_>,
+    context: String,
+) {
     let action = entry.action;
-    if let Err(error) = add_about(db, member, entry, context).await {
+    if let Err(error) = add_in(db, member, guild_id, entry, context).await {
         tracing::warn!(%error, action, "journal du dashboard non écrit");
     }
 }

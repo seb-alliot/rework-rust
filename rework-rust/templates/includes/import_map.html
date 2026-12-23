@@ -18,9 +18,9 @@
 {% set plan_forms = "js/pages/dashboard/staff/planning/forms.js" %}
 {% set plan_bubble = "js/pages/dashboard/staff/planning/bubble.js" %}
 {% set plan_drag = "js/pages/dashboard/staff/planning/drag.js" %}
-{% set form_questions = "js/pages/dashboard/moderation/form_builder/questions.js" %}
-{% set form_preview = "js/pages/dashboard/moderation/form_builder/preview.js" %}
-{% set staff_moves = "js/pages/dashboard/staff/staff_moves.js" %}
+{% set form_questions = "js/pages/dashboard/moderation/custom_forms/form_builder/questions.js" %}
+{% set form_preview = "js/pages/dashboard/moderation/custom_forms/form_builder/preview.js" %}
+{% set staff_moves = "js/pages/dashboard/staff/staff_management/staff_moves.js" %}
 {% set xlsx = "js/shared/xlsx_file.js" %}
 {% set tag_automod = "components/tag_automod/tag_automod.js" %}
 {% set public_look = "js/shared/public_look.js" %}
@@ -33,19 +33,19 @@
 {% set wrapped_modules = [
     ["texts", "js/pages/wrapped/texts.js"],
     ["art", "js/pages/wrapped/art.js"],
-    ["stories", "js/pages/wrapped/stories.js"],
-    ["sound", "js/pages/wrapped/sound.js"],
-    ["slides", "js/pages/wrapped/slides.js"],
-    ["player", "js/pages/wrapped/player.js"],
+    ["stories", "js/pages/wrapped/slides/stories.js"],
+    ["sound", "js/pages/wrapped/slides/sound.js"],
+    ["slides", "js/pages/wrapped/slides/slides.js"],
+    ["player", "js/pages/wrapped/slides/player.js"],
     ["recap", "js/pages/wrapped/recap.js"],
     ["portal", "js/pages/wrapped/portal.js"],
-    ["share-images", "js/pages/wrapped/share_images.js"],
-    ["share", "js/pages/wrapped/share.js"],
+    ["share-images", "js/pages/wrapped/sharing/share_images.js"],
+    ["share", "js/pages/wrapped/sharing/share.js"],
     ["experience", "js/pages/wrapped/experience.js"],
-    ["sharing", "js/pages/wrapped/sharing.js"],
-    ["discord", "js/pages/wrapped/discord.js"],
-    ["compare", "js/pages/wrapped/compare.js"],
-    ["reactions", "js/pages/wrapped/reactions.js"]
+    ["sharing", "js/pages/wrapped/sharing/sharing.js"],
+    ["discord", "js/pages/wrapped/sharing/discord.js"],
+    ["compare", "js/pages/wrapped/sharing/compare.js"],
+    ["reactions", "js/pages/wrapped/slides/reactions.js"]
 ] %}
 <script {% csp %} type="importmap">
 {

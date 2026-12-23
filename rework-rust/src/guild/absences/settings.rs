@@ -1,10 +1,11 @@
 //! `/api/dashboard/guilds/{guild_id}/absences/config`: where the absences are
-//! announced, and which levels of the staff manage them.
+//! announced, and which levels of the staff manage them. `…/absences/approval`:
+//! whether they have to be approved.
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 use sea_orm::TransactionTrait;
 
-use super::{Doing, enter, rows, told};
+use super::{Doing, enter, note, rows, told};
 use crate::{
     common::{
         db::{create_or_change, now, set_if_present},
@@ -117,11 +118,7 @@ pub async fn write(
     // The rules are replaced with the line they hang on, or not at all.
     let transaction = engine.db.begin().await?;
     let existing = saved(&transaction, guild_id).await?;
-    let mut metadata = existing
-        .as_ref()
-        .and_then(|saved| saved.metadata.clone())
-        .filter(Value::is_object)
-        .unwrap_or_else(|| json!({}));
+    let mut metadata = metadata_of(existing);
     if let Some(address) = sent.webhook_url {
         metadata["webhookUrl"] = json!(address);
     }
@@ -165,6 +162,55 @@ pub async fn write(
     transaction.commit().await?;
     told(&engine, guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
+}
+
+/// What the section's line keeps besides its columns.
+fn metadata_of(saved: Option<settings::Model>) -> Value {
+    saved
+        .and_then(|saved| saved.metadata)
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}))
+}
+
+/// `PUT /absences/approval`: `{ requireApproval }`. Apart from the settings,
+/// whose writing replaces the rules by level.
+pub async fn write_approval(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    JsonBody(body): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member, Doing::Writing).await?;
+    let Some(is_required) = body.get("requireApproval").and_then(Value::as_bool) else {
+        let why = t("api.absence_approval_invalid");
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    };
+    let guild_id = member.guild_id.as_str();
+
+    let transaction = db.begin().await?;
+    let mut metadata = metadata_of(saved(&transaction, guild_id).await?);
+    metadata["requireApproval"] = json!(is_required);
+    let row = settings::ActiveModel {
+        guild_id: Set(guild_id.to_string()),
+        feature_key: Set(super::ABSENCES.to_string()),
+        feature_name: Set(SECTION_NAME.to_string()),
+        metadata: Set(Some(metadata)),
+        ..Default::default()
+    };
+    let key = [settings::Column::GuildId, settings::Column::FeatureKey];
+    create_or_change(&transaction, row, &key).await?;
+    transaction.commit().await?;
+
+    let state = if is_required {
+        "activé"
+    } else {
+        "désactivé"
+    };
+    let action = format!("Validation des absences {state}e");
+    let details = format!("Réglage « absences à valider » : {state}");
+    note(db, &member, &action, &details).await;
+    told(&engine, guild_id).await;
+    Ok(Json(json!({ "requireApproval": is_required })).into_response())
 }
 
 /// The section's line on the server.

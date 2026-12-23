@@ -1,0 +1,158 @@
+{% extends "layouts/administration.html" %}
+{# `words`: a `BannedWords` of `pages/administration/banned_words.rs`. #}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/forms/toggle.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/banned_words.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    {% set text = words.text %}
+    <button class="btn btn-secondary btn-md" type="button" data-rereads>
+        {{ <icon name="refresh-cw" size={13} /> }}
+        {{ text.cns_refresh }}
+    </button>
+    <button class="btn btn-secondary btn-md"
+            type="button"
+            data-writes="POST /api/admin/banned-words/cleanup"
+            data-changes-parts
+            data-confirms="{{ text.cns_wrd_clean_question }}"
+            data-confirms-label="{{ text.cns_wrd_clean_yes }}"
+            data-confirms-tone="warning"
+            data-tells-why
+            data-says="{{ words.cleaned }}">
+        {{ <icon name="sparkles" size={13} /> }}
+        {{ text.cns_wrd_clean }}
+    </button>
+{% endblock actions %}
+{% block content %}
+    {% set text = words.text %}
+    <div class="console__parts">
+        <div id="words-failure"
+             data-live-part=""
+             {% if not words.failure %}hidden{% endif %}>
+            {% if words.failure %}{{ <callout level="danger" text={words.failure} /> }}{% endif %}
+        </div>
+        <div class="admin-tools">
+            <label class="admin-tools__search">
+                {{ <icon name="search" size={15} /> }}
+                <input type="search"
+                       value="{{ words.search }}"
+                       placeholder="{{ text.cns_wrd_search }}"
+                       aria-label="{{ text.cns_wrd_search }}"
+                       autocomplete="off"
+                       data-searches="search">
+                <button type="button"
+                        data-clears
+                        aria-label="{{ text.cns_search_clear }}"
+                        {% if not words.search %}hidden{% endif %}>{{ <icon name="x" size={13} /> }}</button>
+            </label>
+            <div class="word-filters" id="word-filters" data-live-part="">
+                {{ <filters label={text.cns_wrd_categories} filters={words.filters} /> }}
+                <p class="admin-tools__count" role="status">{{ words.count }}</p>
+            </div>
+        </div>
+        <section class="admin-card admin-table" id="words" data-live-part="">
+            {% if words.rows %}
+                <div class="word-list">
+                    <div class="word-line word-line--head" aria-hidden="true">
+                        <span>{{ text.cns_wrd_word }}</span>
+                        <span>{{ text.cns_wrd_category }}</span>
+                        <span>{{ text.cns_wrd_active }}</span>
+                    </div>
+                    {% for row in words.rows %}
+                        <form class="word-line"
+                              data-writes="PATCH /api/admin/banned-words/{{ row.id }}"
+                              data-saves-itself
+                              data-stays
+                              data-tells-why
+                              data-says="{{ text.acnt_global_word_updated }}">
+                            {{ <banned_word_fields text={text} categories={words.categories} word={row.word} category={row.category} is_on={row.is_on} turn_on={row.turn_on} /> }}
+                            <button class="btn btn-danger btn-sm btn-icon"
+                                    type="button"
+                                    title="{{ text.common_delete }}"
+                                    aria-label="{{ row.remove }}"
+                                    data-writes="DELETE /api/admin/banned-words/{{ row.id }}"
+                                    data-confirms="{{ row.remove_question }}"
+                                    data-confirms-label="{{ text.common_delete }}"
+                                    data-tells-why>{{ <icon name="trash" size={13} /> }}</button>
+                        </form>
+                    {% endfor %}
+                </div>
+            {% elif words.has_words %}
+                {{ <empty_state icon="filter" title={text.cns_wrd_none_found} description={text.cns_wrd_none_found_about} /> }}
+            {% elif not words.failure %}
+                {{ <empty_state icon="filter" title={text.cns_wrd_none} description={text.cns_wrd_none_about} /> }}
+            {% endif %}
+            <footer class="word-pages">
+                <p>{{ words.page }}</p>
+                {{ <word_page label={text.audit_previous} href={words.previous or ""} /> }}
+                {{ <word_page label={text.audit_next} href={words.next or ""} /> }}
+            </footer>
+        </section>
+        {% <admin_card title={text.cns_wrd_import} description={text.cns_wrd_import_about} icon="upload" tone="primary"> %}
+        <form class="word-import"
+              id="word-import"
+              data-writes="POST /api/admin/banned-words"
+              data-changes-parts
+              data-tells-why
+              data-says="{{ words.imported }}">
+            <p class="word-import__about">{{ text.cns_wrd_import_format }}</p>
+            <textarea class="input is-code"
+                      rows="6"
+                      aria-label="{{ text.cns_wrd_import_words }}"
+                      placeholder="word,category&#10;menace,threat&#10;insulte,insult"></textarea>
+            <div class="word-import__actions">
+                <button class="btn btn-primary btn-md" type="button" data-analyses>
+                    {{ <icon name="search" size={14} /> }}
+                    {{ text.cns_wrd_import_analyse }}
+                </button>
+                <label class="btn btn-secondary btn-md">
+                    {{ <icon name="upload" size={14} /> }}
+                    {{ text.cns_wrd_import_file }}
+                    <input class="sr-only" type="file" accept=".csv,.json,.txt,.tsv">
+                </label>
+                <button class="btn btn-ghost btn-md" type="button" data-resets hidden>{{ text.cns_wrd_import_reset }}</button>
+                <small data-loaded="{{ text.cns_wrd_import_loaded }}"></small>
+            </div>
+            <div data-nothing hidden>{{ <callout level="warning" text={text.cns_wrd_import_none} /> }}</div>
+            <section class="word-preview" data-preview hidden>
+                <header>
+                    <div>
+                        <h3 data-said="{{ text.cns_wrd_preview }}"></h3>
+                        <p>{{ text.cns_wrd_preview_about }}</p>
+                    </div>
+                    <button class="btn btn-primary btn-md">
+                        {{ <icon name="check" size={14} /> }}
+                        {{ text.cns_wrd_preview_save }}
+                    </button>
+                </header>
+                <div class="word-list" data-drafts></div>
+                <template>
+                    <fieldset class="word-line" data-item="words">
+                        {{ <banned_word_fields text={text} categories={words.categories} /> }}
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="button"
+                                data-drops
+                                title="{{ text.cns_wrd_preview_remove }}"
+                                aria-label="{{ text.cns_wrd_preview_remove }}">{{ <icon name="x" size={13} /> }}</button>
+                    </fieldset>
+                </template>
+            </section>
+        </form>
+        {% </admin_card> %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/typed_search.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/moderation/banned_words.js" %}'></script>
+{% endblock scripts %}

@@ -16,6 +16,7 @@ mod old_transcript_page;
 mod one_ticket;
 pub mod out_of_archives;
 pub mod outside_discord;
+pub mod priority_and_tags;
 pub mod satisfaction;
 pub mod settings;
 pub mod signature;

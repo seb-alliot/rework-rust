@@ -1,5 +1,7 @@
 //! The texts the templates read.
 pub const TEXTS: &[&str] = &[
+    "anx_delta_new",
+    "anx_rep_day_1",
     "banner_unsaved_desc",
     "banner_unsaved_title",
     "banner_unsaved_leave",

@@ -2,14 +2,17 @@
 //! grades, its poles and who may see what.
 //!
 //! Every member of the dashboard reads the directory: the pages of meetings,
-//! planning and tutoring show names from it. Writing a grade, a pole or a
-//! member acts on Discord roles and stays with the bot.
+//! planning and tutoring show names from it. Writing a pole or a member acts on
+//! Discord roles and stays with the bot. Every write is for administrators.
 pub mod activity_alerts;
 pub mod api_keys;
+pub mod blacklist;
 pub mod call_rights;
 pub mod calls;
 pub mod clearance_levels;
+pub mod clearances;
 pub mod evaluations;
+pub mod grade_changes;
 mod grades_from_discord;
 pub mod list_panels;
 pub mod manager_notes;
@@ -33,17 +36,49 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::response::Failure,
     entities::{guild, staff_member, staff_role},
-    guild::{access::InGuild, features::sections::Sections},
+    guild::{access::InGuild, features::sections::Sections, journal},
 };
 
+const JOURNAL: &str = "Staff Management";
 /// The module of the directory.
 const DIRECTORY: &str = "staff_directory";
 
 /// Refuses a server where the directory is off.
 async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     Sections::of(db, member, DIRECTORY).await.map(|_| ())
+}
+
+fn refused(status: StatusCode, why: &str) -> Failure {
+    Failure::refused(status, &t(why))
+}
+
+/// What follows a write about the staff: its line in the journal, and the bot
+/// reading the server again.
+async fn written(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
+    let entry = journal::Entry {
+        module: JOURNAL,
+        action,
+        details,
+        kind: "Manuel",
+        channel_id: None,
+    };
+    journal::note(&engine.db, member, entry).await;
+    forget_server_at_once(engine, &member.guild_id).await;
+}
+
+/// Whether an address names a Discord account: the bot answers those of
+/// `/staff/{staff_user_id}/…` for digits only.
+fn account_in(staff_user_id: &str) -> Result<&str, Failure> {
+    let is_account =
+        !staff_user_id.is_empty() && staff_user_id.bytes().all(|byte| byte.is_ascii_digit());
+    if is_account {
+        Ok(staff_user_id)
+    } else {
+        Err(refused(StatusCode::NOT_FOUND, "api.route_not_found"))
+    }
 }
 
 /// What the bot answers to who may not read a part of the staff: the code of

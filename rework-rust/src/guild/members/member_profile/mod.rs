@@ -3,7 +3,7 @@
 //! the staff's attention, with their statistics and the climate of their
 //! messages; its timeline lists everything that happened to them.
 mod climate;
-mod linked_accounts;
+pub(in crate::guild) mod linked_accounts;
 mod statistics;
 mod summary;
 mod timeline;

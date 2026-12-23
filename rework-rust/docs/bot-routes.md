@@ -5,7 +5,7 @@ Written by a script that reads `apps/bot/src/api`; the MCP tools and the branche
 found by following the functions it calls, four calls deep: a first idea to check when
 a route is ported.
 
-- **reads Discord** (231): also names, roles or channels the bot holds in memory.
+- **reads Discord** (182): also names, roles or channels the bot holds in memory.
 - **acts on Discord** (243): sends, changes or deletes something there.
 - **bot memory** (13): asks Discord nothing, but reads or must empty what only the bot's
   process holds: the queue of AegisAI, the images Kotbo Vision compares, the role passes under way,
@@ -17,7 +17,7 @@ a route is ported.
   `aegis/test`, Anthropic for `leveling/import/extract`, the Tower's fights for `tower/simulate`;
   `backups/import` waits for a decision; `/api/admin` is the catch-all of `routes/admin.ts`, whose
   branches aren't listed.
-- **in Rust** (537): already answered by `src/routes/`.
+- **in Rust** (586): already answered by `src/routes/`.
 
 Answered in Rust only, the bot has no such route, and not counted above:
 `GET /api/dashboard/guilds/{guild_id}/members/live-counts`, how many members are online, idle,
@@ -761,13 +761,13 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/giveaways/config` | in Rust |
 | PUT | `…/giveaways/config` | acts on Discord |
 | GET | `…/giveaways/config/presets` | in Rust |
-| POST | `…/giveaways/config/presets` | reads Discord |
+| POST | `…/giveaways/config/presets` | in Rust |
 | PUT | `…/giveaways/config/presets/:presetId` | in Rust |
 | DELETE | `…/giveaways/config/presets/:presetId` | in Rust |
 | GET | `…/giveaways/items` | in Rust |
 | GET | `…/giveaways/templates` | in Rust |
-| POST | `…/giveaways/templates` | reads Discord |
-| PUT | `…/giveaways/templates/:templateId` | reads Discord |
+| POST | `…/giveaways/templates` | in Rust |
+| PUT | `…/giveaways/templates/:templateId` | in Rust |
 | DELETE | `…/giveaways/templates/:templateId` | in Rust |
 | GET | `…/giveaways` | in Rust |
 | POST | `…/giveaways` | acts on Discord |
@@ -861,10 +861,10 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/absences/superiors` | in Rust |
 | GET | `…/absences/config` | in Rust |
 | POST | `…/absences/config` | in Rust |
-| PUT | `…/absences/approval` | reads Discord |
+| PUT | `…/absences/approval` | in Rust |
 | POST | `…/absences` | acts on Discord |
 | PATCH | `…/absences/:absenceId` | acts on Discord |
-| DELETE | `…/absences/:absenceId` | reads Discord |
+| DELETE | `…/absences/:absenceId` | in Rust |
 | GET | `…/absences/export` | reads Discord |
 
 ## `routes/dashboard/leadership/apiKeys.ts`
@@ -873,9 +873,9 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 | | Route | Needs |
 |---|---|---|
-| POST | `…/api-keys` | reads Discord |
+| POST | `…/api-keys` | in Rust |
 | GET | `…/api-keys` | in Rust |
-| DELETE | `…/api-keys/:keyId` | reads Discord |
+| DELETE | `…/api-keys/:keyId` | in Rust |
 
 ## `routes/dashboard/leadership/calls.ts`
 
@@ -938,7 +938,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/staff/list-panels` | in Rust |
 | POST | `…/staff/list-panels` | acts on Discord |
 | PATCH | `…/staff/list-panels/:panelId` | acts on Discord |
-| DELETE | `…/staff/list-panels/:panelId` | reads Discord |
+| DELETE | `…/staff/list-panels/:panelId` | in Rust |
 | GET | `…/staff/alerts` | in Rust |
 | GET | `…/staff/discord-members` | reads Discord |
 | GET | `…/staff/members` | in Rust |
@@ -946,22 +946,22 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/staff/members/:userId` | in Rust |
 | GET | `…/staff/members/:userId/scorecard` | in Rust |
 | PATCH | `…/staff/members/:userId` | acts on Discord |
-| POST | `…/staff/members/:userId/tutor` | reads Discord |
+| POST | `…/staff/members/:userId/tutor` | in Rust |
 | GET | `…/staff/:staffUserId{[0-9]+}/notes` | in Rust |
 | POST | `…/staff/:staffUserId{[0-9]+}/notes` | acts on Discord |
-| DELETE | `…/staff/:staffUserId{[0-9]+}/notes/:noteId` | reads Discord |
+| DELETE | `…/staff/:staffUserId{[0-9]+}/notes/:noteId` | in Rust |
 | GET | `…/staff/warnings` | in Rust |
 | POST | `…/staff/warnings` | acts on Discord |
-| DELETE | `…/staff/warnings/:warningId` | reads Discord |
+| DELETE | `…/staff/warnings/:warningId` | in Rust |
 | POST | `…/staff/blacklist` | acts on Discord |
-| DELETE | `…/staff/blacklist/:userId` | reads Discord |
+| DELETE | `…/staff/blacklist/:userId` | in Rust |
 | GET | `…/staff/roles` | in Rust |
-| POST | `…/staff/roles` | reads Discord |
-| PATCH | `…/staff/roles/order` | reads Discord |
-| PATCH | `…/staff/roles/:roleId` | reads Discord |
-| DELETE | `…/staff/roles/:roleId` | reads Discord |
+| POST | `…/staff/roles` | in Rust |
+| PATCH | `…/staff/roles/order` | in Rust |
+| PATCH | `…/staff/roles/:roleId` | in Rust |
+| DELETE | `…/staff/roles/:roleId` | in Rust |
 | GET | `…/staff/config` | in Rust |
-| PATCH | `…/staff/config` | reads Discord |
+| PATCH | `…/staff/config` | in Rust |
 | GET | `…/staff/hierarchies` | in Rust |
 | POST | `…/staff/hierarchies` | acts on Discord |
 | POST | `…/staff/hierarchies/separators/apply` | in Rust |
@@ -982,10 +982,10 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | PATCH | `…/staff/resignations/:resignationId` | acts on Discord |
 | POST | `…/staff/resignations/:resignationId/ticket` | acts on Discord |
 | GET | `…/staff/clearance-levels` | in Rust |
-| POST | `…/staff/clearance-levels` | reads Discord |
-| PATCH | `…/staff/clearance-levels/:levelId` | reads Discord |
-| DELETE | `…/staff/clearance-levels/:levelId` | reads Discord |
-| PATCH | `…/staff/:staffUserId{[0-9]+}/clearances` | reads Discord |
+| POST | `…/staff/clearance-levels` | in Rust |
+| PATCH | `…/staff/clearance-levels/:levelId` | in Rust |
+| DELETE | `…/staff/clearance-levels/:levelId` | in Rust |
+| PATCH | `…/staff/:staffUserId{[0-9]+}/clearances` | in Rust |
 
 ## `routes/dashboard/leadership/tasks.ts`
 
@@ -995,8 +995,8 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 |---|---|---|
 | GET | `…/tasks` | in Rust |
 | POST | `…/tasks` | acts on Discord |
-| PATCH | `…/tasks/:taskId` | reads Discord |
-| DELETE | `…/tasks/:taskId` | reads Discord |
+| PATCH | `…/tasks/:taskId` | in Rust |
+| DELETE | `…/tasks/:taskId` | in Rust |
 
 ## `routes/dashboard/leadership/testingPeriods.ts`
 
@@ -1019,7 +1019,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/tutoring/config` | in Rust |
 | PATCH | `…/tutoring/config` | in Rust |
 | GET | `…/tutoring/items` | in Rust |
-| POST | `…/tutoring/items` | reads Discord |
+| POST | `…/tutoring/items` | in Rust |
 | DELETE | `…/tutoring/items/:itemId` | in Rust |
 | GET | `…/tutoring/apprentice-progress` | in Rust |
 | GET | `…/tutoring/tutor-dashboard` | in Rust |
@@ -1043,14 +1043,14 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/wellbeing/status` | in Rust |
 | GET | `…/wellbeing/config` | in Rust |
 | PUT | `…/wellbeing/config` | acts on Discord |
-| POST | `…/wellbeing/access-review` | reads Discord |
-| PUT | `…/wellbeing/board-columns` | reads Discord |
-| PUT | `…/wellbeing/customization` | reads Discord |
+| POST | `…/wellbeing/access-review` | in Rust |
+| PUT | `…/wellbeing/board-columns` | in Rust |
+| PUT | `…/wellbeing/customization` | in Rust |
 | GET | `…/wellbeing/customization/sources` | in Rust |
-| POST | `…/wellbeing/customization/import` | reads Discord |
+| POST | `…/wellbeing/customization/import` | in Rust |
 | GET | `…/wellbeing/alert-preview` | in Rust |
 | POST | `…/wellbeing/dissolution/cancel` | acts on Discord |
-| GET | `…/wellbeing/journal` | reads Discord |
+| GET | `…/wellbeing/journal` | in Rust |
 
 ## `routes/dashboard/leadership/wellbeingBreakGlass.ts`
 
@@ -1069,12 +1069,12 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 | | Route | Needs |
 |---|---|---|
-| POST | `…/wellbeing/cases/:caseId/reporter-reply` | reads Discord |
+| POST | `…/wellbeing/cases/:caseId/reporter-reply` | in Rust |
 | GET | `…/wellbeing/resources` | in Rust |
-| PUT | `…/wellbeing/resources` | reads Discord |
+| PUT | `…/wellbeing/resources` | in Rust |
 | POST | `…/wellbeing/cases/:caseId/send-resources` | acts on Discord |
 | GET | `…/wellbeing/signals` | in Rust |
-| POST | `…/wellbeing/signals/:signalId/dismiss` | reads Discord |
+| POST | `…/wellbeing/signals/:signalId/dismiss` | in Rust |
 | GET | `…/wellbeing/report-panel/templates` | in Rust |
 | POST | `…/wellbeing/report-panel` | acts on Discord |
 
@@ -1088,10 +1088,10 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | PATCH | `…/wellbeing/cases/:caseId/notes/:noteId` | acts on Discord |
 | POST | `…/wellbeing/cases/:caseId/attachments` | acts on Discord |
 | DELETE | `…/wellbeing/cases/:caseId/attachments/:attachmentId` | acts on Discord |
-| POST | `…/wellbeing/cases/:caseId/tasks` | reads Discord |
-| POST | `…/wellbeing/cases/:caseId/plan` | reads Discord |
-| PATCH | `…/wellbeing/cases/:caseId/tasks/:taskId` | reads Discord |
-| DELETE | `…/wellbeing/cases/:caseId/tasks/:taskId` | reads Discord |
+| POST | `…/wellbeing/cases/:caseId/tasks` | in Rust |
+| POST | `…/wellbeing/cases/:caseId/plan` | in Rust |
+| PATCH | `…/wellbeing/cases/:caseId/tasks/:taskId` | in Rust |
+| DELETE | `…/wellbeing/cases/:caseId/tasks/:taskId` | in Rust |
 
 ## `routes/dashboard/leadership/wellbeingCases.ts`
 
@@ -1106,7 +1106,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | PATCH | `…/wellbeing/cases/:caseId` | acts on Discord |
 | DELETE | `…/wellbeing/cases/:caseId` | acts on Discord |
 | POST | `…/wellbeing/cases/:caseId/restore` | acts on Discord |
-| POST | `…/wellbeing/cases/:caseId/extend` | reads Discord |
+| POST | `…/wellbeing/cases/:caseId/extend` | in Rust |
 | POST | `…/wellbeing/cases/:caseId/export` | acts on Discord |
 | POST | `…/wellbeing/cases/:caseId/purge-request` | acts on Discord |
 | POST | `…/wellbeing/cases/:caseId/purge` | acts on Discord |
@@ -1117,10 +1117,10 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/wellbeing/network/pool` | reads Discord |
+| GET | `…/wellbeing/network/pool` | in Rust |
 | PUT | `…/wellbeing/cases/:caseId/network-referent` | acts on Discord |
 | GET | `…/wellbeing/network/cases` | in Rust |
-| GET | `…/wellbeing/network/cases/:caseId` | reads Discord |
+| GET | `…/wellbeing/network/cases/:caseId` | in Rust |
 | POST | `…/wellbeing/network/cases/:caseId/notes` | acts on Discord |
 
 ## `routes/dashboard/leadership/wellbeingProfiles.ts`
@@ -1131,10 +1131,10 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 |---|---|---|
 | GET | `…/wellbeing/profiles` | in Rust |
 | GET | `…/wellbeing/profiles/:subjectUserId` | acts on Discord |
-| PUT | `…/wellbeing/profiles/:subjectUserId/tags` | reads Discord |
-| POST | `…/wellbeing/profiles/:subjectUserId/notes` | reads Discord |
-| POST | `…/wellbeing/profiles/:subjectUserId/notes/:noteId/extend` | reads Discord |
-| DELETE | `…/wellbeing/profiles/:subjectUserId/notes/:noteId` | reads Discord |
+| PUT | `…/wellbeing/profiles/:subjectUserId/tags` | in Rust |
+| POST | `…/wellbeing/profiles/:subjectUserId/notes` | in Rust |
+| POST | `…/wellbeing/profiles/:subjectUserId/notes/:noteId/extend` | in Rust |
+| DELETE | `…/wellbeing/profiles/:subjectUserId/notes/:noteId` | in Rust |
 
 ## `routes/dashboard/leadership/wellbeingWorkload.ts`
 
@@ -1218,10 +1218,10 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | POST | `…/members/:userId/link` | in Rust |
 | DELETE | `…/members/:userId/link/:targetId` | in Rust |
 | POST | `…/members/:userId/actions` | acts on Discord |
-| PATCH | `…/members/:userId/note` | reads Discord |
+| PATCH | `…/members/:userId/note` | in Rust |
 | GET | `…/invitations` | in Rust |
 | POST | `…/invitations/suspended-inviters` | acts on Discord |
-| DELETE | `…/invitations/suspended-inviters/:userId` | reads Discord |
+| DELETE | `…/invitations/suspended-inviters/:userId` | in Rust |
 | POST | `…/invitations/inviters/:userId/purge` | acts on Discord |
 
 ## `routes/dashboard/messageLogs.ts`
@@ -1503,7 +1503,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 |---|---|---|
 | GET | `…/tickets/stats` | in Rust |
 | GET | `…/tickets/agents` | in Rust |
-| PATCH | `…/tickets/:ticketId/properties` | reads Discord |
+| PATCH | `…/tickets/:ticketId/properties` | in Rust |
 | POST | `…/tickets/:ticketId/:decision{approve/reject}` | acts on Discord |
 | POST | `…/tickets/:ticketId/assign` | acts on Discord |
 
@@ -1527,7 +1527,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/tickets/signature` | in Rust |
 | PUT | `…/tickets/signature` | in Rust |
 | GET | `…/tickets/blacklist` | in Rust |
-| POST | `…/tickets/blacklist` | reads Discord |
+| POST | `…/tickets/blacklist` | in Rust |
 | DELETE | `…/tickets/blacklist/:userId` | in Rust |
 | POST | `…/tickets/import/:step{scan/apply}` | reads Discord |
 | GET | `…/tickets` | in Rust |
@@ -1712,7 +1712,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 |---|---|---|
 | GET | `…/reputation` | in Rust |
 | GET | `…/reputation/votes` | in Rust |
-| PATCH | `…/reputation/config` | reads Discord |
+| PATCH | `…/reputation/config` | in Rust |
 | DELETE | `…/reputation/votes/:userId` | acts on Discord |
 | GET | `…/reputation/members/:userId` | reads Discord |
 | POST | `…/reputation/adjustments` | acts on Discord |
@@ -1790,7 +1790,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/staff-server/channels` | in Rust |
 | PATCH | `…/staff-server/:linkId` | in Rust |
 | DELETE | `…/staff-server/:linkId` | in Rust |
-| POST | `…/staff-server/:linkId/mappings` | reads Discord |
+| POST | `…/staff-server/:linkId/mappings` | in Rust |
 | DELETE | `…/staff-server/:linkId/mappings/:mappingId` | in Rust |
 | POST | `…/staff-server/:linkId/sync` | acts on Discord |
 

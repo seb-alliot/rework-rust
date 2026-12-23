@@ -219,7 +219,7 @@ pub async fn load(
         })
     });
     let sample = |name: &str| match name {
-        "user" => "@Membre".to_string(),
+        "user" => format!("@{}", text("mb_member_fallback")),
         "staff" => format!("@{me}"),
         "ticket_id" => "a1b2c3".to_string(),
         "ticket_channel" | "ticket_link" => "#ticket-a1b2c3".to_string(),

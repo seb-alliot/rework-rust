@@ -145,6 +145,13 @@
     <link rel="stylesheet" href='{% static "components/wrapped/sticker.css" %}'>
     <link rel="stylesheet" href='{% static "css/dev/components_demo.css" %}'>
 {% endblock styles %}
+{% block said %}
+    data-select-no-result="Aucun résultat"
+    data-select-clear="Effacer"
+    data-select-create="Créer « {query} »"
+    data-select-remove="Retirer"
+    data-select-all-selected="Toutes les options sont sélectionnées"
+{% endblock said %}
 {% block content %}
     <main class="page">
         <div class="page-content">

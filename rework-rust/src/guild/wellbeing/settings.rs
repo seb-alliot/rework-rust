@@ -1,16 +1,18 @@
 //! `GET /wellbeing/config`: how the cell is made up and set, for those who
 //! direct it. Changing it stays with the bot, which warns the cell.
+//! `POST /wellbeing/access-review`: the owner confirms who is in it.
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
-use super::{Cell, closed, listed};
+use super::{Cell, closed, listed, refused};
 use crate::{
     common::{
+        db::now,
         format::{iso_date, merged},
         response::Failure,
     },
     entities::wellbeing_config as config,
-    guild::access::InGuild,
+    guild::access::{InGuild, Own},
 };
 
 /// What warns the cell until the owner chooses.
@@ -40,6 +42,34 @@ pub async fn read(
         .as_ref()
         .map_or_else(|| never_set(cell.guild_id()), shown);
     Ok(Json(json!({ "config": config })).into_response())
+}
+
+/// `POST /wellbeing/access-review`: the reminder starts again from today.
+pub async fn confirm_accesses(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let cell = Cell::enter(db, member).await?;
+    if !cell.is_owner {
+        return Err(closed("api.wellbeing_owner_confirms"));
+    }
+    if cell.config.is_none() {
+        return Err(refused(StatusCode::NOT_FOUND, "api.wellbeing_not_set_up"));
+    }
+    let reviewed_at = now();
+    let changes = config::ActiveModel {
+        guild_id: Set(cell.guild_id().to_owned()),
+        access_reviewed_at: Set(Some(reviewed_at)),
+        access_review_sent_at: Set(None),
+        ..Default::default()
+    };
+    changes.update(db).await?;
+
+    let action = "Revue des accès Cellule de suivi";
+    let details = "Composition de la cellule et de la direction confirmée.";
+    cell.noted(&engine, "Manuel", action, details).await;
+    Ok(Json(json!({ "accessReviewedAt": iso_date(&reviewed_at) })).into_response())
 }
 
 /// Before the owner saves anything.

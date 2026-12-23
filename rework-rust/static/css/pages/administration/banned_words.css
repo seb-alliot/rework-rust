@@ -1,0 +1,17 @@
+/* `/admin/content`. */
+.word-filters { display: flex; width: 100%; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.word-line { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(7rem, 12rem) 3rem 2.25rem; align-items: center; gap: 0.75rem; margin: 0; padding: 0.5rem 1rem; border: 0; border-top: 1px solid var(--outline-variant); }
+.word-line--head { border-top: 0; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.word-line .toggle { justify-self: center; }
+.word-line:has(.toggle:not(:checked)) .is-code { opacity: 0.6; }
+.word-line .is-code, .word-import .is-code { font-family: ui-monospace, monospace; }
+.word-pages { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; border-top: 1px solid var(--outline-variant); }
+.word-pages p { margin-right: auto; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.word-import { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.word-import__about, .word-import small, .word-preview p { color: var(--on-surface-variant); font-size: 0.75rem; }
+.word-import__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.word-import__actions label { cursor: pointer; }
+.word-import__actions label:focus-within { outline: 2px solid var(--primary-color); }
+.word-preview { padding-top: 1rem; border-top: 1px solid var(--outline-variant); }
+.word-preview header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+.word-preview h3 { font-size: 0.875rem; font-weight: 600; }

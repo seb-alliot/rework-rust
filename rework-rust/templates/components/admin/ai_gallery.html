@@ -1,0 +1,90 @@
+{# The images known as scams. `gallery`: a `Gallery` of
+   `pages/administration/ai_supervision/gallery.rs`; `days` and `drawing` are kept
+   by its filters. #}
+{% component ai_gallery(gallery, days: string, drawing: string, text) %}
+{% set narrows %}
+    <form class="ai-gallery__filters"
+          action="/admin/ai"
+          data-in-place
+          data-submits-on-change>
+        <input type="hidden" name="days" value="{{ days }}">
+        <input type="hidden" name="drawing" value="{{ drawing }}">
+        <input type="hidden" name="narrowed" value="1">
+        <label>
+            <input type="checkbox"
+                   name="previews"
+                   value="1"
+                   {% if gallery.with_preview %}checked{% endif %}>
+            {{ text.cns_ai_gallery_thumbs }}
+        </label>
+        <select class="input" name="source" aria-label="{{ text.cns_ai_gallery_source }}">
+            {% for source in gallery.sources %}
+                <option value="{{ source.value }}"
+                        {% if source.is_picked %}selected{% endif %}>{{ source.label }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn btn-secondary btn-sm">
+            {{ <icon name="refresh-cw" size={13} /> }}
+            {{ text.cns_refresh }}
+        </button>
+    </form>
+{% endset %}
+{% <admin_card title={text.cns_ai_gallery} description={text.cns_ai_gallery_about} actions={narrows}> %}
+{% if gallery.images %}
+    <ul class="ai-gallery">
+        {% for image in gallery.images %}
+            <li>
+                <button class="ai-image" type="button" data-opens-line>
+                    <span class="ai-image__picture">
+                        {% if image.preview %}
+                            <img src="{{ image.preview }}" alt="" loading="lazy">
+                        {% else %}
+                            {{ text.cns_ai_image_no_preview }}
+                        {% endif %}
+                    </span>
+                    <b title="{{ image.name }}">{{ image.name }}</b>
+                    <small><span>{{ image.source }}</span><span>{{ image.blocks }}</span></small>
+                    <small>
+                        <span>{{ image.server }}</span>
+                        {% if image.is_allowed %}{{ <admin_badge label={text.cns_ai_image_allowed} tone="success" size="sm" /> }}{% endif %}
+                    </small>
+                </button>
+                <template>
+                    <header class="modal__header">
+                        <div class="modal__titles">
+                            <h2 class="modal__title" id="ai-image-title">{{ image.name }}</h2>
+                            <p class="modal__description">{{ image.source }} · {{ image.server }}</p>
+                        </div>
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="button"
+                                data-closes
+                                aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+                    </header>
+                    <div class="modal__body ai-opened">
+                        {% if image.preview %}
+                            <img data-same-picture alt="{{ image.name }}">
+                        {% else %}
+                            <p>{{ text.cns_ai_image_no_preview }}</p>
+                        {% endif %}
+                        <dl>
+                            <div>
+                                <dt>{{ text.cns_ai_image_blocks }}</dt>
+                                <dd>{{ image.hits }}</dd>
+                            </div>
+                            <div>
+                                <dt>{{ text.cns_ai_image_status }}</dt>
+                                <dd>
+                                    {% if image.is_allowed %}{{ text.cns_ai_image_allowed }}{% else %}{{ text.cns_ai_image_blocked }}{% endif %}
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+                </template>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="admin-none">{{ text.cns_ai_gallery_none }}</p>
+{% endif %}
+{% </admin_card> %}
+{% endcomponent ai_gallery %}

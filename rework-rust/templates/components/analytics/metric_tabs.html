@@ -1,10 +1,11 @@
 {# Figures that pick the curve below them. `metrics`: a list of `MetricTab` of
-   `pages/dashboard/shared/measures.rs`; `compared_to`: what their change is against. #}
+   `pages/dashboard/shared/measures.rs`; `compared_to`: what their change is against. One
+   without an `href` picks nothing. #}
 {% component metric_tabs(label: string, metrics, compared_to: string = "") %}
 <nav class="metric-tabs" aria-label="{{ label }}">
     {% for metric in metrics %}
-        <a class="metric-tab"
-           href="{{ metric.href }}"
+        <{% if metric.href %}a href="{{ metric.href }}"{% else %}div{% endif %}
+           class="metric-tab"
            data-style="--metric-color: {{ metric.color }};"
            {% if metric.active %}aria-current="true"{% endif %}>
             <span class="metric-tab__label">{{ metric.label }}</span>
@@ -30,7 +31,7 @@
                     {% if compared_to %}<small>{{ compared_to }}</small>{% endif %}
                 </span>
             {% endif %}
-        </a>
+        </{% if metric.href %}a{% else %}div{% endif %}>
     {% endfor %}
 </nav>
 {% endcomponent metric_tabs %}

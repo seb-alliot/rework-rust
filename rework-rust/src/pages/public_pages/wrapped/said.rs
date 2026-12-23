@@ -59,6 +59,7 @@ pub const SAID: &[&str] = &[
     "wr_k_ident_lead",
     "wr_k_mk_absences",
     "wr_k_mk_alert",
+    "wr_k_mk_email",
     "wr_k_mk_events",
     "wr_k_mk_final",
     "wr_k_mk_join",

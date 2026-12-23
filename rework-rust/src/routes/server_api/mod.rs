@@ -4,13 +4,18 @@
 mod communication;
 mod community;
 mod community_site;
+mod doing_lists;
 mod economy;
 mod integrations;
 mod moderation;
+mod planning;
 mod rank_card;
+mod recruitment;
 mod settings;
 mod staff;
 mod support;
+mod training;
+mod wellbeing;
 mod without_account;
 mod wrapped;
 
@@ -21,6 +26,11 @@ pub fn routes() -> Routes {
         .merge(moderation::routes())
         .merge(economy::routes())
         .merge(staff::routes())
+        .merge(planning::routes())
+        .merge(doing_lists::routes())
+        .merge(recruitment::routes())
+        .merge(training::routes())
+        .merge(wellbeing::routes())
         .merge(integrations::routes())
         .merge(communication::routes())
         .merge(community::routes())

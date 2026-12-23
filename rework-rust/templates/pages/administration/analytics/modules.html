@@ -1,0 +1,121 @@
+{% extends "layouts/administration.html" %}
+{# `analytics`: a `Page<ModulesShown>` of `pages/administration/analytics/`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/analytics.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    {{ <admin_analytics_actions head={analytics.head} /> }}
+{% endblock actions %}
+{% block content %}
+    {% set text = analytics.text %}
+    {% set shown = analytics.shown %}
+    <div class="console__parts">
+        <p class="analytics-note">{{ text.cns_an_mod_note }}</p>
+        <div class="console__parts" id="module-figures" data-live-part="">
+            {% if analytics.failure %}{{ <admin_analytics_failure failure={analytics.failure} retry={analytics.head.text.cns_retry} /> }}{% endif %}
+            {% if shown.read %}
+                {% set read = shown.read %}
+                {{ <admin_still_figures label={text.cns_an_mod_figures} figures={read.figures} compared_to={text.anx_delta_vs_previous} /> }}
+                {{ <admin_curve_cards cards={read.cards} hint={text.cns_an_mod_by_day_about} nothing={text.cns_act_too_short} drawing={text.cns_drawing_label} /> }}
+                <div class="analytics-columns">
+                    {% <admin_card title={text.cns_an_mod_most} description={text.cns_an_mod_most_about}> %}
+                    {{ <bar_list items={read.most} empty={text.cns_an_mod_most_none} /> }}
+                    {% </admin_card> %}
+                    <div class="console__parts">
+                        {% <admin_card title={text.cns_an_mod_on} description={text.cns_an_mod_on_about}> %}
+                        {{ <bar_list items={read.on} empty={text.cns_an_mod_on_none} /> }}
+                        {% </admin_card> %}
+                        {% <admin_card title={text.cns_an_mod_idle} description={text.cns_an_mod_idle_about}> %}
+                        {{ <bar_list items={read.idle} empty={text.cns_an_mod_idle_none} /> }}
+                        {% </admin_card> %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+        <div class="console__parts" data-searched-list>
+            {{ <admin_list_tools tools={shown.tools} /> }}
+            <section class="admin-card admin-table admin-table--bare">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.cns_an_mod_col }}</th>
+                            {{ <sorted_heading label={text.cns_an_mod_col_usage} by="usage" order="descending" class="is-number" /> }}
+                            {{ <sorted_heading label={text.cns_an_mod_col_on} by="on" class="is-number is-roomy" /> }}
+                            {{ <sorted_heading label={text.cns_an_mod_col_used} by="used" class="is-number is-wide" /> }}
+                            {{ <sorted_heading label={text.cns_an_mod_col_users} by="users" class="is-number is-wider" /> }}
+                            {{ <sorted_heading label={text.cns_an_use_col_latency} by="latency" class="is-number is-wide" /> }}
+                            {{ <sorted_heading label={text.cns_an_use_col_errors} by="errors" class="is-number" /> }}
+                            {{ <sorted_heading label={text.cns_an_mod_col_views} by="views" class="is-number is-widest" /> }}
+                            <th class="is-number is-roomy" scope="col">{{ text.cns_an_mod_col_trend }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="module-rows"
+                           data-live-part=""
+                           {% if not shown.read %}data-unread{% endif %}>
+                        {% for module in shown.rows %}
+                            <tr data-words="{{ module.name }} {{ module.key }}"
+                                data-states="{{ module.states }}"
+                                data-sort-usage="{{ module.usage }}"
+                                data-sort-on="{{ module.on }}"
+                                data-sort-used="{{ module.used }}"
+                                data-sort-users="{{ module.users }}"
+                                data-sort-latency="{{ module.latency }}"
+                                data-sort-errors="{{ module.errors }}"
+                                data-sort-views="{{ module.views }}">
+                                <td>
+                                    <b>{{ module.name }}</b>
+                                    <p class="is-code">{{ module.key }}</p>
+                                </td>
+                                <td class="is-number" title="{{ module.said.usage_about }}"><b>{{ module.said.usage }}</b></td>
+                                <td class="is-number is-roomy">{{ module.said.on }}</td>
+                                <td class="is-number is-wide">{{ module.said.used }}</td>
+                                <td class="is-number is-wider">{{ module.said.users }}</td>
+                                <td class="is-number is-wide"
+                                    {% if module.said.worst %}title="{{ module.said.worst }}"{% endif %}>{{ module.said.latency }}</td>
+                                <td class="is-number">
+                                    {% if module.has_too_many_errors %}{{ <admin_badge label={module.said.errors} tone="danger" size="sm" /> }}{% else %}{{ module.said.errors }}{% endif %}
+                                </td>
+                                <td class="is-number is-widest">{{ module.said.views }}</td>
+                                <td class="is-number is-roomy">
+                                    {% if module.trend.tone %}{{ <admin_badge label={module.trend.label} tone={module.trend.tone} size="sm" /> }}{% else %}{{ module.trend.label }}{% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div data-none-yet hidden>
+                    {{ <empty_state icon="search" title={text.cns_an_mod_none} description={text.cns_an_mod_none_about} /> }}
+                </div>
+                <div data-none-found hidden>
+                    {{ <empty_state icon="search" title={text.cns_an_mod_none} description={text.cns_an_mod_none_about} /> }}
+                </div>
+            </section>
+        </div>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/shown_panels.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/searched_list.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/analytics/kept_filters.js" %}'></script>
+{% endblock scripts %}

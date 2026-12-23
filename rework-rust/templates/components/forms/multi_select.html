@@ -2,8 +2,10 @@
    and submits one `name` value per selected option. `most`: how many at
    most, `full` being what to say then. `options_from`: the shared list its
    options come from (`shared_options.js`); only the picked ones are then written
-   here. `if_changed`: not sent while it holds what the page was opened with. #}
-{% component multi_select(id: string, name: string, options, values, placeholder: string = "", described_by: string = "", disabled: bool = false, accent: string = "primary", no_results: string = "Aucun résultat", all_selected: string = "Toutes les options sont sélectionnées", remove_label: string = "Retirer", most: integer = 0, full: string = "", options_from: string = "", if_changed: bool = false) %}
+   here. `if_changed`: not sent while it holds what the page was opened with.
+   Left empty, `no_results`, `all_selected` and `remove_label` are those of the
+   `<body>` (`data-select-…`, `layouts/dashboard.html`). #}
+{% component multi_select(id: string, name: string, options, values, placeholder: string = "", described_by: string = "", disabled: bool = false, accent: string = "primary", no_results: string = "", all_selected: string = "", remove_label: string = "", most: integer = 0, full: string = "", options_from: string = "", if_changed: bool = false) %}
 <div class="multi-select">
     <select id="{{ id }}"
             name="{{ name }}"

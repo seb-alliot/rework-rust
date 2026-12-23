@@ -199,11 +199,11 @@
                 src='{% static "components/forms/optional_color.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/configuration/public_pages_preview.js" %}'></script>
+                src='{% static "js/pages/dashboard/configuration/public_pages/public_pages_preview.js" %}'></script>
         {% if public.wrapped %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/configuration/wrapped_announce.js" %}'></script>
+                    src='{% static "js/pages/dashboard/configuration/public_pages/wrapped_announce.js" %}'></script>
         {% endif %}
     {% endif %}
 {% endblock scripts %}

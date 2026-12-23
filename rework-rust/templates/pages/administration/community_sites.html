@@ -1,0 +1,209 @@
+{% extends "layouts/administration.html" %}
+{# `sites`: a `SitesPage` of `pages/administration/community_sites.rs`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/community_sites.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = sites.text %}
+    <div class="console__parts" data-reasons="{{ sites.reasons }}">
+        <div class="console__parts" id="site-figures" data-live-part="">
+            {% for failure in sites.failures %}{{ <callout level="danger" text={failure} /> }}{% endfor %}
+            {{ <admin_still_figures label={text.cns_site_figures} figures={sites.figures} /> }}
+        </div>
+        <section class="admin-card" id="site-reports" data-live-part="">
+            <header class="admin-card__header">
+                <div>
+                    <h2>{{ text.ste_admin_reports }}</h2>
+                </div>
+                <div class="admin-card__actions">{{ <filters label={text.ste_admin_reports} filters={sites.statuses} /> }}</div>
+            </header>
+            {% if sites.reports %}
+                <div class="admin-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ text.cns_site_report }}</th>
+                                <th class="is-roomy" scope="col">{{ text.cns_site_site }}</th>
+                                <th class="is-wide" scope="col">{{ text.cns_site_received }}</th>
+                                <th scope="col">
+                                    <span class="sr-only">{{ text.cns_actions }}</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in sites.reports %}
+                                {% set address = "PATCH /api/admin/sites/reports/" ~ report.id %}
+                                <tr>
+                                    <td>
+                                        <b>{{ report.reason }}</b> ·
+                                        <a href="{{ report.path }}" target="_blank" rel="noopener">{{ report.path }}</a>
+                                        {% if report.details %}<p class="site-details">{{ report.details }}</p>{% endif %}
+                                    </td>
+                                    <td class="is-roomy">
+                                        <span class="is-code">/s/{{ report.slug }}</span>
+                                        {% if report.is_suspended %}{{ <admin_badge label={text.ste_admin_is_suspended} tone="danger" size="sm" /> }}{% endif %}
+                                    </td>
+                                    <td class="is-wide">{{ <local_date date={report.date} /> }}</td>
+                                    <td>
+                                        <div class="admin-table__actions site-actions">
+                                            {% if report.is_open %}
+                                                {% if not report.is_suspended %}
+                                                    <button class="btn btn-danger btn-sm"
+                                                            type="button"
+                                                            data-suspends="{{ report.site_id }}"
+                                                            data-slug="{{ report.slug }}">{{ text.ste_admin_suspend }}</button>
+                                                {% endif %}
+                                                <button class="btn btn-secondary btn-sm"
+                                                        type="button"
+                                                        data-writes="{{ address }}"
+                                                        data-body='{"status": "RESOLVED"}'>{{ text.ste_admin_resolve }}</button>
+                                                <button class="btn btn-ghost btn-sm"
+                                                        type="button"
+                                                        data-writes="{{ address }}"
+                                                        data-body='{"status": "DISMISSED"}'>{{ text.ste_admin_dismiss }}</button>
+                                            {% else %}
+                                                <button class="btn btn-ghost btn-sm"
+                                                        type="button"
+                                                        data-writes="{{ address }}"
+                                                        data-body='{"status": "OPEN"}'>{{ text.ste_admin_reopen }}</button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                {{ <empty_state icon="shield-check" title={text.ste_admin_no_reports} /> }}
+            {% endif %}
+        </section>
+        <section class="admin-card" id="site-templates" data-live-part="">
+            <header class="admin-card__header">
+                <div>
+                    <h2>{{ text.ste_admin_templates }}</h2>
+                    <p>{{ text.ste_admin_templates_desc }}</p>
+                </div>
+            </header>
+            {% if sites.templates %}
+                <ul class="site-templates">
+                    {% for template in sites.templates %}
+                        <li>
+                            <div>
+                                <b>{{ template.name }}</b>
+                                {% if template.is_hidden %}{{ <admin_badge label={text.ste_admin_template_hidden} tone="warning" size="sm" /> }}{% endif %}
+                                <small>{{ template.about }} · {{ <local_date date={template.date} /> }}</small>
+                            </div>
+                            <button class="btn btn-{% if template.is_hidden %}secondary{% else %}danger{% endif %} btn-sm"
+                                    type="button"
+                                    data-writes="POST /api/admin/sites/templates/{{ template.id }}/hidden"
+                                    data-body='{"hidden": {{ not template.is_hidden }}}'>
+                                {% if template.is_hidden %}{{ text.ste_admin_template_show }}{% else %}{{ text.ste_admin_template_hide }}{% endif %}
+                            </button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                {{ <empty_state icon="shield-check" title={text.ste_admin_no_templates} /> }}
+            {% endif %}
+        </section>
+        {% <admin_search_form action="/admin/sites" asked={sites.asked} placeholder={text.ste_admin_search} clear={text.cns_search_clear} find={text.ste_admin_search_button}> %}
+        <span id="site-status" data-live-part=""><input type="hidden" name="reports" value="{{ sites.status }}"></span>
+        {% </admin_search_form> %}
+        <section class="admin-card admin-table" id="site-list" data-live-part="">
+            <p class="site-count" role="status">{{ sites.count }}</p>
+            {% if sites.sites %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.cns_site_site }}</th>
+                            <th class="is-roomy" scope="col">{{ text.cns_col_state }}</th>
+                            <th class="is-wide" scope="col">{{ text.cns_site_content }}</th>
+                            <th scope="col">
+                                <span class="sr-only">{{ text.cns_actions }}</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for site in sites.sites %}
+                            <tr>
+                                <td>
+                                    <a href="/s/{{ site.slug }}" target="_blank" rel="noopener"><b>/s/{{ site.slug }}</b></a>
+                                    <p>{{ site.server }}</p>
+                                </td>
+                                <td class="is-roomy">
+                                    {% if site.is_suspended %}
+                                        {{ <admin_badge label={text.ste_admin_is_suspended} tone="danger" size="sm" /> }}
+                                        {% if site.suspended_for %}<p class="admin-table__cut" title="{{ site.suspended_for }}">{{ site.suspended_for }}</p>{% endif %}
+                                    {% elif site.is_online %}
+                                        {{ <admin_badge label={text.ste_site_online} tone="success" size="sm" dot={true} /> }}
+                                    {% else %}
+                                        {{ <admin_badge label={text.ste_site_offline} size="sm" dot={true} /> }}
+                                    {% endif %}
+                                </td>
+                                <td class="is-wide">{{ site.content }}</td>
+                                <td>
+                                    <div class="admin-table__actions">
+                                        {% if site.is_suspended %}
+                                            <button class="btn btn-secondary btn-sm"
+                                                    type="button"
+                                                    data-writes="POST /api/admin/sites/{{ site.id }}/unsuspend"
+                                                    data-says="{{ text.ste_admin_unsuspended }}">{{ text.ste_admin_unsuspend }}</button>
+                                        {% else %}
+                                            <button class="btn btn-danger btn-sm"
+                                                    type="button"
+                                                    data-suspends="{{ site.id }}"
+                                                    data-slug="{{ site.slug }}">{{ text.ste_admin_suspend }}</button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                {{ <empty_state icon="globe" title={text.ste_admin_sites} /> }}
+            {% endif %}
+        </section>
+        <dialog class="modal" id="site-suspension" aria-labelledby="site-suspension-title">
+            <form data-changes-parts data-says="{{ text.ste_admin_suspended }}">
+                <header class="modal__header">
+                    <div class="modal__titles">
+                        <h2 class="modal__title"
+                            id="site-suspension-title"
+                            data-said="{{ sites.suspend_title }}"></h2>
+                        <p class="modal__description">{{ text.ste_admin_suspend_desc }}</p>
+                    </div>
+                    <button class="btn btn-ghost btn-sm btn-icon"
+                            type="button"
+                            data-closes
+                            aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+                </header>
+                <div class="modal__body">
+                    {{ <text_field name="reason" label={text.ste_admin_reason} rows={3} max_length={500} required={true} /> }}
+                </div>
+                <footer class="modal__footer">
+                    <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.common_cancel }}</button>
+                    <button class="btn btn-danger btn-md">{{ text.ste_admin_suspend }}</button>
+                </footer>
+            </form>
+        </dialog>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/admin/search_form.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/moderation/community_sites.js" %}'></script>
+{% endblock scripts %}

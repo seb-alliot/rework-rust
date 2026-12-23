@@ -1,0 +1,63 @@
+/* `/admin/analytics`, and what its views share. */
+.analytics-columns { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1.25rem; }
+.analytics-halves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; margin-top: 1.25rem; }
+.analytics-label { margin-bottom: 0.625rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
+.analytics-note { color: var(--on-surface-variant); font-size: 0.75rem; }
+.analytics-second { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--outline-variant); }
+.analytics-section h2 { font-size: 1rem; font-weight: 600; }
+.analytics-section p { margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.analytics-link { color: inherit; font-weight: 600; text-decoration: none; }
+.analytics-link:hover { color: var(--primary-color); }
+.analytics-more { margin: 0.75rem 1rem; }
+.analytics-more[hidden] { display: none; }
+@media (min-width: 1024px) {
+  .analytics-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analytics-columns--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 640px) { .analytics-halves { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1279px) { .admin-table .is-widest { display: none; } }
+
+/* Acquisition: how the setup goes. */
+.analytics-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem; }
+.analytics-facts > div { padding: 0.75rem 1rem; border-radius: 0.75rem; background: var(--surface-container); }
+.analytics-facts dt { color: var(--on-surface-variant); font-size: 0.75rem; }
+.analytics-facts dd { margin: 0.25rem 0 0; font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Revenue: from what came back each month to what does now. */
+.revenue-moves { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.75rem; }
+.revenue-move { --move-color: var(--on-surface-variant); padding: 0.75rem 1rem; border-radius: 0.75rem; background: var(--surface-container); }
+.revenue-move--gain { --move-color: var(--success-color); }
+.revenue-move--loss { --move-color: var(--error-color); }
+.revenue-move--end { --move-color: var(--primary-color); }
+.revenue-move dt { color: var(--on-surface-variant); font-size: 0.75rem; }
+.revenue-move dd { margin: 0.25rem 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.revenue-move--gain dd, .revenue-move--loss dd { color: var(--move-color); }
+.revenue-move .revenue-move__bar { height: 0.25rem; margin-top: 0.625rem; overflow: hidden; border-radius: 999px; background: var(--outline-variant); }
+.revenue-move__bar i { display: block; height: 100%; border-radius: inherit; background: var(--move-color); }
+
+/* Segments: the whole row opens its servers. */
+.segment-row { position: relative; }
+.segment-row .analytics-link::after { position: absolute; inset: 0; content: ""; }
+.found-servers { display: grid; margin: 0; padding: 0; list-style: none; }
+.found-servers__count { margin-bottom: 0.5rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.found-servers li + li { border-top: 1px solid var(--outline-variant); }
+.found-server { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0; color: inherit; text-decoration: none; }
+.found-server:hover b { color: var(--primary-color); }
+.found-server__said { flex: 1; min-width: 0; }
+.found-server__said b, .found-server__said small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.found-server small { color: var(--on-surface-variant); font-size: 0.75rem; }
+.found-server__plan { display: grid; flex: none; justify-items: end; gap: 0.25rem; font-variant-numeric: tabular-nums; }
+.found-servers__pages { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; font-size: 0.8125rem; }
+
+/* Alerts. */
+.alert-limits { display: grid; justify-items: start; gap: 1rem; }
+.alert-limits .field { width: 100%; }
+.sent-alerts { display: grid; margin: 0; padding: 0; list-style: none; }
+.sent-alerts li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.625rem 0; font-size: 0.8125rem; }
+.sent-alerts li + li { border-top: 1px solid var(--outline-variant); }
+.sent-alerts small { display: block; color: var(--on-surface-variant); }
+
+/* Usage: the only server it is read of. */
+.server-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; font-size: 0.8125rem; }
+.server-filter .input { width: 14rem; }
+.server-filter p { color: var(--on-surface-variant); font-size: 0.75rem; }

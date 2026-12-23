@@ -1,6 +1,6 @@
 //! What surrounds every page: the bar at the top, the menu, the search palette.
 pub mod command_palette;
 pub mod page_frame;
-mod page_tabs;
+pub mod page_tabs;
 mod page_words;
 pub mod side_menu;

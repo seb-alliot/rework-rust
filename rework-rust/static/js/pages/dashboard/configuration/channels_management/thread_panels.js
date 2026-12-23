@@ -74,8 +74,8 @@ function refusalOf({ name, title, imageUrl, buttons }) {
 }
 
 function threadName({ nameTemplate }) {
-  const { exampleTitle, exampleUser, count } = form.dataset;
-  const values = { title: exampleTitle, user: exampleUser, username: 'membre', count, date: new Date().toLocaleDateString(isFrench ? 'fr-FR' : 'en-US', { timeZone: 'UTC' }) };
+  const { exampleTitle, exampleUser, exampleUsername, count } = form.dataset;
+  const values = { title: exampleTitle, user: exampleUser, username: exampleUsername, count, date: new Date().toLocaleDateString(isFrench ? 'fr-FR' : 'en-US', { timeZone: 'UTC' }) };
   const name = Object.entries(values).reduce((text, [mark, value]) => text.replaceAll(`{${mark}}`, value), nameTemplate);
   return (name.trim() || exampleTitle).replace(/\s+/g, ' ').trim().slice(0, 100);
 }

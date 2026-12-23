@@ -213,6 +213,39 @@ const INTEGRATIONS: &[Page] = &[
 const BILLING: Page = page("nav_billing", "credit-card", "/billing");
 const ADMINISTRATION: Page = page("nav_administration", "lock", "/admin");
 
+/// A page as the menu declares it, whoever sees it.
+#[derive(Clone, Copy)]
+pub struct Declared {
+    pub path: &'static str,
+    /// The key of its text.
+    pub name: &'static str,
+    pub feature: Option<&'static str>,
+}
+
+/// Every page of the menu, for the statistics to name them.
+pub fn declared() -> impl Iterator<Item = Declared> {
+    [
+        GENERAL,
+        MODERATION,
+        SECURITY,
+        LEVELING,
+        ECONOMY,
+        COMMUNITY,
+        COMMUNICATION,
+        STAFF,
+        CONFIG,
+        INTEGRATIONS,
+        &[BILLING, ADMINISTRATION],
+    ]
+    .into_iter()
+    .flatten()
+    .map(|page| Declared {
+        path: page.path,
+        name: page.name,
+        feature: page.feature,
+    })
+}
+
 /// A line of the menu.
 #[derive(Clone, Serialize)]
 pub struct MenuPage {

@@ -6,6 +6,9 @@ function node(tag, className, attributes = {}) {
   return element;
 }
 
+/** What a select says: its own words, else those of the page. */
+const said = (own, common) => own || document.body.dataset[common] || '';
+
 function enhance(select) {
   const { id } = select;
   let options = [...select.options];
@@ -59,8 +62,8 @@ function enhance(select) {
       if (!select.disabled) {
         const remove = node('button', 'multi-select__remove', {
           type: 'button',
-          'aria-label': `${select.dataset.removeLabel || 'Retirer'} ${option.text}`,
-          title: `${select.dataset.removeLabel || 'Retirer'} ${option.text}`,
+          'aria-label': `${said(select.dataset.removeLabel, 'selectRemove')} ${option.text}`,
+          title: `${said(select.dataset.removeLabel, 'selectRemove')} ${option.text}`,
         });
         remove.textContent = '×';
         remove.addEventListener('mousedown', (event) => event.preventDefault());
@@ -100,8 +103,8 @@ function enhance(select) {
       const empty = node('li', 'multi-select__empty');
       empty.setAttribute('role', 'status');
       empty.textContent = query.trim()
-        ? select.dataset.noResults || 'Aucun résultat'
-        : select.dataset.allSelected || 'Toutes les options sont sélectionnées';
+        ? said(select.dataset.noResults, 'selectNoResult')
+        : said(select.dataset.allSelected, 'selectAllSelected');
       list.append(empty);
     }
     // The list may be shorter than the one before.

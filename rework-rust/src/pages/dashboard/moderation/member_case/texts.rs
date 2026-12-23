@@ -115,6 +115,7 @@ pub const TEXTS: &[&str] = &[
     "mcm_history_empty",
     "mcm_history_empty_desc",
     "mcm_history_new_value",
+    "cns_bc_ok_quote",
     "mcm_history_old_value",
     "mcm_identity_history",
     "mcm_identity_history_desc",

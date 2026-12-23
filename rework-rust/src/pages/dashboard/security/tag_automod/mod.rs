@@ -800,6 +800,7 @@ fn scan_texts() -> String {
         "tam_wiz_holders",
         "tam_wiz_no_holders",
         "tam_fleet_blocks",
+        "cns_bc_ok_quote",
         "tam_wiz_bulk_hint",
         "tam_wiz_bulk_too_long",
         "tam_wiz_bulk_too_many",

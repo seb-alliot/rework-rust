@@ -1,12 +1,12 @@
-//! `GET /staff/{staff_user_id}/notes`: what the managers wrote about a member
+//! `/staff/{staff_user_id}/notes`: what the managers wrote about a member
 //! of the staff. Only administrators read them, as only they write them.
 //!
-//! Writing and deleting a note stay with the bot: a report is copied to the
-//! staff's own server.
+//! Writing a note stays with the bot: a report is copied to the staff's own
+//! server.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
-use super::{enter, line_named, section_closed};
+use super::{account_in, enter, line_named, refused, section_closed, written};
 use crate::{
     common::{format::iso_date, response::Failure},
     entities::staff_manager_note as note,
@@ -30,10 +30,7 @@ pub async fn read(
     member: InGuild,
     Path(NotesInPath { staff_user_id }): Path<NotesInPath>,
 ) -> Result<Response, Failure> {
-    if staff_user_id.is_empty() || !staff_user_id.bytes().all(|byte| byte.is_ascii_digit()) {
-        let why = t("api.route_not_found");
-        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
-    }
+    account_in(&staff_user_id)?;
     let db = &engine.db;
     enter(db, &member).await?;
     if !member.access.can_manage_settings() {
@@ -79,4 +76,38 @@ pub async fn read(
         })
         .collect();
     Ok(Json(json!({ "notes": notes })).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct NoteInPath {
+    staff_user_id: String,
+    note_id: String,
+}
+
+/// `DELETE /staff/{staff_user_id}/notes/{note_id}`.
+pub async fn remove(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Path(NoteInPath {
+        staff_user_id,
+        note_id,
+    }): Path<NoteInPath>,
+) -> Result<Response, Failure> {
+    account_in(&staff_user_id)?;
+    let db = &engine.db;
+    enter(db, &member).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+
+    let removed = note::Entity::delete_many()
+        .filter(note::Column::Id.eq(note_id.as_str()))
+        .filter(note::Column::GuildId.eq(data_id))
+        .exec(db)
+        .await?;
+    if removed.rows_affected == 0 {
+        return Err(refused(StatusCode::NOT_FOUND, "api.annotation_not_found"));
+    }
+
+    let details = format!("Note supprimée: {note_id}");
+    written(&engine, &member, "Suppression note manager", &details).await;
+    Ok(Json(json!({ "ok": true })).into_response())
 }

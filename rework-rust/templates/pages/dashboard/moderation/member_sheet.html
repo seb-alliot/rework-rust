@@ -63,6 +63,7 @@
                     title={who.name}
                     subtitle={who.handle}
                     banner_url={who.banner_url}
+                    banner_from={who.banner_from}
                     pictures={who.pictures}
                     badges_html={badges}
                     facts={who.facts}
@@ -233,6 +234,9 @@
         <script {% csp %}
                 type="module"
                 src='{% static "js/shared/local_dates.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "components/data/identity_card.js" %}'></script>
         {% if page.sheet.summary %}
             <script {% csp %}
                     type="module"
@@ -241,7 +245,7 @@
         {% if page.sheet.timeline %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/moderation/member_sheet.js" %}'></script>
+                    src='{% static "js/pages/dashboard/moderation/members/member_sheet.js" %}'></script>
         {% endif %}
     {% endif %}
 {% endblock scripts %}

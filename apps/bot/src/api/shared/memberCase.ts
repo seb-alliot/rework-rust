@@ -122,7 +122,14 @@ async function buildVerificationsPayload(
   }
 }
 
-export async function buildMemberCaseData(client: Client, guildId: string, userId: string, auth: AuthClaims): Promise<MemberCaseResponse | null> {
+export async function buildMemberCaseData(
+  client: Client,
+  guildId: string,
+  userId: string,
+  auth: AuthClaims,
+  /** `bannerLater` : la page demande la bannière à part, sans faire attendre le dossier. */
+  options: { bannerLater?: boolean } = {},
+): Promise<MemberCaseResponse | null> {
   const discordGuild = client.guilds.cache.get(guildId);
   if (!discordGuild) return null;
 
@@ -161,9 +168,14 @@ export async function buildMemberCaseData(client: Client, guildId: string, userI
     const crossServerLinksPromise = getCrossServerLinkSummary(client, guildId, actualUserId)
       .catch(() => ({ enabled: false, serverCount: 0, suggestions: [] } as CrossServerLinkSummary));
 
+    // Seule la bannière exige de redemander le compte à Discord : pseudo et
+    // avatar d'un membre présent sont tenus à jour par les événements. Un
+    // compte qui n'est plus sur le serveur est toujours redemandé.
+    const accountAsked = !(options.bannerLater && discordGuild.members.cache.has(actualUserId));
+
     const [user, member, profile, sanctions, auditLogs, inviteConnections, staffMember, candidatureHistory, sanctionReports, dbInvite] = await Promise.all([
       Promise.race([
-        client.users.fetch(actualUserId, { force: true }).catch(() => client.users.cache.get(actualUserId) ?? null),
+        client.users.fetch(actualUserId, { force: accountAsked }).catch(() => client.users.cache.get(actualUserId) ?? null),
         new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000))
       ]),
       Promise.race([

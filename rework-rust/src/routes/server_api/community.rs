@@ -40,13 +40,12 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/fun/emoji-riddles" => get(fun::emoji_riddles::read).post(fun::emoji_riddles::add), name = "fun_emoji_riddles",
         "/api/dashboard/guilds/{guild_id}/fun/emoji-riddles/{riddle_id}" => patch(fun::emoji_riddles::change).delete(fun::emoji_riddles::remove), name = "fun_emoji_riddle",
         "/api/dashboard/guilds/{guild_id}/giveaways/items" => get(giveaways::prize_items::read), name = "giveaway_prize_items",
-        // The bot checks what a template holds.
-        "/api/dashboard/guilds/{guild_id}/giveaways/templates" => get(giveaways::templates::read).post(forward_to_bot), name = "giveaway_templates",
+        "/api/dashboard/guilds/{guild_id}/giveaways/templates" => get(giveaways::templates::read).post(giveaways::templates::add), name = "giveaway_templates",
         "/api/dashboard/guilds/{guild_id}/leveling/curve-impact" => get(curve_impact::read), name = "leveling_curve_impact",
-        "/api/dashboard/guilds/{guild_id}/giveaways/templates/{template_id}" => delete(giveaways::templates::remove).put(forward_to_bot), name = "giveaway_template",
-        // Saving the settings rewrites the announcements on Discord, and a new saved configuration reads the settings in force: the bot keeps both.
+        "/api/dashboard/guilds/{guild_id}/giveaways/templates/{template_id}" => put(giveaways::templates::change).delete(giveaways::templates::remove), name = "giveaway_template",
+        // Saving the settings rewrites the announcements on Discord: the bot keeps it.
         "/api/dashboard/guilds/{guild_id}/giveaways/config" => get(giveaways::settings::read).put(forward_to_bot), name = "giveaway_settings",
-        "/api/dashboard/guilds/{guild_id}/giveaways/config/presets" => get(giveaways::saved_settings::read).post(forward_to_bot), name = "giveaway_saved_settings_list",
+        "/api/dashboard/guilds/{guild_id}/giveaways/config/presets" => get(giveaways::saved_settings::read).post(giveaways::saved_settings::add), name = "giveaway_saved_settings_list",
         "/api/dashboard/guilds/{guild_id}/giveaways/config/presets/{preset_id}" => put(giveaways::saved_settings::change).delete(giveaways::saved_settings::remove), name = "giveaway_saved_settings",
 
         // Planning and running a season read every member's experience: the bot keeps them.
@@ -56,6 +55,7 @@ pub fn routes() -> Routes {
 
         "/api/dashboard/guilds/{guild_id}/birthdays" => get(birthdays::read), name = "birthdays",
         "/api/dashboard/guilds/{guild_id}/reputation" => get(reputation::overview::read), name = "reputation",
+        "/api/dashboard/guilds/{guild_id}/reputation/config" => patch(reputation::settings::change), name = "reputation_settings",
         "/api/dashboard/guilds/{guild_id}/reputation/votes" => get(reputation::votes::read), name = "reputation_votes",
         "/api/dashboard/guilds/{guild_id}/suggestions" => get(suggestions::overview::read), name = "suggestions",
         "/api/dashboard/guilds/{guild_id}/suggestions/list" => get(suggestions::history::read), name = "suggestion_list",

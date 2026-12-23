@@ -15,12 +15,12 @@ const mention = (name) => `${OPENS}@${name}${CLOSES}`;
 const sampleEnd = new Date(Date.now() + 2 * DAY);
 
 /** How long until the end, in place of a Discord timestamp. */
-function timeLeft(endsAt, endsIn) {
+function timeLeft(endsAt, { endsIn, days }) {
   const minutes = Math.max(1, Math.round((endsAt.getTime() - Date.now()) / MINUTE));
   if (minutes < 60) return `${endsIn} ${minutes} min`;
   const hours = Math.round(minutes / 60);
   if (hours < 24) return `${endsIn} ${hours} h`;
-  return `${endsIn} ${Math.round(hours / 24)} j`;
+  return `${endsIn} ${days.replace('{n}', Math.round(hours / 24))}`;
 }
 
 function rewards(sample, labels) {
@@ -42,7 +42,7 @@ function bonusRolesBlock(sample, labels) {
 function filled(template, sample) {
   const { labels } = known;
   const words = {
-    '{id}': 'apercu',
+    '{id}': labels.sampleId,
     '{prize}': sample.prize,
     '{lot}': sample.prize,
     '{winnerCount}': String(sample.winnerCount),
@@ -54,7 +54,7 @@ function filled(template, sample) {
     '{server}': sample.server,
     '{serveur}': sample.server,
     '{endsAt}': sample.endsAt.toLocaleString(),
-    '{endsRelative}': timeLeft(sample.endsAt, labels.endsIn),
+    '{endsRelative}': timeLeft(sample.endsAt, labels),
     '{description}': sample.description ? `${sample.description}\n\n` : '',
     '{bonus}': rewards(sample, labels),
     '{bonusRoles}': bonusRolesBlock(sample, labels),

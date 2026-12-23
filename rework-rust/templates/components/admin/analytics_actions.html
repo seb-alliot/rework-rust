@@ -1,0 +1,32 @@
+{# What is over the statistics of the console: the period, the period before to
+   compare with, the file and a new reading. `head`: a `Head` of
+   `pages/administration/analytics/mod.rs`;
+   `js/pages/administration/analytics/exported_file.js` says how the file went. #}
+{% component admin_analytics_actions(head) %}
+{% set text = head.text %}
+{% if head.periods %}{{ <filters label={text.cns_period} filters={head.periods} /> }}{% endif %}
+{% if head.compare %}
+    <a class="btn {% if head.compare.is_on %}btn-primary{% else %}btn-secondary{% endif %} btn-md"
+       href="{{ head.compare.href }}"
+       {% if head.compare.is_on %}aria-current="true"{% endif %}>
+        {{ <icon name="git-compare" size={13} /> }}
+        {{ text.anx_tab_compare }}
+    </a>
+{% endif %}
+{% if head.export %}
+    <a class="btn btn-secondary btn-md"
+       href="{{ head.export.href }}"
+       download="{{ head.export.file }}"
+       data-exports
+       data-done="{{ text.cns_an_csv_exported }}"
+       data-failed="{{ text.cns_an_csv_failed }}">
+        {{ <icon name="download" size={13} /> }}
+        {{ text.an_export_csv }}
+    </a>
+{% endif %}
+<button class="btn btn-secondary btn-md btn-icon"
+        type="button"
+        data-rereads
+        aria-label="{{ text.cns_refresh }}"
+        title="{{ text.cns_refresh }}">{{ <icon name="refresh-cw" size={13} /> }}</button>
+{% endcomponent admin_analytics_actions %}

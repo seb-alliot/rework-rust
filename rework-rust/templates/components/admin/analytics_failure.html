@@ -1,0 +1,10 @@
+{# Why some statistics couldn't be read, and a button to try again. `retry`: what
+   it says. #}
+{% component admin_analytics_failure(failure: string, retry: string) %}
+{% <callout level="danger" text={failure}> %}
+<button class="btn btn-secondary btn-sm" type="button" data-rereads>
+    {{ <icon name="refresh-cw" size={13} /> }}
+    {{ retry }}
+</button>
+{% </callout> %}
+{% endcomponent admin_analytics_failure %}

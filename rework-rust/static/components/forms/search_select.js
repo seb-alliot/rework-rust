@@ -10,6 +10,9 @@ function element(tag, className, attributes = {}) {
   return made;
 }
 
+/** What a select says: its own words, else those of the page. */
+const said = (own, common) => own || document.body.dataset[common] || '';
+
 function addSearch(select) {
   const { id } = select;
   const enhanced = select.hasAttribute('data-searchable-select');
@@ -23,8 +26,8 @@ function addSearch(select) {
   });
   const clear = enhanced && select.hasAttribute('data-clearable')
     ? element('button', 'searchable-select__clear', {
-      type: 'button', 'aria-label': select.dataset.clearLabel || 'Effacer',
-      title: select.dataset.clearLabel || 'Effacer',
+      type: 'button', 'aria-label': said(select.dataset.clearLabel, 'selectClear'),
+      title: said(select.dataset.clearLabel, 'selectClear'),
     })
     : null;
   for (const name of ['aria-describedby', 'aria-invalid']) {
@@ -87,7 +90,7 @@ function addSearch(select) {
     const row = element('li', 'search-select__create', {
       id: `${id}-create`, role: 'option', 'aria-selected': 'false', 'data-create-option': '',
     });
-    row.textContent = `${select.dataset.createLabel || 'Créer'} « ${query} »`;
+    row.textContent = said(select.dataset.createLabel, 'selectCreate').replace('{query}', () => query);
     return row;
   }
 
@@ -97,7 +100,7 @@ function addSearch(select) {
     const rows = shown.map(optionRow);
     if (!shown.length) {
       const empty = element('li', 'search-select__empty');
-      empty.textContent = select.dataset.noResult || 'Aucun résultat';
+      empty.textContent = said(select.dataset.noResult, 'selectNoResult');
       rows.push(empty);
     }
     createRow = createOption();

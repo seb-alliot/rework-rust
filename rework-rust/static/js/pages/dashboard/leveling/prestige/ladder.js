@@ -193,9 +193,9 @@ function drawDecay(preview, applied) {
     bar(Math.max(2, rp / Math.max(1, points) * 100), filled('prg_decay_preview_bar', { days, rp: number(rp) }))));
   axis(find('decay-axis'), left.length, 0);
   find('decay-desc').textContent = filled('prg_decay_preview_desc', { rp: number(points) });
-  find('shows="decayGrace"').textContent = `${held('decayGraceDays')} j`;
-  find('shows="decayLost"').textContent = `−${held('decayRpPerDay')}/j`;
-  find('shows="decayShare"').textContent = `−${Math.round(held('decayPercentPerDay'))} %/j`;
+  find('shows="decayGrace"').textContent = filled('prg_streak_days', { days: held('decayGraceDays') });
+  find('shows="decayLost"').textContent = filled('prg_decay_lost_value', { rp: held('decayRpPerDay') });
+  find('shows="decayShare"').textContent = filled('prg_decay_share_value', { percent: Math.round(held('decayPercentPerDay')) });
 }
 
 let timer;

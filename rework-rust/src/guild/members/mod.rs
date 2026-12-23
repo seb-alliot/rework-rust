@@ -7,6 +7,7 @@ pub mod identities;
 pub mod invitations;
 pub mod live_counts;
 pub mod member_profile;
+pub mod moderator_note;
 pub mod progression_export;
 pub mod search;
 pub mod security_verification;

@@ -78,8 +78,14 @@ button.console-bar__leave { padding: 0; border: 0; background: none; cursor: poi
 .console .filters__link { border-color: transparent; background: color-mix(in srgb, var(--on-surface) 5%, transparent); font-family: inherit; font-weight: 600; cursor: pointer; }
 .console .filters__link:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
 .console .filters__link[aria-current] { background: var(--on-surface); color: var(--surface); }
+/* Figures that lead nowhere. */
+.console .metric-tabs--still .metric-tab:hover { background: none; }
 .console-more { color: var(--primary-color); font-size: 0.8125rem; font-weight: 600; text-decoration: none; }
 .console-more:hover { text-decoration: underline; }
+/* The next items of a list. */
+.console-load { display: flex; height: 2.75rem; align-items: center; justify-content: center; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: color-mix(in srgb, var(--on-surface) 6%, transparent); color: var(--on-surface-variant); font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+.console-load:hover { background: color-mix(in srgb, var(--on-surface) 10%, transparent); color: var(--on-surface); }
+.console-load[aria-busy="true"] { opacity: 0.5; pointer-events: none; }
 .admin-none { padding: 0.5rem 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
 .is-good, .is-success { color: var(--success-color); }
 .is-bad, .is-danger { color: var(--error-color); }

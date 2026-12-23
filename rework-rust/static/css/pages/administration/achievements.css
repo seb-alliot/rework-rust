@@ -1,0 +1,29 @@
+/* `/admin/achievements`. */
+.pf-card__tiers { position: absolute; }
+.award-form { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: 1rem; }
+.award-form .btn { justify-self: start; }
+.award-form .is-code, .award__holders code { font-family: ui-monospace, monospace; }
+.awards { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1rem; }
+.award { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--outline-variant); }
+.award > div { flex: 1; min-width: 0; }
+.award h2 { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9375rem; font-weight: 600; }
+.award p { overflow: hidden; color: var(--on-surface-variant); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+/* Dark in both themes: the metals are drawn for it. */
+.award__medal { display: grid; width: 2.25rem; height: 2.25rem; flex: none; place-items: center; border-radius: 50%; background: rgba(0, 0, 0, 0.7); }
+.pf-card__badge-image { border-radius: 22%; }
+.award__none { padding: 1rem 1.25rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.award__holders { margin: 0; padding: 0; list-style: none; }
+.award__holders li { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.25rem; }
+.award__holders li + li { border-top: 1px solid var(--outline-variant); }
+.award__holders li > div { flex: 1; min-width: 0; }
+.award__holders p, .award__holders small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.award__holders p { font-size: 0.8125rem; }
+.award__holders small { display: block; color: var(--on-surface-variant); font-size: 0.75rem; }
+.award__holders code { color: var(--on-surface-variant); font-size: 0.75rem; }
+.award__holders img, .award__nobody { width: 2rem; height: 2rem; flex: none; border-radius: 50%; }
+.award__nobody { display: grid; place-items: center; background: color-mix(in srgb, var(--on-surface) 6%, transparent); color: var(--on-surface-variant); }
+@media (min-width: 640px) {
+  .award-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .award-form__wide { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) { .awards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

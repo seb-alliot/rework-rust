@@ -1,0 +1,104 @@
+{% extends "layouts/administration.html" %}
+{# `analytics`: a `Page<Option<RevenueShown>>` of `pages/administration/analytics/`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/analytics.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    {{ <admin_analytics_actions head={analytics.head} /> }}
+{% endblock actions %}
+{% block content %}
+    {% set text = analytics.text %}
+    {% set shown = analytics.shown %}
+    <div class="console__parts" id="revenue" data-live-part="">
+        {% if analytics.failure %}{{ <admin_analytics_failure failure={analytics.failure} retry={analytics.head.text.cns_retry} /> }}{% endif %}
+        {% if shown %}
+            <div data-shows-panels="curve">
+                {{ <metric_tabs label={text.cns_an_rev_figures} metrics={shown.metrics} compared_to={text.anx_delta_vs_previous} /> }}
+            </div>
+            {% if shown.cards %}
+                {{ <admin_curve_cards cards={shown.cards} hint={text.cns_an_rev_curve_hint} nothing={text.cns_act_too_short} drawing={text.cns_an_rev_drawing} /> }}
+            {% endif %}
+            {% <admin_card title={text.cns_an_rev_moves} description={text.cns_an_rev_moves_about}> %}
+            <dl class="revenue-moves">
+                {% for move in shown.moves %}
+                    <div class="revenue-move revenue-move--{{ move.kind }}">
+                        <dt>{{ move.label }}</dt>
+                        <dd>{{ move.value }}</dd>
+                        <dd class="revenue-move__bar" aria-hidden="true"><i data-style="width: {{ move.width }}%;"></i></dd>
+                    </div>
+                {% endfor %}
+            </dl>
+            {% </admin_card> %}
+            <div class="analytics-columns">
+                {% <admin_card title={text.cns_an_rev_plans}> %}
+                {{ <bar_list items={shown.plans} empty={text.cns_an_rev_plans_none} /> }}
+                {% </admin_card> %}
+                {% <admin_card title={text.cns_an_rev_rhythms} description={text.cns_an_rev_rhythms_about}> %}
+                {{ <bar_list items={shown.rhythms} /> }}
+                {% </admin_card> %}
+            </div>
+            <section class="admin-card admin-table">
+                {% if shown.invoices %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ text.cns_an_rev_col_date }}</th>
+                                <th scope="col">{{ text.cns_col_server }}</th>
+                                <th scope="col">{{ text.cns_col_plan }}</th>
+                                <th class="is-roomy" scope="col">{{ text.cns_an_rev_col_rhythm }}</th>
+                                <th class="is-number" scope="col">{{ text.cns_an_rev_col_amount }}</th>
+                                <th class="is-number" scope="col">{{ text.cns_an_rev_col_status }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for invoice in shown.invoices %}
+                                <tr>
+                                    <td>{{ <local_date date={invoice.date} /> }}</td>
+                                    <td>
+                                        {% if invoice.guild_id %}
+                                            <a class="analytics-link is-code" href="/admin/servers/{{ invoice.guild_id }}">{{ invoice.guild_id }}</a>
+                                        {% else %}
+                                            {{ text.cns_an_rev_unknown }}
+                                        {% endif %}
+                                    </td>
+                                    <td><b>{{ invoice.plan }}</b></td>
+                                    <td class="is-roomy">{{ invoice.rhythm }}</td>
+                                    <td class="is-number"><b>{{ invoice.amount }}</b></td>
+                                    <td class="is-number">{{ <admin_badge label={invoice.status} tone="success" size="sm" /> }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    {{ <empty_state icon="credit-card" title={text.cns_an_rev_invoices_none} description={text.cns_an_rev_invoices_none_about} /> }}
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/shown_panels.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/analytics/exported_file.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/analytics/kept_filters.js" %}'></script>
+{% endblock scripts %}

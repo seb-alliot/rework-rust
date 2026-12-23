@@ -114,6 +114,7 @@ pub const BUILDER: &[&str] = &[
     "fb_background",
     "fb_banner_alt",
     "fb_banner_url",
+    "fb_banner_url_ph",
     "fb_canvas_empty_hint",
     "fb_cards",
     "fb_close_tools",

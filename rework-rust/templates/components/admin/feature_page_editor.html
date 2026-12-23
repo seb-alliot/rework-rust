@@ -1,0 +1,223 @@
+{# A page of the website beside the list, or a new one. `editor`: an `Editor` of
+   `pages/administration/feature_pages.rs`; `js/pages/administration/communication/feature_pages.js`
+   counts the characters and says what is missing. #}
+{% component feature_page_editor(editor, text) %}
+<header class="modal__header">
+    <div class="modal__titles">
+        <h2 class="modal__title" id="feature-drawer-title">{{ editor.title }}</h2>
+        <p class="modal__description">
+            {% if editor.is_published %}{{ text.cns_ftp_online }}{% else %}{{ text.cns_ftp_draft }}{% endif %}
+        </p>
+    </div>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-closes
+            aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+</header>
+<form id="feature-form" data-lacks="{{ editor.lacks | json_encode }}">
+    <div class="modal__body feature-editor">
+        <section>
+            <h3>{{ text.cns_ftp_place }}</h3>
+            {% if not editor.id %}{{ <text_field name="key" label={text.cns_ftp_key} placeholder="tickets" /> }}{% endif %}
+            <div class="feature-editor__pair">
+                {{ <feature_address id="slug-fr" name="slug.fr" label={text.cns_ftp_slug_fr} before="/fonctionnalites/" value={editor.slug.fr} placeholder="tickets-discord" /> }}
+                {{ <feature_address id="slug-en" name="slug.en" label={text.cns_ftp_slug_en} before="/en/features/" value={editor.slug.en} placeholder="discord-tickets" /> }}
+            </div>
+            <div class="feature-editor__modules">
+                {{ <text_field name="modules" label={text.cns_ftp_modules} value={editor.modules} placeholder="Tickets support, Support tickets" /> }}
+                {% <field id="feature-position" label={text.cns_ftp_position}> %}
+                <input class="input"
+                       id="feature-position"
+                       type="number"
+                       name="position"
+                       value="{{ editor.position }}"
+                       data-number>
+                {% </field> %}
+            </div>
+            {% if editor.id and editor.is_published %}
+                <p class="feature-editor__links">
+                    <a href="https://kotbo.fr/fonctionnalites/{{ editor.slug.fr }}"
+                       target="_blank"
+                       rel="noopener">{{ <icon name="external-link" size={13} /> }} {{ text.cns_ftp_see_fr }}</a>
+                    <a href="https://kotbo.fr/en/features/{{ editor.slug.en }}"
+                       target="_blank"
+                       rel="noopener">{{ <icon name="external-link" size={13} /> }} {{ text.cns_ftp_see_en }}</a>
+                </p>
+            {% endif %}
+        </section>
+        {{ <tabs label={text.cns_language} tabs={editor.languages} active="fr" /> }}
+        {% for language in editor.languages %}
+            {{ <feature_page_language language={language} text={text} is_shown={loop.first} /> }}
+        {% endfor %}
+        <div class="feature-editor__lacks" data-lacking hidden>
+            <p>{{ text.cns_ftp_lacks }}</p>
+            <ul></ul>
+        </div>
+    </div>
+    <footer class="modal__footer feature-editor__footer">
+        {% if editor.id %}
+            <button class="btn btn-danger btn-md"
+                    type="button"
+                    data-writes="DELETE /api/admin/feature-pages/{{ editor.id }}"
+                    data-confirms="{{ editor.remove_question }}"
+                    data-confirms-label="{{ text.common_delete }}"
+                    data-tells-why
+                    data-says="{{ text.afp_page_deleted }}">
+                {{ <icon name="trash" size={14} /> }}
+                {{ text.common_delete }}
+            </button>
+        {% endif %}
+        <button class="btn btn-secondary btn-md"
+                type="button"
+                data-writes="{{ editor.writes }}"
+                data-sends-form
+                data-body='{"published": false}'
+                data-tells-why
+                data-says="{{ text.afp_draft_saved }}">
+            {% if editor.is_published %}{{ text.cns_ftp_back_to_draft }}{% else %}{{ text.cns_ftp_save_draft }}{% endif %}
+        </button>
+        <button class="btn btn-primary btn-md"
+                type="button"
+                data-writes="{{ editor.writes }}"
+                data-sends-form
+                data-body='{"published": true}'
+                data-why="{{ text.cns_ftp_lacks_first }}"
+                data-publishes
+                data-tells-why
+                data-says="{{ editor.saved }}">
+            {% if editor.is_published %}{{ text.common_save }}{% else %}{{ text.cns_ftp_publish }}{% endif %}
+        </button>
+    </footer>
+</form>
+{% endcomponent feature_page_editor %}
+{# The address of a page in a language, after the part that is always there. #}
+{% component feature_address(id: string, name: string, label: string, before: string, value: string, placeholder: string) %}
+{% <field id={id} label={label}> %}
+<div class="feature-address">
+    <span>{{ before }}</span>
+    <input class="input"
+           id="{{ id }}"
+           name="{{ name }}"
+           value="{{ value }}"
+           placeholder="{{ placeholder }}">
+</div>
+{% </field> %}
+{% endcomponent feature_address %}
+{# What a page says in a language. `language`: a `Language` of `feature_pages.rs`. #}
+{% component feature_page_language(language, text, is_shown: bool) %}
+{% set written = language.written %}
+{% set name = "content." ~ language.id %}
+<div class="feature-editor"
+     id="panel-{{ language.id }}"
+     role="tabpanel"
+     aria-labelledby="tab-{{ language.id }}"
+     data-language="{{ language.id }}"
+     {% if not is_shown %}hidden{% endif %}>
+    <section>
+        <h3>{{ text.cns_ftp_seo }}</h3>
+        {{ <feature_text name={name ~ ".name"} label={text.cns_ftp_name} value={written.name} shown={language.name_shown} /> }}
+        {{ <feature_text name={name ~ ".title"} label={text.cns_ftp_title} value={written.title} shown={language.title_shown} /> }}
+        {{ <feature_text name={name ~ ".description"} label={text.cns_ftp_description} value={written.description} rows={2} shown={language.description_shown} /> }}
+    </section>
+    <section>
+        <h3>{{ text.cns_ftp_head }}</h3>
+        {{ <feature_text name={name ~ ".h1"} label={text.cns_ftp_h1} value={written.h1} /> }}
+        {{ <feature_text name={name ~ ".lead"} label={text.cns_ftp_lead} value={written.lead} rows={3} /> }}
+    </section>
+    <section data-rows data-ends>
+        <header>
+            <h3>{{ text.cns_ftp_sections }}</h3>
+            <button class="btn btn-ghost btn-sm" type="button" data-adds>
+                {{ <icon name="plus" size={14} /> }}
+                {{ text.cns_ftp_section_add }}
+            </button>
+        </header>
+        {% for section in written.sections %}
+            {{ <feature_section item={name ~ ".sections"} text={text} title={section.h2} content={section.body} points={section.points} /> }}
+        {% endfor %}
+        <template>{{ <feature_section item={name ~ ".sections"} text={text} /> }}</template>
+    </section>
+    <section data-rows>
+        <header>
+            <h3>{{ text.cns_ftp_faq }}</h3>
+            <button class="btn btn-ghost btn-sm" type="button" data-adds>
+                {{ <icon name="plus" size={14} /> }}
+                {{ text.cns_ftp_faq_add }}
+            </button>
+        </header>
+        <p>{{ text.cns_ftp_faq_about }}</p>
+        {% for question in written.faq %}
+            {{ <feature_question item={name ~ ".faq"} text={text} question={question.q} answer={question.a} /> }}
+        {% endfor %}
+        <template>{{ <feature_question item={name ~ ".faq"} text={text} /> }}</template>
+    </section>
+</div>
+{% endcomponent feature_page_language %}
+{# A text of a page. `shown`: how many characters a search engine shows of it. #}
+{% component feature_text(name: string, label: string, value: string, rows: integer = 1, shown: integer = 0) %}
+<label class="feature-text">
+    <span class="field__label">{{ label }}
+        {% if shown %}<small data-counts-of="{{ shown }}"></small>{% endif %}
+    </span>
+    {% if rows > 1 %}
+        <textarea class="input" name="{{ name }}" rows="{{ rows }}">{{ value }}</textarea>
+    {% else %}
+        <input class="input" name="{{ name }}" value="{{ value }}">
+    {% endif %}
+</label>
+{% endcomponent feature_text %}
+{# A section of a page. `item`: the list it goes in. `points`: its list, if any. #}
+{% component feature_section(item: string, text, title: string = "", content: string = "", points = "") %}
+<fieldset class="feature-row" data-row data-item="{{ item }}" data-part="sections">
+    <div class="feature-row__head">
+        <input class="input"
+               name="h2"
+               value="{{ title }}"
+               aria-label="{{ text.cns_ftp_section_title }}"
+               placeholder="{{ text.cns_ftp_section_title }}">
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-moves="up"
+                aria-label="{{ text.cns_ftp_up }}">{{ <icon name="chevron-up" size={15} /> }}</button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-moves="down"
+                aria-label="{{ text.cns_ftp_down }}">{{ <icon name="chevron-down" size={15} /> }}</button>
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-removes
+                aria-label="{{ text.cns_ftp_section_remove }}">{{ <icon name="trash" size={15} /> }}</button>
+    </div>
+    <textarea class="input"
+              name="body"
+              rows="3"
+              aria-label="{{ text.cns_ftp_section_text }}"
+              placeholder="{{ text.cns_ftp_section_text }}">{{ content }}</textarea>
+    <label class="feature-text">
+        <span class="field__label">{{ text.cns_ftp_section_points }}</span>
+        <textarea class="input" name="points" rows="3" data-lines>{% if points %}{% for point in points %}{{ point }}
+{% endfor %}{% endif %}</textarea>
+    </label>
+</fieldset>
+{% endcomponent feature_section %}
+{# A question of a page, with its answer. #}
+{% component feature_question(item: string, text, question: string = "", answer: string = "") %}
+<fieldset class="feature-row" data-row data-item="{{ item }}" data-part="faq">
+    <div class="feature-row__head">
+        <input class="input"
+               name="q"
+               value="{{ question }}"
+               aria-label="{{ text.cns_ftp_question }}"
+               placeholder="{{ text.cns_ftp_question }}">
+        <button class="btn btn-ghost btn-sm btn-icon"
+                type="button"
+                data-removes
+                aria-label="{{ text.cns_ftp_question_remove }}">{{ <icon name="trash" size={15} /> }}</button>
+    </div>
+    <textarea class="input"
+              name="a"
+              rows="3"
+              aria-label="{{ text.cns_ftp_answer }}"
+              placeholder="{{ text.cns_ftp_answer }}">{{ answer }}</textarea>
+</fieldset>
+{% endcomponent feature_question %}

@@ -1,17 +1,13 @@
 //! `/api/dashboard/guilds/{guild_id}/setup`: what is set, what is missing and
 //! where to set it, read from the settings themselves: a setting erased is to
-//! do again. As the bot's `setupJourney.ts`, in the server's language.
+//! do again. As the bot's `setupJourney.ts`, but in the visitor's language.
 use std::borrow::Cow;
 
 use runique::prelude::serde_json::json;
-use runique::{
-    prelude::*,
-    translation::{t, with_lang},
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::DerivePartialModel;
 
-use super::{access::InGuild, language, not_found};
+use super::{access::InGuild, not_found};
 use crate::{
     common::response::{Failure, json_error},
     entities::{dashboard_feature_config as feature, guild, welcome_config},
@@ -27,7 +23,6 @@ struct Settings {
     moderator_role_id: Option<String>,
     regulation_channel_id: Option<String>,
     timezone: String,
-    language: Option<String>,
     ticket_category_id: Option<String>,
     ticket_staff_role_id: Option<String>,
     ticket_channel_id: Option<String>,
@@ -81,7 +76,7 @@ pub async fn setup_journey(
     let Some(progress) = Progress::read(&engine.db, id).await? else {
         return Ok(not_found());
     };
-    let steps = progress.spoken_steps(id).await;
+    let steps = progress.steps();
     let done = steps.iter().filter(|step| step.done).count();
     Ok(Json(json!({
         "steps": steps,
@@ -126,12 +121,6 @@ impl Progress {
             modules,
             welcomes: welcome.is_some_and(|(on, channel)| on && is_filled(channel.as_deref())),
         }))
-    }
-
-    /// In the language of the server `id`, theirs.
-    pub async fn spoken_steps(&self, id: &str) -> Vec<Step<'_>> {
-        let lang = language::spoken(id, self.settings.language.as_deref()).await;
-        with_lang(lang, async { self.steps() }).await
     }
 
     /// In the language of the moment.

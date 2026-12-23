@@ -7,7 +7,7 @@
 //! whole list takes the right to delete.
 pub mod card_thread;
 pub mod cards;
-mod planning_tasks;
+pub(in crate::guild) mod planning_tasks;
 mod sent;
 mod shown;
 pub mod steps;

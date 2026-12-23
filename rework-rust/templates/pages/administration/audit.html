@@ -47,11 +47,11 @@
             <label class="admin-tools__search">
                 {{ <icon name="search" size={15} /> }}
                 <input type="search"
-                       id="audit-search"
                        value="{{ audit.search }}"
                        placeholder="{{ text.cns_aud_search }}"
                        aria-label="{{ text.cns_aud_search }}"
-                       autocomplete="off">
+                       autocomplete="off"
+                       data-searches="search">
                 <button type="button"
                         data-clears
                         aria-label="{{ text.cns_search_clear }}"
@@ -99,12 +99,12 @@
                     {% endfor %}
                 </div>
                 {% if audit.more %}
-                    <a class="audit-more" href="{{ audit.more }}" data-more>{{ text.cns_aud_more }}</a>
+                    <a class="console-load" href="{{ audit.more }}" data-more>{{ text.cns_aud_more }}</a>
                 {% endif %}
             </div>
         </div>
         <dialog class="modal drawer"
-                id="audit-drawer"
+                id="line-drawer"
                 aria-labelledby="audit-drawer-title">
             <div data-opened></div>
         </dialog>
@@ -113,5 +113,11 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/audit.js" %}'></script>
+            src='{% static "js/pages/administration/shared/typed_search.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/opened_line.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/supervision/audit.js" %}'></script>
 {% endblock scripts %}

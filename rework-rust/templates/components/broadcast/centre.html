@@ -1,0 +1,148 @@
+{# Whether the draft may go out, and the buttons that send it. What is shown
+   follows the draft: `compose.js` turns each `data-shown-when` on or off and
+   writes each `data-written`. #}
+{% component broadcast_state(text) %}
+<span data-shown-when="incomplete">{{ <admin_badge label={text.cns_bc_state_incomplete} tone="warning" size="sm" /> }}</span>
+<span data-shown-when="planned" hidden>{{ <admin_badge label={text.cns_bc_state_planned} tone="info" size="sm" /> }}</span>
+<span data-shown-when="ready" hidden>{{ <admin_badge label={text.cns_bc_state_ready} tone="success" size="sm" /> }}</span>
+{% endcomponent broadcast_state %}
+{# Over the draft. #}
+{% component broadcast_bar(broadcast, text) %}
+<div class="bc-bar">
+    <span class="bc-bar__icon">{{ <icon name="send" size={18} /> }}</span>
+    <div class="bc-bar__about">
+        <p><b>{{ text.cns_bc_bar_title }}</b> {{ <broadcast_state text={text} /> }}</p>
+        <small data-written="summary"></small>
+    </div>
+    <div class="bc-bar__actions">
+        <span id="bc-templates-button" data-live-part="">
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-opens="bc-templates"
+                    aria-haspopup="dialog"
+                    title="{{ text.cns_bc_templates_title }}">{{ <icon name="bookmark" size={13} /> }}{{ broadcast.templates.button }}</button>
+        </span>
+        <button class="btn btn-secondary btn-sm" type="button" data-resets title="{{ text.cns_bc_reset_title }}">
+            {{ <icon name="rotate-ccw" size={13} /> }}{{ text.common_reset }}
+        </button>
+        <button class="btn btn-secondary btn-sm"
+                type="button"
+                data-simulates
+                data-title="{{ text.cns_bc_dry_title }}"
+                disabled>
+            {{ <icon name="play" size={12} /> }}
+            <span data-shown-when="rested">{{ text.cns_bc_dry }}</span>
+            <span data-shown-when="drying" hidden>{{ text.cns_bc_drying }}</span>
+        </button>
+        <button class="btn btn-primary btn-sm" type="button" data-asks-to-send disabled>
+            <span data-shown-when="now">{{ <icon name="send" size={13} /> }}{{ text.cns_bc_broadcast }}</span>
+            <span data-shown-when="later" hidden>{{ <icon name="clock" size={13} /> }}{{ text.ste_schedule }}</span>
+        </button>
+    </div>
+</div>
+{% endcomponent broadcast_bar %}
+{# Beside the draft. #}
+{% component broadcast_centre(text) %}
+{% set checks = [["hash", text.cns_bc_pre_source, "source", "sourceAbout"], ["clock", text.cns_bc_pre_mode, "mode", "modeAbout"], ["file-text", text.cns_bc_pre_content, "length", "pictures"]] %}
+{% <admin_card title={text.cns_bc_centre} icon="send" tone="primary"> %}
+<div class="bc-stack">
+    <div class="bc-label bc-label--ruled">
+        <span>{{ text.cns_bc_preflight }}</span>
+        {{ <broadcast_state text={text} /> }}
+    </div>
+    <dl class="bc-checked">
+        {% for check in checks %}
+            <div>
+                <dt>{{ <icon name={check[0]} size={11} /> }}{{ check[1] }}</dt>
+                <dd>
+                    <b data-written="{{ check[2] }}"></b>
+                    <small data-written="{{ check[3] }}"></small>
+                </dd>
+            </div>
+        {% endfor %}
+    </dl>
+    <div class="bc-alert" data-shown-when="unread" hidden>
+        <b>{{ <icon name="alert-triangle" size={13} /> }}<span data-written="unread"></span></b>
+    </div>
+    <div class="bc-alert" data-shown-when="sourceless" hidden>
+        <b>{{ <icon name="alert-triangle" size={13} /> }}{{ text.cns_bc_no_source }}</b>
+        <p>{{ text.cns_bc_no_source_about }}</p>
+        <button class="bc-link" type="button" data-goes-to-view="channels">{{ text.cns_bc_no_source_go }}</button>
+    </div>
+    <div class="bc-alert bc-alert--info" data-shown-when="simulated" role="status" hidden>
+        <b>{{ <icon name="check-circle" size={13} /> }}{{ text.cns_bc_dry_ok }}</b>
+        <p>{{ text.cns_bc_dry_about }}</p>
+        <ul data-warnings></ul>
+    </div>
+    <p class="bc-reason" data-shown-when="incomplete">{{ <icon name="info" size={14} /> }}<span data-written="reason"></span></p>
+    <button class="btn btn-primary bc-send" type="button" data-asks-to-send disabled>
+        <span data-shown-when="now">{{ <icon name="send" size={15} /> }}{{ text.cns_bc_send_all }}</span>
+        <span data-shown-when="later" hidden>{{ <icon name="clock" size={15} /> }}{{ text.cns_bc_send_plan }}</span>
+        <small data-written="sendAbout"></small>
+    </button>
+    <div class="bc-halves">
+        <button class="btn btn-secondary" type="button" data-simulates disabled>
+            {{ <icon name="play" size={12} /> }}
+            <span data-shown-when="rested">{{ text.cns_bc_dry }}</span>
+            <span data-shown-when="drying" hidden>{{ text.cns_bc_drying }}</span>
+        </button>
+        <button class="btn btn-secondary"
+                type="button"
+                data-keeps
+                data-why="{{ text.common_reason_fill_field }}"
+                disabled>{{ <icon name="bookmark" size={12} /> }}{{ text.embed_builder_save_template_btn }}</button>
+    </div>
+</div>
+{% </admin_card> %}
+{% endcomponent broadcast_centre %}
+{# The card as Discord will show it, drawn by `preview.js`. #}
+{% component broadcast_preview(text, lang: string) %}
+{% <admin_card title={text.wfm_preview} icon="eye"> %}
+{% <discord_scope class_name="bc-preview" locale={lang}> %}
+<div class="discord-message-preview__message" data-embed-preview>
+    <img src="/favicon.svg" alt="">
+    <div>
+        <p>
+            <strong>Kotbo</strong>
+            <span class="discord-message-preview__bot">BOT</span>
+            <time data-part="now"></time>
+        </p>
+        <article class="discord-embed-preview bc-preview__card">
+            <div class="bc-preview__picture bc-preview__picture--thumbnail" data-part="thumbnail" hidden>
+                <img alt="">
+                <span title="{{ text.cns_bc_img_lost }}" hidden>{{ <icon name="image-off" size={20} /> }}</span>
+            </div>
+            <h3 class="discord-embed-preview__title" data-part="title"></h3>
+            <div class="discord-embed-preview__body discord-markdown" data-part="body"></div>
+            <div class="bc-preview__picture" data-part="image" hidden>
+                <img alt="">
+                <span title="{{ text.cns_bc_img_lost }}" hidden>{{ <icon name="image-off" size={28} /> }}</span>
+            </div>
+            <p class="discord-embed-preview__footer" data-part="footer"></p>
+        </article>
+        <p class="bc-preview__empty" data-part="empty">{{ text.cns_bc_preview_empty }}</p>
+    </div>
+</div>
+{% </discord_scope> %}
+{% </admin_card> %}
+{% endcomponent broadcast_preview %}
+{# What the last broadcast didn't reach. #}
+{% component broadcast_failures(text) %}
+<div data-shown-when="failed" hidden>
+    {% <admin_card title={text.cns_bc_failures} icon="alert-triangle" tone="danger"> %}
+    <ul class="bc-failures" data-failures></ul>
+    <template data-failure="FAILED">
+        <li>
+            <p>{{ <admin_badge label={text.adm_announce_failed} tone="danger" size="sm" /> }}<b></b></p>
+            <small></small>
+        </li>
+    </template>
+    <template data-failure="SKIPPED">
+        <li>
+            <p>{{ <admin_badge label={text.cns_bc_rep_skipped} tone="warning" size="sm" /> }}<b></b></p>
+            <small></small>
+        </li>
+    </template>
+    {% </admin_card> %}
+</div>
+{% endcomponent broadcast_failures %}

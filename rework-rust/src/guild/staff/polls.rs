@@ -1,10 +1,10 @@
 //! `/staff/polls`: what the staff votes on. Reading, voting and closing;
 //! opening a poll announces it on Discord and stays with the bot.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::OnConflict;
 
-use super::enter;
+use super::{enter, refused, written};
 use crate::{
     cache::shared_with_bot::forget_server_at_once,
     common::{db::now, format::iso_date, request::JsonBody, response::Failure, sent_values::text},
@@ -15,22 +15,16 @@ use crate::{
     },
     guild::{
         access::{InGuild, Own},
-        journal,
         network::data_server,
     },
 };
 
-const JOURNAL: &str = "Staff Management";
 /// Every vote counts the same.
 const WEIGHT: f64 = 1.0;
 
 #[derive(Deserialize)]
 pub struct PollInPath {
     poll_id: String,
-}
-
-fn refused(status: StatusCode, why: &'static str) -> Failure {
-    Failure::refused(status, &t(why))
 }
 
 /// The line of `user_id` in the staff of the server, the oldest one where an
@@ -253,14 +247,6 @@ pub async fn close(
     }
 
     let details = format!("Sondage clôturé: {poll_id}");
-    let entry = journal::Entry {
-        module: JOURNAL,
-        action: "Clôture sondage staff",
-        details: &details,
-        kind: "Manuel",
-        channel_id: None,
-    };
-    journal::note(db, &member, entry).await;
-    forget_server_at_once(&engine, &member.guild_id).await;
+    written(&engine, &member, "Clôture sondage staff", &details).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

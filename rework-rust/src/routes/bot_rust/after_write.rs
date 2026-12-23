@@ -22,6 +22,9 @@ pub const DETECTION_DECISIONS: &str = "detection_decisions";
 /// Two accounts confirmed to be one member's: the bot gives them the same clan
 /// on Discord. Told with `user1Id` and `user2Id`.
 pub const LINKED_ACCOUNTS: &str = "linked_accounts";
+/// A server joined or left a network: the bot keeps in memory which servers
+/// share their data.
+pub const NETWORK_SCOPE: &str = "network_scope";
 
 const LONGEST_WAIT: Duration = Duration::from_secs(5);
 

@@ -1,0 +1,27 @@
+{# A search the server answers, sent once it is validated. `asked`: what is
+   searched. `needed`: nothing shows without it. What else the address keeps
+   goes between its tags. #}
+{% component admin_search_form(action: string, asked: string, placeholder: string, clear: string, find: string, needed: bool = false) %}
+<form class="admin-search" action="{{ action }}" data-in-place>
+    <label class="admin-tools__search">
+        {{ <icon name="search" size={15} /> }}
+        <input type="search"
+               id="searched"
+               name="q"
+               value="{{ asked }}"
+               placeholder="{{ placeholder }}"
+               aria-label="{{ placeholder }}"
+               autocomplete="off"
+               {% if needed %}required{% endif %}>
+        <button type="button"
+                data-clears
+                aria-label="{{ clear }}"
+                {% if not asked %}hidden{% endif %}>{{ <icon name="x" size={13} /> }}</button>
+    </label>
+    <button class="btn btn-secondary btn-md">
+        {{ <icon name="search" size={13} /> }}
+        {{ find }}
+    </button>
+    {% if body %}{{ body }}{% endif %}
+</form>
+{% endcomponent admin_search_form %}

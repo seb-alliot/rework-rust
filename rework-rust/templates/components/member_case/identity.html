@@ -65,10 +65,10 @@
                         {% if change.kind == "bio" %}
                             {% if change.old %}
                                 <p class="case-bio">
-                                    <s>« {{ change.old }} »</s>
+                                    <s>{{ text.cns_bc_ok_quote | replace(from="{text}", to=change.old) }}</s>
                                 </p>
                             {% endif %}
-                            {% if change.new %}<p class="case-bio">« {{ change.new }} »</p>{% endif %}
+                            {% if change.new %}<p class="case-bio">{{ text.cns_bc_ok_quote | replace(from="{text}", to=change.new) }}</p>{% endif %}
                         {% else %}
                             <div class="case-change case-change--{{ change.kind }}">
                                 {% if change.kind == "avatar" %}

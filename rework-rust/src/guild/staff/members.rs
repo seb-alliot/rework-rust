@@ -1,13 +1,18 @@
-//! `GET /staff/members`: the whole staff, each with their active warnings,
+//! `/staff/members`: the whole staff, each with their active warnings,
 //! their blacklist, their ongoing trial periods and their grade in each pole.
 //!
 //! The pages of the absences and of the planning only ask whether someone is
 //! blacklisted or on trial: without the section, that much stays and the
 //! reason goes.
+//!
+//! Adding someone, changing their grade and suspending them stay with the bot:
+//! they give and take Discord roles.
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
-use super::{DIRECTORY, grades_from_discord, member_sheet::shown_warning, poles};
+use super::{
+    DIRECTORY, enter, grades_from_discord, member_sheet::shown_warning, poles, refused, written,
+};
 use crate::{
     common::{format::iso_date, response::Failure},
     entities::{
@@ -153,4 +158,46 @@ fn shown_entry(entry: &blacklist::Model, in_full: bool) -> Value {
         "createdAt": iso_date(&entry.created_at),
         "updatedAt": iso_date(&entry.updated_at),
     })
+}
+
+#[derive(Deserialize)]
+pub struct AccountInPath {
+    user_id: String,
+}
+
+/// `POST /staff/members/{user_id}/tutor`: makes the member a tutor, or no
+/// longer one.
+pub async fn switch_tutor(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Path(AccountInPath { user_id }): Path<AccountInPath>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+
+    let Some(staff) = staff_member::Entity::find()
+        .filter(staff_member::Column::GuildId.eq(data_id))
+        .filter(staff_member::Column::UserId.eq(user_id.as_str()))
+        .one(db)
+        .await?
+    else {
+        return Err(refused(StatusCode::NOT_FOUND, "api.staff_member_not_found"));
+    };
+    let staff = staff_member::ActiveModel {
+        is_tutor: Set(!staff.is_tutor),
+        id: Set(staff.id),
+        ..Default::default()
+    }
+    .update(db)
+    .await?;
+
+    let (action, state) = if staff.is_tutor {
+        ("Activation tuteur", "ON")
+    } else {
+        ("Désactivation tuteur", "OFF")
+    };
+    let details = format!("Statut tuteur modifié pour {user_id}: {state}");
+    written(&engine, &member, action, &details).await;
+    Ok(Json(json!({ "member": rows::staff_member(&staff) })).into_response())
 }

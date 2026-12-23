@@ -111,9 +111,12 @@ impl Overview {
             ],
             missing: (!missing.is_empty()).then(|| {
                 format!(
-                    "{} « {} » {}",
+                    "{} {} {}",
                     text_with("mgmt_missing_channels", &[("list", &missing.join(", "))]),
-                    text("mgmt_tab_channels_roles"),
+                    text_with(
+                        "cns_bc_ok_quote",
+                        &[("text", &text("mgmt_tab_channels_roles"))]
+                    ),
                     text("mgmt_to_configure"),
                 )
             }),

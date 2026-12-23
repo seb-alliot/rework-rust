@@ -484,7 +484,7 @@ fn hour(milliseconds: i64) -> String {
 }
 
 /// `3 j 4 h`, `4 h 12 min` or `12 min`.
-fn uptime(seconds: i64) -> String {
+pub(super) fn uptime(seconds: i64) -> String {
     let (days, hours, minutes) = (
         seconds / 86_400,
         seconds % 86_400 / 3600,

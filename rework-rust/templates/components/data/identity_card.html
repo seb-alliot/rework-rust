@@ -1,7 +1,11 @@
 {# Optional HTML badges are pre-rendered trusted snippets; image/fact actions become ordinary links.
-   A picture without `src` shows its `initial` over its `color`. #}
-{% component identity_card(title: string, subtitle: string = "", banner_url: string = "", square: bool = false, pictures = [], badges_html = "", facts = []) %}
-<section class="identity-card">
+   A picture without `src` shows its `initial` over its `color`.
+   `banner_from` is where `identity_card.js` reads the banner of now: the card turns a
+   loading mark until it answers. #}
+{% component identity_card(title: string, subtitle: string = "", banner_url: string = "", banner_from: string = "", square: bool = false, pictures = [], badges_html = "", facts = []) %}
+<section class="identity-card"
+         {% if banner_from %}data-banner-from="{{ banner_from }}" aria-busy="true"{% endif %}>
+    {% if banner_from %}<span class="identity-card__loading" aria-hidden="true"></span>{% endif %}
     {% if banner_url %}
         <img class="identity-card__banner"
              src="{{ banner_url }}"

@@ -1,9 +1,8 @@
 //! `/api/dashboard/guilds/{guild_id}/tickets`: the support of the server.
-use crate::bot::relay::forward_to_bot;
 use crate::guild::tickets::{
     agents, blacklist, change_settings, channel_name, deletion_lock, inbox, macros,
-    out_of_archives, satisfaction, settings, signature, statistics, ticket_sheet,
-    transcript_reading, transcripts,
+    out_of_archives, priority_and_tags, satisfaction, settings, signature, statistics,
+    ticket_sheet, transcript_reading, transcripts,
 };
 use runique::prelude::*;
 
@@ -11,8 +10,7 @@ pub fn routes() -> Routes {
     urlpatterns! {
         "/api/dashboard/guilds/{guild_id}/tickets" => get(inbox::read), name = "tickets",
         "/api/dashboard/guilds/{guild_id}/tickets/agents" => get(agents::read), name = "ticket_agents",
-        // Adding someone to the list finds them on Discord: the bot does it.
-        "/api/dashboard/guilds/{guild_id}/tickets/blacklist" => get(blacklist::read).post(forward_to_bot), name = "ticket_blacklist",
+        "/api/dashboard/guilds/{guild_id}/tickets/blacklist" => get(blacklist::read).post(blacklist::add), name = "ticket_blacklist",
         "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}" => get(ticket_sheet::read), name = "ticket",
         "/api/dashboard/guilds/{guild_id}/tickets/macros" => get(macros::read).post(macros::add), name = "ticket_macros",
         "/api/dashboard/guilds/{guild_id}/tickets/macros/{macro_id}" => patch(macros::change).delete(macros::remove), name = "ticket_macro",
@@ -26,6 +24,7 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/lock" => post(deletion_lock::lock), name = "ticket_lock",
         "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/unlock" => post(deletion_lock::unlock), name = "ticket_unlock",
         "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/rename" => post(channel_name::rename), name = "ticket_rename",
+        "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/properties" => patch(priority_and_tags::change), name = "ticket_properties",
         "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/unarchive" => post(out_of_archives::unarchive), name = "ticket_unarchive",
         "/api/dashboard/guilds/{guild_id}/tickets/blacklist/{user_id}" => delete(blacklist::remove), name = "ticket_blacklist_entry",
         "/api/dashboard/guilds/{guild_id}/satisfaction" => get(satisfaction::read), name = "satisfaction",

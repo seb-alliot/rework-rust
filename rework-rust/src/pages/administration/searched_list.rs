@@ -20,7 +20,7 @@ pub struct ListTools {
 #[derive(Serialize)]
 struct Pick {
     /// Among the `data-states` of a row; empty for all of them.
-    state: &'static str,
+    state: String,
     label: String,
     count: String,
 }
@@ -40,7 +40,7 @@ impl ListTools {
             picks: picks
                 .iter()
                 .map(|(state, label, count)| Pick {
-                    state,
+                    state: (*state).to_string(),
                     label: text(label),
                     count: number(*count as i64),
                 })
@@ -48,5 +48,16 @@ impl ListTools {
             one: text(counted.0),
             many: text(counted.1),
         }
+    }
+
+    /// One more pick, for a name that isn't a text of ours.
+    pub fn and(mut self, state: String, label: String, count: usize) -> Self {
+        let count = number(count as i64);
+        self.picks.push(Pick {
+            state,
+            label,
+            count,
+        });
+        self
     }
 }

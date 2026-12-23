@@ -105,7 +105,7 @@
                     src='{% static "components/forms/dependent_fields.js" %}'></script>
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/community/tournament_studio.js" %}'></script>
+                    src='{% static "js/pages/dashboard/community/tournaments/tournament_studio.js" %}'></script>
             <script {% csp %}
                     type="module"
                     src='{% static "components/forms/live_errors.js" %}'></script>
@@ -123,7 +123,7 @@
             {% if sheet.follows %}
                 <script {% csp %}
                         type="module"
-                        src='{% static "js/pages/dashboard/community/tournament_draw.js" %}'></script>
+                        src='{% static "js/pages/dashboard/community/tournaments/tournament_draw.js" %}'></script>
             {% else %}
                 <script {% csp %}
                         type="module"
@@ -138,17 +138,17 @@
                         src='{% static "components/forms/ordered_rows.js" %}'></script>
                 <script {% csp %}
                         type="module"
-                        src='{% static "js/pages/dashboard/community/tournament_entrants.js" %}'></script>
+                        src='{% static "js/pages/dashboard/community/tournaments/tournament_entrants.js" %}'></script>
             {% endif %}
             {% if sheet.match_form %}
                 <script {% csp %}
                         type="module"
-                        src='{% static "js/pages/dashboard/community/tournament_places.js" %}'></script>
+                        src='{% static "js/pages/dashboard/community/tournaments/tournament_places.js" %}'></script>
             {% endif %}
             {% if sheet.hand_layout %}
                 <script {% csp %}
                         type="module"
-                        src='{% static "js/pages/dashboard/community/tournament_hand_layout.js" %}'></script>
+                        src='{% static "js/pages/dashboard/community/tournaments/tournament_hand_layout.js" %}'></script>
             {% endif %}
         {% else %}
             <script {% csp %}

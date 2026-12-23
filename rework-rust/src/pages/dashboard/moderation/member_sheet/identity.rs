@@ -27,6 +27,9 @@ pub struct Identity {
     pub name: String,
     handle: String,
     banner_url: String,
+    /// Where the page asks for the banner Discord has now: the bot's answer
+    /// shows the one it knew, without waiting for Discord.
+    banner_from: String,
     pictures: Vec<Picture>,
     server_tag: Option<Tag>,
     boost: Option<BoostBadge>,
@@ -110,6 +113,7 @@ impl Identity {
                 .and_then(|profile| profile.banner_url.clone())
                 .filter(|url| url.starts_with(DISCORD_IMAGES))
                 .unwrap_or_default(),
+            banner_from: format!("/api/dashboard/guilds/{guild_id}/members/{id}/banner"),
             pictures: vec![Picture {
                 src: own_avatar(profile.and_then(|profile| profile.avatar_url.as_deref())),
                 alt: name.clone(),

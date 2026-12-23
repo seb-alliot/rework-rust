@@ -65,7 +65,7 @@
                              data-ahead="{{ shown.follow.ahead | json_encode }}">
                         <div class="field">
                             <label class="field__label" for="follow-entrant">{{ text.trn_follow_label }}</label>
-                            <select class="input" id="follow-entrant" data-search-select>
+                            <select class="input" id="follow-entrant" data-search-select data-no-result="{{ text.e6_searchable_select_no_results }}">
                                 <option value="">{{ text.trn_follow_none }}</option>
                                 {% for choice in shown.follow.choices %}
                                     <option value="{{ choice.id }}">{{ choice.name }}</option>

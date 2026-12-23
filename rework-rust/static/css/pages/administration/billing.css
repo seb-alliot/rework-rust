@@ -1,0 +1,10 @@
+/* `/admin/billing`. */
+.billing-panel { display: grid; gap: 1.5rem; }
+.billing-panel form, .billing-panel section { display: grid; gap: 0.875rem; }
+.billing-panel form { justify-items: start; }
+.billing-panel form .field { width: 100%; }
+.billing-panel form + section, .billing-panel section + form { padding-top: 1.5rem; border-top: 1px solid var(--outline-variant); }
+.billing-panel h3 { font-size: 0.875rem; font-weight: 600; }
+.billing-panel__badges, .billing-panel__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.billing-panel__sheet { display: inline-flex; align-items: center; gap: 0.25rem; justify-self: start; color: var(--primary-color); font-size: 0.8125rem; font-weight: 600; text-decoration: none; }
+.billing-panel__sheet:hover { text-decoration: underline; }

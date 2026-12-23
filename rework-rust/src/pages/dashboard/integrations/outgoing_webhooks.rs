@@ -70,6 +70,7 @@ const TEXTS: &[&str] = &[
     "owh_form_name_ph",
     "owh_form_url",
     "owh_form_url_hint",
+    "owh_form_url_ph",
     "owh_header_delivery",
     "owh_header_event",
     "owh_header_event_id",

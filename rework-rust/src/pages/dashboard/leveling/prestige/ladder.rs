@@ -42,6 +42,9 @@ const DRAWN: &[&str] = &[
     "prg_decay_preview_safe",
     "prg_decay_preview_desc",
     "prg_decay_preview",
+    "prg_decay_lost_value",
+    "prg_decay_share_value",
+    "prg_streak_days",
     "prg_load_error",
 ];
 

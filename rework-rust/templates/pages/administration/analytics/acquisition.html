@@ -1,0 +1,67 @@
+{% extends "layouts/administration.html" %}
+{# `analytics`: a `Page<Acquisition>` of `pages/administration/analytics/`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/analytics.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    {{ <admin_analytics_actions head={analytics.head} /> }}
+{% endblock actions %}
+{% block content %}
+    {% set text = analytics.text %}
+    {% set shown = analytics.shown %}
+    <div class="console__parts" id="acquisition" data-live-part="">
+        {% if analytics.failure %}{{ <admin_analytics_failure failure={analytics.failure} retry={analytics.head.text.cns_retry} /> }}{% endif %}
+        {% if shown.funnel %}
+            {% set funnel = shown.funnel %}
+            {{ <admin_still_figures label={text.cns_an_acq_figures} figures={funnel.figures} compared_to={text.anx_delta_vs_previous} /> }}
+            {% <admin_card title={text.cns_an_acq_funnel} description={text.cns_an_acq_funnel_about}> %}
+            {{ <bar_list items={funnel.steps} empty={text.cns_an_acq_funnel_none} /> }}
+            {% </admin_card> %}
+            <div class="analytics-columns">
+                {% <admin_card title={text.cns_an_acq_sources} description={text.cns_an_acq_sources_about}> %}
+                {{ <bar_list items={funnel.sources} empty={text.cns_an_acq_sources_none} /> }}
+                {% </admin_card> %}
+                {% set idle %}
+                    {% if funnel.idle %}
+                        <a class="btn {% if funnel.idle.is_on %}btn-primary{% else %}btn-secondary{% endif %} btn-sm"
+                           href="{{ funnel.idle.href }}">{{ funnel.idle.label }}</a>
+                    {% endif %}
+                {% endset %}
+                {% <admin_card title={text.cns_an_acq_buttons} description={text.cns_an_acq_buttons_about} actions={idle}> %}
+                {{ <bar_list items={funnel.buttons} empty={text.cns_an_acq_buttons_none} /> }}
+                {% </admin_card> %}
+            </div>
+        {% endif %}
+        {% if shown.setup %}
+            {% <admin_card title={text.cns_an_acq_setup} description={text.cns_an_acq_setup_about}> %}
+            <dl class="analytics-facts">
+                {% for figure in shown.setup.figures %}
+                    <div>
+                        <dt>{{ figure.label }}</dt>
+                        <dd>{{ figure.value }}</dd>
+                    </div>
+                {% endfor %}
+            </dl>
+            <h3 class="analytics-label">{{ text.cns_an_acq_drops }}</h3>
+            {{ <bar_list items={shown.setup.drops} color="var(--error-color)" empty={text.cns_an_acq_drops_none} /> }}
+            {% </admin_card> %}
+        {% endif %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/analytics/exported_file.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/analytics/kept_filters.js" %}'></script>
+{% endblock scripts %}

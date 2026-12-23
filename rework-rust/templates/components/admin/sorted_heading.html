@@ -1,0 +1,10 @@
+{# The heading of a column that sorts its table (`searched_list.js`). `by`: the
+   `data-sort-…` of the rows. `order`: `ascending` or `descending` when the table
+   comes sorted by it. #}
+{% component sorted_heading(label: string, by: string, order: string = "", class: string = "") %}
+<th scope="col"
+    {% if class %}class="{{ class }}"{% endif %}
+    {% if order %}aria-sort="{{ order }}"{% endif %}>
+    <button type="button" data-sorts="{{ by }}">{{ label }}{{ <icon name="chevron-down" size={12} /> }}</button>
+</th>
+{% endcomponent sorted_heading %}

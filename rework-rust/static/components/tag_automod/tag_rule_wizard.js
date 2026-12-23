@@ -48,8 +48,8 @@ function targetReady() {
 
 function targetLabel() {
   if (value('targetType') === 'SERVER') return fields.targetName.value || fields.targetGuildId.value;
-  if (isBulk()) return bulkTags().tags.map((tag) => `« ${tag} »`).join(', ');
-  return `« ${fields.pattern.value} »`;
+  if (isBulk()) return bulkTags().tags.map((tag) => say('cns_bc_ok_quote', { text: tag })).join(', ');
+  return say('cns_bc_ok_quote', { text: fields.pattern.value });
 }
 
 /** The rule as the bot takes it. */

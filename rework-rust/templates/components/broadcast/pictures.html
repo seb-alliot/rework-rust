@@ -1,0 +1,105 @@
+{# The two pictures of an announcement: a link, or a file Kotbo hosts, dropped,
+   pasted or picked. `pictures.js` says whether Discord will show it. #}
+{% component broadcast_pictures(broadcast, text) %}
+{% <admin_card title={text.cns_bc_visuals} description={text.cns_bc_visuals_desc} icon="image" tone="info"> %}
+<div class="bc-pictures">
+    {{ <broadcast_picture name="imageUrl" label={text.cns_bc_image} broadcast={broadcast} text={text} /> }}
+    {{ <broadcast_picture name="thumbnailUrl" label={text.giv_cfg_thumbnail_label} broadcast={broadcast} text={text} square={true} /> }}
+</div>
+{% </admin_card> %}
+{% endcomponent broadcast_pictures %}
+{% component broadcast_picture(name: string, label: string, broadcast, text, square: bool = false) %}
+<div class="bc-picture{% if square %} bc-picture--square{% endif %}" data-picture-field>
+    <div class="bc-label">
+        <label class="field__label" for="bc-{{ name }}">{{ label }}</label>
+        <span data-level-is="ok" hidden>{{ <admin_badge label={text.cns_bc_img_ok} tone="success" size="sm" /> }}</span>
+        <span data-level-is="warning" hidden>{{ <admin_badge label={text.cns_bc_img_check} tone="warning" size="sm" /> }}</span>
+        <span data-level-is="error" hidden>{{ <admin_badge label={text.cns_bc_img_bad} tone="danger" size="sm" /> }}</span>
+        <span class="bc-picture__library" id="bc-library-{{ name }}" data-live-part="">
+            {% if broadcast.library.pictures %}
+                <button class="bc-link" type="button" data-opens-library="{{ name }}">{{ <icon name="image" size={11} /> }}{{ broadcast.library.button }}</button>
+            {% endif %}
+        </span>
+    </div>
+    <div class="bc-line">
+        <input class="input"
+               id="bc-{{ name }}"
+               type="url"
+               name="{{ name }}"
+               placeholder="{{ text.cns_bc_img_ph }}"
+               aria-describedby="bc-{{ name }}-said"
+               autocomplete="off">
+        <button class="btn btn-secondary" type="button" data-uploads data-busy="{{ text.pfm_sending }}">
+            {{ <icon name="upload" size={14} /> }}
+            <span>{{ text.cns_bc_img_upload }}</span>
+        </button>
+        <button class="btn btn-ghost btn-icon"
+                type="button"
+                data-empties-picture
+                aria-label="{{ text.cns_bc_img_remove }}"
+                title="{{ text.cns_bc_img_remove }}"
+                hidden>{{ <icon name="trash" size={14} /> }}</button>
+    </div>
+    <input type="file"
+           accept="image/png,image/jpeg,image/gif,image/webp"
+           aria-label="{{ label }}"
+           hidden>
+    <div class="bc-drop" role="button" tabindex="0" aria-label="{{ text.cns_bc_img_drop }}">
+        <img alt="{{ text.d1_dme_preview }}" hidden>
+        <div data-drop-says="none">
+            {{ <icon name="image" size={20} /> }}
+            <b>{{ text.cns_bc_img_drop_or }}</b>
+            <small>{{ broadcast.picture_kinds }}</small>
+        </div>
+        <div class="is-bad" data-drop-says="lost" hidden>
+            {{ <icon name="alert-triangle" size={20} /> }}
+            <b>{{ text.cns_bc_img_lost }}</b>
+            <small>{{ text.cns_bc_img_lost_about }}</small>
+        </div>
+        <div class="is-bad" data-drop-says="error" hidden>
+            {{ <icon name="alert-triangle" size={20} /> }}
+            <b>{{ text.cns_bc_img_link_bad }}</b>
+        </div>
+    </div>
+    <p class="bc-picture__said" id="bc-{{ name }}-said" data-picture-said hidden></p>
+</div>
+{% endcomponent broadcast_picture %}
+{# The pictures already hosted, under the tab « Images ». #}
+{% component broadcast_library(library, text) %}
+{% set used %}<span class="bc-used">{{ library.used }}</span>{% endset %}
+{% <admin_card title={text.cns_bc_media_card} description={text.cns_bc_media_desc} icon="image" tone="info" actions={used}> %}
+{% if library.failure %}
+    {{ <callout level="danger" text={library.failure} /> }}
+{% elif library.pictures %}
+    <ul class="bc-library">
+        {% for picture in library.pictures %}
+            <li>
+                <span class="bc-library__frame"><img src="{{ picture.url }}" alt="{{ picture.name }}" loading="lazy"></span>
+                <div class="bc-library__about">
+                    <b title="{{ picture.name }}">{{ picture.name }}</b>
+                    <small>{{ picture.weight }} · {{ picture.uses }}</small>
+                    <div class="bc-line">
+                        <button class="btn btn-secondary btn-sm" type="button" data-uses-picture="{{ picture.url }}">{{ text.tam_tpl_use }}</button>
+                        <button class="btn btn-ghost btn-sm btn-icon"
+                                type="button"
+                                data-copies-address="{{ picture.url }}"
+                                aria-label="{{ text.iv_copy_link }}"
+                                title="{{ text.iv_copy_link }}">{{ <icon name="copy" size={12} /> }}</button>
+                        <button class="btn btn-danger btn-sm btn-icon"
+                                type="button"
+                                data-writes="DELETE /api/admin/broadcast/media/{{ picture.id }}"
+                                data-confirms="{{ picture.question }}"
+                                data-tells-why
+                                data-says="{{ text.cns_bc_image_deleted }}"
+                                aria-label="{{ text.common_delete }}"
+                                title="{{ text.common_delete }}">{{ <icon name="trash" size={12} /> }}</button>
+                    </div>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    {{ <empty_state icon="image" title={text.cns_bc_media_none} description={text.cns_bc_media_none_about} /> }}
+{% endif %}
+{% </admin_card> %}
+{% endcomponent broadcast_library %}

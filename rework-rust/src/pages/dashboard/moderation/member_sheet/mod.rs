@@ -155,7 +155,8 @@ pub async fn member_sheet(
         .unwrap_or(SUMMARY);
     let zone = visit.timezone(&engine).await?;
     let (file_path, summary_path) = (
-        format!("{PATH}/{user_id}"),
+        // The banner is asked for by the page once shown: see `Identity::banner_from`.
+        format!("{PATH}/{user_id}?banner=later"),
         format!(
             "{PATH}/{user_id}/summary?days=90&tz={}",
             urlencoding::encode(zone.name())

@@ -27,7 +27,7 @@ pub struct Asked {
     period: Option<String>,
 }
 
-fn settings(saved: Option<&config::Model>, tiers: &[(i32, String)]) -> Value {
+pub(super) fn settings(saved: Option<&config::Model>, tiers: &[(i32, String)]) -> Value {
     // The tiers belong to the settings: without them there is none.
     let Some(saved) = saved else {
         return json!({

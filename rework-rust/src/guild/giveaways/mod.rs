@@ -1,9 +1,8 @@
 //! `/api/dashboard/guilds/{guild_id}/giveaways`: the draws of a server.
 //!
 //! Here is what the database alone answers: the settings, the configurations
-//! saved under a name, the items a draw may give, and removing a template.
-//! Running a draw or saving the settings posts on Discord and stays with the
-//! bot, which also checks what a template holds.
+//! saved under a name, the items a draw may give, and the templates. Running a
+//! draw or saving the settings posts on Discord and stays with the bot.
 mod appearance;
 mod entry_conditions;
 pub mod listing;
@@ -21,6 +20,7 @@ use crate::{
     guild::{
         access::InGuild,
         features::sections::{self, Sections},
+        journal,
         network::data_server,
     },
 };
@@ -33,6 +33,9 @@ enum Doing {
     /// Changing a saved configuration: for administrators and the roles
     /// given "Configure" on the section.
     ChangingSettings,
+    /// Writing what draws are run from: also for those who manage the draws on
+    /// Discord.
+    ChangingTemplate,
     /// Removing a saved configuration: for administrators and the roles
     /// given "Delete" on the section.
     RemovingSettings,
@@ -51,6 +54,9 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<String, Failu
         Doing::Reading => return Err(sections::closed(GIVEAWAYS)),
         Doing::ChangingSettings => is_admin || rights.can_configure,
         Doing::RemovingSettings => is_admin || rights.can_delete,
+        Doing::ChangingTemplate => {
+            is_admin || rights.can_configure || manages_draws(db, member).await?
+        }
         Doing::RemovingTemplate => {
             is_admin || rights.can_delete || manages_draws(db, member).await?
         }
@@ -59,7 +65,7 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<String, Failu
         Ok(data_server(db, &member.guild_id).await)
     } else {
         let why = match doing {
-            Doing::RemovingTemplate => t("api.giveaways_managers_only"),
+            Doing::ChangingTemplate | Doing::RemovingTemplate => t("api.giveaways_managers_only"),
             _ => t("api.admins_only"),
         };
         Err(Failure::refused(StatusCode::FORBIDDEN, &why))
@@ -90,4 +96,16 @@ async fn manages_draws(db: &ADb, member: &InGuild) -> Result<bool, Failure> {
         .flatten()
         .unwrap_or_default();
     Ok(manager_roles.iter().any(|role| known_member.has_role(role)))
+}
+
+/// Writes in the journal what was just done to what draws are run from.
+async fn note(db: &ADb, member: &InGuild, action: &str, details: &str) {
+    let entry = journal::Entry {
+        module: "Giveaways",
+        action,
+        details,
+        kind: "Manuel",
+        channel_id: None,
+    };
+    journal::note(db, member, entry).await;
 }

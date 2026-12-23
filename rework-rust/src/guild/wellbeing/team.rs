@@ -12,7 +12,7 @@ use crate::{
     cache::wellbeing_team,
     common::{format::is_discord_id, response::Failure},
     discord::{identities, server},
-    entities::wellbeing_case as case,
+    entities::{wellbeing_case as case, wellbeing_config as config},
     guild::access::InGuild,
 };
 
@@ -23,16 +23,24 @@ const TOO_MANY_CASES: i64 = 8;
 /// The size asked for a picture nobody sees here.
 const PICTURE: u16 = 64;
 
+/// Who is in a cell, with their name when it came along.
+pub type Members = Vec<(String, Option<String>)>;
+
 /// The members of the cell: those the owner named, then those whose role is in
 /// it, with their name when it came along. `None` when the bot must answer: a
 /// role would mean reading too many members, or Discord doesn't give them.
-pub async fn members(cell: &Cell) -> Option<Vec<(String, Option<String>)>> {
-    let Some(config) = &cell.config else {
-        return Some(Vec::new());
-    };
+pub async fn members(cell: &Cell) -> Option<Members> {
+    match &cell.config {
+        Some(config) => members_of(config).await,
+        None => Some(Vec::new()),
+    }
+}
+
+/// The same for the cell of any server, set as `config` says.
+pub async fn members_of(config: &config::Model) -> Option<Members> {
     let named = listed(&config.team_user_ids);
     let roles = listed(&config.team_role_ids);
-    let mut members: Vec<(String, Option<String>)> = Vec::new();
+    let mut members = Members::new();
     for id in named {
         if members.iter().all(|(known, _)| known != id) {
             members.push((id.clone(), None));
@@ -41,12 +49,14 @@ pub async fn members(cell: &Cell) -> Option<Vec<(String, Option<String>)>> {
     if roles.is_empty() {
         return Some(members);
     }
-    let server = server::server(cell.guild_id()).await.ok()?;
+    let server = server::server(&config.guild_id).await.ok()?;
     let count = (*server).as_ref()?.member_count?;
     if count > MOST_MEMBERS {
         return None;
     }
-    let holders = wellbeing_team::holding(cell.guild_id(), roles).await.ok()?;
+    let holders = wellbeing_team::holding(&config.guild_id, roles)
+        .await
+        .ok()?;
     for (id, name) in holders.iter() {
         match members.iter_mut().find(|(known, _)| known == id) {
             Some((_, unnamed)) => *unnamed = Some(name.clone()),

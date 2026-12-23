@@ -20,7 +20,13 @@ const STREAK_STEPS: [(i64, i64, i64, i64, i64); 5] = [
 ];
 
 /// What `gains.js` says as the settings change.
-const DRAWN: &[&str] = &["prg_streak_preview_peak", "prg_streak_preview_bar"];
+const DRAWN: &[&str] = &[
+    "percent",
+    "prg_streak_bonus_value",
+    "prg_streak_days",
+    "prg_streak_preview_bar",
+    "prg_streak_preview_peak",
+];
 
 #[derive(Serialize)]
 pub struct GainsTab {

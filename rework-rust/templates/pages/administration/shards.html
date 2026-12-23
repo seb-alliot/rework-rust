@@ -1,0 +1,143 @@
+{% extends "layouts/administration.html" %}
+{# `shards`: a `ShardsPage` of `pages/administration/shards.rs`. #}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/admin/stat.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/tiles.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/shards.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    {% set text = shards.text %}
+    <button class="btn btn-secondary btn-md" type="button" data-rereads>
+        {{ <icon name="refresh-cw" size={13} /> }}
+        {{ text.cns_shd_refresh }}
+    </button>
+    <button class="btn btn-danger btn-md"
+            type="button"
+            data-writes="POST /api/admin/shards/restart-all"
+            data-changes-parts
+            data-confirms="{{ text.cns_shd_restart_all_question }}"
+            data-confirms-label="{{ text.cns_shd_restart_all_yes }}"
+            data-confirms-tone="warning"
+            data-tells-why
+            data-says="{{ text.ashd_restart_all }}">
+        {{ <icon name="power" size={13} /> }}
+        {{ text.cns_shd_restart_all }}
+    </button>
+{% endblock actions %}
+{% block content %}
+    {% set text = shards.text %}
+    <div class="console__parts">
+        <div class="console__parts" id="shard-figures" data-live-part="">
+            {% if shards.failure %}{{ <callout level="danger" text={shards.failure} /> }}{% endif %}
+            {{ <admin_tiles tiles={shards.tiles} /> }}
+        </div>
+        <div class="shard-parts">
+            {% <admin_card title={text.cns_shd_config} description={text.cns_shd_mode} icon="settings" tone="primary"> %}
+            <form class="shard-config"
+                  id="shard-config"
+                  data-live-part=""
+                  data-writes="POST /api/admin/shards/reconfigure"
+                  data-stays
+                  data-tells-why
+                  data-says="{{ text.ashd_config_saved }}">
+                {% <field id="shard-mode" label={text.cns_shd_mode}> %}
+                <select class="input" id="shard-mode" name="mode">
+                    <option value="auto">{{ text.cns_shd_auto }}</option>
+                    <option value="fixed" {% if shards.is_fixed %}selected{% endif %}>{{ text.cns_shd_fixed }}</option>
+                </select>
+                {% </field> %}
+                {% <field id="shard-count" label={text.cns_shd_count} hint={text.cns_shd_count_auto}> %}
+                <input class="input"
+                       id="shard-count"
+                       name="shardCount"
+                       type="number"
+                       min="1"
+                       value="{{ shards.count }}"
+                       placeholder="{{ text.cns_shd_count_ph }}"
+                       aria-describedby="shard-count-help"
+                       data-number
+                       required
+                       {% if not shards.is_fixed %}disabled{% endif %}>
+                {% </field> %}
+                <button class="btn btn-primary btn-md btn-full">{{ text.cns_shd_apply }}</button>
+            </form>
+            {% </admin_card> %}
+            <div class="console__parts" id="shard-list" data-live-part="">
+                {% if shards.rows | length > 1 %}
+                    {% <admin_card title={text.cns_shd_spread} icon="server"> %}
+                    <div class="shard-bars">
+                        {% for shard in shards.rows %}
+                            <div title="{{ shard.said }}">
+                                <span><i class="is-{{ shard.tone }}" data-style="height: {{ shard.height }}%;"></i></span>
+                                <small>#{{ shard.id }}</small>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% </admin_card> %}
+                {% endif %}
+                {% if shards.rows %}
+                    <section class="admin-card admin-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{ text.cns_col_shard }}</th>
+                                    <th scope="col">{{ text.cns_col_state }}</th>
+                                    <th class="is-number" scope="col">{{ text.cns_space_servers }}</th>
+                                    <th class="is-number is-roomy" scope="col">{{ text.cns_col_members }}</th>
+                                    <th class="is-number" scope="col">{{ text.cns_shd_col_ping }}</th>
+                                    <th class="is-number is-wide" scope="col">{{ text.cns_shd_col_uptime }}</th>
+                                    <th scope="col">
+                                        <span class="sr-only">{{ text.cns_actions }}</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for shard in shards.rows %}
+                                    <tr>
+                                        <td>
+                                            <b>#{{ shard.id }}</b>
+                                            <p class="is-code">{{ <local_date date={shard.ready} /> }}</p>
+                                        </td>
+                                        <td>{{ <admin_badge label={shard.status} tone={shard.tone} dot={true} pulse={shard.is_moving} /> }}</td>
+                                        <td class="is-number"><b>{{ shard.servers }}</b></td>
+                                        <td class="is-number is-roomy">{{ shard.members }}</td>
+                                        <td class="is-number"><b class="is-code is-{{ shard.ping_tone }}">{{ shard.ping }}</b></td>
+                                        <td class="is-number is-wide">{{ shard.uptime }}</td>
+                                        <td>
+                                            <div class="admin-table__actions">
+                                                <button class="btn btn-secondary btn-sm"
+                                                        type="button"
+                                                        data-writes="POST /api/admin/shards/{{ shard.id }}/restart"
+                                                        data-confirms="{{ shard.question }}"
+                                                        data-confirms-label="{{ text.cns_shd_restart }}"
+                                                        data-confirms-tone="warning"
+                                                        data-tells-why
+                                                        data-says="{{ shard.restarted }}">
+                                                    {{ <icon name="refresh-cw" size={13} /> }}
+                                                    {{ text.cns_shd_restart }}
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </section>
+                {% elif not shards.failure %}
+                    {{ <empty_state icon="zap" title={text.cns_shd_none} description={text.cns_shd_none_about} /> }}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/supervision/shards.js" %}'></script>
+{% endblock scripts %}

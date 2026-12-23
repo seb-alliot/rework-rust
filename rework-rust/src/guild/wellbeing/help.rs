@@ -7,13 +7,17 @@ use runique::{prelude::*, translation::Lang};
 use super::{
     Cell,
     customization::{objects, trimmed},
+    refused,
 };
 use crate::{
     cache::server_language,
-    common::{format::iso_date, response::Failure},
+    common::{db::now, format::iso_date, request::JsonBody, response::Failure},
     discord::identities,
-    entities::wellbeing_distress_signal as signal,
-    guild::{access::InGuild, language},
+    entities::{wellbeing_config as config, wellbeing_distress_signal as signal},
+    guild::{
+        access::{InGuild, Own},
+        language,
+    },
 };
 
 const MOST_RESOURCES: usize = 10;
@@ -36,13 +40,36 @@ pub async fn read_resources(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let cell = Cell::enter_as_team_or_director(&engine.db, member).await?;
-    let resources: Vec<Value> = cell
-        .config
-        .iter()
-        .flat_map(|config| objects(&config.resources))
+    let resources = cell.config.as_ref().map(|config| &config.resources);
+    let resources = resources.map(checked).unwrap_or_default();
+    Ok(Json(json!({ "resources": resources })).into_response())
+}
+
+fn checked(list: &Value) -> Vec<Value> {
+    objects(list)
         .filter_map(resource)
         .take(MOST_RESOURCES)
-        .collect();
+        .collect()
+}
+
+/// `PUT /wellbeing/resources`: `{ resources }`, the whole list.
+pub async fn write_resources(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    JsonBody(sent): JsonBody,
+) -> Result<Response, Failure> {
+    let cell = Cell::enter_as_team(&engine.db, member).await?;
+    let resources = sent.get("resources").map(checked).unwrap_or_default();
+    let changes = config::ActiveModel {
+        guild_id: Set(cell.guild_id().to_owned()),
+        resources: Set(Value::Array(resources.clone())),
+        ..Default::default()
+    };
+    changes.update(&engine.db).await?;
+
+    let details = format!("{} ressource(s) d'aide enregistrée(s).", resources.len());
+    let action = "Ressources Cellule de suivi";
+    cell.noted(&engine, "Manuel", action, &details).await;
     Ok(Json(json!({ "resources": resources })).into_response())
 }
 
@@ -101,6 +128,47 @@ pub async fn read_signals(
         })
         .collect();
     Ok(Json(json!({ "signals": signals })).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct SignalInPath {
+    signal_id: String,
+}
+
+/// `POST /wellbeing/signals/{signal_id}/dismiss`: nothing to worry about. Never
+/// by who wrote the message.
+pub async fn dismiss_signal(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    Path(SignalInPath { signal_id }): Path<SignalInPath>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let cell = Cell::enter_as_team(db, member).await?;
+    let dismissed = signal::Entity::update_many()
+        .set(signal::ActiveModel {
+            handled_at: Set(Some(now())),
+            handled_by_id: Set(Some(cell.user_id().to_owned())),
+            handled_by_name: Set(Some(cell.user_name().to_owned())),
+            outcome: Set(Some("DISMISSED".to_owned())),
+            ..Default::default()
+        })
+        .filter(signal::Column::Id.eq(signal_id))
+        .filter(signal::Column::GuildId.eq(cell.guild_id()))
+        .filter(signal::Column::HandledAt.is_null())
+        .filter(signal::Column::UserId.ne(cell.user_id()))
+        .exec(db)
+        .await?;
+    if dismissed.rows_affected == 0 {
+        return Err(refused(
+            StatusCode::NOT_FOUND,
+            "api.wellbeing_signal_not_found",
+        ));
+    }
+
+    let action = "Signal Cellule de suivi";
+    let details = "Signal de détresse écarté.";
+    cell.noted(&engine, "Manuel", action, details).await;
+    Ok(Json(json!({ "ok": true })).into_response())
 }
 
 /// `GET /wellbeing/report-panel/templates`: in the server's language.

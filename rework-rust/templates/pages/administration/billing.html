@@ -1,0 +1,118 @@
+{% extends "layouts/administration.html" %}
+{# `billing`: a `Billing` of `pages/administration/billing.rs`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/bars.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/facts.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/billing.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    <button class="btn btn-secondary btn-md" type="button" data-rereads>
+        {{ <icon name="refresh-cw" size={13} /> }}
+        {{ billing.text.cns_refresh }}
+    </button>
+{% endblock actions %}
+{% block content %}
+    {% set text = billing.text %}
+    <div class="console__parts">
+        <div class="console__parts" id="billing-figures" data-live-part="">
+            {% if billing.failure %}{{ <callout level="danger" text={billing.failure} /> }}{% endif %}
+            {% if not billing.has_stripe %}{{ <callout level="warning" text={text.cns_bil_no_stripe} /> }}{% endif %}
+            {{ <admin_still_figures label={text.cns_bil_figures} figures={billing.figures} /> }}
+            {% if billing.plans %}
+                {% <admin_card title={text.cns_bil_plans} description={text.cns_bil_plans_about}> %}
+                {{ <admin_bars bars={billing.plans} /> }}
+                {% </admin_card> %}
+            {% endif %}
+        </div>
+        <div class="console__parts" data-searched-list>
+            {% <admin_list_tools tools={billing.tools}> %}
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    title="{{ text.cns_bil_gone_about }}"
+                    aria-pressed="false"
+                    data-shows-idle
+                    data-other="{{ text.cns_bil_gone_hide }}">{{ billing.gone }}</button>
+            {% </admin_list_tools> %}
+            <section class="admin-card admin-table admin-table--bare">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.cns_col_server }}</th>
+                            <th scope="col">{{ text.cns_col_plan }}</th>
+                            <th class="is-roomy" scope="col">{{ text.cns_bil_access }}</th>
+                            <th class="is-wide" scope="col">{{ text.cns_bil_stripe }}</th>
+                            <th class="is-wider" scope="col">{{ text.cns_bil_trial }}</th>
+                            <th scope="col">
+                                <span class="sr-only">{{ text.cns_actions }}</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="billed"
+                           data-live-part=""
+                           {% if billing.failure %}data-unread{% endif %}>
+                        {% for row in billing.rows %}
+                            <tr data-words="{{ row.name }} {{ row.id }}"
+                                data-states="{{ row.states }}"
+                                {% if row.is_idle %}data-idle{% endif %}>
+                                <td>
+                                    <a class="admin-name" href="{{ row.opens }}">
+                                        <span>
+                                            <b>{{ row.name }}</b>
+                                            <small class="is-code">{{ row.id }}</small>
+                                        </span>
+                                    </a>
+                                    {% if not row.is_present %}{{ <admin_badge label={text.cns_bil_gone} size="sm" /> }}{% endif %}
+                                </td>
+                                <td>{{ <admin_badge label={row.plan} tone={row.tone} size="sm" /> }}</td>
+                                <td class="is-roomy">
+                                    {{ row.access }}
+                                    {% if row.until %}<p>{{ <dated_text said={row.until} /> }}</p>{% endif %}
+                                </td>
+                                <td class="is-wide">
+                                    {% if row.subscription %}{{ <admin_badge label={row.subscription.status} tone={row.subscription.tone} size="sm" dot={true} /> }}{% else %}–{% endif %}
+                                </td>
+                                <td class="is-wider">{{ row.trial }}</td>
+                                <td>
+                                    <div class="admin-table__actions">
+                                        <a class="btn btn-secondary btn-sm" href="{{ row.opens }}">{{ text.cns_bil_manage }}</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div data-none-yet hidden>{{ <empty_state icon="credit-card" title={text.cns_bil_none} /> }}</div>
+                <div data-none-found hidden>
+                    {{ <empty_state icon="credit-card" title={text.cns_bil_none} description={text.cns_bil_none_about} /> }}
+                </div>
+            </section>
+        </div>
+        <dialog class="modal drawer"
+                id="billing-drawer"
+                aria-labelledby="billing-drawer-title">
+            <div id="billing-panel" data-live-part="">
+                {% if billing.panel %}{{ <billing_panel panel={billing.panel} text={text} /> }}{% endif %}
+            </div>
+        </dialog>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/searched_list.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/opened_drawer.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/analytics/billing.js" %}'></script>
+{% endblock scripts %}

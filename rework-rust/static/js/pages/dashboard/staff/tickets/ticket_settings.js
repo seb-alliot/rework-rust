@@ -145,8 +145,8 @@ function welcome(kind) {
   const typeLabel = own('label') || (kindRows()[0] && fieldOf(kindRows()[0], 'label').value) || 'Ticket';
   const filled = (text) => text
     .replaceAll('\\n', '\n')
-    .replaceAll('{user}', '@membre')
-    .replaceAll('{username}', 'membre')
+    .replaceAll('{user}', `@${texts.member}`)
+    .replaceAll('{username}', texts.member)
     .replaceAll('{staff_mention}', '@Staff')
     .replaceAll('{type_label}', typeLabel)
     .replaceAll('{ticket_id}', 'a1b2c3')

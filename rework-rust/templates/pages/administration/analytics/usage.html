@@ -1,0 +1,235 @@
+{% extends "layouts/administration.html" %}
+{# `analytics`: a `Page<UsageShown>` of `pages/administration/analytics/`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/series_chart.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/bar_list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/analytics/kpi_tile.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/analytics.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    {{ <admin_analytics_actions head={analytics.head} /> }}
+{% endblock actions %}
+{% block content %}
+    {% set text = analytics.text %}
+    {% set shown = analytics.shown %}
+    <div class="console__parts">
+        <div class="console__parts" id="usage-figures" data-live-part="">
+            <form class="server-filter"
+                  action="/admin/analytics/usage"
+                  data-in-place>
+                {% for kept in shown.server.kept %}<input type="hidden" name="{{ kept[0] }}" value="{{ kept[1] }}">{% endfor %}
+                <label for="usage-guild">{{ text.cns_an_use_guild }}</label>
+                <input class="input"
+                       id="usage-guild"
+                       name="guild"
+                       inputmode="numeric"
+                       pattern="\s*[0-9]{17,20}\s*"
+                       title="{{ text.cns_an_use_guild_wrong }}"
+                       placeholder="{{ text.cns_an_use_guild_ph }}"
+                       value="{{ shown.server.written }}">
+                <button class="btn btn-secondary btn-sm">{{ text.cns_an_use_filter }}</button>
+                {% if shown.server.remove %}
+                    <a class="btn btn-ghost btn-sm" href="{{ shown.server.remove.href }}">{{ <icon name="x" size={13} /> }}{{ shown.server.remove.label }}</a>
+                {% endif %}
+                <p>{{ text.cns_an_use_note }}</p>
+            </form>
+            {% if shown.server.is_wrong %}{{ <callout level="danger" text={text.cns_an_use_guild_wrong} /> }}{% endif %}
+            {% if analytics.failure %}{{ <admin_analytics_failure failure={analytics.failure} retry={analytics.head.text.cns_retry} /> }}{% endif %}
+            {% if shown.read %}
+                {% set read = shown.read %}
+                <div data-shows-panels="curve">
+                    {{ <metric_tabs label={text.cns_an_use_figures} metrics={read.metrics} compared_to={text.anx_delta_vs_previous} /> }}
+                </div>
+                {{ <admin_curve_cards cards={read.cards} hint={read.about} nothing={text.cns_act_too_short} drawing={text.cns_drawing_label} /> }}
+                <div class="analytics-columns">
+                    {% <admin_card title={text.cns_an_use_features} description={text.cns_an_use_features_about}> %}
+                    {{ <bar_list items={read.features} empty={text.cns_an_use_none} /> }}
+                    {% </admin_card> %}
+                    <div class="console__parts">
+                        {% <admin_card title={text.cns_an_use_least} description={text.cns_an_use_least_about}> %}
+                        {{ <bar_list items={read.least} empty={text.cns_an_use_none} /> }}
+                        {% </admin_card> %}
+                        {% <admin_card title={text.cns_an_use_tabs}> %}
+                        {{ <bar_list items={read.tabs} empty={text.cns_an_use_tabs_none} /> }}
+                        {% </admin_card> %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+        <div class="console__parts"
+             data-searched-list
+             data-first="{{ shown.first_pages }}">
+            {{ <admin_list_tools tools={shown.tools} /> }}
+            <section class="admin-card admin-table admin-table--bare">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ text.cns_an_use_col_page }}</th>
+                            {{ <sorted_heading label={text.cns_an_use_col_views} by="views" order="descending" class="is-number" /> }}
+                            {{ <sorted_heading label={text.cns_an_use_col_visitors} by="visitors" class="is-number is-roomy" /> }}
+                            {{ <sorted_heading label={text.cns_space_servers} by="servers" class="is-number is-wide" /> }}
+                            {{ <sorted_heading label={text.cns_an_use_col_time} by="time" class="is-number is-wide" /> }}
+                            {{ <sorted_heading label={text.cns_an_use_col_saves} by="saves" class="is-number is-wider" /> }}
+                            {{ <sorted_heading label={text.cns_an_use_col_save_rate} by="save-rate" class="is-number is-wider" /> }}
+                            {{ <sorted_heading label={text.cns_an_use_col_errors} by="errors" class="is-number" /> }}
+                            {{ <sorted_heading label={text.cns_an_use_col_exits} by="exits" class="is-number is-widest" /> }}
+                        </tr>
+                    </thead>
+                    <tbody id="usage-pages"
+                           data-live-part=""
+                           {% if not shown.read %}data-unread{% endif %}>
+                        {% for page in shown.pages %}
+                            <tr data-words="{{ page.name }} {{ page.about }}"
+                                data-states=""
+                                data-sort-views="{{ page.views }}"
+                                data-sort-visitors="{{ page.visitors }}"
+                                data-sort-servers="{{ page.servers }}"
+                                data-sort-time="{{ page.time }}"
+                                data-sort-saves="{{ page.saves }}"
+                                data-sort-save-rate="{{ page.save_rate }}"
+                                data-sort-errors="{{ page.errors }}"
+                                data-sort-exits="{{ page.exits }}">
+                                <td>
+                                    <b>{{ page.name }}</b>
+                                    <p class="is-code">{{ page.about }}</p>
+                                </td>
+                                <td class="is-number"><b>{{ page.said.views }}</b></td>
+                                <td class="is-number is-roomy">{{ page.said.visitors }}</td>
+                                <td class="is-number is-wide">{{ page.said.servers }}</td>
+                                <td class="is-number is-wide">{{ page.said.time }}</td>
+                                <td class="is-number is-wider">{{ page.said.saves }}</td>
+                                <td class="is-number is-wider">{{ page.said.save_rate }}</td>
+                                <td class="is-number">
+                                    {% if page.errors > 0 %}{{ <admin_badge label={page.said.errors} tone="danger" size="sm" /> }}{% else %}0{% endif %}
+                                </td>
+                                <td class="is-number is-widest">{{ page.said.exits }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <button class="btn btn-ghost btn-sm analytics-more"
+                        type="button"
+                        aria-expanded="false"
+                        data-shows-every
+                        data-all="{{ text.cns_an_use_pages_all }}"
+                        data-fewer="{{ text.cns_an_use_pages_first }}"
+                        hidden></button>
+                <div data-none-yet hidden>
+                    {{ <empty_state icon="search" title={text.cns_an_use_pages_none} description={text.cns_an_use_pages_none_about} /> }}
+                </div>
+                <div data-none-found hidden>
+                    {{ <empty_state icon="search" title={text.cns_an_use_pages_none} description={text.cns_an_use_pages_none_about} /> }}
+                </div>
+            </section>
+        </div>
+        <div class="console__parts" id="usage-details" data-live-part="">
+            {% if shown.read %}
+                {% set details = shown.read.details %}
+                <div class="analytics-columns analytics-columns--three">
+                    {% <admin_card title={text.cns_an_use_entries} description={text.cns_an_use_entries_about}> %}
+                    {{ <bar_list items={details.entries} empty={text.cns_an_use_nothing} /> }}
+                    {% </admin_card> %}
+                    {% <admin_card title={text.cns_an_use_devices} description={text.cns_an_use_devices_about}> %}
+                    {{ <bar_list items={details.devices} empty={text.cns_an_use_nothing} /> }}
+                    {% </admin_card> %}
+                    {% <admin_card title={text.cns_an_use_palette}> %}
+                    {{ <bar_list items={details.palette} empty={text.cns_an_use_palette_none} /> }}
+                    {% </admin_card> %}
+                    {% <admin_card title={text.cns_an_use_display} description={text.cns_an_use_display_about}> %}
+                    {{ <bar_list items={details.display} empty={text.cns_an_use_nothing} /> }}
+                    <div class="analytics-second">{{ <bar_list items={details.widths} /> }}</div>
+                    {% </admin_card> %}
+                    {% <admin_card title={text.cns_an_use_unsaved} description={text.cns_an_use_unsaved_about}> %}
+                    {{ <bar_list items={details.unsaved} empty={text.cns_an_use_nothing} /> }}
+                    {% </admin_card> %}
+                    {% <admin_card title={text.cns_an_use_exits} description={text.cns_an_use_exits_about}> %}
+                    {{ <bar_list items={shown.read.exits} empty={text.cns_an_use_nothing} /> }}
+                    {% </admin_card> %}
+                </div>
+                <div class="analytics-columns">
+                    {% <admin_card title={text.cns_an_use_blocked} description={text.cns_an_use_blocked_about}> %}
+                    {{ <bar_list items={shown.read.blocked} empty={text.cns_an_use_blocked_none} /> }}
+                    {% </admin_card> %}
+                    {% <admin_card title={text.cns_an_use_speed} description={text.cns_an_use_speed_about}> %}
+                    <div class="kpi-tiles">
+                        {% for speed in details.speeds %}{{ <kpi_tile label={speed.label} value={speed.value} /> }}{% endfor %}
+                    </div>
+                    <div class="analytics-halves">
+                        <div>
+                            <h3 class="analytics-label">{{ text.cns_an_use_api_errors }}</h3>
+                            {{ <bar_list items={details.api_errors} empty={text.cns_an_use_no_error} /> }}
+                        </div>
+                        <div>
+                            <h3 class="analytics-label">{{ text.cns_an_use_js_errors }}</h3>
+                            {{ <bar_list items={details.js_errors} empty={text.cns_an_use_no_error} /> }}
+                        </div>
+                    </div>
+                    {% </admin_card> %}
+                </div>
+                <section class="admin-card admin-table">
+                    {% if shown.read.health %}
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{ text.cns_an_use_col_page }}</th>
+                                    <th class="is-number is-roomy" scope="col">{{ text.cns_an_use_col_reads }}</th>
+                                    <th class="is-number" scope="col">{{ text.cns_an_use_col_latency }}</th>
+                                    <th class="is-number" scope="col">{{ text.cns_an_use_col_slow }}</th>
+                                    <th class="is-number" scope="col">{{ text.cns_an_use_col_api_errors }}</th>
+                                    <th class="is-number is-roomy" scope="col">{{ text.cns_an_use_col_js_errors }}</th>
+                                    <th class="is-number is-wide" scope="col">{{ text.cns_an_use_col_load }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for page in shown.read.health %}
+                                    <tr>
+                                        <td><b>{{ page.name }}</b></td>
+                                        <td class="is-number is-roomy">{{ page.reads }}</td>
+                                        <td class="is-number">{{ page.latency }}</td>
+                                        <td class="is-number">
+                                            {% if page.is_slow %}{{ <admin_badge label={page.slow} tone="warning" size="sm" /> }}{% else %}{{ page.slow }}{% endif %}
+                                        </td>
+                                        <td class="is-number">
+                                            {% if page.api_errors %}{{ <admin_badge label={page.api_errors} tone="danger" size="sm" /> }}{% else %}0{% endif %}
+                                        </td>
+                                        <td class="is-number is-roomy">
+                                            {% if page.js_errors %}{{ <admin_badge label={page.js_errors} tone="danger" size="sm" /> }}{% else %}0{% endif %}
+                                        </td>
+                                        <td class="is-number is-wide">{{ page.load }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        {{ <empty_state icon="search" title={text.cns_an_use_health_none} description={text.cns_an_use_health_none_about} /> }}
+                    {% endif %}
+                </section>
+            {% endif %}
+        </div>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/shown_panels.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/searched_list.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/analytics/kept_filters.js" %}'></script>
+{% endblock scripts %}

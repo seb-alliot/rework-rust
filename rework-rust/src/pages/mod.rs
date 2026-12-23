@@ -11,6 +11,7 @@ pub mod login;
 pub mod member_space;
 pub mod my_servers;
 pub mod my_wrapped;
+pub mod not_found;
 pub mod public_pages;
 pub mod public_profile;
 pub mod shop;

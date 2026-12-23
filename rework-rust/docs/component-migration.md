@@ -12,10 +12,11 @@ prepared by Rust before rendering.
 These are the current Tera component templates, grouped by domain:
 
 - **Actions:** `actions/{button,filters,menu,segmented,tabs}`
-- **Admin:** `admin/{audit_line,badge,ban_instance,bars,brand_panel,card,content_mix,curve_cards,dashboard_sketch,facts,feedback_panel,global_account,heatmap,list_tools,new_brand,server_action,server_line,server_members,server_panel,server_sheet,stat,support_pick,tiles,wrapped_announcement}`
+- **Admin:** `admin/{ai_gallery,ai_training,analytics_actions,analytics_failure,audit_line,badge,ban_instance,banned_word,bars,billing_panel,brand_panel,card,content_mix,curve_cards,dashboard_sketch,facts,feature_page_editor,feedback_panel,found_picture,global_account,heatmap,linked_group,list_tools,new_brand,search_form,server_action,server_drawer,server_line,server_members,server_panel,server_sheet,sorted_heading,stat,still_figures,support_pick,tiles,wrapped_announcement}`
 - **Aegis:** `aegis/{member_climate_card,scale}`
 - **Analytics:** `analytics/{bar_list,chart_card,figures,kpi_tile,live_panel,metric_tabs,ring,rising_words,series_chart,share_bar,skeleton,sparkline,tag_joins_card,trend_chart}`
 - **Announcements:** `announcements/preview`
+- **Announcements to every server:** `broadcast/{centre,channels,draft,history,pictures,windows}` (`/admin/broadcast`)
 - **Birthdays:** `birthdays/{extra_message,live_preview,preview,section_header,status_panel}`
 - **Channels:** `channels_management/{by_channel,pinned_messages,counters,honeypot,access_requests,temp_voice,temp_voice_generators,open_temp_channels,auto_threads,thread_panels,unread}`
 - **Data:** `data/{badge,booster_badge,emoji_text,icon,identity_card,list_row,metric_card,offer_card,server_header,server_tag,skeleton,stat,user}`
@@ -34,7 +35,7 @@ These are the current Tera component templates, grouped by domain:
 - **Planning:** `planning/{block,details,forms,poster,share,side,toolbar,views}`; scripts in
   `js/pages/dashboard/staff/planning/`: `planning` (draws again in place), `drag`, `bubble`, `forms`,
   `poster` (the month in an image), `share`
-- **Public pages:** `public/preview` (dressed by `js/pages/dashboard/configuration/public_pages_preview.js`)
+- **Public pages:** `public/preview` (dressed by `js/pages/dashboard/configuration/public_pages/public_pages_preview.js`)
 - **Logs:** `logs/automod_triggers`, `publication`, `structural_changes`
 - **Lotteries:** `lotteries/card`, `form`, `form_rows`, `members`, `overview`, `sales`
 - **Quests:** `quests/reward`
@@ -81,26 +82,45 @@ These are the current Tera component templates, grouped by domain:
   `js/shared/server_page.js` opens the frame, keeps the clocks (`data-until`), reads the page again (`data-refresh`, in
   seconds) and writes the search in the address (`data-page-search`); `js/shared/list_search.js` searches a list already
   there; `js/shared/board_image.js` saves the board of a tournament as an image, here and in `/events/control`
-- **The console of the bot's administrators:** `pages/administration/` (`/admin`, `/admin/servers`,
-  `/admin/servers/{id}`, `/admin/activation`, `/admin/activity`, `/admin/audit`, `/admin/feedback`, `/admin/instances`,
-  `/admin/security`, `/admin/support-server`, `/admin/whitelabel`, `/admin/wrapped`; the other pages of `/admin` are the
-  Svelte dashboard's; `no_access.rs` answers who doesn't administer the bot). `visit.rs` lets an administrator in and
-  asks the bot and our own routes, `console.rs` is the frame (`AdminShell.svelte` and `adminNav.ts`, drawn by
+- **The console of the bot's administrators:** `pages/administration/` (`/admin`; `no_access.rs` answers who
+  doesn't administer the bot). `visit.rs` lets an administrator in and asks the bot and our own routes, `console.rs` is the frame (`AdminShell.svelte` and `adminNav.ts`, drawn by
   `layouts/administration.html`), `figures.rs` writes the numbers (`format.ts`) and holds what
-  `components/admin/{tiles,bars,facts}.html` show. In `js/pages/administration/`: `console.js` follows the health of the
+  `components/admin/{tiles,bars,facts}.html` show. In `js/pages/administration/`, one folder for each subject of
+  the menu and `shared/` for what several pages use: `console.js` follows the health of the
   bot, `followed_servers.js` reads the page again when the bot joins or leaves a server and every `data-refresh` seconds,
   `servers.js` searches and sorts the list and opens the drawer `?open=`. For the other lists, `AdminToolbar.svelte` is
   `components/admin/list_tools.html`, made by `searched_list.rs` and worked by `searched_list.js`, over a table of
   `components/admin/list.css`; `opened_drawer.js` is the drawer alone. `local_hours.js` writes hours where the browser is.
   `audit.js` opens a line from the `<template>` that came with it and joins the days of the lines added; `wrapped.js`
   plays a Wrapped with `js/pages/wrapped/experience.js`, as the pages of the members do. `js/shared/shown_panels.js` goes between
-  panels that all came with the page (`data-shows-panels`, `data-panel`)
+  panels that all came with the page (`data-shows-panels`, `data-panel`). `typed_search.js` searches a list on the server as
+  one types, `components/admin/search_form.{html,js}` once it is validated; `opened_line.js` opens what a line holds in its
+  `<template>`. `searched_list.js` also sorts its table (`sorted_heading.html`) and leaves out the rows `data-idle`.
+  `still_figures.html` is a `MetricTabs` that opens nothing. `ai_supervision.js` reads its figures and its training again
+  alone, with `?only=`
+- **The announcements to every server:** `pages/administration/broadcast/` (`/admin/broadcast`): its five views come with the
+  page, so that a draft outlives a look at the others, and `?open=` shows the report of one. In
+  `js/pages/administration/communication/broadcast/`, `compose.js` holds the draft, checks it, tries it and sends it,
+  `preview.js` draws it as Discord does, `text_tools.js` writes the Markdown and the emojis, `pictures.js` takes and
+  checks the images, `channels.js` sets the sources and the channel of each server, `history.js` the templates and the
+  announcements already sent
+- **The statistics of the console:** `pages/administration/analytics/` (`/admin/analytics` and `/admin/analytics/{view}`,
+  `Analytics.svelte`, `DashboardUsageTab.svelte` and `ModulesTab.svelte`): a file and a template for each view, `mod.rs`
+  for the period, the comparison and the export they share (`components/admin/analytics_actions.html`), `names.rs` for
+  what the counted pages and modules are called. An unknown view shows the acquisition. In
+  `js/pages/administration/analytics/`, `exported_file.js` downloads the CSV and says how it went, `kept_filters.js`
+  carries the period and the comparison to the next view. `components/admin/server_drawer.html` is the servers of a
+  segment (`?open=`). `searched_list.js` cuts a long table to its first rows with `data-first` and `data-shows-every`
+- **The page for an address that leads nowhere:** `pages/not_found.rs`. The routes of the pages go through `page()` of
+  `routes/dashboard_pages.rs`, which shows it instead of an empty 404; the addresses no route has are still answered by
+  `src/frontend`
 - **The command palette (Ctrl K):** `layout/{command_palette,page_tabs,page_words}.rs` list the pages (`/palette`,
   `/dashboard/{guild_id}/palette`), `components/navigation/{command_palette,palette_search}.js` read them once and search them
   with `search_index.json`, a copy of `searchIndex.json` of the Svelte dashboard, to copy again when that one is generated.
   Both layouts hold it, with the feedback window (`components/feedback/feedback_dialog`) it opens
 - **A shared Wrapped:** `pages/public_pages/wrapped` (`/w/{token}`, `/w/s/{guild_id}`), read by `js/pages/wrapped.js` and
-  played by the modules of `js/pages/wrapped/` (named `kotbo/wrapped-…` in the import map of the pages of the Wrapped and of the dashboard):
+  played by the modules of `js/pages/wrapped/` (its slides in `slides/`, what is shared of it in `sharing/`;
+  named `kotbo/wrapped-…` in the import map of the pages of the Wrapped and of the dashboard):
   `experience` (`WrappedExperience.svelte` and its recap card), `player` (`StoryPlayer.svelte`), `slides` (`MemberSlide`,
   `ServerSlide`, `SmallSlide`, `TrailerSlide` and what they are made of), `stories`, `sound`, `recap`, `share`,
   `share_images`, `portal`, `art`, `texts`. The markup of the player and the recap is in `<template>`s of
@@ -143,7 +163,7 @@ These are the current Tera component templates, grouped by domain:
 - **Site:** `site/{funnel_card,icon,template_thumb}` (`template_thumb` takes server-resolved theme tokens and section silhouettes)
 - **Staff:** `staff/{grade_chip,hierarchy_icon,staff_avatar}`; those of `/staff-management`:
   `staff/{activity,blacklist,directory,member_file,member_forms,org_chart,polls,roles,roles_forms,warnings,write_forms}`, with
-  `js/pages/dashboard/staff/{staff_directory,member_dialogs,roles_tab,org_chart,org_canvas}.js` (the views of the directory, kept in
+  `js/pages/dashboard/staff/staff_management/{staff_directory,member_dialogs,roles_tab,org_chart,org_canvas}.js` (the views of the directory, kept in
   `localStorage`; the member a dialog is opened for; a grade moved by its handle, the live preview of a pole; the chart's
   type, layout, edit mode and exports; the free canvas). Shared: `kotbo/staff-moves` (`staff_moves.js`, how a grade, a pole
   or a member is moved) and `kotbo/xlsx` (`shared/xlsx_file.js`, a one-sheet `.xlsx` written without a library)

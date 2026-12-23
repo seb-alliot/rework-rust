@@ -47,6 +47,10 @@ struct Labels {
     validation: String,
     bonus_roles_title: String,
     ends_in: String,
+    /// `{n}` days, in short.
+    days: String,
+    /// In place of the number a contest gets once sent.
+    sample_id: String,
 }
 
 /// The contest the preview makes up while it has no real one to show.
@@ -154,6 +158,8 @@ impl Known {
                 validation: said("validation", "giv_preview_validation"),
                 bonus_roles_title: said("bonusRolesTitle", "giv_preview_bonus_roles"),
                 ends_in: text("giv_preview_ends_in"),
+                days: text("age_days"),
+                sample_id: text("giv_preview_sample_id"),
             },
             of_the_bot: if saved.defaults.is_object() {
                 saved.defaults

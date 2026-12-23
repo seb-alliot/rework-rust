@@ -1,14 +1,17 @@
 //! `/giveaways/config/presets`: the configurations of the draws saved under
-//! a name, which the page applies again in one click. Saving one reads the
-//! settings in force, which the bot still does.
+//! a name, which the page applies again in one click.
 use runique::prelude::serde_json::{Value, json};
 use runique::{db::sql_dialect::like_pattern, prelude::*, translation::t};
 
-use super::{Doing, appearance, enter};
+use super::{Doing, appearance, enter, note, settings};
 use crate::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::now, format::iso_date, request::JsonBody, response::Failure, sent_values::length,
+        db::now,
+        format::iso_date,
+        request::JsonBody,
+        response::Failure,
+        sent_values::{length, text},
     },
     entities::giveaway_config_preset::{ActiveModel, Column, Entity, Model},
     guild::access::{InGuild, Own},
@@ -58,6 +61,68 @@ fn refused(key: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &t(key))
 }
 
+/// The name sent, checked.
+fn name_in(body: &Value) -> Result<&str, Failure> {
+    if !body.is_object() && !body.is_array() {
+        return Err(refused("api.request_body_invalid"));
+    }
+    let name = text(body.get("name"));
+    if name.is_empty() || length(name) > LONGEST_NAME {
+        return Err(refused("api.giveaway_saved_settings_name_invalid"));
+    }
+    Ok(name)
+}
+
+fn not_added(cause: DbErr) -> Failure {
+    tracing::error!(error = %cause, "sauvegarde de configuration giveaway non créée");
+    refused("api.giveaway_saved_settings_not_added")
+}
+
+/// `POST /giveaways/config/presets`: `{ name, settings? }`. Without
+/// `settings`, keeps the ones in force.
+pub async fn add(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    JsonBody(body): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let data_id = enter(db, &member, Doing::ChangingSettings).await?;
+    let name = name_in(&body)?;
+    let sent = body
+        .get("settings")
+        .filter(|sent| sent.is_object() || sent.is_array());
+    let settings = match sent {
+        Some(sent) => appearance::kept_settings(sent),
+        None => {
+            let in_force = settings::in_force(&engine, &member.guild_id).await;
+            appearance::kept_settings(&in_force.map_err(not_added)?.0)
+        }
+    };
+    let same_name = Entity::find()
+        .filter(Column::GuildId.eq(data_id.as_str()))
+        .filter(Column::Name.ilike(like_pattern("", name, "")))
+        .count(db)
+        .await
+        .map_err(not_added)?;
+    if same_name > 0 {
+        return Err(refused("api.giveaway_saved_settings_name_taken"));
+    }
+
+    let saved = ActiveModel {
+        guild_id: Set(data_id),
+        name: Set(name.to_string()),
+        settings: Set(Value::Object(settings)),
+        ..Default::default()
+    };
+    let saved = saved.insert(db).await.map_err(not_added)?;
+
+    let details = format!("Sauvegarde « {} »", saved.name);
+    let action = "Sauvegarde de configuration giveaway créée";
+    note(db, &member, action, &details).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
+    Ok(Json(json!({ "preset": shown(&saved) })).into_response())
+}
+
 fn not_changed(cause: DbErr) -> Failure {
     tracing::error!(error = %cause, "sauvegarde de configuration giveaway non modifiée");
     refused("api.giveaway_saved_settings_not_changed")
@@ -74,16 +139,7 @@ pub async fn change(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::ChangingSettings).await?;
 
-    if !body.is_object() && !body.is_array() {
-        return Err(refused("api.request_body_invalid"));
-    }
-    let name = body
-        .get("name")
-        .and_then(Value::as_str)
-        .map_or("", str::trim);
-    if name.is_empty() || length(name) > LONGEST_NAME {
-        return Err(refused("api.giveaway_saved_settings_name_invalid"));
-    }
+    let name = name_in(&body)?;
     let settings = body
         .get("settings")
         .filter(|sent| sent.is_object() || sent.is_array());

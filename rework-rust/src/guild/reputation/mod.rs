@@ -1,6 +1,7 @@
 //! `/api/dashboard/guilds/{guild_id}/reputation`: who is thanked, and by whom.
-//! Changing anything moves roles, experience and coins: the bot does it.
+//! Changing a vote moves roles, experience and coins: the bot does it.
 pub mod overview;
+pub mod settings;
 pub mod votes;
 
 use chrono::{NaiveDateTime, TimeDelta};

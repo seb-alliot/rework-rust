@@ -107,5 +107,10 @@ document.addEventListener('change', ({ target }) => {
   if (target.matches('[data-rows] [data-row] [data-swaps]')) swap(target.closest('[data-row]'), target.value);
 });
 
-document.querySelectorAll('[data-rows]:has([data-adds])').forEach(limit);
-document.querySelectorAll('[data-rows]').forEach(number);
+function prepare(within) {
+  within.querySelectorAll('[data-rows]:has([data-adds])').forEach(limit);
+  within.querySelectorAll('[data-rows]').forEach(number);
+}
+prepare(document);
+// A part drawn again by `live_parts.js`.
+document.addEventListener('kotbo:replaced', ({ target }) => prepare(target));

@@ -101,6 +101,44 @@ pub async fn follow_steps(db: &ADb, list_id: &str) -> Result<(), DbErr> {
     Ok(())
 }
 
+/// After a task was changed from the planning, brings its card up to date, and
+/// to another step when the progress no longer matches the one it is in.
+pub async fn follow_task(db: &ADb, task: &task::Model) -> Result<(), DbErr> {
+    let Some(card) = card::Entity::find()
+        .filter(card::Column::StaffTaskId.eq(task.id.as_str()))
+        .one(db)
+        .await?
+    else {
+        return Ok(());
+    };
+    let mut changed = card::ActiveModel {
+        id: Unchanged(card.id),
+        title: Set(task.title.clone()),
+        description: Set(task.description.clone()),
+        priority: Set(Some(task.priority.db_value().to_string())),
+        due_date: Set(task.due_date),
+        ..Default::default()
+    };
+    let steps = steps_of(db, &card.list_id).await?;
+    if progress_in(&steps, &card.column_id) != task.status {
+        let step = step_for(&steps, &task.status).filter(|step| *step != card.column_id);
+        if let Some(step) = step {
+            let last = card::Entity::find()
+                .select_only()
+                .column(card::Column::Position)
+                .filter(card::Column::ColumnId.eq(step))
+                .order_by_desc(card::Column::Position)
+                .into_tuple::<i32>()
+                .one(db)
+                .await?;
+            changed.column_id = Set(step.to_string());
+            changed.position = Set(last.map_or(0, |last| last + 1));
+        }
+    }
+    changed.update(db).await?;
+    Ok(())
+}
+
 pub async fn set_progress<C: ConnectionTrait>(
     db: &C,
     task_id: &str,

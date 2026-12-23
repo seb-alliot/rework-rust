@@ -9,6 +9,7 @@ use crate::{
     common::response::Failure,
     entities::guild_network_member::{Column, Entity},
     guild::access::Own,
+    routes::bot_rust::after_write::{self, tell_bot},
 };
 
 const PRIMARY: &str = "PRIMARY";
@@ -58,7 +59,8 @@ pub async fn remove(
         .exec(db)
         .await?;
 
-    // The bot believes the former network for 30 seconds more (its own memory).
+    // Here and in the bot's memory, as its own route does.
     forget_data_server(&target_guild_id);
+    tell_bot(&target_guild_id, after_write::NETWORK_SCOPE);
     Ok(Json(json!({ "ok": true })).into_response())
 }

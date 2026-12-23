@@ -833,6 +833,7 @@ fn script_texts() -> String {
         ),
         "welcomeFooter": left("e1_tickets_default_welcome_footer", &["ticket_id"]),
         "reason": text("tk_preview_reason"),
+        "member": text("tkc2_preview_member"),
         "noticeText": text("tn_default_text"),
         "noticeTitle": text("tn_preview_title"),
         "noticeCountdown": left("tn_preview_countdown", &["seconds"]),

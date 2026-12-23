@@ -252,7 +252,7 @@ export function graphEditor(host, {
           return el('div', { class: 'wf-cases__row' }, input,
             el('button', { type: 'button', class: 'wf-icon-button wf-icon-button--danger', onclick: () => set(cases.filter((_, at) => at !== index)) }, icon('x', 11)));
         }),
-        el('button', { type: 'button', class: 'wf-more', onclick: () => set([...cases, 'nouveau']) }, text.wf_switch_add_case));
+        el('button', { type: 'button', class: 'wf-more', onclick: () => set([...cases, text.anx_delta_new]) }, text.wf_switch_add_case));
     }
     // The card draws only the kinds it knows; the panel, any other one as text,
     // except the slots of a « composed text », which its text decides.

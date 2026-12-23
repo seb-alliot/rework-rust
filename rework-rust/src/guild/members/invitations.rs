@@ -1,18 +1,24 @@
-//! `GET /api/dashboard/guilds/{guild_id}/invitations`: the invite links of a
-//! server, who may no longer make any, and whom each one brought.
+//! `/api/dashboard/guilds/{guild_id}/invitations`: the invite links of a server, who may no longer make any, and whom each one brought.
 //!
 //! Suspending an inviter and removing their links stay with the bot, which
 //! deletes the links on Discord.
 use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::{prelude::*, translation::t};
+use sea_orm::TransactionTrait;
 
 use crate::{
-    common::{format::iso_date, response::Failure, whole_row::whole_row},
+    cache::shared_with_bot::forget_server_at_once,
+    common::{
+        format::{is_discord_id, iso_date},
+        response::Failure,
+        whole_row::whole_row,
+    },
     discord::identities::{of_members, once_each, shown_of},
     entities::{guild_invite as link, member_invite as arrival, suspended_inviter as suspended},
     guild::{
-        access::InGuild,
+        access::{InGuild, Own},
         features::sections::{self, Sections},
+        journal,
     },
 };
 
@@ -119,4 +125,57 @@ pub async fn read(
         "summary": { "totalJoined": total_joined, "totalLeft": total_left },
     }))
     .into_response())
+}
+
+#[derive(Deserialize)]
+pub struct InviterInPath {
+    user_id: String,
+}
+
+/// `DELETE /invitations/suspended-inviters/{user_id}`: the member may make
+/// links again, and those they had count again.
+pub async fn restore_inviter(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    Path(InviterInPath { user_id }): Path<InviterInPath>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let sections = Sections::of_any_module(db, &member).await?;
+    if !member.access.can_manage_settings() && !sections.rights(MEMBERS).can_delete {
+        return Err(sections::admins_only());
+    }
+    if !is_discord_id(&user_id) {
+        let why = t("api.member_identifier_invalid");
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    }
+
+    let transaction = db.begin().await?;
+    let removed = suspended::Entity::delete_many()
+        .filter(suspended::Column::GuildId.eq(member.guild_id.as_str()))
+        .filter(suspended::Column::UserId.eq(user_id.as_str()))
+        .exec(&transaction)
+        .await?;
+    if removed.rows_affected == 0 {
+        let why = t("api.suspended_inviter_not_found");
+        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
+    }
+    link::Entity::update_many()
+        .col_expr(link::Column::IsSuspended, Expr::value(false))
+        .filter(link::Column::GuildId.eq(member.guild_id.as_str()))
+        .filter(link::Column::InviterId.eq(user_id.as_str()))
+        .exec(&transaction)
+        .await?;
+    transaction.commit().await?;
+
+    let details = format!("Créateur réhabilité : {user_id}. Ses invitations ont été restaurées.");
+    let entry = journal::Entry {
+        module: "Invitations",
+        action: "Réhabilitation créateur d'invitations",
+        details: &details,
+        kind: "Manuel",
+        channel_id: None,
+    };
+    journal::note(db, &member, entry).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
+    Ok(Json(json!({ "ok": true })).into_response())
 }

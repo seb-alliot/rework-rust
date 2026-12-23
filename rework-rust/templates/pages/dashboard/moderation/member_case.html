@@ -200,7 +200,7 @@
                 src='{% static "components/layout/modal.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/moderation/member_case.js" %}'></script>
+                src='{% static "js/pages/dashboard/moderation/members/member_case.js" %}'></script>
         {% if tab == "resume" or tab == "analytics" %}
             <script {% csp %}
                     type="module"
@@ -232,7 +232,7 @@
         {% elif tab == "wellbeing" %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/moderation/member_wellbeing.js" %}'></script>
+                    src='{% static "js/pages/dashboard/moderation/members/member_wellbeing.js" %}'></script>
         {% elif tab == "extra" and page.content.staff %}
             <script {% csp %}
                     type="module"
@@ -245,10 +245,10 @@
                     src='{% static "components/forms/member_search.js" %}'></script>
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/staff_management.js" %}'></script>
+                    src='{% static "js/pages/dashboard/staff/staff_management/staff_management.js" %}'></script>
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/member_dialogs.js" %}'></script>
+                    src='{% static "js/pages/dashboard/staff/staff_management/member_dialogs.js" %}'></script>
         {% endif %}
     {% endif %}
 {% endblock scripts %}

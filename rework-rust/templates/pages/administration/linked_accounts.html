@@ -1,0 +1,91 @@
+{% extends "layouts/administration.html" %}
+{# `linked`: a `LinkedAccounts` of `pages/administration/linked_accounts.rs`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/analytics/metric_tabs.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/user.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/linked_accounts.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    <button class="btn btn-secondary btn-md" type="button" data-rereads>
+        {{ <icon name="refresh-cw" size={13} /> }}
+        {{ linked.text.cns_refresh }}
+    </button>
+{% endblock actions %}
+{% block content %}
+    {% set text = linked.text %}
+    <div class="console__parts">
+        <div id="linked-figures" data-live-part="">
+            {% if linked.failure %}
+                {{ <callout level="danger" text={linked.failure} /> }}
+            {% else %}
+                {{ <admin_still_figures label={text.cns_lnk_figures} figures={linked.figures} /> }}
+            {% endif %}
+        </div>
+        <div class="linked-tools">
+            <label class="admin-tools__search">
+                {{ <icon name="search" size={15} /> }}
+                <input type="search"
+                       value="{{ linked.search }}"
+                       placeholder="{{ text.cns_lnk_search }}"
+                       aria-label="{{ text.cns_lnk_search }}"
+                       autocomplete="off"
+                       data-searches="search">
+                <button type="button"
+                        data-clears
+                        aria-label="{{ text.cns_search_clear }}"
+                        {% if not linked.search %}hidden{% endif %}>{{ <icon name="x" size={13} /> }}</button>
+            </label>
+            <div class="linked-tools__picks" id="linked-filters" data-live-part="">
+                {{ <filters label={text.cns_lnk_status} filters={linked.statuses} /> }}
+                {{ <filters label={text.cns_lnk_size} filters={linked.sizes} /> }}
+            </div>
+        </div>
+        <div class="linked-found" id="linked-groups" data-live-part="">
+            {% if linked.is_truncated %}<p class="linked-found__limited">{{ text.cns_lnk_truncated }}</p>{% endif %}
+            {% if linked.groups %}
+                <ul class="linked-groups" data-items>
+                    {% for group in linked.groups %}
+                        <li>
+                            <button class="linked-group" type="button" data-opens-line>
+                                <span class="linked-group__accounts">
+                                    {% for account in group.accounts %}{{ <user name={account.name} avatar_url={account.avatar or ""} size="sm" /> }}{% endfor %}
+                                </span>
+                                <span class="linked-group__about">
+                                    {{ <admin_badge label={group.count} tone="primary" size="sm" /> }}
+                                    {{ <admin_badge label={group.servers} size="sm" /> }}
+                                    {% if group.is_pending %}{{ <admin_badge label={text.cns_lnk_pending} tone="warning" size="sm" /> }}{% endif %}
+                                    <small>{{ <local_date date={group.date} /> }}</small>
+                                </span>
+                            </button>
+                            <template>{{ <linked_group group={group} text={text} /> }}</template>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if linked.more %}<a class="console-load" href="{{ linked.more.href }}" data-more>{{ linked.more.label }}</a>{% endif %}
+            {% elif not linked.failure %}
+                {{ <empty_state icon="users" title={text.cns_lnk_none} description={text.cns_lnk_none_about} /> }}
+            {% endif %}
+        </div>
+        <dialog class="modal drawer"
+                id="line-drawer"
+                aria-labelledby="linked-drawer-title">
+            <div data-opened></div>
+        </dialog>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/typed_search.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/opened_line.js" %}'></script>
+{% endblock scripts %}

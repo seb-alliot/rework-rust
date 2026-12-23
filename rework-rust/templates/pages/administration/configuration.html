@@ -1,0 +1,124 @@
+{% extends "layouts/administration.html" %}
+{# `configuration`: a `Configuration` of `pages/administration/configuration.rs`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/configuration.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = configuration.text %}
+    <div class="console__parts">
+        <div id="maintenance" data-live-part="">
+            {% if configuration.maintenance_failure %}
+                {{ <callout level="danger" title={text.d7_loading_error} text={configuration.maintenance_failure} /> }}
+            {% else %}
+                {% set is_on = configuration.in_maintenance %}
+                {% set switch %}
+                    {% if is_on %}
+                        {{ <admin_badge label={text.cns_cfg_on} tone="warning" dot={true} pulse={true} /> }}
+                        <button class="btn btn-primary btn-md"
+                                type="button"
+                                data-writes="POST /api/admin/config"
+                                data-body='{"maintenance": false}'
+                                data-tells-why>{{ text.d7_maintenance_deactivate }}</button>
+                    {% else %}
+                        {{ <admin_badge label={text.cns_cfg_off} dot={true} /> }}
+                        <button class="btn btn-danger btn-md"
+                                type="button"
+                                data-writes="POST /api/admin/config"
+                                data-body='{"maintenance": true}'
+                                data-confirms="{{ text.d7_maintenance_activate }}&#10;{{ text.d7_maintenance_off_desc }}"
+                                data-confirms-label="{{ text.cns_cfg_turn_on }}"
+                                data-confirms-tone="danger"
+                                data-tells-why>{{ text.d7_maintenance_activate }}</button>
+                    {% endif %}
+                {% endset %}
+                {% if is_on %}
+                    {{ <admin_card title={text.d7_maintenance_mode} description={text.d7_maintenance_on_desc} icon="power" tone="warning" padded={false} actions={switch} /> }}
+                {% else %}
+                    {{ <admin_card title={text.d7_maintenance_mode} description={text.d7_maintenance_off_desc} icon="power" padded={false} actions={switch} /> }}
+                {% endif %}
+            {% endif %}
+        </div>
+        <section class="bot-errors"
+                 id="bot-errors"
+                 data-live-part=""
+                 aria-labelledby="bot-errors-title">
+            <header class="bot-errors__head">
+                <div>
+                    <h2 id="bot-errors-title">{{ <icon name="terminal" size={17} /> }}{{ text.d7_error_stream }}</h2>
+                    {% if configuration.counted %}<p>{{ configuration.counted }}</p>{% endif %}
+                </div>
+                <button class="btn btn-secondary btn-sm" type="button" data-rereads>{{ <icon name="refresh-cw" size={13} /> }}{{ text.cns_refresh }}</button>
+                <button class="btn btn-danger btn-sm"
+                        type="button"
+                        data-writes="DELETE /api/admin/errors"
+                        data-confirms="{{ text.d7_purge_logs_confirm }}"
+                        data-confirms-label="{{ text.d7_purge }}"
+                        data-tells-why
+                        {% if not configuration.groups %}disabled{% endif %}>
+                    {{ <icon name="trash" size={13} /> }}
+                    {{ text.cns_cfg_purge_all }}
+                </button>
+            </header>
+            <div class="admin-card bot-errors__list">
+                {% if configuration.log_failure %}
+                    <p class="bot-errors__said is-bad" role="alert">{{ configuration.log_failure }}</p>
+                {% elif not configuration.groups %}
+                    <p class="bot-errors__said is-good">{{ text.d7_no_errors_detected }}</p>
+                {% else %}
+                    <ul>
+                        {% for group in configuration.groups %}
+                            <li>
+                                <div class="bot-error">
+                                    <a class="bot-error__opens"
+                                       id="bot-error-{{ loop.index }}"
+                                       href="{{ group.href }}"
+                                       role="button"
+                                       aria-expanded="{% if group.opened %}true{% else %}false{% endif %}">
+                                        {% if group.opened %}{{ <icon name="chevron-down" size={16} /> }}{% else %}{{ <icon name="chevron-right" size={16} /> }}{% endif %}
+                                        <span class="bot-error__text">
+                                            <code>{{ group.message }}</code>
+                                            <small>
+                                                <span class="is-warning">{{ group.source }}</span>
+                                                <span>{{ group.last }}</span>
+                                                {% if group.first %}<span>{{ group.first }}</span>{% endif %}
+                                            </small>
+                                        </span>
+                                        {% if group.is_frequent %}
+                                            {{ <admin_badge label={"× " ~ group.count} tone="danger" size="sm" /> }}
+                                        {% else %}
+                                            {{ <admin_badge label={"× " ~ group.count} tone="warning" size="sm" /> }}
+                                        {% endif %}
+                                    </a>
+                                    <button class="btn btn-ghost btn-sm btn-icon"
+                                            type="button"
+                                            title="{{ text.cns_cfg_purge_group }}"
+                                            aria-label="{{ text.cns_cfg_purge_group }}"
+                                            data-writes="DELETE /api/admin/errors?group={{ group.id }}"
+                                            data-confirms="{{ group.question }}"
+                                            data-confirms-label="{{ text.d7_purge }}"
+                                            data-tells-why>{{ <icon name="trash" size={14} /> }}</button>
+                                </div>
+                                {% if group.opened %}
+                                    <div class="bot-error__times">
+                                        <div data-items>
+                                            {% for error in group.opened.errors %}
+                                                <div class="bot-error__time">
+                                                    <p>{{ <local_date date={error.date} /> }}</p>
+                                                    <pre>{{ error.trace }}</pre>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                        {% if group.opened.older %}<a href="{{ group.opened.older }}" data-more>{{ text.cns_cfg_older }}</a>{% endif %}
+                                    </div>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+{% endblock content %}

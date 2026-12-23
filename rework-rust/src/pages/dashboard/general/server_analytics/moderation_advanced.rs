@@ -16,12 +16,12 @@ use crate::pages::dashboard::shared::{
     translated_texts::{text, text_with},
 };
 
-/// The ages of account the bot counts, in its order, and how worrying.
-const AGES: [(&str, &str); 4] = [
-    ("<30j", "high"),
-    ("30-180j", "mid"),
-    ("180j-1an", "low"),
-    ("1an+", "low"),
+/// The ages of account the bot counts, in its order, their names, and how worrying.
+const AGES: [(&str, &str, &str); 4] = [
+    ("<30j", "an_adv_age_under_30d", "high"),
+    ("30-180j", "an_adv_age_30_180d", "mid"),
+    ("180j-1an", "an_adv_age_180d_1y", "low"),
+    ("1an+", "an_adv_age_over_1y", "low"),
 ];
 /// The days of the grid, from Monday: the bot numbers them from 1.
 const DAYS: [&str; 7] = [
@@ -230,9 +230,9 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Moderation
             .collect(),
         ages: split(
             AGES.iter()
-                .map(|(key, level)| {
+                .map(|(key, name, level)| {
                     (
-                        text_with("an_adv_account_age_bucket", &[("bucket", *key)]),
+                        text_with("an_adv_account_age_bucket", &[("bucket", &text(name))]),
                         answer
                             .account_age_buckets
                             .get(*key)

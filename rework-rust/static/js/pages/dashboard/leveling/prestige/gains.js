@@ -24,9 +24,9 @@ const SHOWS = {
   byReaction: () => `${held('reactionRp')} RP`,
   reactions: () => String(held('reactionDailyCap')),
   byDay: () => `≈ ${Math.round(byDay()).toLocaleString(language)} RP`,
-  streakBonus: () => `+${Math.round(held('streakBonusPerDay'))} %/j`,
-  streakMost: () => `+${Math.round(held('streakMaxBonus'))} %`,
-  streakGrace: () => `${held('streakGraceDays')} j`,
+  streakBonus: () => filled('prg_streak_bonus_value', { percent: Math.round(held('streakBonusPerDay')) }),
+  streakMost: () => `+${filled('percent', { n: Math.round(held('streakMaxBonus')) })}`,
+  streakGrace: () => filled('prg_streak_days', { days: held('streakGraceDays') }),
   streakFreezes: () => String(held('streakMaxFreezes')),
 };
 

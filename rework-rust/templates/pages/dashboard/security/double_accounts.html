@@ -103,7 +103,7 @@
                                             size={14}
                                         /> }}</span>{{ <linked_user member={link.second} /> }}
                                     </div>
-                                    {% if link.reason %}<p class="da-link__reason">« {{ link.reason }} »</p>{% endif %}
+                                    {% if link.reason %}<p class="da-link__reason">{{ text.cns_bc_ok_quote | replace(from="{text}", to=link.reason) }}</p>{% endif %}
                                     <div class="da-link__actions">
                                         {% if link.status == "pending" %}
                                             <button class="btn btn-secondary btn-sm da-validate"
@@ -296,7 +296,7 @@
                                         <p class="da-quiet">{{ d.age }}</p>
                                         {% if d.alts %}
                                             <div class="da-alts">
-                                                {{ <icon name="link-2" size={11} /> }}<span class="da-quiet">Alt(s) :</span>
+                                                {{ <icon name="link-2" size={11} /> }}<span class="da-quiet">{{ text.da_alts_label }}</span>
                                                 {% for alt in d.alts %}{{ <linked_user member={alt} /> }}{% endfor %}
                                             </div>
                                         {% endif %}
@@ -603,11 +603,11 @@
                 src='{% static "components/layout/modal.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/security/double_accounts.js" %}'></script>
+                src='{% static "js/pages/dashboard/security/double_accounts/double_accounts.js" %}'></script>
         {% if accounts.network %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/security/double_accounts_network.js" %}'></script>
+                    src='{% static "js/pages/dashboard/security/double_accounts/double_accounts_network.js" %}'></script>
         {% endif %}
         {% if accounts.identity or accounts.settings %}
             <script {% csp %}

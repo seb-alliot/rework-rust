@@ -38,7 +38,7 @@ fn managers_only() -> Failure {
 }
 
 /// A text sent, trimmed and cut to `longest`; `None` when empty or not a text.
-fn written(sent: Option<&Value>, longest: usize) -> Option<String> {
+pub(super) fn written(sent: Option<&Value>, longest: usize) -> Option<String> {
     let text = cut(sent?.as_str()?.trim(), longest);
     (!text.is_empty()).then(|| text.to_string())
 }

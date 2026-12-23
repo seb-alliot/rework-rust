@@ -2,9 +2,10 @@
 //! declared, what the planning shows around them, each member's calendar
 //! link and the settings of the section.
 //!
-//! Declaring, deciding and deleting an absence stay with the bot: it tells
-//! Discord about each of them.
+//! Declaring and deciding an absence stay with the bot: it tells Discord about
+//! each of them.
 mod calendar;
+mod deletion;
 mod extras;
 mod ical_link;
 pub(in crate::guild) mod rows;
@@ -16,14 +17,16 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 pub use self::{
     calendar::read as read_calendar,
+    deletion::remove,
     extras::read as read_extras,
     ical_link::{read as read_ical_link, renew as renew_ical_link},
-    settings::{read as read_settings, write as write_settings},
+    settings::{read as read_settings, write as write_settings, write_approval},
     superiors::read as read_superiors,
 };
 use super::{
     access::{InGuild, Own},
     features::sections::{self, Sections},
+    journal,
     network::data_server,
 };
 use crate::{
@@ -54,6 +57,18 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> 
         Doing::Writing if !rights.can_configure => Err(sections::admins_only()),
         _ => Ok(()),
     }
+}
+
+/// Writes in the journal what was just done to the absences.
+async fn note(db: &ADb, member: &InGuild, action: &str, details: &str) {
+    let entry = journal::Entry {
+        module: "Staff Management",
+        action,
+        details,
+        kind: "Manuel",
+        channel_id: None,
+    };
+    journal::note(db, member, entry).await;
 }
 
 /// The bot reads the server again, and the plannings open on it too.

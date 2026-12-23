@@ -13,6 +13,8 @@ pub const LOTTERIES: &str = "lottery_updated";
 pub const DROPS: &str = "drops_updated";
 /// A leveling season was planned, changed, opened or closed.
 pub const SEASONS: &str = "seasons_updated";
+/// The settings of the reputation changed.
+pub const REPUTATION: &str = "reputation_updated";
 /// A ticket changed: its lock, its name, its state.
 pub const TICKETS: &str = "tickets_updated";
 /// A member got a notification.

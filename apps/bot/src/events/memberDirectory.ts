@@ -7,7 +7,7 @@
  * On les recopie donc dans Redis au fil des événements ; le dashboard les lit
  * en un appel groupé, après sa requête en base.
  *
- * Quatre clés par serveur, rangées hors du préfixe `guild:<id>:` pour que
+ * Cinq clés par serveur, rangées hors du préfixe `guild:<id>:` pour que
  * `cache.invalidateGuild` ne les vide pas à chaque écriture :
  *  - `discord-members:<serveur>` : identifiant → fiche JSON (`DirectoryMember`).
  *    Un membre parti y reste, marqué `onServer: false`, pour pouvoir encore
@@ -17,8 +17,12 @@
  *  - `discord-voice:<serveur>` : identifiant → salon vocal occupé.
  *  - `discord-bots:<serveur>` : ensemble des bots connus, pour que les
  *    compteurs « en ligne » et « en vocal » ne comptent que des humains.
+ *  - `discord-directory:<serveur>` : `complete` (`1` ou `0`) dit si l'annuaire
+ *    tient tous les membres du serveur, `memberCount` leur nombre selon Discord.
+ *    Un lecteur qui doit compter sur tous les membres (porteurs du tag…) ne se
+ *    fie à l'annuaire que s'il est complet.
  *
- * Les trois dernières sont l'image du cache à un instant : elles sont
+ * Les quatre dernières sont l'image du cache à un instant : elles sont
  * réécrites en entier à chaque passe et expirent si le bot s'arrête. Une clé
  * absente veut dire « on ne sait pas », pas « personne ».
  *
@@ -60,6 +64,7 @@ export const membersKey = (guildId: string) => `discord-members:${guildId}`;
 export const presencesKey = (guildId: string) => `discord-presences:${guildId}`;
 export const voiceKey = (guildId: string) => `discord-voice:${guildId}`;
 export const botsKey = (guildId: string) => `discord-bots:${guildId}`;
+export const directoryKey = (guildId: string) => `discord-directory:${guildId}`;
 
 /** Un annuaire que plus aucun bot n'entretient finit par disparaître. */
 const MEMBERS_KEPT_SECONDS = 30 * 24 * 3600;
@@ -215,6 +220,15 @@ async function rewriteLive(guild: Guild): Promise<void> {
     }
     await botsWrite.expire(botsKey(guild.id), LIVE_KEPT_SECONDS).exec();
 
+    // discord.js ne garde que les membres déjà rencontrés : l'annuaire n'est
+    // complet que si le cache l'est.
+    const complete = guild.members.cache.size >= guild.memberCount;
+    await redis
+      .multi()
+      .hset(directoryKey(guild.id), 'complete', complete ? '1' : '0', 'memberCount', String(guild.memberCount))
+      .expire(directoryKey(guild.id), LIVE_KEPT_SECONDS)
+      .exec();
+
     await redis.expire(membersKey(guild.id), MEMBERS_KEPT_SECONDS);
   } catch (error) {
     warnOnce(`Réécriture de l'état en direct de ${guild.id}`, error);
@@ -295,7 +309,7 @@ export function registerMemberDirectory(client: Client): void {
 
   client.on(Events.GuildCreate, (guild) => void publishGuild(guild));
   client.on(Events.GuildDelete, (guild) => {
-    for (const key of [presencesKey(guild.id), voiceKey(guild.id), botsKey(guild.id)]) {
+    for (const key of [presencesKey(guild.id), voiceKey(guild.id), botsKey(guild.id), directoryKey(guild.id)]) {
       void getRedis()?.del(key).catch((error: unknown) => {
         warnOnce(`Retrait de l'état en direct de ${guild.id}`, error);
       });

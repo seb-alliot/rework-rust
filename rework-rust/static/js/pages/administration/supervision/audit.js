@@ -1,46 +1,20 @@
-// `/admin/audit` (`pages/administration/audit.html`): the journal is searched as
-// one types, its lines open beside it, those added join their day, and what is
-// shown is exported.
+// `/admin/audit` (`pages/administration/audit.html`): the lines added to the
+// journal join their day, and what is shown is exported.
 import { writeDates } from 'kotbo/dates';
 import { show } from 'kotbo/live-parts';
 import { notices } from 'kotbo/notices';
 
-const PAUSE = 350;
-const field = document.getElementById('audit-search');
-const clear = document.querySelector('.admin-tools__search [data-clears]');
 const journal = document.querySelector('[data-journal]');
-const drawer = document.getElementById('audit-drawer');
 const written = new Intl.NumberFormat(document.documentElement.lang === 'fr' ? 'fr-FR' : 'en-GB');
-let pause;
 
 const linesIn = (part) => [...part.querySelectorAll('[data-cells]')];
 
-/** The journal with `value` for the filter `name`. */
-function filter(name, value) {
-  const address = new URL(location.href);
-  if (value) address.searchParams.set(name, value);
-  else address.searchParams.delete(name);
-  return show(address.href);
-}
-
-field.addEventListener('input', () => {
-  clear.hidden = !field.value;
-  clearTimeout(pause);
-  pause = setTimeout(() => filter('search', field.value.trim()), PAUSE);
-});
-clear.addEventListener('click', () => {
-  field.value = '';
-  field.focus();
-  field.dispatchEvent(new Event('input'));
-});
-document.addEventListener('keydown', (event) => {
-  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
-  if (event.target.matches('input, textarea, [contenteditable]')) return;
-  event.preventDefault();
-  field.focus();
-});
 document.addEventListener('change', ({ target }) => {
-  if (target.id === 'audit-action') filter('action', target.value);
+  if (target.id !== 'audit-action') return;
+  const address = new URL(location.href);
+  if (target.value) address.searchParams.set('action', target.value);
+  else address.searchParams.delete('action');
+  show(address.href);
 });
 
 /** A day split between two pages is one again, and the figures count it all. */
@@ -72,15 +46,6 @@ const watch = new MutationObserver(() => {
   watch.takeRecords();
 });
 watch.observe(journal, { childList: true, subtree: true });
-
-journal.addEventListener('click', ({ target }) => {
-  const line = target.closest('[data-opens-line]')?.closest('li');
-  if (!line) return;
-  const opened = drawer.querySelector('[data-opened]');
-  opened.replaceChildren(line.querySelector('template').content.cloneNode(true));
-  writeDates(opened);
-  drawer.showModal();
-});
 
 function exportLines({ header, says }) {
   const lines = linesIn(journal).map((line) => JSON.parse(line.dataset.cells).map((cell) => `"${cell.replaceAll('"', '""')}"`).join(','));

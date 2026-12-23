@@ -1,4 +1,4 @@
-/* The slides of a Wrapped (`js/pages/wrapped/slides.js`): a flat color each, a
+/* The slides of a Wrapped (`js/pages/wrapped/slides/slides.js`): a flat color each, a
    giant number and graphs that draw themselves. */
 /* ---------- a slide ---------- */
 .wr-overlay .sc {
@@ -53,7 +53,7 @@
 .wr-overlay .sc.out { pointer-events: none; z-index: 1; animation: none; }
 @keyframes wr-scin { from { clip-path: circle(0% at 50% 110%); } to { clip-path: circle(150% at 50% 110%); } }
 
-/* A slow device (`js/pages/wrapped/player.js`): slides glide, without blur nor cascades. */
+/* A slow device (`js/pages/wrapped/slides/player.js`): slides glide, without blur nor cascades. */
 @keyframes wr-scup { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: no-preference) {
   .wr-lite .wr-overlay .sc:not(.out) { animation: wr-scup .45s cubic-bezier(.2, .8, .2, 1) both; }

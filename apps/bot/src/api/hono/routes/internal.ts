@@ -11,6 +11,8 @@ import { invalidateBannedWordsCache } from '../../../services/moderation/bannedW
 import { onLabelsChanged } from '../../../services/moderation/dc/learning.js';
 import { invalidateEmojiBans } from '../../../services/moderation/emojiBanService.js';
 import { invalidateTagAutomod } from '../../../services/moderation/tagAutomod/tagAutomodService.js';
+import { invalidateVisionCache } from '../../../services/moderation/visionService.js';
+import { invalidateNetworkScope } from '../../../services/network/networkScope.js';
 import { sendDmNow } from '../../../services/notifications/notifyService.js';
 import { cache } from '../../../utils/cache.js';
 import prisma from '../../../utils/db.js';
@@ -34,7 +36,19 @@ import { logger } from '../../../utils/logger.js';
  * `/api/internal/*` aux navigateurs.
  */
 const SECRET_HEADER = 'x-kotbo-internal-secret';
-const LIVE_UPDATE_REASONS = new Set(['planning_updated', 'notifications_updated']);
+const LIVE_UPDATE_REASONS = new Set([
+  'planning_updated',
+  'notifications_updated',
+  'events_updated',
+  'lottery_updated',
+  'drops_updated',
+  'seasons_updated',
+  'tickets_updated',
+  'reputation_updated',
+  'clans_updated',
+  'nickname_moderation_updated',
+  'role_access_updated',
+]);
 const DISCORD_ID = /^\d{15,25}$/;
 const LOG = 'InternalAPI';
 
@@ -82,6 +96,10 @@ const AFTER_WRITE: Record<string, (client: Client, guildId: string, about: Recor
     invalidateTagAutomod(guildId);
     broadcastDashboardStateChange(guildId, 'tag_automod_updated');
   },
+  // Listes et images de Kotbo Vision : le catalogue du serveur est relu.
+  vision_catalogue: async (_client, guildId) => invalidateVisionCache(guildId),
+  // Un serveur a rejoint ou quitté un réseau : les portées gardées en mémoire sont relues.
+  network_scope: async () => invalidateNetworkScope(),
 };
 
 /** Deux comptes reliés partagent le même clan : seul ce processus touche aux rôles Discord. */

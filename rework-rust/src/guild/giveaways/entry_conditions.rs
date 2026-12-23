@@ -91,6 +91,18 @@ fn one(sent: &Value) -> Option<Value> {
     Some(Value::Object(kept))
 }
 
+/// The conditions sent, and how many of them can't be used: too many, or badly
+/// filled in. What isn't a list counts for one.
+pub(super) fn sorted_out(sent: &Value) -> (Vec<Value>, usize) {
+    let conditions = usable(sent);
+    let count = match sent {
+        Value::Null => 0,
+        sent => sent.as_array().map_or(1, Vec::len),
+    };
+    let refused = count - conditions.len();
+    (conditions, refused)
+}
+
 /// The conditions stored that can be used, 15 at most; none for what isn't a
 /// list.
 pub(super) fn usable(stored: &Value) -> Vec<Value> {

@@ -122,6 +122,7 @@ pub const TEXTS: &[&str] = &[
     "planning_guests_staff",
     "planning_ical_copied",
     "planning_ical_google",
+    "planning_ical_google_name",
     "planning_ical_iphone",
     "planning_ical_outlook",
     "planning_ical_private",

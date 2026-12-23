@@ -649,7 +649,9 @@ export function createMembersRouter(client: Client) {
       return send(c, { error: 'Accès refusé. La section Membres ne vous est pas ouverte.', code: 'feature_denied', featureKey: 'members' }, 403);
     }
     try {
-      const memberCase = await buildMemberCaseData(client, guildId, userId, user);
+      const memberCase = await buildMemberCaseData(client, guildId, userId, user, {
+        bannerLater: c.req.query('banner') === 'later',
+      });
       if (!memberCase) {
         return send(c, { error: 'Membre introuvable ou identifiant invalide.' }, 404);
       }
@@ -657,6 +659,38 @@ export function createMembersRouter(client: Client) {
     } catch (err) {
       logger.error('MembersAPI', `Error building member case for ${userId}:`, err);
       return fail(c, err, 'Erreur lors de la construction du dossier membre', 'MembersAPI');
+    }
+  });
+
+  // La bannière d'un compte, que seul un appel à Discord donne : demandée à part
+  // par la fiche, qui s'affiche sans l'attendre (`?banner=later`).
+  router.get(`${base}/members/:userId/banner`, ...gate, async (c) => {
+    const canViewMembers = c.var.effectiveAccess.canManageSettings || c.var.memberFeatureAccess?.members?.canView !== false;
+    const guildId = c.req.param('guildId');
+    const userId = c.req.param('userId');
+    if (!canViewMembers) {
+      return send(c, { error: 'Accès refusé. La section Membres ne vous est pas ouverte.', code: 'feature_denied', featureKey: 'members' }, 403);
+    }
+    const discordGuild = client.guilds.cache.get(guildId);
+    if (!discordGuild || !/^\d{17,20}$/.test(userId)) {
+      return send(c, { error: 'Membre introuvable ou identifiant invalide.' }, 404);
+    }
+    try {
+      const giveUp = () => new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000));
+      const [account, member, profile] = await Promise.all([
+        Promise.race([client.users.fetch(userId, { force: true }).catch(() => null), giveUp()]),
+        Promise.race([discordGuild.members.fetch(userId).catch(() => null), giveUp()]),
+        prisma.memberProfile.findUnique({
+          where: { guildId_userId: { guildId, userId } },
+          select: { bannerUrl: true },
+        }).catch(() => null),
+      ]);
+      // Même ordre que le dossier : bannière du serveur, du compte, puis celle gardée en base.
+      const bannerUrl = member?.displayBannerURL({ size: 1024 }) ?? account?.bannerURL({ size: 1024 }) ?? profile?.bannerUrl ?? null;
+      return send(c, { bannerUrl });
+    } catch (err) {
+      logger.error('MembersAPI', `Error reading the banner of ${userId}:`, err);
+      return fail(c, err, 'Erreur lors de la lecture de la bannière', 'MembersAPI');
     }
   });
 

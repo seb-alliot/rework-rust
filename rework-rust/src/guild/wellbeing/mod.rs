@@ -2,15 +2,23 @@
 //! follows the members in difficulty. Administering the dashboard opens
 //! nothing here: only the owner says who is in the cell, and who directs it.
 //!
-//! What opens a case or a person's file, and what changes anything, stays with
-//! the bot: it warns the cell on Discord.
+//! What opens a case or a person's file, and the changes the cell is warned of
+//! on Discord, stay with the bot: the settings, a case and its notes, the
+//! emergency accesses, the export and the removal of a case.
 pub mod alert_preview;
+pub mod case_follow_up;
+mod case_record;
+pub mod case_tasks;
 pub mod customization;
+pub mod customization_changes;
 pub mod emergency_accesses;
 pub mod figures;
 pub mod help;
+pub mod journal_file;
 pub mod my_deadlines;
 pub mod network_cases;
+pub mod network_referents;
+pub mod profile_changes;
 pub mod profiles;
 pub mod settings;
 pub mod status;
@@ -21,16 +29,17 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use crate::{
-    cache::wellbeing_team,
-    common::{db::now, response::Failure},
+    cache::{shared_with_bot::forget_server_at_once, wellbeing_team},
+    common::{db::now, response::Failure, secret_box},
     discord::server,
     entities::{
         wellbeing_break_glass_log as emergency, wellbeing_case as case, wellbeing_config as config,
     },
-    guild::{access::InGuild, features::sections::Sections},
+    guild::{access::InGuild, features::sections::Sections, journal},
 };
 
 const MODULE: &str = "wellbeing";
+const JOURNAL: &str = "Suivi confidentiel";
 
 /// Past this many hours, a session no longer opens what the cases hold.
 const LONGEST_SESSION: i64 = 12;
@@ -128,6 +137,35 @@ impl Cell {
         }
     }
 
+    /// Whether `user_id` is in the team too: only they follow a case.
+    async fn has_in_team(&self, user_id: &str) -> Result<bool, Failure> {
+        let Some(config) = self.config.as_ref().filter(|config| config.enabled) else {
+            return Ok(false);
+        };
+        if listed(&config.team_user_ids).iter().any(|id| id == user_id) {
+            return Ok(true);
+        }
+        let roles = listed(&config.team_role_ids);
+        let known = server::member(self.guild_id(), user_id).await?;
+        Ok((*known)
+            .as_ref()
+            .is_some_and(|known| roles.iter().any(|role| known.has_role(role))))
+    }
+
+    /// Writes in the journal what was just done, and has the bot read the
+    /// server again. `kind` is `Manuel` or `Sécurité`.
+    async fn noted(&self, engine: &AEngine, kind: &str, action: &str, details: &str) {
+        let entry = journal::Entry {
+            module: JOURNAL,
+            action,
+            details,
+            kind,
+            channel_id: None,
+        };
+        journal::note(&engine.db, &self.member, entry).await;
+        forget_server_at_once(engine, self.guild_id()).await;
+    }
+
     fn is_enabled(&self) -> bool {
         self.config.as_ref().is_some_and(|config| config.enabled)
     }
@@ -143,6 +181,10 @@ impl Cell {
 
     fn user_id(&self) -> &str {
         &self.member.session.user_id
+    }
+
+    fn user_name(&self) -> &str {
+        &self.member.session.username
     }
 
     /// The cases of the server they may know of: neither those in the bin, nor
@@ -170,6 +212,25 @@ fn check_session(member: &InGuild) -> Result<(), Failure> {
         "code": "WELLBEING_REAUTH",
     });
     Err(Failure::Refused(StatusCode::FORBIDDEN, why))
+}
+
+fn refused(status: StatusCode, why: &str) -> Failure {
+    Failure::refused(status, &t(why))
+}
+
+/// Seals a text of the cell; without a key, nothing is written in clear.
+fn sealed(text: &str, context: &str) -> Result<String, Failure> {
+    secret_box::seal_wellbeing(text, context).ok_or_else(|| {
+        refused(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "api.encryption_unavailable",
+        )
+    })
+}
+
+/// A sealed text as the cell reads it.
+fn opened(text: &str, context: &str) -> String {
+    secret_box::open_wellbeing(text, context).unwrap_or_else(|| UNREADABLE.to_owned())
 }
 
 fn closed(why: &str) -> Failure {

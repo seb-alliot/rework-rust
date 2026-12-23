@@ -51,7 +51,7 @@ pub struct RankCard {
 
 /// The gradient a badge of that tier is filled with.
 #[derive(Serialize)]
-struct Tier {
+pub(in crate::pages) struct Tier {
     name: &'static str,
     stops: Vec<Stop>,
 }
@@ -77,7 +77,7 @@ struct Badge {
 
 /// A badge: its picture, or its path in the colors of its tier.
 #[derive(Serialize)]
-struct Drawing {
+pub(in crate::pages) struct Drawing {
     image: Option<&'static str>,
     path: &'static str,
     tier: &'static str,
@@ -245,21 +245,7 @@ impl RankCard {
             usual: Picked::usual().written(),
             saves: format!("PUT {API}"),
             preview: format!("{API}/preview"),
-            tiers: TIERS
-                .iter()
-                .map(|&(name, colors)| Tier {
-                    name,
-                    stops: colors
-                        .iter()
-                        .copied()
-                        .enumerate()
-                        .map(|(at, color)| Stop {
-                            offset: at as f64 / (colors.len().max(2) - 1) as f64,
-                            color,
-                        })
-                        .collect(),
-                })
-                .collect(),
+            tiers: tiers(),
             achievements: ACHIEVEMENTS
                 .iter()
                 .map(|achievement| {
@@ -349,7 +335,24 @@ fn achievement(id: &str) -> Option<&'static Achievement> {
     ACHIEVEMENTS.iter().find(|achievement| achievement.id == id)
 }
 
-fn said(label: &Label) -> &'static str {
+/// What the drawings of the badges are filled with.
+pub(in crate::pages) fn tiers() -> Vec<Tier> {
+    let tier = |&(name, colors): &(&'static str, &'static [&'static str])| Tier {
+        name,
+        stops: colors
+            .iter()
+            .copied()
+            .enumerate()
+            .map(|(at, color)| Stop {
+                offset: at as f64 / (colors.len().max(2) - 1) as f64,
+                color,
+            })
+            .collect(),
+    };
+    TIERS.iter().map(tier).collect()
+}
+
+pub(in crate::pages) fn said(label: &Label) -> &'static str {
     if current_lang().code() == "fr" {
         label.fr
     } else {
@@ -357,7 +360,7 @@ fn said(label: &Label) -> &'static str {
     }
 }
 
-fn drawing(achievement: &Achievement) -> Drawing {
+pub(in crate::pages) fn drawing(achievement: &Achievement) -> Drawing {
     Drawing {
         image: achievement.image,
         path: achievement.icon,

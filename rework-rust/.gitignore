@@ -16,3 +16,6 @@
 
 # Files the users upload
 /media/*
+
+# What the server logs, one file a day
+/logs/

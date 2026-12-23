@@ -12,7 +12,7 @@
         </header>
     {% endif %}
     <div class="{% if padded %}admin-card__body{% elif title or actions %}admin-card__body--flush{% endif %}">
-        {{ body }}
+        {% if body %}{{ body }}{% endif %}
     </div>
 </section>
 {% endcomponent admin_card %}

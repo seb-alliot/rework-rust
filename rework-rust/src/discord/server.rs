@@ -209,6 +209,9 @@ pub struct User {
     pub id: String,
     #[serde(default)]
     pub username: String,
+    /// The four digits after the name, "0" for an account that has none left.
+    #[serde(default)]
+    discriminator: String,
     #[serde(default)]
     pub global_name: Option<String>,
     /// The hash of its picture.
@@ -230,6 +233,14 @@ struct PrimaryGuild {
 }
 
 impl User {
+    /// The name that tells the account from all the others.
+    pub fn tag(&self) -> String {
+        match self.discriminator.as_str() {
+            "" | "0" => self.username.clone(),
+            digits => format!("{}#{digits}", self.username),
+        }
+    }
+
     /// The tag shown next to the name, with its server and its badge; `None`
     /// for an account that shows none.
     pub fn server_tag(&self) -> Option<(&str, &str, Option<&str>)> {

@@ -1,0 +1,114 @@
+{% extends "layouts/administration.html" %}
+{# `analytics`: a `Page<SegmentsShown>` of `pages/administration/analytics/`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/analytics.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    {{ <admin_analytics_actions head={analytics.head} /> }}
+{% endblock actions %}
+{% block content %}
+    {% set text = analytics.text %}
+    {% set shown = analytics.shown %}
+    <div class="console__parts" id="segments" data-live-part="">
+        {% if analytics.failure %}{{ <admin_analytics_failure failure={analytics.failure} retry={analytics.head.text.cns_retry} /> }}{% endif %}
+        {{ <filters label={text.cns_an_seg_by} filters={shown.dimensions} /> }}
+        {% if shown.tables %}
+            {% set tables = shown.tables %}
+            <section class="admin-card admin-table">
+                {% if tables.segments %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ text.cns_an_seg_col }}</th>
+                                <th class="is-number" scope="col">{{ text.cns_space_servers }}</th>
+                                <th class="is-number" scope="col">{{ text.cns_an_seg_col_paying }}</th>
+                                <th class="is-number is-roomy" scope="col">{{ text.cns_an_seg_col_trials }}</th>
+                                <th class="is-number" scope="col">{{ text.cns_an_seg_col_conversion }}</th>
+                                <th class="is-number is-wide" scope="col">{{ text.cns_an_seg_col_recurring }}</th>
+                                <th class="is-number is-wider" scope="col">{{ text.cns_an_seg_col_worth }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for segment in tables.segments %}
+                                <tr class="segment-row">
+                                    <td>
+                                        <a class="analytics-link" href="{{ segment.opens }}">{{ segment.name }}</a>
+                                    </td>
+                                    <td class="is-number">{{ segment.servers }}</td>
+                                    <td class="is-number"><b>{{ segment.paying }}</b></td>
+                                    <td class="is-number is-roomy">{{ segment.trials }}</td>
+                                    <td class="is-number"><b>{{ segment.conversion }}</b></td>
+                                    <td class="is-number is-wide">{{ segment.recurring }}</td>
+                                    <td class="is-number is-wider">{{ segment.worth }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    {{ <empty_state icon="search" title={text.cns_an_seg_none} description={text.cns_an_seg_none_about} /> }}
+                {% endif %}
+            </section>
+            <header class="analytics-section">
+                <h2>{{ text.cns_an_seg_large }}</h2>
+                <p>{{ text.cns_an_seg_large_about }}</p>
+            </header>
+            <section class="admin-card admin-table">
+                {% if tables.large %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ text.cns_col_server }}</th>
+                                <th class="is-number" scope="col">{{ text.cns_col_members }}</th>
+                                <th scope="col">{{ text.cns_an_seg_col_current }}</th>
+                                <th scope="col">{{ text.cns_an_seg_col_better }}</th>
+                                <th class="is-number is-wide" scope="col">{{ text.cns_an_seg_col_recurring }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for server in tables.large %}
+                                <tr>
+                                    <td>
+                                        <a class="analytics-link" href="/admin/servers/{{ server.id }}">{{ server.name }}</a>
+                                    </td>
+                                    <td class="is-number"><b>{{ server.members }}</b></td>
+                                    <td>{{ <admin_badge label={server.current} size="sm" /> }}</td>
+                                    <td>{{ <admin_badge label={server.better} tone="primary" size="sm" /> }}</td>
+                                    <td class="is-number is-wide">{{ server.recurring }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    {{ <empty_state icon="check" title={text.cns_an_seg_large_none} description={text.cns_an_seg_large_none_about} /> }}
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+    <dialog class="modal drawer"
+            id="server-drawer"
+            aria-labelledby="server-drawer-title">
+        <div id="found-servers" data-live-part="">
+            {% if shown.drawer %}{{ <admin_server_drawer drawer={shown.drawer} text={text} /> }}{% endif %}
+        </div>
+    </dialog>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/opened_drawer.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/analytics/exported_file.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/analytics/kept_filters.js" %}'></script>
+{% endblock scripts %}

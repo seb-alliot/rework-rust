@@ -1,0 +1,27 @@
+/* `/admin/users` and `/admin/messages`. */
+.found { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.found[aria-busy="true"] { opacity: 0.6; }
+.found code { font-family: ui-monospace, monospace; }
+.found__limited, .found__about { color: var(--on-surface-variant); font-size: 0.75rem; overflow-wrap: anywhere; }
+.found__link { font-size: 0.8125rem; }
+.found__link a, .found-message__ids a { color: var(--primary-color); font-weight: 600; }
+.found__list, .found-person__servers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.found__name { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; font-size: 0.8125rem; }
+.found__name a, .found-person__servers a { color: var(--on-surface); font-weight: 600; text-decoration: none; }
+.found__name a:hover, .found-person__servers a:hover { text-decoration: underline; }
+.found__picture { width: 2.25rem; height: 2.25rem; flex: none; border-radius: 0.5rem; background: color-mix(in srgb, var(--on-surface) 8%, transparent); object-fit: cover; }
+.found__picture--round { width: 2.5rem; height: 2.5rem; border-radius: 50%; }
+.found__more { justify-self: start; }
+
+.found-person { padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 1rem; background: var(--surface-container-lowest); }
+.found-person__who, .found-person__servers li { display: flex; min-width: 0; align-items: center; gap: 0.75rem; }
+.found-person__who > div, .found-person__servers li > div { flex: 1; min-width: 0; }
+.found-person__count { flex: none; color: var(--on-surface-variant); font-size: 0.75rem; }
+.found-person__servers { gap: 0.375rem; margin-top: 0.75rem; }
+.found-person__servers li { padding: 0.5rem 0.75rem; border-radius: 0.75rem; background: color-mix(in srgb, var(--on-surface) 4%, transparent); font-size: 0.8125rem; }
+.found-person__servers .found__picture { width: 1.75rem; height: 1.75rem; }
+
+.found-message { display: flex; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-lowest); }
+.found-message > div { flex: 1; min-width: 0; }
+.found-message__text { margin-top: 0.375rem; font-size: 0.8125rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.found-message__ids { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin-top: 0.375rem; color: var(--on-surface-variant); font-size: 0.6875rem; }

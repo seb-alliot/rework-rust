@@ -1,0 +1,11 @@
+/* `pages/not_found.html` */
+.missing-bar { position: sticky; top: 0; z-index: 30; }
+/* No menu to open beside the page. */
+.missing-bar .topbar__menu { display: none; }
+.missing { display: grid; justify-items: center; align-content: center; box-sizing: border-box; min-height: 80vh; max-width: 32rem; margin: 0 auto; padding: 1.5rem; text-align: center; }
+.missing__icon { display: grid; margin-bottom: 2rem; padding: 1.5rem; border-radius: 50%; background: var(--surface-container); color: var(--primary-color); }
+.missing h1 { margin: 0 0 1rem; font-size: 1.125rem; font-weight: 700; }
+.missing p { max-width: 28rem; margin: 0 0 2rem; color: var(--on-surface-variant); }
+.missing__ways { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; }
+.missing__report { margin-top: 1.5rem; border: 0; background: none; color: var(--on-surface-variant); font: inherit; font-size: 0.875rem; text-underline-offset: 2px; cursor: pointer; }
+.missing__report:hover { color: var(--on-surface); text-decoration: underline; }

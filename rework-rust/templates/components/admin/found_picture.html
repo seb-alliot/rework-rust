@@ -1,0 +1,14 @@
+{# The picture of who or what was found; a blank one without it. #}
+{% component found_picture(url: string = "", is_round: bool = false) %}
+{% if url %}
+    <img class="found__picture{% if is_round %} found__picture--round{% endif %}"
+         src="{{ url }}"
+         alt=""
+         width="36"
+         height="36"
+         loading="lazy"
+         crossorigin="anonymous">
+{% else %}
+    <span class="found__picture{% if is_round %} found__picture--round{% endif %}" aria-hidden="true"></span>
+{% endif %}
+{% endcomponent found_picture %}

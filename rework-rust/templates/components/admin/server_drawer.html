@@ -1,0 +1,63 @@
+{# The servers behind a figure, in a drawer. `drawer`: a `ServerDrawer` of
+   `pages/administration/analytics/server_drawer.rs`. #}
+{% component admin_server_drawer(drawer, text) %}
+<header class="modal__header">
+    <div class="modal__titles">
+        <h2 class="modal__title" id="server-drawer-title">{{ drawer.title }}</h2>
+    </div>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-closes
+            aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+</header>
+<div class="modal__body">
+    {% if drawer.failure %}
+        {{ <callout level="danger" text={drawer.failure} /> }}
+    {% elif drawer.servers %}
+        <p class="found-servers__count">{{ drawer.count }}</p>
+        <ul class="found-servers">
+            {% for server in drawer.servers %}
+                <li>
+                    <a class="found-server" href="/admin/servers/{{ server.id }}">
+                        <span class="server-line__icon">
+                            {% if server.icon %}
+                                <img src="{{ server.icon }}"
+                                     alt=""
+                                     loading="lazy"
+                                     crossorigin="anonymous">
+                            {% else %}
+                                {{ server.initial }}
+                            {% endif %}
+                        </span>
+                        <span class="found-server__said">
+                            <b>{{ server.name }}</b>
+                            <small>{{ server.about }}{% if server.since %} · {{ <dated_text said={server.since} /> }}{% endif %}</small>
+                        </span>
+                        <span class="found-server__plan">
+                            {{ <admin_badge label={server.plan} tone={server.tone} size="sm" /> }}
+                            <small>{{ server.recurring }}</small>
+                        </span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        {{ <empty_state icon="server" title={text.cns_an_srv_none} /> }}
+    {% endif %}
+    {% if drawer.pages %}
+        <nav class="found-servers__pages" aria-label="{{ text.cns_space_servers }}">
+            {% if drawer.pages.previous %}
+                <a class="btn btn-secondary btn-sm" href="{{ drawer.pages.previous }}">{{ <icon name="chevron-left" size={13} /> }}{{ text.cns_an_srv_previous }}</a>
+            {% else %}
+                <span></span>
+            {% endif %}
+            <span>{{ drawer.pages.said }}</span>
+            {% if drawer.pages.next %}
+                <a class="btn btn-secondary btn-sm" href="{{ drawer.pages.next }}">{{ text.cns_an_srv_next }}{{ <icon name="chevron-right" size={13} /> }}</a>
+            {% else %}
+                <span></span>
+            {% endif %}
+        </nav>
+    {% endif %}
+</div>
+{% endcomponent admin_server_drawer %}

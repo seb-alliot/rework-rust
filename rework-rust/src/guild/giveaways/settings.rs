@@ -88,28 +88,30 @@ fn shown(settings: Option<&Model>, guild_id: &str, french: bool) -> Value {
     ])
 }
 
+/// The settings in force on the server, and whether it speaks French. They are
+/// the server's own, even inside a network.
+pub(super) async fn in_force(engine: &AEngine, guild_id: &str) -> Result<(Value, bool), DbErr> {
+    let (settings, chosen) = tokio::join!(
+        Entity::find_by_id(guild_id.to_string()).one(&engine.db),
+        cache::server_language::chosen(engine, guild_id)
+    );
+    // Without a choice the bot writes in English, when no interaction tells
+    // Discord's language.
+    let french = chosen.as_deref() == Some("fr");
+    Ok((shown(settings?.as_ref(), guild_id, french), french))
+}
+
 /// `GET /giveaways/config`: `{ config, defaults, labels }`. The usual texts
-/// come along so that the page can go back to them. The settings are the
-/// server's own, even inside a network.
+/// come along so that the page can go back to them.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
 ) -> Result<Response, Failure> {
-    let db = &engine.db;
-    enter(db, &member, Doing::Reading).await?;
-    let guild_id = member.guild_id.as_str();
-
-    let (settings, chosen) = tokio::join!(
-        Entity::find_by_id(guild_id.to_string()).one(db),
-        cache::server_language::chosen(&engine, guild_id)
-    );
-    let settings = settings?;
-    // Without a choice the bot writes in English, when no interaction tells
-    // Discord's language.
-    let french = chosen.as_deref() == Some("fr");
+    enter(&engine.db, &member, Doing::Reading).await?;
+    let (config, french) = in_force(&engine, &member.guild_id).await?;
 
     Ok(Json(json!({
-        "config": shown(settings.as_ref(), guild_id, french),
+        "config": config,
         "defaults": appearance::usual(french),
         "labels": appearance::written_by_bot(french),
     }))

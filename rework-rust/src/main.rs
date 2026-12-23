@@ -70,6 +70,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_lang("en")
         .with_public_url(&SETTINGS.dashboard_url)
         .with_database(db)
+        .with_log(what_to_log)
         .statics()
         .middleware(|m| {
             m.csrf_exempt(CALLED_BY_SERVICES.to_vec())
@@ -114,6 +115,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     stopped?;
 
     Ok(())
+}
+
+/// What fails while the port is under way: the errors a request ends on, the
+/// queries and the templates that break. On the console as before, and in
+/// `logs/rework-rust.log`, one file a day. Everything at `WARN`: Runique lets
+/// nothing lower through in production.
+fn what_to_log(log: RuniqueLog) -> RuniqueLog {
+    log.output(LogOutput::stdout())
+        .output(LogOutput::file("logs/rework-rust.log"))
+        .errors(|e| e.http(LogLevel::WARN).render(LogLevel::WARN))
+        .db(|d| d.connect(LogLevel::WARN).query(LogLevel::WARN))
+        .templates(|t| t.load(LogLevel::WARN).render(LogLevel::WARN))
 }
 
 /// What the dashboard loads besides its own origin. Scripts and `<style>` tags

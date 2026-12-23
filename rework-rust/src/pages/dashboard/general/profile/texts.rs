@@ -1,5 +1,6 @@
 //! The texts the templates read.
 pub const TEXTS: &[&str] = &[
+    "cns_bc_ok_quote",
     "common_cancel",
     "common_reason_no_changes",
     "me_edit_profile",

@@ -1,0 +1,35 @@
+{# Figures side by side that open nothing. `figures`: a list of `StillFigure` of
+   `pages/administration/figures.rs`; `compared_to`: what their change is against. #}
+{% component admin_still_figures(label: string, figures, compared_to: string = "") %}
+<div class="metric-tabs metric-tabs--still"
+     role="group"
+     aria-label="{{ label }}">
+    {% for figure in figures %}
+        <div class="metric-tab">
+            <span class="metric-tab__label">{{ figure.label }}</span>
+            <span class="metric-tab__row">
+                <span class="metric-tab__value">{{ figure.value }}</span>
+                {% if figure.spark %}
+                    <svg class="metric-tab__spark"
+                         viewBox="0 0 72 22"
+                         width="72"
+                         height="22"
+                         aria-hidden="true">
+                        <polyline points="{{ figure.spark }}"></polyline>
+                    </svg>
+                {% endif %}
+            </span>
+            {% if figure.hint %}<span class="metric-tab__hint">{{ figure.hint }}</span>{% endif %}
+            {% if figure.change is defined and figure.change %}
+                <span class="metric-tab__change metric-tab__change--{{ figure.change.verdict }}">
+                    {% if figure.change.direction != "flat" %}
+                        {{ <icon name={"trending-" ~ figure.change.direction} size={12} /> }}
+                    {% endif %}
+                    {{ figure.change.text }}
+                    {% if compared_to %}<small>{{ compared_to }}</small>{% endif %}
+                </span>
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>
+{% endcomponent admin_still_figures %}

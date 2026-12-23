@@ -3,13 +3,27 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use super::{Doing, enter, note};
+use super::{Doing, enter, note, tutoring_changes::written};
 use crate::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{format::iso_date, response::Failure},
-    entities::tutoring_item::{Column, Entity, Model},
+    common::{
+        format::{is_discord_id, iso_date},
+        request::JsonBody,
+        response::Failure,
+    },
+    discord::{bot_rights, server},
+    entities::{
+        staff_hierarchy as pole,
+        tutoring_item::{ActiveModel, Column, Entity, Model},
+    },
     guild::access::{InGuild, Own},
 };
+
+const LONGEST_TITLE: usize = 200;
+const LONGEST_NAME: usize = 80;
+const LONGEST_DESCRIPTION: usize = 1000;
+const LONGEST_SECTION: usize = 60;
+const USUAL_CATEGORY: &str = "Général";
 
 #[derive(Deserialize)]
 pub struct ObjectiveInPath {
@@ -48,6 +62,115 @@ pub async fn read(
         .await?;
     let items: Vec<Value> = objectives.iter().map(shown).collect();
     Ok(Json(json!({ "items": items })).into_response())
+}
+
+/// Refuses a role the bot can't give: reaching the objective would then give
+/// nothing, without a word. When Discord doesn't answer, the roles are taken
+/// as they are.
+async fn check_roles(guild_id: &str, role_ids: &[String]) -> Result<(), Failure> {
+    if role_ids.is_empty() {
+        return Ok(());
+    }
+    let (asked, bot) = tokio::join!(server::server(guild_id), bot_rights::on_server(guild_id));
+    let asked = asked.ok();
+    let known = asked.as_deref().and_then(Option::as_ref);
+    let (Some(known), Some(bot)) = (known, &bot) else {
+        return Ok(());
+    };
+    let can_be_given = |role_id: &String| {
+        let role = known.roles.iter().find(|role| role.id == *role_id);
+        role_id != guild_id && role.is_some_and(|role| bot.is_over(role))
+    };
+    if role_ids.iter().all(can_be_given) {
+        Ok(())
+    } else {
+        let why = t("api.tutoring_role_out_of_reach");
+        Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
+    }
+}
+
+/// `POST /tutoring/items`: adds an objective, or changes the one `id` names.
+pub async fn write(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    JsonBody(body): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let data_id = enter(db, &member, Doing::Managing).await?;
+    let title = written(body.get("title"), LONGEST_TITLE).ok_or_else(|| {
+        Failure::refused(
+            StatusCode::BAD_REQUEST,
+            &t("api.tutoring_objective_title_missing"),
+        )
+    })?;
+    let category =
+        written(body.get("category"), LONGEST_NAME).unwrap_or_else(|| USUAL_CATEGORY.to_string());
+    let changed_id = body.get("id").and_then(Value::as_str);
+    if let Some(id) = changed_id {
+        let known = Entity::find_by_id(id)
+            .filter(Column::GuildId.eq(data_id.as_str()))
+            .count(db)
+            .await?;
+        if known == 0 {
+            let why = t("api.tutoring_objective_not_found");
+            return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
+        }
+    }
+    // A pole of another server, or one that is gone, stands for all of them.
+    let pole_id = body.get("hierarchyId").and_then(Value::as_str);
+    let pole_id = match pole_id.filter(|id| !id.is_empty()) {
+        Some(id) => {
+            pole::Entity::find_by_id(id)
+                .select_only()
+                .column(pole::Column::Id)
+                .filter(pole::Column::GuildId.eq(data_id.as_str()))
+                .into_tuple::<String>()
+                .one(db)
+                .await?
+        }
+        None => None,
+    };
+    let role_ids = body.get("grantRoleIds").and_then(Value::as_array);
+    let role_ids: Option<Vec<String>> = role_ids.map(|sent| {
+        let ids = sent.iter().filter_map(Value::as_str);
+        ids.filter(|id| is_discord_id(id))
+            .map(str::to_string)
+            .collect()
+    });
+    check_roles(&member.guild_id, role_ids.as_deref().unwrap_or_default()).await?;
+
+    let place = body.get("sortOrder").and_then(Value::as_f64);
+    let mut row = ActiveModel {
+        category: Set(category),
+        title: Set(title),
+        description: Set(written(body.get("description"), LONGEST_DESCRIPTION)),
+        sort_order: place.map_or(NotSet, |place| Set(place.floor() as i32)),
+        hierarchy_id: Set(pole_id),
+        grade: Set(written(body.get("grade"), LONGEST_NAME)),
+        ..Default::default()
+    };
+    if let Some(role_ids) = role_ids {
+        row.grant_role_ids = Set(Some(role_ids));
+    }
+    if let Some(section) = body.get("grantDashboardSection") {
+        row.grant_dashboard_section = Set(written(Some(section), LONGEST_SECTION));
+    }
+    let (objective, action) = match changed_id {
+        Some(id) => {
+            row.id = Set(id.to_string());
+            (row.update(db).await?, "Objectif de tutorat modifié")
+        }
+        None => {
+            row.guild_id = Set(data_id);
+            (row.insert(db).await?, "Objectif de tutorat ajouté")
+        }
+    };
+
+    let details = format!("« {} » ({}).", objective.title, objective.category);
+    note(db, &member, action, &details).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
+    let made = json!({ "item": shown(&objective) });
+    Ok((StatusCode::CREATED, Json(made)).into_response())
 }
 
 /// `DELETE /tutoring/items/{item_id}`, with what tutorings noted about it.

@@ -1,0 +1,119 @@
+{# The plan of a server beside the list, and what is done to it. `panel`: a
+   `Panel` of `pages/administration/billing.rs`; `js/pages/administration/analytics/billing.js`
+   fills the questions with what is picked. #}
+{% component billing_panel(panel, text) %}
+{% set address = "/api/admin/guilds/" ~ panel.id %}
+{% set steps = address ~ "/billing/" %}
+<header class="modal__header">
+    <div class="modal__titles">
+        <h2 class="modal__title" id="billing-drawer-title">{{ panel.name }}</h2>
+        <p class="modal__description is-code">ID {{ panel.id }}</p>
+    </div>
+    <button class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            data-closes
+            aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
+</header>
+<div class="modal__body billing-panel">
+    <p class="billing-panel__badges">
+        {{ <admin_badge label={panel.plan} tone={panel.tone} /> }}
+        {% if not panel.is_present %}{{ <admin_badge label={text.cns_bil_gone} tone="warning" /> }}{% endif %}
+    </p>
+    <form data-writes="PUT {{ address }}/plan"
+          data-changes-plan="{{ panel.plan }}"
+          data-question="{{ panel.change_question }}"
+          data-confirms="{{ panel.change_question }}"
+          data-confirms-label="{{ text.cns_bil_change_yes }}"
+          data-confirms-tone="warning"
+          data-tells-why
+          data-says="{message}">
+        <h3>{{ text.cns_bil_change }}</h3>
+        {% <field id="billing-plan" label={text.cns_bil_new_plan}> %}
+        <select class="input" id="billing-plan" name="plan">
+            {% for plan in panel.plans %}
+                <option value="{{ plan.key }}"
+                        {% if plan.key == panel.plan %}selected{% endif %}>{{ plan.name }} ({{ plan.key }})</option>
+            {% endfor %}
+        </select>
+        {% </field> %}
+        {% <field id="billing-reason" label={text.cns_bil_reason}> %}
+        <input class="input"
+               id="billing-reason"
+               name="reason"
+               placeholder="{{ text.cns_bil_reason_ph }}">
+        {% </field> %}
+        <button class="btn btn-primary btn-md"
+                data-said="{{ panel.apply }}"
+                data-why="{{ text.cns_bil_same_plan }}"
+                title="{{ text.cns_bil_same_plan }}"
+                disabled>{{ panel.apply | replace(from="{plan}", to=panel.plan) }}</button>
+    </form>
+    <section>
+        <h3>{{ text.cns_bil_stripe_title }}</h3>
+        {{ <admin_facts facts={panel.facts} /> }}
+        <div class="billing-panel__actions">
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-writes="POST {{ steps }}resync"
+                    data-tells-why
+                    data-says="{message}"
+                    {% if not panel.has_stripe %}disabled title="{{ text.cns_bil_resync_off }}"{% elif not panel.is_subscribed %}disabled title="{{ text.cns_bil_resync_none }}"{% endif %}>
+                {{ <icon name="refresh-cw" size={13} /> }}
+                {{ text.cns_bil_resync }}
+            </button>
+            <button class="btn btn-secondary btn-sm"
+                    type="button"
+                    data-writes="POST {{ steps }}trial-reset"
+                    data-confirms="{{ panel.trial_question }}"
+                    data-confirms-label="{{ text.cns_bil_trial_reset }}"
+                    data-confirms-tone="warning"
+                    data-tells-why
+                    data-says="{message}"
+                    {% if not panel.has_trial %}disabled title="{{ text.cns_bil_trial_none }}"{% endif %}>
+                {{ <icon name="rotate-ccw" size={13} /> }}
+                {{ text.cns_bil_trial_reset }}
+            </button>
+            <button class="btn btn-danger btn-sm"
+                    type="button"
+                    data-writes="POST {{ steps }}detach"
+                    data-confirms="{{ panel.detach_question }}"
+                    data-confirms-label="{{ text.cns_bil_detach_yes }}"
+                    data-confirms-tone="danger"
+                    data-tells-why
+                    data-says="{message}"
+                    {% if not panel.is_linked %}disabled title="{{ text.cns_bil_detach_none }}"{% endif %}>
+                {{ <icon name="link" size={13} /> }}
+                {{ text.cns_bil_detach }}
+            </button>
+        </div>
+    </section>
+    {% if panel.is_subscribed %}
+        <form data-writes="POST {{ steps }}transfer"
+              data-moves
+              data-question="{{ panel.move_question }}"
+              data-confirms="{{ panel.move_question }}"
+              data-confirms-label="{{ text.cns_bil_move_yes }}"
+              data-confirms-tone="warning"
+              data-tells-why
+              data-says="{message}">
+            <h3>{{ text.cns_bil_move }}</h3>
+            {% <field id="billing-target" label={text.cns_bil_move_to}> %}
+            <input class="input is-code"
+                   id="billing-target"
+                   name="targetGuildId"
+                   inputmode="numeric"
+                   pattern="\d{15,25}"
+                   title="{{ text.abil_transfer_invalid_guild }}"
+                   placeholder="{{ text.cns_bil_move_ph }}"
+                   required>
+            {% </field> %}
+            <button class="btn btn-secondary btn-sm"
+                    {% if not panel.has_stripe %}disabled title="{{ text.cns_bil_resync_off }}"{% endif %}>
+                {{ <icon name="arrow-left-right" size={13} /> }}
+                {{ text.cns_bil_move_yes }}
+            </button>
+        </form>
+    {% endif %}
+    <a class="billing-panel__sheet" href="/admin/servers/{{ panel.id }}">{{ text.cns_bil_sheet }} {{ <icon name="arrow-right" size={13} /> }}</a>
+</div>
+{% endcomponent billing_panel %}

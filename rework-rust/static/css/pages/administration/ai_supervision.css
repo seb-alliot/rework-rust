@@ -1,0 +1,46 @@
+/* `/admin/ai`. */
+.ai-title { padding-top: 0.5rem; font-family: var(--font-headline); font-size: 1.5rem; font-weight: 700; }
+.ai-queue { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.5rem; font-size: 0.875rem; }
+.ai-queue p:first-child { display: flex; align-items: center; gap: 0.625rem; margin-bottom: 0.5rem; }
+.ai-queue small, .ai-queue dt { color: var(--on-surface-variant); font-size: 0.75rem; }
+.ai-queue dl { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin: 0; }
+.ai-queue dd { margin: 0; font-family: var(--font-headline); font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ai-columns { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1.25rem; }
+.ai-emotions { display: grid; gap: 0.625rem; margin: 0; padding: 0; list-style: none; }
+.ai-emotions li { display: flex; align-items: center; gap: 0.75rem; font-size: 0.8125rem; }
+.ai-emotions span { width: 5rem; flex: none; }
+.ai-emotions i { height: 0.5rem; flex: 1; overflow: hidden; border-radius: 999px; background: var(--surface-container); }
+.ai-emotions i b { display: block; height: 100%; border-radius: inherit; background: var(--primary-color); }
+.ai-emotions small { width: 3rem; font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.ai-lines { margin: 0; padding: 0; list-style: none; }
+.ai-lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.75rem 0; font-size: 0.875rem; }
+.ai-lines li + li { border-top: 1px solid var(--outline-variant); }
+.ai-lines li > div { min-width: 0; flex: 1; }
+.ai-lines b, .ai-lines small { display: block; overflow: hidden; text-overflow: ellipsis; }
+.ai-lines .is-code { font-family: ui-monospace, monospace; }
+.ai-lines small { color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.ai-lines small.is-bad { color: var(--error-color); }
+.ai-lines strong { font-variant-numeric: tabular-nums; }
+.ai-gallery__filters, .ai-gallery__filters label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.75rem; }
+.ai-gallery__filters .input { width: auto; }
+.ai-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.ai-image { display: grid; width: 100%; height: 100%; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.25rem; padding: 0 0 0.625rem; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ai-image:hover { border-color: color-mix(in srgb, var(--primary-color) 40%, transparent); }
+.ai-image__picture { display: grid; height: 7rem; place-items: center; background: var(--surface-container); color: var(--on-surface-variant); font-size: 0.6875rem; text-align: center; }
+.ai-image__picture img { width: 100%; height: 7rem; object-fit: contain; }
+.ai-image > b, .ai-image > small { padding: 0 0.625rem; }
+.ai-image > b, .ai-image small span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-image > b { font-size: 0.75rem; font-weight: 600; }
+.ai-image > small { display: flex; justify-content: space-between; gap: 0.25rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
+.ai-opened { display: grid; gap: 1rem; }
+.ai-opened img { max-width: 100%; max-height: 55vh; justify-self: center; border-radius: 0.5rem; }
+.ai-opened > p { padding: 3rem 1rem; border-radius: 0.75rem; background: var(--surface-container); color: var(--on-surface-variant); font-size: 0.75rem; text-align: center; }
+.ai-opened dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
+.ai-opened dl > div { padding: 0.625rem; border-radius: 0.5rem; background: var(--surface-container); }
+.ai-opened dt { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.ai-opened dd { margin: 0; font-size: 0.875rem; font-weight: 700; }
+@media (min-width: 1280px) {
+  .ai-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ai-columns--wide { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .ai-columns--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

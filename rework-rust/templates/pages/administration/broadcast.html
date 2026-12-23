@@ -1,0 +1,120 @@
+{% extends "layouts/administration.html" %}
+{# `broadcast`: a `BroadcastPage` of `pages/administration/broadcast/mod.rs`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/checkbox.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/forms/markdown_field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/discord/message_preview.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/discord/embed_preview.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/broadcast.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    <button class="btn btn-secondary btn-md" type="button" data-rereads>
+        {{ <icon name="refresh-cw" size={15} /> }}
+        {{ broadcast.text.cns_refresh }}
+    </button>
+{% endblock actions %}
+{% block content %}
+    {% set text = broadcast.text %}
+    {% set view = broadcast.view %}
+    <div class="console__parts"
+         data-broadcast
+         data-said="{{ broadcast.said | json_encode }}"
+         data-limits="{{ broadcast.limits | json_encode }}">
+        <div id="bc-known" data-live-part="" hidden>
+            <span data-known="{{ broadcast.known | json_encode }}"></span>
+        </div>
+        <div id="bc-views" data-live-part="" data-shows-panels="tab">
+            {{ <filters label={text.cns_bc_views} filters={broadcast.views} /> }}
+        </div>
+        <div data-panel="tab:compose" {% if view != "compose" %}hidden{% endif %}>
+            <form class="console__parts" id="announcement" autocomplete="off" novalidate>
+                {{ <broadcast_bar broadcast={broadcast} text={text} /> }}
+                <div class="bc-columns">
+                    <div class="console__parts">
+                        {{ <broadcast_words broadcast={broadcast} text={text} /> }}
+                        {{ <broadcast_pictures broadcast={broadcast} text={text} /> }}
+                        {{ <broadcast_questions broadcast={broadcast} text={text} /> }}
+                        {{ <broadcast_plan text={text} /> }}
+                    </div>
+                    <div class="console__parts bc-columns__side">
+                        {{ <broadcast_centre text={text} /> }}
+                        {{ <broadcast_preview text={text} lang={lang} /> }}
+                        {{ <broadcast_failures text={text} /> }}
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div data-panel="tab:media" {% if view != "media" %}hidden{% endif %}>
+            <div id="bc-media" data-live-part="">
+                {{ <broadcast_library library={broadcast.library} text={text} /> }}
+            </div>
+        </div>
+        <div data-panel="tab:templates" {% if view != "templates" %}hidden{% endif %}>
+            {% <admin_card title={text.cns_bc_tpl_card} description={text.cns_bc_tpl_desc} icon="bookmark" tone="primary"> %}
+            <div id="bc-saved" data-live-part="">
+                {% if broadcast.templates.failure %}
+                    {{ <callout level="danger" text={broadcast.templates.failure} /> }}
+                {% elif broadcast.templates.rows %}
+                    {{ <broadcast_templates templates={broadcast.templates} load={text.cns_bc_tpl_load} text={text} /> }}
+                {% else %}
+                    {{ <empty_state icon="bookmark" title={text.giv_tpl_none} description={text.cns_bc_tpl_none_about} /> }}
+                {% endif %}
+            </div>
+            {% </admin_card> %}
+        </div>
+        <div data-panel="tab:channels" {% if view != "channels" %}hidden{% endif %}>
+            {{ <broadcast_channels channels={broadcast.channels} text={text} /> }}
+        </div>
+        <div data-panel="tab:history" {% if view != "history" %}hidden{% endif %}>
+            {{ <broadcast_history history={broadcast.history} text={text} /> }}
+        </div>
+    </div>
+    {{ <broadcast_windows broadcast={broadcast} text={text} /> }}
+    <dialog class="modal drawer" id="bc-report" aria-labelledby="bc-report-title">
+        <div id="bc-report-panel" data-live-part="">
+            {% if broadcast.report %}{{ <broadcast_report report={broadcast.report} text={text} /> }}{% endif %}
+        </div>
+    </dialog>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/shared/shown_panels.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/searched_list.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/opened_drawer.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/communication/broadcast/pictures.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/communication/broadcast/text_tools.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/communication/broadcast/preview.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/communication/broadcast/compose.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/communication/broadcast/channels.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/communication/broadcast/history.js" %}'></script>
+{% endblock scripts %}

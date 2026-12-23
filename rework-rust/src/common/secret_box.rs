@@ -17,8 +17,11 @@ pub fn is_available() -> bool {
 
 /// `None` when it can't be encrypted.
 pub fn seal(secret: &str) -> Option<String> {
-    let Encrypted { iv, tag, value } = cipher::encrypt(&key()?, secret)?;
-    Some(format!("{PREFIX}{iv}.{tag}.{value}"))
+    Some(written(&cipher::encrypt(&key()?, secret)?))
+}
+
+fn written(Encrypted { iv, tag, value }: &Encrypted) -> String {
+    format!("{PREFIX}{iv}.{tag}.{value}")
 }
 
 /// `None` for a secret altered or sealed with another key. One written before
@@ -36,8 +39,21 @@ pub fn open_wellbeing(stored: &str, context: &str) -> Option<String> {
     let Some((iv, tag, value)) = parts(stored)? else {
         return Some(stored.to_string());
     };
-    let key = format!("kotbo-wellbeing:{}", SETTINGS.wellbeing_key.as_deref()?);
-    cipher::decrypt_bound(&key, context, iv, tag, value)
+    cipher::decrypt_bound(&wellbeing_key()?, context, iv, tag, value)
+}
+
+/// Seals a text of a support team for [`open_wellbeing`]; `None` without a key.
+pub fn seal_wellbeing(text: &str, context: &str) -> Option<String> {
+    Some(written(&cipher::encrypt_bound(
+        &wellbeing_key()?,
+        context,
+        text,
+    )?))
+}
+
+fn wellbeing_key() -> Option<String> {
+    let secret = SETTINGS.wellbeing_key.as_deref()?;
+    Some(format!("kotbo-wellbeing:{secret}"))
 }
 
 /// What a sealed text is made of: `Some(None)` for one that isn't sealed,

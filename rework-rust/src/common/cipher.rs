@@ -27,9 +27,18 @@ fn cipher(key: &str) -> Option<Aes256Gcm> {
 
 /// `None` when the system gives no random bytes.
 pub fn encrypt(key: &str, text: &str) -> Option<Encrypted> {
+    encrypt_bound(key, "", text)
+}
+
+/// [`encrypt`] for a text bound to a `context`: it opens nowhere else.
+pub fn encrypt_bound(key: &str, context: &str, text: &str) -> Option<Encrypted> {
     let iv = random_bytes::<12>()?;
     // The tag comes last; the bot keeps it apart.
-    let sealed = cipher(key)?.encrypt(&iv.into(), text.as_bytes()).ok()?;
+    let text = Payload {
+        msg: text.as_bytes(),
+        aad: context.as_bytes(),
+    };
+    let sealed = cipher(key)?.encrypt(&iv.into(), text).ok()?;
     let (value, tag) = sealed.split_last_chunk::<TAG_LENGTH>()?;
     Some(Encrypted {
         iv: URL_SAFE_NO_PAD.encode(iv),

@@ -1531,7 +1531,7 @@ previews and what is still missing. #}
                                    name="ticketWebSlug"
                                    value="{{ v.ticketWebSlug }}"
                                    maxlength="40"
-                                   placeholder="mon-serveur"
+                                   placeholder="{{ text.tickets_web_slug_ph }}"
                                    autocapitalize="off"
                                    spellcheck="false">
                             {% </settings_row> %}
@@ -1560,7 +1560,7 @@ previews and what is still missing. #}
                                    type="email"
                                    name="ticketInboundEmailAddress"
                                    value="{{ v.ticketInboundEmailAddress }}"
-                                   placeholder="support@domaine.fr">
+                                   placeholder="{{ text.tkc2_email_address_ph }}">
                             {% </settings_row> %}
                             {% <settings_row label={text.tkc2_email_secret} label_for="tkc-email-secret" stacked={true}> %}
                             <input class="input tkc-mono"

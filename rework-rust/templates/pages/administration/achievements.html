@@ -1,0 +1,111 @@
+{% extends "layouts/administration.html" %}
+{# `achievements`: an `AchievementsPage` of `pages/administration/achievements.rs`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/achievements.css" %}'>
+{% endblock styles %}
+{% block content %}
+    {% set text = achievements.text %}
+    {{ <rank_card_tiers tiers={achievements.tiers} /> }}
+    <div class="console__parts">
+        {% <admin_card title={text.cns_ach_give} icon="award" tone="primary"> %}
+        <form class="award-form"
+              id="award-form"
+              data-writes="POST /api/admin/achievements/grants"
+              data-changes-parts
+              data-tells-why
+              data-granted="{{ text.aach_granted }}">
+            {% <field id="award-user" label={text.cns_ach_user}> %}
+            <input class="input is-code"
+                   id="award-user"
+                   name="userId"
+                   inputmode="numeric"
+                   autocomplete="off"
+                   placeholder="123456789012345678"
+                   pattern="\s*[0-9]{17,20}\s*"
+                   required>
+            {% </field> %}
+            {% <field id="award-given" label={text.cns_ach_one}> %}
+            <select class="input" id="award-given" name="achievementId">
+                {% for award in achievements.awards %}<option value="{{ award.id }}">{{ award.label }}</option>{% endfor %}
+            </select>
+            {% </field> %}
+            <div class="award-form__wide">
+                {% <field id="award-note" label={text.cns_ach_note}> %}
+                <input class="input"
+                       id="award-note"
+                       name="note"
+                       maxlength="{{ achievements.longest_note }}"
+                       placeholder="{{ text.cns_ach_note_ph }}">
+                {% </field> %}
+            </div>
+            <button class="btn btn-primary btn-md"
+                    title="{{ text.cns_ach_user_why }}"
+                    data-why="{{ text.cns_ach_user_why }}"
+                    disabled>
+                {{ <icon name="plus" size={14} /> }}
+                {{ text.cns_ach_submit }}
+            </button>
+        </form>
+        {% </admin_card> %}
+        <div id="awards" data-live-part="">
+            {% if achievements.failure %}
+                {{ <callout level="danger" text={achievements.failure} /> }}
+            {% else %}
+                <div class="awards">
+                    {% for award in achievements.awards %}
+                        <section class="admin-card">
+                            <header class="award">
+                                <span class="award__medal">{{ <rank_card_drawing drawing={award.drawing} size={20} /> }}</span>
+                                <div>
+                                    <h2>{{ award.label }} {{ <admin_badge label={award.count} tone="primary" size="sm" /> }}</h2>
+                                    <p>{{ award.description }}</p>
+                                </div>
+                            </header>
+                            {% if award.holders %}
+                                <ul class="award__holders">
+                                    {% for holder in award.holders %}
+                                        <li>
+                                            {% if holder.avatar %}
+                                                <img src="{{ holder.avatar }}"
+                                                     alt=""
+                                                     width="32"
+                                                     height="32"
+                                                     loading="lazy"
+                                                     crossorigin="anonymous">
+                                            {% else %}
+                                                <span class="award__nobody">{{ <icon name="user" size={14} /> }}</span>
+                                            {% endif %}
+                                            <div>
+                                                <p>{{ holder.name }} <code>{{ holder.id }}</code></p>
+                                                <small>{{ <local_date date={holder.date} /> }}{% for about in holder.about %} · {{ about }}{% endfor %}</small>
+                                            </div>
+                                            <button class="btn btn-danger btn-sm btn-icon"
+                                                    type="button"
+                                                    title="{{ text.cns_ach_take }}"
+                                                    aria-label="{{ text.cns_ach_take }}"
+                                                    data-writes="DELETE /api/admin/achievements/grants/{{ award.id }}/{{ holder.id }}"
+                                                    data-confirms="{{ holder.question }}"
+                                                    data-confirms-label="{{ text.cns_ach_take_yes }}"
+                                                    data-tells-why
+                                                    data-says="{{ text.aach_revoked }}">{{ <icon name="trash" size={13} /> }}</button>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="award__none">{{ text.cns_ach_nobody }}</p>
+                            {% endif %}
+                        </section>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/communication/achievements.js" %}'></script>
+{% endblock scripts %}

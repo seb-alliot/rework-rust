@@ -1,0 +1,10 @@
+/* `/admin/sites`. */
+.admin-table td a { color: inherit; text-decoration-color: var(--outline); }
+.admin-table td a:hover { color: var(--primary-color); }
+.site-details { white-space: pre-line; }
+.site-actions { flex-wrap: wrap; }
+.site-count { padding: 0.75rem 1rem 0; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; text-align: right; }
+.site-templates { margin: 0; padding: 0; list-style: none; }
+.site-templates li { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.25rem; border-top: 1px solid var(--outline-variant); }
+.site-templates li > div { min-width: 0; flex: 1; font-size: 0.8125rem; }
+.site-templates small { display: block; margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.6875rem; }

@@ -170,11 +170,11 @@
 {% block scripts %}
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/followed_servers.js" %}'></script>
+            src='{% static "js/pages/administration/shared/followed_servers.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/server_invite.js" %}'></script>
+            src='{% static "js/pages/administration/servers/server_invite.js" %}'></script>
     <script {% csp %}
             type="module"
-            src='{% static "js/pages/administration/servers.js" %}'></script>
+            src='{% static "js/pages/administration/servers/servers.js" %}'></script>
 {% endblock scripts %}

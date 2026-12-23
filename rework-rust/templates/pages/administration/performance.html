@@ -1,0 +1,95 @@
+{% extends "layouts/administration.html" %}
+{# `performance`: a `PerformancePage` of `pages/administration/performance.rs`. #}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/admin/stat.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/tiles.css" %}'>
+    <link rel="stylesheet" href='{% static "components/admin/list.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/filters.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/empty_state.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/performance.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    {% set text = performance.text %}
+    <span id="performance-replica" data-live-part="">
+        {% if performance.failure %}
+        {% elif performance.has_replica %}
+            {{ <admin_badge label={text.cns_prf_replica} tone="success" dot={true} /> }}
+        {% else %}
+            {{ <admin_badge label={text.cns_prf_no_replica} dot={true} /> }}
+        {% endif %}
+    </span>
+    <button class="btn btn-secondary btn-md" type="button" data-rereads>
+        {{ <icon name="refresh-cw" size={13} /> }}
+        {{ text.cns_refresh }}
+    </button>
+{% endblock actions %}
+{% block content %}
+    {% set text = performance.text %}
+    <div class="console__parts">
+        <div id="performance-failure"
+             data-live-part=""
+             {% if not performance.failure %}hidden{% endif %}>
+            {% if performance.failure %}{{ <callout level="danger" text={performance.failure} /> }}{% endif %}
+        </div>
+        <div id="performance-figures" data-live-part="">{{ <admin_tiles tiles={performance.tiles} /> }}</div>
+        <div class="console__parts" data-searched-list>
+            {{ <admin_list_tools tools={performance.tools} /> }}
+            <section class="admin-card admin-table">
+                <table>
+                    <thead>
+                        <tr>
+                            {{ <sorted_heading label={text.cns_prf_col_query} by="key" /> }}
+                            {{ <sorted_heading label={text.cns_prf_col_total} by="total" order="descending" class="is-number" /> }}
+                            {{ <sorted_heading label={text.cns_prf_col_calls} by="count" class="is-number" /> }}
+                            {{ <sorted_heading label={text.cns_prf_col_average} by="average" class="is-number is-roomy" /> }}
+                            {{ <sorted_heading label={text.cns_prf_col_worst} by="worst" class="is-number is-wide" /> }}
+                            {{ <sorted_heading label={text.cns_prf_pick_slow} by="slow" class="is-number is-wide" /> }}
+                            {{ <sorted_heading label={text.cns_prf_errors} by="failed" class="is-number is-wider" /> }}
+                        </tr>
+                    </thead>
+                    <tbody id="queries"
+                           data-live-part=""
+                           {% if performance.failure %}data-unread{% endif %}>
+                        {% for row in performance.rows %}
+                            <tr data-words="{{ row.key }}"
+                                data-states="{{ row.states }}"
+                                data-sort-key="{{ row.key }}"
+                                data-sort-total="{{ row.total_ms }}"
+                                data-sort-count="{{ row.count }}"
+                                data-sort-average="{{ row.average_ms }}"
+                                data-sort-worst="{{ row.worst_ms }}"
+                                data-sort-slow="{{ row.slow }}"
+                                data-sort-failed="{{ row.failed }}">
+                                <td>
+                                    <b class="is-code">{{ row.key }}</b>
+                                    <span class="query-share"><i data-style="width: {{ row.width }}%;"></i></span>
+                                </td>
+                                <td class="is-number"><b>{{ row.said.total }}</b></td>
+                                <td class="is-number">{{ row.said.count }}</td>
+                                <td class="is-number is-roomy">{{ row.said.average }}</td>
+                                <td class="is-number is-wide">{{ row.said.worst }}</td>
+                                <td class="is-number is-wide{% if row.slow %} is-warning{% endif %}">{{ row.said.slow }}</td>
+                                <td class="is-number is-wider{% if row.failed %} is-bad{% endif %}">{{ row.said.failed }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div data-none-yet hidden>
+                    {{ <empty_state icon="database" title={text.cns_prf_none} description={text.cns_prf_none_about} /> }}
+                </div>
+                <div data-none-found hidden>
+                    {{ <empty_state icon="database" title={text.cns_prf_none_found} description={text.cns_prf_none_found_about} /> }}
+                </div>
+            </section>
+        </div>
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/shared/searched_list.js" %}'></script>
+{% endblock scripts %}

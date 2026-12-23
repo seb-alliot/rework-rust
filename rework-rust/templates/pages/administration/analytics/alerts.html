@@ -1,0 +1,66 @@
+{% extends "layouts/administration.html" %}
+{# `analytics`: a `Page<Option<AlertsShown>>` of `pages/administration/analytics/`. #}
+{% block styles %}
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/administration/analytics.css" %}'>
+{% endblock styles %}
+{% block actions %}
+    {{ <admin_analytics_actions head={analytics.head} /> }}
+{% endblock actions %}
+{% block content %}
+    {% set text = analytics.text %}
+    {% set shown = analytics.shown %}
+    <div class="console__parts" id="alerts" data-live-part="">
+        {% if analytics.failure %}{{ <admin_analytics_failure failure={analytics.failure} retry={analytics.head.text.cns_retry} /> }}{% endif %}
+        {% if shown %}
+            <div class="analytics-columns">
+                {% <admin_card title={text.cns_an_alr_limits} description={text.cns_an_alr_limits_about}> %}
+                <form class="alert-limits"
+                      data-writes="POST /api/admin/analytics/alerts"
+                      data-numbers="{{ shown.names }}"
+                      data-tells-why
+                      data-says="{{ text.cns_an_alr_saved }}">
+                    {% for limit in shown.limits %}
+                        {% set id = "alert-" ~ limit.name %}
+                        {% <field id={id} label={limit.label} hint={limit.hint}> %}
+                        <input class="input"
+                               id="{{ id }}"
+                               name="{{ limit.name }}"
+                               type="number"
+                               step="{{ limit.step }}"
+                               value="{{ limit.value }}"
+                               aria-describedby="{{ id }}-help"
+                               required>
+                        {% </field> %}
+                    {% endfor %}
+                    <button class="btn btn-primary btn-md">{{ text.cns_an_alr_save }}</button>
+                </form>
+                {% </admin_card> %}
+                {% <admin_card title={text.cns_an_alr_sent}> %}
+                {% if shown.sent %}
+                    <ul class="sent-alerts">
+                        {% for alert in shown.sent %}
+                            <li>
+                                <div>
+                                    <b>{{ alert.key }}</b>
+                                    <small>{{ alert.measured }}</small>
+                                </div>
+                                {{ <local_date date={alert.date} /> }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="admin-none">{{ text.cns_an_alr_sent_none }}</p>
+                {% endif %}
+                {% </admin_card> %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/administration/analytics/kept_filters.js" %}'></script>
+{% endblock scripts %}

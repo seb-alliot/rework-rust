@@ -184,7 +184,7 @@
                 src='{% static "components/layout/modal.js" %}'></script>
         <script {% csp %}
                 type="module"
-                src='{% static "js/pages/dashboard/staff/staff_management.js" %}'></script>
+                src='{% static "js/pages/dashboard/staff/staff_management/staff_management.js" %}'></script>
         {% if staff.content.roles %}
             <script {% csp %}
                     type="module"
@@ -199,25 +199,25 @@
             {% endif %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/roles_tab.js" %}'></script>
+                    src='{% static "js/pages/dashboard/staff/staff_management/roles_tab.js" %}'></script>
         {% endif %}
         {% if staff.content.chart and staff.content.chart.chart %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/org_chart.js" %}'></script>
+                    src='{% static "js/pages/dashboard/staff/staff_management/org_chart.js" %}'></script>
         {% endif %}
         {% if staff.content.chart and staff.content.chart.board %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/org_canvas.js" %}'></script>
+                    src='{% static "js/pages/dashboard/staff/staff_management/org_canvas.js" %}'></script>
         {% endif %}
         {% if staff.content.members %}
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/staff_directory.js" %}'></script>
+                    src='{% static "js/pages/dashboard/staff/staff_management/staff_directory.js" %}'></script>
             <script {% csp %}
                     type="module"
-                    src='{% static "js/pages/dashboard/staff/member_dialogs.js" %}'></script>
+                    src='{% static "js/pages/dashboard/staff/staff_management/member_dialogs.js" %}'></script>
         {% endif %}
     {% endif %}
 {% endblock scripts %}

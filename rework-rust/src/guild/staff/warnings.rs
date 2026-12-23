@@ -1,15 +1,15 @@
-//! `GET /staff/warnings`: the warnings given to the staff, the latest first.
+//! `/staff/warnings`: the warnings given to the staff, the latest first.
 //!
-//! Giving one and removing one stay with the bot: it tells the member.
+//! Giving one stays with the bot: it tells the member, and may demote them.
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
 
-use super::{DIRECTORY, section_closed};
+use super::{DIRECTORY, enter, refused, section_closed, written};
 use crate::{
     cache::unknown_accounts,
     common::{format::iso_date, response::Failure},
     discord::{identities::most_asked, server},
-    entities::{member_profile as profile, staff_warning as warning},
+    entities::{member_profile as profile, staff_member, staff_warning as warning},
     guild::{
         absences::staff_by_id, access::InGuild, features::sections::Sections, network::data_server,
     },
@@ -129,4 +129,51 @@ async fn kept_usernames(
         .into_iter()
         .filter_map(|(user_id, name)| Some((user_id, name.filter(|name| !name.is_empty())?)))
         .collect())
+}
+
+#[derive(Deserialize)]
+pub struct WarningInPath {
+    warning_id: String,
+}
+
+/// `DELETE /staff/warnings/{warning_id}`.
+pub async fn remove(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Path(WarningInPath { warning_id }): Path<WarningInPath>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+
+    let Some(warning) = warning::Entity::find_by_id(warning_id)
+        .filter(warning::Column::GuildId.eq(data_id))
+        .one(db)
+        .await?
+    else {
+        let why = "api.staff_warning_not_found";
+        return Err(refused(StatusCode::NOT_FOUND, why));
+    };
+    let warned = staff_member::Entity::find_by_id(warning.staff_user_id.as_str())
+        .one(db)
+        .await?;
+    warning::Entity::delete_by_id(warning.id.as_str())
+        .exec(db)
+        .await?;
+
+    let name = warned.as_ref().map_or("", |warned| {
+        let username = warned.username.as_deref();
+        username
+            .filter(|name| !name.is_empty())
+            .unwrap_or(&warned.user_id)
+    });
+    let details = format!("Avertissement supprimé pour {name}: {}", warning.reason);
+    written(
+        &engine,
+        &member,
+        "Suppression avertissement staff",
+        &details,
+    )
+    .await;
+    Ok(Json(json!({ "ok": true })).into_response())
 }
