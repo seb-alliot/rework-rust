@@ -1,0 +1,99 @@
+{# `screen`: a `StructureScreen` of `pages/dashboard/onboarding/steps/structure.rs`.
+   `data-phase`: what is about to be laid out (`plan`), the time it takes (`building`),
+   what was made (`built`); `steps/structure.js` shows one. #}
+{% set text = screen.text %}
+{% set preview %}
+    <div class="structure-detail">
+        <p>{{ <icon name="list" size={12} /> }}{{ text.obx_st_detail }}</p>
+        <div>
+            <div data-to-create></div>
+            <div data-there hidden>
+                <p class="structure-detail__title">
+                    <span data-when-mapped>{{ text.obx_st_linked }}</span>
+                    <span data-when-not-mapped>{{ text.obx_st_present }}</span>
+                </p>
+                <div data-present></div>
+            </div>
+        </div>
+        {% for row in [["new", "plus"], ["linked", "link"], ["there", "check"]] %}
+            <template data-row="{{ row[0] }}">
+                <p class="structure-detail__row structure-detail__row--{{ row[0] }}">
+                    {{ <icon name={row[1]} size={11} /> }}<span data-name></span>
+                </p>
+            </template>
+        {% endfor %}
+    </div>
+{% endset %}
+{% set footer %}
+    <span class="structure__working" data-phase="building" hidden>{{ text.obx_st_assembling }}</span>
+    <span class="structure__buttons" data-to-apply hidden>
+        <button class="btn btn-ghost" type="button" data-does="skips" data-waits>{{ text.obx_skip }}</button>
+        {{ <onboarding_action label={text.obx_st_apply} busy_label={text.obx_in_progress} does="applies" /> }}
+    </span>
+    <span data-to-continue hidden>
+        {{ <onboarding_action label={text.obx_continue} does="continues" /> }}
+    </span>
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.obx_st_title_new}
+    lead={text.obx_st_lead_new}
+    preview={preview}
+    footer={footer}
+> %}
+<div data-structure data-said="{{ screen.said | json_encode }}">
+    <div class="structure" data-phase="plan">
+        <div>
+            <p class="structure__label" id="structure-presets">{{ text.obx_st_presets_label }}</p>
+            <div class="structure__presets" role="group" aria-labelledby="structure-presets">
+                {% for preset in screen.presets %}
+                    <button type="button" aria-pressed="false" data-does="picks" data-picks="{{ preset.key }}">
+                        {{ <icon name={preset.icon} size={13} /> }}{{ preset.label }}
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="structure__detected" data-detected hidden>
+            <div>
+                <p>{{ <icon name="sparkles" size={13} /> }}<b data-detected-title></b></p>
+                <p>{{ text.obx_st_autodetect_desc }}</p>
+            </div>
+            <button type="button" data-does="detects">
+                {{ <icon name="check" size={13} /> }}
+                <span data-when-detected hidden>{{ text.obx_st_autodetect_done }}</span>
+                <span data-when-not-detected>{{ text.obx_st_autodetect_action }}</span>
+            </button>
+        </div>
+        {% for figures in [["matched", screen.matched], ["made", screen.made]] %}
+            <div class="structure__figures" data-figures="{{ figures[0] }}" hidden>
+                {% for figure in figures[1] %}
+                    <div>
+                        {{ <icon name={figure.icon} size={14} /> }}
+                        <b data-figure="{{ figure.name }}">0</b>
+                        <span>{{ figure.label }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+        <p class="structure__note" data-already hidden>{{ text.obx_st_already_applied }}</p>
+        <p class="structure__note structure__note--blocked" role="alert" data-blocked hidden>{{ text.obx_st_blocked }}</p>
+    </div>
+    <div class="structure-stage" data-phase="building" hidden>
+        <h1>{{ text.obx_st_building }}</h1>
+        <p>{{ text.obx_st_building_desc }}</p>
+        {{ <onboarding_build_sequence text={text} /> }}
+    </div>
+    <div class="structure-stage structure-built" data-phase="built" hidden>
+        {{ <kotbo_mark size={48} halo={true} /> }}
+        <h1>{{ text.obx_st_built }}</h1>
+        <div class="structure-built__figures">
+            {% for figure in screen.made %}
+                <div>
+                    <b>{{ <onboarding_count_up name={figure.name} /> }}</b>
+                    <span>{{ figure.label }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% </onboarding_screen> %}

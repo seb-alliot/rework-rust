@@ -1,7 +1,10 @@
 //! Reading and changing the database.
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{ActiveValue, IdenStatic, IntoActiveModel, Iterable, TryGetableMany};
 use sea_query::OnConflict;
+
+use super::response::Failure;
 
 /// One column of the row `owner` names, instead of the whole row; `None`
 /// without such a row.
@@ -23,6 +26,16 @@ pub async fn read_column<E: EntityTrait, T: TryGetableMany>(
 /// A field to change when there is a value, to leave as it is otherwise.
 pub fn set_if_present<T: Into<sea_orm::Value>>(value: Option<T>) -> ActiveValue<T> {
     value.map_or(NotSet, Set)
+}
+
+/// The field `name` of what is sent as `read` takes it, to leave as it is when
+/// it isn't sent.
+pub fn set_if_sent<T: Into<sea_orm::Value>>(
+    sent: &Value,
+    name: &str,
+    read: impl FnOnce(&Value) -> Result<T, Failure>,
+) -> Result<ActiveValue<T>, Failure> {
+    sent.get(name).map(read).transpose().map(set_if_present)
 }
 
 /// Creates the row or, when one already has the same `key`, writes on it only

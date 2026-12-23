@@ -1,0 +1,85 @@
+{# `screen`: a `MappingScreen` of `pages/dashboard/onboarding/steps/map_access.rs`. The
+   lines are drawn by `steps/map-access.js`, from the server template the page read. #}
+{% set text = screen.text %}
+{% set footer %}
+    <button class="btn btn-ghost" type="button" data-does="skips" data-waits>{{ text.obx_skip }}</button>
+    {{ <onboarding_action label={text.onb_map_accept} does="continues" /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.onb_map_title}
+    lead={text.onb_map_lead}
+    footer={footer}
+> %}
+<div class="mapping"
+     data-mapping
+     data-said="{{ screen.said | json_encode }}"
+     data-usual-channel="{{ screen.usual_channel }}">
+    <p class="mapping__tally" aria-live="polite" data-tally></p>
+    {% for section in screen.sections %}
+        <details class="section-card mapping-section"
+                 data-sections="{{ section.keys }}"
+                 hidden>
+            <summary>
+                <span class="list-row__icon">{{ <icon name={section.icon} size={15} /> }}</span>
+                <span class="list-row__text">
+                    <span class="list-row__label">{{ section.title }}</span>
+                    <span class="list-row__description" data-section-tally></span>
+                </span>
+                {{ <icon name="chevron-down" size={15} /> }}
+            </summary>
+            <div class="mapping-section__lines" data-lines></div>
+        </details>
+    {% endfor %}
+    <p class="mapping__dormant" data-dormant hidden>
+        {{ <icon name="info" size={12} /> }}
+        <span><b data-dormant-names></b> <span data-dormant-says></span></span>
+    </p>
+    <template data-category>
+        <div class="mapping-line">
+            <p class="mapping-line__category">
+                {{ <icon name="folder" size={13} /> }}
+                <label data-label>{{ text.obx_mp_category }}</label>
+                <span class="mapping-line__locked" data-locked hidden>{{ text.obx_mp_locked }}</span>
+            </p>
+            <p class="mapping-line__empty" data-empty hidden>{{ text.obx_mp_empty_category }}</p>
+            <div data-select-box>
+                <select class="input" data-searchable-select></select>
+            </div>
+        </div>
+    </template>
+    <template data-line>
+        <div class="mapping-line mapping-line--element">
+            <div class="mapping-line__about">
+                <div class="mapping-line__name">
+                    <span data-kind="role">{{ <icon name="shield" size={12} /> }}</span>
+                    <span data-kind="text">{{ <icon name="message-circle" size={12} /> }}</span>
+                    <span data-kind="voice">{{ <icon name="mic" size={12} /> }}</span>
+                    <label data-label></label>
+                </div>
+                <p class="mapping-line__note" data-note></p>
+            </div>
+            <div class="mapping-line__choice" data-select-box>
+                <select class="input" data-searchable-select></select>
+            </div>
+        </div>
+    </template>
+    {# The names are written by the script: they are in the language of the server. #}
+    {% for line in screen.explained %}
+        {% set example %}
+            {{ <onboarding_discord_text pieces={line.example} /> }}
+        {% endset %}
+        <template data-tip="{{ line.key }}">
+            {% <onboarding_info_tip
+                id={"line-info-" ~ line.key}
+                icon={line.icon}
+                label=""
+                aria_label=""
+                description={line.description}
+            > %}
+            {{ <discord_message_preview channel="" sanitized_extra_html={example} /> }}
+            {% </onboarding_info_tip> %}
+        </template>
+    {% endfor %}
+</div>
+{% </onboarding_screen> %}

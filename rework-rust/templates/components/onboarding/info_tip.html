@@ -1,0 +1,15 @@
+{# An “i”: what a thing is, and what Discord will show of it. `info_tip.js` opens the
+   bubble on hover, focus and click. The preview goes between its tags. #}
+{% component onboarding_info_tip(id: string, icon: string, label: string, aria_label: string, description: string) %}
+<button class="onboarding-tip__button"
+        type="button"
+        aria-label="{{ aria_label }}"
+        aria-expanded="false"
+        aria-controls="{{ id }}"
+        data-info-tip>{{ <icon name="info" size={15} /> }}</button>
+<div class="onboarding-tip" id="{{ id }}" popover="auto" role="tooltip">
+    <p class="onboarding-tip__label">{{ <icon name={icon} size={15} /> }}{{ label }}</p>
+    <p class="onboarding-tip__description">{{ description }}</p>
+    {{ body }}
+</div>
+{% endcomponent onboarding_info_tip %}

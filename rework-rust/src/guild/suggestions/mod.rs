@@ -1,8 +1,10 @@
 //! `/api/dashboard/guilds/{guild_id}/suggestions`: what the members suggest.
+//!
 //! Deciding, removing and saving the settings redraw messages on Discord: the
 //! bot does it.
 pub mod history;
 pub mod overview;
+pub mod voters;
 
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};

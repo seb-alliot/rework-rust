@@ -1,0 +1,21 @@
+.onboarding-toggle { position: relative; display: flex; align-items: flex-start; gap: 0.875rem; width: 100%; padding: 1rem; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, transform 0.2s; }
+.onboarding-toggle:disabled { opacity: 0.45; cursor: not-allowed; }
+.onboarding-toggle:hover:not(:disabled) { border-color: color-mix(in srgb, var(--primary-color) 45%, transparent); transform: translateY(-1px); }
+.onboarding-toggle:active:not(:disabled) { transform: none; }
+.onboarding-toggle[aria-pressed="true"], .onboarding-toggle[aria-pressed="true"]:hover:not(:disabled) { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 6%, var(--surface-container-lowest)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-color) 25%, transparent); }
+.onboarding-toggle__box { display: grid; flex: none; width: 1.125rem; height: 1.125rem; margin-top: 0.125rem; border: 1.5px solid var(--field-border-color); border-radius: 0.375rem; color: transparent; place-items: center; transition: background-color 0.16s, border-color 0.16s, color 0.12s; }
+.onboarding-toggle[aria-pressed="true"] .onboarding-toggle__box { border-color: var(--primary-color); background: var(--primary-color); color: var(--on-primary-color); }
+.onboarding-toggle__emoji { flex: none; margin-top: 1px; font-size: 1.1875rem; line-height: 1; }
+.onboarding-toggle__icon { display: grid; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--surface-container); color: var(--on-surface-variant); place-items: center; transition: transform 0.2s ease-out, background-color 0.2s, color 0.2s; }
+.onboarding-toggle:hover:not(:disabled) .onboarding-toggle__icon { transform: scale(1.06); }
+.onboarding-toggle[aria-pressed="true"] .onboarding-toggle__icon { background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); }
+.onboarding-toggle__text { flex: 1; min-width: 0; }
+.onboarding-toggle__head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+.onboarding-toggle__label { font-size: 0.90625rem; font-weight: 600; line-height: 1.25; }
+.onboarding-toggle__meta { flex: none; color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.onboarding-toggle__pitch, .onboarding-toggle__detail { display: block; color: var(--on-surface-variant); }
+.onboarding-toggle__pitch { margin-top: 0.125rem; font-size: 0.8125rem; font-weight: 500; }
+.onboarding-toggle__detail { margin-top: 0.375rem; font-size: 0.75rem; line-height: 1.625; }
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-toggle:hover:not(:disabled), .onboarding-toggle:hover:not(:disabled) .onboarding-toggle__icon { transform: none; }
+}

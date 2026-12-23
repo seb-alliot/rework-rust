@@ -1,0 +1,15 @@
+{# An embed as the bot posts it, for `onboarding_discord_preview`: its buttons are
+   under it, as Discord puts them. `pieces`: those of `onboarding_discord_text`.
+   `buttons`: their labels. #}
+{% component onboarding_discord_embed(title: string = "", pieces = [], buttons = [], color: string = "#5865f2") %}
+{% <discord_embed_preview title={title} color={color}> %}
+{{ <onboarding_discord_text pieces={pieces} /> }}
+{% </discord_embed_preview> %}
+{% if buttons %}
+    <div class="discord-button-message-preview__row">
+        {% for label in buttons %}
+            <span class="discord-button-message-preview__button discord-button-message-preview__button--primary">{{ label }}</span>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endcomponent onboarding_discord_embed %}

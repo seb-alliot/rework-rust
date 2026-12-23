@@ -17,3 +17,5 @@ a.list-row:focus-visible { outline-offset: -2px; }
 .list-row__label, .list-row__description { display: block; }
 .list-row__label { font-size: 0.9375rem; font-weight: 500; line-height: 1.3; }
 .list-row__description { margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.8125rem; line-height: 1.4; }
+.list-row--stacked { flex-wrap: wrap; }
+.list-row--stacked > :last-child { flex: 1 0 100%; }

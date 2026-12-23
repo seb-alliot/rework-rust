@@ -1,0 +1,81 @@
+//! `GET /suggestions/{suggestion_id}/voters`: who voted for a suggestion and
+//! who against, where the server lets its staff see it.
+use runique::prelude::serde_json::{Value, json};
+use runique::{prelude::*, translation::t};
+
+use super::{PICTURE, SUGGESTIONS};
+use crate::{
+    common::{db::read_column, response::Failure},
+    discord::identities,
+    entities::{
+        suggestion::{Column, Entity},
+        suggestion_config as config,
+    },
+    guild::{access::InGuild, features::sections::Sections, network::data_server},
+};
+
+type Voters = (Option<Vec<String>>, Option<Vec<String>>);
+
+#[derive(Deserialize)]
+pub struct SuggestionInPath {
+    suggestion_id: String,
+}
+
+fn is_suggestion_id(id: &str) -> bool {
+    (20..=40).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_alphanumeric())
+}
+
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Path(SuggestionInPath { suggestion_id }): Path<SuggestionInPath>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let guild_id = member.guild_id.as_str();
+    let rights = Sections::to_see(db, &member, SUGGESTIONS)
+        .await?
+        .rights(SUGGESTIONS);
+    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    if !is_suggestion_id(&suggestion_id) {
+        let why = "api.suggestion_identifier_invalid";
+        return Err(refused(StatusCode::BAD_REQUEST, why));
+    }
+    // Without this setting, the votes are anonymous for everybody. It is the
+    // server's own, even inside a network.
+    let of_server = (config::Column::GuildId, guild_id);
+    let are_shown = read_column::<config::Entity, bool>(db, config::Column::ShowVoters, of_server);
+    if !are_shown.await?.unwrap_or(false) {
+        return Err(refused(
+            StatusCode::FORBIDDEN,
+            "api.suggestion_voters_hidden",
+        ));
+    }
+    if !member.access.can_manage_settings() && !rights.can_moderate {
+        let why = "api.suggestion_voters_moderators_only";
+        return Err(refused(StatusCode::FORBIDDEN, why));
+    }
+
+    let voters: Option<Voters> = Entity::find_by_id(suggestion_id)
+        .select_only()
+        .columns([Column::Upvoters, Column::Downvoters])
+        .filter(Column::GuildId.eq(data_server(db, guild_id).await))
+        .into_tuple()
+        .one(db)
+        .await?;
+    let Some((up, down)) = voters else {
+        return Err(refused(StatusCode::NOT_FOUND, "api.suggestion_not_found"));
+    };
+    let (up, down) = (up.unwrap_or_default(), down.unwrap_or_default());
+    let user_ids = identities::once_each(up.iter().chain(&down).map(String::as_str));
+    let known = identities::of_members(db, guild_id, &user_ids, PICTURE).await?;
+    let shown = |voters: &[String]| -> Vec<Value> {
+        voters
+            .iter()
+            .map(|user_id| {
+                let (name, picture) = identities::shown_of(&known, user_id);
+                json!({ "userId": user_id, "name": name, "avatarUrl": picture })
+            })
+            .collect()
+    };
+    Ok(Json(json!({ "up": shown(&up), "down": shown(&down) })).into_response())
+}

@@ -7,8 +7,9 @@ use super::{
     api::{as_bot, change},
     changes::Target,
     permissions,
-    server::kind,
+    server::{self, kind},
 };
+use crate::common::format::is_discord_id;
 
 /// A rule of a channel about a role or a member.
 #[derive(Deserialize)]
@@ -63,6 +64,24 @@ pub async fn read(channel_id: &str) -> Result<Option<Found>, DiscordError> {
         Err(DiscordError::Refused(_)) => Ok(None),
         Err(error) => Err(error),
     }
+}
+
+/// Whether the channel or the thread is of the server `guild_id`. An archived
+/// thread, or a channel just created, is missing from what is kept of the
+/// server: Discord is then asked for it alone.
+pub async fn is_of_server(channel_id: &str, guild_id: &str) -> Result<bool, DiscordError> {
+    if !is_discord_id(channel_id) {
+        return Ok(false);
+    }
+    let server = server::server(guild_id).await?;
+    if (*server)
+        .as_ref()
+        .is_some_and(|server| server.channel(channel_id).is_some())
+    {
+        return Ok(true);
+    }
+    let found = read(channel_id).await?;
+    Ok(found.is_some_and(|found| found.guild_id.as_deref() == Some(guild_id)))
 }
 
 /// Renames a channel. Discord allows it twice in ten minutes for each

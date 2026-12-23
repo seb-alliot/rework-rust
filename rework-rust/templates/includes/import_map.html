@@ -28,6 +28,8 @@
 {% set search_focus = "components/forms/search_focus.js" %}
 {% set palette_search = "components/navigation/palette_search.js" %}
 {% set site_shared = "js/shared/site/index.js" %}
+{# The texts of the automations' catalogue, in the visitor's language. #}
+{% set workflow_texts = "js/shared/workflow/texts.fr.js" if lang == "fr" else "js/shared/workflow/texts.en.js" %}
 {# Read by `pages/wrapped.html`, `pages/my_wrapped.html`, and the dashboard, which
    opens the portal to them. #}
 {% set wrapped_modules = [
@@ -46,6 +48,18 @@
     ["discord", "js/pages/wrapped/sharing/discord.js"],
     ["compare", "js/pages/wrapped/sharing/compare.js"],
     ["reactions", "js/pages/wrapped/slides/reactions.js"]
+] %}
+{# Read by the onboarding's page only. #}
+{% set onboarding_modules = [
+    ["wizard", "js/pages/dashboard/onboarding/wizard.js"],
+    ["server", "js/pages/dashboard/onboarding/server.js"],
+    ["mapping", "js/pages/dashboard/onboarding/mapping.js"],
+    ["rewards", "js/pages/dashboard/onboarding/rewards.js"],
+    ["saves", "js/pages/dashboard/onboarding/saves.js"],
+    ["screens", "js/pages/dashboard/onboarding/screens.js"],
+    ["quick-setup", "js/pages/dashboard/onboarding/quick_setup.js"],
+    ["build-sequence", "components/onboarding/build_sequence.js"],
+    ["count-up", "components/onboarding/count_up.js"]
 ] %}
 <script {% csp %} type="importmap">
 {
@@ -76,9 +90,13 @@
     "kotbo/search-focus": "{{ search_focus | static | safe }}",
     "kotbo/palette-search": "{{ palette_search | static | safe }}",
     "kotbo/rich-editor": "{{ rich_editor | static | safe }}",
-    "kotbo/site": "{{ site_shared | static | safe }}"
+    "kotbo/site": "{{ site_shared | static | safe }}",
+    "kotbo/workflow-texts": "{{ workflow_texts | static | safe }}"
     {%- if wrapped is defined or shell is defined %}{% for module in wrapped_modules %},
     "kotbo/wrapped-{{ module[0] }}": "{{ module[1] | static | safe }}"
+    {%- endfor %}{% endif %}
+    {%- if onboarding is defined %}{% for module in onboarding_modules %},
+    "kotbo/onboarding-{{ module[0] }}": "{{ module[1] | static | safe }}"
     {%- endfor %}{% endif %}
   }{% if send | static_integrity %},
   "integrity": {
@@ -108,8 +126,12 @@
     "{{ search_focus | static | safe }}": "{{ search_focus | static_integrity | safe }}",
     "{{ palette_search | static | safe }}": "{{ palette_search | static_integrity | safe }}",
     "{{ rich_editor | static | safe }}": "{{ rich_editor | static_integrity | safe }}",
-    "{{ site_shared | static | safe }}": "{{ site_shared | static_integrity | safe }}"
+    "{{ site_shared | static | safe }}": "{{ site_shared | static_integrity | safe }}",
+    "{{ workflow_texts | static | safe }}": "{{ workflow_texts | static_integrity | safe }}"
     {%- if wrapped is defined or shell is defined %}{% for module in wrapped_modules %},
+    "{{ module[1] | static | safe }}": "{{ module[1] | static_integrity | safe }}"
+    {%- endfor %}{% endif %}
+    {%- if onboarding is defined %}{% for module in onboarding_modules %},
     "{{ module[1] | static | safe }}": "{{ module[1] | static_integrity | safe }}"
     {%- endfor %}{% endif %}
   }{% endif %}

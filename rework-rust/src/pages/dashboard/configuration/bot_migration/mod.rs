@@ -43,9 +43,10 @@ const FEATURES: [(&str, &str); 8] = [
 
 // ── What the bot answers ────────────────────────────────────────────────────
 
+/// What was found on the server. Also read by the setup (`onboarding/steps/migration.rs`).
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
-struct Plan {
+pub(in crate::pages::dashboard) struct Plan {
     bots: Vec<Bot>,
     findings: Vec<Finding>,
     manual_steps: Vec<ManualStep>,
@@ -168,7 +169,7 @@ struct Setting {
 }
 
 #[derive(Serialize)]
-struct ShownPlan {
+pub(in crate::pages::dashboard) struct ShownPlan {
     bots: Vec<ShownBot>,
     findings: Vec<ShownFinding>,
     has_actions: bool,
@@ -292,7 +293,7 @@ pub async fn migration(
     Ok(visit.show(TEMPLATE, &shell, "migration", &page).await)
 }
 
-fn shown(plan: Plan) -> ShownPlan {
+pub(in crate::pages::dashboard) fn shown(plan: Plan) -> ShownPlan {
     ShownPlan {
         has_actions: plan.findings.iter().any(|finding| finding.action.is_some()),
         bots: plan

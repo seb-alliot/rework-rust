@@ -8,14 +8,8 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use super::{access::InGuild, network::data_server};
 use crate::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{
-        db::now,
-        format::{is_discord_id, iso_date},
-        request::JsonBody,
-        response::Failure,
-        sent_values::date,
-    },
-    discord::server,
+    common::{db::now, format::iso_date, request::JsonBody, response::Failure, sent_values::date},
+    discord::channels,
     entities::{
         staff_call as call, staff_meeting as meeting, staff_reminder as reminder,
         staff_task as task,
@@ -62,7 +56,7 @@ pub async fn create(
     // meeting of another server.
     let channel_id = sent_id(&body, "channelId").map_err(|()| unknown_channel())?;
     if let Some(channel_id) = channel_id
-        && !is_channel_of(&member.guild_id, channel_id).await?
+        && !channels::is_of_server(channel_id, &member.guild_id).await?
     {
         return Err(unknown_channel());
     }
@@ -172,20 +166,6 @@ fn sent_id<'a>(body: &'a Value, field: &str) -> Result<Option<&'a str>, ()> {
         Some(Value::String(id)) => Ok(Some(id.as_str()).filter(|id| !id.is_empty())),
         Some(_) => Err(()),
     }
-}
-
-/// Whether the channel, or the open thread, is of the server.
-async fn is_channel_of(guild_id: &str, channel_id: &str) -> Result<bool, Failure> {
-    if !is_discord_id(channel_id) {
-        return Ok(false);
-    }
-    let server = server::server(guild_id).await?;
-    Ok(server.as_ref().as_ref().is_some_and(|server| {
-        server
-            .channels
-            .iter()
-            .any(|channel| channel.id == channel_id)
-    }))
 }
 
 /// The bot reads the server again, and the plannings open on it too.

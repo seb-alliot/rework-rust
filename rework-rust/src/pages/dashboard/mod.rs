@@ -12,6 +12,7 @@ pub(crate) mod layout;
 pub mod leveling;
 pub mod moderation;
 pub mod old_addresses;
+pub mod onboarding;
 pub mod security;
 // The pages outside the dashboard read its texts and name its members too.
 pub(in crate::pages) mod shared;

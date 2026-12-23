@@ -1,13 +1,14 @@
 {# A row of a `section_card` that is `flush`. The whole row is a link with
-   `href`; otherwise its control goes between its tags. #}
-{% component list_row(label: string, description: string = "", icon: string = "", href: string = "") %}
+   `href`; otherwise its control goes between its tags, under the text when it is
+   wide (`stacked`). #}
+{% component list_row(label: string, description: string = "", icon: string = "", href: string = "", stacked: bool = false) %}
 <
 {% if href %}
     a href="{{ href }}"
 {% else %}
     div
 {% endif %}
-class="list-row">
+class="list-row{% if stacked %} list-row--stacked{% endif %}">
 {% if icon %}<span class="list-row__icon">{{ <icon name={icon} /> }}</span>{% endif %}
 <span class="list-row__text">
     <span class="list-row__label">{{ label }}</span>

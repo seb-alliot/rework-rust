@@ -1,6 +1,8 @@
 //! `GET /birthdays`: how the birthdays are celebrated, and whose come soon.
-//! Saving the settings, making the role, posting and drawing the calendar stay
-//! with the bot: all of it happens on Discord.
+//! Making the role, posting and drawing the calendar stay with the bot: all of it
+//! happens on Discord.
+pub mod settings_changes;
+
 use chrono::{Datelike, Months, NaiveDate, NaiveDateTime, NaiveTime};
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
@@ -8,7 +10,11 @@ use sea_orm::Condition;
 
 use crate::{
     common::{db::now, response::Failure},
-    discord::{bot_rights, identities, server},
+    discord::{
+        bot_rights::{self, BotRights},
+        identities,
+        server::{self, Server},
+    },
     entities::{birthday_config as config, member_birthday as birthday, rpg_item as item},
     guild::{
         access::InGuild, features::sections::Sections, members::member_profile::reading_zone,
@@ -70,6 +76,17 @@ fn settings(saved: Option<&config::Model>) -> Value {
         "giftItemId": saved.gift_item_id,
         "memberGifts": saved.member_gifts,
     })
+}
+
+/// Whether the bot can give the birthday role; `None` without a role, or when
+/// Discord doesn't tell about the server.
+fn role_manageable(
+    role_id: Option<&str>,
+    server: Option<&Server>,
+    bot: Option<&BotRights>,
+) -> Option<bool> {
+    let role_id = role_id.filter(|role_id| !role_id.is_empty())?;
+    Some(bot?.can_give(server?, role_id))
 }
 
 /// The day a birthday is celebrated in `year`: the 29th of February becomes
@@ -188,17 +205,20 @@ async fn counts(db: &ADb, data_id: &str) -> Result<(i64, i64), DbErr> {
     Ok((of(true) + of(false), of(true)))
 }
 
-/// The items a birthday may give, by name: those of the server and those the
-/// game ships with.
+/// The items a birthday may give: those of the server and those the game ships
+/// with.
+fn may_be_given(data_id: &str) -> Condition {
+    Condition::any()
+        .add(item::Column::GuildId.is_null())
+        .add(item::Column::GuildId.eq(data_id))
+}
+
+/// The items a birthday may give, by name.
 async fn gifts(db: &ADb, data_id: &str) -> Result<Vec<Value>, DbErr> {
     let items: Vec<(String, String, String)> = item::Entity::find()
         .select_only()
         .columns([item::Column::Id, item::Column::Name, item::Column::Emoji])
-        .filter(
-            Condition::any()
-                .add(item::Column::GuildId.is_null())
-                .add(item::Column::GuildId.eq(data_id)),
-        )
+        .filter(may_be_given(data_id))
         .order_by_asc(item::Column::Name)
         .limit(MOST_ITEMS)
         .into_tuple()
@@ -241,9 +261,6 @@ pub async fn read(
     let server = asked.as_deref().and_then(Option::as_ref);
 
     let role_id = saved.as_ref().and_then(|saved| saved.role_id.as_deref());
-    let can_give = role_id
-        .filter(|role_id| !role_id.is_empty())
-        .and_then(|role_id| Some(bot.as_ref()?.can_give(server?, role_id)));
     let soon: Vec<Value> = soon
         .iter()
         .map(|(user_id, day, month, in_days)| {
@@ -260,7 +277,7 @@ pub async fn read(
         .collect();
     Ok(Json(json!({
         "config": settings(saved.as_ref()),
-        "roleManageable": can_give,
+        "roleManageable": role_manageable(role_id, server, bot.as_ref()),
         "total": total,
         "giftItems": gifts,
         "memberCount": server.and_then(|server| server.member_count),

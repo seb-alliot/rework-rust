@@ -2,12 +2,16 @@
 //! channels, GitHub repositories and Hugging Face accounts whose news the bot
 //! posts on the server.
 //!
-//! Following and unfollowing stay with the bot: it asks each service whether
-//! the target exists.
+//! Following stays with the bot: it asks each service whether the target
+//! exists, with the keys only it has.
+pub mod hugging_face_changes;
+pub mod unfollowing;
+
 use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{
+    cache::shared_with_bot::forget_server_at_once,
     common::{format::iso_date, response::Failure},
     entities::{
         github_repo_follow as github, hugging_face_follow as hugging_face,
@@ -15,12 +19,68 @@ use crate::{
     },
     guild::{
         access::InGuild,
-        features::sections::{self, Sections},
+        features::{
+            rights::Rights,
+            sections::{self, Sections},
+        },
+        journal,
     },
 };
 
 /// The module, and its section.
 const SOCIAL_NETWORKS: &str = "social_networks";
+
+/// Where what is followed is published.
+#[derive(Clone, Copy)]
+enum Service {
+    YouTube,
+    Twitch,
+    GitHub,
+    HuggingFace,
+}
+
+impl Service {
+    /// As the journal names it.
+    fn name(self) -> &'static str {
+        match self {
+            Self::YouTube => "YouTube",
+            Self::Twitch => "Twitch",
+            Self::GitHub => "GitHub",
+            Self::HuggingFace => "Hugging Face",
+        }
+    }
+}
+
+/// Refuses a server where the module is off, and who may neither manage the
+/// server nor do what `may` asks of the section.
+async fn enter(db: &ADb, member: &InGuild, may: fn(Rights) -> bool) -> Result<(), Failure> {
+    let sections = Sections::of(db, member, SOCIAL_NETWORKS).await?;
+    if member.access.can_manage_settings() || may(sections.rights(SOCIAL_NETWORKS)) {
+        Ok(())
+    } else {
+        Err(sections::admins_only())
+    }
+}
+
+/// What follows a write: the journal, and what is kept of the server. The bot
+/// doesn't tell the open pages of it.
+async fn written(
+    engine: &AEngine,
+    member: &InGuild,
+    service: Service,
+    action: &str,
+    details: &str,
+) {
+    let entry = journal::Entry {
+        module: service.name(),
+        action: &format!("{} {action}", service.name()),
+        details,
+        kind: "Manuel",
+        channel_id: None,
+    };
+    journal::note(&engine.db, member, entry).await;
+    forget_server_at_once(engine, &member.guild_id).await;
+}
 
 /// `GET /social-follows`: everything the server follows, by service.
 pub async fn read(

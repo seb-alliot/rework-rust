@@ -12,7 +12,10 @@ use sea_orm::TransactionTrait;
 use super::{REPUTATION, overview::settings as shown};
 use crate::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{db::create_or_change, format::is_discord_id, request::JsonBody, response::Failure},
+    common::{
+        db::create_or_change, format::is_discord_id, request::JsonBody, response::Failure,
+        sent_values::whole_in,
+    },
     discord::server::server,
     entities::{reputation_config as config, reputation_tier as tier},
     guild::{
@@ -82,13 +85,6 @@ static NUMBERS: [(&str, RangeInclusive<i32>, &str, WriteNumber); 6] = [
 
 fn wrong(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
-/// A whole number within `limits`, sent as a number.
-fn whole_in(sent: &Value, limits: &RangeInclusive<i32>) -> Option<i32> {
-    let number = sent.as_f64().filter(|number| number.fract() == 0.0)?;
-    let limits = f64::from(*limits.start())..=f64::from(*limits.end());
-    limits.contains(&number).then_some(number as i32)
 }
 
 /// The identifiers of a list, each once.

@@ -56,15 +56,16 @@ const TEXTS: &[&str] = &[
 ];
 
 /// A level: its id, its icon, whether it is the advised one.
-struct Level {
-    id: &'static str,
+pub(in crate::pages::dashboard) struct Level {
+    pub(in crate::pages::dashboard) id: &'static str,
     icon: &'static str,
     is_recommended: bool,
-    filters: Value,
-    raid: Value,
+    pub(in crate::pages::dashboard) filters: Value,
+    pub(in crate::pages::dashboard) raid: Value,
 }
 
-fn levels() -> [Level; 3] {
+/// Also those of the setup of a server (`onboarding/quick_setup.rs`).
+pub(in crate::pages::dashboard) fn levels() -> [Level; 3] {
     [
         Level {
             id: "light",

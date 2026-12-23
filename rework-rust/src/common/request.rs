@@ -20,6 +20,36 @@ pub fn non_empty<'de, D: Deserializer<'de>>(field: D) -> Result<Option<String>, 
     Option::<String>::deserialize(field).map(|value| value.filter(|value| !value.is_empty()))
 }
 
+/// The lines of a page of answers, unless the address says otherwise.
+const USUAL_PAGE: f64 = 100.0;
+const LONGEST_PAGE: f64 = 250.0;
+
+/// The part of a list an address asks for, with `?limit=&offset=`.
+#[derive(Deserialize)]
+pub struct AskedPage {
+    #[serde(default, deserialize_with = "non_empty")]
+    limit: Option<String>,
+    #[serde(default, deserialize_with = "non_empty")]
+    offset: Option<String>,
+}
+
+impl AskedPage {
+    /// How many lines, and after how many.
+    pub fn limit_and_offset(&self) -> (u64, u64) {
+        // 0 and what isn't a number give way to the usual value.
+        let number_in = |text: &Option<String>| {
+            let number = text.as_deref()?.trim().parse::<f64>().ok()?.trunc();
+            (number.is_finite() && number != 0.0).then_some(number)
+        };
+        let limit = number_in(&self.limit).unwrap_or(USUAL_PAGE);
+        let offset = number_in(&self.offset).unwrap_or(0.0);
+        (
+            limit.clamp(1.0, LONGEST_PAGE) as u64,
+            offset.max(0.0) as u64,
+        )
+    }
+}
+
 /// A Discord identifier read from the URL; `None` when it is absent or
 /// malformed. It ends up in Discord's URLs: nothing else gets through.
 pub fn valid_discord_id<'de, D: Deserializer<'de>>(field: D) -> Result<Option<String>, D::Error> {

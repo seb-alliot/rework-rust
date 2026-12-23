@@ -2,10 +2,11 @@
 //! for its members, its candidates, its ban appeals and its events.
 //!
 //! The forms are kept on the server whose data the member's uses. Changing or
-//! removing one redraws the recruitment panels on Discord, and the answers are
-//! shown with the faces the bot holds: those three routes stay with the bot.
+//! removing one redraws the recruitment panels on Discord: those two routes stay
+//! with the bot.
 pub(in crate::guild) mod appearance;
 pub mod public_form;
+pub mod submissions;
 
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};

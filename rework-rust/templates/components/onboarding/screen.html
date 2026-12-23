@@ -1,0 +1,52 @@
+{# A screen of the setup: what a part of `pages/dashboard/onboarding/steps/` holds.
+   `frame`: a `Frame` of `screen_frame.rs`. Without a `title`, the screen writes its
+   own head. `lead_existing` replaces `lead` on a server already in place. `preview`:
+   what Discord will show, at the side of a `split` screen. `footer`: its buttons, the
+   main one a `btn-primary`, that Enter presses. A script may turn it into a stage:
+   `data-layout="stage"`. #}
+{% component onboarding_screen(frame, title: string = "", lead: string = "", lead_existing: string = "", preview: string = "", footer: string = "", can_go_back: bool = true) %}
+<section class="onboarding-screen"
+         data-steps="{{ frame.steps }}"
+         data-layout="{% if frame.layout == "split" and not preview %}centered{% else %}{{ frame.layout }}{% endif %}"
+         hidden>
+    <div class="onboarding-screen__frame onboarding-screen__main">
+        <div class="onboarding-screen__asked">
+            {% if title %}
+                <div class="onboarding-screen__head">
+                    <p class="onboarding-screen__step">
+                        <span>{{ <icon name={frame.icon} size={15} /> }}</span>
+                        {{ frame.label }}
+                    </p>
+                    <h1>{{ title }}</h1>
+                    {% if lead %}
+                        <p class="onboarding-screen__lead"
+                           {% if lead_existing %}data-for-kind="new"{% endif %}>{{ lead }}</p>
+                    {% endif %}
+                    {% if lead_existing %}
+                        <p class="onboarding-screen__lead" data-for-kind="existing" hidden>{{ lead_existing }}</p>
+                    {% endif %}
+                </div>
+            {% endif %}
+            {{ body }}
+        </div>
+        {% if preview %}
+            <aside class="onboarding-screen__preview">
+                <p>{{ <icon name="eye" size={12} /> }}{{ frame.preview_hint }}</p>
+                {{ preview }}
+            </aside>
+        {% endif %}
+    </div>
+    <div class="onboarding-screen__footer">
+        <div class="onboarding-screen__frame">
+            {% if can_go_back %}
+                <button class="btn btn-ghost btn-sm"
+                        type="button"
+                        data-does="goes-back">
+                    {{ <icon name="chevron-left" size={14} /> }}{{ frame.back }}
+                </button>
+            {% endif %}
+            <div class="onboarding-screen__actions" data-actions>{{ footer }}</div>
+        </div>
+    </div>
+</section>
+{% endcomponent onboarding_screen %}

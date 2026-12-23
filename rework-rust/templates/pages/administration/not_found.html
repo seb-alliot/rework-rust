@@ -1,0 +1,8 @@
+{% extends "layouts/administration.html" %}
+{# `missing`: a `NotFound` of `pages/administration/not_found.rs`. #}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "css/pages/not_found.css" %}'>
+{% endblock styles %}
+{% block content %}
+    <div class="missing">{{ <missing_page text={missing.text} /> }}</div>
+{% endblock content %}

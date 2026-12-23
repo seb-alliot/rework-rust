@@ -15,6 +15,10 @@ pub const DROPS: &str = "drops_updated";
 pub const SEASONS: &str = "seasons_updated";
 /// The settings of the reputation changed.
 pub const REPUTATION: &str = "reputation_updated";
+/// The clans changed: their settings, one of them, or what a member owes.
+pub const CLANS: &str = "clans_updated";
+/// A tournament of the module was created, changed or removed.
+pub const TOURNAMENTS: &str = "tournament_updated";
 /// A ticket changed: its lock, its name, its state.
 pub const TICKETS: &str = "tickets_updated";
 /// A member got a notification.

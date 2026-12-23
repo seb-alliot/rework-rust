@@ -1,0 +1,16 @@
+{# What a track brings to the server. `track`: a `TrackCard` of
+   `pages/dashboard/onboarding/steps/tracks.rs`. #}
+{% component onboarding_track_tip(track, id: string) %}
+{% set embed %}
+    {{ <onboarding_discord_embed title={track.example.title} pieces={track.example.body} buttons={track.example.buttons} /> }}
+{% endset %}
+{% <onboarding_info_tip
+    id={id}
+    icon={track.icon}
+    label={track.label}
+    aria_label={track.about}
+    description={track.outcome}
+> %}
+{{ <discord_message_preview channel={track.example.channel} sanitized_extra_html={embed} /> }}
+{% </onboarding_info_tip> %}
+{% endcomponent onboarding_track_tip %}

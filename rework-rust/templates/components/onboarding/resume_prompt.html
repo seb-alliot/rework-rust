@@ -1,0 +1,21 @@
+{# Coming back to a setup left midway: one question, while the reason is still fresh.
+   Shown by `resume_prompt.js`; the answer goes to the telemetry, without who gave it.
+   `text`: the `onb_resume_…`. #}
+{% component onboarding_resume_prompt(text) %}
+<div class="section-card onboarding-resume"
+     role="dialog"
+     aria-labelledby="onboarding-resume-title"
+     data-resume-prompt
+     hidden>
+    <div>
+        <p class="onboarding-resume__title" id="onboarding-resume-title">{{ text.onb_resume_title }}</p>
+        <p class="onboarding-resume__question">{{ text.onb_resume_question }}</p>
+    </div>
+    <div class="onboarding-resume__answers">
+        <button class="btn btn-secondary btn-sm" type="button" data-answer="time">{{ text.onb_resume_reason_time }}</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-answer="question">{{ text.onb_resume_reason_question }}</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-answer="unsure">{{ text.onb_resume_reason_unsure }}</button>
+    </div>
+    <button class="onboarding-resume__dismiss" type="button" data-answer="dismissed">{{ text.onb_resume_dismiss }}</button>
+</div>
+{% endcomponent onboarding_resume_prompt %}

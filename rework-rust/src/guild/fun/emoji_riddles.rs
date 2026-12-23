@@ -8,7 +8,7 @@ use runique::{
 };
 use sea_orm::TransactionTrait;
 
-use super::enter;
+use super::{enter, note};
 use crate::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
@@ -21,7 +21,7 @@ use crate::{
         fun_emoji_riddle::{ActiveModel, Column, Entity},
         fun_game_state as games,
     },
-    guild::{access::InGuild, journal, network::data_server},
+    guild::{access::InGuild, network::data_server},
 };
 
 const MOST_RIDDLES: usize = 200;
@@ -173,17 +173,6 @@ fn check_is_new(emojis: &str, others: &[Riddle], id: Option<&str>) -> Result<(),
     } else {
         Ok(())
     }
-}
-
-async fn note(db: &ADb, member: &InGuild, action: &str, details: &str) {
-    let entry = journal::Entry {
-        module: "Fun",
-        action,
-        details,
-        kind: "Manuel",
-        channel_id: None,
-    };
-    journal::note(db, member, entry).await;
 }
 
 fn told(riddle: &Written) -> String {

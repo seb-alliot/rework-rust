@@ -1,0 +1,28 @@
+{# One of several things to pick together, with its box: how many are picked shows at
+   a glance. The step's script sets `aria-pressed`, and may write `[data-meta]`: a
+   price, a number of screens. `emoji`: `Piece`s of `discord_text.rs`, before `icon`.
+   What goes under its text, between its tags. #}
+{% component onboarding_toggle_card(value: string, label: string, pitch: string = "", detail: string = "", icon: string = "", emoji = [], meta: string = "", disabled: bool = false) %}
+<button class="section-card onboarding-toggle"
+        type="button"
+        aria-pressed="false"
+        data-does="toggles"
+        data-toggles="{{ value }}"
+        {% if disabled %}disabled{% endif %}>
+    <span class="onboarding-toggle__box">{{ <icon name="check" size={11} /> }}</span>
+    {% if emoji %}
+        {{ <emoji_text segments={emoji} class_name="onboarding-toggle__emoji" /> }}
+    {% elif icon %}
+        <span class="onboarding-toggle__icon">{{ <icon name={icon} size={17} /> }}</span>
+    {% endif %}
+    <span class="onboarding-toggle__text">
+        <span class="onboarding-toggle__head">
+            <span class="onboarding-toggle__label">{{ label }}</span>
+            <span class="onboarding-toggle__meta" data-meta>{{ meta }}</span>
+        </span>
+        {% if pitch %}<span class="onboarding-toggle__pitch">{{ pitch }}</span>{% endif %}
+        {% if detail %}<span class="onboarding-toggle__detail">{{ detail }}</span>{% endif %}
+        {{ body }}
+    </span>
+</button>
+{% endcomponent onboarding_toggle_card %}

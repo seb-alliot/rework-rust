@@ -14,7 +14,8 @@ use runique::prelude::*;
 
 pub fn routes() -> Routes {
     urlpatterns! {
-        "/api/dashboard/guilds/{guild_id}/events" => get(events::reading::read).post(forward_to_bot), name = "events",
+        "/api/dashboard/guilds/{guild_id}/events" => get(events::reading::read).post(events::creation::create), name = "events",
+        // Changing or removing an event follows on Discord: the bot keeps it.
         "/api/dashboard/guilds/{guild_id}/events/{event_id}" => get(events::reading::read_one).patch(forward_to_bot).delete(forward_to_bot), name = "event",
         "/api/dashboard/guilds/{guild_id}/events/{event_id}/stats" => get(events::statistics::read), name = "event_stats",
         "/api/dashboard/guilds/{guild_id}/events/{event_id}/registrations" => get(events::registrations::read), name = "event_registrations",
@@ -28,14 +29,30 @@ pub fn routes() -> Routes {
         // Changing or removing a form redraws the recruitment panels on Discord.
         "/api/dashboard/guilds/{guild_id}/custom-forms/{form_id}" => get(custom_forms::read_one).patch(forward_to_bot).delete(forward_to_bot), name = "custom_form",
         "/api/dashboard/guilds/{guild_id}/custom-forms/{form_id}/duplicate" => post(custom_forms::duplicate), name = "custom_form_copy",
+        "/api/dashboard/guilds/{guild_id}/custom-forms/{form_id}/submissions" => get(custom_forms::submissions::read), name = "custom_form_submissions",
         // Saving the settings may write every member's level and roles: the bot keeps it.
         "/api/dashboard/guilds/{guild_id}/leveling" => get(leveling::settings::read).patch(forward_to_bot), name = "leveling",
         "/api/dashboard/guilds/{guild_id}/leveling/leaderboard" => get(leveling::leaderboard::read), name = "leveling_leaderboard",
-        "/api/dashboard/guilds/{guild_id}/clans/bets" => get(clans::bets::read), name = "clan_bets",
+        // Reading the clans follows the tasks under way, which the bot's memory holds.
+        "/api/dashboard/guilds/{guild_id}/clans" => get(forward_to_bot).post(clans::changes::create).patch(clans::settings::write), name = "clans",
+        "/api/dashboard/guilds/{guild_id}/clans/{clan_id}" => put(clans::changes::change).delete(clans::changes::remove), name = "clan",
+        // These move roles or write on Discord: the bot keeps them. Declared here, or
+        // `{clan_id}` would hide them; a clan named like one of them is the bot's 404.
+        "/api/dashboard/guilds/{guild_id}/clans/distribute" => post(forward_to_bot).put(forward_to_bot).delete(forward_to_bot), name = "clan_distribution",
+        "/api/dashboard/guilds/{guild_id}/clans/clear" => post(forward_to_bot).put(forward_to_bot).delete(forward_to_bot), name = "clan_clearing",
+        "/api/dashboard/guilds/{guild_id}/clans/rebalance" => post(forward_to_bot).put(forward_to_bot).delete(forward_to_bot), name = "clan_rebalancing",
+        "/api/dashboard/guilds/{guild_id}/clans/points" => post(forward_to_bot).put(forward_to_bot).delete(forward_to_bot), name = "clan_points",
+        "/api/dashboard/guilds/{guild_id}/clans/reset-season" => post(forward_to_bot).put(forward_to_bot).delete(forward_to_bot), name = "clan_season_end",
+        "/api/dashboard/guilds/{guild_id}/clans/reset-all" => post(forward_to_bot).put(forward_to_bot).delete(forward_to_bot), name = "clan_full_reset",
+        "/api/dashboard/guilds/{guild_id}/clans/rollback-season" => post(forward_to_bot).put(forward_to_bot).delete(forward_to_bot), name = "clan_season_rollback",
+        "/api/dashboard/guilds/{guild_id}/clans/bets" => get(clans::bets::read).put(forward_to_bot).delete(forward_to_bot), name = "clan_bets",
+        "/api/dashboard/guilds/{guild_id}/clans/bets/debts/{user_id}" => delete(clans::debts::clear), name = "clan_debt",
         "/api/dashboard/guilds/{guild_id}/leveling/rewards" => post(role_rewards::add), name = "level_rewards",
         "/api/dashboard/guilds/{guild_id}/leveling/rewards/{reward_id}" => delete(role_rewards::remove), name = "level_reward",
-        // Changing the games posts in their channels: the bot keeps it.
-        "/api/dashboard/guilds/{guild_id}/fun" => get(fun::read).patch(forward_to_bot), name = "fun",
+        "/api/dashboard/guilds/{guild_id}/fun" => get(fun::read).patch(fun::settings_changes::write), name = "fun",
+        "/api/dashboard/guilds/{guild_id}/fun/counting/reset" => post(fun::restarts::counting), name = "fun_counting_restart",
+        "/api/dashboard/guilds/{guild_id}/fun/guess-number/reset" => post(fun::restarts::number_to_guess), name = "fun_guess_number_restart",
+        "/api/dashboard/guilds/{guild_id}/fun/word-chain/reset" => post(fun::restarts::word_chain), name = "fun_word_chain_restart",
         "/api/dashboard/guilds/{guild_id}/fun/confessions" => get(fun::confessions::read), name = "fun_confessions",
         "/api/dashboard/guilds/{guild_id}/fun/emoji-riddles" => get(fun::emoji_riddles::read).post(fun::emoji_riddles::add), name = "fun_emoji_riddles",
         "/api/dashboard/guilds/{guild_id}/fun/emoji-riddles/{riddle_id}" => patch(fun::emoji_riddles::change).delete(fun::emoji_riddles::remove), name = "fun_emoji_riddle",
@@ -54,20 +71,23 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/seasons/{season_id}" => patch(forward_to_bot).delete(seasons::remove), name = "leveling_season",
 
         "/api/dashboard/guilds/{guild_id}/birthdays" => get(birthdays::read), name = "birthdays",
+        "/api/dashboard/guilds/{guild_id}/birthdays/config" => patch(birthdays::settings_changes::write), name = "birthday_settings",
         "/api/dashboard/guilds/{guild_id}/reputation" => get(reputation::overview::read), name = "reputation",
         "/api/dashboard/guilds/{guild_id}/reputation/config" => patch(reputation::settings::change), name = "reputation_settings",
         "/api/dashboard/guilds/{guild_id}/reputation/votes" => get(reputation::votes::read), name = "reputation_votes",
         "/api/dashboard/guilds/{guild_id}/suggestions" => get(suggestions::overview::read), name = "suggestions",
         "/api/dashboard/guilds/{guild_id}/suggestions/list" => get(suggestions::history::read), name = "suggestion_list",
+        "/api/dashboard/guilds/{guild_id}/suggestions/{suggestion_id}/voters" => get(suggestions::voters::read), name = "suggestion_voters",
         // Saving the settings rewrites the messages on Discord: the bot keeps it.
         "/api/dashboard/guilds/{guild_id}/starboard" => get(starboard::overview::read).patch(forward_to_bot), name = "starboard",
         "/api/dashboard/guilds/{guild_id}/starboard/entries" => get(starboard::gallery::read), name = "starboard_entries",
-        // Starting a draw, posting a menu and running a tournament write on Discord: the bot keeps them.
+        // Starting a draw and posting a menu write on Discord: the bot keeps them.
         "/api/dashboard/guilds/{guild_id}/giveaways" => get(giveaways::listing::read).post(forward_to_bot), name = "giveaways",
         "/api/dashboard/guilds/{guild_id}/reaction-roles" => get(reaction_roles::menus::read).post(forward_to_bot), name = "reaction_roles",
         "/api/dashboard/guilds/{guild_id}/reaction-roles/presets/{key}" => get(reaction_roles::presets::read), name = "reaction_role_preset",
-        "/api/dashboard/guilds/{guild_id}/tournaments" => get(tournaments::listing::read).post(forward_to_bot), name = "tournaments",
-        "/api/dashboard/guilds/{guild_id}/tournaments/{tournament_id}" => get(tournaments::sheet::read).patch(forward_to_bot).delete(forward_to_bot), name = "tournament",
+        "/api/dashboard/guilds/{guild_id}/tournaments" => get(tournaments::listing::read).post(tournaments::drafts::create), name = "tournaments",
+        // Changing a tournament redraws its message on Discord: the bot keeps it.
+        "/api/dashboard/guilds/{guild_id}/tournaments/{tournament_id}" => get(tournaments::sheet::read).patch(forward_to_bot).delete(tournaments::drafts::remove), name = "tournament",
         "/api/dashboard/guilds/{guild_id}/tournaments/{tournament_id}/history" => get(tournaments::history::read), name = "tournament_history",
     }
 }

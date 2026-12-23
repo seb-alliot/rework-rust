@@ -34,6 +34,14 @@ pub fn at_least(value: Option<&Value>, limits: RangeInclusive<i32>) -> Option<i3
         .map(|number| number.trunc().min(f64::from(*limits.end())) as i32)
 }
 
+/// A whole number within `limits`, sent as a number: neither text nor brought
+/// back within them.
+pub fn whole_in(sent: &Value, limits: &RangeInclusive<i32>) -> Option<i32> {
+    let number = sent.as_f64().filter(|number| number.fract() == 0.0)?;
+    let limits = f64::from(*limits.start())..=f64::from(*limits.end());
+    limits.contains(&number).then_some(number as i32)
+}
+
 /// Whether `value` counts as true in JavaScript: the bot reads some switches
 /// that way.
 pub fn is_truthy(value: &Value) -> bool {

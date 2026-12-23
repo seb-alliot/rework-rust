@@ -1,13 +1,15 @@
 //! `/api/dashboard/guilds/{guild_id}/events/{event_id}`: the quizzes, flag
 //! hunts and other events of a server.
 //!
-//! Only what the database alone answers is here: reading the events, the
-//! statistics of one, the removal of a registration, the board of a
-//! tournament and the public state of a quiz. Creating, publishing
+//! Only what the database alone answers is here: reading the events, creating
+//! a draft, the statistics of an event, the removal of a registration, the
+//! board of a tournament and the public state of a quiz. Changing, publishing
 //! and running an event stay with the bot, which posts it on Discord.
+pub mod creation;
 pub mod public_quiz;
 pub mod reading;
 pub mod registrations;
+mod seasonal_settings;
 pub mod statistics;
 pub mod tournament;
 

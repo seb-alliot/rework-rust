@@ -9,6 +9,7 @@ import { read } from './read.js';
 import { decodeWorkflowShare, encodeWorkflowShare, moderationActions } from '../../../../shared/workflow/share.js';
 import { getAction } from '../../../../shared/workflow/library.js';
 import { getNodeDef } from '../../../../shared/workflow/catalog.js';
+import { SAID_BY_BOT } from '../../../../shared/workflow/said_by_bot.js';
 
 const app = document.querySelector('[data-workflow-app]');
 const api = app?.dataset.api;
@@ -77,11 +78,13 @@ function dayAndTime(value) {
   return french ? `${parts.day}/${parts.month} ${parts.hour}:${parts.minute}` : `${parts.month} ${Number(parts.day)}, ${parts.hour}:${parts.minute}`;
 }
 
-// As `failedStepLabel`: unless the error already starts with it.
+// As `failedStepLabel`: unless the error already starts with it, in the bot's
+// words and not in the visitor's.
 function failedStep(run) {
   if (!run.failedStep) return null;
   const label = getAction(run.failedStep)?.label ?? getNodeDef(run.failedStep)?.label ?? run.failedStep;
-  return run.error?.startsWith(label) ? null : label;
+  const said = SAID_BY_BOT[run.failedStep] ?? run.failedStep;
+  return run.error?.startsWith(said) ? null : label;
 }
 
 function rowOf(run) {

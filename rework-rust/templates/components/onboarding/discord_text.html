@@ -1,0 +1,5 @@
+{# What the bot writes in an example. `pieces`: `example_pieces` of `preview_text.rs`,
+   read as Markdown by `screens.js`: no space may be added around them. #}
+{% component onboarding_discord_text(pieces = []) %}
+<div class="onboarding-embed__text" data-markdown><span>{% for piece in pieces %}{% if piece.type == "emoji" %}<img src="{{ piece.url }}" alt=":{{ piece.name }}:" class="discord-markdown__emoji" crossorigin="anonymous">{% elif piece.type == "mention" %}<b class="onboarding-embed__mention">{{ piece.value }}</b>{% else %}{{ piece.value }}{% endif %}{% endfor %}</span></div>
+{% endcomponent onboarding_discord_text %}

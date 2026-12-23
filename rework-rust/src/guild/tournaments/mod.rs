@@ -1,9 +1,10 @@
 //! `/api/dashboard/guilds/{guild_id}/tournaments`: the tournaments of a
 //! server, the board of one and the results entered.
 //!
-//! Only the readings are here. Creating, publishing and running one stay with
-//! the bot, which posts it on Discord.
+//! The readings and the drafts are here. Publishing, changing and running one
+//! stay with the bot, which posts it on Discord.
 mod board;
+pub mod drafts;
 pub mod history;
 pub mod listing;
 mod loading;

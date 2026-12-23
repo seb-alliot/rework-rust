@@ -73,6 +73,11 @@ function blocks(text) {
       heading.className = `discord-markdown__title discord-markdown__title--${title[1].length}`;
       content.append(heading);
       at += 1;
+    } else if (/^-#\s+\S/.test(line)) {
+      const small = made('p', inline(line.replace(/^-#\s+/, '')));
+      small.className = 'discord-markdown__subtext';
+      content.append(small);
+      at += 1;
     } else if (/^>\s/.test(line)) {
       const quoted = taken(lines, at, (one) => /^>\s/.test(one));
       content.append(made('blockquote', blocks(quoted.map((one) => one.slice(2)).join('\n'))));

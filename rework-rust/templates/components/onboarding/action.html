@@ -1,0 +1,12 @@
+{# The button that leads to the next screen. `does`: the action of the step's script,
+   run through `attempt`. `busy_label`: what it says meanwhile. #}
+{% component onboarding_action(label: string, does: string, busy_label: string = "") %}
+<button class="btn btn-primary onboarding-action"
+        type="button"
+        data-does="{{ does }}"
+        data-waits>
+    <span class="onboarding-action__label">{{ label }}</span>
+    <span class="onboarding-action__busy">{{ busy_label or label }}</span>
+    {{ <icon name="chevron-right" size={15} /> }}
+</button>
+{% endcomponent onboarding_action %}

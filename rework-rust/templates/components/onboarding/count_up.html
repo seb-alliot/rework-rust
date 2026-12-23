@@ -1,0 +1,5 @@
+{# A number that `count_up.js` makes climb to its value. `name`: what the script knows
+   it by. #}
+{% component onboarding_count_up(name: string) %}
+<span class="onboarding-count" data-counts="{{ name }}">0</span>
+{% endcomponent onboarding_count_up %}

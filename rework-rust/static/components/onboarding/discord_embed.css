@@ -1,0 +1,8 @@
+/* Under the name of the bot, not beside it. */
+.discord-message-preview__message .discord-embed-preview { margin: 0.375rem 0 0; }
+.discord-message-preview__message > div { flex: 1; min-width: 0; }
+.discord-message-preview__message .discord-button-message-preview__row { padding: 0.5rem 0 0; }
+.onboarding-embed__text { font-size: 0.875rem; line-height: 1.45; white-space: pre-wrap; }
+/* The preview is dark, whatever the theme of the page. */
+.onboarding-embed__text code { background: #1e1f22; }
+.onboarding-embed__mention { padding: 0 0.125rem; border-radius: 0.1875rem; background: rgb(88 101 242 / 0.3); color: #c9cdfb; font-weight: 500; }

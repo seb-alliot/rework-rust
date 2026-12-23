@@ -1,8 +1,11 @@
 //! `/api/dashboard/guilds/{guild_id}/campaigns`: the messages the server
 //! sends in several steps to part of its members, and what came of them.
 //!
-//! Writing a campaign and starting it stay with the bot: it counts the
-//! audience on Discord and holds the timers.
+//! Counting the audience stays with the bot, which knows every member; so does
+//! sending the steps when they are due.
+pub mod changes;
+mod sent_fields;
+
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
@@ -59,15 +62,7 @@ pub async fn read(
         .await?;
     let campaigns: Vec<Value> = campaigns
         .iter()
-        .map(|campaign| {
-            let mut shown = shown(campaign);
-            shown["steps"] = steps
-                .iter()
-                .filter(|step| step.campaign_id == campaign.id)
-                .map(shown_step)
-                .collect();
-            shown
-        })
+        .map(|campaign| shown_with(campaign, &steps))
         .collect();
     Ok(Json(json!({ "campaigns": campaigns })).into_response())
 }
@@ -82,14 +77,11 @@ pub async fn read_report(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
-    let Some(campaign) = campaign::Entity::find_by_id(campaign_id.as_str())
+    let campaign = campaign::Entity::find_by_id(campaign_id.as_str())
         .filter(campaign::Column::GuildId.eq(data_id))
         .one(db)
         .await?
-    else {
-        let why = t("api.campaign_not_found");
-        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
-    };
+        .ok_or_else(not_found)?;
     let steps = step::Entity::find()
         .filter(step::Column::CampaignId.eq(campaign_id.as_str()))
         .all(db)
@@ -116,6 +108,21 @@ pub async fn read_report(
         "joins": joins,
     });
     Ok(Json(json!({ "report": report })).into_response())
+}
+
+fn not_found() -> Failure {
+    Failure::refused(StatusCode::NOT_FOUND, &t("api.campaign_not_found"))
+}
+
+/// The campaign with its own among `steps`, in the order they come.
+fn shown_with(campaign: &campaign::Model, steps: &[step::Model]) -> Value {
+    let mut shown = shown(campaign);
+    shown["steps"] = steps
+        .iter()
+        .filter(|step| step.campaign_id == campaign.id)
+        .map(shown_step)
+        .collect();
+    shown
 }
 
 fn shown(campaign: &campaign::Model) -> Value {

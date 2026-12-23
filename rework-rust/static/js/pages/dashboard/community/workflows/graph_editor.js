@@ -18,6 +18,7 @@ import { validateGraph } from '../../../../shared/workflow/validate.js';
 import { WORKFLOW_TEMPLATES } from './graph_templates.js';
 import { bare, editing, el, fill, icon, text } from './dom.js';
 import { channelFilterField, roleFilterField } from './fields.js';
+import { issueText } from './issue_text.js';
 
 /** `OFFERED_NODE_CATALOG`: none of a paused module. */
 const OFFERED_NODE_CATALOG = NODE_CATALOG.filter((def) => isNodeAvailable(def.type, isModulePaused));
@@ -477,7 +478,7 @@ export function graphEditor(host, {
       el('h3', { class: 'wf-label' }, text.wf_issues),
       issues.length === 0
         ? el('p', { class: 'wf-small wf-ok' }, icon('check', 12), ' ', text.wf_no_issues)
-        : el('ul', {}, issues.map((issue) => el('li', { class: `wf-issue wf-issue--${issue.severity}` }, issue.message)))));
+        : el('ul', {}, issues.map((issue) => el('li', { class: `wf-issue wf-issue--${issue.severity}` }, issueText(issue))))));
     // The field one types in stays: only its siblings are drawn again.
     const typing = panel.contains(document.activeElement) ? document.activeElement : null;
     if (typing && (typing.matches('input[type="text"], input[type="number"], textarea, input:not([type])'))) {

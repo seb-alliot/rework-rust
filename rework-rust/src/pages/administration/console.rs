@@ -204,6 +204,23 @@ impl Console {
         }
     }
 
+    /// The frame of an address that is no view: the one it is under stays open,
+    /// the home when there is none.
+    pub fn around(session: &Session, path: &str) -> Self {
+        let is_under = |view: &str| {
+            let after = path.strip_prefix(view);
+            view != HOME && after.is_some_and(|after| after.starts_with('/'))
+        };
+        let view = SPACES
+            .iter()
+            .flat_map(|space| space.views)
+            .map(|(view, _)| *view)
+            .filter(|view| is_under(view))
+            .max_by_key(|view| view.len())
+            .unwrap_or(HOME);
+        Self::of(session, view)
+    }
+
     pub fn described(self, description: String) -> Self {
         Self {
             description,

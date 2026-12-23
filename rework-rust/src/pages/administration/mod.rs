@@ -1,6 +1,6 @@
 //! `/admin`: the console of Kotbo's own administrators, over every server. It
 //! isn't in a server's dashboard: its frame is `layouts/administration.html`,
-//! filled by `console.rs`. The pages not written yet open in the Svelte one.
+//! filled by `console.rs`. An address without a page is `not_found.rs`'s.
 pub mod achievements;
 pub mod activation;
 pub mod activity;
@@ -21,6 +21,7 @@ pub mod instances;
 pub mod linked_accounts;
 pub mod message_search;
 mod no_access;
+pub mod not_found;
 pub mod overview;
 pub mod performance;
 mod searched_list;

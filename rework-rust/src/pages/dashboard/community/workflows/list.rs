@@ -1,12 +1,16 @@
 //! The list of the automations and the journal of their runs, as the list of
-//! `Workflows.svelte`. The labels of the catalogue come from `catalog.json`,
-//! written by `scripts/workflow_from_shared.mjs` from the files the bot reads.
+//! `Workflows.svelte`. What the catalogue holds comes from `catalog.json`, its
+//! texts from `locales/{fr,en}/workflows.json`: `scripts/workflow_from_shared.mjs`
+//! writes them from the files the bot reads.
 use std::{collections::HashMap, sync::LazyLock};
 
 use chrono::{DateTime, Duration, Utc};
 use chrono_tz::Tz;
 use runique::prelude::serde_json;
-use runique::prelude::*;
+use runique::{
+    prelude::*,
+    translation::{Lang, t},
+};
 
 use crate::guild::workflows;
 use crate::guild::workflows::executions;
@@ -24,15 +28,24 @@ const SILENT_AFTER_HOURS: i64 = 24;
 #[derive(Deserialize)]
 pub struct Catalog {
     triggers: HashMap<String, Trigger>,
-    steps: HashMap<String, String>,
+    steps: HashMap<String, Step>,
     paused: Vec<String>,
     pub templates: Vec<Template>,
 }
 
 #[derive(Deserialize)]
 struct Trigger {
+    /// The key of its text, in `workflows.json`.
     sentence: String,
     icon: String,
+}
+
+#[derive(Deserialize)]
+struct Step {
+    /// The key of its text, in `workflows.json`.
+    label: String,
+    /// The French name the bot writes at the start of its errors.
+    said_by_bot: String,
 }
 
 #[derive(Deserialize)]
@@ -175,16 +188,27 @@ pub const RUN_STATUSES: [(&str, &str, &str); 5] = [
     ("CANCELLED", "wf_exec_status_cancelled", "muted"),
 ];
 
+/// A text of the catalogue, in French when the visitor's language lacks it.
+fn catalog_text(name: &str) -> String {
+    let key = format!("workflows.{name}");
+    let found = t(&key);
+    if found == key {
+        Lang::from("fr").get(&key).into_owned()
+    } else {
+        found.into_owned()
+    }
+}
+
 /// The name of the step that failed, unless the error already starts with it:
-/// the actions put their label before their errors.
+/// the bot puts the French name of an action before its errors.
 pub fn failed_step(step: Option<&str>, error: Option<&str>) -> Option<String> {
     let step = step?;
-    let label = CATALOG
-        .steps
-        .get(step)
-        .cloned()
-        .unwrap_or_else(|| step.to_string());
-    (!error.is_some_and(|error| error.starts_with(&label))).then_some(label)
+    let known = CATALOG.steps.get(step);
+    let said = known.map_or(step, |known| known.said_by_bot.as_str());
+    if error.is_some_and(|error| error.starts_with(said)) {
+        return None;
+    }
+    Some(known.map_or_else(|| step.to_string(), |known| catalog_text(&known.label)))
 }
 
 pub async fn load(visit: &Visit, asked: &Asked, here: &str, zone: &Tz) -> Option<List> {
@@ -268,7 +292,7 @@ pub async fn load(visit: &Visit, asked: &Asked, here: &str, zone: &Tz) -> Option
         .filter(|workflow| status == "all" || (status == "active") == workflow.enabled)
         .filter_map(|workflow| {
             let trigger = CATALOG.triggers.get(&workflow.trigger_type);
-            let sentence = trigger.map(|trigger| trigger.sentence.clone());
+            let sentence = trigger.map(|trigger| catalog_text(&trigger.sentence));
             let haystack = [
                 workflow.name.as_str(),
                 workflow.description.as_deref().unwrap_or_default(),

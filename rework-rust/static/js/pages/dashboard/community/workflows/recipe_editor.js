@@ -34,6 +34,7 @@ import { decompileGraph } from '../../../../shared/workflow/decompile.js';
 import { validateGraph } from '../../../../shared/workflow/validate.js';
 import { acceptsMoreSteps, movableSteps, newStepId } from '../../../../shared/workflow/recipe.js';
 import { el, icon, matchesQuery, text } from './dom.js';
+import { issueText } from './issue_text.js';
 import {
   channelFilterField,
   funTriggerNotice,
@@ -134,7 +135,7 @@ export function recipeEditor(host, { graph, focusNodeId = null, api, here, zone,
     for (const issue of issuesOf()) {
       if (!issue.nodeId || issue.severity !== 'error') continue;
       const stepId = stepIdOfNode(issue.nodeId);
-      map.set(stepId, [...(map.get(stepId) ?? []), issue.code === 'MISSING_INPUT' ? text.wf_field_missing : issue.message]);
+      map.set(stepId, [...(map.get(stepId) ?? []), issue.code === 'MISSING_INPUT' ? text.wf_field_missing : issueText(issue)]);
     }
     return map;
   }

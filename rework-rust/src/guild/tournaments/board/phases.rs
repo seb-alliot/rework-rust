@@ -95,7 +95,7 @@ pub struct Phase {
 }
 
 /// A whole number brought back within `limits`, `usual` for anything else.
-fn whole(value: Option<&Value>, limits: RangeInclusive<i64>, usual: i64) -> i64 {
+pub fn whole(value: Option<&Value>, limits: RangeInclusive<i64>, usual: i64) -> i64 {
     number(value)
         .filter(|number| number.fract() == 0.0)
         .map_or(usual, |number| {

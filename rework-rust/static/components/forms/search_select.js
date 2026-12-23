@@ -1,6 +1,6 @@
 // Adds a search to a `<select data-search-select>`. The select stays, hidden:
 // it is what the form sends, and what is shown without JavaScript. A disabled option
-// isn't offered.
+// isn't offered. `data-icon` on an option: the name of an icon before its text.
 const plain = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 const CREATE = Symbol('create');
 
@@ -8,6 +8,15 @@ function element(tag, className, attributes = {}) {
   const made = Object.assign(document.createElement(tag), { className });
   for (const [name, value] of Object.entries(attributes)) made.setAttribute(name, value);
   return made;
+}
+
+/** The icon `name`, copied from one of the page: they are all of the same file. */
+function iconOf(name) {
+  const icon = document.querySelector('svg.icon')?.cloneNode(true);
+  const use = icon?.querySelector('use');
+  if (!use) return null;
+  use.setAttribute('href', use.getAttribute('href').replace(/#.*$/, `#${name}`));
+  return icon;
 }
 
 /** What a select says: its own words, else those of the page. */
@@ -19,6 +28,14 @@ function addSearch(select) {
   const offered = () => [...select.options].filter((option) => option.value);
   let options = offered();
   const picked = () => select.value ? select.selectedOptions[0]?.text ?? '' : '';
+  const mark = options.some((option) => option.dataset.icon) ? element('span', 'searchable-select__icon') : null;
+  /** The text of what is picked, and its icon. */
+  const showPicked = () => {
+    input.value = picked();
+    if (!mark) return;
+    const name = select.value ? select.selectedOptions[0]?.dataset.icon : null;
+    mark.replaceChildren(...[name && iconOf(name)].filter(Boolean));
+  };
   const box = element('div', 'search-select');
   const input = element('input', 'input', {
     type: 'text', role: 'combobox', autocomplete: 'off',
@@ -50,7 +67,7 @@ function addSearch(select) {
     return searched.get(option);
   };
 
-  input.value = picked();
+  showPicked();
   input.disabled = select.disabled;
   list.hidden = true;
 
@@ -73,6 +90,8 @@ function addSearch(select) {
       dot.style.backgroundColor = option.dataset.color;
       row.prepend(dot);
     }
+    const icon = option.dataset.icon && iconOf(option.dataset.icon);
+    if (icon) row.prepend(icon);
     if (enhanced && select.dataset.showId === 'true') {
       const optionId = option.dataset.searchId || option.value;
       const detail = element('span', 'search-select__id');
@@ -134,7 +153,7 @@ function addSearch(select) {
     list.hidden = true;
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
-    input.value = picked();
+    showPicked();
   }
 
   function pick(option) {
@@ -211,11 +230,11 @@ function addSearch(select) {
   });
 
   // Another script may pick too.
-  select.addEventListener('change', () => { input.value = picked(); });
+  select.addEventListener('change', showPicked);
   // Or offer others.
   new MutationObserver(() => {
     options = offered();
-    if (list.hidden) input.value = picked();
+    if (list.hidden) showPicked();
   }).observe(select, { childList: true });
 
   // The label now leads to the search.
@@ -224,6 +243,7 @@ function addSearch(select) {
   input.id = id;
   if (clear) clear.textContent = '×';
   select.before(box);
+  if (mark) box.append(mark);
   box.append(input);
   if (clear) box.append(clear);
   box.append(list, select);

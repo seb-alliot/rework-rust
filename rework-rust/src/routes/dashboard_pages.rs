@@ -20,6 +20,7 @@ where
 pub fn routes() -> Routes {
     outside_dashboard()
         .merge(in_dashboard())
+        .merge(onboarding())
         .merge(analytics())
         .merge(moderation())
         .merge(of_servers())
@@ -50,6 +51,15 @@ fn outside_dashboard() -> Routes {
     }
 }
 
+/// The setup of a server, without the dashboard's menu. Nothing leads to this address:
+/// it loses its `/preview` once every step is written, and `old_dashboard_addresses.rs`
+/// its `/onboarding`.
+fn onboarding() -> Routes {
+    urlpatterns! {
+        "/dashboard/{guild_id}/onboarding/preview" => page(dashboard::onboarding::onboarding), name = "server_onboarding_page",
+    }
+}
+
 /// What a server shows anyone, under its own address: each page answers 404 to
 /// what isn't the id of a server.
 fn of_servers() -> Routes {
@@ -75,8 +85,8 @@ fn of_servers() -> Routes {
     }
 }
 
-/// The console of those who administer the bot. Its other pages are the Svelte
-/// dashboard's.
+/// The console of those who administer the bot. What none of its pages answers
+/// is told there is nothing there, never handed to the Svelte dashboard.
 fn console() -> Routes {
     urlpatterns! {
         "/admin" => page(administration::overview::overview), name = "administration_page",
@@ -107,6 +117,9 @@ fn console() -> Routes {
         "/admin/sites" => page(administration::community_sites::community_sites), name = "administration_sites_page",
         "/admin/users" => page(administration::user_search::user_search), name = "administration_users_page",
         "/admin/servers/{guild_id}" => page(administration::server_sheet::server_sheet), name = "administration_server_page",
+        "/admin/modules" => get(administration::not_found::former_modules), name = "administration_former_modules",
+        "/admin/" => get(administration::not_found::not_found), name = "administration_home_with_slash",
+        "/admin/{*path}" => get(administration::not_found::not_found), name = "administration_not_found",
     }
 }
 

@@ -1,9 +1,10 @@
 //! `GET /clans/bets`: the latest bets, and the points members owe. A debt
 //! outlives the seasons: they are listed whatever the one under way.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::prelude::*;
 use sea_orm::QueryTrait;
 
+use super::{CLANS, LEVELING};
 use crate::{
     common::{format::iso_date, response::Failure},
     discord::identities,
@@ -17,11 +18,6 @@ use crate::{
         network::data_server,
     },
 };
-
-/// The module, and its section.
-const CLANS: &str = "clans";
-/// The page of the levels reads the clans too, for the bonus of the winners.
-const LEVELING: &str = "leveling";
 
 const MOST_BETS: u64 = 50;
 /// More than the debts shown: they are sorted by what is owed for good, which
@@ -50,13 +46,13 @@ impl Owed {
     }
 }
 
-/// What members put at stake on credit in the bets still open.
-async fn at_stake(
-    db: &ADb,
+/// What the members `user_ids` put at stake on credit in the bets still open.
+pub(super) async fn at_stake<C: ConnectionTrait>(
+    db: &C,
     data_id: &str,
-    debts: &[debt::Model],
+    user_ids: &[&str],
 ) -> Result<HashMap<String, i64>, DbErr> {
-    if debts.is_empty() {
+    if user_ids.is_empty() {
         return Ok(HashMap::new());
     }
     let open = bet::Entity::find()
@@ -71,7 +67,7 @@ async fn at_stake(
         .column_as(participant::Column::Debt.sum(), "at_stake")
         .filter(participant::Column::Status.eq(JOINED))
         .filter(participant::Column::Debt.gt(0))
-        .filter(participant::Column::UserKey.is_in(debts.iter().map(|debt| debt.user_id.as_str())))
+        .filter(participant::Column::UserKey.is_in(user_ids.iter().copied()))
         .filter(participant::Column::BetId.in_subquery(open))
         .group_by(participant::Column::UserKey)
         .into_tuple()
@@ -192,6 +188,7 @@ pub async fn read(
             .all(db),
         debts().count(db),
     )?;
+    let debtors: Vec<&str> = owed.iter().map(|debt| debt.user_id.as_str()).collect();
     let bet_ids: Vec<&str> = latest.iter().map(|bet| bet.id.as_str()).collect();
     let (sides, participants, at_stake) = tokio::try_join!(
         side::Entity::find()
@@ -202,7 +199,7 @@ pub async fn read(
             .filter(participant::Column::BetId.is_in(bet_ids.iter().copied()))
             .order_by_asc(participant::Column::JoinedAt)
             .all(db),
-        at_stake(db, &data_id, &owed),
+        at_stake(db, &data_id, &debtors),
     )?;
 
     let mut owed: Vec<Owed> = owed

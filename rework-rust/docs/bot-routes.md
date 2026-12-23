@@ -5,7 +5,7 @@ Written by a script that reads `apps/bot/src/api`; the MCP tools and the branche
 found by following the functions it calls, four calls deep: a first idea to check when
 a route is ported.
 
-- **reads Discord** (182): also names, roles or channels the bot holds in memory.
+- **reads Discord** (153): also names, roles or channels the bot holds in memory.
 - **acts on Discord** (243): sends, changes or deletes something there.
 - **bot memory** (13): asks Discord nothing, but reads or must empty what only the bot's
   process holds: the queue of AegisAI, the images Kotbo Vision compares, the role passes under way,
@@ -13,11 +13,12 @@ a route is ported.
 - **draws an image** (10): the database, then a PNG drawn with `@napi-rs/canvas`: no crate here draws.
 - **site lock** (19): writes of a server's website, which wait for the agent that may hold it; the lock
   is in the bot's memory. Left aside until its owner decides.
-- **other** (6): a paid or outside service, or a part of the bot to write first: AegisAI for
-  `aegis/test`, Anthropic for `leveling/import/extract`, the Tower's fights for `tower/simulate`;
+- **other** (9): a paid or outside service, or a part of the bot to write first: AegisAI for
+  `aegis/test`, Anthropic for `leveling/import/extract`, the Tower's fights for `tower/simulate`,
+  YouTube, Twitch and GitHub, with the bot's keys, for what `social-follows` adds;
   `backups/import` waits for a decision; `/api/admin` is the catch-all of `routes/admin.ts`, whose
   branches aren't listed.
-- **in Rust** (586): already answered by `src/routes/`.
+- **in Rust** (614): already answered by `src/routes/`.
 
 Answered in Rust only, the bot has no such route, and not counted above:
 `GET /api/dashboard/guilds/{guild_id}/members/live-counts`, how many members are online, idle,
@@ -467,7 +468,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | | Route | Needs |
 |---|---|---|
 | GET | `…/birthdays` | in Rust |
-| PATCH | `…/birthdays/config` | reads Discord |
+| PATCH | `…/birthdays/config` | in Rust (moving a calendar already posted: the bot) |
 | POST | `…/birthdays/test` | acts on Discord |
 | GET | `…/birthdays/calendar.png` | reads Discord |
 | POST | `…/birthdays/panel` | acts on Discord |
@@ -481,10 +482,10 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 |---|---|---|
 | GET | `…/campaigns` | in Rust |
 | POST | `…/campaigns/audience-preview` | reads Discord |
-| POST | `…/campaigns` | reads Discord |
-| PATCH | `…/campaigns/:campaignId` | reads Discord |
-| DELETE | `…/campaigns/:campaignId` | reads Discord |
-| POST | `…/campaigns/:campaignId/status` | reads Discord |
+| POST | `…/campaigns` | in Rust |
+| PATCH | `…/campaigns/:campaignId` | in Rust |
+| DELETE | `…/campaigns/:campaignId` | in Rust |
+| POST | `…/campaigns/:campaignId/status` | in Rust |
 | GET | `…/campaigns/:campaignId/report` | in Rust |
 
 ## `routes/dashboard/channelHealth.ts`
@@ -520,22 +521,24 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 ## `routes/dashboard/clans.ts`
 
-13 routes, 19 tables.
+15 routes, 19 tables.
 
 | | Route | Needs |
 |---|---|---|
 | GET | `…/clans` | bot memory |
-| PATCH | `…/clans` | reads Discord |
-| POST | `…/clans` | reads Discord |
-| PUT | `…/clans/:subAction` | reads Discord |
-| DELETE | `…/clans/:subAction` | reads Discord |
+| PATCH | `…/clans` | in Rust |
+| POST | `…/clans` | in Rust |
+| PUT | `…/clans/:subAction` | in Rust |
+| DELETE | `…/clans/:subAction` | in Rust |
 | POST | `…/clans/distribute` | acts on Discord |
 | POST | `…/clans/clear` | acts on Discord |
+| POST | `…/clans/rebalance` | acts on Discord |
+| POST | `…/clans/rebalance/preview` | reads Discord |
 | POST | `…/clans/reset-season` | acts on Discord |
 | POST | `…/clans/reset-all` | acts on Discord |
 | POST | `…/clans/rollback-season` | acts on Discord |
 | GET | `…/clans/bets` | in Rust |
-| DELETE | `…/clans/bets/debts/:userId` | reads Discord |
+| DELETE | `…/clans/bets/debts/:userId` | in Rust |
 | POST | `…/clans/points` | reads Discord |
 
 ## `routes/dashboard/customBot.ts`
@@ -565,7 +568,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/custom-forms/:formId` | in Rust |
 | PATCH | `…/custom-forms/:formId` | acts on Discord |
 | DELETE | `…/custom-forms/:formId` | acts on Discord |
-| GET | `…/custom-forms/:formId/submissions` | reads Discord |
+| GET | `…/custom-forms/:formId/submissions` | in Rust |
 
 ## `routes/dashboard/discordAutomod.ts`
 
@@ -705,7 +708,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | PUT | `…/events/:eventId/tournament/matches/:stage/:round/:position` | in Rust |
 | DELETE | `…/events/:eventId/tournament/matches/:stage/:round/:position` | in Rust |
 | GET | `…/events` | in Rust |
-| POST | `…/events` | acts on Discord |
+| POST | `…/events` | in Rust (with a Discord event to create: the bot) |
 | GET | `…/events/:eventId` | in Rust |
 | DELETE | `…/events/:eventId` | acts on Discord |
 | POST | `…/events/:eventId/publish` | acts on Discord |
@@ -796,11 +799,11 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | PATCH | `…/automod` | acts on Discord |
 | POST | `…/embed-builder` | acts on Discord |
 | GET | `…/fun` | in Rust |
-| PATCH | `…/fun` | reads Discord |
+| PATCH | `…/fun` | in Rust (when a riddle has to be posted: the bot) |
 | GET | `…/fun/confessions` | in Rust |
-| POST | `…/fun/counting/reset` | reads Discord |
-| POST | `…/fun/guess-number/reset` | reads Discord |
-| POST | `…/fun/word-chain/reset` | reads Discord |
+| POST | `…/fun/counting/reset` | in Rust |
+| POST | `…/fun/guess-number/reset` | in Rust |
+| POST | `…/fun/word-chain/reset` | in Rust |
 | POST | `…/fun/emoji-riddle/reset` | reads Discord |
 | GET | `…/fun/emoji-riddles` | in Rust |
 | POST | `…/fun/emoji-riddles` | in Rust |
@@ -1409,10 +1412,10 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 | | Route | Needs |
 |---|---|---|
-| POST | `…/regulation/articles` | reads Discord |
-| PATCH | `…/regulation/articles/reorder` | reads Discord |
-| PATCH | `…/regulation/articles/:articleId` | reads Discord |
-| DELETE | `…/regulation/articles/:articleId` | reads Discord |
+| POST | `…/regulation/articles` | in Rust |
+| PATCH | `…/regulation/articles/reorder` | in Rust |
+| PATCH | `…/regulation/articles/:articleId` | in Rust |
+| DELETE | `…/regulation/articles/:articleId` | in Rust |
 | POST | `…/regulation/publish` | acts on Discord |
 
 ## `routes/dashboard/modules/sanctions.ts`
@@ -1453,14 +1456,14 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | | Route | Needs |
 |---|---|---|
 | GET | `…/social-follows` | in Rust |
-| POST | `…/social-follows/youtube` | reads Discord |
-| DELETE | `…/social-follows/youtube/:followId` | reads Discord |
-| POST | `…/social-follows/twitch` | reads Discord |
-| DELETE | `…/social-follows/twitch/:followId` | reads Discord |
-| POST | `…/social-follows/github` | reads Discord |
-| DELETE | `…/social-follows/github/:followId` | reads Discord |
-| POST | `…/social-follows/huggingface` | reads Discord |
-| DELETE | `…/social-follows/huggingface/:followId` | reads Discord |
+| POST | `…/social-follows/youtube` | other |
+| DELETE | `…/social-follows/youtube/:followId` | in Rust |
+| POST | `…/social-follows/twitch` | other |
+| DELETE | `…/social-follows/twitch/:followId` | in Rust |
+| POST | `…/social-follows/github` | other |
+| DELETE | `…/social-follows/github/:followId` | in Rust |
+| POST | `…/social-follows/huggingface` | in Rust (following a new one asks Hugging Face: the bot) |
+| DELETE | `…/social-follows/huggingface/:followId` | in Rust |
 
 ## `routes/dashboard/modules/starboard.ts`
 
@@ -1802,7 +1805,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 |---|---|---|
 | GET | `…/suggestions` | in Rust |
 | GET | `…/suggestions/list` | in Rust |
-| GET | `…/suggestions/:suggestionId/voters` | reads Discord |
+| GET | `…/suggestions/:suggestionId/voters` | in Rust |
 | PATCH | `…/suggestions/config` | acts on Discord |
 | POST | `…/suggestions/:suggestionId/resolve` | acts on Discord |
 | DELETE | `…/suggestions/:suggestionId` | acts on Discord |
@@ -1825,9 +1828,9 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 |---|---|---|
 | GET | `…/tournaments` | in Rust |
 | GET | `…/tournaments/:tournamentId` | in Rust |
-| POST | `…/tournaments` | reads Discord |
+| POST | `…/tournaments` | in Rust |
 | PATCH | `…/tournaments/:tournamentId` | acts on Discord |
-| DELETE | `…/tournaments/:tournamentId` | reads Discord |
+| DELETE | `…/tournaments/:tournamentId` | in Rust for a draft with nothing on Discord (the others: the bot) |
 | POST | `…/tournaments/:tournamentId/publish` | acts on Discord |
 | POST | `…/tournaments/:tournamentId/start` | acts on Discord |
 | POST | `…/tournaments/:tournamentId/reopen` | acts on Discord |

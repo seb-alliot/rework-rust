@@ -1,0 +1,185 @@
+{# `onboarding`: a `SetupPage` of `pages/dashboard/onboarding/mod.rs`. What is around
+   the screens of the setup; `shell.js` asks for them one at a time and puts them in
+   `[data-screens]`. No menu: there is nothing to run until the server is set up. #}
+{% extends "layouts/public.html" %}
+{% block title %}
+    {{ shell.guild.name }} · Kotbo
+{% endblock title %}
+{% block styles %}
+    <link rel="stylesheet" href='{% static "components/data/icon.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/emoji_text.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/list_row.css" %}'>
+    <link rel="stylesheet" href='{% static "components/data/skeleton.css" %}'>
+    <link rel="stylesheet" href='{% static "components/actions/button.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/actions/segmented.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/callout.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/feedback/notices.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/section_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/layout/list_group.css" %}'>
+    <link rel="stylesheet" href='{% static "components/layout/modal.css" %}'>
+    {# The Markdown of the previews. #}
+    <link rel="stylesheet"
+          href='{% static "components/forms/markdown_field.css" %}'>
+    <link rel="stylesheet" href='{% static "components/discord/scope.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/discord/message_preview.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/discord/embed_preview.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/discord/button_message_preview.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/onboarding/kotbo_mark.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/onboarding/screen.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/onboarding/action.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/onboarding/choice_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/onboarding/toggle_card.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/onboarding/discord_embed.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/onboarding/info_tip.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "components/onboarding/resume_prompt.css" %}'>
+    <link rel="stylesheet"
+          href='{% static "css/pages/dashboard/onboarding/onboarding.css" %}'>
+    {# Those of the screens (`steps::SCREENS`). #}
+    {% for file in onboarding.styles %}
+        <link rel="stylesheet" href="{{ file | static }}">
+    {% endfor %}
+{% endblock styles %}
+{% block said %}
+    data-select-no-result="{{ shell.text.e6_searchable_select_no_results }}" data-select-clear="{{ shell.text.common_clear }}" data-select-create="{{ shell.text.e6_searchable_select_create }}" data-select-remove="{{ shell.text.announcements_role_action_remove }}" data-select-all-selected="{{ shell.text.e6_multi_select_all_selected }}" data-save-failed="{{ shell.text.save_failed }}"
+{% endblock said %}
+{% block content %}
+    {% set text = onboarding.text %}
+    {% csrf %}
+    <div class="onboarding"
+         data-view="loading"
+         data-onboarding
+         data-setup="{{ onboarding.setup | json_encode }}"
+         data-sound-step="{{ "sounds/onboarding/step.wav" | static }}"
+         data-sound-done="{{ "sounds/onboarding/done.wav" | static }}"
+         data-sound-error="{{ "sounds/onboarding/error.wav" | static }}">
+        <div class="onboarding__alone"
+             role="status"
+             aria-label="{{ text.common_loading }}"
+             data-shown-in="loading">
+            {{ <kotbo_mark size={52} halo={true} /> }}
+            <div class="onboarding__skeleton">
+                {{ <skeleton /> }}
+                {{ <skeleton shape="block" /> }}
+                {{ <skeleton shape="block" /> }}
+            </div>
+        </div>
+        <div class="onboarding__alone" data-shown-in="failed">
+            {{ <kotbo_mark size={44} /> }}
+            <p role="alert" data-failure></p>
+            <button class="btn btn-primary" type="button" data-does="opens-again">{{ text.common_retry }}</button>
+        </div>
+        <header class="onboarding__header" data-shown-in="steps">
+            <div>
+                <div class="onboarding__server">
+                    {{ <kotbo_mark size={26} /> }}
+                    <b class="onboarding__wide">Kotbo</b>
+                    {{ <icon name="plus" size={11} /> }}
+                    {% if shell.guild.icon_url %}
+                        <img src="{{ shell.guild.icon_url }}"
+                             alt=""
+                             width="20"
+                             height="20"
+                             crossorigin="anonymous">
+                    {% else %}
+                        <span class="onboarding__initial" aria-hidden="true">{{ shell.guild.name | truncate(length=1, end="") | upper }}</span>
+                    {% endif %}
+                    <span class="onboarding__name">{{ shell.guild.name }}</span>
+                </div>
+                <div class="onboarding__tools">
+                    <button class="btn btn-ghost btn-sm"
+                            type="button"
+                            aria-label="{{ text.onb_tracks_edit }}"
+                            data-does="edits-tracks"
+                            hidden>
+                        {{ <icon name="list-checks" size={13} /> }}<span class="onboarding__wider">{{ text.onb_tracks_edit }}</span>
+                    </button>
+                    <button class="btn btn-secondary btn-sm"
+                            type="button"
+                            title="{{ text.onb_defer_hint }}"
+                            data-does="defers">{{ <icon name="clock" size={13} /> }}{{ text.obx_wc_defer }}</button>
+                    <button class="btn btn-ghost btn-sm btn-icon onboarding__sound"
+                            type="button"
+                            data-when-on="{{ text.onb_shell_sound_on }}"
+                            data-when-off="{{ text.onb_shell_sound_off }}"
+                            data-does="toggles-sound">
+                        {{ <icon name="volume-2" size={15} /> }}{{ <icon name="volume-x" size={15} /> }}
+                    </button>
+                    <a class="btn btn-ghost btn-sm" href="/servers" aria-label="{{ text.sbx_switch_server }}">
+                        {{ <icon name="arrow-left-right" size={13} /> }}<span class="onboarding__wide">{{ text.sbx_switch_server }}</span>
+                    </a>
+                </div>
+            </div>
+        </header>
+        <div class="onboarding__progress" data-shown-in="steps">
+            <div>
+                <div class="onboarding__phases" aria-hidden="true" data-phases></div>
+                <p>
+                    <b data-phase></b>
+                    <span data-step-name></span>
+                </p>
+            </div>
+        </div>
+        <main class="onboarding__screens" data-shown-in="steps" data-screens>
+            <div class="onboarding__alone"
+                 role="status"
+                 aria-label="{{ text.common_loading }}"
+                 data-screen-waits
+                 hidden>
+                {# Why it is long, for the screens that are: by their name. #}
+                <p class="onboarding__why" data-waits-for="migration" hidden>
+                    {{ <icon name="radar" size={14} /> }}{{ text.onb_migration_scanning }}
+                </p>
+                <div class="onboarding__skeleton">
+                    {{ <skeleton /> }}
+                    {{ <skeleton shape="block" /> }}
+                    {{ <skeleton shape="block" /> }}
+                </div>
+            </div>
+            <div class="onboarding__alone" data-screen-failed hidden>
+                <p role="alert">{{ text.obx_load_failed }}</p>
+                <div class="onboarding__answers">
+                    <button class="btn btn-ghost" type="button" data-does="goes-back">
+                        {{ <icon name="chevron-left" size={14} /> }}{{ text.ppf_back_short }}
+                    </button>
+                    <button class="btn btn-primary" type="button" data-does="asks-again">{{ text.common_retry }}</button>
+                </div>
+            </div>
+        </main>
+    </div>
+    {{ <onboarding_resume_prompt text={text} /> }}
+    {{ <notices text={shell.text} /> }}
+{% endblock content %}
+{% block scripts %}
+    <script {% csp %}
+            type="module"
+            src='{% static "components/layout/modal.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/onboarding/info_tip.js" %}'></script>
+    {# Before `shell.js`, which opens the first of them. #}
+    {% for file in onboarding.scripts %}
+        <script {% csp %} type="module" src="{{ file | static }}"></script>
+    {% endfor %}
+    <script {% csp %}
+            type="module"
+            src='{% static "js/pages/dashboard/onboarding/shell.js" %}'></script>
+    <script {% csp %}
+            type="module"
+            src='{% static "components/onboarding/resume_prompt.js" %}'></script>
+{% endblock scripts %}

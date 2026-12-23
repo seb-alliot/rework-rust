@@ -1,0 +1,151 @@
+{# `screen`: a `MigrationScreen` of `pages/dashboard/onboarding/steps/migration.rs`. Two
+   steps, read together: the bots that are there, then what can be taken over. #}
+{% set text = screen.text %}
+{% set plan = screen.plan %}
+{% set has_bots = plan and plan.bots %}
+{% set has_findings = plan and plan.findings %}
+{% set bots_title = text.onb_migration_bots_title if has_bots or not plan else text.onb_migration_bots_none_title %}
+{% set bots_lead = text.onb_migration_bots_lead if has_bots else text.onb_migration_bots_none_lead %}
+{% set findings_lead = text.onb_migration_findings_lead if has_findings else text.onb_migration_findings_none %}
+{% set bots_footer %}
+    {{ <onboarding_action label={text.obx_continue} does="continues" /> }}
+{% endset %}
+{% set findings_footer %}
+    <button class="btn btn-ghost" type="button" data-does="skips" data-waits>{{ text.obx_skip }}</button>
+    <span data-when-kept>
+        {{ <onboarding_action label={text.onb_migration_apply} busy_label={text.onb_migration_resuming} does="takes-over" /> }}
+    </span>
+    <span data-when-none-kept hidden>
+        {{ <onboarding_action label={text.obx_continue} does="passes" /> }}
+    </span>
+{% endset %}
+{# Said by both: that nothing was found would be wrong. #}
+{% set unavailable %}
+    {{ <callout level="warning" title={text.mig_unavailable} text={text.mig_unavailable_desc} /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.bots_frame}
+    title={bots_title}
+    lead={bots_lead if plan else ""}
+    footer={bots_footer}
+> %}
+{% if not plan %}
+    {{ unavailable }}
+{% elif not plan.bots %}
+    <div class="found-bots__none">
+        {{ <icon name="check-circle" size={22} /> }}
+        <p>{{ text.obx_mb_none }}</p>
+    </div>
+{% else %}
+    <div class="found-bots">
+        {% for bot in plan.bots %}
+            <article class="section-card found-bot">
+                {% if bot.avatar_url %}
+                    <img src="{{ bot.avatar_url }}"
+                         alt=""
+                         width="40"
+                         height="40"
+                         crossorigin="anonymous">
+                {% else %}
+                    <span class="found-bot__no-image">{{ <icon name="bot" size={18} /> }}</span>
+                {% endif %}
+                <div>
+                    <h2>
+                        {{ bot.name }}
+                        {% if bot.username %}<small>{{ bot.username }}</small>{% endif %}
+                    </h2>
+                    {% if bot.covers %}
+                        <p>
+                            <span class="found-bot__covers">{{ text.onb_migration_bots_covers }} :</span>
+                            {% for cover in bot.covers %}{{ cover.label }}{% if not loop.last %}, {% endif %}{% endfor %}
+                        </p>
+                    {% endif %}
+                    {% if bot.evidence %}
+                        <ul>
+                            {% for trace in bot.evidence[:3] %}
+                                <li>{{ <icon name="corner-down-right" size={11} /> }}<span>{{ trace.feature }} - {{ trace.evidence }}</span></li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+{% endif %}
+{% </onboarding_screen> %}
+{% <onboarding_screen
+    frame={screen.findings_frame}
+    title={text.onb_migration_findings_title}
+    lead={findings_lead if plan else ""}
+    footer={findings_footer}
+> %}
+<div data-findings data-said="{{ screen.said | json_encode }}">
+    {% if not plan %}
+        {{ unavailable }}
+    {% else %}
+        <div class="findings">
+            {% for finding in plan.findings %}
+                {% set names %}
+                    {% if finding.entities %}
+                        <span class="finding__names">
+                            {% for name in finding.entities[:6] %}<span>{{ name }}</span>{% endfor %}
+                        </span>
+                    {% endif %}
+                {% endset %}
+                {% set meta = text.onb_findings_items | replace(from="{count}", to=finding.entities | length | str) if finding.entities | length > 1 else "" %}
+                <div>
+                    {% if finding.action %}
+                        {% <onboarding_toggle_card
+                            value={finding.key}
+                            label={finding.title}
+                            pitch={finding.detail}
+                            icon="download"
+                            meta={meta}
+                        > %}
+                        {{ names }}
+                        <span class="finding__action">{{ finding.action }}</span>
+                        {% </onboarding_toggle_card> %}
+                    {% else %}
+                        {# The bot has nothing to do with it: there is nothing to tick. #}
+                        <div class="section-card finding__information">
+                            <span class="onboarding-toggle__icon">{{ <icon name="info" size={17} /> }}</span>
+                            <div class="onboarding-toggle__text">
+                                <span class="onboarding-toggle__head">
+                                    <span class="onboarding-toggle__label">{{ finding.title }}</span>
+                                    <span class="onboarding-toggle__meta">{{ meta }}</span>
+                                </span>
+                                <span class="onboarding-toggle__pitch">{{ finding.detail }}</span>
+                                {{ names }}
+                                <span class="onboarding-toggle__detail">{{ text.mig_info_only }}</span>
+                            </div>
+                        </div>
+                    {% endif %}
+                    {# Outside the card, a button: to unfold it would untick it. #}
+                    {% if finding.recovered %}
+                        <div class="finding__content">
+                            {{ <recovered_content content={finding.recovered} user={text.obx_rcv_user} server={text.obx_rcv_server} /> }}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        {% if plan.manual_steps %}
+            <section class="by-hand">
+                <h2>{{ text.onb_migration_manual_title }}</h2>
+                <p>{{ text.onb_migration_manual_hint }}</p>
+                <ul>
+                    {% for step in plan.manual_steps %}
+                        <li>
+                            {{ <icon name="alert-triangle" size={13} /> }}
+                            <div>
+                                <b>{{ step.label }}</b>
+                                <p>{{ step.why }}</p>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    {% endif %}
+</div>
+{% </onboarding_screen> %}

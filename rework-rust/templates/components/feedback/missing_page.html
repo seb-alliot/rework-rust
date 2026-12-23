@@ -1,0 +1,18 @@
+{# What an address that leads nowhere says: where to search, the way home, and
+   how to report the link. `text`: the `nf_…` texts. The first and the last
+   need an account. #}
+{% component missing_page(text, signed_in: bool = true) %}
+<span class="missing__icon">{{ <icon name="alert-triangle" size={64} /> }}</span>
+<h1>{{ text.nf_title }}</h1>
+<p>{{ text.nf_desc }}</p>
+<div class="missing__ways">
+    {% if signed_in %}
+        <button class="btn btn-primary" type="button" data-opens-palette>{{ <icon name="search" size={15} /> }}{{ text.nf_search }}</button>
+    {% endif %}
+    <a class="btn {% if signed_in %}btn-secondary{% else %}btn-primary{% endif %}"
+       href="/">{{ <icon name="home" size={15} /> }}{{ text.nf_back_home }}</a>
+</div>
+{% if signed_in %}
+    <button class="missing__report" type="button" data-opens-feedback>{{ text.nf_report_link }}</button>
+{% endif %}
+{% endcomponent missing_page %}

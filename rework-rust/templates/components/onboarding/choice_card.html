@@ -1,0 +1,20 @@
+{# One answer among a few, wide enough to be read at ease. The step's script sets
+   `aria-pressed`, which shows it as picked, and reads `data-picks`. #}
+{% component onboarding_choice_card(value: string, label: string, pitch: string = "", detail: string = "", icon: string = "", badge: string = "") %}
+<button class="section-card onboarding-choice"
+        type="button"
+        aria-pressed="false"
+        data-does="picks"
+        data-picks="{{ value }}">
+    {% if badge %}<span class="onboarding-choice__badge">{{ badge }}</span>{% endif %}
+    {% if icon %}<span class="onboarding-choice__icon">{{ <icon name={icon} size={18} /> }}</span>{% endif %}
+    <span class="onboarding-choice__text">
+        <span class="onboarding-choice__label">
+            {{ label }}
+            <span class="onboarding-choice__tick">{{ <icon name="check" size={10} /> }}</span>
+        </span>
+        {% if pitch %}<span class="onboarding-choice__pitch">{{ pitch }}</span>{% endif %}
+        {% if detail %}<span class="onboarding-choice__detail">{{ detail }}</span>{% endif %}
+    </span>
+</button>
+{% endcomponent onboarding_choice_card %}

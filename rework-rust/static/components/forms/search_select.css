@@ -25,6 +25,10 @@
 .search-select__create { padding: 0.5rem 0.75rem; border-radius: 0.5rem; cursor: pointer; }
 .search-select__create--active,
 .search-select__option--active { background: var(--surface-container-high); }
+.search-select__option .icon { width: 0.875rem; height: 0.875rem; }
+.searchable-select__icon { position: absolute; top: 50%; left: 0.75rem; display: flex; transform: translateY(-50%); color: var(--on-surface-variant); pointer-events: none; }
+.searchable-select__icon .icon { width: 0.875rem; height: 0.875rem; }
+.searchable-select__icon:not(:empty) + .input { padding-left: 2.125rem; }
 .searchable-select__input { padding-right: 2.5rem; }
 .searchable-select__clear {
   position: absolute;

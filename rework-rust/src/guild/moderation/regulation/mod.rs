@@ -1,4 +1,5 @@
 //! The rules of the server.
+pub mod article_changes;
 pub mod lock;
 
 use runique::prelude::serde_json::{Value, json};

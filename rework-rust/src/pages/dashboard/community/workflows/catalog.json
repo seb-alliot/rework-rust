@@ -1,346 +1,691 @@
 {
   "triggers": {
     "OnMemberJoin": {
-      "sentence": "Quand un membre rejoint le serveur",
+      "sentence": "trigger_on_member_join_sentence",
       "icon": "user"
     },
     "OnMemberLeave": {
-      "sentence": "Quand un membre quitte le serveur",
+      "sentence": "trigger_on_member_leave_sentence",
       "icon": "user-x"
     },
     "OnRoleAdded": {
-      "sentence": "Quand un rôle est donné à un membre",
+      "sentence": "trigger_on_role_added_sentence",
       "icon": "shield"
     },
     "OnRoleRemoved": {
-      "sentence": "Quand un rôle est retiré à un membre",
+      "sentence": "trigger_on_role_removed_sentence",
       "icon": "shield"
     },
     "OnLevelUp": {
-      "sentence": "Quand un membre monte de niveau",
+      "sentence": "trigger_on_level_up_sentence",
       "icon": "sparkles"
     },
     "OnMemberBirthday": {
-      "sentence": "Quand c'est l'anniversaire d'un membre",
+      "sentence": "trigger_on_member_birthday_sentence",
       "icon": "gift"
     },
     "OnStarboardFeatured": {
-      "sentence": "Quand un message passe à la une",
+      "sentence": "trigger_on_starboard_featured_sentence",
       "icon": "star"
     },
     "OnStarboardRemoved": {
-      "sentence": "Quand un message quitte la une",
+      "sentence": "trigger_on_starboard_removed_sentence",
       "icon": "star"
     },
     "OnReputationGiven": {
-      "sentence": "Quand un membre en remercie un autre",
+      "sentence": "trigger_on_reputation_given_sentence",
       "icon": "heart"
     },
     "OnReputationReceived": {
-      "sentence": "Quand un membre est remercié",
+      "sentence": "trigger_on_reputation_received_sentence",
       "icon": "star"
     },
     "OnMemberInvited": {
-      "sentence": "Quand un membre arrive par une invitation",
+      "sentence": "trigger_on_member_invited_sentence",
       "icon": "user-plus"
     },
     "OnNicknameChanged": {
-      "sentence": "Quand le surnom d'un membre change",
+      "sentence": "trigger_on_nickname_changed_sentence",
       "icon": "pen"
     },
     "OnServerTagChanged": {
-      "sentence": "Quand le tag de serveur d'un membre change",
+      "sentence": "trigger_on_server_tag_changed_sentence",
       "icon": "tag"
     },
     "OnMemberBoost": {
-      "sentence": "Quand un membre booste le serveur",
+      "sentence": "trigger_on_member_boost_sentence",
       "icon": "sparkles"
     },
     "OnMemberTenure": {
-      "sentence": "Quand un membre atteint une ancienneté",
+      "sentence": "trigger_on_member_tenure_sentence",
       "icon": "trophy"
     },
     "OnMemberInactive": {
-      "sentence": "Quand un membre n'écrit plus depuis un moment",
+      "sentence": "trigger_on_member_inactive_sentence",
       "icon": "clock"
     },
     "OnMessageSend": {
-      "sentence": "Quand un message est envoyé",
+      "sentence": "trigger_on_message_send_sentence",
       "icon": "message-square"
     },
     "OnReactionAdd": {
-      "sentence": "Quand un membre réagit à un message",
+      "sentence": "trigger_on_reaction_add_sentence",
       "icon": "sparkles"
     },
     "OnReactionRemove": {
-      "sentence": "Quand un membre retire sa réaction",
+      "sentence": "trigger_on_reaction_remove_sentence",
       "icon": "sparkles"
     },
     "OnMessageEdit": {
-      "sentence": "Quand un message est modifié",
+      "sentence": "trigger_on_message_edit_sentence",
       "icon": "pen"
     },
     "OnThreadCreated": {
-      "sentence": "Quand un fil ou un post de forum est créé",
+      "sentence": "trigger_on_thread_created_sentence",
       "icon": "message-circle"
     },
     "OnVoiceJoin": {
-      "sentence": "Quand un membre rejoint un salon vocal",
+      "sentence": "trigger_on_voice_join_sentence",
       "icon": "mic"
     },
     "OnVoiceLeave": {
-      "sentence": "Quand un membre quitte un salon vocal",
+      "sentence": "trigger_on_voice_leave_sentence",
       "icon": "mic"
     },
     "OnVoiceMove": {
-      "sentence": "Quand un membre change de salon vocal",
+      "sentence": "trigger_on_voice_move_sentence",
       "icon": "mic"
     },
     "OnSanctionApplied": {
-      "sentence": "Quand une sanction est appliquée",
+      "sentence": "trigger_on_sanction_applied_sentence",
       "icon": "alert-triangle"
     },
     "OnSchedule": {
-      "sentence": "À heure fixe",
+      "sentence": "trigger_on_schedule_sentence",
       "icon": "clock"
     },
     "OnTicketCreated": {
-      "sentence": "Quand un ticket est ouvert",
+      "sentence": "trigger_on_ticket_created_sentence",
       "icon": "message-circle"
     },
     "OnTicketClosed": {
-      "sentence": "Quand un ticket est fermé",
+      "sentence": "trigger_on_ticket_closed_sentence",
       "icon": "message-circle"
     },
     "OnTicketRated": {
-      "sentence": "Quand un membre note un ticket",
+      "sentence": "trigger_on_ticket_rated_sentence",
       "icon": "trophy"
     },
     "OnFormSubmitted": {
-      "sentence": "Quand un formulaire est envoyé",
+      "sentence": "trigger_on_form_submitted_sentence",
       "icon": "file-text"
     },
     "OnSuggestionCreated": {
-      "sentence": "Quand un membre publie une suggestion",
+      "sentence": "trigger_on_suggestion_created_sentence",
       "icon": "file-text"
     },
     "OnSuggestionResolved": {
-      "sentence": "Quand le staff traite une suggestion",
+      "sentence": "trigger_on_suggestion_resolved_sentence",
       "icon": "file-text"
     },
     "OnSuggestionThresholdReached": {
-      "sentence": "Quand une suggestion atteint le seuil de votes",
+      "sentence": "trigger_on_suggestion_threshold_reached_sentence",
       "icon": "file-text"
     },
     "OnBetResolved": {
-      "sentence": "Quand un pari est tranché",
+      "sentence": "trigger_on_bet_resolved_sentence",
       "icon": "coins"
     },
     "OnBetRefunded": {
-      "sentence": "Quand un pari est annulé",
+      "sentence": "trigger_on_bet_refunded_sentence",
       "icon": "coins"
     },
     "OnClanDebtOpened": {
-      "sentence": "Quand un membre mise des points qu'il n'a pas",
+      "sentence": "trigger_on_clan_debt_opened_sentence",
       "icon": "alert-triangle"
     },
     "OnClanDebtCleared": {
-      "sentence": "Quand un membre solde sa dette de clan",
+      "sentence": "trigger_on_clan_debt_cleared_sentence",
       "icon": "sparkles"
     },
     "OnGiveawayEntry": {
-      "sentence": "Quand un membre participe à un concours",
+      "sentence": "trigger_on_giveaway_entry_sentence",
       "icon": "gift"
     },
     "OnGiveawayWinner": {
-      "sentence": "Quand un membre gagne un concours",
+      "sentence": "trigger_on_giveaway_winner_sentence",
       "icon": "trophy"
     },
     "OnGiveawayEnded": {
-      "sentence": "Quand un concours se termine",
+      "sentence": "trigger_on_giveaway_ended_sentence",
       "icon": "gift"
     },
     "OnQuestCompleted": {
-      "sentence": "Quand un membre termine une quête",
+      "sentence": "trigger_on_quest_completed_sentence",
       "icon": "trophy"
     },
     "OnSeasonStarted": {
-      "sentence": "Quand une saison s'ouvre",
+      "sentence": "trigger_on_season_started_sentence",
       "icon": "flag"
     },
     "OnTournamentStarted": {
-      "sentence": "Quand un tournoi est lancé",
+      "sentence": "trigger_on_tournament_started_sentence",
       "icon": "flag"
     },
     "OnTournamentMatchPlayed": {
-      "sentence": "Quand un match de tournoi est joué",
+      "sentence": "trigger_on_tournament_match_played_sentence",
       "icon": "trophy"
     },
     "OnTournamentFinished": {
-      "sentence": "Quand un tournoi se termine",
+      "sentence": "trigger_on_tournament_finished_sentence",
       "icon": "trophy"
     },
     "OnSeasonEnded": {
-      "sentence": "Quand une saison se termine",
+      "sentence": "trigger_on_season_ended_sentence",
       "icon": "trophy"
     },
     "OnFunGameWon": {
-      "sentence": "Quand un membre gagne un mini-jeu",
+      "sentence": "trigger_on_fun_game_won_sentence",
       "icon": "trophy"
     },
     "OnMessageDelete": {
-      "sentence": "Quand un message est supprimé",
+      "sentence": "trigger_on_message_delete_sentence",
       "icon": "trash"
     },
     "OnAutoModTriggered": {
-      "sentence": "Quand l'AutoMod sanctionne un message",
+      "sentence": "trigger_on_auto_mod_triggered_sentence",
       "icon": "shield"
     },
     "OnAegisAlert": {
-      "sentence": "Quand AegisAI émet une alerte",
+      "sentence": "trigger_on_aegis_alert_sentence",
       "icon": "shield"
     },
     "OnVerificationPassed": {
-      "sentence": "Quand un membre réussit la vérification",
+      "sentence": "trigger_on_verification_passed_sentence",
       "icon": "shield"
     },
     "OnSanctionRevoked": {
-      "sentence": "Quand une sanction est levée",
+      "sentence": "trigger_on_sanction_revoked_sentence",
       "icon": "shield"
     },
     "OnChannelCreated": {
-      "sentence": "Quand un salon est créé",
+      "sentence": "trigger_on_channel_created_sentence",
       "icon": "message-square"
     },
     "OnChannelDeleted": {
-      "sentence": "Quand un salon est supprimé",
+      "sentence": "trigger_on_channel_deleted_sentence",
       "icon": "trash"
     },
     "OnRoleCreated": {
-      "sentence": "Quand un rôle est créé",
+      "sentence": "trigger_on_role_created_sentence",
       "icon": "user-plus"
     },
     "OnRoleDeleted": {
-      "sentence": "Quand un rôle est supprimé",
+      "sentence": "trigger_on_role_deleted_sentence",
       "icon": "user-x"
     }
   },
   "steps": {
-    "OnMemberJoin": "Arrivée d'un membre",
-    "OnMemberLeave": "Départ d'un membre",
-    "OnRoleAdded": "Rôle attribué",
-    "OnRoleRemoved": "Rôle retiré",
-    "OnMessageSend": "Message envoyé",
-    "OnReactionAdd": "Réaction ajoutée",
-    "OnReactionRemove": "Réaction retirée",
-    "OnVoiceJoin": "Arrivée en vocal",
-    "OnVoiceLeave": "Départ du vocal",
-    "OnTicketCreated": "Ticket créé",
-    "OnTicketClosed": "Ticket fermé",
-    "OnTicketRated": "Avis sur un ticket",
-    "OnFormSubmitted": "Formulaire envoyé",
-    "OnSuggestionCreated": "Suggestion publiée",
-    "OnSuggestionThresholdReached": "Seuil de votes atteint",
-    "OnSuggestionResolved": "Suggestion traitée",
-    "OnSanctionApplied": "Sanction appliquée",
-    "OnSchedule": "Planification",
-    "OnGiveawayEntry": "Participation à un concours",
-    "OnGiveawayWinner": "Gagnant d'un concours",
-    "OnGiveawayEnded": "Fin d'un concours",
-    "OnFunGameWon": "Victoire à un mini-jeu",
-    "OnReputationGiven": "Remerciement donné",
-    "OnReputationReceived": "Remerciement reçu",
-    "OnMemberBirthday": "Anniversaire d'un membre",
-    "OnStarboardFeatured": "Message mis à la une",
-    "OnStarboardRemoved": "Message retiré de la une",
-    "OnSeasonStarted": "Saison ouverte",
-    "OnSeasonEnded": "Saison clôturée",
-    "OnTournamentStarted": "Tournoi lancé",
-    "OnTournamentMatchPlayed": "Match de tournoi joué",
-    "OnTournamentFinished": "Tournoi terminé",
-    "OnQuestCompleted": "Quête terminée",
-    "OnLevelUp": "Passage de niveau",
-    "OnBetResolved": "Pari tranché",
-    "OnBetRefunded": "Pari annulé",
-    "OnClanDebtOpened": "Dette de clan creusée",
-    "OnClanDebtCleared": "Dette de clan soldée",
-    "OnMessageDelete": "Message supprimé",
-    "OnAutoModTriggered": "AutoMod déclenché",
-    "OnAegisAlert": "Alerte AegisAI",
-    "OnVerificationPassed": "Vérification réussie",
-    "OnSanctionRevoked": "Sanction levée",
-    "OnChannelCreated": "Salon créé",
-    "OnChannelDeleted": "Salon supprimé",
-    "OnRoleCreated": "Rôle créé",
-    "OnRoleDeleted": "Rôle supprimé",
-    "OnMemberInvited": "Arrivée par invitation",
-    "OnMessageEdit": "Message modifié",
-    "OnVoiceMove": "Changement de salon vocal",
-    "OnThreadCreated": "Fil créé",
-    "OnNicknameChanged": "Surnom modifié",
-    "OnServerTagChanged": "Tag de serveur modifié",
-    "OnMemberBoost": "Boost du serveur",
-    "OnMemberTenure": "Ancienneté atteinte",
-    "OnMemberInactive": "Membre inactif",
-    "If": "Si",
-    "Switch": "Aiguillage",
-    "ForEach": "Pour chaque",
-    "Delay": "Attendre",
-    "Cooldown": "Délai de récupération",
-    "SendMessage": "Envoyer un message",
-    "SendEmbed": "Envoyer un encadré",
-    "SendDM": "Envoyer un message privé",
-    "AddRole": "Donner un rôle",
-    "RemoveRole": "Retirer un rôle",
-    "SetNickname": "Changer le surnom",
-    "TimeoutMember": "Exclure temporairement",
-    "KickMember": "Expulser du serveur",
-    "DeleteMessage": "Supprimer un message",
-    "AddReaction": "Réagir à un message",
-    "PinMessage": "Épingler un message",
-    "LockChannel": "Verrouiller un salon",
-    "UnlockChannel": "Déverrouiller un salon",
-    "SetSlowmode": "Régler le mode lent",
-    "CreateThread": "Ouvrir un fil",
-    "BanMember": "Bannir",
-    "CreateTicket": "Ouvrir un ticket",
-    "RenameChannel": "Renommer un salon",
-    "ReplyToMessage": "Répondre à un message",
-    "AddTemporaryRole": "Donner un rôle temporaire",
-    "GiveCoins": "Donner des pièces",
-    "RemoveCoins": "Retirer des pièces",
-    "GiveXp": "Donner de l'XP",
-    "AddMemberNote": "Ajouter une note au membre",
-    "KeepMessage": "Tenir un message à jour",
-    "SendLogMessage": "Écrire dans les logs",
-    "AddToVariable": "Ajouter à une variable",
-    "SetVariable": "Définir une variable",
-    "ConstText": "Texte",
-    "ConstNumber": "Nombre",
-    "ConstBoolean": "Booléen",
-    "FormatText": "Texte composé",
-    "SelectRole": "Un rôle",
-    "SelectChannel": "Un salon",
-    "MemberInfo": "Infos du membre",
-    "MessageInfo": "Infos du message",
-    "ChannelInfo": "Infos du salon",
-    "RunInfo": "Fréquence du membre",
-    "GetVariable": "Valeur d'une variable",
-    "RankingInfo": "Classements du serveur",
-    "GuildInfo": "Infos du serveur",
-    "HasRole": "Possède le rôle",
-    "HasAnyRole": "Possède un des rôles",
-    "TextStartsWith": "Texte commence par",
-    "ChannelEquals": "Salon est",
-    "TextContains": "Texte contient",
-    "TextEquals": "Texte est égal à",
-    "Compare": "Comparer",
-    "Logic": "ET / OU",
-    "Not": "NON",
-    "Concat": "Concaténer",
-    "TextLength": "Longueur du texte",
-    "Math": "Calcul",
-    "ListLength": "Taille de la liste"
+    "OnMemberJoin": {
+      "label": "block_on_member_join_label",
+      "said_by_bot": "Arrivée d'un membre"
+    },
+    "OnMemberLeave": {
+      "label": "block_on_member_leave_label",
+      "said_by_bot": "Départ d'un membre"
+    },
+    "OnRoleAdded": {
+      "label": "block_on_role_added_label",
+      "said_by_bot": "Rôle attribué"
+    },
+    "OnRoleRemoved": {
+      "label": "block_on_role_removed_label",
+      "said_by_bot": "Rôle retiré"
+    },
+    "OnMessageSend": {
+      "label": "block_on_message_send_label",
+      "said_by_bot": "Message envoyé"
+    },
+    "OnReactionAdd": {
+      "label": "block_on_reaction_add_label",
+      "said_by_bot": "Réaction ajoutée"
+    },
+    "OnReactionRemove": {
+      "label": "block_on_reaction_remove_label",
+      "said_by_bot": "Réaction retirée"
+    },
+    "OnVoiceJoin": {
+      "label": "block_on_voice_join_label",
+      "said_by_bot": "Arrivée en vocal"
+    },
+    "OnVoiceLeave": {
+      "label": "block_on_voice_leave_label",
+      "said_by_bot": "Départ du vocal"
+    },
+    "OnTicketCreated": {
+      "label": "block_on_ticket_created_label",
+      "said_by_bot": "Ticket créé"
+    },
+    "OnTicketClosed": {
+      "label": "block_on_ticket_closed_label",
+      "said_by_bot": "Ticket fermé"
+    },
+    "OnTicketRated": {
+      "label": "block_on_ticket_rated_label",
+      "said_by_bot": "Avis sur un ticket"
+    },
+    "OnFormSubmitted": {
+      "label": "block_on_form_submitted_label",
+      "said_by_bot": "Formulaire envoyé"
+    },
+    "OnSuggestionCreated": {
+      "label": "block_on_suggestion_created_label",
+      "said_by_bot": "Suggestion publiée"
+    },
+    "OnSuggestionThresholdReached": {
+      "label": "block_on_suggestion_threshold_reached_label",
+      "said_by_bot": "Seuil de votes atteint"
+    },
+    "OnSuggestionResolved": {
+      "label": "block_on_suggestion_resolved_label",
+      "said_by_bot": "Suggestion traitée"
+    },
+    "OnSanctionApplied": {
+      "label": "block_on_sanction_applied_label",
+      "said_by_bot": "Sanction appliquée"
+    },
+    "OnSchedule": {
+      "label": "block_on_schedule_label",
+      "said_by_bot": "Planification"
+    },
+    "OnGiveawayEntry": {
+      "label": "block_on_giveaway_entry_label",
+      "said_by_bot": "Participation à un concours"
+    },
+    "OnGiveawayWinner": {
+      "label": "block_on_giveaway_winner_label",
+      "said_by_bot": "Gagnant d'un concours"
+    },
+    "OnGiveawayEnded": {
+      "label": "block_on_giveaway_ended_label",
+      "said_by_bot": "Fin d'un concours"
+    },
+    "OnFunGameWon": {
+      "label": "block_on_fun_game_won_label",
+      "said_by_bot": "Victoire à un mini-jeu"
+    },
+    "OnReputationGiven": {
+      "label": "block_on_reputation_given_label",
+      "said_by_bot": "Remerciement donné"
+    },
+    "OnReputationReceived": {
+      "label": "block_on_reputation_received_label",
+      "said_by_bot": "Remerciement reçu"
+    },
+    "OnMemberBirthday": {
+      "label": "block_on_member_birthday_label",
+      "said_by_bot": "Anniversaire d'un membre"
+    },
+    "OnStarboardFeatured": {
+      "label": "block_on_starboard_featured_label",
+      "said_by_bot": "Message mis à la une"
+    },
+    "OnStarboardRemoved": {
+      "label": "block_on_starboard_removed_label",
+      "said_by_bot": "Message retiré de la une"
+    },
+    "OnSeasonStarted": {
+      "label": "block_on_season_started_label",
+      "said_by_bot": "Saison ouverte"
+    },
+    "OnSeasonEnded": {
+      "label": "block_on_season_ended_label",
+      "said_by_bot": "Saison clôturée"
+    },
+    "OnTournamentStarted": {
+      "label": "block_on_tournament_started_label",
+      "said_by_bot": "Tournoi lancé"
+    },
+    "OnTournamentMatchPlayed": {
+      "label": "block_on_tournament_match_played_label",
+      "said_by_bot": "Match de tournoi joué"
+    },
+    "OnTournamentFinished": {
+      "label": "block_on_tournament_finished_label",
+      "said_by_bot": "Tournoi terminé"
+    },
+    "OnQuestCompleted": {
+      "label": "block_on_quest_completed_label",
+      "said_by_bot": "Quête terminée"
+    },
+    "OnLevelUp": {
+      "label": "block_on_level_up_label",
+      "said_by_bot": "Passage de niveau"
+    },
+    "OnBetResolved": {
+      "label": "block_on_bet_resolved_label",
+      "said_by_bot": "Pari tranché"
+    },
+    "OnBetRefunded": {
+      "label": "block_on_bet_refunded_label",
+      "said_by_bot": "Pari annulé"
+    },
+    "OnClanDebtOpened": {
+      "label": "block_on_clan_debt_opened_label",
+      "said_by_bot": "Dette de clan creusée"
+    },
+    "OnClanDebtCleared": {
+      "label": "block_on_clan_debt_cleared_label",
+      "said_by_bot": "Dette de clan soldée"
+    },
+    "OnMessageDelete": {
+      "label": "block_on_message_delete_label",
+      "said_by_bot": "Message supprimé"
+    },
+    "OnAutoModTriggered": {
+      "label": "block_on_auto_mod_triggered_label",
+      "said_by_bot": "AutoMod déclenché"
+    },
+    "OnAegisAlert": {
+      "label": "block_on_aegis_alert_label",
+      "said_by_bot": "Alerte AegisAI"
+    },
+    "OnVerificationPassed": {
+      "label": "block_on_verification_passed_label",
+      "said_by_bot": "Vérification réussie"
+    },
+    "OnSanctionRevoked": {
+      "label": "block_on_sanction_revoked_label",
+      "said_by_bot": "Sanction levée"
+    },
+    "OnChannelCreated": {
+      "label": "block_on_channel_created_label",
+      "said_by_bot": "Salon créé"
+    },
+    "OnChannelDeleted": {
+      "label": "block_on_channel_deleted_label",
+      "said_by_bot": "Salon supprimé"
+    },
+    "OnRoleCreated": {
+      "label": "block_on_role_created_label",
+      "said_by_bot": "Rôle créé"
+    },
+    "OnRoleDeleted": {
+      "label": "block_on_role_deleted_label",
+      "said_by_bot": "Rôle supprimé"
+    },
+    "OnMemberInvited": {
+      "label": "block_on_member_invited_label",
+      "said_by_bot": "Arrivée par invitation"
+    },
+    "OnMessageEdit": {
+      "label": "block_on_message_edit_label",
+      "said_by_bot": "Message modifié"
+    },
+    "OnVoiceMove": {
+      "label": "block_on_voice_move_label",
+      "said_by_bot": "Changement de salon vocal"
+    },
+    "OnThreadCreated": {
+      "label": "block_on_thread_created_label",
+      "said_by_bot": "Fil créé"
+    },
+    "OnNicknameChanged": {
+      "label": "block_on_nickname_changed_label",
+      "said_by_bot": "Surnom modifié"
+    },
+    "OnServerTagChanged": {
+      "label": "block_on_server_tag_changed_label",
+      "said_by_bot": "Tag de serveur modifié"
+    },
+    "OnMemberBoost": {
+      "label": "block_on_member_boost_label",
+      "said_by_bot": "Boost du serveur"
+    },
+    "OnMemberTenure": {
+      "label": "block_on_member_tenure_label",
+      "said_by_bot": "Ancienneté atteinte"
+    },
+    "OnMemberInactive": {
+      "label": "block_on_member_inactive_label",
+      "said_by_bot": "Membre inactif"
+    },
+    "If": {
+      "label": "block_if_label",
+      "said_by_bot": "Si"
+    },
+    "Switch": {
+      "label": "block_switch_label",
+      "said_by_bot": "Aiguillage"
+    },
+    "ForEach": {
+      "label": "block_for_each_label",
+      "said_by_bot": "Pour chaque"
+    },
+    "Delay": {
+      "label": "block_delay_label",
+      "said_by_bot": "Attendre"
+    },
+    "Cooldown": {
+      "label": "block_cooldown_label",
+      "said_by_bot": "Délai de récupération"
+    },
+    "SendMessage": {
+      "label": "action_send_message_label",
+      "said_by_bot": "Envoyer un message"
+    },
+    "SendEmbed": {
+      "label": "action_send_embed_label",
+      "said_by_bot": "Envoyer un embed"
+    },
+    "SendDM": {
+      "label": "action_send_dm_label",
+      "said_by_bot": "Envoyer un message privé"
+    },
+    "AddRole": {
+      "label": "action_add_role_label",
+      "said_by_bot": "Ajouter un rôle"
+    },
+    "RemoveRole": {
+      "label": "action_remove_role_label",
+      "said_by_bot": "Retirer un rôle"
+    },
+    "SetNickname": {
+      "label": "action_set_nickname_label",
+      "said_by_bot": "Changer le surnom"
+    },
+    "TimeoutMember": {
+      "label": "action_timeout_member_label",
+      "said_by_bot": "Exclure temporairement"
+    },
+    "KickMember": {
+      "label": "action_kick_member_label",
+      "said_by_bot": "Expulser"
+    },
+    "DeleteMessage": {
+      "label": "action_delete_message_label",
+      "said_by_bot": "Supprimer un message"
+    },
+    "AddReaction": {
+      "label": "action_add_reaction_label",
+      "said_by_bot": "Réagir à un message"
+    },
+    "PinMessage": {
+      "label": "action_pin_message_label",
+      "said_by_bot": "Épingler un message"
+    },
+    "LockChannel": {
+      "label": "action_lock_channel_label",
+      "said_by_bot": "Verrouiller un salon"
+    },
+    "UnlockChannel": {
+      "label": "action_unlock_channel_label",
+      "said_by_bot": "Déverrouiller un salon"
+    },
+    "SetSlowmode": {
+      "label": "action_set_slowmode_label",
+      "said_by_bot": "Régler le mode lent"
+    },
+    "CreateThread": {
+      "label": "action_create_thread_label",
+      "said_by_bot": "Ouvrir un fil"
+    },
+    "BanMember": {
+      "label": "action_ban_member_label",
+      "said_by_bot": "Bannir"
+    },
+    "CreateTicket": {
+      "label": "action_create_ticket_label",
+      "said_by_bot": "Ouvrir un ticket"
+    },
+    "RenameChannel": {
+      "label": "block_rename_channel_label",
+      "said_by_bot": "Renommer un salon"
+    },
+    "ReplyToMessage": {
+      "label": "action_reply_to_message_label",
+      "said_by_bot": "Répondre à un message"
+    },
+    "AddTemporaryRole": {
+      "label": "action_add_temporary_role_label",
+      "said_by_bot": "Donner un rôle temporaire"
+    },
+    "GiveCoins": {
+      "label": "action_give_coins_label",
+      "said_by_bot": "Donner des pièces"
+    },
+    "RemoveCoins": {
+      "label": "action_remove_coins_label",
+      "said_by_bot": "Retirer des pièces"
+    },
+    "GiveXp": {
+      "label": "action_give_xp_label",
+      "said_by_bot": "Donner de l'XP"
+    },
+    "AddMemberNote": {
+      "label": "action_add_member_note_label",
+      "said_by_bot": "Ajouter une note au membre"
+    },
+    "KeepMessage": {
+      "label": "action_keep_message_label",
+      "said_by_bot": "Tenir un message à jour"
+    },
+    "SendLogMessage": {
+      "label": "action_send_log_message_label",
+      "said_by_bot": "Écrire dans les logs"
+    },
+    "AddToVariable": {
+      "label": "action_add_to_variable_label",
+      "said_by_bot": "Ajouter à une variable"
+    },
+    "SetVariable": {
+      "label": "action_set_variable_label",
+      "said_by_bot": "Définir une variable"
+    },
+    "ConstText": {
+      "label": "block_const_text_label",
+      "said_by_bot": "Texte"
+    },
+    "ConstNumber": {
+      "label": "block_const_number_label",
+      "said_by_bot": "Nombre"
+    },
+    "ConstBoolean": {
+      "label": "block_const_boolean_label",
+      "said_by_bot": "Booléen"
+    },
+    "FormatText": {
+      "label": "block_format_text_label",
+      "said_by_bot": "Texte composé"
+    },
+    "SelectRole": {
+      "label": "block_select_role_label",
+      "said_by_bot": "Un rôle"
+    },
+    "SelectChannel": {
+      "label": "block_select_channel_label",
+      "said_by_bot": "Un salon"
+    },
+    "MemberInfo": {
+      "label": "block_member_info_label",
+      "said_by_bot": "Infos du membre"
+    },
+    "MessageInfo": {
+      "label": "block_message_info_label",
+      "said_by_bot": "Infos du message"
+    },
+    "ChannelInfo": {
+      "label": "block_channel_info_label",
+      "said_by_bot": "Infos du salon"
+    },
+    "RunInfo": {
+      "label": "block_run_info_label",
+      "said_by_bot": "Fréquence du membre"
+    },
+    "GetVariable": {
+      "label": "block_get_variable_label",
+      "said_by_bot": "Valeur d'une variable"
+    },
+    "RankingInfo": {
+      "label": "block_ranking_info_label",
+      "said_by_bot": "Classements du serveur"
+    },
+    "GuildInfo": {
+      "label": "block_guild_info_label",
+      "said_by_bot": "Infos du serveur"
+    },
+    "HasRole": {
+      "label": "block_has_role_label",
+      "said_by_bot": "Possède le rôle"
+    },
+    "HasAnyRole": {
+      "label": "block_has_any_role_label",
+      "said_by_bot": "Possède un des rôles"
+    },
+    "TextStartsWith": {
+      "label": "block_text_starts_with_label",
+      "said_by_bot": "Texte commence par"
+    },
+    "ChannelEquals": {
+      "label": "block_channel_equals_label",
+      "said_by_bot": "Salon est"
+    },
+    "TextContains": {
+      "label": "block_text_contains_label",
+      "said_by_bot": "Texte contient"
+    },
+    "TextEquals": {
+      "label": "block_text_equals_label",
+      "said_by_bot": "Texte est égal à"
+    },
+    "Compare": {
+      "label": "block_compare_label",
+      "said_by_bot": "Comparer"
+    },
+    "Logic": {
+      "label": "block_logic_label",
+      "said_by_bot": "ET / OU"
+    },
+    "Not": {
+      "label": "block_not_label",
+      "said_by_bot": "NON"
+    },
+    "Concat": {
+      "label": "block_concat_label",
+      "said_by_bot": "Concaténer"
+    },
+    "TextLength": {
+      "label": "block_text_length_label",
+      "said_by_bot": "Longueur du texte"
+    },
+    "Math": {
+      "label": "block_math_label",
+      "said_by_bot": "Calcul"
+    },
+    "ListLength": {
+      "label": "block_list_length_label",
+      "said_by_bot": "Taille de la liste"
+    }
   },
   "paused": [],
   "templates": [

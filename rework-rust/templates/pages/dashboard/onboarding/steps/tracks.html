@@ -1,0 +1,132 @@
+{# `screen`: a `TracksScreen` of `pages/dashboard/onboarding/steps/tracks.rs`. One
+   screen in three moments, chosen by `steps/tracks.js`: `server` before the takeover,
+   `express`, then `choice` once the member asks to choose. #}
+{% set text = screen.text %}
+{% set footer %}
+    <div class="tracks__buttons" data-moment="server" hidden>
+        {{ <onboarding_action label={text.obx_continue} busy_label={text.obx_creating} does="takes-over" /> }}
+    </div>
+    <div class="tracks__buttons" data-moment="express" hidden>
+        <button class="btn btn-ghost" type="button" data-does="chooses">{{ text.onb_start_choose }}</button>
+        {{ <onboarding_action label={text.onb_start_express_cta} busy_label={text.obx_creating} does="starts-express" /> }}
+    </div>
+    <div class="tracks__buttons" data-moment="choice" hidden>
+        <button class="btn btn-ghost btn-sm tracks__wide" type="button" data-does="picks-essentials">
+            {{ text.onb_tracks_essentials }}
+        </button>
+        <p class="tracks__wide tracks__estimate">
+            <b data-estimate></b>
+            <span data-count></span>
+        </p>
+        {{ <onboarding_action label={text.obx_continue} busy_label={text.obx_creating} does="starts" /> }}
+    </div>
+{% endset %}
+{% <onboarding_screen frame={screen.frame} footer={footer}> %}
+<div class="tracks"
+     data-said="{{ screen.said | json_encode }}"
+     data-language="{{ screen.language }}"
+     data-timezone="{{ screen.timezone }}">
+    <div class="tracks__welcome">
+        {{ <kotbo_mark size={60} halo={true} /> }}
+        <h1>{{ screen.title }}</h1>
+        <p>{{ text.onb_start_lead }}</p>
+    </div>
+    <div data-restricted hidden>
+        {% <callout level="warning" title={text.obx_wc_restricted_title} text={text.obx_wc_restricted_desc}> %}
+        {% if screen.invite %}
+            <a class="btn btn-primary btn-sm"
+               href="{{ screen.invite }}"
+               target="_blank"
+               rel="noopener noreferrer">
+                {{ text.obx_wc_grant_admin }}{{ <icon name="external-link" size={15} /> }}
+            </a>
+        {% endif %}
+        <button class="btn btn-secondary btn-sm" type="button" data-does="checks-rights">
+            {{ <icon name="refresh-cw" size={15} /> }}{{ text.obx_wc_check_status }}
+        </button>
+        {% </callout> %}
+    </div>
+    <div data-server hidden>
+        {% <list_group title={text.onb_start_server}> %}
+        <div data-kind
+             data-new="{{ text.obx_kd_new_pitch }}"
+             data-existing="{{ text.obx_kd_existing_pitch }}">
+            {% <list_row
+                label={text.obx_kd_title}
+                description={text.obx_kd_new_pitch}
+                icon="search"
+                stacked={true}
+            > %}
+            {{ <segmented
+                name="server-kind"
+                label={text.obx_kd_title}
+                options={screen.kinds}
+                value=""
+                stretch={true}
+            /> }}
+            {% </list_row> %}
+        </div>
+        {% <list_row label={text.onb_start_language} icon="globe"> %}
+        {{ <segmented
+            name="server-language"
+            label={text.onb_start_language}
+            options={screen.languages}
+            value={screen.language}
+        /> }}
+        {% </list_row> %}
+        {% <list_row label={text.us_timezone} icon="clock" stacked={true}> %}
+        <div>
+            <label class="segmented__legend" for="server-timezone">{{ text.us_timezone }}</label>
+            {{ <searchable_select
+                id="server-timezone"
+                name="server-timezone"
+                options={screen.timezones}
+                value={screen.timezone}
+                clearable={false}
+                show_id={false}
+            /> }}
+        </div>
+        {% </list_row> %}
+        {% </list_group> %}
+    </div>
+    <p class="tracks__next" data-moment="server" hidden>{{ text.onb_start_takeover_hint }}</p>
+    <div data-moment="express" hidden>
+        {% <list_group title={text.onb_start_express_title} footer={text.onb_start_express_footer}> %}
+        {% for track in screen.express %}
+            {% <list_row label={track.label} description={track.outcome} icon={track.icon}> %}
+            {{ <onboarding_track_tip track={track} id={"express-" ~ track.key} /> }}
+            {% </list_row> %}
+        {% endfor %}
+        {% </list_group> %}
+    </div>
+    <div class="tracks__choice" data-moment="choice" hidden>
+        <h2>{{ text.onb_tracks_title }}</h2>
+        {% for group in screen.groups %}
+            <section>
+                <div class="tracks__group">
+                    <h3>{{ group.label }}</h3>
+                    <p>{{ group.hint }}</p>
+                </div>
+                <div class="tracks__cards">
+                    {% for track in group.tracks %}
+                        <div class="tracks__card">
+                            {% <onboarding_toggle_card
+                                value={track.key}
+                                label={track.label}
+                                pitch={track.pitch}
+                                detail={track.outcome}
+                                icon={track.icon}
+                            > %}
+                            {# The line the “i” takes, over the card: a button holds no other. #}
+                            <span class="tracks__tip-line" aria-hidden="true"></span>
+                            {% </onboarding_toggle_card> %}
+                            {{ <onboarding_track_tip track={track} id={"track-" ~ track.key} /> }}
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endfor %}
+        <p class="tracks__hint">{{ text.onb_tracks_group_hint }}</p>
+    </div>
+</div>
+{% </onboarding_screen> %}

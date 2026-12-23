@@ -25,13 +25,13 @@ These are the current Tera component templates, grouped by domain:
   conversation the bot kept, from `shared/discord_conversation.rs`, read as Markdown by `conversation.js`)
 - **Economy:** `economy/{black_market,currency,difficulties,items,pace_figures,players,reset,settings,shop,shop_forms}`
 - **Game:** `rpg/{adventures,bestiary,dungeons,fields,fishing,guilds,monster_form,quests,raid,recipes,switch,titles}`, `rpg/tower/{clan,map_editor,overview,rewards,rules,shared,simulator,tower}`
-- **Feedback:** `feedback/{callout,empty_state,inline_feedback,instance_blocked_banner,privacy_notice,reputation_announcement_preview,simple_mode_notice,discord_events_notice}`
+- **Feedback:** `feedback/{callout,empty_state,inline_feedback,instance_blocked_banner,missing_page,privacy_notice,reputation_announcement_preview,simple_mode_notice,discord_events_notice}`
 - **Forms:** `forms/{amount_range,choice,choice_cards,duration_presets,field,file_groups,filter_select,image_file,macro_field,member_search,mode_switch,multi_select,native_choice,number_field,optional_color,options,role_rights,save_bar,searchable_select,select_field,settings_row,step_slider,text_field,toggle,usual_or_own}`
 - **Giveaways:** `giveaways/preview` (static layout; trusted server-rendered content)
 - **Layout/navigation:** `layout/{list_group,modal,section_card,settings_group}`; `navigation/{breadcrumbs,page_tabs}`
 - **Login/staff:** `login/dashboard_sketch`; `staff/warn_meter`
 - **Management centre:** `management/{access,channels,holder,member_file,move,overview,rights_form,search}`
-- **Onboarding:** `onboarding/{discord_preview,kotbo_mark,quick_setup_hub}`
+- **Onboarding:** `onboarding/{action,build_sequence,choice_card,count_up,discord_embed,discord_preview,discord_text,info_tip,kotbo_mark,quick_setup_hub,recovered_content,resume_prompt,screen,toggle_card,track_tip}`
 - **Planning:** `planning/{block,details,forms,poster,share,side,toolbar,views}`; scripts in
   `js/pages/dashboard/staff/planning/`: `planning` (draws again in place), `drag`, `bubble`, `forms`,
   `poster` (the month in an image), `share`
@@ -112,8 +112,9 @@ These are the current Tera component templates, grouped by domain:
   carries the period and the comparison to the next view. `components/admin/server_drawer.html` is the servers of a
   segment (`?open=`). `searched_list.js` cuts a long table to its first rows with `data-first` and `data-shows-every`
 - **The page for an address that leads nowhere:** `pages/not_found.rs`. The routes of the pages go through `page()` of
-  `routes/dashboard_pages.rs`, which shows it instead of an empty 404; the addresses no route has are still answered by
-  `src/frontend`
+  `routes/dashboard_pages.rs`, which shows it instead of an empty 404. Under `/admin`, `administration/not_found.rs`
+  answers every address no route has, inside the console; elsewhere `src/frontend` still does. Both show
+  `components/feedback/missing_page.html`
 - **The command palette (Ctrl K):** `layout/{command_palette,page_tabs,page_words}.rs` list the pages (`/palette`,
   `/dashboard/{guild_id}/palette`), `components/navigation/{command_palette,palette_search}.js` read them once and search them
   with `search_index.json`, a copy of `searchIndex.json` of the Svelte dashboard, to copy again when that one is generated.
@@ -132,6 +133,15 @@ These are the current Tera component templates, grouped by domain:
   is open, `components/dashboard/wrapped_invite.js` shows its link in the menu and in the top bar of small screens, opens
   the portal from it, and puts `WrappedBanner` above the page. `WrappedAnnounceCard` is in
   `pages/dashboard/configuration/public_pages`, saved at each change by `wrapped_announce.js`
+- **The setup of a server:** `pages/dashboard/onboarding/` is `Onboarding.svelte` and `WizardShell.svelte`, at
+  `/dashboard/{guild_id}/onboarding/preview` until every step is written: nothing leads there yet. The page draws what is around the
+  screens and gives the lists the scripts follow (`step_list.rs`, `track_list.rs`, `theme_list.rs`) with the state
+  the server kept; `?screen=<name>` answers one screen, `steps/<name>.rs`. In `js/pages/dashboard/onboarding/`:
+  `wizard.js` (where the member is and what they answered, in the browser and on the server), `server.js` (what the
+  bot sees of it), `mapping.js`, `screens.js` (asks for a screen, runs its script), `saves.js`, `rewards.js` (sounds and
+  confetti), `quick_setup.js` (what a step and the express setup both write, from `quick_setup.rs`), `shell.js`, and a
+  script by screen in `steps/`. Written: `tracks`, `theme`, `migration` (what another bot left, its two steps), `map-access`
+  (which channel is what) and `structure` (what the bot lays out, shown by `build_sequence.js` while it works)
 - **Asking to confirm:** `confirms` and `asks` of `js/shared/notices.js` (`kotbo/notices`), or `data-confirms` on what
   `js/shared/declared_actions.js` runs, open the window of `components/feedback/notices.html`. `offer` opens
   the same window on a text to copy

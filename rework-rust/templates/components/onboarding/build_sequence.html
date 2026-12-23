@@ -1,0 +1,28 @@
+{# The server being laid out, an element at a time: `build_sequence.js` draws the lines.
+   `text`: `obx_bs_running`, `obx_bs_done` and `obx_mp_linked`. #}
+{% component onboarding_build_sequence(text) %}
+<div class="section-card build-sequence" data-build-sequence>
+    <div class="build-sequence__progress">
+        <p>
+            <b data-build-running>{{ text.obx_bs_running }}</b>
+            <b data-build-done hidden>{{ text.obx_bs_done }}</b>
+            <span class="build-sequence__count"><b data-build-count>0</b> / <span data-build-total>0</span></span>
+        </p>
+        <div class="build-sequence__bar"><span data-build-bar></span></div>
+    </div>
+    <div class="build-sequence__list" aria-live="polite" data-build-list></div>
+    <template data-build-row>
+        <p class="build-sequence__row">
+            <span class="build-sequence__kind">
+                {% for kind in [["role", "shield"], ["category", "folder"], ["text", "message-circle"], ["voice", "headphones"]] %}
+                    <span data-build-kind="{{ kind[0] }}">{{ <icon name={kind[1]} size={11} /> }}</span>
+                {% endfor %}
+            </span>
+            <span class="build-sequence__name" data-build-name></span>
+            {# It was there before Kotbo: only what it is used for is new. #}
+            <small data-build-adopted>{{ text.obx_mp_linked }}</small>
+            <span class="build-sequence__made" data-build-made>{{ <icon name="check" size={12} /> }}</span>
+        </p>
+    </template>
+</div>
+{% endcomponent onboarding_build_sequence %}

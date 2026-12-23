@@ -1,0 +1,20 @@
+.onboarding-choice { position: relative; display: flex; align-items: flex-start; gap: 0.875rem; width: 100%; padding: 1.25rem; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, transform 0.2s; }
+.onboarding-choice:hover { border-color: color-mix(in srgb, var(--primary-color) 45%, transparent); transform: translateY(-1px); }
+.onboarding-choice:active { transform: none; }
+.onboarding-choice[aria-pressed="true"] { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 6%, var(--surface-container-lowest)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-color) 25%, transparent); }
+.onboarding-choice__icon { display: grid; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--surface-container); color: var(--on-surface-variant); place-items: center; transition: transform 0.2s ease-out, background-color 0.2s, color 0.2s; }
+.onboarding-choice:hover .onboarding-choice__icon { transform: scale(1.06); }
+.onboarding-choice[aria-pressed="true"] .onboarding-choice__icon { background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); }
+.onboarding-choice__text { flex: 1; min-width: 0; }
+.onboarding-choice__label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9375rem; font-weight: 600; line-height: 1.25; }
+.onboarding-choice__tick { display: none; flex: none; width: 1rem; height: 1rem; border-radius: 50%; background: var(--primary-color); color: var(--on-primary-color); place-items: center; animation: onboarding-choice-pop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.onboarding-choice[aria-pressed="true"] .onboarding-choice__tick { display: grid; }
+@keyframes onboarding-choice-pop { from { opacity: 0; transform: scale(0.2); } }
+.onboarding-choice__pitch, .onboarding-choice__detail { display: block; color: var(--on-surface-variant); font-size: 0.8125rem; }
+.onboarding-choice__pitch { margin-top: 0.125rem; font-weight: 500; }
+.onboarding-choice__detail { margin-top: 0.5rem; line-height: 1.625; }
+.onboarding-choice__badge { position: absolute; top: 1rem; right: 1rem; padding: 0.125rem 0.625rem; border-radius: 999px; background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); font-size: 0.75rem; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-choice:hover, .onboarding-choice:hover .onboarding-choice__icon { transform: none; }
+  .onboarding-choice__tick { animation: none; }
+}

@@ -1,0 +1,3 @@
+.onboarding-action__busy { display: none; }
+.onboarding[data-busy] .onboarding-action__label { display: none; }
+.onboarding[data-busy] .onboarding-action__busy { display: inline; }

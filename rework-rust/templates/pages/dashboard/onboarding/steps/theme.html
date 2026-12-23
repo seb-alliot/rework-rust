@@ -1,0 +1,47 @@
+{# `screen`: a `ThemeScreen` of `pages/dashboard/onboarding/steps/theme.rs`. The tree is
+   drawn by `steps/theme.js`, from the server template the page read. #}
+{% set text = screen.text %}
+{% set preview %}
+    <div class="theme-tree" data-tree>
+        <p class="theme-tree__title">
+            {{ <icon name="layout-grid" size={12} /> }}
+            <span data-for-kind="new">{{ text.obx_th_tree_new }}</span>
+            <span data-for-kind="existing" hidden>{{ text.obx_th_tree_existing }}</span>
+        </p>
+        <div class="theme-tree__channels" data-channels></div>
+        <p class="theme-tree__waiting" data-tree-waiting>{{ text.obx_th_loading }}</p>
+        <p class="theme-tree__already"
+           data-text="{{ text.obx_th_already_count }}"
+           data-already-count
+           hidden></p>
+        <template data-category>
+            <p class="theme-tree__category">
+                <span data-name></span> <small data-already>({{ text.obx_th_already }})</small>
+            </p>
+        </template>
+        <template data-channel>
+            <p class="theme-tree__channel">
+                <span class="theme-tree__mark" data-mark aria-hidden="true"></span>
+                <span class="theme-tree__name" data-name></span>
+                <small data-already>{{ text.obx_th_already }}</small>
+            </p>
+        </template>
+    </div>
+{% endset %}
+{% set footer %}
+    {{ <onboarding_action label={text.obx_continue} does="continues" /> }}
+{% endset %}
+{% <onboarding_screen
+    frame={screen.frame}
+    title={text.obx_th_title}
+    lead={text.obx_th_lead_new}
+    lead_existing={text.obx_th_lead_existing}
+    preview={preview}
+    footer={footer}
+> %}
+<div class="theme-cards">
+    {% for theme in screen.themes %}
+        {{ <onboarding_choice_card value={theme.key} label={theme.label} pitch={theme.pitch} icon={theme.icon} /> }}
+    {% endfor %}
+</div>
+{% </onboarding_screen> %}
