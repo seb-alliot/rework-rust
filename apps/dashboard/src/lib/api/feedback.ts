@@ -1,6 +1,7 @@
 /** Remontees d erreurs et feedback. */
 import { authStore } from '../stores/auth.svelte';
 import { API_BASE_URL, authorizedFetch } from './client';
+import { publicFetch } from './publicFetch';
 
 export async function reportDashboardError(errorData: {
   error: string;
@@ -17,7 +18,7 @@ export async function reportDashboardError(errorData: {
     headers.Authorization = `Bearer ${authStore.token}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/report-error`, {
+  const response = await publicFetch(`${API_BASE_URL}/api/report-error`, {
     method: 'POST',
     headers,
     body: JSON.stringify(errorData)
@@ -44,7 +45,7 @@ export async function reportFeedback(feedbackData: {
     headers.Authorization = `Bearer ${authStore.token}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/report-feedback`, {
+  const response = await publicFetch(`${API_BASE_URL}/api/report-feedback`, {
     method: 'POST',
     headers,
     body: JSON.stringify(feedbackData)
@@ -119,5 +120,8 @@ export const fetchAdminFeedbacks = (filters: { status?: string; type?: string } 
   if (filters.type) params.set('type', filters.type);
   return feedbackJson<{ feedbacks: AdminFeedbackSummary[] }>(`/api/admin/feedback?${params.toString()}`);
 };
+export const setFeedbackStatusBulk = (ids: string[], status: FeedbackStatus) =>
+  feedbackJson<{ updated: number }>('/api/admin/feedback/bulk-status', post({ ids, status }));
+
 export const setFeedbackStatus = (id: string, status: FeedbackStatus, message?: string) =>
   feedbackJson<{ feedback: AdminFeedbackSummary }>(`/api/admin/feedback/${id}/status`, post({ status, message }));

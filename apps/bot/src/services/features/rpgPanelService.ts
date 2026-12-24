@@ -36,7 +36,7 @@ import { errorEmbed, joinFieldEntries, successEmbed, truncate, COLORS } from '..
 import { getEffectiveLocale, type BotLocale, plainMessage, isPlainMessageKey } from '../../utils/i18n.js';
 import * as m from '../../lib/paraglide/messages.js';
 import { parseRpgRoute } from '../../handlers/interactionRoutes.js';
-import { applyFirstWinBonus, FIRST_WIN_BONUS } from './rpg/rpgDailyBonusPolicy.js';
+import { applyFirstWinBonus } from './rpg/rpgDailyBonusPolicy.js';
 import { isFirstWinToday } from './rpg/rpgDailyBonusService.js';
 import { embedToV2 } from '../../utils/patchV2.js';
 import { combatHpBar, gaugeBar, gaugeNumber, icon, itemTypeIcon, rarityIcon, RPG_COLORS } from './rpg/rpgIcons.js';
@@ -50,6 +50,7 @@ import {
 import {
   getOrCreateRpgProfile,
   getOrCreateEconomyConfig,
+  getRpgRules,
   claimDaily,
   startTravel,
   resolveTravel,
@@ -79,8 +80,8 @@ import {
   playerMaxEnergy,
   xpRequiredForLevel,
 } from './economyService.js';
+import { creatureArtwork, rpgRules } from '@kotbo/shared';
 import {
-  CLASS_UNLOCK_LEVEL,
   RPG_CLASS_LIST,
   getRpgClass,
 } from './rpg/rpgClasses.js';
@@ -101,13 +102,49 @@ import {
   type SlottedProfile,
 } from './rpg/rpgEquipment.js';
 import {
-  CHARACTER_CARD_FILENAME,
-  renderCharacterCard,
-  type CardSlot,
-} from './rpg/rpgCharacterCard.js';
+  renderArenaPage,
+  renderBeastPage,
+  renderDuelPage,
+  renderFightPage,
+  renderHeroPage,
+  renderMapPage,
+  renderQuestsPage,
+  type FightPageInput,
+  type FightTurn,
+  type HeroSlot,
+} from './rpg/grimoire/pages.js';
+import { APPEARANCE_CHOICES, APPEARANCE_PARTS, type AppearancePart, asAppearancePart, setAppearance } from './rpg/rpgAppearanceService.js';
+import type { AltarScene } from './rpg/grimoire/halls.js';
+import { renderLevelPage, renderRaidPage, renderTrophyPage } from './rpg/grimoire/moments.js';
+import { fishFigure, itemFigure } from './rpg/grimoire/objects.js';
+import { GRIMOIRE_FILENAME, levelText } from './rpg/grimoire/frame.js';
+import { renderMirrorPage } from './rpg/grimoire/mirror.js';
+import { renderCounterPage, renderHeraldsPage, renderWarPage } from './rpg/grimoire/rooms.js';
+import { renderBestiaryPage, renderFishBookPage, renderShelfPage, renderVillagePage } from './rpg/grimoire/places.js';
+import {
+  bossPage,
+  campaignPage,
+  craftedPage,
+  craftPage,
+  dungeonEndPage,
+  dungeonHallPage,
+  dungeonRunPage,
+  enchantPage,
+  type ForgeAttempt,
+  forgePage,
+  gatePage,
+  guildPage,
+  heroLook,
+  memberLook,
+  raidBossArtwork,
+  relicPage,
+  talentsPage,
+  victoryMomentPage,
+} from './rpg/rpgIllustrations.js';
+import { fishRarityLabel } from './rpg/rpgFishCatalog.js';
 import { formatEnchant, type EnchantStack } from './rpg/rpgEnchantments.js';
 import { listItemInstances, type ItemProgression } from './rpg/rpgItemInstanceService.js';
-import { SKILL_TREE_UNLOCK_LEVEL, getSkillNode } from './rpg/rpgSkillTree.js';
+import { findSkillByName, getSkillNode } from './rpg/rpgSkillTree.js';
 import { discountedPrice, type GuildPerks } from './rpg/rpgGuildBuildings.js';
 import {
   ArenaError,
@@ -125,6 +162,7 @@ import {
   RPG_GUILD_DESCRIPTION_MAX,
   editRpgGuild,
   getGuildProfile,
+  guildMemberCapacity,
   listRpgGuilds,
   type GuildDirectoryEntry,
 } from './rpg/rpgGuildDirectoryService.js';
@@ -136,13 +174,11 @@ import {
   type SkillTreeState,
 } from './rpg/rpgSkillTreeService.js';
 import {
-  DISENCHANT_COST,
   applyEnchantScroll,
   getEnchantAltarState,
   removeEnchant,
 } from './rpg/rpgEnchantService.js';
 import {
-  RECLASS_COST,
   allocateStatPoint,
   chooseRpgClass,
   craftRecipe,
@@ -177,6 +213,7 @@ import { getMemberQuests, type QuestView } from './rpg/rpgQuestService.js';
 import type { CampaignReward } from './rpg/rpgCampaign.js';
 import {
   getCampaignState,
+  isCampaignOpen,
   openCampaign,
   type CampaignAdvance,
   type CampaignStepView,
@@ -230,7 +267,7 @@ import {
   type DungeonRunState,
   type DungeonSettlement,
 } from './rpg/rpgDungeonService.js';
-import { DUNGEON_IDLE_TIMEOUT_MINUTES, groupDungeonLoot, hasFirstClearReward, type DungeonLoot } from './rpg/rpgDungeonPolicy.js';
+import { groupDungeonLoot, hasFirstClearReward, type DungeonLoot } from './rpg/rpgDungeonPolicy.js';
 import {
   buyBlackMarketOffer,
   getBlackMarketState,
@@ -272,6 +309,8 @@ export type PanelView = {
    * dit pas le contraire, et la carte d'un écran resterait collée au suivant.
    */
   files?: { attachment: Buffer; name: string }[];
+  /** Page du livre posée en tête d'écran. `null` si elle n'a pas pu se dessiner : le texte suffit. */
+  illustration?: Buffer | null;
 };
 
 /** Charge utile prête à envoyer : un ou plusieurs conteneurs, et leurs pièces jointes. */
@@ -399,6 +438,31 @@ export function countComponents(node: unknown): number {
 /** Plafond de composants d'un message, imposé par Discord. */
 export const MAX_MESSAGE_COMPONENTS = 40;
 
+/** Pose une page du livre en tête d'un conteneur, au-dessus de son texte. */
+function placeIllustration(container: ContainerBuilder): ContainerBuilder {
+  return container.spliceComponents(0, 0, new MediaGalleryBuilder().addItems(
+    new MediaGalleryItemBuilder({ media: { url: `attachment://${GRIMOIRE_FILENAME}` } }),
+  ));
+}
+
+const illustrationFile = (image: Buffer) => ({ attachment: image, name: GRIMOIRE_FILENAME });
+
+/**
+ * Écran de combat : la page du livre, le texte, puis les boutons à leur place habituelle.
+ *
+ * Sans image, c'est l'embed d'origine qui part, tel quel. `files` est toujours énuméré : une
+ * mise à jour qui l'omet garderait affichée la page du tour précédent.
+ */
+export function fightScreen(embed: EmbedBuilder, rows: ActionRowBuilder<ButtonBuilder>[], image: Buffer | null) {
+  if (!image) return { embeds: [embed], components: rows, files: [] };
+  return {
+    components: [placeIllustration(embedToV2(embed)), ...rows],
+    flags: MessageFlags.IsComponentsV2 as const,
+    allowedMentions: { parse: [] },
+    files: [illustrationFile(image)],
+  };
+}
+
 export function renderPanelView(view: PanelView): PanelPayload {
   const containers = view.container
     ? [view.container]
@@ -407,7 +471,6 @@ export function renderPanelView(view: PanelView): PanelPayload {
   if (containers.length === 0) {
     containers.push(new ContainerBuilder().setAccentColor(RPG_COLORS.hub));
   }
-
   const host = containers[containers.length - 1];
   if (view.components.length > 0) {
     host.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
@@ -418,7 +481,13 @@ export function renderPanelView(view: PanelView): PanelPayload {
 
   // Un dépassement rend le message inaffichable : mieux vaut le nommer ici, avec ce
   // qu'il contient, que de lire un code d'erreur nu dans les journaux de Discord.
-  const used = countComponents(containers.map((entry) => entry.toJSON()));
+  let used = countComponents(containers.map((entry) => entry.toJSON()));
+  // La page est un décor : un écran déjà plein garde ses boutons et part sans elle.
+  const illustration = view.illustration && used < MAX_MESSAGE_COMPONENTS ? view.illustration : null;
+  if (illustration) {
+    placeIllustration(containers[0]);
+    used += 1;
+  }
   if (used > MAX_MESSAGE_COMPONENTS) {
     logger.error('RpgPanel', `Écran à ${used} composants, au-delà des ${MAX_MESSAGE_COMPONENTS} autorisés : Discord le refusera.`);
   }
@@ -432,7 +501,7 @@ export function renderPanelView(view: PanelView): PanelPayload {
     // Toujours transmis, même vide : une mise à jour de message qui n'énumère pas ses
     // pièces jointes garde celles d'avant, et la carte d'un écran resterait affichée
     // sur le suivant.
-    files: view.files ?? [],
+    files: [...(view.files ?? []), ...(illustration ? [illustrationFile(illustration)] : [])],
   };
 }
 
@@ -556,25 +625,26 @@ function accessoryLines(
 }
 
 /**
- * Emplacements d'équipement tels que la carte les dessine.
+ * Emplacements d'équipement tels que la page du personnage les dessine.
  *
  * Les emplacements verrouillés y figurent avec leur niveau requis : voir qu'un troisième
  * anneau s'ouvre au niveau 24 est précisément ce qui donne envie d'y arriver.
  */
-function cardSlots(
+function heroSlots(
   profile: SlottedProfile & { level: number },
   itemById: Map<string, { name: string; rarity: string }>,
   equipment: Equipment,
   locale: Locale,
-): CardSlot[] {
+): HeroSlot[] {
   const pieceFor = (slot: EquipmentSlot, accessoryIndex: number | null) =>
     accessoryIndex === null
       ? (slot === 'weapon' ? equipment.weapon : equipment.armor)
       : equipment.accessories[accessoryIndex] ?? null;
 
-  const build = (slot: EquipmentSlot, label: string, accessoryIndex: number | null, lockedAtLevel: number | null): CardSlot => {
+  const build = (slot: EquipmentSlot, label: string, accessoryIndex: number | null, lockedAtLevel: number | null): HeroSlot => {
+    const kind: HeroSlot['kind'] = accessoryIndex !== null ? 'accessory' : slot === 'weapon' ? 'weapon' : 'armor';
     if (lockedAtLevel !== null) {
-      return { label, itemName: null, rarity: null, upgrade: 0, lockedAtLevel };
+      return { kind, label, itemName: null, rarity: null, upgrade: 0, lockedAtLevel };
     }
 
     const itemId = itemIdInSlot(profile, slot);
@@ -582,6 +652,7 @@ function cardSlots(
     const piece = pieceFor(slot, accessoryIndex);
 
     return {
+      kind,
       label,
       itemName: item?.name ?? null,
       rarity: item?.rarity ?? null,
@@ -602,8 +673,37 @@ function cardSlots(
   ];
 }
 
+type RpgProfileRow = Awaited<ReturnType<typeof getOrCreateRpgProfile>>;
+
+/** Page du personnage, commune à la fiche et à l'écran Personnage. */
+function heroPage(
+  target: User,
+  profile: RpgProfileRow,
+  worn: { itemById: Map<string, { name: string; rarity: string }>; equipment: Equipment; stats: Awaited<ReturnType<typeof loadEffectiveStats>> },
+  title: { name: string; color: string } | null,
+  config: Awaited<ReturnType<typeof getOrCreateEconomyConfig>>,
+  locale: Locale,
+): Promise<Buffer | null> {
+  const { itemById, equipment, stats } = worn;
+  const rpgClass = getRpgClass(profile.className);
+  const rarityOf = (itemId: string | null) => itemById.get(itemId ?? '')?.rarity ?? null;
+  return renderHeroPage({
+    name: target.displayName,
+    avatarUrl: target.displayAvatarURL({ extension: 'png', size: 256 }),
+    level: profile.level,
+    look: { classId: rpgClass?.id ?? null, weapon: rarityOf(profile.weaponId), armor: rarityOf(profile.armorId) },
+    className: rpgClass?.name ?? null,
+    title,
+    stats,
+    hp: { current: Math.min(profile.health, stats.maxHealth), max: stats.maxHealth },
+    xp: { current: profile.xp, max: xpRequiredForLevel(profile.level) },
+    energy: { current: profile.energy, max: playerMaxEnergy(config, profile) },
+    slots: heroSlots(profile, itemById, equipment, locale),
+  }, locale);
+}
+
 /**
- * La fiche : une carte rendue en image, et le peu de texte qu'elle ne porte pas.
+ * La fiche : la page du livre, et le peu de texte qu'elle ne porte pas.
  *
  * L'écran est un conteneur V2 et non un embed, pour une raison précise : `embedToV2`
  * transforme chaque champ d'embed en son propre bloc de texte et perd `inline`. Bourse,
@@ -617,7 +717,7 @@ async function buildHubContainer(
   guildId: string,
   target: User,
   locale: Locale,
-): Promise<{ container: ContainerBuilder; files: { attachment: Buffer; name: string }[] }> {
+): Promise<{ container: ContainerBuilder; illustration: Buffer | null }> {
   const profile = await getOrCreateRpgProfile(guildId, target.id);
   const config = await getOrCreateEconomyConfig(guildId);
 
@@ -644,38 +744,20 @@ async function buildHubContainer(
   // donnait des PV ne doit pas laisser un « 180/140 » incohérent à l'écran.
   const shownHp = Math.min(profile.health, stats.maxHealth);
 
-  const card = await renderCharacterCard({
-    displayName: target.displayName,
-    avatarUrl: target.displayAvatarURL({ extension: 'png', size: 256 }),
-    level: profile.level,
-    className: rpgClass?.name ?? null,
-    stats,
-    hp: { current: shownHp, max: stats.maxHealth },
-    xp: { current: profile.xp, max: xpNeeded },
-    energy: { current: profile.energy, max: playerMaxEnergy(config, profile) },
-    slots: cardSlots(profile, itemById, equipment, locale),
-    guildName: profile.rpgGuild ? `${profile.rpgGuild.emoji} ${profile.rpgGuild.name}` : null,
-    title: activeTitle,
-  }, locale);
+  const illustration = await heroPage(target, profile, { itemById, equipment, stats }, activeTitle, config, locale);
 
   const container = new ContainerBuilder().setAccentColor(RPG_COLORS.hub);
 
   container.addTextDisplayComponents(new TextDisplayBuilder().setContent(
     `## ${icon('rpgCharacter')} ${m.rpg_profile_title({ name: target.displayName }, { locale })}\n`
-    + (activeTitle && !card ? `*${activeTitle.name}*\n` : '')
+    + (activeTitle ? `*${activeTitle.name}*\n` : '')
     + (profile.isTraveling
       ? `${icon('rpgTravel')} ${m.rpg_profile_traveling({ dest: profile.travelDestination ?? '' }, { locale })}`
       : `${icon('rpgRest')} ${m.rpg_profile_resting({}, { locale })}`),
   ));
 
-  if (card) {
-    container.addMediaGalleryComponents(
-      new MediaGalleryBuilder().addItems(
-        new MediaGalleryItemBuilder({ media: { url: `attachment://${CHARACTER_CARD_FILENAME}` } }),
-      ),
-    );
-  } else {
-    // Repli sans image : la carte porte l'essentiel de la fiche, il faut bien le redire.
+  if (!illustration) {
+    // Repli sans image : la page porte l'essentiel de la fiche, il faut bien le redire.
     container.addTextDisplayComponents(new TextDisplayBuilder().setContent(
       `${icon('rpgHp')} ${shownHp} / ${stats.maxHealth} ${gaugeBar(shownHp, stats.maxHealth, 'hp')}\n`
       + `${icon('rpgXp')} ${profile.xp} / ${xpNeeded} ${gaugeBar(profile.xp, xpNeeded, 'xp')}\n`
@@ -696,13 +778,13 @@ async function buildHubContainer(
 
   container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
 
-  // Une seule ligne : ce que la carte ne porte pas, et que le joueur regarde le plus
+  // Une seule ligne : ce que la page ne porte pas, et que le joueur regarde le plus
   // souvent avant d'agir. En champs d'embed, ces trois-là s'empilaient.
   const summary = [
     `${config.currencyEmoji} **${profile.balance}** ${config.currencyName}`,
     rpgClass
       ? `${rpgClass.emoji} **${rpgClass.name}**`
-      : `${icon('rpgEnchant')} ${m.rpg_profile_class_none({ level: CLASS_UNLOCK_LEVEL }, { locale })}`,
+      : `${icon('rpgEnchant')} ${m.rpg_profile_class_none({ level: rpgRules(config).classUnlockLevel }, { locale })}`,
     profile.rpgGuild
       ? `${profile.rpgGuild.emoji} **${truncate(profile.rpgGuild.name, 30)}** · ${icon('coins')} ${profile.rpgGuild.treasury}`
       : `${icon('rpgGuild')} ${m.rpg_profile_guild_none({}, { locale })}`,
@@ -724,10 +806,7 @@ async function buildHubContainer(
     container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${notes.join('  ·  ')}`));
   }
 
-  return {
-    container,
-    files: card ? [{ attachment: card, name: CHARACTER_CARD_FILENAME }] : [],
-  };
+  return { container, illustration };
 }
 
 /**
@@ -741,10 +820,13 @@ async function buildHubContainer(
  * `value` est le nom de section lu par `renderSection`, sauf `pay` et `sell`
  * qui ouvrent une fenêtre de saisie.
  */
-function hubNavOptions(locale: Locale, isAdmin: boolean): { label: string; value: string; description?: string; emoji: string }[] {
+/** Sections que le serveur peut fermer : fermées, elles sortent du menu. */
+type HubSections = { arena: boolean; campaign: boolean; village: boolean };
+
+function hubNavOptions(locale: Locale, isAdmin: boolean, open: HubSections): { label: string; value: string; description?: string; emoji: string }[] {
   const options = [
     { label: m.rpg_hub_btn_quests({}, { locale }), value: 'quests', description: m.rpg_hub_nav_quests_desc({}, { locale }), emoji: icon('rpgMap') },
-    { label: m.rpg_hub_btn_campaign({}, { locale }), value: 'campaign', description: m.rpg_hub_nav_campaign_desc({}, { locale }), emoji: icon('rpgKey') },
+    ...(open.campaign ? [{ label: m.rpg_hub_btn_campaign({}, { locale }), value: 'campaign', description: m.rpg_hub_nav_campaign_desc({}, { locale }), emoji: icon('rpgKey') }] : []),
     { label: m.rpg_hub_btn_dungeon({}, { locale }), value: 'dungeon', description: m.rpg_hub_nav_dungeon_desc({}, { locale }), emoji: '🏰' },
     { label: m.rpg_hub_btn_tower({}, { locale }), value: 'tower', description: m.rpg_hub_nav_tower_desc({}, { locale }), emoji: icon('rpgTower') },
     { label: m.rpg_hub_btn_character({}, { locale }), value: 'character', description: m.rpg_hub_nav_character_desc({}, { locale }), emoji: icon('rpgCharacter') },
@@ -757,12 +839,14 @@ function hubNavOptions(locale: Locale, isAdmin: boolean): { label: string; value
     { label: m.rpg_hub_btn_fishbook({}, { locale }), value: 'fishbook', description: m.rpg_hub_nav_fishbook_desc({}, { locale }), emoji: icon('rpgFish') },
     { label: m.rpg_hub_btn_guild({}, { locale }), value: 'guild', description: m.rpg_hub_nav_guild_desc({}, { locale }), emoji: icon('rpgGuild') },
     { label: m.rpg_hub_btn_guilds({}, { locale }), value: 'guilds', description: m.rpg_hub_nav_guilds_desc({}, { locale }), emoji: icon('rpgClan') },
-    { label: m.rpg_hub_btn_village({}, { locale }), value: 'village', description: m.rpg_hub_nav_village_desc({}, { locale }), emoji: '🏘️' },
-    { label: m.rpg_hub_btn_arena({}, { locale }), value: 'arena', description: m.rpg_hub_nav_arena_desc({}, { locale }), emoji: '⚔️' },
+    ...(open.village ? [{ label: m.rpg_hub_btn_village({}, { locale }), value: 'village', description: m.rpg_hub_nav_village_desc({}, { locale }), emoji: '🏘️' }] : []),
+    ...(open.arena ? [{ label: m.rpg_hub_btn_arena({}, { locale }), value: 'arena', description: m.rpg_hub_nav_arena_desc({}, { locale }), emoji: '⚔️' }] : []),
     { label: m.rpg_war_title({}, { locale }), value: 'clanwar', description: m.rpg_hub_nav_war_desc({}, { locale }), emoji: icon('rpgWar') },
     { label: m.rpg_hub_btn_pay({}, { locale }), value: 'pay', description: m.rpg_hub_nav_pay_desc({}, { locale }), emoji: icon('rpgPay') },
     { label: m.rpg_hub_btn_sell({}, { locale }), value: 'sell', description: m.rpg_hub_nav_sell_desc({}, { locale }), emoji: icon('rpgSell') },
     { label: m.rpg_hub_btn_market({}, { locale }), value: 'market', description: m.rpg_hub_nav_market_desc({}, { locale }), emoji: icon('rpgShop') },
+    // En dernier : les destinations existantes gardent leur rang.
+    { label: m.rpg_hub_btn_look({}, { locale }), value: 'look', description: m.rpg_hub_nav_look_desc({}, { locale }), emoji: icon('rpgCharacter') },
   ];
 
   if (isAdmin) {
@@ -772,11 +856,11 @@ function hubNavOptions(locale: Locale, isAdmin: boolean): { label: string; value
   return options;
 }
 
-function hubNavRow(ownerId: string, locale: Locale, isAdmin: boolean): ActionRowBuilder<StringSelectMenuBuilder> {
+function hubNavRow(ownerId: string, locale: Locale, isAdmin: boolean, open: HubSections): ActionRowBuilder<StringSelectMenuBuilder> {
   const select = new StringSelectMenuBuilder()
     .setCustomId(`rpg:navsel:${ownerId}`)
     .setPlaceholder(m.rpg_hub_nav_placeholder({}, { locale }))
-    .addOptions(hubNavOptions(locale, isAdmin).map((option) => ({
+    .addOptions(hubNavOptions(locale, isAdmin, open).map((option) => ({
       label: truncate(option.label, 100),
       value: option.value,
       description: optionDescription(option.description),
@@ -813,6 +897,7 @@ function buildHubButtons(
   isAdmin: boolean,
   blackMarketOpen: boolean,
   raidOpen: boolean,
+  open: HubSections,
   tracked: { id: string; name: string } | null,
 ): PanelRow[] {
   // Ce qui se joue : le tour de jeu, dans l'ordre où on l'enchaîne.
@@ -872,7 +957,7 @@ function buildHubButtons(
 
   carried.unshift(...played.splice(BUTTONS_PER_ROW));
 
-  return [...buttonRows(played), ...buttonRows(carried), hubNavRow(ownerId, locale, isAdmin)];
+  return [...buttonRows(played), ...buttonRows(carried), hubNavRow(ownerId, locale, isAdmin, open)];
 }
 
 export async function buildHubView(
@@ -882,16 +967,17 @@ export async function buildHubView(
   locale: Locale,
   viewerIsAdmin = false,
 ): Promise<PanelView> {
-  const { container, files } = await buildHubContainer(guildId, target, locale);
+  const { container, illustration } = await buildHubContainer(guildId, target, locale);
   // Consulter la fiche d'un autre membre est en lecture seule : aucun bouton d'action.
   if (viewer.id !== target.id) {
-    return { embeds: [], components: [], container, files };
+    return { embeds: [], components: [], container, illustration };
   }
-  const [blackMarket, raid, potions, hunter] = await Promise.all([
+  const [blackMarket, raid, potions, hunter, rules] = await Promise.all([
     getBlackMarketState(guildId),
     getRaidState(guildId),
     quickDrinkRow(guildId, viewer.id, locale, 'hub'),
     prisma.rpgProfile.findUnique({ where: { guildId_userId: { guildId, userId: viewer.id } }, select: { trackedMonsterId: true, level: true } }),
+    getRpgRules(guildId),
   ]);
   const tracked = hunter ? await loadTrackedMonster(guildId, viewer.id, hunter.trackedMonsterId, hunter.level) : null;
   if (tracked) {
@@ -902,11 +988,11 @@ export async function buildHubView(
   return {
     embeds: [],
     components: [
-      ...buildHubButtons(viewer.id, locale, viewerIsAdmin, Boolean(blackMarket.session), raid.enabled && raid.open !== null, tracked),
+      ...buildHubButtons(viewer.id, locale, viewerIsAdmin, Boolean(blackMarket.session), raid.enabled && raid.open !== null, { arena: rules.arenaEnabled, campaign: rules.campaignEnabled, village: rules.villageEnabled }, tracked),
       ...(potions ? [potions] : []),
     ],
     container,
-    files,
+    illustration,
   };
 }
 
@@ -1309,7 +1395,16 @@ async function buildInventoryView(
   );
   components.push(navRow);
 
-  return { embeds: [], components, container };
+  const illustration = await renderShelfPage(
+    m.rpg_inventory_title({}, { locale }),
+    `${gaugeNumber(profile.balance)} ${config.currencyName}`,
+    shown.map(({ entry: { item }, copy, count, worn: equipped }) => ({
+      ...item,
+      note: `${copy && copy.upgrade > 0 ? `+${copy.upgrade}  ` : ''}×${count}${equipped ? m.rpg_inventory_equipped_tag({}, { locale }) : ''}`,
+    })),
+  );
+
+  return { embeds: [], components, container, illustration };
 }
 
 /**
@@ -1475,7 +1570,14 @@ async function buildInventoryItemView(
       .setDisabled(onlyWornCopy),
   );
 
-  return { embeds: [embed], components: [row, marketRow] };
+  const illustration = await renderTrophyPage({
+    heading: m.rpg_inventory_title({}, { locale }),
+    figure: itemFigure(item),
+    name: item.name,
+    rarity: item.rarity,
+    note: `×${copy ? 1 : plainCount}`,
+  });
+  return { embeds: [embed], components: [row, marketRow], illustration };
 }
 
 /**
@@ -1727,7 +1829,7 @@ async function handleQuickDrink(
   }
 
   if (origin === 'dungeon') {
-    await respond(interaction, withNote(await buildDungeonCurrentView(guildId, ownerId, locale), feedback));
+    await respond(interaction, withNote(await buildDungeonCurrentView(guildId, interaction.user, locale), feedback));
     return;
   }
 
@@ -2218,7 +2320,12 @@ async function buildShopView(
   }
 
   components.push(backRow(ownerId, locale));
-  return { embeds: [], components, container };
+  const illustration = await renderShelfPage(
+    m.rpg_shop_title({}, { locale }),
+    `${gaugeNumber(profile.balance)} ${config.currencyName}`,
+    pageItems.map((item) => ({ ...item, note: `${discountedPrice(item.price, perks.shopDiscount)} ${config.currencyName}` })),
+  );
+  return { embeds: [], components, container, illustration };
 }
 
 /**
@@ -2317,7 +2424,14 @@ async function buildShopItemView(
       .setStyle(ButtonStyle.Secondary),
   );
 
-  return { embeds: [embed], components: [buyRow, backButton] };
+  const illustration = await renderTrophyPage({
+    heading: shopCategoryLabel(item.type, locale),
+    figure: itemFigure(item),
+    name: item.name,
+    rarity: item.rarity,
+    note: `${unitPrice} ${config.currencyName}`,
+  });
+  return { embeds: [embed], components: [buyRow, backButton], illustration };
 }
 
 /**
@@ -2466,8 +2580,14 @@ async function buildBlackMarketView(guildId: string, ownerId: string, locale: Lo
     value: offers.map((offer) => blackMarketOfferLine(offer, locale)).join('\n\n').slice(0, 1024),
   });
 
+  const illustration = await renderShelfPage(
+    m.rpg_blackmarket_title({}, { locale }),
+    `${gaugeNumber(profile.balance)} ${config.currencyName}`,
+    offers.map((offer) => ({ ...offer, note: `${offer.price} ${config.currencyName}` })),
+  );
+
   const available = offers.filter((offer) => offer.purchased < offer.stock);
-  if (available.length === 0) return { embeds: [embed], components: [backRow(ownerId, locale)] };
+  if (available.length === 0) return { embeds: [embed], components: [backRow(ownerId, locale)], illustration };
 
   const placeholder = m.rpg_blackmarket_select_placeholder({}, { locale });
   const select = new StringSelectMenuBuilder()
@@ -2491,7 +2611,7 @@ async function buildBlackMarketView(guildId: string, ownerId: string, locale: Lo
   );
 
   const selectRow = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select);
-  return { embeds: [embed], components: [selectRow, backRow(ownerId, locale)] };
+  return { embeds: [embed], components: [selectRow, backRow(ownerId, locale)], illustration };
 }
 
 async function handleBlackMarketBuy(interaction: StringSelectMenuInteraction, guildId: string, ownerId: string, locale: Locale): Promise<void> {
@@ -2592,7 +2712,18 @@ async function buildRaidView(guildId: string, ownerId: string, member: GuildMemb
   const embed = buildRaidEmbed(raid, teams, locale);
   embed.addFields({ name: m.rpg_raid_panel_field_you({}, { locale }), value: raidViewerLine(viewer, locale) });
 
-  return { embeds: [embed], components: [raidActionRow(ownerId, locale, viewer.canAttack, 'hub')] };
+  const [artwork, look] = await Promise.all([raidBossArtwork(raid), memberLook(guildId, ownerId)]);
+  const illustration = await renderRaidPage({
+    boss: { name: raid.bossName, artwork },
+    look,
+    team: viewer.teamName && viewer.engaged
+      ? { name: viewer.teamName, hp: { current: viewer.engaged.remainingHealth, max: viewer.engaged.totalHealth } }
+      : null,
+    slain: viewer.engaged !== null && viewer.engaged.remainingHealth <= 0,
+    assaultsLeft: viewer.assaultsLeft,
+  }, locale);
+
+  return { embeds: [embed], components: [raidActionRow(ownerId, locale, viewer.canAttack, 'hub')], illustration };
 }
 
 /**
@@ -2608,10 +2739,22 @@ async function handleRaidAttack(interaction: ButtonInteraction, guildId: string,
   try {
     const outcome = await attackRaid(interaction.client, guildId, ownerId, member);
     const canAttackAgain = outcome.assaultsLeft > 0 && outcome.team.remainingHealth > 0;
-    await interaction.editReply({
-      embeds: [await buildAssaultEmbed(guildId, outcome)],
-      components: [raidActionRow(ownerId, locale, canAttackAgain, 'raid')],
-    });
+    const [embed, artwork, look] = await Promise.all([
+      buildAssaultEmbed(guildId, outcome),
+      outcome.raid ? raidBossArtwork(outcome.raid) : null,
+      memberLook(guildId, ownerId),
+    ]);
+    const illustration = outcome.raid && artwork
+      ? await renderRaidPage({
+        boss: { name: outcome.raid.bossName, artwork },
+        look,
+        team: { name: outcome.team.name, hp: { current: outcome.team.remainingHealth, max: outcome.team.totalHealth } },
+        dealt: outcome.result.damageDealt,
+        slain: outcome.team.remainingHealth <= 0,
+        assaultsLeft: outcome.assaultsLeft,
+      }, locale)
+      : null;
+    await interaction.editReply(fightScreen(embed, [raidActionRow(ownerId, locale, canAttackAgain, 'raid')], illustration));
   } catch (error) {
     // Un refus attendu - plus d'assaut, pas d'énergie, pas d'équipe - se dit au joueur et
     // le laisse sur l'écran ; le reste part au journal, dont il n'a que faire.
@@ -2648,6 +2791,7 @@ async function buildGuildView(
   member: GuildMember | null = null,
 ): Promise<PanelView> {
   const config = await getOrCreateEconomyConfig(guildId);
+  const villageOpen = rpgRules(config).villageEnabled;
   if (!config.guildsEnabled) {
     const embed = errorEmbed(m.rpg_guild_disabled_title({}, { locale }), m.rpg_guild_disabled_desc({}, { locale }));
     // Le front reste accessible : en mode clan, il ne dépend pas des guildes RPG.
@@ -2741,7 +2885,7 @@ async function buildGuildView(
     new ButtonBuilder().setCustomId(`rpg:guilddepositopen:${ownerId}`).setLabel(m.rpg_hub_guild_btn_deposit({}, { locale })).setEmoji(icon('coins')).setStyle(ButtonStyle.Success),
     // Le village se trouve depuis la fiche de guilde : c'est le seul écran qui parle
     // déjà du trésor, donc le seul endroit où « à quoi ça sert » se pose vraiment.
-    new ButtonBuilder().setCustomId(`rpg:nav:${ownerId}:village`).setLabel(m.rpg_hub_btn_village({}, { locale })).setEmoji('🏘️').setStyle(ButtonStyle.Primary),
+    ...(villageOpen ? [new ButtonBuilder().setCustomId(`rpg:nav:${ownerId}:village`).setLabel(m.rpg_hub_btn_village({}, { locale })).setEmoji('🏘️').setStyle(ButtonStyle.Primary)] : []),
     warButton(ownerId, locale),
     new ButtonBuilder().setCustomId(`rpg:nav:${ownerId}:guilds`).setLabel(m.rpg_guilds_btn_directory({}, { locale })).setEmoji(icon('rpgClan')).setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId(`rpg:nav:${ownerId}:hub`).setLabel(m.rpg_hub_btn_back({}, { locale })).setEmoji(icon('rpgBack')).setStyle(ButtonStyle.Secondary),
@@ -2759,7 +2903,17 @@ async function buildGuildView(
     new ButtonBuilder().setCustomId(`rpg:guildleaveask:${ownerId}`).setLabel(m.rpg_hub_guild_btn_leave({}, { locale })).setEmoji(icon('rpgTravel')).setStyle(ButtonStyle.Danger),
   );
 
-  return { embeds: [embed], components: [row, secondRow] };
+  const illustration = await guildPage({
+    id: rpgGuild.id,
+    name: rpgGuild.name,
+    description: rpgGuild.description,
+    level: rpgGuild.level,
+    xp: { current: rpgGuild.xp, max: xpNeeded },
+    members: { current: rpgGuild.members.length, max: guildMemberCapacity(rpgGuild.level) },
+    treasury: rpgGuild.treasury,
+    villageOpen,
+  }, locale);
+  return { embeds: [embed], components: [row, secondRow], illustration };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -2794,10 +2948,16 @@ function campaignStepLine(view: CampaignStepView, isCurrent: boolean): string {
 }
 
 async function buildCampaignView(guildId: string, ownerId: string, locale: Locale): Promise<PanelView> {
+  // Un ancien message peut encore viser la campagne après sa fermeture.
+  if (!(await isCampaignOpen(guildId))) {
+    return { embeds: [errorEmbed(m.rpg_campaign_title({}, { locale }), m.rpg_err_campaign_closed({}, { locale }))], components: [backRow(ownerId, locale)] };
+  }
   // L'ouverture rattrape ce qui est déjà acquis : un joueur de niveau 30 qui découvre la
   // campagne ne doit pas se voir demander d'atteindre le niveau 5.
   const caught = await openCampaign(guildId, ownerId);
   const state = await getCampaignState(guildId, ownerId);
+
+  const illustration = await campaignPage(state, await memberLook(guildId, ownerId), locale);
 
   const embed = new EmbedBuilder()
     .setTitle(`${icon('rpgKey')} ${m.rpg_campaign_title({}, { locale })}`)
@@ -2811,7 +2971,7 @@ async function buildCampaignView(guildId: string, ownerId: string, locale: Local
         value: `${gaugeBar(state.stepsTotal, state.stepsTotal, 'xp')} ${state.stepsTotal}/${state.stepsTotal}`,
         inline: false,
       });
-    return { embeds: [embed], components: [backRow(ownerId, locale)] };
+    return { embeds: [embed], components: [backRow(ownerId, locale)], illustration };
   }
 
   const { chapter } = state;
@@ -2856,7 +3016,7 @@ async function buildCampaignView(guildId: string, ownerId: string, locale: Local
     embed.setFooter({ text: m.rpg_campaign_caught_up({ count: caughtUp }, { locale }) });
   }
 
-  return { embeds: [embed], components: [backRow(ownerId, locale)] };
+  return { embeds: [embed], components: [backRow(ownerId, locale)], illustration };
 }
 
 /**
@@ -2900,7 +3060,8 @@ function arenaStreakLabel(streak: number, locale: Locale): string {
     : m.rpg_arena_streak_losses({ count: -streak }, { locale });
 }
 
-async function buildArenaView(guildId: string, ownerId: string, locale: Locale): Promise<PanelView> {
+async function buildArenaView(guildId: string, owner: User, locale: Locale): Promise<PanelView> {
+  const ownerId = owner.id;
   const state = await getArenaState(guildId, ownerId);
   const { record } = state;
 
@@ -2988,7 +3149,17 @@ async function buildArenaView(guildId: string, ownerId: string, locale: Locale):
   }
 
   components.push(backRow(ownerId, locale));
-  return { embeds: [embed], components };
+
+  const illustration = await renderArenaPage({
+    name: owner.displayName,
+    look: await memberLook(guildId, ownerId),
+    tier: record.tier.name,
+    rating: record.rating,
+    rank: state.rank > 0 ? state.rank : state.totalRanked + 1,
+    wins: record.wins,
+    losses: record.losses,
+  }, locale);
+  return { embeds: [embed], components, illustration };
 }
 
 /**
@@ -3059,7 +3230,22 @@ async function handleArenaFight(interaction: StringSelectMenuInteraction, guildI
       .setStyle(ButtonStyle.Secondary),
   );
 
-  await respond(interaction, { embeds: [embed], components: [row] });
+  const [look, opponentLook, opponent] = await Promise.all([
+    memberLook(guildId, ownerId),
+    memberLook(guildId, opponentId),
+    interaction.guild?.members.fetch(opponentId).catch(() => null),
+  ]);
+  const lastTurn = outcome.turns.at(-1);
+  // La dernière attaque spéciale du vainqueur : c'est elle que la page montre.
+  const victor = outcome.won ? 'challenger' : 'opponent';
+  const finisher = outcome.turns.filter(({ attacker, skillName }) => attacker === victor && skillName !== null).at(-1);
+  const illustration = await renderDuelPage({
+    challenger: { name: interaction.user.displayName, look, hp: { current: Math.max(0, lastTurn?.challengerHp ?? 0), max: outcome.challengerMaxHp } },
+    opponent: { name: opponent?.displayName ?? '', look: opponentLook, hp: { current: Math.max(0, lastTurn?.opponentHp ?? 0), max: outcome.opponentMaxHp } },
+    won: outcome.won,
+    skillId: findSkillByName(finisher?.skillName)?.id,
+  }, locale);
+  await respond(interaction, { embeds: [embed], components: [row], illustration });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -3112,6 +3298,11 @@ async function buildVillageView(guildId: string, ownerId: string, locale: Locale
   if (!profile.rpgGuildId) {
     const embed = errorEmbed(m.rpg_village_title({}, { locale }), m.rpg_village_no_guild({}, { locale }));
     return { embeds: [embed], components: [backRow(ownerId, locale)] };
+  }
+
+  // Un ancien message peut encore viser le village après sa fermeture.
+  if (!(await getRpgRules(guildId)).villageEnabled) {
+    return { embeds: [errorEmbed(m.rpg_village_title({}, { locale }), m.rpg_err_village_closed({}, { locale }))], components: [backRow(ownerId, locale)] };
   }
 
   const state = await getGuildVillageState(profile.rpgGuildId, ownerId);
@@ -3171,7 +3362,13 @@ async function buildVillageView(guildId: string, ownerId: string, locale: Locale
       .setStyle(ButtonStyle.Secondary),
   ));
 
-  return { embeds: [embed], components };
+  const illustration = await renderVillagePage(
+    state.guildName,
+    state.guildLevel,
+    state.buildings.map(({ building, level }) => ({ id: building.id, name: building.name, level })),
+    locale,
+  );
+  return { embeds: [embed], components, illustration };
 }
 
 async function handleVillageBuild(interaction: StringSelectMenuInteraction, guildId: string, ownerId: string, locale: Locale): Promise<void> {
@@ -3254,6 +3451,7 @@ async function buildGuildDirectoryView(guildId: string, ownerId: string, locale:
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select),
       backRow(ownerId, locale),
     ],
+    illustration: await renderHeraldsPage(m.rpg_guilds_title({}, { locale }), guilds, locale),
   };
 }
 
@@ -3287,13 +3485,13 @@ async function buildGuildProfileView(
       { name: `${icon('rpgClan')} ${m.rpg_guild_field_members({}, { locale })}`, value: m.rpg_guilds_occupancy({ members: view.memberCount, capacity: view.capacity }, { locale }), inline: true },
       { name: `${icon('rpgGuild')} ${m.rpg_guilds_field_leader({}, { locale })}`, value: `<@${view.ownerId}>`, inline: true },
       { name: `${icon('rpgXp')} ${m.rpg_guild_field_xp({}, { locale })}`, value: `${view.xp} / ${view.xpNeeded} XP\n${gaugeBar(view.xp, view.xpNeeded, 'xp')}`, inline: false },
-      {
+      ...(view.villageOpen ? [{
         name: `🏘️ ${m.rpg_village_title({}, { locale })}`,
         value: view.builtCount > 0
           ? `${m.rpg_guilds_buildings({ count: view.builtCount }, { locale })}\n${villagePerkLine(view.perks, locale)}`
           : m.rpg_guilds_no_building({}, { locale }),
         inline: false,
-      },
+      }] : []),
     );
 
   if (view.treasury !== null) {
@@ -3348,7 +3546,17 @@ async function buildGuildProfileView(
       .setStyle(ButtonStyle.Secondary),
   );
 
-  return { embeds: [embed], components: [row] };
+  const illustration = await guildPage({
+    id: view.id,
+    name: view.name,
+    description: view.description,
+    level: view.level,
+    xp: { current: view.xp, max: view.xpNeeded },
+    members: { current: view.memberCount, max: view.capacity },
+    treasury: view.treasury ?? undefined,
+    villageOpen: view.villageOpen,
+  }, locale);
+  return { embeds: [embed], components: [row], illustration };
 }
 
 async function handleGuildProfileSelect(interaction: StringSelectMenuInteraction, guildId: string, ownerId: string, locale: Locale): Promise<void> {
@@ -3595,7 +3803,18 @@ async function buildClanWarView(
       .setStyle(ButtonStyle.Secondary),
   ));
 
-  return { embeds: [embed], components };
+  const { teamKey, teamName, rank } = war.viewer;
+  const illustration = await renderWarPage({
+    title: m.rpg_war_title({}, { locale }),
+    side: war.mode === 'RPG_GUILD'
+      ? m.rpg_guilds_title({}, { locale })
+      : scope === 'week' ? m.rpg_war_scope_week({}, { locale }) : m.rpg_war_scope_season({}, { locale }),
+    // Un clan se compte en points, une guilde en niveau.
+    standings: war.standings.map(({ key, name, points, level }) => ({ key, name, points, ...(war.mode === 'RPG_GUILD' ? { level: level ?? 0 } : {}) })),
+    own: teamKey ? { key: teamKey, name: teamName ?? '', rank } : null,
+  }, locale);
+
+  return { embeds: [embed], components, illustration };
 }
 
 /** Changement de fenêtre observée depuis le menu du tableau de guerre. */
@@ -3610,7 +3829,7 @@ async function handleWarScopeSelect(
   await respond(interaction, view);
 }
 
-function buildGuildLeaveConfirmView(ownerId: string, locale: Locale): PanelView {
+async function buildGuildLeaveConfirmView(guildId: string, ownerId: string, locale: Locale): Promise<PanelView> {
   const embed = new EmbedBuilder()
     .setTitle(m.rpg_hub_guild_leave_confirm_title({}, { locale }))
     .setDescription(m.rpg_hub_guild_leave_confirm_desc({}, { locale }))
@@ -3621,7 +3840,7 @@ function buildGuildLeaveConfirmView(ownerId: string, locale: Locale): PanelView 
     new ButtonBuilder().setCustomId(`rpg:guildleaveno:${ownerId}`).setLabel(m.rpg_hub_guild_leave_confirm_no({}, { locale })).setStyle(ButtonStyle.Secondary),
   );
 
-  return { embeds: [embed], components: [row] };
+  return { embeds: [embed], components: [row], illustration: await gatePage(guildId, ownerId, locale) };
 }
 
 async function handleGuildLeaveConfirm(interaction: ButtonInteraction, guildId: string, ownerId: string, locale: Locale): Promise<void> {
@@ -3711,18 +3930,23 @@ async function buildTravelView(guildId: string, ownerId: string, locale: Locale)
   }
 
   const profile = await getOrCreateRpgProfile(guildId, ownerId);
+  const destinations = getTravelDestinations(locale);
+  const look = await heroLook(profile);
 
   if (profile.isTraveling) {
     const status = await resolveTravel(guildId, ownerId);
+    const travellingTo = destinations.findIndex((dest) => dest.name === profile.travelDestination);
 
     if (!status.complete) {
+      const illustration = await renderMapPage({ destinations, look, travellingTo }, locale);
       const embed = errorEmbed(m.rpg_travel_in_progress_title({}, { locale }), m.rpg_travel_in_progress_desc({ dest: profile.travelDestination ?? '', minutes: status.remainingMinutes ?? 0 }, { locale }));
-      return { embeds: [embed], components: [backRow(ownerId, locale)] };
+      return { embeds: [embed], components: [backRow(ownerId, locale)], illustration };
     }
 
     if (status.noEvent) {
       const embed = successEmbed(m.rpg_travel_done_title({}, { locale }), m.rpg_travel_done_desc({}, { locale }));
-      return { embeds: [embed], components: [backRow(ownerId, locale)] };
+      const illustration = await renderMapPage({ destinations, look, travellingTo: null }, locale);
+      return { embeds: [embed], components: [backRow(ownerId, locale)], illustration };
     }
 
     const event = status.event!;
@@ -3745,10 +3969,10 @@ async function buildTravelView(guildId: string, ownerId: string, locale: Locale)
       );
     });
 
-    return { embeds: [embed], components: [row, backRow(ownerId, locale)] };
+    const illustration = await renderMapPage({ destinations, look, travellingTo }, locale);
+    return { embeds: [embed], components: [row, backRow(ownerId, locale)], illustration };
   }
 
-  const destinations = getTravelDestinations(locale);
   const embed = new EmbedBuilder()
     .setTitle(m.rpg_travel_start_title({}, { locale }))
     .setDescription(m.rpg_travel_start_desc({}, { locale }))
@@ -3765,7 +3989,8 @@ async function buildTravelView(guildId: string, ownerId: string, locale: Locale)
   const drinkRow = profile.energy < ADVENTURE_ENERGY_COST
     ? await quickDrinkRow(guildId, ownerId, locale, 'travel', 'energy')
     : null;
-  return { embeds: [embed], components: drinkRow ? [row, drinkRow, backRow(ownerId, locale)] : [row, backRow(ownerId, locale)] };
+  const illustration = await renderMapPage({ destinations, look, travellingTo: null }, locale);
+  return { embeds: [embed], components: drinkRow ? [row, drinkRow, backRow(ownerId, locale)] : [row, backRow(ownerId, locale)], illustration };
 }
 
 async function handleTravelDestinationChoice(interaction: ButtonInteraction, guildId: string, ownerId: string, locale: Locale, idxRaw: string): Promise<void> {
@@ -3785,7 +4010,8 @@ async function handleTravelDestinationChoice(interaction: ButtonInteraction, gui
 
   await startTravel(guildId, ownerId, dest.name, dest.time);
   const embed = successEmbed(m.rpg_travel_bon_voyage_title({}, { locale }), m.rpg_travel_bon_voyage_desc({ dest: dest.name, time: dest.time }, { locale }));
-  await respond(interaction, { embeds: [embed], components: [backRow(ownerId, locale)] });
+  const illustration = await renderMapPage({ destinations: getTravelDestinations(locale), look: await heroLook(profile), travellingTo: idx }, locale);
+  await respond(interaction, { embeds: [embed], components: [backRow(ownerId, locale)], illustration });
 }
 
 async function handleTravelEventChoice(interaction: ButtonInteraction, guildId: string, ownerId: string, locale: Locale, eventId: string, idxRaw: string): Promise<void> {
@@ -3814,7 +4040,11 @@ async function handleTravelEventChoice(interaction: ButtonInteraction, guildId: 
     embed.addFields({ name: m.rpg_travel_field_levelup({}, { locale }), value: m.rpg_travel_levelup_value({ level: Number(resolution.levelUp) }, { locale }) });
   }
 
-  await respond(interaction, { embeds: [embed], components: [backRow(ownerId, locale)] });
+  const look = await memberLook(guildId, ownerId);
+  const illustration = resolution.levelUp
+    ? await renderLevelPage({ name: interaction.user.displayName, look, level: Number(resolution.levelUp) }, locale)
+    : await renderMapPage({ destinations: getTravelDestinations(locale), look, travellingTo: null }, locale);
+  await respond(interaction, { embeds: [embed], components: [backRow(ownerId, locale)], illustration });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -3872,6 +4102,8 @@ async function handleFishClaim(interaction: ButtonInteraction, guildId: string, 
     return;
   }
 
+  // Récompenses du carnet et dessin de la prise : Discord n'attend que trois secondes.
+  await interaction.deferUpdate();
   await trackQuest(interaction.client, guildId, ownerId, 'FISH_CAUGHT');
 
   const embed = new EmbedBuilder()
@@ -3893,10 +4125,7 @@ async function handleFishClaim(interaction: ButtonInteraction, guildId: string, 
   if (result.newSpecies) embed.setFooter({ text: m.rpg_fish_new_species({}, { locale }) });
 
   // Seule une nouvelle espèce peut terminer un palier : les autres prises s'épargnent la lecture.
-  // Le versement peut enchaîner plusieurs paliers et un rôle : on acquitte d'abord, Discord
-  // n'attend que trois secondes.
   if (result.newSpecies) {
-    await interaction.deferUpdate();
     const { payouts } = await claimFishBookRewards(interaction.client, guildId, ownerId).catch((err) => {
       logger.error('RpgPanel', `Récompenses du carnet non versées pour ${ownerId} :`, err);
       return { payouts: [] as FishBookPayout[] };
@@ -3907,18 +4136,14 @@ async function handleFishClaim(interaction: ButtonInteraction, guildId: string, 
   }
 
   // Pas de bouton « Pêcher » ici : la ligne vient de servir et reste au repos cinq minutes.
-  await respond(interaction, { embeds: [embed], components: [fishBookRow(ownerId, locale, { fish: false, book: true })] });
-}
-
-function fishRarityLabel(rarity: string, locale: Locale): string {
-  switch (rarity) {
-    case 'COMMON': return m.rpg_fish_rarity_common({}, { locale });
-    case 'UNCOMMON': return m.rpg_fish_rarity_uncommon({}, { locale });
-    case 'RARE': return m.rpg_fish_rarity_rare({}, { locale });
-    case 'EPIC': return m.rpg_fish_rarity_epic({}, { locale });
-    case 'LEGENDARY': return m.rpg_fish_rarity_legendary({}, { locale });
-    default: return rarity;
-  }
+  const illustration = await renderTrophyPage({
+    heading: m.rpg_book_catch({}, { locale }),
+    figure: fishFigure(result.fish),
+    name: result.fish.name,
+    rarity: result.fish.rarity,
+    note: fishRarityLabel(result.fish.rarity, locale),
+  });
+  await respond(interaction, { embeds: [embed], components: [fishBookRow(ownerId, locale, { fish: false, book: true })], illustration });
 }
 
 function fishBookRow(ownerId: string, locale: Locale, show: { fish: boolean; book: boolean }): ActionRowBuilder<ButtonBuilder> {
@@ -4045,7 +4270,8 @@ async function buildFishBookView(client: Client, guildId: string, ownerId: strin
   }
 
   const canFish = !profile.lastFish || Date.now() - profile.lastFish.getTime() >= FISH_COOLDOWN_MS;
-  return { embeds: [embed], components: [fishBookRow(ownerId, locale, { fish: canFish, book: false })] };
+  const illustration = await renderFishBookPage(book.entries, book, locale);
+  return { embeds: [embed], components: [fishBookRow(ownerId, locale, { fish: canFish, book: false })], illustration };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -4299,7 +4525,18 @@ async function buildBestiaryView(
   );
   components.push(navRow);
 
-  return { embeds: [], components, container };
+  const illustration = await renderBestiaryPage(
+    shown.map(({ monster, record, discovered }) => ({
+      artwork: creatureArtwork(monster),
+      name: discovered ? monster.name : null,
+      isBoss: monster.isBoss,
+      level: monster.level,
+      kills: record.kills,
+    })),
+    { discovered: overview.discoveredCount, total: overview.totalCount },
+    locale,
+  );
+  return { embeds: [], components, container, illustration };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -4486,7 +4723,12 @@ async function buildItemBookView(
   );
   components.push(navRow);
 
-  return { embeds: [], components, container };
+  const illustration = await renderShelfPage(
+    m.rpg_itembook_title({}, { locale }),
+    `${page + 1} / ${pageCount}`,
+    shown.map(({ item }) => ({ ...item, note: levelText(item.levelRequired, locale) })),
+  );
+  return { embeds: [], components, container, illustration };
 }
 
 function dropChanceLabel(chance: number): string {
@@ -4602,7 +4844,19 @@ async function buildItemBookEntryView(
       .setStyle(ButtonStyle.Secondary),
   );
 
-  return { embeds: [], components: [navRow], container };
+  const illustration = await relicPage(guildId, detail, owned, {
+    heading: m.rpg_itembook_title({}, { locale }),
+    description: item.description,
+    origins: [
+      ...(isUniqueItem(entry) ? [{ sprite: 'icon-star', text: m.rpg_itembook_source_unique({}, { locale }) }] : []),
+      ...(isUnavailableItem(entry) ? [{ sprite: 'icon-lock', text: m.rpg_itembook_source_unavailable({}, { locale }) }] : []),
+      ...(entry.shop ? [{ sprite: 'item-pouch', text: m.rpg_itembook_source_shop({}, { locale }), side: gaugeNumber(item.price) }] : []),
+      ...entry.firstKill.map((name) => ({ sprite: 'icon-skull', text: m.rpg_itembook_first_kill({ names: name }, { locale }) })),
+      ...(entry.campaign ? [{ sprite: 'item-scroll', text: m.rpg_itembook_campaign({}, { locale }) }] : []),
+    ],
+    chanceLabel: dropChanceLabel,
+  }, locale);
+  return { embeds: [], components: [navRow], container, illustration };
 }
 
 /** Changer de filtre ramène en première page, comme partout ailleurs. */
@@ -4622,14 +4876,17 @@ async function handleItemBookFilter(
 }
 
 /** Butin d'une créature, tel que le bestiaire l'annonce. */
-function monsterDropLines(monster: { drops: unknown }, locale: Locale): string {
+function monsterDrops(monster: { drops: unknown }): { name: string; emoji: string; percent: number }[] {
   const drops = (Array.isArray(monster.drops)
     ? monster.drops
     : []) as { itemName?: string; emoji?: string; chance?: number }[];
 
-  const lines = drops
-    .filter((drop) => typeof drop.itemName === 'string')
-    .map((drop) => `${drop.emoji || '📦'} **${drop.itemName}** — ${Math.round((drop.chance ?? 0) * 100)} %`);
+  return drops.flatMap(({ itemName, emoji, chance }) =>
+    typeof itemName === 'string' ? [{ name: itemName, emoji: emoji || '📦', percent: Math.round((chance ?? 0) * 100) }] : []);
+}
+
+function monsterDropLines(monster: { drops: unknown }, locale: Locale): string {
+  const lines = monsterDrops(monster).map((drop) => `${drop.emoji} **${drop.name}** — ${drop.percent} %`);
 
   return lines.length > 0 ? lines.join('\n') : m.rpg_bestiary_no_drop({}, { locale });
 }
@@ -4751,7 +5008,17 @@ async function buildBestiaryEntryView(
       .setStyle(ButtonStyle.Secondary),
   );
 
-  return { embeds: [embed], components: [row] };
+  const illustration = await renderBeastPage({
+    name: monster.name,
+    artwork: creatureArtwork(monster),
+    isBoss: monster.isBoss,
+    level: monster.level,
+    stats: { health: monster.health, attack: monster.attack, defense: monster.defense, speed: monster.speed },
+    drops: monsterDrops(monster),
+    kills: record.kills,
+  }, locale);
+
+  return { embeds: [embed], components: [row], illustration };
 }
 
 async function handleBestiaryFilter(
@@ -4933,7 +5200,7 @@ async function handleSellLoot(
     summary = m.rpg_fight_sell_loot_none({}, { locale });
   }
 
-  await interaction.editReply({ components: [fightBackRow(ownerId, locale, fightKind === 'b')] }).catch(() => null);
+  await interaction.editReply({ components: [fightBackRow(ownerId, locale, fightKind === 'b')], files: [] }).catch(() => null);
   await interaction.followUp({
     embeds: [sold
       ? successEmbed(m.rpg_fight_sell_loot_title({}, { locale }), summary)
@@ -4954,10 +5221,25 @@ async function handleTitleSelect(
   const title = await setActiveTitle(profile.id, choice === 'none' ? null : choice);
   const view = origin === 'inventory'
     ? await buildInventoryView(guildId, ownerId, locale)
-    : await buildCharacterView(guildId, ownerId, locale);
+    : await buildCharacterView(guildId, interaction.user, locale);
   await respond(interaction, withNote(view, title
     ? m.rpg_character_title_equipped({ title: title.name }, { locale })
     : m.rpg_character_title_removed({}, { locale })));
+}
+
+async function handleLookSelect(
+  interaction: StringSelectMenuInteraction,
+  guildId: string,
+  ownerId: string,
+  locale: Locale,
+  rawPart: string | undefined,
+): Promise<void> {
+  const part = asAppearancePart(rawPart);
+  const choice = interaction.values[0];
+  if (!part || !choice) return;
+  const profile = await getOrCreateRpgProfile(guildId, ownerId);
+  await setAppearance(profile.id, part, choice);
+  await respond(interaction, withNote(await buildLookView(guildId, interaction.user, locale), m.rpg_look_saved({}, { locale })));
 }
 
 /** Titre gagné à la victoire, s'il vient d'entrer dans la collection du joueur. */
@@ -5014,10 +5296,10 @@ async function settleFightHealth(profileId: string, delta: number, maxHp: number
   `;
 }
 
-function firstWinField(locale: Locale) {
+function firstWinField(locale: Locale, percent: number) {
   return {
     name: m.rpg_fight_field_first_win({}, { locale }),
-    value: m.rpg_fight_field_first_win_value({ percent: Math.round(FIRST_WIN_BONUS * 100) }, { locale }),
+    value: m.rpg_fight_field_first_win_value({ percent }, { locale }),
     inline: false,
   };
 }
@@ -5139,11 +5421,10 @@ async function startFightSession(
   }
 
   // Statistiques dérivées : base du profil + équipement + forge + modificateurs de classe.
-  const stats = await loadEffectiveStats(profile);
-  const playerMaxHp = stats.maxHealth;
   // `loadAvailableSkills` ajoute les compétences accordées par l'arbre : les omettre ici
   // les rendrait achetables mais injouables, visibles seulement sur l'écran de l'arbre.
-  const skills = await loadAvailableSkills(profile);
+  const [stats, skills, look] = await Promise.all([loadEffectiveStats(profile), loadAvailableSkills(profile), heroLook(profile)]);
+  const playerMaxHp = stats.maxHealth;
 
   let playerHp = Math.min(profile.health, playerMaxHp);
   const startHp = playerHp;
@@ -5163,17 +5444,32 @@ async function startFightSession(
     orderBy: { item: { hpRestore: 'asc' } },
   });
 
-  const getEmbed = (turnsLog: string[]) => {
+  // Page du livre. Elle LIT l'état du combat et n'y touche jamais : sans elle, tout se joue pareil.
+  let turn: FightTurn | null = null;
+  const drawFight = (outcome?: FightPageInput['outcome']) => renderFightPage({
+    hero: { name: interaction.user.displayName, look, hp: { current: playerHp, max: playerMaxHp } },
+    monster: { name: monster.name, artwork: creatureArtwork(monster), isBoss: monster.isBoss, hp: { current: monsterHp, max: monsterMaxHp } },
+    turn,
+    outcome,
+  }, locale);
+
+  const getEmbed = (turnsLog: string[], illustrated: boolean) => {
     const logs = turnsLog.slice(-5).join('\n') || m.rpg_fight_combat_start_log({}, { locale });
-    return new EmbedBuilder()
+    const embed = new EmbedBuilder()
       .setTitle(m.rpg_fight_title({ emoji: monster.emoji, name: monster.name }, { locale }))
-      .setDescription(
-        `${monster.description}\n\n` +
-        `${m.rpg_fight_you_label_block({}, { locale })}\n${buildHpBar(playerHp, playerMaxHp)}\n\n` +
-        `${m.rpg_fight_enemy_label_block({ emoji: monster.emoji, name: monster.name, level: monster.level }, { locale })}\n${buildHpBar(monsterHp, monsterMaxHp)}\n\n` +
-        `${m.rpg_fight_combat_log_label({}, { locale })}\n${logs}`,
-      )
       .setColor('#5865F2');
+    // La page montre déjà la créature et les jauges : le texte garde les chiffres et le journal,
+    // pour que les boutons restent à l'écran sur un téléphone.
+    if (illustrated) {
+      const vitals = m.rpg_book_vitals({ hp: `${playerHp}/${playerMaxHp}`, name: monster.name, enemyHp: `${monsterHp}/${monsterMaxHp}` }, { locale });
+      return embed.setDescription(`${vitals}\n\n${logs}`);
+    }
+    return embed.setDescription(
+      `${monster.description}\n\n` +
+      `${m.rpg_fight_you_label_block({}, { locale })}\n${buildHpBar(playerHp, playerMaxHp)}\n\n` +
+      `${m.rpg_fight_enemy_label_block({ emoji: monster.emoji, name: monster.name, level: monster.level }, { locale })}\n${buildHpBar(monsterHp, monsterMaxHp)}\n\n` +
+      `${m.rpg_fight_combat_log_label({}, { locale })}\n${logs}`,
+    );
   };
 
   // Tours restants avant que chaque compétence redevienne disponible.
@@ -5209,7 +5505,8 @@ async function startFightSession(
     return [mainRow, skillRow];
   };
 
-  const message = await interaction.editReply({ embeds: [getEmbed([])], components: await getActionRows() });
+  const [openingPage, openingRows] = await Promise.all([drawFight(), getActionRows()]);
+  const message = await interaction.editReply(fightScreen(getEmbed([], openingPage !== null), openingRows, openingPage));
 
   const collector = message.createMessageComponentCollector({
     componentType: ComponentType.Button,
@@ -5222,6 +5519,8 @@ async function startFightSession(
   let evadeNextAttack = false;
   let totalDamageDealt = 0;
   let totalDamageTaken = 0;
+  /** Numéro du dernier tour joué : une page finie en retard ne doit pas recouvrir la suivante. */
+  let latestTurn = 0;
 
   /** Applique une attaque du joueur, éventuellement portée par une compétence. */
   const strike = (skill: RpgSkill | null): string => {
@@ -5239,6 +5538,7 @@ async function startFightSession(
 
     monsterHp = Math.max(0, monsterHp - damage);
     totalDamageDealt += damage;
+    if (turn) turn = { ...turn, dealt: damage, critical };
 
     if (healed > 0) playerHp = Math.min(playerMaxHp, playerHp + healed);
 
@@ -5255,6 +5555,7 @@ async function startFightSession(
 
       // Les postures ne durent qu'un tour : elles se réinitialisent à chaque action.
       defenseMultiplier = 1;
+      turn = { dealt: 0, critical: false, taken: 0, evaded: false };
       let actionTaken = '';
       let usedSkillId: string | null = null;
       const action = btnInt.customId.split(':')[1];
@@ -5263,6 +5564,7 @@ async function startFightSession(
         actionTaken = strike(null);
       } else if (action === 'combat_defend') {
         defenseMultiplier = 2;
+        turn = { ...turn, gesture: 'guard' };
         actionTaken = m.rpg_fight_action_defend({}, { locale });
       } else if (action.startsWith('combat_skill_')) {
         const skillId = action.slice('combat_skill_'.length);
@@ -5277,6 +5579,7 @@ async function startFightSession(
 
         skillCooldowns.set(skill.id, skill.cooldownTurns);
         usedSkillId = skill.id;
+        turn = { ...turn, skill };
         if (skill.effect.defenseMultiplier) defenseMultiplier = skill.effect.defenseMultiplier;
         if (skill.effect.evadeNextAttack) evadeNextAttack = true;
         if (skill.effect.healPercent) {
@@ -5304,6 +5607,7 @@ async function startFightSession(
         } else {
           const restored = drunk.item.hpRestore;
           playerHp = Math.min(playerMaxHp, playerHp + restored);
+          turn = { ...turn, gesture: 'potion', healed: restored };
           actionTaken = m.rpg_fight_action_potion({ item: drunk.item.name, hp: restored }, { locale });
         }
       } else if (action === 'combat_flee') {
@@ -5313,6 +5617,7 @@ async function startFightSession(
       }
 
       turnsLog.push(actionTaken);
+      const turnNumber = ++latestTurn;
 
       advanceSkillCooldowns(skillCooldowns, usedSkillId);
 
@@ -5323,6 +5628,7 @@ async function startFightSession(
 
       if (evadeNextAttack) {
         evadeNextAttack = false;
+        turn = { ...turn, evaded: true };
         turnsLog.push(m.rpg_fight_monster_evaded({ emoji: monster.emoji, name: monster.name }, { locale }));
       } else {
         const { damage: monsterDamage, critical: monsterCrit, reflected } = computeAttack({
@@ -5337,6 +5643,7 @@ async function startFightSession(
 
         playerHp = Math.max(0, playerHp - monsterDamage);
         totalDamageTaken += monsterDamage;
+        turn = { ...turn, taken: monsterDamage };
         turnsLog.push(m.rpg_fight_monster_turn_log({ emoji: monster.emoji, name: monster.name, dmg: monsterDamage, crit: monsterCrit ? m.rpg_fight_critical_suffix({}, { locale }) : '' }, { locale }));
 
         // Les épines répliquent même sur un coup mortel : l'armure réagit à l'impact.
@@ -5357,7 +5664,10 @@ async function startFightSession(
         }
       }
 
-      await interaction.editReply({ embeds: [getEmbed(turnsLog)], components: await getActionRows() });
+      // La page et le compte des potions n'ont pas besoin l'un de l'autre.
+      const [image, rows] = await Promise.all([drawFight(), getActionRows()]);
+      if (turnNumber !== latestTurn || collector.ended) return;
+      await interaction.editReply(fightScreen(getEmbed(turnsLog, image !== null), rows, image));
     } catch (err) {
       console.error(err);
     }
@@ -5385,7 +5695,7 @@ async function startFightSession(
             .setDescription(m.rpg_fight_timeout_desc({}, { locale }))
             .setColor('#808080');
 
-        await interaction.editReply({ embeds: [embed], components: finalComponents });
+        await interaction.editReply(fightScreen(embed, finalComponents, await drawFight('fled')));
         return;
       }
 
@@ -5423,9 +5733,10 @@ async function startFightSession(
           }
         }
 
-        const firstWinBonus = await isFirstWinToday(guildId, ownerId);
+        const { firstWinBonusPct } = await getRpgRules(guildId);
+        const firstWinBonus = firstWinBonusPct > 0 && await isFirstWinToday(guildId, ownerId);
         if (firstWinBonus) {
-          const boosted = applyFirstWinBonus(xpEarned, coinsEarned);
+          const boosted = applyFirstWinBonus(xpEarned, coinsEarned, firstWinBonusPct / 100);
           xpEarned = boosted.xp;
           coinsEarned = boosted.coins;
         }
@@ -5478,7 +5789,7 @@ async function startFightSession(
             inline: true,
           });
         }
-        if (firstWinBonus) victoryEmbed.addFields(firstWinField(locale));
+        if (firstWinBonus) victoryEmbed.addFields(firstWinField(locale, firstWinBonusPct));
         if (firstKill) victoryEmbed.addFields(firstKill);
         if (winTitle) victoryEmbed.addFields(winTitle);
         if (levelUp) victoryEmbed.addFields({ name: m.rpg_fight_field_levelup({}, { locale }), value: m.rpg_fight_field_levelup_desc({ level: levelUp }, { locale }) });
@@ -5488,10 +5799,19 @@ async function startFightSession(
         const campaignNote = campaignAdvanceNote(campaign, locale);
         if (campaignNote) victoryEmbed.setFooter({ text: campaignNote });
 
-        await interaction.editReply({
-          embeds: [victoryEmbed],
-          components: sellRow ? [...rows, sellRow, back] : finalComponents,
-        });
+        const moment = await victoryMomentPage({
+          guildId,
+          hero: { name: interaction.user.displayName, look },
+          creature: monster,
+          first: firstKill !== null,
+          levelUp,
+          itemDropped,
+        }, locale);
+        await interaction.editReply(fightScreen(
+          victoryEmbed,
+          sellRow ? [...rows, sellRow, back] : finalComponents,
+          moment ?? await drawFight('victory'),
+        ));
         return;
       }
 
@@ -5511,7 +5831,7 @@ async function startFightSession(
             { name: m.rpg_fight_field_xp_earned({}, { locale }), value: `+${xpEarned}`, inline: true },
           );
 
-        await interaction.editReply({ embeds: [defeatEmbed], components: finalComponents });
+        await interaction.editReply(fightScreen(defeatEmbed, finalComponents, await drawFight('defeat')));
       }
     } catch (err) {
       console.error(err);
@@ -5673,7 +5993,8 @@ async function buildBossSelectView(guildId: string, ownerId: string, locale: Loc
       .setStyle(ButtonStyle.Secondary),
   );
 
-  return { embeds: [], components: [navRow], container };
+  const illustration = await bossPage(shown, profile.energy, locale);
+  return { embeds: [], components: [navRow], container, illustration };
 }
 
 // Sans délai entre deux boss, plus rien ne sérialise les combats d'un même joueur : deux
@@ -5839,7 +6160,7 @@ async function runBossFight(
       inline: true,
     });
   }
-  if (result.firstWinBonus) embed.addFields(firstWinField(locale));
+  if (result.firstWinBonus) embed.addFields(firstWinField(locale, result.firstWinBonusPercent));
   if (firstKill) embed.addFields(firstKill);
   if (winTitle) embed.addFields(winTitle);
   if (result.levelUp) embed.addFields({ name: m.rpg_fight_field_levelup({}, { locale }), value: m.rpg_fight_field_levelup_desc({ level: result.levelUp }, { locale }) });
@@ -5849,7 +6170,26 @@ async function runBossFight(
 
   // Un boss se choisit dans leur liste : c'est là que le retour ramène, pas au hub.
   const back = fightBackRow(ownerId, locale, true);
-  await interaction.editReply({ embeds: [embed], components: sellRow ? [sellRow, back] : [back] });
+  const lastBlow = result.turns.filter((t) => t.attacker === 'player').at(-1);
+  const { maxHealth } = await loadEffectiveStats(profile);
+  const look = await heroLook(profile);
+  const moment = result.won
+    ? await victoryMomentPage({
+      guildId,
+      hero: { name: interaction.user.displayName, look },
+      creature: boss,
+      first: firstKill !== null,
+      levelUp: result.levelUp,
+      itemDropped: result.itemDropped,
+    }, locale)
+    : null;
+  const illustration = moment ?? await renderFightPage({
+    hero: { name: interaction.user.displayName, look, hp: { current: result.playerHpRemaining, max: maxHealth } },
+    monster: { name: boss.name, artwork: creatureArtwork(boss), isBoss: true, hp: { current: result.monsterHpRemaining, max: boss.health } },
+    turn: lastBlow ? { dealt: lastBlow.damage, critical: lastBlow.critical, taken: 0, evaded: false, skill: findSkillByName(lastBlow.skillName) } : null,
+    outcome: result.won ? 'victory' : 'defeat',
+  }, locale);
+  await interaction.editReply(fightScreen(embed, sellRow ? [sellRow, back] : [back], illustration));
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -5866,7 +6206,7 @@ function dungeonRefusalText(refusal: DungeonRefusal, locale: Locale): string {
     case 'energy': return m.rpg_dungeon_refused_energy({ cost: refusal.cost, energy: refusal.energy }, { locale });
     case 'health': return m.rpg_dungeon_refused_health({}, { locale });
     case 'active_run': return m.rpg_dungeon_refused_active({}, { locale });
-    case 'expired': return m.rpg_dungeon_refused_expired({ minutes: DUNGEON_IDLE_TIMEOUT_MINUTES }, { locale });
+    case 'expired': return m.rpg_dungeon_refused_expired({ minutes: refusal.minutes }, { locale });
     case 'stale': return m.rpg_dungeon_refused_stale({}, { locale });
   }
 }
@@ -5887,7 +6227,7 @@ async function replyDungeonRefusal(
   // L'écran est redessiné dans son état réel : la partie si elle se joue encore, la salle
   // sinon. Passer par la salle clorait une partie en cours, ce qu'un double clic ne doit pas faire.
   if (refusal.kind === 'stale' || refusal.kind === 'active_run' || refusal.kind === 'expired') {
-    await respond(interaction, withNote(await buildDungeonCurrentView(guildId, ownerId, locale), text));
+    await respond(interaction, withNote(await buildDungeonCurrentView(guildId, interaction.user, locale), text));
     return;
   }
   if (refusal.kind === 'energy' || refusal.kind === 'health') {
@@ -5966,7 +6306,8 @@ const DUNGEON_DESCRIPTION_SHOWN = 150;
  * le donjon, et elle est soldée comme une sortie avec le butin. L'écran de la partie n'a pas
  * de bouton de retour, si bien qu'on n'y arrive que par un autre message ou par le menu.
  */
-async function buildDungeonHallView(guildId: string, ownerId: string, locale: Locale, page = 0): Promise<PanelView> {
+async function buildDungeonHallView(guildId: string, owner: User, locale: Locale, page = 0): Promise<PanelView> {
+  const ownerId = owner.id;
   const config = await getOrCreateEconomyConfig(guildId);
   if (!config.rpgEnabled) {
     const embed = errorEmbed(m.rpg_travel_disabled_title({}, { locale }), m.rpg_boss_disabled_desc({}, { locale }));
@@ -5979,7 +6320,7 @@ async function buildDungeonHallView(guildId: string, ownerId: string, locale: Lo
     try {
       const settlement = await leaveDungeon(guildId, ownerId, active.run.id);
       return withNote(
-        buildDungeonSettlementView(ownerId, locale, config.currencyEmoji, settlement, null),
+        await buildDungeonSettlementView(guildId, owner, locale, config.currencyEmoji, settlement, null),
         m.rpg_dungeon_left_by_navigation({}, { locale }),
       );
     } catch (err) {
@@ -5993,10 +6334,10 @@ async function buildDungeonHallView(guildId: string, ownerId: string, locale: Lo
 }
 
 /** Partie en cours si elle se joue encore, salle des donjons sinon. */
-async function buildDungeonCurrentView(guildId: string, ownerId: string, locale: Locale): Promise<PanelView> {
-  const active = await getActiveDungeonRun(guildId, ownerId);
-  if (active && !active.expired) return buildDungeonRunView(guildId, ownerId, locale, active);
-  return buildDungeonHallView(guildId, ownerId, locale);
+async function buildDungeonCurrentView(guildId: string, owner: User, locale: Locale): Promise<PanelView> {
+  const active = await getActiveDungeonRun(guildId, owner.id);
+  if (active && !active.expired) return buildDungeonRunView(guildId, owner.id, locale, active);
+  return buildDungeonHallView(guildId, owner, locale);
 }
 
 async function buildDungeonHallPage(guildId: string, ownerId: string, locale: Locale, page: number): Promise<PanelView> {
@@ -6013,7 +6354,7 @@ async function buildDungeonHallPage(guildId: string, ownerId: string, locale: Lo
   const container = new ContainerBuilder().setAccentColor(RPG_COLORS.combat);
   container.addTextDisplayComponents(new TextDisplayBuilder().setContent(
     `## ${icon('rpgBoss')} ${m.rpg_dungeon_hall_title({}, { locale })}\n`
-    + `${m.rpg_dungeon_hall_intro({ minutes: DUNGEON_IDLE_TIMEOUT_MINUTES }, { locale })}\n`
+    + `${m.rpg_dungeon_hall_intro({ minutes: rpgRules(config).dungeonIdleTimeoutMin }, { locale })}\n`
     + `${icon('rpgEnergy')} ${m.rpg_dungeon_hall_energy({ energy: profile.energy }, { locale })}`
     + `  ·  ${icon('rpgHp')} ${profile.health}`,
   ));
@@ -6071,7 +6412,12 @@ async function buildDungeonHallPage(guildId: string, ownerId: string, locale: Lo
       .setStyle(ButtonStyle.Secondary),
   );
 
-  return { embeds: [], components: [navRow], container };
+  const illustration = await dungeonHallPage(
+    hall.slice(current * DUNGEON_PAGE_SIZE, current * DUNGEON_PAGE_SIZE + DUNGEON_PAGE_SIZE),
+    profile.energy,
+    locale,
+  );
+  return { embeds: [], components: [navRow], container, illustration };
 }
 
 function dungeonFloorLines(state: DungeonRunState, locale: Locale): string {
@@ -6130,7 +6476,7 @@ async function buildDungeonRunView(
   const pending = m.rpg_dungeon_pending_value({ xp: run.xpEarned, coins: run.coinsEarned, currency: config.currencyEmoji }, { locale });
   const items = dungeonLootText(state.loot);
   parts.push(`${m.rpg_dungeon_pending_label({}, { locale })}\n${pending}${items ? `\n${items}` : ''}`);
-  parts.push(`-# ${m.rpg_dungeon_run_rules({ minutes: DUNGEON_IDLE_TIMEOUT_MINUTES }, { locale })}`);
+  parts.push(`-# ${m.rpg_dungeon_run_rules({ minutes: rpgRules(config).dungeonIdleTimeoutMin }, { locale })}`);
 
   const embed = new EmbedBuilder()
     .setTitle(m.rpg_dungeon_run_title({ emoji: dungeon.emoji, name: dungeon.name, floor: nextFloor, total }, { locale }))
@@ -6158,16 +6504,19 @@ async function buildDungeonRunView(
   return {
     embeds: [embed],
     components: [actions, ...(potions ? [potions] : [])],
+    illustration: await dungeonRunPage(state, await heroLook(profile), locale),
   };
 }
 
-function buildDungeonSettlementView(
-  ownerId: string,
+async function buildDungeonSettlementView(
+  guildId: string,
+  owner: User,
   locale: Locale,
   currencyEmoji: string,
   settlement: DungeonSettlement,
   lastFight: DungeonFloorResult | null,
-): PanelView {
+): Promise<PanelView> {
+  const ownerId = owner.id;
   const { dungeon } = settlement;
   const total = settlement.totalFloors;
 
@@ -6250,7 +6599,13 @@ function buildDungeonSettlementView(
       .setStyle(ButtonStyle.Secondary),
   );
 
-  return { embeds: [embed], components: [row] };
+  const illustration = await dungeonEndPage({
+    guildId,
+    hero: { name: owner.displayName, look: await memberLook(guildId, ownerId) },
+    settlement,
+    lastFight,
+  }, locale);
+  return { embeds: [embed], components: [row], illustration };
 }
 
 async function handleDungeonEnter(interaction: ButtonInteraction, guildId: string, ownerId: string, locale: Locale, dungeonId: string): Promise<void> {
@@ -6264,7 +6619,7 @@ async function handleDungeonEnter(interaction: ButtonInteraction, guildId: strin
     throw err;
   }
 
-  await respond(interaction, await buildDungeonCurrentView(guildId, ownerId, locale));
+  await respond(interaction, await buildDungeonCurrentView(guildId, interaction.user, locale));
 }
 
 async function handleDungeonFight(
@@ -6298,13 +6653,13 @@ async function handleDungeonFight(
 
   if (result.settlement) {
     const config = await getOrCreateEconomyConfig(guildId);
-    await respond(interaction, buildDungeonSettlementView(ownerId, locale, config.currencyEmoji, result.settlement, result));
+    await respond(interaction, await buildDungeonSettlementView(guildId, interaction.user, locale, config.currencyEmoji, result.settlement, result));
     return;
   }
 
   const state = await getActiveDungeonRun(guildId, ownerId);
   if (!state) {
-    await respond(interaction, await buildDungeonCurrentView(guildId, ownerId, locale));
+    await respond(interaction, await buildDungeonCurrentView(guildId, interaction.user, locale));
     return;
   }
   await respond(interaction, await buildDungeonRunView(guildId, ownerId, locale, state, result));
@@ -6323,7 +6678,7 @@ async function handleDungeonLeave(interaction: ButtonInteraction, guildId: strin
   }
 
   const config = await getOrCreateEconomyConfig(guildId);
-  await respond(interaction, buildDungeonSettlementView(ownerId, locale, config.currencyEmoji, settlement, null));
+  await respond(interaction, await buildDungeonSettlementView(guildId, interaction.user, locale, config.currencyEmoji, settlement, null));
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -6451,7 +6806,13 @@ async function buildQuestsView(client: Client, guildId: string, ownerId: string,
       inline: false,
     });
 
-  return { embeds: [embed], components: [backRow(ownerId, locale)] };
+  const illustration = await renderQuestsPage(sorted.map((quest) => ({
+    name: quest.name,
+    objective: questObjectiveLabel(quest.objective, locale),
+    progress: { current: Math.min(quest.current, quest.target), max: quest.target },
+  })), locale);
+
+  return { embeds: [embed], components: [backRow(ownerId, locale)], illustration };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -6475,8 +6836,11 @@ async function buildPayView(guildId: string, ownerId: string, locale: Locale): P
     .setDescription(m.rpg_pay_pick_desc({ balance: profile.balance, emoji: config.currencyEmoji }, { locale }))
     .setColor(RPG_COLORS.trade);
 
+  const illustration = await renderCounterPage(m.rpg_hub_pay_modal_title({}, { locale }), `${gaugeNumber(profile.balance)} ${config.currencyName}`, locale);
+
   return {
     embeds: [embed],
+    illustration,
     components: [
       new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(
         new UserSelectMenuBuilder()
@@ -6821,13 +7185,15 @@ const STAT_ALLOCATIONS: { stat: AllocatableStat; emoji: string; label: (locale: 
  * à dépenser. Chaque caractéristique porte désormais SON bouton, à sa droite, et les
  * boutons disparaissent quand il n'y a rien à répartir.
  */
-async function buildCharacterView(guildId: string, ownerId: string, locale: Locale): Promise<PanelView> {
+async function buildCharacterView(guildId: string, owner: User, locale: Locale): Promise<PanelView> {
+  const ownerId = owner.id;
   const profile = await getOrCreateRpgProfile(guildId, ownerId);
   const rpgClass = getRpgClass(profile.className);
-  const [skills, stats, ownedTitles] = await Promise.all([
+  const [skills, stats, ownedTitles, { classUnlockLevel, reclassCost }] = await Promise.all([
     loadAvailableSkills(profile),
     loadEffectiveStats(profile),
     listOwnedTitles(profile.id),
+    getRpgRules(guildId),
   ]);
 
   const hasPoints = profile.statPoints > 0;
@@ -6839,7 +7205,7 @@ async function buildCharacterView(guildId: string, ownerId: string, locale: Loca
       `## ${icon('rpgCharacter')} ${m.rpg_character_title({}, { locale })}\n`
       + (rpgClass
         ? `${rpgClass.emoji} **${rpgClass.name}** — *${rpgClass.description}*`
-        : m.rpg_character_no_class_desc({ level: CLASS_UNLOCK_LEVEL }, { locale })),
+        : m.rpg_character_no_class_desc({ level: classUnlockLevel }, { locale })),
     ),
   );
 
@@ -6933,7 +7299,7 @@ async function buildCharacterView(guildId: string, ownerId: string, locale: Loca
   const titleRow = titleSelectRow(ownerId, profile.activeTitleId, ownedTitles, 'character', locale);
   if (titleRow) components.push(titleRow);
 
-  if (profile.level >= CLASS_UNLOCK_LEVEL) {
+  if (profile.level >= classUnlockLevel) {
     components.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId(`rpg:classselect:${ownerId}`)
@@ -6942,7 +7308,7 @@ async function buildCharacterView(guildId: string, ownerId: string, locale: Loca
             ? m.rpg_character_class_placeholder({}, { locale })
             : profile.reclassVouchers > 0
               ? m.rpg_character_reclass_voucher_placeholder({ count: profile.reclassVouchers }, { locale })
-              : m.rpg_character_reclass_placeholder({ cost: RECLASS_COST }, { locale }),
+              : m.rpg_character_reclass_placeholder({ cost: reclassCost }, { locale }),
         )
         .addOptions(
           RPG_CLASS_LIST.map((entry) => ({
@@ -6971,7 +7337,96 @@ async function buildCharacterView(guildId: string, ownerId: string, locale: Loca
       .setStyle(ButtonStyle.Secondary),
   ));
 
-  return { embeds: [], components, container };
+  const [config, equipment, wornItems] = await Promise.all([
+    getOrCreateEconomyConfig(guildId),
+    loadEquipment(profile),
+    prisma.rpgItem.findMany({ where: { id: { in: equippedItemIds(profile) } } }),
+  ]);
+  const illustration = await heroPage(
+    owner,
+    profile,
+    { itemById: new Map(wornItems.map((item) => [item.id, item])), equipment, stats },
+    ownedTitles.find((title) => title.id === profile.activeTitleId) ?? null,
+    config,
+    locale,
+  );
+
+  return { embeds: [], components, container, illustration };
+}
+
+// ─────────────────────────────────────────────────────────────
+// Apparence
+// ─────────────────────────────────────────────────────────────
+
+const LOOK_PARTS: Record<AppearancePart, (locale: Locale) => string> = {
+  cape: (locale) => m.rpg_look_part_cape({}, { locale }),
+  crest: (locale) => m.rpg_look_part_crest({}, { locale }),
+  headgear: (locale) => m.rpg_look_part_headgear({}, { locale }),
+};
+
+const LOOK_LABELS: { [Part in AppearancePart]: Record<(typeof APPEARANCE_CHOICES)[Part][number], (locale: Locale) => string> } = {
+  cape: {
+    scarlet: (locale) => m.rpg_look_cape_scarlet({}, { locale }),
+    amber: (locale) => m.rpg_look_cape_amber({}, { locale }),
+    forest: (locale) => m.rpg_look_cape_forest({}, { locale }),
+    azure: (locale) => m.rpg_look_cape_azure({}, { locale }),
+    violet: (locale) => m.rpg_look_cape_violet({}, { locale }),
+    rose: (locale) => m.rpg_look_cape_rose({}, { locale }),
+    silver: (locale) => m.rpg_look_cape_silver({}, { locale }),
+    sable: (locale) => m.rpg_look_cape_sable({}, { locale }),
+  },
+  crest: {
+    moon: (locale) => m.rpg_look_crest_moon({}, { locale }),
+    sun: (locale) => m.rpg_look_crest_sun({}, { locale }),
+    lily: (locale) => m.rpg_look_crest_lily({}, { locale }),
+    rose: (locale) => m.rpg_look_crest_rose({}, { locale }),
+    tower: (locale) => m.rpg_look_crest_tower({}, { locale }),
+    flame: (locale) => m.rpg_look_crest_flame({}, { locale }),
+    skull: (locale) => m.rpg_look_crest_skull({}, { locale }),
+    heart: (locale) => m.rpg_look_crest_heart({}, { locale }),
+  },
+  headgear: {
+    crown: (locale) => m.rpg_look_headgear_crown({}, { locale }),
+    laurel: (locale) => m.rpg_look_headgear_laurel({}, { locale }),
+    horns: (locale) => m.rpg_look_headgear_horns({}, { locale }),
+    feather: (locale) => m.rpg_look_headgear_feather({}, { locale }),
+    flowers: (locale) => m.rpg_look_headgear_flowers({}, { locale }),
+  },
+};
+
+/** Écran Apparence : trois menus, et le héros tel que les autres le verront. */
+async function buildLookView(guildId: string, owner: User, locale: Locale): Promise<PanelView> {
+  const look = await heroLook(await getOrCreateRpgProfile(guildId, owner.id));
+
+  const parts = APPEARANCE_PARTS.map((part) => {
+    const labels: Record<string, (locale: Locale) => string> = LOOK_LABELS[part];
+    const worn = look.style?.[part] ?? null;
+    const original = m.rpg_look_original({}, { locale });
+    return {
+      part: LOOK_PARTS[part](locale),
+      label: (worn && labels[worn]?.(locale)) || original,
+      row: new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+        new StringSelectMenuBuilder()
+          .setCustomId(`rpg:look:${owner.id}:${part}`)
+          .setPlaceholder(LOOK_PARTS[part](locale))
+          .addOptions(
+            { label: `${LOOK_PARTS[part](locale)} : ${original}`, value: 'none', default: worn === null },
+            ...Object.entries(labels).map(([value, label]) => ({ label: `${LOOK_PARTS[part](locale)} : ${label(locale)}`, value, default: value === worn })),
+          ),
+      ),
+    };
+  });
+
+  const container = new ContainerBuilder().setAccentColor(RPG_COLORS.hub).addTextDisplayComponents(new TextDisplayBuilder().setContent(
+    `## ${icon('rpgCharacter')} ${m.rpg_hub_btn_look({}, { locale })}\n${m.rpg_look_intro({}, { locale })}\n\n`
+    + parts.map(({ part, label }) => `**${part}** : ${label}`).join('\n'),
+  ));
+  return {
+    embeds: [],
+    container,
+    components: [...parts.map(({ row }) => row), backRow(owner.id, locale)],
+    illustration: await renderMirrorPage({ name: owner.displayName, look, choices: parts }, locale),
+  };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -7040,13 +7495,15 @@ function skillBonusLines(bonuses: SkillTreeState['bonuses'], locale: Locale): st
 async function buildSkillTreeView(guildId: string, ownerId: string, locale: Locale): Promise<PanelView> {
   const state = await getSkillTreeState(guildId, ownerId);
 
+  const illustration = await talentsPage(guildId, ownerId, state, m.rpg_skilltree_title({}, { locale }), locale);
+
   const embed = new EmbedBuilder()
     .setTitle(`${icon('rpgEnchant')} ${m.rpg_skilltree_title({}, { locale })}`)
     .setColor(RPG_COLORS.hub);
 
   if (!state.open) {
-    embed.setDescription(m.rpg_skilltree_locked_desc({ level: SKILL_TREE_UNLOCK_LEVEL }, { locale }));
-    return { embeds: [embed], components: [backRow(ownerId, locale)] };
+    embed.setDescription(m.rpg_skilltree_locked_desc({ level: state.unlockLevel }, { locale }));
+    return { embeds: [embed], components: [backRow(ownerId, locale)], illustration };
   }
 
   const rpgClass = getRpgClass(state.className);
@@ -7114,7 +7571,7 @@ async function buildSkillTreeView(guildId: string, ownerId: string, locale: Loca
   }
 
   components.push(backRow(ownerId, locale));
-  return { embeds: [embed], components };
+  return { embeds: [embed], components, illustration };
 }
 
 async function handleSkillNodeBuy(interaction: StringSelectMenuInteraction, guildId: string, ownerId: string, locale: Locale): Promise<void> {
@@ -7147,7 +7604,7 @@ async function handleAllocateStat(interaction: ButtonInteraction, guildId: strin
   if (!entry) return;
 
   const result = await allocateStatPoint(guildId, ownerId, entry.stat);
-  const view = await buildCharacterView(guildId, ownerId, locale);
+  const view = await buildCharacterView(guildId, interaction.user, locale);
   await respond(interaction, withNote(
     view,
     m.rpg_character_point_spent({ stat: entry.label(locale), gain: result.gain, remaining: result.remaining }, { locale }),
@@ -7156,7 +7613,7 @@ async function handleAllocateStat(interaction: ButtonInteraction, guildId: strin
 
 async function handleClassSelect(interaction: StringSelectMenuInteraction, guildId: string, ownerId: string, locale: Locale): Promise<void> {
   const result = await chooseRpgClass(guildId, ownerId, interaction.values[0]);
-  const view = await buildCharacterView(guildId, ownerId, locale);
+  const view = await buildCharacterView(guildId, interaction.user, locale);
 
   // Une reconversion rend les points d'arbre investis : le taire laisserait croire qu'ils
   // ont été perdus avec l'ancienne classe.
@@ -7193,7 +7650,8 @@ function materialSourceLine(source: MaterialSource | undefined, locale: Locale):
   return truncate(m.rpg_craft_source({ sources: parts.join(', ') }, { locale }), 120);
 }
 
-async function buildCraftView(guildId: string, ownerId: string, locale: Locale): Promise<PanelView> {
+/** `madeItem` : objet qui vient d'être fabriqué, montré à la place du livre de recettes. */
+async function buildCraftView(guildId: string, ownerId: string, locale: Locale, madeItem?: string): Promise<PanelView> {
   const recipes = await listRecipesFor(guildId, ownerId);
 
   const embed = new EmbedBuilder()
@@ -7260,7 +7718,8 @@ async function buildCraftView(guildId: string, ownerId: string, locale: Locale):
   }
 
   components.push(backRow(ownerId, locale));
-  return { embeds: [embed], components };
+  const illustration = await (madeItem ? craftedPage(guildId, madeItem, locale) : craftPage(guildId, sorted, locale));
+  return { embeds: [embed], components, illustration };
 }
 
 async function handleCraft(interaction: StringSelectMenuInteraction, guildId: string, ownerId: string, locale: Locale): Promise<void> {
@@ -7268,7 +7727,7 @@ async function handleCraft(interaction: StringSelectMenuInteraction, guildId: st
   await trackQuest(interaction.client, guildId, ownerId, 'ITEMS_CRAFTED');
   await trackQuest(interaction.client, guildId, ownerId, 'COINS_SPENT', result.coinCost);
 
-  const view = await buildCraftView(guildId, ownerId, locale);
+  const view = await buildCraftView(guildId, ownerId, locale, result.itemName);
   view.embeds[0]?.setFooter({
     text: m.rpg_craft_success({ emoji: result.itemEmoji, item: result.itemName, cost: result.coinCost }, { locale }),
   });
@@ -7279,9 +7738,10 @@ async function handleCraft(interaction: StringSelectMenuInteraction, guildId: st
 // Forge - amélioration de l'équipement porté
 // ─────────────────────────────────────────────────────────────
 
-async function buildForgeView(guildId: string, ownerId: string, locale: Locale): Promise<PanelView> {
-  const profile = await getOrCreateRpgProfile(guildId, ownerId);
+async function buildForgeView(guildId: string, ownerId: string, locale: Locale, attempt?: ForgeAttempt): Promise<PanelView> {
+  const [profile, config] = await Promise.all([getOrCreateRpgProfile(guildId, ownerId), getOrCreateEconomyConfig(guildId)]);
   const quotes = await getUpgradeQuotes(guildId, ownerId);
+  const illustration = await forgePage(guildId, quotes, `${gaugeNumber(profile.balance)} ${config.currencyName}`, attempt, locale);
 
   const embed = new EmbedBuilder()
     .setTitle(m.rpg_forge_title({}, { locale }))
@@ -7290,7 +7750,7 @@ async function buildForgeView(guildId: string, ownerId: string, locale: Locale):
 
   if (quotes.length === 0) {
     embed.setDescription(m.rpg_forge_nothing_equipped({}, { locale }));
-    return { embeds: [embed], components: [backRow(ownerId, locale)] };
+    return { embeds: [embed], components: [backRow(ownerId, locale)], illustration };
   }
 
   for (const quote of quotes) {
@@ -7314,7 +7774,7 @@ async function buildForgeView(guildId: string, ownerId: string, locale: Locale):
     ),
   );
 
-  return { embeds: [embed], components: [row, backRow(ownerId, locale)] };
+  return { embeds: [embed], components: [row, backRow(ownerId, locale)], illustration };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -7333,8 +7793,19 @@ async function buildEnchantView(
   ownerId: string,
   locale: Locale,
   selectedScrollId?: string,
+  /** Geste qui vient d'être fait à l'autel, et l'emplacement concerné. */
+  done?: { scene: AltarScene; slot: string },
 ): Promise<PanelView> {
-  const state = await getEnchantAltarState(guildId, ownerId);
+  const [state, { disenchantCost }] = await Promise.all([
+    getEnchantAltarState(guildId, ownerId),
+    getRpgRules(guildId),
+  ]);
+
+  const selected = selectedScrollId ? state.scrolls.find((scroll) => scroll.itemId === selectedScrollId) : null;
+  const scene: AltarScene | undefined = selected
+    ? { kind: 'picked', enchant: formatEnchant({ id: selected.enchantId, tier: selected.tier }), chance: Math.round(selected.successChance * 100) }
+    : done?.scene;
+  const illustration = await enchantPage(guildId, state, scene, done?.slot, locale);
 
   const embed = new EmbedBuilder()
     .setTitle(m.rpg_enchant_title({}, { locale }))
@@ -7343,7 +7814,7 @@ async function buildEnchantView(
 
   if (state.pieces.length === 0) {
     embed.setDescription(m.rpg_enchant_nothing_equipped({}, { locale }));
-    return { embeds: [embed], components: [backRow(ownerId, locale)] };
+    return { embeds: [embed], components: [backRow(ownerId, locale)], illustration };
   }
 
   for (const piece of state.pieces) {
@@ -7362,7 +7833,7 @@ async function buildEnchantView(
   if (state.scrolls.length === 0) {
     embed.addFields({ name: m.rpg_enchant_field_scrolls({}, { locale }), value: m.rpg_enchant_no_scroll({}, { locale }) });
     components.push(backRow(ownerId, locale));
-    return { embeds: [embed], components };
+    return { embeds: [embed], components, illustration };
   }
 
   const select = new StringSelectMenuBuilder()
@@ -7386,7 +7857,6 @@ async function buildEnchantView(
 
   // Un parchemin sélectionné ouvre les emplacements où il peut réellement être posé :
   // seulement ceux que l'enchantement accepte ET où un objet est effectivement porté.
-  const selected = selectedScrollId ? state.scrolls.find((scroll) => scroll.itemId === selectedScrollId) : null;
   if (selected) {
     // Le catalogue d'enchantements ne connaît que trois emplacements : les accessoires
     // secondaires doivent donc être ramenés à `accessory` avant la comparaison, sinon
@@ -7431,8 +7901,8 @@ async function buildEnchantView(
   if (removable.length > 0) {
     const removeSelect = new StringSelectMenuBuilder()
       .setCustomId(`rpg:enchantremove:${ownerId}`)
-      .setPlaceholder(m.rpg_enchant_remove_placeholder({ cost: DISENCHANT_COST }, { locale }))
-      .setDisabled(state.balance < DISENCHANT_COST);
+      .setPlaceholder(m.rpg_enchant_remove_placeholder({ cost: disenchantCost }, { locale }))
+      .setDisabled(state.balance < disenchantCost);
 
     removable.slice(0, 25).forEach(({ piece, stack }) => {
       removeSelect.addOptions({
@@ -7445,7 +7915,7 @@ async function buildEnchantView(
   }
 
   components.push(backRow(ownerId, locale));
-  return { embeds: [embed], components };
+  return { embeds: [embed], components, illustration };
 }
 
 /** Sélection d'un parchemin : on réaffiche l'autel avec les emplacements compatibles. */
@@ -7466,7 +7936,10 @@ async function handleEnchantApply(
   const result = await applyEnchantScroll(guildId, ownerId, slotRaw, scrollItemId);
   await trackQuest(interaction.client, guildId, ownerId, 'COINS_SPENT', result.coinCost);
 
-  const view = await buildEnchantView(guildId, ownerId, locale);
+  const view = await buildEnchantView(guildId, ownerId, locale, undefined, {
+    scene: result.success ? { kind: 'success', enchant: result.enchantName } : { kind: 'failure' },
+    slot: slotRaw,
+  });
   view.embeds[0]?.setFooter({
     text: result.success
       ? m.rpg_enchant_success({
@@ -7487,7 +7960,7 @@ async function handleEnchantRemove(interaction: StringSelectMenuInteraction, gui
   const result = await removeEnchant(guildId, ownerId, slotRaw, enchantId);
   await trackQuest(interaction.client, guildId, ownerId, 'COINS_SPENT', result.coinCost);
 
-  const view = await buildEnchantView(guildId, ownerId, locale);
+  const view = await buildEnchantView(guildId, ownerId, locale, undefined, { scene: { kind: 'removed', enchant: result.enchantName }, slot: slotRaw });
   view.embeds[0]?.setFooter({
     text: m.rpg_enchant_removed({ enchant: result.enchantName, item: result.itemName, cost: result.coinCost }, { locale }),
   });
@@ -7501,7 +7974,7 @@ async function handleUpgrade(interaction: ButtonInteraction, guildId: string, ow
   await trackQuest(interaction.client, guildId, ownerId, 'COINS_SPENT', result.cost);
   if (result.success) await trackQuest(interaction.client, guildId, ownerId, 'UPGRADES_SUCCEEDED');
 
-  const view = await buildForgeView(guildId, ownerId, locale);
+  const view = await buildForgeView(guildId, ownerId, locale, { ...result, slot: slotRaw });
   view.embeds[0]?.setFooter({
     text: result.success
       ? m.rpg_forge_success({ emoji: result.itemEmoji, item: result.itemName, level: result.newLevel }, { locale })
@@ -7533,7 +8006,7 @@ async function renderSection(
     case 'travel': return buildTravelView(guildId, ownerId, locale);
     case 'guild': return buildGuildView(guildId, ownerId, locale, await panelMember(interaction, ownerId));
     case 'village': return buildVillageView(guildId, ownerId, locale);
-    case 'arena': return buildArenaView(guildId, ownerId, locale);
+    case 'arena': return buildArenaView(guildId, interaction.user, locale);
     case 'campaign': return buildCampaignView(guildId, ownerId, locale);
     case 'quests': return buildQuestsView(interaction.client, guildId, ownerId, locale);
     case 'guilds': return buildGuildDirectoryView(guildId, ownerId, locale);
@@ -7544,8 +8017,9 @@ async function renderSection(
     case 'bestiary': return buildBestiaryView(guildId, ownerId, interaction.user, locale, parseBestiaryState(rest));
     case 'itembook': return buildItemBookView(guildId, ownerId, locale, parseItemBookState(rest));
     case 'boss': return buildBossSelectView(guildId, ownerId, locale, Number.parseInt(rest[0] ?? '0', 10) || 0);
-    case 'dungeon': return buildDungeonHallView(guildId, ownerId, locale, Number.parseInt(rest[0] ?? '0', 10) || 0);
-    case 'character': return buildCharacterView(guildId, ownerId, locale);
+    case 'dungeon': return buildDungeonHallView(guildId, interaction.user, locale, Number.parseInt(rest[0] ?? '0', 10) || 0);
+    case 'character': return buildCharacterView(guildId, interaction.user, locale);
+    case 'look': return buildLookView(guildId, interaction.user, locale);
     case 'skilltree': return buildSkillTreeView(guildId, ownerId, locale);
     case 'craft': return buildCraftView(guildId, ownerId, locale);
     case 'forge': return buildForgeView(guildId, ownerId, locale);
@@ -7580,13 +8054,17 @@ async function renderSection(
  */
 const DEFERRED_BUTTON_ACTIONS = new Set([
   'nav', 'shopbuy', 'shopopen', 'invopen', 'bestopen', 'itemopen', 'invtoggle', 'invuse2', 'invsell', 'invsalvage', 'invfav', 'sellloot',
-  'work', 'upgrade', 'enchantapply', 'dest', 'choice', 'dgenter', 'dgfight', 'dgleave', 'track', 'untrack',
+  'work', 'allocstat', 'upgrade', 'enchantapply', 'dest', 'choice', 'dgenter', 'dgfight', 'dgleave', 'track', 'untrack',
+  'guildjoinid', 'guildleaveask', 'guildleaveyes', 'guildleaveno', 'skillrespec', 'paymodal',
 ]);
+
+/** Fenêtres de saisie qui reviennent à la fiche de guilde. */
+const DEFERRED_MODAL_ACTIONS = new Set(['guildcreatesubmit', 'guildjoinsubmit', 'guilddepositsubmit', 'guildeditsubmit']);
 
 const DEFERRED_SELECT_ACTIONS = new Set([
   'navsel', 'invcat', 'invtoggleselect', 'shopitem', 'shopcat', 'bmbuy', 'craft', 'bestfilter',
   'enchantpick', 'enchantremove', 'skillbuy', 'classselect', 'villagebuild', 'guildview', 'warscope',
-  'quickdrink', 'titleselect', 'itembookcat', 'itembooksrc',
+  'quickdrink', 'titleselect', 'look', 'itembookcat', 'itembooksrc', 'arenafight',
 ]);
 
 export async function handleRpgButton(client: Client, customId: string, interaction: ButtonInteraction): Promise<void> {
@@ -7652,7 +8130,7 @@ export async function handleRpgButton(client: Client, customId: string, interact
       case 'guildcreateopen': await interaction.showModal(buildGuildCreateModal(ownerId, locale)); return;
       case 'guildjoinopen': await interaction.showModal(buildGuildJoinModal(ownerId, locale)); return;
       case 'guilddepositopen': await interaction.showModal(buildGuildDepositModal(ownerId, locale)); return;
-      case 'guildleaveask': await respond(interaction, buildGuildLeaveConfirmView(ownerId, locale)); return;
+      case 'guildleaveask': await respond(interaction, await buildGuildLeaveConfirmView(guildId, ownerId, locale)); return;
       case 'guildjoinid': await handleGuildJoinById(interaction, guildId, ownerId, locale, rest[0]); return;
       case 'guildeditopen': await handleGuildEditOpen(interaction, guildId, ownerId, locale); return;
       case 'guildleaveyes': await handleGuildLeaveConfirm(interaction, guildId, ownerId, locale); return;
@@ -7716,6 +8194,7 @@ export async function handleRpgSelectMenu(client: Client, customId: string, inte
       case 'warscope': await handleWarScopeSelect(interaction, guildId, ownerId, locale); return;
       case 'invcat': await handleInventoryCategory(interaction, guildId, ownerId, locale); return;
       case 'quickdrink': await handleQuickDrink(interaction, guildId, ownerId, locale, rest); return;
+      case 'look': await handleLookSelect(interaction, guildId, ownerId, locale, rest[0]); return;
       case 'titleselect': await handleTitleSelect(interaction, guildId, ownerId, locale, rest[0]); return;
       case 'itembookcat':
       case 'itembooksrc': await handleItemBookFilter(interaction, guildId, ownerId, locale, action, rest); return;
@@ -7781,6 +8260,8 @@ export async function handleRpgModalSubmit(client: Client, customId: string, int
   if (!guildId) return;
 
   try {
+    if (DEFERRED_MODAL_ACTIONS.has(action) && interaction.isFromMessage()) await interaction.deferUpdate();
+
     switch (action) {
       case 'guildcreatesubmit': await handleGuildCreateSubmit(interaction, guildId, ownerId, locale); return;
       case 'guildjoinsubmit': await handleGuildJoinSubmit(interaction, guildId, ownerId, locale); return;

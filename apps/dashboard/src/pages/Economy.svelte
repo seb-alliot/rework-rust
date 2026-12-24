@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FormColorPicker from '../lib/components/FormColorPicker.svelte';
   import { onMount, onDestroy, untrack } from "svelte";
   import { RPG_ENCHANTMENTS, RPG_ITEM_RARITIES, type RpgItemPayload } from "@kotbo/contracts";
   import { rpgRarityLabel } from "../lib/rpgRarity";
@@ -20,6 +21,7 @@
   import Skeleton from "../lib/components/Skeleton.svelte";
   import LoadingHint from "../lib/components/LoadingHint.svelte";
   import EmojiPicker from "../lib/components/EmojiPicker.svelte";
+  import ArtworkPicker from "../lib/components/economy/ArtworkPicker.svelte";
   import EmojiText from "../lib/components/EmojiText.svelte";
   import SearchableSelect from "../lib/components/SearchableSelect.svelte";
   import MultiSelect from "../lib/components/MultiSelect.svelte";
@@ -29,6 +31,7 @@
   import { presetsWithin } from "../lib/durationFormat";
   import {
     DAILY_COOLDOWN_HOURS_RANGE,
+    DEFAULT_RPG_RULES,
     DEFAULT_WORK_REWARD,
     ECONOMY_REWARD_RANGE,
     WORK_COOLDOWN_MINUTES_RANGE,
@@ -41,6 +44,7 @@
   import RpgDungeonsPanel from "../lib/components/economy/RpgDungeonsPanel.svelte";
   import RpgTowerPanel from "../lib/components/economy/RpgTowerPanel.svelte";
   import RpgGuildsPanel from "../lib/components/economy/RpgGuildsPanel.svelte";
+  import RpgRulesPanel from "../lib/components/economy/RpgRulesPanel.svelte";
   import ShopPanel from "../lib/components/economy/ShopPanel.svelte";
   import RpgPlayerInventoryModal from "../lib/components/economy/RpgPlayerInventoryModal.svelte";
   import { channelDisplayName } from "../lib/channelUtils";
@@ -105,7 +109,7 @@
 
   type MonsterDrop = { itemName: string; emoji: string; chance: number; coinBonus: number };
   type Monster = {
-    id: string; name: string; description: string; emoji: string; level: number;
+    id: string; name: string; description: string; emoji: string; artwork: string | null; level: number;
     health: number; attack: number; defense: number; speed: number;
     xpReward: number; coinReward: number; isBoss: boolean; bossRespawnHours: number | null;
     clanPoints: number; firstKillCoinReward: number; firstKillXpReward: number; firstKillClanPoints: number;
@@ -146,7 +150,7 @@
     cooldownTurns: number; triggerBelowHealth?: number | null;
   };
   type RaidBoss = {
-    id: string; name: string; description: string; emoji: string; level: number;
+    id: string; name: string; description: string; emoji: string; artwork: string | null; level: number;
     attack: number; defense: number; speed: number; enabled: boolean; spells?: RaidSpell[];
   };
   type RaidBossDraft = Omit<RaidBoss, "id" | "spells"> & { id?: string; spellIds: string[] };
@@ -227,6 +231,7 @@
     "titres",
     "aventures",
     "guildes",
+    "regles",
   ] as const;
   const BASE = $derived(section === "rpg" ? "/rpg" : "/economy");
   const DEFAULT_TAB = $derived(
@@ -289,6 +294,7 @@
     bossCooldownMin: 2,
     huntEnergyPercent: 150,
     huntCooldownPercent: 200,
+    ...DEFAULT_RPG_RULES,
     firstKillAnnounce: "NONE",
     firstKillChannelId: null as string | null,
     maxEnergy: 100,
@@ -1189,6 +1195,7 @@
       name: "",
       description: "",
       emoji: "🐲",
+      artwork: null as string | null,
       level: 20,
       attack: 60,
       defense: 35,
@@ -1229,6 +1236,7 @@
           name: editingRaidBoss.name,
           description: editingRaidBoss.description,
           emoji: editingRaidBoss.emoji,
+          artwork: editingRaidBoss.artwork,
           level: editingRaidBoss.level,
           attack: editingRaidBoss.attack,
           defense: editingRaidBoss.defense,
@@ -1614,6 +1622,7 @@
       name: "",
       description: "",
       emoji: isBoss ? "👑" : "👹",
+      artwork: null as string | null,
       level,
       ...stats,
       drops: [] as DropDraft[],
@@ -1693,6 +1702,7 @@
       name: editingMonster.name,
       description: editingMonster.description,
       emoji: editingMonster.emoji,
+      artwork: editingMonster.artwork,
       level: editingMonster.level,
       health: editingMonster.health,
       attack: editingMonster.attack,
@@ -5405,6 +5415,10 @@
       <RpgEventsPanel canManage={canManageSettings} />
     {/if}
 
+    {#if activeTab === "regles"}
+      <RpgRulesPanel bind:config canManage={canManageSettings} />
+    {/if}
+
     {#if activeTab === "guildes"}
       <RpgGuildsPanel
         canManage={canManageSettings}
@@ -6299,6 +6313,11 @@
           </div>
         </div>
 
+        <ArtworkPicker
+          name={editingMonster.name}
+          bind:value={editingMonster.artwork}
+        />
+
         <div class="space-y-1">
           <label
             for="monsterDesc"
@@ -6810,12 +6829,7 @@
               class="text-xs font-semibold text-on-surface-variant ml-2"
               >{m.eco_title_color()}</label
             >
-            <input
-              id="titleColor"
-              type="color"
-              bind:value={editingTitle.color}
-              class="w-full h-[38px] bg-surface-container-high/40 border border-outline-variant/10 rounded-lg px-1 cursor-pointer"
-            />
+            <FormColorPicker id="titleColor" bind:value={editingTitle.color} />
           </div>
         </div>
 
@@ -7408,6 +7422,11 @@
             </div>
           </div>
         </div>
+
+        <ArtworkPicker
+          name={editingRaidBoss.name}
+          bind:value={editingRaidBoss.artwork}
+        />
 
         <div class="space-y-1">
           <label

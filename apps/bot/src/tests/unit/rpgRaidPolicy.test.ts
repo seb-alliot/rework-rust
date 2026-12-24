@@ -167,8 +167,9 @@ describe('fiche de boss de raid', () => {
   };
 
   test('résout les sorts depuis le catalogue', () => {
-    const result = normalizeRaidBossInput(VALID);
+    const result = normalizeRaidBossInput({ ...VALID, artwork: 'hydra' });
     if (!result.ok) throw new Error(result.error);
+    expect(result.value.artwork).toBe('hydra');
     expect(result.value.spells.map((spell) => spell.id)).toEqual(['devouring_maw', 'armor_breaker']);
   });
 
@@ -255,5 +256,21 @@ describe('déroulé d’un assaut', () => {
   test('un assaut se termine toujours', () => {
     const result = assault({ remainingHealth: 10_000_000, totalHealth: 10_000_000, playerHealth: 100_000 });
     expect(result.turns.length).toBeLessThanOrEqual(30);
+  });
+});
+
+describe('part égale réglée par le serveur', () => {
+  const assaults = [{ userId: 'a', damage: 900 }, { userId: 'b', damage: 100 }];
+
+  test('tout au prorata quand la part égale vaut zéro', () => {
+    const shares = splitRaidRewards(assaults, 1000, 0);
+    expect(shares.get('a')).toBe(900);
+    expect(shares.get('b')).toBe(100);
+  });
+
+  test('tout à parts égales quand elle vaut 1', () => {
+    const shares = splitRaidRewards(assaults, 1000, 1);
+    expect(shares.get('a')).toBe(500);
+    expect(shares.get('b')).toBe(500);
   });
 });

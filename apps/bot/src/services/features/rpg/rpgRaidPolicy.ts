@@ -8,6 +8,7 @@
  */
 
 import { toWallClockUtcMs, zonedTimeToInstant, formatWallClockInTimezone } from '@kotbo/contracts';
+import { DEFAULT_RPG_RULES, parseCreatureArtwork, type RpgArtwork } from '@kotbo/shared';
 import { findRaidSpell, type RaidSpell } from './rpgRaidContent.js';
 
 export const RAID_TEAM_MODES = ['CLAN', 'RPG_GUILD'] as const;
@@ -73,6 +74,7 @@ export interface RaidBossInput {
   name?: unknown;
   description?: unknown;
   emoji?: unknown;
+  artwork?: unknown;
   level?: unknown;
   attack?: unknown;
   defense?: unknown;
@@ -85,6 +87,8 @@ export interface NormalizedRaidBoss {
   name: string;
   description: string;
   emoji: string;
+  /** Dessin du livre. `null` : celui que le nom suggère. */
+  artwork: RpgArtwork | null;
   level: number;
   attack: number;
   defense: number;
@@ -138,6 +142,7 @@ export function normalizeRaidBossInput(input: RaidBossInput): RaidBossNormalizeR
       name,
       description,
       emoji: text(input.emoji) || '🐲',
+      artwork: parseCreatureArtwork(input.artwork),
       level: clampInt(input.level, RAID_LEVEL_RANGE, 20),
       attack: clampInt(input.attack, RAID_STAT_RANGE, 60),
       defense: clampInt(input.defense, RAID_STAT_RANGE, 35),
@@ -337,12 +342,16 @@ export function pickRaidSpell(spells: RaidSpell[], state: RaidSpellState): RaidS
  * Le reste suit les dégâts. Tout au prorata découragerait les petits niveaux, qui ne
  * reviendraient pas ; tout à parts égales laisserait venir frapper une fois pour la forme.
  */
-export const RAID_EQUAL_SHARE = 0.3;
+export const RAID_EQUAL_SHARE = DEFAULT_RPG_RULES.raidEqualSharePct / 100;
 
-/** Répartit une enveloppe entre les participants d'une équipe, dégâts cumulés par membre. */
+/**
+ * Répartit une enveloppe entre les participants d'une équipe, dégâts cumulés par membre.
+ * `equalShare` : part versée à parts égales, entre 0 (tout au prorata) et 1.
+ */
 export function splitRaidRewards(
   assaults: Array<{ userId: string; damage: number }>,
   envelope: number,
+  equalShare: number = RAID_EQUAL_SHARE,
 ): Map<string, number> {
   const shares = new Map<string, number>();
   if (assaults.length === 0 || envelope <= 0) return shares;
@@ -353,7 +362,7 @@ export function splitRaidRewards(
   }
 
   const totalDamage = [...byUser.values()].reduce((sum, damage) => sum + damage, 0);
-  const equalPart = Math.floor((envelope * RAID_EQUAL_SHARE) / byUser.size);
+  const equalPart = Math.floor((envelope * Math.min(1, Math.max(0, equalShare))) / byUser.size);
   const damagePool = envelope - equalPart * byUser.size;
 
   for (const [userId, damage] of byUser) {

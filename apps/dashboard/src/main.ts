@@ -12,11 +12,11 @@ import { mount } from 'svelte'
 import { withCsrfToken } from './lib/api/csrf'
 import './app.css'
 import App from './App.svelte'
+import { API_BASE_URL } from './lib/api/base'
 
 if (import.meta.env.VITE_DEMO !== '1') {
   const nativeFetch = window.fetch.bind(window)
-  const configuredApiUrl = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/$/, '')
-  const apiOrigin = configuredApiUrl ? new URL(configuredApiUrl, window.location.origin).origin : window.location.origin
+  const apiOrigin = new URL(API_BASE_URL || '/', window.location.origin).origin
   const apiFetch = withCsrfToken(nativeFetch, apiOrigin)
 
   window.fetch = (input: RequestInfo | URL, init: RequestInit = {}) => {
