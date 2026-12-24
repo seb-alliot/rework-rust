@@ -236,7 +236,7 @@
                                       hx-post="{{ address }}{{ tab.form.sent_to }}"
                                       hx-disabled-elt="find button[type=submit]"
                                       data-closed-at="{{ tab.address }}">
-                                    <input type="hidden" name="runique_form" value="written_riddle">
+                                    <input type="hidden" name="runique_form" value="riddle">
                                     {% csrf %}
                                     {% <field id="emojis" label={text.fun_riddles_emojis_label}> %}{% <emoji_adder emojis={fun.emojis}> %}
                                     <input class="input"
@@ -334,7 +334,7 @@
                       hx-disabled-elt="find .save-bar button[type=submit]"
                       data-asks-bot
                       data-guards>
-                    <input type="hidden" name="runique_form" value="game_channels">
+                    <input type="hidden" name="runique_form" value="guild">
                     {% csrf %}
                     <fieldset class="settings-form stack"
                               {% if not fun.may_manage %}disabled{% endif %}>

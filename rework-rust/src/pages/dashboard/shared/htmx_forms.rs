@@ -3,6 +3,7 @@
 use runique::{error, http::request::Request as Page, prelude::*};
 
 use super::translated_texts::text;
+pub use crate::formulaires::shared::why_refused;
 use crate::{common::response::Failure, formulaires::shared::ActionForm};
 
 /// Whether htmx asks: it takes the form alone, where the browser takes a page.
@@ -190,12 +191,6 @@ pub fn check_token(request: &Page) -> Result<(), Failure> {
 
 fn without_token() -> Failure {
     Failure::refused(StatusCode::FORBIDDEN, &text("save_failed"))
-}
-
-/// Why `form` is refused, for a button: nothing shows the errors of its fields.
-pub fn why_refused(form: &Forms) -> Failure {
-    let why = form.errors().into_values().next().unwrap_or_default();
-    Failure::refused(StatusCode::BAD_REQUEST, &why)
 }
 
 /// Tells `forms` that the row its `save` changes is the one of the server

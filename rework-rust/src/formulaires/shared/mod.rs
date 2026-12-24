@@ -8,6 +8,8 @@ mod typed_word;
 
 use runique::{prelude::*, translation::t};
 
+use crate::common::response::Failure;
+
 pub use action_form::ActionForm;
 pub use lists::{ids_in, once_each, texts_in, texts_kept_in};
 pub use typed_word::add_typed_word;
@@ -24,6 +26,12 @@ pub fn refuse_saying(form: &mut Forms, name: &str, why: String) -> bool {
         field.set_error(why);
     }
     false
+}
+
+/// Why `form` is refused, for a button: nothing shows the errors of its fields.
+pub fn why_refused(form: &Forms) -> Failure {
+    let why = form.errors().into_values().next().unwrap_or_default();
+    Failure::refused(StatusCode::BAD_REQUEST, &why)
 }
 
 /// Takes out the labels an entity gives its fields: the page writes them.

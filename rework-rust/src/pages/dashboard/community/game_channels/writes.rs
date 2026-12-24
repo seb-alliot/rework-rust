@@ -10,8 +10,8 @@ use runique::{
 
 use super::{Asked, PATH, Tab, show};
 use crate::{
-    common::{request::JsonBody, response::Failure},
-    formulaires::fun::{GameChannels, WrittenRiddle},
+    common::response::Failure,
+    formulaires::fun::{EmojiRiddle, FunSettings},
     guild::fun::{emoji_riddles, restarts, settings_changes},
     pages::dashboard::{
         community::bot_deeds::refused_by,
@@ -40,9 +40,20 @@ pub async fn save_settings(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let form = request.form::<GameChannels>(GameChannels::NAME);
+    let form = request.form::<FunSettings>(FunSettings::NAME);
     let written = match ValidationForm::try_form(form, &request).await {
-        Ok(form) => change(&visit, Value::Object(form.into_form().settings())).await,
+        Ok(form) => {
+            // The bot takes it when a riddle is to be posted.
+            let for_bot = visit.request_with(Method::PATCH, PATH, &form.for_bot());
+            read_answer_or_why::<Value>(settings_changes::save(
+                &engine,
+                &visit.member,
+                form,
+                for_bot,
+            ))
+            .await
+            .map_err(refused_by)
+        }
         Err(form) => Err(why_refused(form.forms())),
     };
     answer(&engine, &visit, request, written, SAVED).await
@@ -112,15 +123,8 @@ pub async fn add_riddle(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let written = match riddle_in(&request).await {
-        Ok(riddle) => {
-            let member = visit.member.clone();
-            read_answer_or_why::<Value>(emoji_riddles::add(visit.engine(), member, riddle))
-                .await
-                .map_err(refused_by)
-        }
-        Err(failure) => Err(failure),
-    };
+    let sent = request.form::<EmojiRiddle>(EmojiRiddle::NAME);
+    let written = emoji_riddles::add_sent(&engine, &visit.member, sent, &request).await;
     show_riddles(
         &engine,
         &visit,
@@ -138,18 +142,9 @@ pub async fn change_riddle(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let written = match riddle_in(&request).await {
-        Ok(riddle) => {
-            let id = request.get_path("riddle_id").unwrap_or_default();
-            read_answer_or_why::<Value>(async {
-                let named = path_with("riddle_id", id)?;
-                emoji_riddles::change(visit.engine(), visit.member.clone(), named, riddle).await
-            })
-            .await
-            .map_err(refused_by)
-        }
-        Err(failure) => Err(failure),
-    };
+    let id = request.get_path("riddle_id").unwrap_or_default();
+    let sent = request.form::<EmojiRiddle>(EmojiRiddle::NAME);
+    let written = emoji_riddles::change_sent(&engine, &visit.member, id, sent, &request).await;
     show_riddles(
         &engine,
         &visit,
@@ -187,27 +182,13 @@ pub async fn remove_riddle(
     show(&engine, &visit, request, RIDDLES, &asked).await
 }
 
-async fn riddle_in(request: &Page) -> Result<JsonBody, Failure> {
-    let form = request.form::<WrittenRiddle>(WrittenRiddle::NAME);
-    match ValidationForm::try_form(form, request).await {
-        Ok(form) => match form.into_form().body() {
-            Some(body) => Ok(JsonBody(body)),
-            None => Err(Failure::refused(
-                StatusCode::BAD_REQUEST,
-                &text("fun_riddles_error_incomplete"),
-            )),
-        },
-        Err(form) => Err(why_refused(form.forms())),
-    }
-}
-
 /// The riddles, which say `said`, with an empty form to go on with when `is_added`; or
 /// why it was refused, the form staying as it is.
 async fn show_riddles(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
-    written: Result<Value, Failure>,
+    written: Result<(), Failure>,
     said: &str,
     is_added: bool,
 ) -> Result<Response, Failure> {

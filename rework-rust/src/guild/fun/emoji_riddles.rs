@@ -2,32 +2,29 @@
 //! members guess what a few emojis stand for.
 use runique::prelude::serde_json::{Value, json};
 use runique::{
+    http::request::Request as Page,
     prelude::*,
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use sea_orm::TransactionTrait;
+use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use super::{enter, note};
 use crate::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{
-        format::without_accents,
-        request::JsonBody,
-        response::Failure,
-        sent_values::{length, text},
-    },
+    common::{request::JsonBody, response::Failure, sent_values::text},
     entities::{
         fun_emoji_riddle::{ActiveModel, Column, Entity},
         fun_game_state as games,
     },
+    formulaires::{fun::EmojiRiddle, shared::why_refused},
     guild::{access::InGuild, network::data_server},
 };
 
 const MOST_RIDDLES: usize = 200;
-const MOST_ANSWERS: usize = 10;
-/// Of the emojis, and of each answer.
-const LONGEST: usize = 100;
+/// What the journal calls each deed.
+const ADDED: &str = "Ajout Rébus Emoji";
+const CHANGED: &str = "Modification Rébus Emoji";
 
 /// The riddles the bot brings, drawn with those of the staff.
 const GIVEN: [(&str, &[&str]); 12] = [
@@ -114,52 +111,15 @@ pub async fn read(
     Ok(Json(json!({ "riddles": riddles, "defaults": given })).into_response())
 }
 
-/// An answer as the bot compares it: without accents, case nor punctuation,
-/// in any writing.
-fn compared(answer: &str) -> String {
-    let kept: String = without_accents(answer)
-        .chars()
-        .filter(|letter| letter.is_alphanumeric() || *letter == ' ')
-        .collect();
-    kept.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
 fn written(body: &Value) -> Result<Written, Failure> {
-    let bad = |why: &str| refused(StatusCode::BAD_REQUEST, why);
+    let bad = |why: String| Failure::refused(StatusCode::BAD_REQUEST, &why);
     let emojis = text(body.get("emojis"));
-    if emojis.is_empty() {
-        return Err(bad("api.riddle_needs_emojis"));
-    }
-    if length(emojis) > LONGEST {
-        return Err(bad("api.riddle_too_long"));
-    }
-    let Some(sent) = body.get("answers").and_then(Value::as_array) else {
-        return Err(bad("api.riddle_needs_answer"));
-    };
-    let mut known = HashSet::new();
-    let mut answers = Vec::new();
-    for answer in sent.iter().filter_map(Value::as_str).map(str::trim) {
-        // Punctuation alone could never be guessed.
-        let key = compared(answer);
-        if key.is_empty() || known.contains(&key) {
-            continue;
-        }
-        if length(answer) > LONGEST {
-            return Err(bad("api.riddle_answer_too_long"));
-        }
-        known.insert(key);
-        answers.push(answer.to_string());
-    }
-    if answers.is_empty() {
-        return Err(bad("api.riddle_needs_answer"));
-    }
-    if answers.len() > MOST_ANSWERS {
-        let why = tf("api.riddle_too_many_answers", &[&MOST_ANSWERS.to_string()]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
-    }
+    EmojiRiddle::check_emojis(emojis).map_err(bad)?;
+    let sent = body.get("answers").and_then(Value::as_array);
+    let sent = sent.into_iter().flatten().filter_map(Value::as_str);
     Ok(Written {
         emojis: emojis.to_string(),
-        answers,
+        answers: EmojiRiddle::accepted(sent).map_err(bad)?,
     })
 }
 
@@ -180,6 +140,113 @@ fn told(riddle: &Written) -> String {
     format!("Rébus {emojis} ({} réponse(s) acceptée(s)).", answers.len())
 }
 
+/// Refuses a riddle more than the server can have, or one it has.
+fn check_has_room(emojis: &str, others: &[Riddle]) -> Result<(), Failure> {
+    check_is_new(emojis, others, None)?;
+    if others.len() < MOST_RIDDLES {
+        return Ok(());
+    }
+    let why = tf("api.riddle_too_many", &[&MOST_RIDDLES.to_string()]);
+    Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
+}
+
+/// The riddle `id` among `riddles`, which may take the emojis `emojis`.
+fn former<'a>(riddles: &'a [Riddle], id: &str, emojis: &str) -> Result<&'a Riddle, Failure> {
+    let former = riddles.iter().find(|known| known.id == id);
+    let former = former.ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.riddle_not_found"))?;
+    check_is_new(emojis, riddles, Some(id))?;
+    Ok(former)
+}
+
+/// Gives the riddle under way its new answers at once, not its emojis: the channel
+/// already shows the former ones. A given riddle may have the same emojis, hence the
+/// answers in the filter.
+async fn change_under_way(
+    transaction: &DatabaseTransaction,
+    data_id: &str,
+    former: &Riddle,
+    answers: &[String],
+) -> Result<(), Failure> {
+    let former_answers = serde_json::to_string(&former.answers)?;
+    let answers = serde_json::to_string(answers)?;
+    games::Entity::update_many()
+        .col_expr(games::Column::EmojiRiddleAnswer, Expr::value(answers))
+        .filter(games::Column::GuildId.eq(data_id))
+        .filter(games::Column::EmojiRiddleEmojis.eq(former.emojis.as_str()))
+        .filter(games::Column::EmojiRiddleAnswer.eq(former_answers))
+        .exec(transaction)
+        .await?;
+    Ok(())
+}
+
+/// Tells the journal that `riddle` is saved, and the bot to read it again.
+async fn saved(engine: &AEngine, member: &InGuild, action: &str, riddle: &Written) {
+    note(&engine.db, member, action, &told(riddle)).await;
+    forget_server_at_once(engine, &member.guild_id).await;
+}
+
+impl Written {
+    fn of(form: &EmojiRiddle) -> Self {
+        Self {
+            emojis: form.emojis(),
+            answers: form.answers(),
+        }
+    }
+}
+
+/// Adds the riddle `sent` from the page.
+pub async fn add_sent(
+    engine: &AEngine,
+    member: &InGuild,
+    mut sent: EmojiRiddle,
+    request: &Page,
+) -> Result<(), Failure> {
+    let db = &engine.db;
+    enter(db, member).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+    // Not a field: the member can't send it.
+    sent.add_value("guild_id", &data_id);
+    let form = valid(sent, request).await?;
+    let riddle = Written::of(&form);
+    check_has_room(&riddle.emojis, &of_server(db, &data_id).await?)?;
+    if let Err(form) = form.save(db).await {
+        return Err(why_refused(form.forms()));
+    }
+    saved(engine, member, ADDED, &riddle).await;
+    Ok(())
+}
+
+/// Changes the riddle `id` as `sent` from the page, whose address names it.
+pub async fn change_sent(
+    engine: &AEngine,
+    member: &InGuild,
+    id: &str,
+    sent: EmojiRiddle,
+    request: &Page,
+) -> Result<(), Failure> {
+    let db = &engine.db;
+    enter(db, member).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+    let form = valid(sent, request).await?;
+    let riddle = Written::of(&form);
+    let riddles = of_server(db, &data_id).await?;
+    let former = former(&riddles, id, &riddle.emojis)?;
+
+    let transaction = db.begin().await?;
+    if let Err(form) = form.save(&transaction).await {
+        return Err(why_refused(form.forms()));
+    }
+    change_under_way(&transaction, &data_id, former, &riddle.answers).await?;
+    transaction.commit().await?;
+    saved(engine, member, CHANGED, &riddle).await;
+    Ok(())
+}
+
+async fn valid(sent: EmojiRiddle, request: &Page) -> Result<ValidationForm<EmojiRiddle>, Failure> {
+    let form = ValidationForm::try_form(sent, request).await;
+    form.map_err(|form| why_refused(form.forms()))
+}
+
 pub async fn add(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
@@ -189,14 +256,9 @@ pub async fn add(
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
     let riddle = written(&body)?;
-    let others = of_server(db, &data_id).await?;
-    check_is_new(&riddle.emojis, &others, None)?;
-    if others.len() >= MOST_RIDDLES {
-        let why = tf("api.riddle_too_many", &[&MOST_RIDDLES.to_string()]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
-    }
+    check_has_room(&riddle.emojis, &of_server(db, &data_id).await?)?;
 
-    let saved = ActiveModel {
+    let row = ActiveModel {
         guild_id: Set(data_id),
         emojis: Set(riddle.emojis.clone()),
         answers: Set(Some(riddle.answers.clone())),
@@ -205,9 +267,8 @@ pub async fn add(
     .insert(db)
     .await?;
 
-    note(db, &member, "Ajout Rébus Emoji", &told(&riddle)).await;
-    let answer = json!({ "riddle": shown(&saved.id, &riddle.emojis, &riddle.answers) });
-    forget_server_at_once(&engine, &member.guild_id).await;
+    saved(&engine, &member, ADDED, &riddle).await;
+    let answer = json!({ "riddle": shown(&row.id, &riddle.emojis, &riddle.answers) });
     Ok((StatusCode::CREATED, Json(answer)).into_response())
 }
 
@@ -222,13 +283,8 @@ pub async fn change(
     let data_id = data_server(db, &member.guild_id).await;
     let riddle = written(&body)?;
     let riddles = of_server(db, &data_id).await?;
-    let Some(former) = riddles.iter().find(|known| known.id == riddle_id) else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.riddle_not_found"));
-    };
-    check_is_new(&riddle.emojis, &riddles, Some(&riddle_id))?;
+    let former = former(&riddles, &riddle_id, &riddle.emojis)?;
 
-    let former_answers = serde_json::to_string(&former.answers)?;
-    let answers = serde_json::to_string(&riddle.answers)?;
     let transaction = db.begin().await?;
     ActiveModel {
         id: Set(riddle_id.clone()),
@@ -238,21 +294,11 @@ pub async fn change(
     }
     .update(&transaction)
     .await?;
-    // The riddle under way takes the new answers at once, not its emojis: the
-    // channel already shows the former ones. A given riddle may have the same
-    // emojis, hence the answers in the filter.
-    games::Entity::update_many()
-        .col_expr(games::Column::EmojiRiddleAnswer, Expr::value(answers))
-        .filter(games::Column::GuildId.eq(data_id))
-        .filter(games::Column::EmojiRiddleEmojis.eq(former.emojis.as_str()))
-        .filter(games::Column::EmojiRiddleAnswer.eq(former_answers))
-        .exec(&transaction)
-        .await?;
+    change_under_way(&transaction, &data_id, former, &riddle.answers).await?;
     transaction.commit().await?;
 
-    note(db, &member, "Modification Rébus Emoji", &told(&riddle)).await;
+    saved(&engine, &member, CHANGED, &riddle).await;
     let answer = json!({ "riddle": shown(&riddle_id, &riddle.emojis, &riddle.answers) });
-    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(answer).into_response())
 }
 
