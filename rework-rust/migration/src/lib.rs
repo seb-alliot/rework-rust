@@ -492,6 +492,8 @@ mod m20261221_172249_create_wrapped_slide_reactions_table;
 mod m20261221_172249_create_wrapped_snapshots_table;
 mod m20261221_172249_create_youtube_channel_follows_table;
 mod m20261221_172249_extend_eihwaz_users_table;
+mod m20261223_174803_alter_staff_server_links_table;
+mod m20261223_232444_alter_banned_words_table;
 
 pub struct Migrator;
 
@@ -998,6 +1000,8 @@ impl MigratorTrait for Migrator {
             Box::new(m20261221_172249_create_wrapped_snapshots_table::Migration),
             Box::new(m20261221_172249_create_youtube_channel_follows_table::Migration),
             Box::new(m20261221_172249_extend_eihwaz_users_table::Migration),
+            Box::new(m20261223_174803_alter_staff_server_links_table::Migration),
+            Box::new(m20261223_232444_alter_banned_words_table::Migration),
         ]
     }
 }

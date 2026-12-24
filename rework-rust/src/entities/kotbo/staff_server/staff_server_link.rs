@@ -44,6 +44,9 @@ model! {
         recruitment_alert_channel_id: text [nullable],
         // Si true, les salons d'entretien de recrutement sont créés sur le serveur staff
         recruitment_on_staff_server: bool [default: false],
+        // Si true, le serveur staff a son propre planning, recrutement, etc. : le dashboard
+        // ne bascule plus sur le principal pour les pages Équipe
+        separate_staff_pages: bool [default: false],
         // Catégorie (staff) pour les salons d'entretien
         staff_recruitment_category_id: text [nullable],
         // Onboarding : invitation automatique au serveur staff au premier rôle staff

@@ -3151,6 +3151,7 @@
   "channel_health_all_channels_heading": "All analyzed channels",
   "channel_health_analysis_period": "{days}d of analysis",
   "channel_health_config_heading": "Monitor Configuration",
+  "channel_health_config_saved_toast": "Configuration saved",
   "channel_health_day_friday": "Friday",
   "channel_health_day_monday": "Monday",
   "channel_health_day_saturday": "Saturday",
@@ -20987,5 +20988,7 @@
   "onb_recap_categories": "categories",
   "onb_recap_channels": "channels",
   "onb_recap_roles": "roles",
-  "onb_structure_save_failed": "The structure couldn't be set up."
+  "onb_structure_save_failed": "The structure couldn't be set up.",
+  "staff_server_toggle_separate_pages_title": "Separate team pages on the staff server",
+  "staff_server_toggle_separate_pages_desc": "Planning, recruitment, etc. specific to the staff server, with no redirect to the main server's"
 }

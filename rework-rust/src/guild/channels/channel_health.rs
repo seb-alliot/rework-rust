@@ -32,12 +32,12 @@ const CHANNEL_HEALTH: &str = "channel_health";
 const MOST_WAITING: u64 = 50;
 const MOST_OF_HISTORY: u64 = 100;
 
-pub(super) enum Doing {
+pub(crate) enum Doing {
     Reading,
     Writing,
 }
 
-pub(super) async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> {
+pub(crate) async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> {
     let rights = Sections::of(db, member, CHANNEL_HEALTH)
         .await?
         .rights(CHANNEL_HEALTH);

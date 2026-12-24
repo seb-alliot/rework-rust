@@ -237,6 +237,9 @@ function addSearch(select) {
     if (list.hidden) showPicked();
   }).observe(select, { childList: true });
 
+  // Hidden, a required list would hold the form back without a word.
+  input.required = select.required;
+  select.required = false;
   // The label now leads to the search.
   select.id = `${id}-value`;
   select.hidden = true;

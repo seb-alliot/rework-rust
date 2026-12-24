@@ -1,0 +1,11 @@
+/* On the parent of the fields of a Runique form, when the page writes their
+   label itself: what Runique puts around a control disappears from the layout,
+   and the control takes its place in the row or the grid of the page. */
+.bare-fields > .field,
+.bare-fields > [id^="container_"],
+.bare-fields > [id^="container_"] > .field { display: contents; }
+
+/* The error goes on a line of its own, after the button. */
+.bare-fields:has(> .field > .field__error, > [id^="container_"] > .field > .field__error) { flex-wrap: wrap; }
+.bare-fields > .field > .field__error,
+.bare-fields > [id^="container_"] > .field > .field__error { grid-column: 1 / -1; justify-self: start; order: 1; width: 100%; margin-top: 0; }

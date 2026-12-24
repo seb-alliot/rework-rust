@@ -26,7 +26,7 @@ These are the current Tera component templates, grouped by domain:
 - **Economy:** `economy/{black_market,currency,difficulties,items,pace_figures,players,reset,settings,shop,shop_forms}`
 - **Game:** `rpg/{adventures,bestiary,dungeons,fields,fishing,guilds,monster_form,quests,raid,recipes,switch,titles}`, `rpg/tower/{clan,map_editor,overview,rewards,rules,shared,simulator,tower}`
 - **Feedback:** `feedback/{callout,empty_state,inline_feedback,instance_blocked_banner,missing_page,privacy_notice,reputation_announcement_preview,simple_mode_notice,discord_events_notice}`
-- **Forms:** `forms/{amount_range,choice,choice_cards,duration_presets,field,file_groups,filter_select,image_file,macro_field,member_search,mode_switch,multi_select,native_choice,number_field,optional_color,options,role_rights,save_bar,searchable_select,select_field,settings_row,step_slider,text_field,toggle,usual_or_own}`
+- **Forms:** `forms/{amount_range,choice,choice_cards,duration_presets,field,file_groups,filter_select,image_file,macro_field,member_search,mode_switch,multi_select,native_choice,number_field,optional_color,options,role_rights,save_bar,runique_field,searchable_select,select_field,settings_row,step_slider,text_field,toggle,usual_or_own}`
 - **Giveaways:** `giveaways/preview` (static layout; trusted server-rendered content)
 - **Layout/navigation:** `layout/{list_group,modal,section_card,settings_group}`; `navigation/{breadcrumbs,page_tabs}`
 - **Login/staff:** `login/dashboard_sketch`; `staff/warn_meter`

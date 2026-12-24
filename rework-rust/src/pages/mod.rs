@@ -6,6 +6,7 @@ pub mod administration;
 pub mod components;
 pub mod dashboard;
 pub mod evidence_file;
+pub mod forms_demo;
 pub mod last_server;
 pub mod login;
 pub mod member_space;

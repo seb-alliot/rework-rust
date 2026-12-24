@@ -1,10 +1,16 @@
 //! `/dashboard/{guild_id}/channel-health`: the channels that overflow and those
 //! that fade. The channels are only analysed when the member asks (`?run=1`).
+mod settings_form;
+
 use chrono_tz::Tz;
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
+    http::request::Request as Page,
     prelude::*,
 };
+
+pub use settings_form::save_settings;
+use settings_form::{SETTINGS_FORM, SettingsForm};
 
 use crate::common::response::Failure;
 use crate::guild::access::Own;
@@ -13,9 +19,8 @@ use crate::pages::dashboard::shared::route_answers::{read_answer, read_long_answ
 use crate::pages::dashboard::{
     layout::page_frame,
     shared::{
-        form_choices::{self, Choice, SelectOption, keeping},
         measures::PageTab,
-        member_visit::Visit,
+        member_visit::{Visit, render_page},
         page_links::{channel_sheet, link_to},
         translated_texts::{Texts, day, decimal, number, text, text_with, texts},
     },
@@ -45,35 +50,16 @@ const TEXTS: &[&str] = &[
     "channel_health_enable_monitor_btn",
     "channel_health_err_analysis",
     "channel_health_err_load",
-    "channel_health_field_archive_mode",
-    "channel_health_field_dead_msg_week",
-    "channel_health_field_digest_day",
-    "channel_health_field_digest_enabled",
-    "channel_health_field_enabled",
-    "channel_health_field_excluded_channels",
-    "channel_health_field_excluded_channels_help",
-    "channel_health_field_overload_msg_hour",
-    "channel_health_field_overload_unique_users",
-    "channel_health_field_period",
-    "channel_health_field_split_mode",
-    "channel_health_field_underused_msg_day",
-    "channel_health_field_underused_unique_users",
     "channel_health_history_heading",
-    "channel_health_init_config_btn",
     "channel_health_monitor_disabled_desc",
     "channel_health_monitor_disabled_title",
     "channel_health_no_alerts_desc",
     "channel_health_no_alerts_title",
     "channel_health_no_analysis_desc",
     "channel_health_no_analysis_title",
-    "channel_health_not_configured_desc",
     "channel_health_page_desc",
     "channel_health_page_title",
     "channel_health_run_analysis_btn",
-    "channel_health_section_digest",
-    "channel_health_section_excluded",
-    "channel_health_section_overload",
-    "channel_health_section_underuse",
     "channel_health_th_actions",
     "channel_health_th_channel",
     "channel_health_th_confidence",
@@ -84,7 +70,6 @@ const TEXTS: &[&str] = &[
     "channel_health_th_trend",
     "channel_health_th_type",
     "channel_health_th_users",
-    "common_save",
     "health_presets_desc",
     "mc_apply",
     "mp_module_off_title",
@@ -242,22 +227,6 @@ const OUTCOMES: [(&str, &str, &str); 4] = [
     ("EXPIRED", "channel_health_alert_status_expired", "neutral"),
 ];
 
-const MODES: [(&str, &str); 2] = [
-    ("NOTIFY", "channel_health_mode_notify_only"),
-    ("AUTO", "channel_health_mode_auto"),
-];
-
-/// From Sunday, `0` in the bot's settings.
-const DAYS: [&str; 7] = [
-    "channel_health_day_sunday",
-    "channel_health_day_monday",
-    "channel_health_day_tuesday",
-    "channel_health_day_wednesday",
-    "channel_health_day_thursday",
-    "channel_health_day_friday",
-    "channel_health_day_saturday",
-];
-
 #[derive(Default, Deserialize)]
 pub struct AskedTab {
     tab: Option<String>,
@@ -281,12 +250,6 @@ struct Answer {
 #[serde(rename_all = "camelCase")]
 struct Settings {
     enabled: bool,
-    split_mode: String,
-    archive_mode: String,
-    weekly_digest_enabled: bool,
-    weekly_digest_day: usize,
-    #[serde(default)]
-    excluded_channel_ids: Vec<String>,
     #[serde(flatten)]
     limits: Limits,
 }
@@ -328,7 +291,8 @@ struct Measured {
     confidence: Option<f64>,
 }
 
-/// What `pages/dashboard/configuration/channel_health.html` shows: the tab that isn't `None`.
+/// What `pages/dashboard/configuration/channel_health.html` shows: the tab that
+/// isn't `None`. The settings have their own `SettingsForm`.
 #[derive(Serialize)]
 struct HealthPage {
     is_off: bool,
@@ -341,7 +305,6 @@ struct HealthPage {
     presets: Option<Presets>,
     overview: Option<Overview>,
     alerts: Option<Alerts>,
-    form: Option<Form>,
     text: Texts,
 }
 
@@ -427,25 +390,12 @@ struct Raised {
     date: String,
 }
 
-#[derive(Serialize)]
-struct Form {
-    /// Never saved: the fields are those of the advised preset.
-    is_new: bool,
-    enabled: bool,
-    limits: Limits,
-    split_modes: Vec<SelectOption>,
-    archive_modes: Vec<SelectOption>,
-    channels: Vec<Choice>,
-    excluded: Vec<String>,
-    has_digest: bool,
-    days: Vec<SelectOption>,
-}
-
 pub async fn channel_health(
     Extension(engine): Extension<AEngine>,
     tab: Result<Path<AskedTab>, PathRejection>,
     asked: Result<Query<Asked>, QueryRejection>,
     visit: Visit,
+    request: Page,
 ) -> Result<Response, Failure> {
     let tab = tab.ok().and_then(|Path(AskedTab { tab })| tab);
     let Some((tab, ..)) = Tab::ALL
@@ -456,22 +406,30 @@ pub async fn channel_health(
     };
     let Query(asked) = asked.unwrap_or_default();
     let runs = tab == Tab::Overview && asked.run.is_some();
-    let (shell, answer, zone, channels, analysis) = tokio::join!(
-        page_frame::load(&engine, &visit.member, PATH),
+    let settings = if tab == Tab::Config {
+        Some(SettingsForm::of(&request, &visit).await?)
+    } else {
+        None
+    };
+    show(&engine, &visit, request, tab, runs, settings).await
+}
+
+/// The whole page, `settings` being those of its tab `Config`.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    mut request: Page,
+    tab: Tab,
+    runs: bool,
+    settings: Option<SettingsForm>,
+) -> Result<Response, Failure> {
+    let (shell, answer, zone, analysis) = tokio::join!(
+        page_frame::load(engine, &visit.member, PATH),
         read_answer::<Answer>(channel_health::read(
             visit.engine(),
             Own(visit.member.clone())
         )),
-        visit.timezone(&engine),
-        async {
-            if tab == Tab::Config {
-                form_choices::writable_channels(&visit)
-                    .await
-                    .unwrap_or_default()
-            } else {
-                Vec::new()
-            }
-        },
+        visit.timezone(engine),
         async {
             if runs {
                 let member = Own(visit.member.clone());
@@ -504,7 +462,6 @@ pub async fn channel_health(
         presets: None,
         overview: None,
         alerts: None,
-        form: None,
         text: texts(TEXTS),
     };
     if let Some(answer) = answer {
@@ -539,10 +496,14 @@ pub async fn channel_health(
                     history: shown(answer.history),
                 });
             }
-            Tab::Config => page.form = Some(Form::of(answer.config, channels)),
+            Tab::Config => {
+                if let Some(settings) = &settings {
+                    request.context.insert(SETTINGS_FORM, settings);
+                }
+            }
         }
     }
-    Ok(visit.show(TEMPLATE, &shell, MODULE, &page).await)
+    Ok(render_page(request, TEMPLATE, Some(&shell), MODULE, &page))
 }
 
 impl Presets {
@@ -673,51 +634,6 @@ impl Alert {
             status: outcome.map_or(self.status, |(_, name, _)| text(name)),
             tone: outcome.map_or("neutral", |(.., tone)| tone),
             date: day(&self.created_at, zone),
-        }
-    }
-}
-
-impl Form {
-    /// Without `saved`, what a server starts with.
-    fn of(saved: Option<Settings>, channels: Vec<Choice>) -> Self {
-        let is_new = saved.is_none();
-        let settings = saved.unwrap_or(Settings {
-            enabled: true,
-            split_mode: MODES[0].0.to_owned(),
-            archive_mode: MODES[0].0.to_owned(),
-            weekly_digest_enabled: true,
-            weekly_digest_day: 1,
-            excluded_channel_ids: Vec::new(),
-            limits: BALANCED.limits,
-        });
-        let modes = |picked: &str| {
-            MODES
-                .iter()
-                .map(|(mode, name)| SelectOption::of(mode, name, *mode == picked))
-                .collect()
-        };
-        let excluded: Vec<_> = settings
-            .excluded_channel_ids
-            .iter()
-            .cloned()
-            .map(Some)
-            .collect();
-        Self {
-            is_new,
-            enabled: settings.enabled,
-            limits: settings.limits,
-            split_modes: modes(&settings.split_mode),
-            archive_modes: modes(&settings.archive_mode),
-            channels: keeping(channels, &excluded.iter().collect::<Vec<_>>(), ""),
-            excluded: settings.excluded_channel_ids,
-            has_digest: settings.weekly_digest_enabled,
-            days: DAYS
-                .iter()
-                .enumerate()
-                .map(|(day, name)| {
-                    SelectOption::of(&day.to_string(), name, day == settings.weekly_digest_day)
-                })
-                .collect(),
         }
     }
 }

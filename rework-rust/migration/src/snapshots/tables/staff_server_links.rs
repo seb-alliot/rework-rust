@@ -25,6 +25,7 @@ async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
                     .col(ColumnDef::new(Alias::new("internalReportChannelId")).string().null())
                     .col(ColumnDef::new(Alias::new("recruitmentAlertChannelId")).string().null())
                     .col(ColumnDef::new(Alias::new("recruitmentOnStaffServer")).boolean().not_null().default(false))
+                    .col(ColumnDef::new(Alias::new("separateStaffPages")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("staffRecruitmentCategoryId")).string().null())
                     .col(ColumnDef::new(Alias::new("onboardingInviteEnabled")).boolean().not_null().default(false))
                     .col(ColumnDef::new(Alias::new("onboardingInviteChannelId")).string().null())

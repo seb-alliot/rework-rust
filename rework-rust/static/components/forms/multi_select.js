@@ -49,9 +49,14 @@ function enhance(select) {
   // `data-most`: how many at most, `data-full` being what to say then.
   const most = Number(select.dataset.most ?? Infinity);
   const isFull = () => selected().length >= most;
+  // Hidden, a required list would hold the form back without a word: the search
+  // is required instead, while nothing is picked.
+  const isRequired = select.required;
+  select.required = false;
 
   function drawPills() {
     input.disabled = select.disabled || isFull();
+    input.required = isRequired && !selected().length;
     input.placeholder = isFull() ? select.dataset.full : select.dataset.placeholder || '';
     for (const pill of wrapper.querySelectorAll('.multi-select__pill')) pill.remove();
     for (const option of selected()) {

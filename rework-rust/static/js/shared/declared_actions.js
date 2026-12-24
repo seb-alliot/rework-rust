@@ -209,8 +209,11 @@ const isFilled = (field) => (field.type === 'checkbox' ? field.checked : String(
 // A part with its own address isn't sent with its form.
 const belongsTo = (form, element) => [null, form].includes(element.closest('[data-also-writes]'));
 
+// Sent in a header, and renewed while the page is open: never an edit.
+const TOKEN = 'csrf_token';
+
 const sentFields = (form) => [...form.elements].filter((field) =>
-  field.name && belongsTo(form, field) && !field.matches(':disabled') && !('unsent' in field.dataset) && !('ifChanged' in field.dataset && isAsOpened(field)) && (field.type !== 'radio' || field.checked));
+  field.name && field.name !== TOKEN && belongsTo(form, field) && !field.matches(':disabled') && !('unsent' in field.dataset) && !('ifChanged' in field.dataset && isAsOpened(field)) && (field.type !== 'radio' || field.checked));
 
 /** What to say of the first group left empty, if any. */
 function whatIsMissing(element) {
@@ -305,6 +308,16 @@ function showEdits(form) {
 export function markSaved(form) {
   saved.set(form, contentOf(form));
   showEdits(form);
+}
+
+/** Guards `fresh`, drawn by the server in the place of `form`: its edits are still
+ * those made since the last save. */
+export function guardInstead(form, fresh) {
+  if (!saved.has(form)) return;
+  const content = isEdited(form) ? saved.get(form) : contentOf(fresh);
+  saved.delete(form);
+  saved.set(fresh, content);
+  showEdits(fresh);
 }
 
 saved.forEach((_, form) => showEdits(form));

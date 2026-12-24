@@ -1,7 +1,7 @@
 //! The pages written with Tera, in `templates/`.
 use crate::pages::{
-    administration, components, dashboard, evidence_file, login, member_space, my_servers,
-    my_wrapped, not_found::instead_of_nothing, public_pages, public_profile, shop,
+    administration, components, dashboard, evidence_file, forms_demo, login, member_space,
+    my_servers, my_wrapped, not_found::instead_of_nothing, public_pages, public_profile, shop,
 };
 use runique::{
     axum::{handler::Handler, middleware::from_fn, routing::MethodRouter},
@@ -178,7 +178,7 @@ fn in_dashboard() -> Routes {
         "/dashboard/{guild_id}/daily-algo" => page(dashboard::general::retired_feature::daily_algo), name = "server_daily_algo",
         "/dashboard/{guild_id}/daily-algo/{*rest}" => page(dashboard::general::retired_feature::daily_algo), name = "server_daily_algo_rest",
         "/dashboard/{guild_id}/channel-health" => page(dashboard::configuration::channel_health::channel_health), name = "server_channel_health",
-        "/dashboard/{guild_id}/channel-health/{tab}" => page(dashboard::configuration::channel_health::channel_health), name = "server_channel_health_tab",
+        "/dashboard/{guild_id}/channel-health/{tab}" => page(dashboard::configuration::channel_health::channel_health).post(dashboard::configuration::channel_health::save_settings), name = "server_channel_health_tab",
         "/dashboard/{guild_id}/channels-management" => page(dashboard::configuration::channels_management::channels_management), name = "server_channels",
         "/dashboard/{guild_id}/channels-management/{tab}" => page(dashboard::configuration::channels_management::channels_management), name = "server_channels_tab",
         "/dashboard/{guild_id}/network" => page(dashboard::integrations::server_network::network), name = "server_network",
@@ -227,6 +227,7 @@ fn in_dashboard() -> Routes {
         "/dashboard/{guild_id}/tournaments/studio" => page(dashboard::community::tournaments::studio_format), name = "server_tournaments_studio",
         "/dashboard/{guild_id}/updates" => page(dashboard::general::kotbo_updates::updates), name = "server_updates",
         "/dev/components" => page(components::components_page), name = "components",
+        "/dev/formulaires" => page(forms_demo::forms_page), name = "forms_demo",
     }
 }
 

@@ -1,0 +1,4 @@
+/* A color and its code side by side (`src/form_fields/color.html`). */
+.color-code { display: flex; align-items: center; gap: 0.5rem; }
+.color-code .color-input { flex: none; }
+.color-code .input { flex: 1; min-width: 0; font-family: ui-monospace, monospace; }

@@ -227,12 +227,13 @@ impl View {
         }
     }
 
+    /// The segments count every server, whatever the dates: no period there.
     fn has_period(self) -> bool {
-        !matches!(self, Self::Retention | Self::Alerts)
+        !matches!(self, Self::Segments | Self::Retention | Self::Alerts)
     }
 
     fn compares(self) -> bool {
-        self.has_period() && self != Self::Segments
+        self.has_period()
     }
 
     /// The alerts aren't a table: their file said the view wasn't known.

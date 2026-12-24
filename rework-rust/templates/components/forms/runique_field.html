@@ -1,0 +1,22 @@
+{# What surrounds the control of a field of a Runique form (`src/form_fields/`):
+   `field`, which may have no label, and keeps its hint beside its error. The
+   control has the id `id`, and `aria-describedby` with `{id}-help` when there
+   is a hint or an error, preceded by `{id}-hint` when there are both. #}
+{% component runique_field(id: string, label: string = "", hint: string = "", error: string = "", required: bool = false) %}
+{% set control -%}
+    {{ body }}
+    {% if hint and error %}<p class="field__hint" id="{{ id }}-hint">{{ hint }}</p>{% endif %}
+{%- endset %}
+{% if label %}
+    {% <field id={id} label={label} hint={hint} error={error} required={required}> %}{{ control }}{% </field> %}
+{% else %}
+    <div class="field">
+        {{ control }}
+        {% if error %}
+            <p class="field__error" id="{{ id }}-help">{{ error }}</p>
+        {% elif hint %}
+            <p class="field__hint" id="{{ id }}-help">{{ hint }}</p>
+        {% endif %}
+    </div>
+{% endif %}
+{% endcomponent runique_field %}

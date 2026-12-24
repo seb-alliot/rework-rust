@@ -32,3 +32,4 @@ TODO.md
 
 # Sauvegardes de la base : données réelles, jamais dans git
 /backups/
+.RESUME_PORTAGE.md

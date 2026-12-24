@@ -20,6 +20,10 @@ model! {
         belongs_to: Guild via guild_id [cascade, cascade] as "banned_words_guildId_fkey",
     },
     meta: {
+        // Two sends of the same word at once: the database keeps one.
+        unique_together: [
+            (guild_id, word) as "banned_words_guildId_word_key",
+        ],
         indexes: [
             (guild_id, word) as "banned_words_guildId_word_idx",
             (guild_id, enabled) as "banned_words_guildId_enabled_idx",

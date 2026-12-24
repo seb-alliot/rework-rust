@@ -34,31 +34,41 @@ struct Refused {
 
 /// What `answer`, the call of a route, gives; `None` when it refuses, fails or takes
 /// too long.
-pub async fn read_answer<T: DeserializeOwned>(
+///
+/// The call of a route is a large future. These readers put it on the heap as
+/// they receive it, and aren't `async` themselves so that it isn't copied into
+/// one more: each layer it went through by value kept its own copy on the
+/// stack of the page, which overflowed the 2 MiB of a worker thread.
+pub fn read_answer<T: DeserializeOwned>(
     answer: impl Future<Output = impl IntoResponse>,
-) -> Option<T> {
-    read_answer_or_why(answer).await.ok()
+) -> impl Future<Output = Option<T>> {
+    let answer = Box::pin(answer);
+    async move { read_within(PATIENCE, answer).await.ok() }
 }
 
 /// The same for a page that has nothing to show without it: thirty seconds.
-pub async fn read_long_answer<T: DeserializeOwned>(
+pub fn read_long_answer<T: DeserializeOwned>(
     answer: impl Future<Output = impl IntoResponse>,
-) -> Option<T> {
-    read_within(LONG_PATIENCE, answer).await.ok()
+) -> impl Future<Output = Option<T>> {
+    let answer = Box::pin(answer);
+    async move { read_within(LONG_PATIENCE, answer).await.ok() }
 }
 
 /// The same as `read_long_answer` for a page that shows why it has nothing: the
 /// error is what to tell the member.
-pub async fn read_long_answer_or_say<T: DeserializeOwned>(
+pub fn read_long_answer_or_say<T: DeserializeOwned>(
     answer: impl Future<Output = impl IntoResponse>,
-) -> Result<T, String> {
-    read_within(LONG_PATIENCE, answer).await.map_err(|refusal| {
-        if refusal.status == StatusCode::GATEWAY_TIMEOUT {
-            refusal_texts::too_long()
-        } else {
-            refusal_texts::why(refusal)
-        }
-    })
+) -> impl Future<Output = Result<T, String>> {
+    let answer = Box::pin(answer);
+    async move {
+        read_within(LONG_PATIENCE, answer).await.map_err(|refusal| {
+            if refusal.status == StatusCode::GATEWAY_TIMEOUT {
+                refusal_texts::too_long()
+            } else {
+                refusal_texts::why(refusal)
+            }
+        })
+    }
 }
 
 /// What `/state` gives the member of the settings of their server.
@@ -73,10 +83,11 @@ pub async fn read_state<T: DeserializeOwned>(visit: &Visit) -> Option<T> {
 
 /// The same for a page that tells the refusals apart: 504 for what takes too long,
 /// 502 for what isn't what the page reads.
-pub async fn read_answer_or_why<T: DeserializeOwned>(
+pub fn read_answer_or_why<T: DeserializeOwned>(
     answer: impl Future<Output = impl IntoResponse>,
-) -> Result<T, Refusal> {
-    read_within(PATIENCE, answer).await
+) -> impl Future<Output = Result<T, Refusal>> {
+    let answer = Box::pin(answer);
+    async move { read_within(PATIENCE, answer).await }
 }
 
 async fn read_within<T: DeserializeOwned>(

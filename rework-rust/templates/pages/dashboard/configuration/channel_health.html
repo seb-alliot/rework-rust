@@ -254,117 +254,14 @@
                         </div>
                         {% </section_card> %}
                     {% endif %}
-                {% elif page.form %}
-                    {% set form = page.form %}{% set limits = form.limits %}
-                    {% if form.is_new %}{{ <callout text={text.channel_health_not_configured_desc} /> }}{% endif %}
-                    <form class="stack"
-                          data-writes="PUT {{ page.api }}/config"
-                          data-numbers="analysisPeriodDays overloadMsgPerHour overloadUniqueUsers underusedMsgPerDay underusedUniqueUsers deadMsgPerWeek weeklyDigestDay"
-                          data-tells-why
-                          data-guards>
-                        {% <section_card title={text.channel_health_config_heading} icon="settings"> %}
-                        <div class="stack">
-                            {% <settings_row label={text.channel_health_field_enabled}> %}{{ <toggle
-                                name="enabled"
-                                label={text.channel_health_field_enabled}
-                                checked={form.enabled}
-                            /> }}{% </settings_row> %}
-                            <div class="field-pair">
-                                {{ <number_field
-                                    id="period"
-                                    name="analysisPeriodDays"
-                                    label={text.channel_health_field_period}
-                                    value={limits.analysisPeriodDays}
-                                    min={7}
-                                    max={90}
-                                /> }}
-                                {{ <options id="split-mode" name="splitMode" label={text.channel_health_field_split_mode} options={form.split_modes} /> }}
-                                {{ <options
-                                    id="archive-mode"
-                                    name="archiveMode"
-                                    label={text.channel_health_field_archive_mode}
-                                    options={form.archive_modes}
-                                /> }}
-                            </div>
-                        </div>
-                        {% </section_card> %}
-                        {% <section_card title={text.channel_health_section_excluded} icon="funnel-x"> %}
-                        {% <field
-                            id="excluded"
-                            label={text.channel_health_field_excluded_channels}
-                            hint={text.channel_health_field_excluded_channels_help}
-                        > %}{{ <multi_select
-                            id="excluded"
-                            name="excludedChannelIds"
-                            options={form.channels}
-                            values={form.excluded}
-                            described_by="excluded-help"
-                        /> }}{% </field> %}
-                        {% </section_card> %}
-                        {% <section_card title={text.channel_health_section_overload} icon="alert-triangle"> %}
-                        <div class="field-pair">
-                            {{ <number_field
-                                id="overload-messages"
-                                name="overloadMsgPerHour"
-                                label={text.channel_health_field_overload_msg_hour}
-                                value={limits.overloadMsgPerHour}
-                                min={10}
-                            /> }}
-                            {{ <number_field
-                                id="overload-users"
-                                name="overloadUniqueUsers"
-                                label={text.channel_health_field_overload_unique_users}
-                                value={limits.overloadUniqueUsers}
-                                min={5}
-                            /> }}
-                        </div>
-                        {% </section_card> %}
-                        {% <section_card title={text.channel_health_section_underuse} icon="alert-circle"> %}
-                        <div class="field-pair">
-                            {{ <number_field
-                                id="underused-messages"
-                                name="underusedMsgPerDay"
-                                label={text.channel_health_field_underused_msg_day}
-                                value={limits.underusedMsgPerDay}
-                                min={1}
-                            /> }}
-                            {{ <number_field
-                                id="underused-users"
-                                name="underusedUniqueUsers"
-                                label={text.channel_health_field_underused_unique_users}
-                                value={limits.underusedUniqueUsers}
-                                min={1}
-                            /> }}
-                            {{ <number_field
-                                id="dead-messages"
-                                name="deadMsgPerWeek"
-                                label={text.channel_health_field_dead_msg_week}
-                                value={limits.deadMsgPerWeek}
-                            /> }}
-                        </div>
-                        {% </section_card> %}
-                        {% <section_card title={text.channel_health_section_digest} icon="mail"> %}
-                        <div class="stack">
-                            {% <settings_row label={text.channel_health_field_digest_enabled}> %}{{ <toggle
-                                name="weeklyDigestEnabled"
-                                label={text.channel_health_field_digest_enabled}
-                                checked={form.has_digest}
-                            /> }}{% </settings_row> %}
-                            {{ <options id="digest-day" name="weeklyDigestDay" label={text.channel_health_field_digest_day} options={form.days} /> }}
-                        </div>
-                        {% </section_card> %}
-                        {% set save = text.common_save %}
-                        {% if form.is_new %}
-                            {% set save = text.channel_health_init_config_btn %}
-                        {% endif %}
-                        {{ <save_bar label={save} refused="" may_save={true} /> }}
-                    </form>
+                {% elif health_form is defined %}
+                    {% include "pages/dashboard/configuration/_channel_health_form.html" %}
                 {% endif %}
             </div>
         {% endif %}
     {% endblock content %}
     {% block scripts %}
-        {% if channel_health.form %}
+        {% if health_form is defined %}
             <script {% csp %}
                     type="module"
                     src='{% static "components/forms/multi_select.js" %}'></script>

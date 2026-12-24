@@ -1,0 +1,7 @@
+{# What is wrong with the form itself, above its fields. Runique's sheet isn't
+   linked: no field here uses its classes. #}
+{% component form.component.errors(
+    errors: array,
+) -%}
+{% for error in errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+{%- endcomponent form.component.errors %}

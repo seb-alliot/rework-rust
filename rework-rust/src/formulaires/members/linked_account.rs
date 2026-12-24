@@ -1,0 +1,51 @@
+//! `POST /api/dashboard/guilds/{guild_id}/members/{user_id}/link`: tells that
+//! two accounts are of the same person (`guild::members::double_accounts::pairing`).
+use runique::{prelude::*, translation::t};
+
+use super::pair::{FIRST, SECOND, sort};
+use crate::{
+    entities::linked_account,
+    formulaires::shared::{leave_labels_to_page, sent_as},
+};
+
+/// The reason kept when none is given.
+const USUAL_REASON: &str = "Action Administrateur (Dashboard)";
+
+#[form(schema = linked_account, fields = [user2_id, reason, user1_id])]
+pub struct LinkedAccount;
+
+impl LinkedAccount {
+    pub const NAME: &'static str = "link";
+}
+
+#[async_trait]
+impl RuniqueForm for LinkedAccount {
+    fn customize(form: &mut Forms) {
+        form.field(&HiddenField::new(FIRST));
+        leave_labels_to_page(form);
+        sent_as(form, SECOND, "targetAccountId");
+        if let Some(other) = form.field_mut(SECOND) {
+            other.set_required(true, Some(&t("api.link_target_missing")));
+        }
+        form.field_placeholder(SECOND, "123456789012345678")
+            .field_attr(SECOND, "inputmode", "numeric")
+            .field_attr(SECOND, "autocomplete", "off")
+            .field_placeholder("reason", &t("dashboard.mcm_link_reason_placeholder"))
+            .field_attr("reason", "autocomplete", "off");
+    }
+
+    async fn clean_field(&mut self, name: &str) -> bool {
+        if name == "reason" && self.cleaned::<String>(name).is_none() {
+            self.add_value(name, USUAL_REASON);
+        }
+        true
+    }
+
+    async fn clean(&mut self) -> Result<(), StrMap> {
+        if self.cleaned::<String>(FIRST) == self.cleaned::<String>(SECOND) {
+            let why = t("api.link_same_account").into_owned();
+            return Err(StrMap::from([(SECOND.to_string(), why)]));
+        }
+        sort(self)
+    }
+}

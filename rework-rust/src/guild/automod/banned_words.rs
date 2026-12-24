@@ -9,6 +9,7 @@ use runique::{
     translation::{Lang, t, tf},
     utils::aliases::ADb,
 };
+use sea_orm::SqlErr;
 
 use crate::guild::{
     access::{InGuild, Own},
@@ -132,8 +133,7 @@ pub async fn add(
         .count(db)
         .await?;
     if already > 0 {
-        let why = t("api.banned_word_exists");
-        return Err(Failure::refused(StatusCode::CONFLICT, &why));
+        return Err(already_there());
     }
 
     let added = banned_word::ActiveModel {
@@ -143,7 +143,13 @@ pub async fn add(
         ..Default::default()
     }
     .insert(db)
-    .await?;
+    .await
+    // The same word sent twice at once: the second passes the count above,
+    // and the database refuses it.
+    .map_err(|error| match error.sql_err() {
+        Some(SqlErr::UniqueConstraintViolation(_)) => already_there(),
+        _ => error.into(),
+    })?;
 
     told(&engine, &member.guild_id).await;
     let entry = journal::Entry {
@@ -283,6 +289,11 @@ async fn word_of_server(db: &ADb, data_id: &str, word_id: &str) -> Result<Option
 
 fn refused(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &t(why))
+}
+
+/// The server already bans that word.
+fn already_there() -> Failure {
+    Failure::refused(StatusCode::CONFLICT, &t("api.banned_word_exists"))
 }
 
 /// The words `listed` keeps, by category then in alphabetical order.

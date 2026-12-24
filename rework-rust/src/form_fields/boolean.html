@@ -1,0 +1,40 @@
+{# A setting on or off, its switch beside its label. One radio button alone is a
+   card, like those of a group. #}
+{% component form.component.boolean(
+    field: map,
+    form: map,
+    readonly: map,
+    disabled: map,
+    input_type: string,
+    checked: bool,
+    checked_value: string,
+) -%}
+{% set id = "id_" ~ form.name ~ "-" ~ field.name %}
+{% set control -%}
+<input {% if input_type == "checkbox" %}class="toggle{% if field.html_attributes.class %} {{ field.html_attributes.class }}{% endif %}"{% elif field.html_attributes.class %}class="{{ field.html_attributes.class }}"{% endif %}
+       type="{{ input_type }}"
+       name="{{ field.name }}"
+       id="{{ id }}"
+       value="{{ checked_value }}"
+       {% if checked %}checked{% endif %}
+       {% for key, value in field.html_attributes %}{% if key != "class" %}{{ key }}="{{ value }}" {% endif %}{% endfor %}
+       {% if field.is_required.choice %}required{% endif %}
+       {# HTML ignores `readonly` on this control: locked is `disabled`. #}
+       {% if readonly.choice or disabled.choice %}disabled{% endif %}
+       {% if input_type == "checkbox" %}role="switch"{% endif %}
+       {% if field.error %}aria-invalid="true" aria-describedby="{{ id }}-help"{% endif %}>
+{%- endset %}
+{% set label -%}
+{{ field.label }}{% if field.is_required.choice %} <span class="field__required" aria-hidden="true">*</span>{% endif %}
+{%- endset %}
+<div class="field">
+    {% if not field.label %}
+        {{ control }}
+    {% elif input_type == "checkbox" %}
+        {% <settings_row label={label} label_for={id}> %}{{ control }}{% </settings_row> %}
+    {% else %}
+        <label class="choice-card">{{ control }}<span class="choice-card__label">{{ label }}</span></label>
+    {% endif %}
+    {% if field.error %}<p class="field__error" id="{{ id }}-help">{{ field.error }}</p>{% endif %}
+</div>
+{%- endcomponent form.component.boolean %}

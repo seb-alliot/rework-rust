@@ -7,6 +7,8 @@ mod cache;
 mod common;
 mod discord;
 mod entities;
+mod form_fields;
+mod formulaires;
 mod frontend;
 mod guild;
 mod health;
@@ -62,6 +64,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         None => {
             eprintln!("REDIS_URL et REDIS_HOST absents : connexion au dashboard impossible")
         }
+    }
+
+    // The forms Runique renders, with Kotbo's look.
+    for (field, content) in form_fields::FIELDS {
+        app = app.with_component(field, content);
     }
 
     let app = app

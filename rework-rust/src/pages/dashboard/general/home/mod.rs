@@ -241,7 +241,8 @@ pub async fn home(
     let (tasks, agenda, blocks) = tokio::join!(
         read_answer::<HomeTasks>(waiting::read(visit.engine(), visit.member.clone())),
         Agenda::ask(&visit, &state, &zone),
-        blocks::load(&from, &shown),
+        // On the heap: with every block of the page in it, it is the largest.
+        Box::pin(blocks::load(&from, &shown)),
     );
     let blocks = blocks?;
     let todo = tasks.map(|tasks| Todo::of(tasks, &saved.aside, visit.guild_id()));

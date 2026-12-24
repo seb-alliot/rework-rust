@@ -3151,6 +3151,7 @@
   "channel_health_all_channels_heading": "Tous les salons analysés",
   "channel_health_analysis_period": "{days}j d'analyse",
   "channel_health_config_heading": "Configuration du moniteur",
+  "channel_health_config_saved_toast": "Configuration sauvegardée",
   "channel_health_day_friday": "Vendredi",
   "channel_health_day_monday": "Lundi",
   "channel_health_day_saturday": "Samedi",
@@ -20987,5 +20988,7 @@
   "onb_recap_categories": "catégories",
   "onb_recap_channels": "salons",
   "onb_recap_roles": "rôles",
-  "onb_structure_save_failed": "La structure n'a pas pu être posée."
+  "onb_structure_save_failed": "La structure n'a pas pu être posée.",
+  "staff_server_toggle_separate_pages_title": "Pages Équipe séparées sur le serveur staff",
+  "staff_server_toggle_separate_pages_desc": "Planning, recrutement, etc. propres au serveur staff, sans renvoi vers ceux du principal"
 }

@@ -7,6 +7,7 @@ pub mod discord_conversation;
 pub mod discord_text;
 pub mod emojis;
 pub mod form_choices;
+pub mod htmx_forms;
 pub mod icon_names;
 pub mod initial_avatars;
 pub mod list_pins;

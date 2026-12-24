@@ -1,0 +1,41 @@
+{# A date, a time, both, or a duration in seconds. #}
+{% component form.component.datetime(
+    field: map,
+    form: map,
+    readonly: map,
+    disabled: map,
+    min_date: string = none,
+    max_date: string = none,
+    min_time: string = none,
+    max_time: string = none,
+    min_datetime: string = none,
+    max_datetime: string = none,
+    min_seconds: integer = none,
+    max_seconds: integer = none,
+    field_hint: string = none,
+) -%}
+{% set id = "id_" ~ form.name ~ "-" ~ field.name %}
+{% <runique_field id={id} label={field.label} hint={field_hint or ""} error={field.error or ""} required={field.is_required.choice}> %}
+<input class="input{% if field.html_attributes.class %} {{ field.html_attributes.class }}{% endif %}"
+       type="{{ field.type_field }}"
+       name="{{ field.name }}"
+       id="{{ id }}"
+       value="{{ field.value }}"
+       {% if field.placeholder %}placeholder="{{ field.placeholder }}"{% endif %}
+       {% if min_date %}min="{{ min_date }}"{% endif %}
+       {% if max_date %}max="{{ max_date }}"{% endif %}
+       {% if min_time %}min="{{ min_time }}"{% endif %}
+       {% if max_time %}max="{{ max_time }}"{% endif %}
+       {% if min_datetime %}min="{{ min_datetime }}"{% endif %}
+       {% if max_datetime %}max="{{ max_datetime }}"{% endif %}
+       {% if min_seconds is not none %}min="{{ min_seconds }}"{% endif %}
+       {% if max_seconds is not none %}max="{{ max_seconds }}"{% endif %}
+       {% if readonly.choice %}readonly{% endif %}
+       {% if disabled.choice %}disabled{% endif %}
+       {% if field.type_field == "number" %}step="1"{% endif %}
+       {% if field.is_required.choice %}required{% endif %}
+       {% for key, value in field.html_attributes %}{% if key != "class" %}{{ key }}="{{ value }}" {% endif %}{% endfor %}
+       {% if field.error %}aria-invalid="true"{% endif %}
+       {% if field.error and field_hint %}aria-describedby="{{ id }}-hint {{ id }}-help"{% elif field.error or field_hint %}aria-describedby="{{ id }}-help"{% endif %}>
+{% </runique_field> %}
+{%- endcomponent form.component.datetime %}

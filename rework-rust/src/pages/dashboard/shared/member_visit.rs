@@ -18,8 +18,12 @@ use crate::{
     bot::relay::{Refusal, read_from_bot, read_from_bot_or_why},
     common::db::read_column,
     entities::guild,
-    guild::access::InGuild,
-    pages::dashboard::{layout::page_frame::Shell, shared::refusal_texts, turned_away},
+    guild::access::{InGuild, Own},
+    pages::dashboard::{
+        layout::page_frame::Shell,
+        shared::{htmx_forms::is_from_htmx, refusal_texts},
+        turned_away,
+    },
 };
 
 /// A page holds its member's data and their CSRF token.
@@ -37,6 +41,10 @@ pub struct Visit {
     parts: Parts,
 }
 
+/// The same for a form some members may send without the right to change the
+/// settings (`access::Own`): its handler checks what they may write.
+pub struct OwnVisit(pub Visit);
+
 impl<S: Send + Sync> FromRequestParts<S> for Visit {
     type Rejection = Response;
 
@@ -44,9 +52,36 @@ impl<S: Send + Sync> FromRequestParts<S> for Visit {
         parts: &mut Parts,
         state: &S,
     ) -> std::result::Result<Self, Response> {
-        let member = InGuild::from_request_parts(parts, state)
-            .await
-            .map_err(|refusal| turned_away(refusal, &parts.uri))?;
+        let member = InGuild::from_request_parts(parts, state).await;
+        Self::of(member, parts)
+    }
+}
+
+impl<S: Send + Sync> FromRequestParts<S> for OwnVisit {
+    type Rejection = Response;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &S,
+    ) -> std::result::Result<Self, Response> {
+        let member = Own::from_request_parts(parts, state).await;
+        Visit::of(member.map(|Own(member)| member), parts).map(Self)
+    }
+}
+
+impl Visit {
+    fn of(
+        member: std::result::Result<InGuild, Response>,
+        parts: &Parts,
+    ) -> std::result::Result<Self, Response> {
+        let member = member.map_err(|refusal| {
+            // htmx would follow the redirection and put that page in the form.
+            if is_from_htmx(&parts.headers) {
+                refusal
+            } else {
+                turned_away(refusal, &parts.uri)
+            }
+        })?;
         let Some(engine) = parts.extensions.get::<AEngine>().cloned() else {
             return Err(StatusCode::INTERNAL_SERVER_ERROR.into_response());
         };
@@ -56,9 +91,7 @@ impl<S: Send + Sync> FromRequestParts<S> for Visit {
             parts: parts.clone(),
         })
     }
-}
 
-impl Visit {
     pub fn guild_id(&self) -> &str {
         &self.member.guild_id
     }
@@ -204,23 +237,34 @@ impl Visit {
         content: &T,
     ) -> Response {
         let request = Request::from_parts(self.parts, Body::empty());
-        let mut page = match Page::from_request(request, &()).await {
-            Ok(page) => page,
-            Err(refused) => return refused,
-        };
-        if let Some(shell) = shell {
-            page.context.insert("shell", shell);
+        match Page::from_request(request, &()).await {
+            Ok(page) => render_page(page, template, shell, name, content),
+            Err(refused) => refused,
         }
-        page.context.insert(name.to_string(), content);
-        match page.render(template) {
-            Ok(mut response) => {
-                response.headers_mut().insert(
-                    header::CACHE_CONTROL,
-                    header::HeaderValue::from_static(CACHE),
-                );
-                response
-            }
-            Err(failure) => failure.into_response(),
+    }
+}
+
+/// `Visit::show` for a handler that took the `request` itself, as one with a
+/// Runique form does; without `shell`, `Visit::show_part`.
+pub fn render_page<T: Serialize>(
+    mut request: Page,
+    template: &str,
+    shell: Option<&Shell>,
+    name: &str,
+    content: &T,
+) -> Response {
+    if let Some(shell) = shell {
+        request.context.insert("shell", shell);
+    }
+    request.context.insert(name.to_string(), content);
+    match request.render(template) {
+        Ok(mut response) => {
+            response.headers_mut().insert(
+                header::CACHE_CONTROL,
+                header::HeaderValue::from_static(CACHE),
+            );
+            response
         }
+        Err(failure) => failure.into_response(),
     }
 }

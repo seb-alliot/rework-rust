@@ -1,0 +1,36 @@
+{# A file sent with the form. `multiple` is one of `field.html_attributes`. #}
+{% component form.component.file(
+    field: map,
+    form: map,
+    readonly: map,
+    disabled: map,
+    is_file: bool,
+    is_image: bool = false,
+    multiple: bool = false,
+    allowed_extensions: map = none,
+    max_size: integer = none,
+    max_size_mb: float = none,
+    max_files: integer = none,
+    max_width: integer = none,
+    max_height: integer = none,
+    extensions_hint: string = none,
+    max_size_hint: string = none,
+    max_files_hint: string = none,
+    dimensions_hint: string = none,
+) -%}
+{% set id = "id_" ~ form.name ~ "-" ~ field.name %}
+{% set limits = [hint for hint in [extensions_hint, max_size_hint, max_files_hint, dimensions_hint] if hint] | join(sep=" · ") %}
+{% <runique_field id={id} label={field.label} hint={limits} error={field.error or ""} required={field.is_required.choice}> %}
+<input class="input{% if field.html_attributes.class %} {{ field.html_attributes.class }}{% endif %}"
+       type="file"
+       name="{{ field.name }}"
+       id="{{ id }}"
+       {% if field.is_required.choice %}required{% endif %}
+       {% if allowed_extensions and allowed_extensions.extensions %}accept=".{{ allowed_extensions.extensions | join(sep=",.") }}"{% endif %}
+       {% for key, value in field.html_attributes %}{% if key != "class" %}{{ key }}="{{ value }}" {% endif %}{% endfor %}
+       {# HTML ignores `readonly` on this control: locked is `disabled`. #}
+       {% if readonly.choice or disabled.choice %}disabled{% endif %}
+       {% if field.error %}aria-invalid="true"{% endif %}
+       {% if field.error and limits %}aria-describedby="{{ id }}-hint {{ id }}-help"{% elif field.error or limits %}aria-describedby="{{ id }}-help"{% endif %}>
+{% </runique_field> %}
+{%- endcomponent form.component.file %}

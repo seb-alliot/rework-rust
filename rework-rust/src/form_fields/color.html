@@ -1,0 +1,38 @@
+{# A color and its code, kept together by Runique's script. The code is what is
+   sent: a color field holds no short, invalid or empty one. #}
+{% component form.component.color(
+    field: map,
+    form: map,
+    readonly: map,
+    disabled: map,
+    @csp_nonce: string = none,
+) -%}
+{% set id = "id_" ~ form.name ~ "-" ~ field.name %}
+{% <runique_field id={id} label={field.label} error={field.error or ""} required={field.is_required.choice}> %}
+<span class="color-code" data-color-picker>
+    <input class="color-input"
+           type="color"
+           id="{{ id }}"
+           value="{{ field.value | default(value='#000000') }}"
+           {# HTML ignores `readonly` on this control: locked is `disabled`. #}
+           {% if readonly.choice or disabled.choice %}disabled{% endif %}
+           data-color-input>
+    <input class="input{% if field.html_attributes.class %} {{ field.html_attributes.class }}{% endif %}"
+           type="text"
+           name="{{ field.name }}"
+           id="{{ id }}_text"
+           value="{{ field.value | default(value='#000000') }}"
+           placeholder="#RRGGBB"
+           maxlength="7"
+           pattern="^#([0-9A-Fa-f]{3}){1,2}$"
+           {% if field.is_required.choice %}required{% endif %}
+           {% for key, value in field.html_attributes %}{% if key != "class" %}{{ key }}="{{ value }}" {% endif %}{% endfor %}
+           data-color-text
+           {% if readonly.choice %}readonly{% endif %}
+           {% if disabled.choice %}disabled{% endif %}
+           {% if field.label %}aria-label="{{ field.label }}"{% endif %}
+           {% if field.error %}aria-invalid="true" aria-describedby="{{ id }}-help"{% endif %}>
+</span>
+<script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %} src="{% runique_static "js/color_picker.js" %}" defer></script>
+{% </runique_field> %}
+{%- endcomponent form.component.color %}

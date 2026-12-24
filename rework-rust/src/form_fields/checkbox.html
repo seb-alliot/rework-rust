@@ -1,0 +1,35 @@
+{# Several choices among a few: the cards of `choice_cards`, with boxes to check. #}
+{% component form.component.checkbox(
+    field: map,
+    form: map,
+    readonly: map,
+    disabled: map,
+    choices: array,
+    meta: map,
+) -%}
+{% set id = "id_" ~ form.name ~ "-" ~ field.name %}
+<fieldset class="choice-cards"{% if field.is_required.choice %} aria-required="true"{% endif %}{% if field.error %} aria-describedby="{{ id }}-help"{% endif %}>
+    {% if field.label %}
+        <legend class="field__label">
+            {{ field.label }}
+            {% if field.is_required.choice %}<span class="field__required" aria-hidden="true">*</span>{% endif %}
+        </legend>
+    {% endif %}
+    <div class="choice-cards__list">
+        {% for choice in choices %}
+            <label class="choice-card">
+                <input type="checkbox"
+                       name="{{ field.name }}"
+                       id="{{ id }}_{{ loop.index0 }}"
+                       value="{{ choice.value }}"
+                       {% if choice.selected %}checked{% endif %}
+                       {% for key, value in field.html_attributes %}{{ key }}="{{ value }}" {% endfor %}
+                       {# HTML ignores `readonly` on this control: locked is `disabled`. #}
+                       {% if readonly.choice or disabled.choice %}disabled{% endif %}>
+                <span class="choice-card__label">{{ choice.label }}</span>
+            </label>
+        {% endfor %}
+    </div>
+    {% if field.error %}<p class="field__error" id="{{ id }}-help">{{ field.error }}</p>{% endif %}
+</fieldset>
+{%- endcomponent form.component.checkbox %}

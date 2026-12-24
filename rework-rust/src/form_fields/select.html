@@ -1,0 +1,48 @@
+{# A native list; searched with `.attr("data-search-select", "")`. Several
+   choices are those of `multi_select`. #}
+{% component form.component.select(
+    field: map,
+    form: map,
+    readonly: map,
+    disabled: map,
+    choices: array,
+    multiple: bool,
+) -%}
+{% set id = "id_" ~ form.name ~ "-" ~ field.name %}
+{% <runique_field id={id} label={field.label} error={field.error or ""} required={field.is_required.choice}> %}
+{% if multiple %}
+<div class="multi-select">
+<select name="{{ field.name }}"
+        id="{{ id }}"
+        multiple
+        {% if field.is_required.choice %}required{% endif %}
+        {% for key, value in field.html_attributes %}{{ key }}="{{ value }}" {% endfor %}
+        {# HTML ignores `readonly` on this control: locked is `disabled`. #}
+        {% if readonly.choice or disabled.choice %}disabled{% endif %}
+        data-multi-select
+        data-placeholder="{{ field.placeholder }}"
+        {% if field.error %}aria-invalid="true" aria-describedby="{{ id }}-help"{% endif %}>
+    {% for choice in choices %}
+        <option value="{{ choice.value }}"{% if choice.selected or choice.value == field.value %} selected{% endif %}>{{ choice.label }}</option>
+    {% endfor %}
+</select>
+</div>
+{% else %}
+<select class="input{% if field.html_attributes.class %} {{ field.html_attributes.class }}{% endif %}"
+        name="{{ field.name }}"
+        id="{{ id }}"
+        {% if field.is_required.choice %}required{% endif %}
+        {% for key, value in field.html_attributes %}{% if key != "class" %}{{ key }}="{{ value }}" {% endif %}{% endfor %}
+        {# HTML ignores `readonly` on this control: locked is `disabled`. #}
+        {% if readonly.choice or disabled.choice %}disabled{% endif %}
+        {% if field.error %}aria-invalid="true" aria-describedby="{{ id }}-help"{% endif %}>
+    {% if field.placeholder %}
+        <option value=""{% if not field.value %} selected{% endif %}>{{ field.placeholder }}</option>
+    {% endif %}
+    {% for choice in choices %}
+        <option value="{{ choice.value }}"{% if choice.selected or choice.value == field.value %} selected{% endif %}>{{ choice.label }}</option>
+    {% endfor %}
+</select>
+{% endif %}
+{% </runique_field> %}
+{%- endcomponent form.component.select %}

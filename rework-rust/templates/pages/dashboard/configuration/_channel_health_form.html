@@ -1,0 +1,54 @@
+{# `health_form`: a `SettingsForm` of
+   `pages/dashboard/configuration/channel_health/settings_form.rs`. Shown in its
+   page, and alone when htmx sends it: nothing else of the page is known here.
+   Every field is written: the first brings the token, the last the trap for robots. #}
+<form class="stack"
+      method="post"
+      action="{{ health_form.action }}"
+      hx-post="{{ health_form.action }}"
+      hx-target="this"
+      hx-swap="outerHTML"
+      hx-disabled-elt="find button[type=submit]"
+      data-saved="{{ health_form.text.channel_health_config_saved_toast }}"
+      data-guards>
+    {% for error in health_form.form.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
+    {% if health_form.is_new %}{{ <callout text={health_form.text.channel_health_not_configured_desc} /> }}{% endif %}
+    {% <section_card title={health_form.text.channel_health_config_heading} icon="settings"> %}
+    <div class="stack">
+        {% form.health_form.enabled %}
+        <div class="field-pair">
+            {% form.health_form.analysis_period_days %}
+            {% form.health_form.split_mode %}
+            {% form.health_form.archive_mode %}
+        </div>
+    </div>
+    {% </section_card> %}
+    {% <section_card title={health_form.text.channel_health_section_excluded} icon="funnel-x"> %}
+    {% form.health_form.excluded_channels %}
+    <p class="field__hint" id="channel-health-excluded-help">{{ health_form.text.channel_health_field_excluded_channels_help }}</p>
+    {% </section_card> %}
+    {% <section_card title={health_form.text.channel_health_section_overload} icon="alert-triangle"> %}
+    <div class="field-pair">
+        {% form.health_form.overload_msg_per_hour %}
+        {% form.health_form.overload_unique_users %}
+    </div>
+    {% </section_card> %}
+    {% <section_card title={health_form.text.channel_health_section_underuse} icon="alert-circle"> %}
+    <div class="field-pair">
+        {% form.health_form.underused_msg_per_day %}
+        {% form.health_form.underused_unique_users %}
+        {% form.health_form.dead_msg_per_week %}
+    </div>
+    {% </section_card> %}
+    {% <section_card title={health_form.text.channel_health_section_digest} icon="mail"> %}
+    <div class="stack">
+        {% form.health_form.weekly_digest_enabled %}
+        {% form.health_form.weekly_digest_day %}
+    </div>
+    {% </section_card> %}
+    {% set save = health_form.text.common_save %}
+    {% if health_form.is_new %}
+        {% set save = health_form.text.channel_health_init_config_btn %}
+    {% endif %}
+    {{ <save_bar label={save} refused="" may_save={true} /> }}
+</form>

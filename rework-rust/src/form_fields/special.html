@@ -1,0 +1,39 @@
+{# A slug, a UUID, an IP address, or JSON on several lines. #}
+{% component form.component.special(
+    field: map,
+    form: map,
+    readonly: map,
+    disabled: map,
+    field_hint: string,
+    rows: integer = 10,
+) -%}
+{% set id = "id_" ~ form.name ~ "-" ~ field.name %}
+{% <runique_field id={id} label={field.label} hint={field_hint} error={field.error or ""} required={field.is_required.choice}> %}
+{% if field.type_field == "textarea" %}
+<textarea class="input{% if field.html_attributes.class %} {{ field.html_attributes.class }}{% endif %}"
+          name="{{ field.name }}"
+          id="{{ id }}"
+          placeholder="{{ field.placeholder }}"
+          rows="{{ rows }}"
+          {% if field.is_required.choice %}required{% endif %}
+          {% if readonly.choice %}readonly{% endif %}
+          {% if disabled.choice %}disabled{% endif %}
+          {% for key, value in field.html_attributes %}{% if key != "class" %}{{ key }}="{{ value }}" {% endif %}{% endfor %}
+          {% if field.error %}aria-invalid="true"{% endif %}
+          {% if field.error and field_hint %}aria-describedby="{{ id }}-hint {{ id }}-help"{% elif field.error or field_hint %}aria-describedby="{{ id }}-help"{% endif %}>{{ field.value }}</textarea>
+{% else %}
+<input class="input{% if field.html_attributes.class %} {{ field.html_attributes.class }}{% endif %}"
+       type="text"
+       name="{{ field.name }}"
+       id="{{ id }}"
+       value="{{ field.value }}"
+       {% if field.placeholder %}placeholder="{{ field.placeholder }}"{% endif %}
+       {% if field.is_required.choice %}required{% endif %}
+       {% if readonly.choice %}readonly{% endif %}
+       {% if disabled.choice %}disabled{% endif %}
+       {% for key, value in field.html_attributes %}{% if key != "class" %}{{ key }}="{{ value }}" {% endif %}{% endfor %}
+       {% if field.error %}aria-invalid="true"{% endif %}
+       {% if field.error and field_hint %}aria-describedby="{{ id }}-hint {{ id }}-help"{% elif field.error or field_hint %}aria-describedby="{{ id }}-help"{% endif %}>
+{% endif %}
+{% </runique_field> %}
+{%- endcomponent form.component.special %}
