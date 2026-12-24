@@ -18,14 +18,14 @@ use runique::{
 };
 
 use super::rendered;
-use crate::{
-    common::response::Failure,
-    frontend::{is_preview_crawler, serve_link_preview},
-    guild::community_site::old_addresses,
-    pages::dashboard::shared::{
-        initial_avatars::{color_of, initial_of, own_avatar},
+use base::common::web::response::Failure;
+use frontend::{is_preview_crawler, serve_link_preview};
+use guild_community_site::old_addresses;
+use pages_core::dashboard::shared::{
+    answers::route_answers::{query_in, read_answer},
+    people::initial_avatars::{color_of, initial_of, own_avatar},
+    writing::{
         local_dates::{LocalDate, Written},
-        route_answers::{query_in, read_answer},
         translated_texts::{Texts, texts},
     },
 };
@@ -129,7 +129,7 @@ impl Face {
 /// What comes before each of these pages: 404 for what isn't a server's id, the
 /// preview for who draws one, and the page of the server's site which replaced
 /// this one, known there as `old_as`. The error is what to answer instead.
-async fn opened(
+async fn open_public_page(
     engine: &AEngine,
     guild_id: &str,
     old_as: Option<&str>,

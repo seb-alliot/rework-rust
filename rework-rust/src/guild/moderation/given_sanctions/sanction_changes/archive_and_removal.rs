@@ -1,0 +1,162 @@
+//! Archiving, closing to appeals and deleting several sanctions.
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use sea_orm::TransactionTrait;
+
+use super::{Change, bin::snapshot};
+use crate::MAX;
+use base::{
+    cache::shared_with_bot::forget_server_at_once,
+    common::{database::db::now, web::response::Failure},
+};
+use entities::{
+    sanction, sanction_deletion as deletion, sanction_evidence_file as evidence,
+    sanction_report as report,
+};
+use guild_core::{access::InGuild, journal, network::data_server};
+
+/// Does `change` to the sanctions `ids`, and says how many it changed. Whoever
+/// calls it has gone through [`check_change`].
+pub async fn change_many(
+    engine: &AEngine,
+    member: &InGuild,
+    change: Change,
+    ids: &[&str],
+) -> Result<u64, Failure> {
+    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    if ids.is_empty() {
+        return Err(refused("api.sanctions_none_selected"));
+    }
+    if ids.len() as u64 > MAX {
+        return Err(refused("api.sanctions_too_many_selected"));
+    }
+    let db = &engine.db;
+    let data_id = data_server(db, &member.guild_id).await;
+    let changed = if change == Change::Delete {
+        delete(db, member, &data_id, ids).await?
+    } else {
+        change_sanctions(db, member, &data_id, change, ids).await?
+    };
+    note(
+        db,
+        member,
+        change.action(),
+        &format!("{changed} infraction(s) sur {} sélectionnée(s).", ids.len()),
+    )
+    .await;
+    forget_server_at_once(engine, &member.guild_id).await;
+    Ok(changed)
+}
+
+pub(super) async fn note(db: &ADb, member: &InGuild, action: &str, details: &str) {
+    let entry = journal::Entry {
+        module: "Sanctions",
+        action,
+        details,
+        kind: "Manuel",
+        channel_id: None,
+    };
+    journal::note(db, member, entry).await;
+}
+
+async fn change_sanctions(
+    db: &ADb,
+    member: &InGuild,
+    data_id: &str,
+    change: Change,
+    ids: &[&str],
+) -> Result<u64, DbErr> {
+    let by = member.session.user_id.clone();
+    let mut changes = sanction::ActiveModel {
+        updated_at: Set(now()),
+        ..Default::default()
+    };
+    let mut changed = sanction::Entity::update_many()
+        .filter(sanction::Column::GuildId.eq(data_id))
+        .filter(sanction::Column::Id.is_in(ids.iter().copied()));
+    match change {
+        Change::Archive => {
+            changes.archived_at = Set(Some(now()));
+            changes.archived_by_user_id = Set(Some(by));
+            changes.archive_reason = Set(None);
+            // One already archived keeps its date and who archived it.
+            changed = changed.filter(sanction::Column::ArchivedAt.is_null());
+        }
+        Change::Unarchive => {
+            changes.archived_at = Set(None);
+            changes.archived_by_user_id = Set(None);
+            changes.archive_reason = Set(None);
+            changed = changed.filter(sanction::Column::ArchivedAt.is_not_null());
+        }
+        _ => {
+            let is_locked = change == Change::Lock;
+            changes.appealable = Set(!is_locked);
+            changes.appeal_locked_at = Set(is_locked.then(now));
+            changes.appeal_locked_by_user_id = Set(is_locked.then_some(by));
+            changes.appeal_lock_reason = Set(None);
+        }
+    }
+    Ok(changed.set(changes).exec(db).await?.rows_affected)
+}
+
+/// Deletes the sanctions `ids`, each kept in the bin with what was attached to it:
+/// its reports and its evidence lose their link with it.
+pub(super) async fn delete(
+    db: &ADb,
+    member: &InGuild,
+    data_id: &str,
+    ids: &[&str],
+) -> Result<u64, DbErr> {
+    let ids = || ids.iter().copied();
+    let transaction = db.begin().await?;
+    let deleted = sanction::Entity::find()
+        .filter(sanction::Column::GuildId.eq(data_id))
+        .filter(sanction::Column::Id.is_in(ids()))
+        .all(&transaction)
+        .await?;
+    if deleted.is_empty() {
+        return Ok(0);
+    }
+    let reports: Vec<(String, Option<String>)> = report::Entity::find()
+        .select_only()
+        .columns([report::Column::Id, report::Column::SanctionId])
+        .filter(report::Column::GuildId.eq(data_id))
+        .filter(report::Column::SanctionId.is_in(ids()))
+        .into_tuple()
+        .all(&transaction)
+        .await?;
+    let files: Vec<(String, Option<String>)> = evidence::Entity::find()
+        .select_only()
+        .columns([evidence::Column::Id, evidence::Column::SanctionId])
+        .filter(evidence::Column::GuildId.eq(data_id))
+        .filter(evidence::Column::SanctionId.is_in(ids()))
+        .into_tuple()
+        .all(&transaction)
+        .await?;
+    let of = |attached: &[(String, Option<String>)], id: &str| -> Vec<String> {
+        let of = attached.iter().filter(|(_, of)| of.as_deref() == Some(id));
+        of.map(|(attached, _)| attached.clone()).collect()
+    };
+
+    let kept = deleted.iter().map(|sanction| deletion::ActiveModel {
+        id: Set(Uuid::now_v7().to_string()),
+        guild_id: Set(data_id.to_string()),
+        sanction_id: Set(sanction.id.clone()),
+        snapshot: Set(snapshot(sanction)),
+        report_ids: Set(Some(of(&reports, &sanction.id))),
+        evidence_file_ids: Set(Some(of(&files, &sanction.id))),
+        deleted_by_user_id: Set(member.session.user_id.clone()),
+        deleted_by_tag: Set(Some(member.session.username.clone())),
+        deleted_at: Set(now()),
+        restored_at: Set(None),
+    });
+    deletion::Entity::insert_many(kept)
+        .exec_without_returning(&transaction)
+        .await?;
+    let gone = sanction::Entity::delete_many()
+        .filter(sanction::Column::GuildId.eq(data_id))
+        .filter(sanction::Column::Id.is_in(ids()))
+        .exec(&transaction)
+        .await?;
+    transaction.commit().await?;
+    Ok(gone.rows_affected)
+}

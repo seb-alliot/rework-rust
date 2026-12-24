@@ -5,7 +5,7 @@ use super::{
     Entrant, LayoutState, Match, Stage, StageKind, Status,
     play::{EMPTY, Input, Keys, Outcome, PENDING, Play, Slot, order_by, picked_pairs},
 };
-use crate::guild::events::tournament::seeding::{bracket_size, seed_order};
+use guild_events::tournament::seeding::{bracket_size, seed_order};
 
 struct Bracket {
     rounds: Vec<Vec<Match>>,
@@ -101,7 +101,7 @@ fn outcome(stages: Vec<Stage>, keys: Keys, input: &Input<'_>, layout: LayoutStat
     }
 }
 
-pub fn single(
+pub fn single_elimination(
     play: &mut Play<'_>,
     input: &Input<'_>,
     final_best_of: Option<i64>,

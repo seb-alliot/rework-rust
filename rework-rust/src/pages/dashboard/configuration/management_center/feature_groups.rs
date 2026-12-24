@@ -3,10 +3,10 @@
 use runique::prelude::Serialize;
 
 use super::answer::Feature;
-use crate::common::format::without_accents;
-use crate::pages::dashboard::{
-    configuration::modules::name_of, layout::page_frame::ModuleState,
-    shared::translated_texts::text,
+use base::common::writing::format::without_accents;
+use page_modules::name_of;
+use pages_core::dashboard::{
+    layout::page_frame::ModuleState, shared::writing::translated_texts::text,
 };
 
 const OTHER: &str = "other";

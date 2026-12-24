@@ -10,12 +10,12 @@ use super::{
     clock::{Clock, read_field},
     items::Layer,
 };
-use crate::formulaires::planning::MOST_TIMES;
-use crate::pages::dashboard::shared::{
-    emojis::Emojis,
-    form_choices::{Choice, SelectOption},
-    measures::PageTab,
-    translated_texts::{text, text_with},
+use formulaires::planning::MOST_TIMES;
+use pages_core::dashboard::shared::{
+    discord::emojis::Emojis,
+    figures::measures::PageTab,
+    forms::form_choices::{Choice, SelectOption},
+    writing::translated_texts::{text, text_with},
 };
 
 /// A meeting's answer, a call's, an absence's, a task's, a server event's or a

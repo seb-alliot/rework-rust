@@ -7,15 +7,15 @@ use super::{
     TOURNAMENTS, TournamentInPath,
     board::{HEATS, Kind, POINTS},
 };
-use crate::{
-    common::{format::iso_date, response::Failure},
-    discord::{
+use base::{
+    common::{web::response::Failure, writing::format::iso_date},
+    discord::people::{
         identities::once_each,
         present_members::{Known, known_members},
     },
-    entities::tournament_result_change::{Column, Entity},
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
 };
+use entities::tournament_result_change::{Column, Entity};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const LISTED: u64 = 100;
 /// The names alone are shown.

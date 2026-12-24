@@ -7,19 +7,16 @@ use runique::{
 };
 
 use super::{PATH, Tab, show};
-use crate::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::response::Failure,
-    formulaires::channels_management::{AppliedPreset, JudgedChannel, ResolvedAlert},
-    guild::{
-        channels::channel_health::{Doing, enter},
-        network::data_server,
-    },
-    pages::dashboard::shared::{
-        htmx_forms::{is_from_htmx, refused, why_refused},
+use base::{cache::shared_with_bot::forget_server_at_once, common::web::response::Failure};
+use formulaires::channels_management::{AppliedPreset, JudgedChannel, ResolvedAlert};
+use guild_channels::health::channel_health::{Doing, enter};
+use guild_core::network::data_server;
+use pages_core::dashboard::shared::{
+    answers::refusal_texts,
+    forms::htmx_forms::{is_from_htmx, refused, why_refused},
+    page::{
         member_visit::{OwnVisit, Visit},
         page_links::link_to,
-        refusal_texts,
     },
 };
 
@@ -64,7 +61,9 @@ pub async fn change_channel(
             )
             .await
             .map(|_| ())
-            .map_err(|refusal| Failure::refused(refusal.status, &refusal_texts::why(refusal))),
+            .map_err(|refusal| {
+                Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal))
+            }),
         Err(form) => Err(why_refused(form.forms())),
     };
     answer(&engine, &visit, request, Tab::Overview, done).await

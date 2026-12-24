@@ -4,13 +4,19 @@ version = "1.0.0"
 edition = "2024"
 rust-version = "1.94"
 
-# The app and its `migration` crate share one workspace: SeaORM is compiled
-# once for both, and the primary key feature below applies to both.
+# One crate for each module: `guild_<module>` holds its rules and its forms, `page_<page>`
+# a page. Changing one compiles again only that one, those that call it, and this one.
+# Each has its folder under `src/`, with its `Cargo.toml` and its `routes.rs`; what the
+# others share is in `guild_core` and `pages_core`.
 [workspace]
 members = ["migration"]
 
-[dependencies]
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
 
+[workspace.dependencies]
 # The local Runique, to try its changes before they are committed. The one from
 # its repository is the commented line.
 # runique = { git = "https://github.com/seb-alliot/runique.git", branch = "main", features = ["postgres", "pk-string", "subprocess"] }
@@ -24,7 +30,7 @@ sea-orm = "=2.0.4"
 
 # Redis, shared with the TypeScript bot: the dashboard sessions live there.
 redis = { version = "1.8", default-features = false, features = ["tokio-comp", "connection-manager"] }
-# Discord's OAuth2 API.
+# Discord's API.
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "form", "rustls"] }
 # The tokens in a session, encrypted as the bot does.
 aes-gcm = "0.11"
@@ -35,6 +41,331 @@ urlencoding = "2.1"
 chrono-tz = "0.10"
 # Server names sorted without their accents.
 unicode-normalization = "0.1"
+
+base = { path = "src/base" }
+entities = { path = "src/entities" }
+form_shared = { path = "src/formulaires/shared" }
+formulaires = { path = "src/formulaires" }
+frontend = { path = "src/frontend" }
+guild_absences = { path = "src/guild/absences" }
+guild_analytics = { path = "src/guild/analytics" }
+guild_automod = { path = "src/guild/automod" }
+guild_backups = { path = "src/guild/backups" }
+guild_birthdays = { path = "src/guild/birthdays" }
+guild_campaigns = { path = "src/guild/campaigns" }
+guild_channels = { path = "src/guild/channels" }
+guild_clans = { path = "src/guild/clans" }
+guild_community_site = { path = "src/guild/community_site" }
+guild_core = { path = "src/guild/core" }
+guild_custom_domains = { path = "src/guild/custom_domains" }
+guild_custom_forms = { path = "src/guild/custom_forms" }
+guild_discord_logs = { path = "src/guild/discord_logs" }
+guild_doing_lists = { path = "src/guild/doing_lists" }
+guild_drops = { path = "src/guild/drops" }
+guild_economy = { path = "src/guild/economy" }
+guild_events = { path = "src/guild/events" }
+guild_fun = { path = "src/guild/fun" }
+guild_giveaways = { path = "src/guild/giveaways" }
+guild_home = { path = "src/guild/home" }
+guild_leveling = { path = "src/guild/leveling" }
+guild_lotteries = { path = "src/guild/lotteries" }
+guild_mcp_keys = { path = "src/guild/mcp_keys" }
+guild_members = { path = "src/guild/members" }
+guild_message_logs = { path = "src/guild/message_logs" }
+guild_moderation = { path = "src/guild/moderation" }
+guild_news = { path = "src/guild/news" }
+guild_onboarding = { path = "src/guild/onboarding" }
+guild_outgoing_webhooks = { path = "src/guild/outgoing_webhooks" }
+guild_planning_reminders = { path = "src/guild/planning_reminders" }
+guild_preferences = { path = "src/guild/preferences" }
+guild_prestige = { path = "src/guild/prestige" }
+guild_public_pages = { path = "src/guild/public_pages" }
+guild_quests = { path = "src/guild/quests" }
+guild_raid_protection = { path = "src/guild/raid_protection" }
+guild_reaction_roles = { path = "src/guild/reaction_roles" }
+guild_recruitment = { path = "src/guild/recruitment" }
+guild_recruitment_forms = { path = "src/guild/recruitment_forms" }
+guild_reputation = { path = "src/guild/reputation" }
+guild_scheduled_tasks = { path = "src/guild/scheduled_tasks" }
+guild_settings = { path = "src/guild/settings" }
+guild_setup = { path = "src/guild/setup" }
+guild_simulation = { path = "src/guild/simulation" }
+guild_social_follows = { path = "src/guild/social_follows" }
+guild_staff = { path = "src/guild/staff" }
+guild_staff_server = { path = "src/guild/staff_server" }
+guild_starboard = { path = "src/guild/starboard" }
+guild_state = { path = "src/guild/state" }
+guild_suggestions = { path = "src/guild/suggestions" }
+guild_tickets = { path = "src/guild/tickets" }
+guild_tournaments = { path = "src/guild/tournaments" }
+guild_tutoring = { path = "src/guild/tutoring" }
+guild_update_channel = { path = "src/guild/update_channel" }
+guild_welcome = { path = "src/guild/welcome" }
+guild_welcome_experiments = { path = "src/guild/welcome_experiments" }
+guild_wellbeing = { path = "src/guild/wellbeing" }
+guild_workflows = { path = "src/guild/workflows" }
+kotbo_administration = { path = "src/administration" }
+kotbo_updates = { path = "src/updates" }
+member_notifications = { path = "src/notifications" }
+page_activity_log = { path = "src/pages/dashboard/moderation/activity_log" }
+page_administration = { path = "src/pages/administration" }
+page_aegis = { path = "src/pages/dashboard/security/aegis" }
+page_ai_connection = { path = "src/pages/dashboard/configuration/ai_connection" }
+page_alert_settings = { path = "src/pages/dashboard/configuration/alert_settings" }
+page_anti_raid = { path = "src/pages/dashboard/security/anti_raid" }
+page_automod_filters = { path = "src/pages/dashboard/security/automod_filters" }
+page_automod_simulator = { path = "src/pages/dashboard/security/automod_simulator" }
+page_behavioral_filter = { path = "src/pages/dashboard/security/behavioral_filter" }
+page_billing = { path = "src/pages/dashboard/configuration/billing" }
+page_birthdays = { path = "src/pages/dashboard/community/birthdays" }
+page_bot_identity = { path = "src/pages/dashboard/configuration/bot_identity" }
+page_bot_migration = { path = "src/pages/dashboard/configuration/bot_migration" }
+page_channel_health = { path = "src/pages/dashboard/configuration/channel_health" }
+page_channels_management = { path = "src/pages/dashboard/configuration/channels_management" }
+page_clans = { path = "src/pages/dashboard/leveling/clans" }
+page_command_access = { path = "src/pages/dashboard/configuration/command_access" }
+page_custom_forms = { path = "src/pages/dashboard/moderation/custom_forms" }
+page_difficulties = { path = "src/pages/dashboard/economy/difficulties" }
+page_discord_logs = { path = "src/pages/dashboard/moderation/discord_logs" }
+page_doing_lists = { path = "src/pages/dashboard/staff/doing_lists" }
+page_double_accounts = { path = "src/pages/dashboard/security/double_accounts" }
+page_drops = { path = "src/pages/dashboard/leveling/drops" }
+page_embed_builder = { path = "src/pages/dashboard/communication/embed_builder" }
+page_emoji_bans = { path = "src/pages/dashboard/security/emoji_bans" }
+page_event_control = { path = "src/pages/dashboard/moderation/event_control" }
+page_event_editor = { path = "src/pages/dashboard/moderation/event_editor" }
+page_forms_demo = { path = "src/pages/forms_demo" }
+page_game_channels = { path = "src/pages/dashboard/community/game_channels" }
+page_giveaways = { path = "src/pages/dashboard/community/giveaways" }
+page_home = { path = "src/pages/dashboard/general/home" }
+page_invitations = { path = "src/pages/dashboard/moderation/invitations" }
+page_journal_table = { path = "src/pages/dashboard/moderation/journal_table" }
+page_kotbo_updates = { path = "src/pages/dashboard/general/kotbo_updates" }
+page_linked_channels = { path = "src/pages/dashboard/integrations/linked_channels" }
+page_lotteries = { path = "src/pages/dashboard/economy/lotteries" }
+page_management_center = { path = "src/pages/dashboard/configuration/management_center" }
+page_marketplace = { path = "src/pages/dashboard/economy/marketplace" }
+page_member_and_staff = { path = "src/pages/dashboard/member_and_staff" }
+page_member_levels = { path = "src/pages/dashboard/leveling/member_levels" }
+page_member_list = { path = "src/pages/dashboard/moderation/member_list" }
+page_member_sheet = { path = "src/pages/dashboard/moderation/member_sheet" }
+page_member_space = { path = "src/pages/member_space" }
+page_message_campaigns = { path = "src/pages/dashboard/communication/message_campaigns" }
+page_message_search = { path = "src/pages/dashboard/moderation/message_search" }
+page_modules = { path = "src/pages/dashboard/configuration/modules" }
+page_my_wrapped = { path = "src/pages/my_wrapped" }
+page_news = { path = "src/pages/dashboard/communication/news" }
+page_nickname_moderation = { path = "src/pages/dashboard/security/nickname_moderation" }
+page_notifications = { path = "src/pages/dashboard/general/notifications" }
+page_onboarding = { path = "src/pages/dashboard/onboarding" }
+page_outgoing_webhooks = { path = "src/pages/dashboard/integrations/outgoing_webhooks" }
+page_overview = { path = "src/pages/dashboard/security/overview" }
+page_planning = { path = "src/pages/dashboard/staff/planning" }
+page_prestige = { path = "src/pages/dashboard/leveling/prestige" }
+page_profile = { path = "src/pages/dashboard/general/profile" }
+page_public_pages = { path = "src/pages/dashboard/configuration/public_pages" }
+page_public_profile = { path = "src/pages/public_profile" }
+page_quests = { path = "src/pages/dashboard/economy/quests" }
+page_reaction_roles = { path = "src/pages/dashboard/community/reaction_roles" }
+page_recruitment = { path = "src/pages/dashboard/staff/recruitment" }
+page_regulation = { path = "src/pages/dashboard/communication/regulation" }
+page_reputation = { path = "src/pages/dashboard/community/reputation" }
+page_rpg = { path = "src/pages/dashboard/economy/rpg" }
+page_sanctions = { path = "src/pages/dashboard/security/sanctions" }
+page_scheduled_tasks = { path = "src/pages/dashboard/configuration/scheduled_tasks" }
+page_seasons = { path = "src/pages/dashboard/leveling/seasons" }
+page_security_setup = { path = "src/pages/dashboard/security/quick_setup" }
+page_server_analytics = { path = "src/pages/dashboard/general/server_analytics" }
+page_server_backups = { path = "src/pages/dashboard/configuration/server_backups" }
+page_server_economy = { path = "src/pages/dashboard/economy/server_economy" }
+page_server_events = { path = "src/pages/dashboard/moderation/server_events" }
+page_server_filters = { path = "src/pages/dashboard/security/server_filters" }
+page_server_network = { path = "src/pages/dashboard/integrations/server_network" }
+page_server_public_pages = { path = "src/pages/public_pages" }
+page_server_pulse = { path = "src/pages/dashboard/general/server_pulse" }
+page_server_setup = { path = "src/pages/dashboard/general/server_setup" }
+page_settings_cards = { path = "src/pages/dashboard/security/settings_cards" }
+page_shop = { path = "src/pages/shop" }
+page_site = { path = "src/pages/dashboard/community/site" }
+page_social_networks = { path = "src/pages/dashboard/communication/social_networks" }
+page_staff_evaluations = { path = "src/pages/dashboard/staff/staff_evaluations" }
+page_staff_servers = { path = "src/pages/dashboard/integrations/staff_servers" }
+page_starboard = { path = "src/pages/dashboard/community/starboard" }
+page_suggestions = { path = "src/pages/dashboard/community/suggestions" }
+page_tag_automod = { path = "src/pages/dashboard/security/tag_automod" }
+page_ticket_reviews = { path = "src/pages/dashboard/general/ticket_reviews" }
+page_tickets = { path = "src/pages/dashboard/staff/tickets" }
+page_tournaments = { path = "src/pages/dashboard/community/tournaments" }
+page_tutoring = { path = "src/pages/dashboard/staff/tutoring" }
+page_user_settings = { path = "src/pages/dashboard/general/user_settings" }
+page_welcome_messages = { path = "src/pages/dashboard/communication/welcome_messages" }
+page_wellbeing = { path = "src/pages/dashboard/staff/wellbeing" }
+page_workflows = { path = "src/pages/dashboard/community/workflows" }
+pages_core = { path = "src/pages/core" }
+
+[dependencies]
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true
+redis.workspace = true
+reqwest.workspace = true
+
+base.workspace = true
+entities.workspace = true
+frontend.workspace = true
+guild_absences.workspace = true
+guild_analytics.workspace = true
+guild_automod.workspace = true
+guild_backups.workspace = true
+guild_birthdays.workspace = true
+guild_campaigns.workspace = true
+guild_channels.workspace = true
+guild_clans.workspace = true
+guild_community_site.workspace = true
+guild_core.workspace = true
+guild_custom_domains.workspace = true
+guild_custom_forms.workspace = true
+guild_discord_logs.workspace = true
+guild_doing_lists.workspace = true
+guild_drops.workspace = true
+guild_economy.workspace = true
+guild_events.workspace = true
+guild_fun.workspace = true
+guild_giveaways.workspace = true
+guild_home.workspace = true
+guild_leveling.workspace = true
+guild_lotteries.workspace = true
+guild_mcp_keys.workspace = true
+guild_members.workspace = true
+guild_message_logs.workspace = true
+guild_moderation.workspace = true
+guild_news.workspace = true
+guild_onboarding.workspace = true
+guild_outgoing_webhooks.workspace = true
+guild_planning_reminders.workspace = true
+guild_preferences.workspace = true
+guild_prestige.workspace = true
+guild_public_pages.workspace = true
+guild_quests.workspace = true
+guild_raid_protection.workspace = true
+guild_reaction_roles.workspace = true
+guild_recruitment.workspace = true
+guild_recruitment_forms.workspace = true
+guild_reputation.workspace = true
+guild_scheduled_tasks.workspace = true
+guild_settings.workspace = true
+guild_setup.workspace = true
+guild_simulation.workspace = true
+guild_social_follows.workspace = true
+guild_staff.workspace = true
+guild_staff_server.workspace = true
+guild_starboard.workspace = true
+guild_state.workspace = true
+guild_suggestions.workspace = true
+guild_tickets.workspace = true
+guild_tournaments.workspace = true
+guild_tutoring.workspace = true
+guild_update_channel.workspace = true
+guild_welcome.workspace = true
+guild_welcome_experiments.workspace = true
+guild_wellbeing.workspace = true
+guild_workflows.workspace = true
+kotbo_administration.workspace = true
+kotbo_updates.workspace = true
+member_notifications.workspace = true
+page_activity_log.workspace = true
+page_administration.workspace = true
+page_aegis.workspace = true
+page_ai_connection.workspace = true
+page_alert_settings.workspace = true
+page_anti_raid.workspace = true
+page_automod_filters.workspace = true
+page_automod_simulator.workspace = true
+page_behavioral_filter.workspace = true
+page_billing.workspace = true
+page_birthdays.workspace = true
+page_bot_identity.workspace = true
+page_bot_migration.workspace = true
+page_channel_health.workspace = true
+page_channels_management.workspace = true
+page_clans.workspace = true
+page_command_access.workspace = true
+page_custom_forms.workspace = true
+page_discord_logs.workspace = true
+page_doing_lists.workspace = true
+page_double_accounts.workspace = true
+page_drops.workspace = true
+page_embed_builder.workspace = true
+page_emoji_bans.workspace = true
+page_event_control.workspace = true
+page_event_editor.workspace = true
+page_forms_demo.workspace = true
+page_game_channels.workspace = true
+page_giveaways.workspace = true
+page_home.workspace = true
+page_invitations.workspace = true
+page_kotbo_updates.workspace = true
+page_linked_channels.workspace = true
+page_lotteries.workspace = true
+page_management_center.workspace = true
+page_marketplace.workspace = true
+page_member_and_staff.workspace = true
+page_member_levels.workspace = true
+page_member_list.workspace = true
+page_member_sheet.workspace = true
+page_member_space.workspace = true
+page_message_campaigns.workspace = true
+page_message_search.workspace = true
+page_modules.workspace = true
+page_my_wrapped.workspace = true
+page_news.workspace = true
+page_nickname_moderation.workspace = true
+page_notifications.workspace = true
+page_onboarding.workspace = true
+page_outgoing_webhooks.workspace = true
+page_overview.workspace = true
+page_planning.workspace = true
+page_prestige.workspace = true
+page_profile.workspace = true
+page_public_pages.workspace = true
+page_public_profile.workspace = true
+page_quests.workspace = true
+page_reaction_roles.workspace = true
+page_recruitment.workspace = true
+page_regulation.workspace = true
+page_reputation.workspace = true
+page_rpg.workspace = true
+page_sanctions.workspace = true
+page_scheduled_tasks.workspace = true
+page_seasons.workspace = true
+page_security_setup.workspace = true
+page_server_analytics.workspace = true
+page_server_backups.workspace = true
+page_server_economy.workspace = true
+page_server_events.workspace = true
+page_server_filters.workspace = true
+page_server_network.workspace = true
+page_server_public_pages.workspace = true
+page_server_pulse.workspace = true
+page_server_setup.workspace = true
+page_shop.workspace = true
+page_site.workspace = true
+page_social_networks.workspace = true
+page_staff_evaluations.workspace = true
+page_staff_servers.workspace = true
+page_starboard.workspace = true
+page_suggestions.workspace = true
+page_tag_automod.workspace = true
+page_ticket_reviews.workspace = true
+page_tickets.workspace = true
+page_tournaments.workspace = true
+page_tutoring.workspace = true
+page_user_settings.workspace = true
+page_welcome_messages.workspace = true
+page_wellbeing.workspace = true
+page_workflows.workspace = true
+pages_core.workspace = true
 
 # Keeps the work between two builds: remove for a real deployment.
 [profile.release]

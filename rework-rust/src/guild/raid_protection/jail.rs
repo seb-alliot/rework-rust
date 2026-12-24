@@ -4,16 +4,16 @@
 //!
 //! Setting the jail up stays with the bot: it creates the role and hides the
 //! channels on Discord.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Doing, enter};
-use crate::{
-    common::{db::read_column, format::iso_date, response::Failure},
-    discord::server,
-    entities::{member_jail as jail, raid_protection_config as settings},
-    guild::{access::Own, network::data_server},
+use base::{
+    common::{database::db::read_column, web::response::Failure, writing::format::iso_date},
+    discord::server_content::server,
 };
+use entities::{member_jail as jail, raid_protection_config as settings};
+use guild_core::{access::Own, network::data_server};
 
 /// The page shows the latest only.
 const MOST_MEMBERS: u64 = 200;
@@ -40,6 +40,11 @@ pub async fn is_set_up(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
     }))
 }
 
+#[derive(Serialize)]
+pub struct JailsAnswer<'a> {
+    pub jails: Vec<ShownJail<'a>>,
+}
+
 pub async fn read_members(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -53,19 +58,32 @@ pub async fn read_members(
         .limit(MOST_MEMBERS)
         .all(db)
         .await?;
-    let jails: Vec<Value> = jails.iter().map(shown).collect();
-    Ok(Json(json!({ "jails": jails })).into_response())
+    let jails: Vec<_> = jails.iter().map(jail_as_json).collect();
+    Ok(Json(JailsAnswer { jails }).into_response())
 }
 
-fn shown(jail: &jail::Model) -> Value {
-    json!({
-        "guildId": jail.guild_id,
-        "userId": jail.user_id,
-        "sanctionId": jail.sanction_id,
-        "source": jail.source,
-        "roleIds": jail.role_ids.as_deref().unwrap_or_default(),
-        "reason": jail.reason,
-        "releaseAt": jail.release_at.as_ref().map(iso_date),
-        "createdAt": iso_date(&jail.created_at),
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownJail<'a> {
+    pub guild_id: &'a str,
+    pub user_id: &'a str,
+    pub sanction_id: Option<&'a str>,
+    pub source: &'a str,
+    pub role_ids: &'a [String],
+    pub reason: Option<&'a str>,
+    pub release_at: Option<String>,
+    pub created_at: String,
+}
+
+fn jail_as_json(jail: &jail::Model) -> ShownJail<'_> {
+    ShownJail {
+        guild_id: &jail.guild_id,
+        user_id: &jail.user_id,
+        sanction_id: jail.sanction_id.as_deref(),
+        source: &jail.source,
+        role_ids: jail.role_ids.as_deref().unwrap_or_default(),
+        reason: jail.reason.as_deref(),
+        release_at: jail.release_at.as_ref().map(iso_date),
+        created_at: iso_date(&jail.created_at),
+    }
 }

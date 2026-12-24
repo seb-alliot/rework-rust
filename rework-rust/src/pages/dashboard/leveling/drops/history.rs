@@ -7,9 +7,10 @@ use super::{
     kind_form::{SHOWN, kind_name, mode_name},
     saved::{Fallen, Winner},
 };
-use crate::pages::dashboard::shared::{
-    discord_text::{Piece, pieces},
-    translated_texts::{date_and_time, number, text, text_with},
+use pages_core::dashboard::shared::{
+    discord::discord_text::{Piece, pieces},
+    page::filter_links::FilterLink,
+    writing::translated_texts::{date_and_time, number, text, text_with},
 };
 
 /// As `components/drops/history.html` takes it.
@@ -17,20 +18,12 @@ use crate::pages::dashboard::shared::{
 pub struct History {
     /// The only kind shown; empty for them all.
     kind: String,
-    filters: Vec<Filter>,
+    filters: Vec<FilterLink>,
     rows: Vec<Row>,
     /// Where the older drops are, when there are some.
     more: Option<String>,
     /// Where the latest are, when these are older ones.
     latest: Option<String>,
-}
-
-/// As `components/actions/filters.html` takes it.
-#[derive(Serialize)]
-struct Filter {
-    label: String,
-    href: String,
-    active: bool,
 }
 
 #[derive(Serialize)]
@@ -76,12 +69,12 @@ impl History {
             Some(kind) => format!("{here}?history={kind}"),
             None => here.to_owned(),
         };
-        let all = Filter {
+        let all = FilterLink {
             label: text("drop_history_filter_all"),
             href: address(None),
             active: kind.is_none(),
         };
-        let kinds = SHOWN.iter().map(|&(key, name, ..)| Filter {
+        let kinds = SHOWN.iter().map(|&(key, name, ..)| FilterLink {
             label: text(name),
             href: address(Some(key)),
             active: kind == Some(key),

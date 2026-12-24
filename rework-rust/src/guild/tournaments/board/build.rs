@@ -15,7 +15,7 @@ fn run(play: &mut Play<'_>, input: &Input<'_>) -> Outcome {
         Rules::Single {
             final_best_of,
             third_place,
-        } => elimination::single(play, input, *final_best_of, *third_place),
+        } => elimination::single_elimination(play, input, *final_best_of, *third_place),
         Rules::Double {
             final_best_of,
             grand_final_reset,
@@ -201,7 +201,7 @@ pub fn build(phases: &[Phase], entrants: &[Entrant], results: &[Stored]) -> Boar
     let mut standings: Vec<Standing> = entrants
         .iter()
         .map(|entrant| {
-            let tally = tally::of(&totals, entrant);
+            let tally = tally::tally_of_entrant(&totals, entrant);
             Standing {
                 placement: rankings.place(&flow.entrants, &everyone, &entrant.id),
                 wins: tally.wins,

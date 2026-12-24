@@ -1,17 +1,43 @@
 //! `GET /custom-forms/{form_id}/submissions`: what members answered to a form.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::{Doing, FormInPath, enter};
-use crate::{
-    common::{format::iso_date, request::AskedPage, response::Failure},
-    discord::identities,
-    entities::custom_form_submission::{Column, Entity},
-    guild::access::InGuild,
+use base::{
+    common::{
+        web::{request::AskedPage, response::Failure},
+        writing::format::iso_date,
+    },
+    discord::people::identities,
 };
+use entities::custom_form_submission::{Column, Entity};
+use guild_core::access::InGuild;
 
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 256;
+
+#[derive(Serialize)]
+pub struct SubmissionsAnswer<'a> {
+    pub submissions: Vec<ListedSubmission<'a>>,
+    pub total: u64,
+    pub limit: u64,
+    pub offset: u64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedSubmission<'a> {
+    pub id: &'a str,
+    pub form_id: &'a str,
+    pub guild_id: &'a str,
+    pub user_id: Option<&'a str>,
+    pub username: Option<&'a str>,
+    pub user_tag: Option<&'a str>,
+    pub data: &'a Value,
+    pub created_at: String,
+    pub avatar_url: Option<&'a str>,
+}
 
 /// The latest first, a page at a time. An answer keeps the name its author had
 /// then: the present one is shown when it is known.
@@ -43,29 +69,29 @@ pub async fn read(
     let authors = submissions.iter().filter_map(|one| one.user_id.as_deref());
     let authors = identities::once_each(authors.filter(|user_id| !user_id.is_empty()));
     let known = identities::of_members(db, &member.guild_id, &authors, PICTURE).await?;
-    let submissions: Vec<Value> = submissions
+    let submissions: Vec<_> = submissions
         .iter()
         .map(|one| {
             let author = one.user_id.as_deref().unwrap_or_default();
-            let (name, picture) = identities::shown_of(&known, author);
-            json!({
-                "id": one.id,
-                "formId": one.form_id,
-                "guildId": one.guild_id,
-                "userId": one.user_id,
-                "username": name.or(one.username.as_deref()),
-                "userTag": one.user_tag,
-                "data": one.data,
-                "createdAt": iso_date(&one.created_at),
-                "avatarUrl": picture,
-            })
+            let (name, picture) = identities::name_and_picture(&known, author);
+            ListedSubmission {
+                id: &one.id,
+                form_id: &one.form_id,
+                guild_id: &one.guild_id,
+                user_id: one.user_id.as_deref(),
+                username: name.or(one.username.as_deref()),
+                user_tag: one.user_tag.as_deref(),
+                data: &one.data,
+                created_at: iso_date(&one.created_at),
+                avatar_url: picture,
+            }
         })
         .collect();
-    Ok(Json(json!({
-        "submissions": submissions,
-        "total": total,
-        "limit": limit,
-        "offset": offset,
-    }))
+    Ok(Json(SubmissionsAnswer {
+        submissions,
+        total,
+        limit,
+        offset,
+    })
     .into_response())
 }

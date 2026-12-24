@@ -5,13 +5,11 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::ActiveEnum;
 
 use super::{super::rounded, UNKNOWN, period::Period, sanctions::Given};
-use crate::entities::{
-    recruitment_candidature::{self as candidate, CandidatureStatus},
-    sanction_report as report,
-    staff_absence::{self as absence, AbsenceStatus},
-    staff_activity as activity, staff_meeting as meeting,
-    staff_meeting_presence::{self as presence, PresenceStatus},
-    staff_member as staff,
+use entities::{
+    recruitment_candidature as candidate, recruitment_candidature::CandidatureStatus,
+    sanction_report as report, staff_absence as absence, staff_absence::AbsenceStatus,
+    staff_activity as activity, staff_meeting as meeting, staff_meeting_presence as presence,
+    staff_meeting_presence::PresenceStatus, staff_member as staff,
 };
 
 const MOST_LEADERS: usize = 15;
@@ -32,7 +30,11 @@ pub(super) struct Team {
     pub attendance: f64,
 }
 
-pub(super) async fn of(db: &ADb, data_id: &str, period: &Period) -> Result<Team, DbErr> {
+pub(super) async fn staff_of_period(
+    db: &ADb,
+    data_id: &str,
+    period: &Period,
+) -> Result<Team, DbErr> {
     let members = staff::Entity::find()
         .filter(staff::Column::GuildId.eq(data_id))
         .all(db);

@@ -1,0 +1,239 @@
+//! Creating a list.
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::tf,
+    utils::aliases::ADb,
+};
+use sea_orm::TransactionTrait;
+
+use super::{
+    LONGEST_DESCRIPTION, MOST_STEPS, counted,
+    list_changes::name_in,
+    note, refused,
+    rights::{Doing, ListRights},
+    sent,
+};
+use crate::sent::{LONGEST_NAME, non_empty_text};
+use base::{
+    bot::told::live_updates,
+    common::web::{request::JsonBody, response::Failure},
+};
+use entities::{doing_list as list, doing_list_column as step, guild};
+use guild_core::{
+    access::{InGuild, Own},
+    network::data_server,
+};
+use unicode_normalization::UnicodeNormalization;
+
+const MOST_LISTS: u64 = 50;
+
+pub(super) const LONGEST_KEY: usize = 10;
+
+/// The steps of a list made without any.
+const USUAL_STEPS: [&str; 3] = ["À faire", "En cours", "Terminé"];
+
+/// `POST /doing-lists`
+pub async fn create(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    JsonBody(body): JsonBody,
+) -> Result<Response, Failure> {
+    let list = add(&engine.db, &member, &body).await?;
+    let details = format!("« {} ».", list.name);
+    note(&engine.db, &member, "Création liste de suivi", &details).await;
+    live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
+    let answer = json!({ "list": counted(&list, 0, 0) });
+    Ok((StatusCode::CREATED, Json(answer)).into_response())
+}
+
+pub(super) async fn add(db: &ADb, member: &InGuild, body: &Value) -> Result<list::Model, Failure> {
+    ListRights::to(db, member, Doing::Writing).await?;
+    let name = name_in(body)?;
+    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_id.as_str();
+    let mut steps: Vec<String> = body
+        .get("columns")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|name| non_empty_text(Some(name), LONGEST_NAME))
+        .take(MOST_STEPS)
+        .collect();
+    if steps.is_empty() {
+        steps = USUAL_STEPS.map(String::from).to_vec();
+    }
+
+    let transaction = db.begin().await?;
+    // The server is held meanwhile: two requests at once could pass the limit,
+    // or take the same key.
+    guild::Entity::find_by_id(data_id)
+        .select_only()
+        .column(guild::Column::Id)
+        .lock(sea_query::LockType::NoKeyUpdate)
+        .into_tuple::<String>()
+        .one(&transaction)
+        .await?;
+    let lists = list::Entity::find()
+        .filter(list::Column::GuildId.eq(data_id))
+        .count(&transaction)
+        .await?;
+    if lists >= MOST_LISTS {
+        let why = tf("api.list_limit", &[MOST_LISTS]);
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    }
+    // A key asked for and already taken gets a number, instead of a refusal.
+    let wanted = non_empty_text(body.get("key"), LONGEST_KEY).unwrap_or_else(|| key_from(&name));
+    let key = free_key(&transaction, data_id, &wanted, None)
+        .await?
+        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_key_invalid"))?;
+    let list = list::ActiveModel {
+        guild_id: Set(data_id.to_string()),
+        name: Set(name),
+        key: Set(key),
+        description: Set(non_empty_text(body.get("description"), LONGEST_DESCRIPTION)),
+        modules: Set(Some(sent::modules(body.get("modules")))),
+        created_by_id: Set(member.session.user_id.clone()),
+        ..Default::default()
+    }
+    .insert(&transaction)
+    .await?;
+    // The last of the steps a list starts with holds the finished cards.
+    let last = steps.len() - 1;
+    for (position, name) in steps.into_iter().enumerate() {
+        step::ActiveModel {
+            list_id: Set(list.id.clone()),
+            guild_id: Set(data_id.to_string()),
+            name: Set(name),
+            position: Set(position as i32),
+            is_done: Set(last > 0 && position == last),
+            ..Default::default()
+        }
+        .insert(&transaction)
+        .await?;
+    }
+    transaction.commit().await?;
+    Ok(list)
+}
+
+/// A list another module opens for its own follow-up.
+pub struct NewBoard<'a> {
+    pub name: String,
+    pub description: &'a str,
+    /// The names to draw the key from, the first that gives a free one wins.
+    pub wanted_keys: [String; 2],
+    pub created_by_id: &'a str,
+}
+
+/// The longest name of a list.
+pub const LONGEST_BOARD_NAME: usize = LONGEST_NAME;
+
+/// Writes `board` with the usual steps, linked to no module. To call inside
+/// the transaction that ties the list to what it follows.
+pub async fn open_board<C: ConnectionTrait>(
+    db: &C,
+    data_id: &str,
+    board: NewBoard<'_>,
+) -> Result<list::Model, DbErr> {
+    let [first, second] = &board.wanted_keys;
+    let key = match free_key(db, data_id, &key_from(first), None).await? {
+        Some(key) => Some(key),
+        None => free_key(db, data_id, second, None).await?,
+    };
+    let key = key.ok_or_else(|| DbErr::Custom("aucune clé de liste libre".to_string()))?;
+    let list = list::ActiveModel {
+        guild_id: Set(data_id.to_string()),
+        name: Set(board.name),
+        key: Set(key),
+        description: Set(Some(board.description.to_string())),
+        modules: Set(Some(Vec::new())),
+        created_by_id: Set(board.created_by_id.to_string()),
+        ..Default::default()
+    }
+    .insert(db)
+    .await?;
+    let last = USUAL_STEPS.len() - 1;
+    for (position, name) in USUAL_STEPS.into_iter().enumerate() {
+        step::ActiveModel {
+            list_id: Set(list.id.clone()),
+            guild_id: Set(data_id.to_string()),
+            name: Set(name.to_string()),
+            position: Set(position as i32),
+            is_done: Set(position == last),
+            ..Default::default()
+        }
+        .insert(db)
+        .await?;
+    }
+    Ok(list)
+}
+
+/// A letter, then letters or digits: 2 to 10 in all (`BOUT`, `S3`, `KOTBO`).
+pub(super) fn is_key(key: &str) -> bool {
+    let mut characters = key.bytes();
+    (2..=LONGEST_KEY).contains(&key.len())
+        && characters
+            .next()
+            .is_some_and(|first| first.is_ascii_uppercase())
+        && characters.all(|next| next.is_ascii_uppercase() || next.is_ascii_digit())
+}
+
+/// The key offered for the name of a list: its first 4 letters or digits,
+/// without their accents.
+fn key_from(name: &str) -> String {
+    let letters: String = name
+        .nfd()
+        .filter(char::is_ascii_alphanumeric)
+        .map(|letter| letter.to_ascii_uppercase())
+        .collect();
+    let starts_with_letter = letters.starts_with(|first: char| first.is_ascii_alphabetic());
+    let key: String = if starts_with_letter {
+        letters.chars().take(4).collect()
+    } else {
+        format!("L{}", letters.chars().take(3).collect::<String>())
+    };
+    if key.len() >= 2 {
+        key
+    } else {
+        "LS".to_string()
+    }
+}
+
+/// A key nobody has on the server: the one wanted when it is free, else the
+/// same with a number (`BOUT`, `BOUT2`…). `None` for a key of the wrong form.
+pub(super) async fn free_key<C: ConnectionTrait>(
+    db: &C,
+    data_id: &str,
+    wanted: &str,
+    but_of: Option<&str>,
+) -> Result<Option<String>, DbErr> {
+    let wanted = wanted.trim().to_uppercase();
+    if !is_key(&wanted) {
+        return Ok(None);
+    }
+    let mut taken = list::Entity::find()
+        .select_only()
+        .column(list::Column::Key)
+        .filter(list::Column::GuildId.eq(data_id))
+        .filter(list::Column::Key.starts_with(wanted.as_str()));
+    if let Some(list_id) = but_of {
+        taken = taken.filter(list::Column::Id.ne(list_id));
+    }
+    let taken: HashSet<String> = taken
+        .into_tuple::<String>()
+        .all(db)
+        .await?
+        .into_iter()
+        .collect();
+    if !taken.contains(&wanted) {
+        return Ok(Some(wanted));
+    }
+    Ok((2..1000).find_map(|number| {
+        let number = number.to_string();
+        let kept = LONGEST_KEY - number.len();
+        let numbered = format!("{}{number}", &wanted[..wanted.len().min(kept)]);
+        (!taken.contains(&numbered)).then_some(numbered)
+    }))
+}

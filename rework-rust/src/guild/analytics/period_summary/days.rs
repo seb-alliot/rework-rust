@@ -4,15 +4,12 @@ use chrono::{Datelike, NaiveDate};
 use chrono_tz::Tz;
 use runique::{prelude::*, utils::aliases::ADb};
 
-use super::{
-    super::{
-        activity_heatmap::slot_of,
-        periods::{day_of_key, key, moved},
-        rounded,
-    },
-    period::Period,
+use super::{super::rounded, period::Period};
+use crate::{
+    activity::activity_heatmap::slot_of,
+    reading::periods::{day_of_key, key, moved},
 };
-use crate::entities::{guild_daily_stat as daily, guild_hourly_stat as hourly};
+use entities::{guild_daily_stat as daily, guild_hourly_stat as hourly};
 
 /// A reader's time zone brings into its days hours kept under the UTC day
 /// before or after.
@@ -24,7 +21,7 @@ const MOST_HOURS_READ: u64 = 96;
 /// A point of the curve.
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct Point {
+pub struct Point {
     date_key: String,
     messages: i64,
     voice_minutes: i64,
@@ -57,7 +54,7 @@ impl From<daily::Model> for Point {
 }
 
 /// The curve of `period`; `zone` places the half hours.
-pub(super) async fn of(
+pub(super) async fn curve_of_period(
     db: &ADb,
     guild_id: &str,
     period: &Period,

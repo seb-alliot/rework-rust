@@ -7,19 +7,21 @@ use super::{
     answer::{Bet, BetSettings, Debt, Overview, Side, Wagers},
     version_of,
 };
-use crate::formulaires::clans::{ClanBets, DebtClearing};
-use crate::guild::access::Own;
-use crate::guild::clans::bets;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::shared::{
-    form_choices::{Choice, keeping},
-    member_visit::Visit,
-    translated_texts::{number, text, text_with},
+use guild_clans::{
+    bets,
+    formulaires::{ClansSettings, DebtClearing},
+};
+use guild_core::access::Own;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    forms::form_choices::{Choice, with_missing_choices},
+    page::member_visit::Visit,
+    writing::translated_texts::{number, text, text_with},
 };
 
 #[derive(Serialize)]
 pub struct BetsTab {
-    form: ClanBets,
+    form: ClansSettings,
     /// Its fields are in the windows of the debts.
     clearing: DebtClearing,
     /// Of the settings its form holds.
@@ -94,7 +96,7 @@ pub async fn load(
         .chain([settings.bet_season_reward_role_id.clone()])
         .collect();
     BetsTab {
-        form: request.form(ClanBets::NAME),
+        form: request.form(ClansSettings::NAME),
         clearing: request.form(DebtClearing::NAME),
         version: version_of(&serde_json::to_value(&settings).unwrap_or_default()),
         are_clans_stopped: !overview.clans_enabled,
@@ -103,7 +105,7 @@ pub async fn load(
             .bet_announcement_channel_id
             .clone()
             .unwrap_or_default(),
-        channels: keeping(
+        channels: with_missing_choices(
             places.all,
             &[
                 &settings.bet_channel_id,
@@ -115,7 +117,7 @@ pub async fn load(
             .bet_season_reward_role_id
             .clone()
             .unwrap_or_default(),
-        roles: keeping(roles, &kept_roles.iter().collect::<Vec<_>>(), "@"),
+        roles: with_missing_choices(roles, &kept_roles.iter().collect::<Vec<_>>(), "@"),
         more_debts: cut_short(debts.len(), debt_count),
         debts: debts.iter().map(debt_row).collect(),
         more_bets: cut_short(bets.len(), bet_count),

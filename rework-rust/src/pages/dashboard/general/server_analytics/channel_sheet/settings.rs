@@ -3,11 +3,11 @@
 use runique::prelude::*;
 
 use super::{
-    super::sheet_parts::Fact,
     Opened,
     answer::{Channel, Overwrite},
 };
-use crate::pages::dashboard::shared::{
+use crate::drawing::sheet_parts::Fact;
+use pages_core::dashboard::shared::writing::{
     local_dates::LocalDate,
     translated_texts::{text, text_with},
 };

@@ -1,0 +1,246 @@
+//! What is around every page of the dashboard: the menu, the servers, the
+//! member's account.
+mod bot_answers;
+mod page_texts;
+
+use chrono::TimeDelta;
+use runique::prelude::{serde_json, *};
+
+use crate::dashboard::{
+    layout::side_menu::{Menu, Reader},
+    shared::{
+        page::page_links::{home_of, link_to},
+        writing::translated_texts::{Texts, counted, text, text_with, texts},
+    },
+};
+use base::common::web::response::Failure;
+use bot_answers::{Member, Servers};
+use guild_core::{
+    access::InGuild,
+    user::{access, views::Reachable},
+};
+use guild_setup as setup;
+use guild_state as state;
+use member_notifications as notifications;
+use page_texts::TEXTS;
+
+pub use bot_answers::{AuditEntry, ModuleState, Overview, RulesSettings};
+
+const DISCORD_IMAGES: &str = "https://cdn.discordapp.com";
+
+/// The most unread notifications the bell counts.
+const MOST_COUNTED: i64 = 99;
+
+/// What `layouts/dashboard.html` shows.
+#[derive(Serialize)]
+pub struct Shell {
+    pub guild_id: String,
+    guild: Server,
+    pub guilds: Vec<Server>,
+    /// The staff's server from the main one, or the other way.
+    paired: Option<Paired>,
+    home: String,
+    pub menu: Menu,
+    /// As saved, those of a closed page too: `sidebar.js` adds to them.
+    pub(super) favorites: Vec<String>,
+    /// The days left of a free trial, for who sees the billing.
+    trial: Option<Trial>,
+    inbox: Inbox,
+    account: Account,
+    text: Texts,
+    /// The notifications left to read, by server.
+    #[serde(skip)]
+    pub unread: HashMap<String, i64>,
+}
+
+#[derive(Clone, Serialize)]
+pub struct Server {
+    pub id: String,
+    pub name: String,
+    icon_url: Option<String>,
+    href: String,
+    current: bool,
+}
+
+#[derive(Serialize)]
+struct Paired {
+    label: String,
+    title: String,
+    href: String,
+}
+
+#[derive(Serialize)]
+struct Trial {
+    text: String,
+    href: String,
+}
+
+#[derive(Serialize)]
+struct Inbox {
+    href: String,
+    label: String,
+    /// `None` when all is read.
+    count: Option<String>,
+}
+
+#[derive(Serialize)]
+struct Account {
+    name: String,
+    avatar_url: Option<String>,
+    /// Their highest role and the server.
+    detail: String,
+    profile: String,
+    space: String,
+    settings: String,
+    menu_label: String,
+}
+
+impl Shell {
+    pub fn server_name(&self) -> &str {
+        &self.guild.name
+    }
+
+    pub fn member_name(&self) -> &str {
+        &self.account.name
+    }
+
+    /// Switching servers then stays on `page`, which isn't in the dashboard.
+    pub fn stay_on(&mut self, page: &str) {
+        for guild in &mut self.guilds {
+            guild.href = format!("{page}?guild={}", guild.id);
+        }
+    }
+}
+
+/// The shell of the page `path`, with the state it is made from; `None` for a
+/// server the database doesn't know.
+///
+/// On the heap: every page waits for it, and would otherwise carry its 60 KB.
+pub async fn load(
+    engine: &AEngine,
+    member: &InGuild,
+    path: &str,
+) -> Result<Option<(Shell, Overview)>, Failure> {
+    Box::pin(read_shell(engine, member, path)).await
+}
+
+async fn read_shell(
+    engine: &AEngine,
+    member: &InGuild,
+    path: &str,
+) -> Result<Option<(Shell, Overview)>, Failure> {
+    let (id, session) = (member.guild_id.as_str(), &member.session);
+    let guilds = async {
+        let reachable = Reachable::ask(&engine.db, session, false).await?;
+        let guilds = reachable.open_guilds(&engine.db, session).await?;
+        Ok::<_, Failure>(Servers::among(&guilds, id))
+    };
+    let rest = async {
+        let read = tokio::try_join!(
+            state::overview(&engine.db, member),
+            setup::is_done(&engine.db, id),
+            notifications::unread(&engine.db, &session.user_id),
+            access::is_bot_admin(&engine.db, &session.user_id),
+        );
+        read.map_err(Failure::from)
+    };
+    let (servers, (state, setup_done, unread, is_bot_admin)) = tokio::try_join!(guilds, rest)?;
+    let Some(state) = state else {
+        return Ok(None);
+    };
+    let state: Overview = serde_json::from_value(state)?;
+
+    let menu = Reader {
+        guild_id: id,
+        path,
+        state: &state,
+        is_admin: member.access.can_manage_settings(),
+        is_bot_admin,
+        sees_billing: servers.sees_billing,
+        setup_done,
+    }
+    .menu();
+    let guild = servers
+        .list
+        .iter()
+        .find(|guild| guild.current)
+        .cloned()
+        .unwrap_or_else(|| Server {
+            id: id.to_string(),
+            name: state.guild_name.clone(),
+            icon_url: None,
+            href: home_of(id),
+            current: true,
+        });
+    let trial = trial_text(state.trial_ends_at)
+        .filter(|_| servers.sees_billing)
+        .map(|text| Trial {
+            text,
+            href: link_to(id, "/billing"),
+        });
+    let shell = Shell {
+        guild_id: id.to_string(),
+        account: Account {
+            name: session.username.clone(),
+            avatar_url: image_url("avatars", &session.user_id, session.avatar.as_deref()),
+            detail: match state.member.as_ref().and_then(Member::highest_role) {
+                Some(role) => format!("{role} · {}", guild.name),
+                None => guild.name.clone(),
+            },
+            profile: link_to(id, &format!("/profile/{}", session.user_id)),
+            space: link_to(id, "/me"),
+            settings: link_to(id, "/userSettings"),
+            menu_label: text_with("nbx_open_profile_named", &[("name", &session.username)]),
+        },
+        guild,
+        guilds: servers.list,
+        paired: servers.paired,
+        home: home_of(id),
+        menu,
+        favorites: state.sidebar_favorites.clone(),
+        trial,
+        inbox: Inbox::of(id, unread.values().sum()),
+        text: texts(TEXTS),
+        unread,
+    };
+    Ok(Some((shell, state)))
+}
+
+impl Inbox {
+    fn of(guild_id: &str, unread: i64) -> Self {
+        Self {
+            href: link_to(guild_id, "/notifications"),
+            label: match unread {
+                0 => text("nav_inbox"),
+                _ => counted(unread, "home_notifications_one", "home_notifications_count"),
+            },
+            count: match unread {
+                0 => None,
+                1..=MOST_COUNTED => Some(unread.to_string()),
+                _ => Some(format!("{MOST_COUNTED}+")),
+            },
+        }
+    }
+}
+
+/// `None` without a trial, or once it is over.
+fn trial_text(ends_at: Option<DateTime<Utc>>) -> Option<String> {
+    let left = ends_at? - Utc::now();
+    if left < TimeDelta::zero() {
+        return None;
+    }
+    let days = left.num_days() + 1;
+    Some(if days <= 1 {
+        text("nav_trial_last_day")
+    } else {
+        text_with("nav_trial_days_left", &[("n", &days.to_string())])
+    })
+}
+
+/// The image `hash` of a server (`icons`) or a member (`avatars`); an animated
+/// one starts with `a_`.
+pub fn image_url(kind: &str, id: &str, hash: Option<&str>) -> Option<String> {
+    let hash = hash.map(str::trim).filter(|hash| !hash.is_empty())?;
+    let extension = if hash.starts_with("a_") { "gif" } else { "png" };
+    Some(format!("{DISCORD_IMAGES}/{kind}/{id}/{hash}.{extension}"))
+}

@@ -1,27 +1,25 @@
 //! Saves how the server takes appeals. Turning the module on or off belongs to
 //! the bot, which knows the plan and the modules that follow: it then takes all
 //! the settings.
+use crate::ban_appeals::settings::ShownSettings;
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::{ActiveValue, TransactionTrait};
 
-use super::settings::shown;
-use crate::{
+use super::settings::settings_as_json;
+use crate::formulaires::AppealSettings;
+use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::{create_or_change, read_column},
-        response::Failure,
-        sent_values::{is_truthy, number},
+        database::db::{create_or_change, read_column},
+        web::{response::Failure, sent_values::is_truthy},
     },
-    entities::{
-        ban_appeal_config::{ActiveModel, Column, Entity, SanctionType, VerificationLevel},
-        custom_form as form,
-    },
-    guild::{access::InGuild, network::data_server},
 };
-
-/// The sanctions a member may contest, in the order the page lists them.
-const CONTESTABLE: [&str; 6] = ["WARN", "TIMEOUT", "KICK", "SOFTBAN", "TEMP_BAN", "BAN"];
+use entities::{
+    ban_appeal_config::{ActiveModel, Column, Entity},
+    custom_form as form,
+};
+use guild_core::{access::InGuild, network::data_server};
 
 fn refused(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &t(why))
@@ -39,10 +37,14 @@ pub async fn turns_module(db: &ADb, member: &InGuild, sent: &Value) -> Result<bo
 
 /// Saves the settings `sent`, and gives them as the page reads them. Whoever calls
 /// it may change the settings of the server.
-pub async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Value, Failure> {
+pub async fn save(
+    engine: &AEngine,
+    member: &InGuild,
+    sent: &Value,
+) -> Result<ShownSettings, Failure> {
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     let data_id = data_server(db, guild_id).await;
-    let mut changes = changes_in(sent)?;
+    let mut changes = AppealSettings::read(sent)?;
     check_forms(db, &data_id, &changes).await?;
     let needs_form = sent.get("createDefaultForm").is_some_and(is_truthy);
     let transaction = db.begin().await?;
@@ -68,104 +70,7 @@ pub async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Va
     transaction.commit().await?;
 
     forget_server_at_once(engine, guild_id).await;
-    Ok(shown(db, &saved).await?)
-}
-
-/// The settings sent, each brought back within its bounds.
-fn changes_in(sent: &Value) -> Result<ActiveModel, Failure> {
-    let whole = |name: &str, least: f64, most: f64| {
-        sent.get(name).map_or(NotSet, |value| {
-            let number = number(Some(value)).unwrap_or(0.0);
-            Set(number.round().clamp(least, most) as i32)
-        })
-    };
-    let is_on = |name: &str| sent.get(name).map_or(NotSet, |value| Set(is_truthy(value)));
-    let switch = |name: &str| match sent.get(name) {
-        None => Ok(NotSet),
-        Some(Value::Bool(on)) => Ok(Set(*on)),
-        Some(_) => Err(refused("api.payload_invalid")),
-    };
-    let text = |name: &str| match sent.get(name) {
-        None => Ok(NotSet),
-        Some(Value::Null) => Ok(Set(None)),
-        Some(Value::String(text)) => Ok(Set(Some(text.clone()))),
-        Some(_) => Err(refused("api.payload_invalid")),
-    };
-    let level = match sent.get("appealVerificationLevel") {
-        None => NotSet,
-        Some(level) => level
-            .as_str()
-            .and_then(|level| level.parse::<VerificationLevel>().ok())
-            .map(Set)
-            .ok_or_else(|| refused("api.payload_invalid"))?,
-    };
-    let form_id = match text("formId")? {
-        ActiveValue::Set(id) => Set(id.filter(|id| !id.is_empty())),
-        _ => NotSet,
-    };
-
-    Ok(ActiveModel {
-        form_id,
-        staff_channel_id: text("staffChannelId")?,
-        invite_channel_id: text("inviteChannelId")?,
-        cooldown_days: whole("cooldownDays", 0.0, 365.0),
-        welcome_text: text("welcomeText")?,
-        accept_message: text("acceptMessage")?,
-        deny_message: text("denyMessage")?,
-        notify_on_ban_dm: switch("notifyOnBanDM")?,
-        appeal_verification: switch("appealVerification")?,
-        appeal_save_ip: switch("appealSaveIp")?,
-        appeal_save_device: switch("appealSaveDevice")?,
-        appeal_verification_level: level,
-        appealable_types: sent
-            .get("appealableTypes")
-            .map_or(NotSet, |types| Set(Some(contestable_in(types)))),
-        // One at least.
-        max_sanctions_per_appeal: whole("maxSanctionsPerAppeal", 1.0, 10.0),
-        appeal_window_days: sent.get("appealWindowDays").map_or(NotSet, |days| {
-            let days = number(Some(days)).filter(|days| *days > 0.0);
-            Set(days.map(|days| days.round().min(3650.0) as i32))
-        }),
-        cooldown_by_type: by_type(sent.get("cooldownByType"), |days| {
-            let days = number(Some(days)).filter(|days| *days >= 0.0)?;
-            Some(json!(days.round().min(365.0) as i32))
-        }),
-        form_id_by_type: by_type(sent.get("formIdByType"), |form_id| {
-            let form_id = form_id.as_str().map(str::trim);
-            form_id.filter(|id| !id.is_empty()).map(Value::from)
-        }),
-        notify_on_sanction_dm: is_on("notifyOnSanctionDM"),
-        exclude_issuing_moderator: is_on("excludeIssuingModerator"),
-        notify_issuing_moderator: is_on("notifyIssuingModerator"),
-        ..Default::default()
-    })
-}
-
-fn contestable_in(types: &Value) -> Vec<SanctionType> {
-    let asked = |kind: &str| {
-        let types = types.as_array();
-        types.is_some_and(|types| types.iter().any(|asked| asked == kind))
-    };
-    CONTESTABLE
-        .into_iter()
-        .filter(|kind| asked(kind))
-        .filter_map(|kind| kind.parse().ok())
-        .collect()
-}
-
-/// What is set for some of the sanctions only, `None` when for none of them.
-fn by_type(
-    sent: Option<&Value>,
-    read: impl Fn(&Value) -> Option<Value>,
-) -> ActiveValue<Option<Value>> {
-    let Some(sent) = sent else {
-        return NotSet;
-    };
-    let set: Map<String, Value> = CONTESTABLE
-        .into_iter()
-        .filter_map(|kind| Some((kind.to_string(), read(sent.get(kind)?)?)))
-        .collect();
-    Set((!set.is_empty()).then_some(Value::Object(set)))
+    Ok(settings_as_json(db, &saved).await?)
 }
 
 /// How many of the forms `ids` the server has.

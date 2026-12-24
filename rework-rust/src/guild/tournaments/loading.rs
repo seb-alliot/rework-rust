@@ -7,10 +7,8 @@ use super::board::{
     draw::{self, Draw},
     phases,
 };
-use crate::{
-    common::db::now,
-    entities::{tournament, tournament_entrant as entrant, tournament_result as result},
-};
+use base::common::database::db::now;
+use entities::{tournament, tournament_entrant as entrant, tournament_result as result};
 
 pub const RUNNING: &str = "RUNNING";
 pub const FINISHED: &str = "FINISHED";
@@ -37,7 +35,7 @@ impl Loaded {
             .iter()
             .zip(1..)
             .map(|(entrant, seed)| Entrant {
-                id: entrant.id.to_string(),
+                id: entrant.id.clone(),
                 name: entrant.name.clone(),
                 seed,
                 placeholder: false,
@@ -51,7 +49,7 @@ impl Loaded {
         let draw = draw::state(starts_at, tournament.draw_step_ms, seeded.len(), now());
         let board = match &draw {
             Some(draw) => {
-                let shown = draw::mask(seeded, draw.revealed);
+                let shown = draw::hide_undrawn_names(seeded, draw.revealed);
                 let mut board = board::build(&phases, &shown, results);
                 board.hold();
                 board
@@ -76,7 +74,7 @@ fn stored(result: result::Model) -> (String, Stored) {
         entrant_ids: result.entrant_ids.unwrap_or_default(),
         scores: scores.into_iter().map(i64::from).collect(),
     };
-    (result.tournament_id.to_string(), stored)
+    (result.tournament_id, stored)
 }
 
 /// The board of each of `tournaments`, by identifier.
@@ -98,7 +96,7 @@ pub async fn load(
     )?;
     let mut entrants_of: HashMap<String, Vec<entrant::Model>> = HashMap::new();
     for entrant in entrants {
-        let tournament_id = entrant.tournament_id.to_string();
+        let tournament_id = entrant.tournament_id.clone();
         entrants_of.entry(tournament_id).or_default().push(entrant);
     }
     let mut results_of: HashMap<String, Vec<Stored>> = HashMap::new();

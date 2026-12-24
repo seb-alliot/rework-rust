@@ -7,7 +7,7 @@ use super::{
     play::{Input, Keys, Outcome, Play, order_by, picked_rooms},
     tally::Tally,
 };
-use crate::guild::events::tournament::seeding::serpentine;
+use guild_events::tournament::seeding::serpentine;
 
 pub const POINTS: &str = "P";
 pub const HEATS: &str = "H";

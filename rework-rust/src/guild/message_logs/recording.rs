@@ -12,13 +12,17 @@ use runique::{
 };
 
 use super::check_write;
-use crate::{
+use base::{
     bot::relay::forward_to_bot,
     cache::shared_with_bot::forget_server_at_once,
-    common::{db::set_if_present, format::strings_in, request::JsonBody, response::Failure},
-    entities::{guild, message_log},
-    guild::{access::Own, save},
+    common::{
+        database::db::set_if_present,
+        web::{request::JsonBody, response::Failure},
+        writing::format::strings_in,
+    },
 };
+use entities::{guild, message_log};
+use guild_core::{access::Own, save};
 
 const USUAL_DAYS: i32 = 90;
 const MOST_DAYS: f64 = 3650.0;
@@ -64,7 +68,7 @@ async fn settings(db: &ADb, guild_id: &str) -> Result<Value, DbErr> {
 /// `PATCH /message-logs/config`. Turned on, the recording starts with the
 /// messages already on Discord, which only the bot can read: it then takes the
 /// whole request.
-pub async fn write(
+pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
     request: http::Request<Body>,

@@ -4,21 +4,19 @@
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::prelude::*;
 
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::{create_or_change, read_column},
-        request::JsonBody,
-        response::Failure,
-        sent_values::cut,
-    },
-    entities::guild,
-    guild::{
-        access::InGuild,
-        custom_forms::appearance,
-        journal::{self, Entry},
+        database::db::{create_or_change, read_column},
+        web::{request::JsonBody, response::Failure, sent_values::cut_text},
     },
 };
+use entities::guild;
+use guild_core::{
+    access::InGuild,
+    journal::{self, Entry},
+};
+use guild_custom_forms::appearance;
 
 /// The fonts the dashboard ships: fewer than those the forms may load.
 const FONTS: [&str; 4] = ["Inter", "Outfit", "Manrope", "JetBrains Mono"];
@@ -60,7 +58,7 @@ pub async fn read(
 
 /// `PUT /public-theme`, for administrators: `{ theme }`, or nothing to go
 /// back to the usual look.
-pub async fn write(
+pub async fn save_theme(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
     JsonBody(sent): JsonBody,
@@ -129,7 +127,7 @@ fn cleaned(sent: Option<&Value>) -> Option<Map<String, Value>> {
         theme.insert("density".to_string(), density);
     }
     if let Some(title) = raw.get("siteTitle").and_then(Value::as_str) {
-        let title = cut(title.trim(), LONGEST_TITLE);
+        let title = cut_text(title.trim(), LONGEST_TITLE);
         if !title.is_empty() {
             theme.insert("siteTitle".to_string(), title.into());
         }

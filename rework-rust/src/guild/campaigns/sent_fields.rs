@@ -5,18 +5,15 @@ use runique::{
     translation::{t, tf},
 };
 
-use crate::{
-    common::{
-        db::now,
-        format::strings_in,
+use base::common::{
+    database::db::now,
+    web::{
         response::Failure,
-        sent_values::{cut, date_in, number, text},
+        sent_values::{cut_text, date_in, number, text},
     },
-    entities::{
-        campaign,
-        campaign_step::{self as step, CampaignDelivery},
-    },
+    writing::format::strings_in,
 };
+use entities::{campaign, campaign_step as step, campaign_step::CampaignDelivery};
 
 const LONGEST_NAME: usize = 120;
 const LONGEST_DESCRIPTION: usize = 500;
@@ -28,7 +25,7 @@ const LONGEST_ADDRESS: usize = 500;
 /// The roles and the servers of each list.
 const MOST_IDS: usize = 50;
 
-pub(super) fn wrong(why: &str) -> Failure {
+pub(super) fn bad_request(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, why)
 }
 
@@ -57,23 +54,23 @@ pub(super) fn fields(body: &Value) -> Result<campaign::ActiveModel, Failure> {
         ..Default::default()
     };
     if let Some(name) = body.get("name").filter(|sent| sent.is_string()) {
-        let name = cut(text(Some(name)), LONGEST_NAME);
+        let name = cut_text(text(Some(name)), LONGEST_NAME);
         if name.is_empty() {
-            return Err(wrong(&t("api.campaign_name_missing")));
+            return Err(bad_request(&t("api.campaign_name_missing")));
         }
         row.name = Set(name.to_string());
     }
     if let Some(sent) = body.get("description") {
         let description = sent
             .as_str()
-            .map(|_| cut(text(Some(sent)), LONGEST_DESCRIPTION));
+            .map(|_| cut_text(text(Some(sent)), LONGEST_DESCRIPTION));
         row.description = Set(description.map(str::to_string));
     }
     if let Some(sent) = body.get("startAt") {
         let start = sent
             .as_str()
             .filter(|date| !date.is_empty())
-            .map(|date| date_in(date).ok_or_else(|| wrong(&t("api.campaign_date_invalid"))))
+            .map(|date| date_in(date).ok_or_else(|| bad_request(&t("api.campaign_date_invalid"))))
             .transpose()?;
         row.start_at = Set(start);
     }
@@ -96,7 +93,7 @@ pub(super) fn fields(body: &Value) -> Result<campaign::ActiveModel, Failure> {
         row.target_guild_ids = Set(Some(ids(sent)));
     }
     if let Some(sent) = body.get("inviteCode") {
-        let code = cut(text(Some(sent)), LONGEST_CODE);
+        let code = cut_text(text(Some(sent)), LONGEST_CODE);
         row.invite_code = Set((!code.is_empty()).then(|| code.to_string()));
     }
     Ok(row)
@@ -109,19 +106,25 @@ pub(super) fn steps(sent: Option<&Value>) -> Result<Vec<step::ActiveModel>, Fail
     let sent = sent
         .and_then(Value::as_array)
         .filter(|steps| !steps.is_empty())
-        .ok_or_else(|| wrong(&t("api.campaign_without_step")))?;
+        .ok_or_else(|| bad_request(&t("api.campaign_without_step")))?;
     let at = now();
     let mut steps = Vec::with_capacity(sent.len());
     for (one, position) in sent.iter().zip(0_i32..) {
         let place = (position + 1).to_string();
-        let content = cut(text(one.get("content")), LONGEST_MESSAGE);
+        let content = cut_text(text(one.get("content")), LONGEST_MESSAGE);
         if content.is_empty() {
-            return Err(wrong(&tf("api.campaign_step_without_text", &[&place])));
+            return Err(bad_request(&tf(
+                "api.campaign_step_without_text",
+                &[&place],
+            )));
         }
         let is_direct = one.get("delivery").and_then(Value::as_str) == Some("DM");
         let channel_id = text(one.get("channelId"));
         if !is_direct && channel_id.is_empty() {
-            return Err(wrong(&tf("api.campaign_step_without_channel", &[&place])));
+            return Err(bad_request(&tf(
+                "api.campaign_step_without_channel",
+                &[&place],
+            )));
         }
         steps.push(step::ActiveModel {
             id: Set(Uuid::now_v7().to_string()),
@@ -153,14 +156,20 @@ fn embed(sent: Option<&Value>) -> Option<Value> {
             embed.insert(field.to_string(), Value::from(value));
         }
     };
-    keep("title", cut(text(sent.get("title")), LONGEST_EMBED_TITLE));
+    keep(
+        "title",
+        cut_text(text(sent.get("title")), LONGEST_EMBED_TITLE),
+    );
     keep(
         "description",
-        cut(text(sent.get("description")), LONGEST_EMBED_TEXT),
+        cut_text(text(sent.get("description")), LONGEST_EMBED_TEXT),
     );
     let image = sent.get("imageUrl").and_then(Value::as_str);
     let image = image.filter(|address| address.starts_with("https://"));
-    keep("imageUrl", cut(image.unwrap_or_default(), LONGEST_ADDRESS));
+    keep(
+        "imageUrl",
+        cut_text(image.unwrap_or_default(), LONGEST_ADDRESS),
+    );
     let color = sent.get("color").and_then(Value::as_str);
     let color = color.filter(|color| {
         color.strip_prefix('#').is_some_and(|digits| {

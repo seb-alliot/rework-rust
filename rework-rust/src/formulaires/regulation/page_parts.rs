@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use crate::formulaires::shared::settings_parts::{id_sent, ids_sent, several_ids};
+use form_shared::settings_parts::{id_sent, ids_sent, several_ids};
 
 const CHANNEL: &str = "regulationChannelId";
 const ROLE: &str = "regulationRoleId";
@@ -35,7 +35,7 @@ pub struct ArticlesOrder {
 impl RegulationChannel {
     pub const NAME: &'static str = "regulation_channel";
 
-    /// What `guild::settings::write` reads.
+    /// What `guild::settings::save_settings` reads.
     pub fn body(&self) -> Value {
         json!({ CHANNEL: id_sent(&self.form, CHANNEL) })
     }
@@ -44,7 +44,7 @@ impl RegulationChannel {
 impl AcceptanceRole {
     pub const NAME: &'static str = "acceptance_role";
 
-    /// What `guild::settings::write` reads.
+    /// What `guild::settings::save_settings` reads.
     pub fn body(&self) -> Value {
         json!({ ROLE: id_sent(&self.form, ROLE) })
     }

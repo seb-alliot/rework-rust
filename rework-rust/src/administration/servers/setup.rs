@@ -7,16 +7,14 @@ use runique::{
 };
 
 use super::{log, name_of};
-use crate::{
-    administration::Admin,
+use crate::Admin;
+use base::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{request::GuildInPath, response::Failure},
-    entities::guild,
-    guild::{
-        onboarding::{self, Skipped},
-        save,
-    },
+    common::web::{request::GuildInPath, response::Failure},
 };
+use entities::guild;
+use guild_core::save;
+use guild_onboarding::{self as onboarding, Skipped};
 
 fn not_found() -> Failure {
     Failure::refused(StatusCode::NOT_FOUND, &t("api.server_not_found"))

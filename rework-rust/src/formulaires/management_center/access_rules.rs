@@ -6,13 +6,10 @@ use std::collections::{BTreeMap, HashSet};
 
 use runique::prelude::*;
 
-use crate::{
-    common::db::now,
-    entities::{
-        dashboard_feature_config as section, dashboard_feature_role_access as role_rule,
-        mcp_api_key, mcp_key_feature_access as key_rule,
-    },
-    guild::notifications::feature_settings::is_listed,
+use base::common::database::db::now;
+use entities::{
+    dashboard_feature_config as section, dashboard_feature_role_access as role_rule, mcp_api_key,
+    mcp_key_feature_access as key_rule,
 };
 
 /// The rights, as the boxes name them: `{section}:{holder}:{right}`.
@@ -83,12 +80,13 @@ impl AccessRules {
     }
 
     /// Writes the rules of the sections that changed, all of them again: those the
-    /// page doesn't show stay. `may_hold`: whether a role may have rules; the
-    /// others lose theirs.
+    /// page doesn't show stay. `is_listed`: whether a section has a line to show;
+    /// `may_hold`: whether a role may have rules, the others lose theirs.
     pub async fn write<C: ConnectionTrait>(
         &self,
         db: &C,
         guild_id: &str,
+        is_listed: fn(&str) -> bool,
         may_hold: impl Fn(&str) -> bool,
     ) -> Result<Vec<WrittenSection>, DbErr> {
         let sent = self.sent();
@@ -96,9 +94,10 @@ impl AccessRules {
             .filter(section::Column::GuildId.eq(guild_id))
             .all(db)
             .await?;
-        let sections = sections
+        let sections: Vec<_> = sections
             .into_iter()
-            .filter(|section| is_listed(&section.feature_key));
+            .filter(|section| is_listed(&section.feature_key))
+            .collect();
         let mut written = Vec::new();
         match self.holders() {
             Holders::Roles => {

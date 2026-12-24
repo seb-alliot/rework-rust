@@ -2,7 +2,7 @@
 //! `sitePages.ts`), on the dashboard's domain.
 use runique::{axum::http::header, prelude::*};
 
-use crate::settings::SETTINGS;
+use base::settings::SETTINGS;
 
 static ROBOTS: LazyLock<String> = LazyLock::new(|| {
     format!(

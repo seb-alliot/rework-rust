@@ -3,7 +3,7 @@ use chrono::TimeDelta;
 use runique::prelude::*;
 
 use super::answers::{Answers, Billing, Customer, ErrorGroup, Health, Stats};
-use crate::pages::dashboard::shared::translated_texts::{number, text, text_with};
+use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
 
 /// Past it, the bot is about to run out of memory.
 const FULL_MEMORY: i64 = 85;
@@ -48,7 +48,7 @@ impl Todo {
 }
 
 /// `one` for a single thing, else `many` with its `{n}`.
-fn many(count: usize, one: &str, many: &str) -> String {
+fn one_or_many(count: usize, one: &str, many: &str) -> String {
     let name = if count == 1 { one } else { many };
     text_with(name, &[("n", &number(count as i64))])
 }
@@ -63,7 +63,7 @@ pub fn todos(answers: &Answers) -> Vec<Todo> {
     if answers.open_reports > 0 {
         todos.push(Todo::warning(
             "globe",
-            many(
+            one_or_many(
                 answers.open_reports,
                 "cns_todo_report_one",
                 "cns_todo_report_many",
@@ -94,7 +94,7 @@ fn of_bot(stats: Option<&Stats>, health: Option<&Health>) -> Vec<Todo> {
                     text("cns_todo_no_shard")
                 } else {
                     let off = stats.shards_off().max(0) as usize;
-                    many(off, "cns_todo_shard_one", "cns_todo_shard_many")
+                    one_or_many(off, "cns_todo_shard_one", "cns_todo_shard_many")
                 },
                 text("cns_todo_shard_desc"),
                 "/admin/shards",
@@ -155,7 +155,7 @@ fn of_errors(groups: &[ErrorGroup]) -> Option<Todo> {
     };
     Some(Todo::warning(
         "terminal",
-        many(recent.len(), "cns_todo_error_one", "cns_todo_error_many"),
+        one_or_many(recent.len(), "cns_todo_error_one", "cns_todo_error_many"),
         text_with(name, &[("n", &number(count)), ("message", &message)]),
         "/admin/config",
     ))
@@ -174,7 +174,7 @@ fn of_payments(billing: &Billing) -> Vec<Todo> {
     if !unpaid.is_empty() {
         todos.push(Todo::warning(
             "credit-card",
-            many(
+            one_or_many(
                 unpaid.len(),
                 "cns_todo_payment_one",
                 "cns_todo_payment_many",
@@ -197,7 +197,7 @@ fn of_payments(billing: &Billing) -> Vec<Todo> {
             tone: "info",
             ..Todo::danger(
                 "clock",
-                many(ending.len(), "cns_todo_access_one", "cns_todo_access_many"),
+                one_or_many(ending.len(), "cns_todo_access_one", "cns_todo_access_many"),
                 first_names(&ending),
                 "/admin/billing",
             )

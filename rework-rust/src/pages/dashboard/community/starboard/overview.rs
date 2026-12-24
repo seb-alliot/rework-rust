@@ -6,9 +6,10 @@ use super::{
     answer::{Answer, Stats},
     cards::{Card, Reader},
 };
-use crate::pages::dashboard::shared::{
-    shown_members::ShownMember,
-    translated_texts::{decimal, number, text, text_with},
+use pages_core::dashboard::shared::{
+    page::advice::Advice,
+    people::shown_members::ShownMember,
+    writing::translated_texts::{decimal, number, text, text_with},
 };
 
 /// What the bot counts.
@@ -30,16 +31,6 @@ pub struct Overview {
     authors: Vec<Author>,
     channels_title: String,
     channels: Vec<Channel>,
-}
-
-#[derive(Serialize)]
-pub struct Advice {
-    /// As `components/feedback/callout.html` takes it.
-    level: &'static str,
-    title: String,
-    text: String,
-    /// What the button to the settings says, if they can help.
-    action: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -81,14 +72,14 @@ pub fn load(answer: Answer, advice: Option<Advice>, reader: &Reader) -> Overview
             ("starboard_stat_on_board", number(on_board)),
         ]
         .into_iter()
-        .map(|(label, value)| (lately(label), value))
+        .map(|(label, value)| (text_with_days(label), value))
         .collect(),
         advice,
         settings: address(id, "/settings", &[]),
-        top_title: lately("starboard_top_title"),
+        top_title: text_with_days("starboard_top_title"),
         none: until_one_gets_there(answer.config.threshold),
         best: entries(&[("period", "month"), ("sort", "score")]),
-        authors_title: lately("starboard_authors_title"),
+        authors_title: text_with_days("starboard_authors_title"),
         authors: answer
             .top_authors
             .iter()
@@ -112,7 +103,7 @@ pub fn load(answer: Answer, advice: Option<Advice>, reader: &Reader) -> Overview
                 }
             })
             .collect(),
-        channels_title: lately("starboard_channels_title"),
+        channels_title: text_with_days("starboard_channels_title"),
         channels: answer
             .channel_stats
             .iter()
@@ -146,7 +137,7 @@ pub fn until_one_gets_there(threshold: i64) -> String {
     )
 }
 
-fn lately(name: &str) -> String {
+fn text_with_days(name: &str) -> String {
     text_with(name, &[("days", &STATS_DAYS.to_string())])
 }
 
@@ -194,7 +185,7 @@ pub fn advice(answer: &Answer, channel: &str) -> Option<Advice> {
         stats.last_posted_at.map(|_| {
             advice(
                 "info",
-                lately("starboard_advice_quiet_title"),
+                text_with_days("starboard_advice_quiet_title"),
                 text("starboard_advice_quiet_desc"),
                 "starboard_advice_threshold_action",
             )

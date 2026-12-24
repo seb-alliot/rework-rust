@@ -7,10 +7,8 @@ use super::{
     answer::{Clan, Clans, Found, Participant, Score},
     color_or_usual, matches, signed,
 };
-use crate::pages::{
-    dashboard::shared::translated_texts::{text, text_with},
-    public_pages::server::Face,
-};
+use crate::server::Face;
+use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
 
 const MEMBERS_SHOWN: usize = 10;
 
@@ -152,7 +150,7 @@ pub fn cards(answer: &Clans, found: Option<&Found>) -> Vec<ClanCard> {
         .collect()
 }
 
-fn row(score: &Score) -> ScoreRow {
+fn score_row(score: &Score) -> ScoreRow {
     let (source, tone, icon) = source_of(&score.source);
     let credit = |credit| text_with("clan_public_credit_share", &[("amount", &amount(credit))]);
     ScoreRow {
@@ -175,7 +173,7 @@ fn row(score: &Score) -> ScoreRow {
 pub fn rows(answer: &Clans, found: Option<&Found>, asked: &Asked) -> Vec<ScoreRow> {
     let recent = &answer.recent_scores;
     let (Some(found), Some(words)) = (found, asked.words()) else {
-        return recent.iter().map(row).collect();
+        return recent.iter().map(score_row).collect();
     };
     let kept: Vec<&Score> = recent
         .iter()
@@ -185,5 +183,5 @@ pub fn rows(answer: &Clans, found: Option<&Found>, asked: &Asked) -> Vec<ScoreRo
         .scores
         .iter()
         .filter(|score| kept.iter().all(|known| known.id != score.id));
-    kept.iter().copied().chain(others).map(row).collect()
+    kept.iter().copied().chain(others).map(score_row).collect()
 }

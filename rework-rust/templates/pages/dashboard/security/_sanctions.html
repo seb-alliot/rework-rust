@@ -476,8 +476,8 @@
                           hx-post="{{ sanctions.page }}/ban-notice"
                           hx-target="this"
                           hx-swap="none">
-                        {% form.cards_form.runique_form %}
-                        {% form.cards_form.csrf_token %}
+                        {% form.appeals_form.runique_form %}
+                        {% form.appeals_form.csrf_token %}
                     </form>
                     <form class="stack"
                           id="sc-settings"
@@ -826,8 +826,8 @@
                                   data-asks-bot
                                   data-guards
                                   data-public="{{ appeals.public_path }}">
-                                {% form.cards_form.runique_form %}
-                                {% form.cards_form.csrf_token %}
+                                {% form.appeals_form.runique_form %}
+                                {% form.appeals_form.csrf_token %}
                                 <label class="ba-box ba-box--switch">
                                     <span><span class="sc-strong">{{ text.ba_enable }}</span><span class="sc-quiet" data-with-url="{{ config.enable_desc }}">{{ config.enable_desc }}</span></span>
                                     <input type="checkbox"

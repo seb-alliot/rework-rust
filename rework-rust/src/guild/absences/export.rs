@@ -1,16 +1,21 @@
 //! `GET /absences/export`: every absence of the staff, to take away, with the notes
 //! of the managers for those who may read them.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{ABSENCES, Doing, Own, Sections, data_server, enter, rows, staff_by_id};
-use crate::{
-    common::response::Failure,
-    entities::{staff_absence as absence, staff_manager_note as note, staff_member},
-    guild::staff::manager_notes,
-};
+use base::common::web::response::Failure;
+use entities::{staff_absence as absence, staff_manager_note as note, staff_member};
+use guild_staff::team::manager_notes;
 
 const DIRECTORY: &str = "staff_directory";
+
+#[derive(Serialize)]
+pub struct AbsencesAnswer {
+    pub absences: Vec<Value>,
+    pub notes: Vec<Value>,
+}
 
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -67,13 +72,13 @@ pub async fn read(
     let notes: Vec<Value> = notes
         .iter()
         .map(|note| {
-            let mut shown = manager_notes::shown(note);
+            let mut shown = manager_notes::note_as_json(note);
             shown["staffMember"] = staff.get(&note.staff_user_id).map(names).into();
             shown["author"] = staff.get(&note.author_user_id).map(names).into();
             shown
         })
         .collect();
-    Ok(Json(json!({ "absences": absences, "notes": notes })).into_response())
+    Ok(Json(AbsencesAnswer { absences, notes }).into_response())
 }
 
 fn names(member: &staff_member::Model) -> Value {

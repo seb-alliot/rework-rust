@@ -1,9 +1,11 @@
 //! The settings of the starboard as the bot reads them: a damaged value counts
 //! as none rather than as an error.
 use runique::prelude::HashSet;
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Map, Value, json};
 
-use crate::{common::format::is_discord_id, entities::starboard_config::Model};
+use base::common::writing::format::is_discord_id;
+use entities::starboard_config::Model;
 
 const MOST_CHANNELS: usize = 25;
 const LARGEST_THRESHOLD: i64 = 1000;
@@ -11,7 +13,7 @@ const MOST_TIERS: usize = 20;
 const LARGEST_TIER: i64 = 100_000;
 
 /// A whole number from 1 to `largest`.
-fn whole(value: &Value, largest: i64) -> Option<i64> {
+fn whole_number_up_to(value: &Value, largest: i64) -> Option<i64> {
     let number = value.as_f64().filter(|number| number.fract() == 0.0)?;
     Some(number as i64).filter(|number| (1..=largest).contains(number))
 }
@@ -26,7 +28,7 @@ fn thresholds(saved: &Value) -> Map<String, Value> {
         saved
             .iter()
             .map(|(channel_id, threshold)| {
-                let threshold = whole(threshold, LARGEST_THRESHOLD)?;
+                let threshold = whole_number_up_to(threshold, LARGEST_THRESHOLD)?;
                 is_discord_id(channel_id).then(|| (channel_id.clone(), json!(threshold)))
             })
             .collect::<Option<Map<_, _>>>()
@@ -42,7 +44,7 @@ pub fn tiers(saved: &Value) -> Vec<(i64, String)> {
         let mut tiers = saved
             .iter()
             .map(|tier| {
-                let threshold = whole(tier.get("threshold")?, LARGEST_TIER)?;
+                let threshold = whole_number_up_to(tier.get("threshold")?, LARGEST_TIER)?;
                 let role_id = tier.get("roleId")?.as_str()?.trim();
                 is_discord_id(role_id).then(|| (threshold, role_id.to_string()))
             })
@@ -58,8 +60,15 @@ pub fn tiers(saved: &Value) -> Vec<(i64, String)> {
     read().unwrap_or_default()
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedTier<'a> {
+    pub threshold: i64,
+    pub role_id: &'a str,
+}
+
 /// The settings, the usual ones for a server that never saved any.
-pub fn shown(saved: Option<&Model>, tiers: &[(i64, String)]) -> Value {
+pub fn settings_as_json(saved: Option<&Model>, tiers: &[(i64, String)]) -> Value {
     let Some(saved) = saved else {
         return json!({
             "channelId": null,
@@ -85,9 +94,12 @@ pub fn shown(saved: Option<&Model>, tiers: &[(i64, String)]) -> Value {
         });
     };
     let list = |saved: &Option<Vec<String>>| json!(saved.as_deref().unwrap_or_default());
-    let tiers: Vec<Value> = tiers
+    let tiers: Vec<_> = tiers
         .iter()
-        .map(|(threshold, role_id)| json!({ "threshold": threshold, "roleId": role_id }))
+        .map(|(threshold, role_id)| ListedTier {
+            threshold: *threshold,
+            role_id,
+        })
         .collect();
     json!({
         "channelId": saved.channel_id,

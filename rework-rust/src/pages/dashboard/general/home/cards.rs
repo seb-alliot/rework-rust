@@ -2,8 +2,9 @@
 //! some lines, a sentence. Shown by `components/home/card.html`.
 use runique::prelude::Serialize;
 
-use crate::pages::dashboard::shared::{
-    local_dates::DatedText, page_links::link_to, translated_texts::text,
+use pages_core::dashboard::shared::{
+    page::page_links::link_to,
+    writing::{local_dates::DatedText, translated_texts::text},
 };
 
 #[derive(Default, Serialize)]

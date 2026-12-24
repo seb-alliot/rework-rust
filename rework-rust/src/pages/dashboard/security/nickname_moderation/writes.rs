@@ -10,23 +10,19 @@ use runique::{
 };
 
 use super::{MODULE, Sent, TAB, show};
-use crate::{
-    common::response::Failure,
-    formulaires::nicknames::{AllowedNickname, BannedWord, BannedWordSwitch, ExemptMember},
-    guild::{
-        automod::{banned_words, nickname_moderation},
-        modules::switch,
+use base::common::web::response::Failure;
+use formulaires::nicknames::{AllowedNickname, BannedWord, BannedWordSwitch, ExemptMember};
+use guild_automod::{banned_words, nickname_moderation};
+use guild_core::modules::switch;
+use pages_core::dashboard::{
+    security::{
+        answers::{check_action, check_token, from_bot, show_page_again},
+        filter_tabs::filter_page,
     },
-    pages::dashboard::{
-        security::{
-            answers::{check_action, check_token, done, from_bot},
-            filter_tabs::filter_page,
-        },
-        shared::{
-            htmx_forms::{is_from_htmx, refused, why_refused},
-            member_visit::{OwnVisit, Visit},
-            translated_texts::text,
-        },
+    shared::{
+        forms::htmx_forms::{is_from_htmx, refused, why_refused},
+        page::member_visit::{OwnVisit, Visit},
+        writing::translated_texts::text,
     },
 };
 
@@ -56,7 +52,7 @@ pub async fn add_word(
     banned_words::check_write(&engine.db, &visit.member).await?;
     let sent = request.form::<BannedWord>(BannedWord::NAME);
     let added = match ValidationForm::try_form(sent, &request).await {
-        Ok(word) => word.add(&engine, &visit.member).await,
+        Ok(sent) => banned_words::add(&engine, &visit.member, &sent.word(), &sent.category()).await,
         Err(form) => return show(&engine, &visit, request, true, Sent::word(form)).await,
     };
     answer(&engine, &visit, request, true, added).await
@@ -202,5 +198,5 @@ async fn answer(
     if is_from_htmx(&request.headers) {
         return show(engine, visit, request, is_own, Sent::default()).await;
     }
-    Ok(done(&request, None, &page).await)
+    Ok(show_page_again(&request, None, &page).await)
 }

@@ -1,0 +1,27 @@
+[package]
+name = "kotbo_administration"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+entities.workspace = true
+formulaires.workspace = true
+guild_community_site.workspace = true
+guild_core.workspace = true
+guild_onboarding.workspace = true
+guild_staff_server.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true
+chrono-tz.workspace = true
+reqwest.workspace = true
+unicode-normalization.workspace = true

@@ -3,9 +3,9 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{Doing, FormInPath, enter, form_of};
-use crate::{
-    common::response::Failure, entities::api_key, guild::access::InGuild, settings::SETTINGS,
-};
+use base::{common::web::response::Failure, settings::SETTINGS};
+use entities::api_key;
+use guild_core::access::InGuild;
 
 const SCRIPT: &str = include_str!("send_answers_to_kotbo.gs");
 /// Only the hash of the key is kept: the dashboard writes the key in the

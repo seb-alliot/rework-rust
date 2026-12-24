@@ -1,42 +1,34 @@
 //! What the page writes: its settings, each part as it changes, and its rules.
-use runique::{
-    http::request::Request as Page,
-    prelude::{
-        serde_json::{Map, Value, json},
-        *,
-    },
-    success,
-};
+use runique::{http::request::Request as Page, prelude::*, success};
 
 use super::{
     Asked, TAB,
-    labels::{actions, lasts},
-    settings::{
-        completed, minutes, one_of, setting, settings_of, tags_in, template_settings,
-        wave_preset_settings,
-    },
+    settings::{Known, template_settings, wave_preset_settings},
     show,
 };
-use crate::{
-    common::response::Failure,
-    formulaires::security::{Kind, Written},
-    guild::automod::tag_automod::{check_removal, check_write, rules, settings},
-    pages::dashboard::{
-        security::{answers::done, filter_tabs::filter_page, settings_cards::read_sent},
-        shared::{
-            htmx_forms::{check_action, is_from_htmx, moved_to, refused, saying, saying_failed},
-            member_visit::{OwnVisit, Visit},
-            translated_texts::{text, text_with},
+use base::common::web::response::Failure;
+use guild_automod::{
+    formulaires::{
+        TagAutomodSettings, TagRule,
+        tag_sanctions::{LONGEST_TAG, tags_in},
+    },
+    tag_automod::{check_removal, check_write, rules, settings},
+};
+use pages_core::dashboard::{
+    security::{answers::show_page_again, filter_tabs::filter_page},
+    shared::{
+        forms::htmx_forms::{
+            check_action, is_from_htmx, moved_to, refused, saying_failed, with_failure_message,
         },
+        page::member_visit::{OwnVisit, Visit},
+        writing::translated_texts::{text, text_with},
     },
 };
 
+pub use pages_core::dashboard::shared::forms::htmx_forms::sent_field;
+
 /// The tags written at once, at most.
 const MOST_AT_ONCE: usize = 20;
-/// The letters of a tag, at most.
-const LONGEST_TAG: usize = 4;
-const LONGEST_NAME: usize = 80;
-const USUAL_MINUTES_BEFORE_ESCALATION: i64 = 1440;
 
 /// `POST /security/filters/tags/settings/{part}`: a part, as it changes.
 pub async fn save_settings(
@@ -45,16 +37,12 @@ pub async fn save_settings(
     request: Page,
 ) -> Result<Response, Failure> {
     check_write(&engine.db, &visit.member).await?;
-    let nothing = StrMap::new();
-    let sent = request.prisme.checked_data().unwrap_or(&nothing);
     let part = request.get_path("part").unwrap_or_default();
-    let Some(asked) = settings_of(part, sent) else {
+    let mut form = request.form::<TagAutomodSettings>(TagAutomodSettings::NAME);
+    if !form.keep_part(part, !sent_field(&request, "presetOn").is_empty()) {
         return Ok(StatusCode::NOT_FOUND.into_response());
-    };
-    let written = match read_sent(&request, [], asked).await {
-        Ok(written) => settings::change(&engine, &visit.member, &completed(written, sent)).await,
-        Err(why) => Err(why),
-    };
+    }
+    let written = settings::save_sent(&engine, &visit.member, form, &request).await;
     answer(&engine, &visit, request, written.map(|()| None)).await
 }
 
@@ -83,15 +71,15 @@ async fn write_known(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
-    asked: Option<Value>,
+    asked: Option<Known>,
     said: Option<String>,
 ) -> Result<Response, Failure> {
     check_write(&engine.db, &visit.member).await?;
-    let Some(Value::Object(asked)) = asked else {
+    let Some((row, names)) = asked else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let written = match check_action(&request).await {
-        Ok(()) => settings::change(engine, &visit.member, &asked).await,
+        Ok(()) => settings::change(engine, &visit.member, row, names).await,
         Err(why) => Err(why),
     };
     answer(engine, visit, request, written.map(|()| said)).await
@@ -105,13 +93,13 @@ pub async fn add_rule(
     request: Page,
 ) -> Result<Response, Failure> {
     check_write(&engine.db, &visit.member).await?;
-    let drafts = match drafts_in(&request).await {
-        Ok(drafts) => drafts,
+    let sent_rules = match rules_in(&request) {
+        Ok(sent_rules) => sent_rules,
         Err(why) => return answer(&engine, &visit, request, Err(why)).await,
     };
-    let total = drafts.len();
-    for (added, draft) in drafts.iter().enumerate() {
-        let Err(why) = rules::add(&engine, &visit.member, draft).await else {
+    let total = sent_rules.len();
+    for (added, rule) in sent_rules.into_iter().enumerate() {
+        let Err(why) = rules::add(&engine, &visit.member, rule, &request).await else {
             continue;
         };
         if added == 0 {
@@ -151,31 +139,29 @@ pub async fn change_rule(
         check_write(&engine.db, &visit.member).await?;
     }
     let id = request.get_path("rule_id").unwrap_or_default().to_string();
-    let (asked, said) = match change.as_str() {
-        "write" => match drafts_in(&request).await {
-            Ok(mut drafts) => (drafts.pop(), Some("tam_wiz_updated")),
-            Err(why) => return answer(&engine, &visit, request, Err(why)).await,
-        },
-        "switch" => {
-            let is_on = sent(&request, "enabled") == "on";
-            (json!({ "enabled": is_on }).as_object().cloned(), None)
-        }
-        "keep" => (
-            json!({ "permanent": true }).as_object().cloned(),
-            Some("tam_block_permanent_done"),
-        ),
-        "remove" => (None, None),
-        _ => return Ok(StatusCode::NOT_FOUND.into_response()),
-    };
+    let member = &visit.member;
     // The form of the assistant is checked with what it holds.
     let checked = match change.as_str() {
         "write" => Ok(()),
         _ => check_action(&request).await,
     };
-    let written = match (checked, asked) {
-        (Err(why), _) => Err(why),
-        (Ok(()), Some(asked)) => rules::change(&engine, &visit.member, &id, &asked).await,
-        (Ok(()), None) => rules::remove(&engine, &visit.member, &id).await,
+    let (written, said) = match (checked, change.as_str()) {
+        (Err(why), _) => (Err(why), None),
+        (Ok(()), "write") => {
+            let rule = rule_in(&request);
+            let written = rules::save_sent(&engine, member, &id, rule, &request).await;
+            (written, Some("tam_wiz_updated"))
+        }
+        (Ok(()), "switch") => {
+            let is_on = sent_field(&request, "enabled") == "on";
+            (rules::switch(&engine, member, &id, is_on).await, None)
+        }
+        (Ok(()), "keep") => {
+            let written = rules::keep_block(&engine, member, &id).await;
+            (written, Some("tam_block_permanent_done"))
+        }
+        (Ok(()), "remove") => (rules::remove(&engine, member, &id).await, None),
+        _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     answer(&engine, &visit, request, written.map(|()| said.map(text))).await
 }
@@ -196,7 +182,7 @@ async fn answer(
         if let Some(said) = said {
             success!(request.notices => said);
         }
-        return Ok(done(&request, None, &page).await);
+        return Ok(show_page_again(&request, None, &page).await);
     }
     let target = request.headers.get("hx-target");
     let is_whole = target.is_some_and(|target| target == "tag-automod");
@@ -206,32 +192,29 @@ async fn answer(
         parts = moved_to(parts, &page);
     }
     Ok(match said {
-        Some(said) => saying(parts, &said),
+        Some(said) => with_failure_message(parts, &said),
         None => parts,
     })
 }
 
-pub fn sent<'a>(request: &'a Page, name: &str) -> &'a str {
-    request
-        .prisme
-        .checked_data()
-        .and_then(|sent| sent.get(name))
-        .map_or("", String::as_str)
-}
-
 fn is_bulk(request: &Page) -> bool {
-    sent(request, "targetType") == "TEXT" && sent(request, "bulk") == "many"
+    sent_field(request, "targetType") == "TEXT" && sent_field(request, "bulk") == "many"
 }
 
-/// The rules the assistant holds, as the bot names their fields: one, or one by tag
-/// written at once.
-pub async fn drafts_in(request: &Page) -> Result<Vec<Map<String, Value>>, Failure> {
-    let draft = draft_in(request).await?;
+/// The rule the assistant holds.
+fn rule_in(request: &Page) -> TagRule {
+    let mut rule = request.form::<TagRule>(TagRule::NAME);
+    rule.settle(!sent_field(request, "escalate").is_empty());
+    rule
+}
+
+/// The rules the assistant holds, not checked yet: one, or one by tag written at once.
+pub fn rules_in(request: &Page) -> Result<Vec<TagRule>, Failure> {
     if !is_bulk(request) {
-        return Ok(vec![draft]);
+        return Ok(vec![rule_in(request)]);
     }
     let refusal = |why: String| Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
-    let tags = tags_in(sent(request, "patterns"));
+    let tags = tags_in(sent_field(request, "patterns"));
     let is_long = |tag: &&String| tag.chars().count() > LONGEST_TAG;
     let long: Vec<&str> = tags.iter().filter(is_long).map(String::as_str).collect();
     if !long.is_empty() {
@@ -246,9 +229,9 @@ pub async fn drafts_in(request: &Page) -> Result<Vec<Map<String, Value>>, Failur
         return refusal(text_with("tam_wiz_bulk_too_many", &[("max", &most)]));
     }
     // Named after its tag, or after the name written followed by it.
-    let named = draft["name"].as_str().unwrap_or_default().to_string();
-    let is_named = sent(request, "isNamed") == "1" && !named.is_empty();
-    let usual = if draft["effect"] == "ALLOW" {
+    let named = sent_field(request, "name").trim();
+    let is_named = sent_field(request, "isNamed") == "1" && !named.is_empty();
+    let usual = if sent_field(request, "effect") == "ALLOW" {
         "tam_wiz_name_allow"
     } else {
         "tam_wiz_name_block"
@@ -256,82 +239,13 @@ pub async fn drafts_in(request: &Page) -> Result<Vec<Map<String, Value>>, Failur
     let one = |tag: String| {
         let name = if is_named {
             let name = format!("{named} · {tag}");
-            name.chars().take(LONGEST_NAME).collect()
+            name.chars().take(TagRule::LONGEST_NAME).collect()
         } else {
             text_with(usual, &[("target", &tag)])
         };
-        let mut rule = draft.clone();
-        rule.insert("name".to_string(), json!(name));
-        rule.insert("pattern".to_string(), json!(tag));
-        if rule["matchMode"] == "REGEX" {
-            rule.insert("matchMode".to_string(), json!("EXACT"));
-        }
+        let mut rule = rule_in(request);
+        rule.aim_at(&tag, &name);
         rule
     };
     Ok(tags.into_iter().map(one).collect())
-}
-
-async fn draft_in(request: &Page) -> Result<Map<String, Value>, Failure> {
-    let action = sent(request, "action");
-    let escalates =
-        !["KICK", "SOFTBAN", "BAN"].contains(&action) && !sent(request, "escalate").is_empty();
-    let action_among = |name: &str| {
-        let offered = actions(|_| true);
-        let offered = offered.iter().map(|action| action.value.to_string());
-        setting(name, Kind::Choice(offered.collect(), Written::Text))
-    };
-    let mut asked = vec![
-        setting("name", Kind::Text),
-        one_of("effect", ["BLOCK", "ALLOW"]),
-        one_of("targetType", ["SERVER", "TEXT"]),
-        action_among("action"),
-        setting("roleId", Kind::Text),
-        setting("message", Kind::Text),
-        setting("source", Kind::Text),
-    ];
-    if sent(request, "targetType") == "TEXT" {
-        asked.push(setting("pattern", Kind::Text));
-        asked.push(one_of("matchMode", ["EXACT", "CONTAINS", "REGEX"]));
-    } else {
-        for name in ["targetGuildId", "targetName", "targetIcon"] {
-            asked.push(setting(name, Kind::Text));
-        }
-    }
-    if lasts(action) {
-        asked.push(minutes("durationMin"));
-    }
-    if escalates {
-        asked.push(minutes("escalateAfterMin"));
-        asked.push(action_among("escalateAction"));
-        asked.push(minutes("escalateDurationMin"));
-    }
-    let mut draft = read_sent(request, [], asked).await?;
-
-    // What isn't asked is emptied: the rule may have held it before.
-    for name in [
-        "durationMin",
-        "escalateAfterMin",
-        "escalateAction",
-        "escalateDurationMin",
-    ] {
-        draft.entry(name).or_insert(Value::Null);
-    }
-    for name in ["targetName", "targetIcon", "roleId", "escalateAction"] {
-        if let Some(value) = draft.get_mut(name)
-            && value.as_str().is_some_and(str::is_empty)
-        {
-            *value = Value::Null;
-        }
-    }
-    if escalates {
-        for (name, usual) in [
-            ("escalateAfterMin", json!(USUAL_MINUTES_BEFORE_ESCALATION)),
-            ("escalateAction", json!("KICK")),
-        ] {
-            if draft[name].is_null() {
-                draft.insert(name.to_string(), usual);
-            }
-        }
-    }
-    Ok(draft)
 }

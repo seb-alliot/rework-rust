@@ -5,8 +5,10 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 use sea_orm::TransactionTrait;
 
-use super::{bets::at_stake, enter, written};
-use crate::{common::response::Failure, entities::clan_point_debt as debt, guild::access::Own};
+use super::{bets::at_stake, enter, record_write};
+use base::common::web::response::Failure;
+use entities::clan_point_debt as debt;
+use guild_core::access::Own;
 
 #[derive(Deserialize)]
 pub struct DebtorInPath {
@@ -82,6 +84,6 @@ pub async fn clear(
         format!("Dette de {cleared} point(s) effacée pour {user_id}{stakes}.")
     };
     let action = "Effacement d'une dette de points de clan";
-    written(&engine, &member, action, &details).await;
+    record_write(&engine, &member, action, &details).await;
     Ok(answer(remaining, cleared))
 }

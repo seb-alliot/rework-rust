@@ -2,13 +2,11 @@
 use runique::prelude::*;
 
 use super::{Tower, navigation::Section};
-use crate::pages::dashboard::{
-    economy::rpg::Known,
-    shared::{
-        measures::PageTab,
-        page_links::link_to,
-        translated_texts::{day, number, text, text_with},
-    },
+use crate::Known;
+use pages_core::dashboard::shared::{
+    figures::measures::PageTab,
+    page::page_links::link_to,
+    writing::translated_texts::{day, number, text, text_with},
 };
 
 const DAILY: &str = "daily";

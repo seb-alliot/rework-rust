@@ -2,20 +2,21 @@
 use runique::prelude::*;
 
 use super::{
-    super::{
-        chart_card::written_number,
-        parts::{Bar, bars},
-        sheet_parts::Fact,
-    },
     ASSETS, MEMBERS, Opened, Wearer,
     answer::{Asset, Profile},
     day_bars, discord_image, emoji_name, sticker_name,
 };
-use crate::pages::dashboard::shared::{
-    charts::Chart,
-    local_dates::{LocalDate, Written},
-    measures::Figure,
-    translated_texts::{number, text, text_with},
+use crate::drawing::{
+    chart_card::written_number,
+    parts::{Bar, bars},
+    sheet_parts::Fact,
+};
+use pages_core::dashboard::shared::{
+    figures::{charts::Chart, measures::Figure},
+    writing::{
+        local_dates::{LocalDate, Written},
+        translated_texts::{number, text, text_with},
+    },
 };
 
 const TOP_ASSETS: usize = 5;

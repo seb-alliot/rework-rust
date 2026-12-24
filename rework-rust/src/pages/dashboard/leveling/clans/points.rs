@@ -6,14 +6,14 @@ use super::{
     answer::{LevelCurve, Levels, Overview},
     version_of,
 };
-use crate::formulaires::clans::{ClanGains, HandGivenPoints};
-use crate::guild::access::Own;
-use crate::guild::leveling;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::shared::{
-    form_choices::Choice,
-    member_visit::Visit,
-    translated_texts::{Texts, texts},
+use guild_clans::formulaires::{ClansSettings, HandGivenPoints};
+use guild_core::access::Own;
+use guild_leveling as leveling;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    forms::form_choices::Choice,
+    page::member_visit::Visit,
+    writing::translated_texts::{Texts, texts},
 };
 
 /// What `points.js` says of the scale as it is set.
@@ -30,7 +30,7 @@ pub struct Giving {
 
 #[derive(Serialize)]
 pub struct PointsTab {
-    form: ClanGains,
+    form: ClansSettings,
     /// Of the settings its form holds, and of the clans to pick from.
     version: String,
     by_level_up: bool,
@@ -76,7 +76,7 @@ pub async fn load(visit: &Visit, overview: &Overview, request: &Page) -> PointsT
         "clans": to_clan.clans,
     });
     PointsTab {
-        form: request.form(ClanGains::NAME),
+        form: request.form(ClansSettings::NAME),
         version: version_of(&settings),
         by_level_up: overview.clan_xp_from_level_up,
         points_by_level_up: overview.clan_xp_per_level_up,

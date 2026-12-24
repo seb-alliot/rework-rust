@@ -1,0 +1,163 @@
+//! `/profile/{user_id}`: what a member shows of themselves to anyone: their
+//! figures, their roles and the events they took part in. Who has a dashboard
+//! reads the member's file there instead, and `/profile/{tab}` is the member's
+//! own profile: both are still the Svelte dashboard's.
+mod bot_answers;
+mod page_content;
+mod routes;
+mod texts;
+
+use runique::{
+    axum::extract::{FromRequest, Request},
+    http::request::Request as Page,
+    prelude::*,
+};
+
+use base::{
+    auth::signed_in::SignedIn, bot::relay::read_from_bot, common::writing::format::is_discord_id,
+};
+use bot_answers::Profile;
+use frontend::{is_preview_crawler, serve_browser_request, serve_link_preview};
+use guild_core::user::views::Reachable;
+use page_content::{Line, ProfilePage, Shown, last_seen, long_day, months_since};
+use pages_core::dashboard::shared::writing::translated_texts::{text, text_with, texts};
+
+pub use routes::routes;
+
+const TEMPLATE: &str = "pages/public_profile.html";
+
+const MINUTES_PER_DAY: i64 = 1440;
+
+/// After a month, the date is clearer than how long ago.
+const DAYS_TOLD_AGO: i64 = 30;
+
+#[derive(Deserialize)]
+pub struct InPath {
+    user_id: String,
+}
+
+pub async fn public_profile(
+    Extension(engine): Extension<AEngine>,
+    Path(InPath { user_id }): Path<InPath>,
+    member: Result<SignedIn, Response>,
+    request: Request,
+) -> Response {
+    if !is_discord_id(&user_id) {
+        return serve_browser_request(request).await;
+    }
+    if is_preview_crawler(request.headers()) {
+        return serve_link_preview(request).await;
+    }
+    let session = member.ok().map(|SignedIn(session)| session);
+    if let Some(session) = &session {
+        // Without the list of their servers, they are shown what anyone sees.
+        let has_dashboard = match Reachable::ask(&engine.db, session, false).await {
+            Ok(reachable) => {
+                let guilds = reachable.open_guilds(&engine.db, session).await;
+                guilds.is_ok_and(|guilds| !guilds.is_empty())
+            }
+            Err(_) => false,
+        };
+        if has_dashboard {
+            return serve_browser_request(request).await;
+        }
+    }
+
+    let (parts, body) = request.into_parts();
+    let answer = read_from_bot::<Profile>(&parts, &format!("/api/public/profile/{user_id}")).await;
+    let is_own = session
+        .as_ref()
+        .is_some_and(|session| session.user_id == user_id);
+    let shown = ProfilePage {
+        refusal: answer.as_ref().err().map(|status| {
+            let reason = text(if *status == StatusCode::NOT_FOUND {
+                "ppf_err_not_found"
+            } else {
+                "ppf_err_fetch"
+            });
+            text_with("ppf_error_desc", &[("error", &reason)])
+        }),
+        profile: answer.ok().map(|profile| Shown::of(profile, is_own)),
+        sign_in: session.is_none().then(|| {
+            let back = format!("/profile/{user_id}");
+            format!(
+                "/api/auth/discord/login?returnTo={}",
+                urlencoding::encode(&back)
+            )
+        }),
+        text: texts(texts::TEXTS),
+    };
+
+    let mut page = match Page::from_request(Request::from_parts(parts, body), &()).await {
+        Ok(page) => page,
+        Err(refused) => return refused,
+    };
+    page.context.insert("public", &shown);
+    match page.render(TEMPLATE) {
+        Ok(response) => response,
+        Err(failure) => failure.into_response(),
+    }
+}
+
+fn file_of(profile: &Profile) -> Vec<Line> {
+    let dated = |icon, label: &str, date: Option<&DateTime<Utc>>| Line {
+        icon,
+        label: text(label),
+        date: date.map(long_day),
+        value: if date.is_some() {
+            String::new()
+        } else {
+            "-".to_string()
+        },
+    };
+    let mut lines = Vec::new();
+    let boost = profile.boost.as_ref();
+    if let Some(since) = boost.and_then(|boost| boost.boosting_since.as_ref()) {
+        let months = text_with("ppf_boost_value", &[("months", &months_since(since))]);
+        lines.push(Line {
+            icon: "zap",
+            label: text("ppf_boost_title"),
+            date: Some(long_day(since)),
+            value: format!(" · {months}"),
+        });
+    }
+    if let Some(days) = boost
+        .and_then(|boost| boost.total_days)
+        .filter(|days| *days != 0)
+    {
+        lines.push(Line {
+            icon: "zap",
+            label: text("mcm_boost_total"),
+            date: None,
+            value: text_with("boost_days", &[("count", &days.to_string())]),
+        });
+    }
+    lines.push(dated(
+        "user",
+        "ppf_account_created",
+        profile.account_created_at.as_ref(),
+    ));
+    lines.push(dated(
+        "calendar",
+        "ppf_joined",
+        profile.guild_joined_at.as_ref(),
+    ));
+    lines.push(match &profile.last_seen_at {
+        None => Line {
+            icon: "clock",
+            label: text("ppf_last_message"),
+            date: None,
+            value: text("ppf_never"),
+        },
+        Some(seen) => {
+            let (date, value) = last_seen(seen);
+            Line {
+                icon: "clock",
+                label: text("ppf_last_message"),
+                date,
+                value,
+            }
+        }
+    });
+    lines
+}

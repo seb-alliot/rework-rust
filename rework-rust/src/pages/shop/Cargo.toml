@@ -1,0 +1,20 @@
+[package]
+name = "page_shop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+pages_core.workspace = true
+base.workspace = true
+frontend.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true

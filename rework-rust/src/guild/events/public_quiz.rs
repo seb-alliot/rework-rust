@@ -1,26 +1,29 @@
 //! `GET /api/public/guilds/{guild_id}/quizzes/{event_id}`: a running quiz as
 //! its players' page and its big screen show it, with the visitor's own
 //! answer when they are signed in. Answering stays with the bot.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{axum::http::HeaderMap, prelude::*, translation::t, utils::aliases::ADb};
 
 use super::EVENTS;
-use crate::{
+use base::{
     auth::session::session_of,
     common::{
-        format::{is_discord_id, iso_date, merged},
-        limits::rate_limiter,
-        request::VisitorIp,
-        response::{Failure, json_error},
+        web::{
+            limits::rate_limiter,
+            request::VisitorIp,
+            response::{Failure, json_error},
+        },
+        writing::format::{is_discord_id, is_public_id, iso_date, merged},
     },
-    discord::identities,
-    entities::{
-        event::{self, EventType},
-        event_participant as participant, event_quiz_question as question,
-        event_quiz_response as response, guild,
-    },
-    guild::{features, network::data_server},
+    discord::people::identities,
 };
+use entities::{
+    event::{self, EventType},
+    event_participant as participant, event_quiz_question as question,
+    event_quiz_response as response, guild,
+};
+use guild_core::{features, network::data_server};
 
 /// A whole room behind one address reloads every 3 seconds: 1200 a minute.
 static READS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(1200, 60));
@@ -39,16 +42,8 @@ pub struct QuizInPath {
     event_id: String,
 }
 
-/// Letters, digits, `_` and `-`, 64 at most.
-fn is_event_id(id: &str) -> bool {
-    (1..=64).contains(&id.len())
-        && id
-            .bytes()
-            .all(|letter| letter.is_ascii_alphanumeric() || letter == b'_' || letter == b'-')
-}
-
 /// Whether the events run on the server.
-async fn runs(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
+pub(crate) async fn runs(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
     let Some(known) = guild::Entity::find_by_id(guild_id.to_string())
         .one(db)
         .await?
@@ -63,6 +58,14 @@ fn options_of(question: &question::Model) -> &[Value] {
     question.options.as_array().map_or(&[], Vec::as_slice)
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LeaderboardLine {
+    pub user_id: String,
+    pub name: Option<String>,
+    pub score: i32,
+}
+
 /// `GET /api/public/guilds/{guild_id}/quizzes/{event_id}`.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -70,7 +73,7 @@ pub async fn read(
     headers: HeaderMap,
     Path(QuizInPath { guild_id, event_id }): Path<QuizInPath>,
 ) -> Result<Response, Failure> {
-    if !is_discord_id(&guild_id) || !is_event_id(&event_id) {
+    if !is_discord_id(&guild_id) || !is_public_id(&event_id) {
         let why = t("api.quiz_address_invalid");
         return Ok(json_error(StatusCode::BAD_REQUEST, &why));
     }
@@ -186,9 +189,13 @@ pub async fn read(
             .and_then(|at| options_of(previous).get(at));
         json!({ "text": previous.text, "answer": answer })
     });
-    let leaderboard: Vec<Value> = leaders
+    let leaderboard: Vec<_> = leaders
         .into_iter()
-        .map(|(user_id, name, score)| json!({ "userId": user_id, "name": name, "score": score }))
+        .map(|(user_id, name, score)| LeaderboardLine {
+            user_id,
+            name,
+            score,
+        })
         .collect();
     let state = json!({
         "event": {

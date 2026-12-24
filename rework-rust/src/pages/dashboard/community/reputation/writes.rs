@@ -3,26 +3,32 @@
 use runique::{
     http::request::Request as Page,
     prelude::{
-        serde_json::{Map, Value, json},
+        serde_json::{Value, json},
         *,
     },
 };
 
 use super::{MODULE, PATH, show, tiers};
-use crate::{
-    common::{request::JsonBody, response::Failure},
-    formulaires::reputation::{MemberReset, PointsAdjustment, ThanksRules, TierEditor},
-    guild::{access::Own, reputation::settings},
-    pages::dashboard::{
-        community::bot_deeds::{ask_bot, refused_by},
-        shared::{
-            htmx_forms::{check_action, is_from_htmx, refused, saying, why_refused},
+use base::common::web::{request::JsonBody, response::Failure};
+use form_shared::page_form::PageForm;
+use guild_core::access::Own;
+use guild_reputation::{
+    formulaires::{MemberReset, PointsAdjustment, ReputationSettings, TierEditor},
+    settings,
+};
+use pages_core::dashboard::{
+    community::bot_deeds::{ask_bot, refused_by},
+    shared::{
+        answers::route_answers::read_answer_or_why,
+        forms::htmx_forms::{
+            check_action, is_from_htmx, refused, why_refused, with_failure_message,
+        },
+        page::{
             member_visit::{OwnVisit, Visit, render_page},
             opened_page::OpenedPage,
-            role_tiers::NewLine,
-            route_answers::read_answer_or_why,
-            translated_texts::text,
         },
+        people::role_tiers::NewLine,
+        writing::translated_texts::text,
     },
 };
 
@@ -34,9 +40,12 @@ pub async fn save_settings(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let form = request.form::<ThanksRules>(ThanksRules::NAME);
+    let form = request.form::<ReputationSettings>(ReputationSettings::NAME);
     let written = match ValidationForm::try_form(form, &request).await {
-        Ok(form) => change(&visit, form.into_form().settings()).await,
+        Ok(form) => {
+            let sent = request.prisme.checked_data().cloned().unwrap_or_default();
+            change(&visit, Value::Object(form.into_form().body(&sent))).await
+        }
         Err(form) => Err(why_refused(form.forms())),
     };
     answer(&engine, &visit, request, written, SAVED).await
@@ -50,7 +59,7 @@ pub async fn save_tiers(
 ) -> Result<Response, Failure> {
     let form = request.form::<TierEditor>(TierEditor::NAME);
     let written = match ValidationForm::try_form(form, &request).await {
-        Ok(form) => change(&visit, form.into_form().settings()).await,
+        Ok(form) => change(&visit, form.into_form().body()).await,
         Err(form) => Err(why_refused(form.forms())),
     };
     answer(&engine, &visit, request, written, SAVED).await
@@ -142,11 +151,11 @@ pub async fn remove_vote(
 const SAVED: &str = "api_ok_update_reputation_config";
 
 /// `PATCH /reputation/config`, whose route holds the rights and the limits.
-async fn change(visit: &Visit, sent: Map<String, Value>) -> Result<Value, Failure> {
+async fn change(visit: &Visit, sent: Value) -> Result<Value, Failure> {
     read_answer_or_why::<Value>(settings::change(
         visit.engine(),
         Own(visit.member.clone()),
-        JsonBody(Value::Object(sent)),
+        JsonBody(sent),
     ))
     .await
     .map_err(refused_by)
@@ -169,5 +178,5 @@ async fn answer(
         return Ok(opened.again(&request, &said).await);
     }
     let page = show(engine, visit, request, &opened.tab, opened.asked()).await?;
-    Ok(saying(page, &said))
+    Ok(with_failure_message(page, &said))
 }

@@ -1,16 +1,26 @@
 //! `GET /giveaways/items`: the items of the game a draw may give. The page
 //! of the economy lists them too, behind its own right: who runs the draws
 //! without touching the game still has to pick one.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
 use runique::prelude::*;
 use sea_orm::Condition;
 
 use super::{Doing, enter};
-use crate::{
-    common::response::Failure,
-    entities::rpg_item::{Column, Entity},
-    guild::access::InGuild,
-};
+use base::common::web::response::Failure;
+use entities::rpg_item::{Column, Entity};
+use guild_core::access::InGuild;
+
+#[derive(Serialize)]
+pub struct ItemsAnswer<'a> {
+    pub items: Vec<ListedItem<'a>>,
+}
+
+#[derive(Serialize)]
+pub struct ListedItem<'a> {
+    pub id: &'a str,
+    pub name: &'a str,
+    pub emoji: &'a str,
+}
 
 /// `GET /giveaways/items`, by name: those of the server and those the game
 /// ships with.
@@ -33,9 +43,9 @@ pub async fn read(
         .into_tuple::<(String, String, String)>()
         .all(db)
         .await?;
-    let items: Vec<Value> = items
+    let items: Vec<_> = items
         .iter()
-        .map(|(id, name, emoji)| json!({ "id": id, "name": name, "emoji": emoji }))
+        .map(|(id, name, emoji)| ListedItem { id, name, emoji })
         .collect();
-    Ok(Json(json!({ "items": items })).into_response())
+    Ok(Json(ItemsAnswer { items }).into_response())
 }

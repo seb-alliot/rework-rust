@@ -1,5 +1,6 @@
 //! `GET /tournaments`: the latest tournaments of the server, how far those
 //! under way are, and who won the others.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
@@ -8,15 +9,15 @@ use super::{
     board::phases,
     loading::{FINISHED, RUNNING, load},
 };
-use crate::{
-    common::{response::Failure, whole_row::whole_row},
-    discord::{bot_rights, scheduled_events},
-    entities::{
-        tournament::{Column, Entity, Model},
-        tournament_entrant as entrant,
-    },
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
+use base::{
+    common::{database::whole_row::whole_row, web::response::Failure},
+    discord::{rights::bot_rights, server_content::scheduled_events},
 };
+use entities::{
+    tournament::{Column, Entity, Model},
+    tournament_entrant as entrant,
+};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const LISTED: u64 = 50;
 
@@ -24,6 +25,13 @@ const LISTED: u64 = 50;
 fn announced(tournament: &Model) -> Option<&str> {
     let champion = tournament.announced_champion_id.as_deref();
     champion.filter(|id| !id.is_empty() && tournament.status == FINISHED)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TournamentsAnswer {
+    pub can_create_events: Option<bool>,
+    pub tournaments: Vec<Value>,
 }
 
 /// `GET /tournaments`.
@@ -100,9 +108,9 @@ pub async fn read(
             line
         })
         .collect();
-    Ok(Json(json!({
-        "canCreateEvents": bot.and_then(|bot| bot.can_create_events),
-        "tournaments": tournaments,
-    }))
+    Ok(Json(TournamentsAnswer {
+        can_create_events: bot.and_then(|bot| bot.can_create_events),
+        tournaments,
+    })
     .into_response())
 }

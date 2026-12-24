@@ -11,9 +11,9 @@ use super::{
     candidates::{View, status_label},
     candidatures_and_forms,
 };
-use crate::common::response::Failure;
-use crate::pages::dashboard::shared::{
-    csv_file::CsvFile, member_visit::Visit, translated_texts::text,
+use base::common::web::response::Failure;
+use pages_core::dashboard::shared::{
+    figures::csv_file::CsvFile, page::member_visit::Visit, writing::translated_texts::text,
 };
 
 /// `kotbo_candidatures_2026-12-22.csv`: the day is the one of UTC, as in the

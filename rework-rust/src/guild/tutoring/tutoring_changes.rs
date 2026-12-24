@@ -13,15 +13,16 @@ use super::{
     ongoing_in_full::shown_log,
     tutoring_sheet::{Entered, Role, TutoringInPath, answer, enter_tutoring},
 };
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{request::JsonBody, response::Failure, sent_values::cut},
-    entities::{
-        dashboard_feature_user_access as granted, guild, staff_hierarchy as pole, staff_member,
-        testing_period as period, tutoring_log as log,
-    },
-    guild::{access::Own, doing_lists, features, modules},
+    common::web::{request::JsonBody, response::Failure, sent_values::cut_text},
 };
+use entities::{
+    dashboard_feature_user_access as granted, guild, staff_hierarchy as pole, staff_member,
+    testing_period as period, tutoring_log as log,
+};
+use guild_core::{access::Own, features, modules};
+use guild_doing_lists as doing_lists;
 
 const LONGEST_TEXT: usize = 4000;
 const LONGEST_GRADE: usize = 80;
@@ -38,8 +39,8 @@ fn managers_only() -> Failure {
 }
 
 /// A text sent, trimmed and cut to `longest`; `None` when empty or not a text.
-pub(super) fn written(sent: Option<&Value>, longest: usize) -> Option<String> {
-    let text = cut(sent?.as_str()?.trim(), longest);
+pub(super) fn non_empty_text(sent: Option<&Value>, longest: usize) -> Option<String> {
+    let text = cut_text(sent?.as_str()?.trim(), longest);
     (!text.is_empty()).then(|| text.to_string())
 }
 
@@ -116,7 +117,7 @@ pub async fn change(
         changed.push("plannedDurationDays");
     }
     if let Some(sent) = body.get("targetGrade") {
-        changes.target_grade = Set(written(Some(sent), LONGEST_GRADE));
+        changes.target_grade = Set(non_empty_text(Some(sent), LONGEST_GRADE));
         changed.push("targetGrade");
     }
     if let Some(sent) = body.get("hierarchyId") {
@@ -215,7 +216,7 @@ pub async fn open_missions(
 
     let name = format!("Tutorat · {}", entered.newcomer_name);
     let board = doing_lists::NewBoard {
-        name: cut(&name, doing_lists::LONGEST_BOARD_NAME).to_string(),
+        name: cut_text(&name, doing_lists::LONGEST_BOARD_NAME).to_string(),
         description: "Missions confiées pendant le tutorat.",
         wanted_keys: [format!("T{}", entered.newcomer_name), "TUTO".to_string()],
         created_by_id: &member.session.user_id,
@@ -252,7 +253,7 @@ pub async fn add_log(
             "api.tutoring_logbook_is_the_newcomers",
         ));
     }
-    let Some(content) = written(body.get("content"), LONGEST_TEXT) else {
+    let Some(content) = non_empty_text(body.get("content"), LONGEST_TEXT) else {
         return Err(refused(StatusCode::BAD_REQUEST, "api.tutoring_log_empty"));
     };
     let log = log::ActiveModel {

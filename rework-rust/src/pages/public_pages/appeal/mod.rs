@@ -7,12 +7,9 @@ mod texts;
 use runique::{axum::extract::Request, prelude::*};
 
 use super::{Visitor, rendered};
-use crate::{
-    auth::signed_in::SignedIn,
-    common::format::is_discord_id,
-    frontend::{is_preview_crawler, serve_link_preview},
-    pages::dashboard::shared::translated_texts::{Texts, texts},
-};
+use base::{auth::signed_in::SignedIn, common::writing::format::is_discord_id};
+use frontend::{is_preview_crawler, serve_link_preview};
+use pages_core::dashboard::shared::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/public_appeal.html";
 

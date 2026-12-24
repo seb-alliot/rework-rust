@@ -3,18 +3,16 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{request::JsonBody, response::Failure},
-    entities::guild,
-    guild::{
-        access::Own,
-        recruitment_forms::{Doing, enter},
-    },
+    common::web::{request::JsonBody, response::Failure},
 };
+use entities::guild;
+use guild_core::access::Own;
+use guild_recruitment_forms::{Doing, enter};
 
 /// `{ recruitmentCategoryId, recruitmentLogChannelId }`: one left empty goes away.
-pub async fn write(
+pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
     JsonBody(body): JsonBody,

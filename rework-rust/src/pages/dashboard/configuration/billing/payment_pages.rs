@@ -9,17 +9,13 @@ use runique::{
 };
 
 use super::PATH;
-use crate::{
-    bot::relay::Refusal,
-    common::response::Failure,
-    formulaires::billing::{PlanCheckout, SubscriptionTransfer},
-    pages::dashboard::shared::{
-        htmx_forms::{check_action, leaving_for, refused, saying, why_refused},
-        member_visit::OwnVisit,
-        page_links::link_to,
-        refusal_texts,
-        translated_texts::text,
-    },
+use base::{bot::relay::Refusal, common::web::response::Failure};
+use formulaires::billing::{PlanCheckout, SubscriptionTransfer};
+use pages_core::dashboard::shared::{
+    answers::refusal_texts,
+    forms::htmx_forms::{check_action, leaving_for, refused, why_refused, with_failure_message},
+    page::{member_visit::OwnVisit, page_links::link_to},
+    writing::translated_texts::text,
 };
 
 /// `POST /billing`: pays for a plan.
@@ -34,7 +30,7 @@ pub async fn buy_plan(OwnVisit(visit): OwnVisit, request: Page) -> Result<Respon
         }
         Err(form) => Err(why_refused(form.forms())),
     };
-    leave(&request, answer, visit.guild_id()).await
+    open_payment_page(&request, answer, visit.guild_id()).await
 }
 
 /// `POST /billing/portal`: the subscription of the server.
@@ -44,7 +40,7 @@ pub async fn open_portal(OwnVisit(visit): OwnVisit, request: Page) -> Result<Res
         .send_to_bot(Method::POST, "/billing/portal", &json!({}))
         .await;
     let address = address_in(answer, "bill_err_portal");
-    leave(&request, address, visit.guild_id()).await
+    open_payment_page(&request, address, visit.guild_id()).await
 }
 
 /// `POST /billing/owned/{server_id}/portal`: the subscription the member pays on
@@ -58,7 +54,7 @@ pub async fn open_owned_portal(
     let path = format!("/api/dashboard/billing/owned/{server}/portal");
     let answer = visit.send_to_bot_at(Method::POST, &path, &json!({})).await;
     let address = address_in(answer, "bill_err_portal");
-    leave(&request, address, visit.guild_id()).await
+    open_payment_page(&request, address, visit.guild_id()).await
 }
 
 /// `POST /billing/transfer`: the subscription goes to another server, whose page
@@ -78,16 +74,16 @@ pub async fn transfer(OwnVisit(visit): OwnVisit, request: Page) -> Result<Respon
             )
             .await
             .map(|_| link_to(target, PATH))
-            .map_err(said),
+            .map_err(refusal_message),
         None => Err(Failure::refused(
             StatusCode::BAD_REQUEST,
             &text("bill_transfer_err"),
         )),
     };
     let is_done = answer.is_ok();
-    let response = leave(&request, answer, visit.guild_id()).await?;
+    let response = open_payment_page(&request, answer, visit.guild_id()).await?;
     Ok(if is_done {
-        saying(response, &text("bill_transfer_done"))
+        with_failure_message(response, &text("bill_transfer_done"))
     } else {
         response
     })
@@ -96,18 +92,18 @@ pub async fn transfer(OwnVisit(visit): OwnVisit, request: Page) -> Result<Respon
 /// The address Stripe's page is at, or why there is none; `failure` when the bot
 /// doesn't say.
 fn address_in(answer: Result<Value, Refusal>, failure: &str) -> Result<String, Failure> {
-    let answer = answer.map_err(said)?;
+    let answer = answer.map_err(refusal_message)?;
     let address = answer["url"].as_str().filter(|url| !url.is_empty());
     address
         .map(str::to_string)
         .ok_or_else(|| Failure::refused(StatusCode::BAD_GATEWAY, &text(failure)))
 }
 
-fn said(refusal: Refusal) -> Failure {
-    Failure::refused(refusal.status, &refusal_texts::why(refusal))
+fn refusal_message(refusal: Refusal) -> Failure {
+    Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal))
 }
 
-async fn leave(
+async fn open_payment_page(
     request: &Page,
     answer: Result<String, Failure>,
     guild_id: &str,

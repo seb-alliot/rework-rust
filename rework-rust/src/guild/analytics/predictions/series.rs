@@ -8,8 +8,8 @@ use super::{
     trend_lines::{Fit, Observation, usual_gap, week_shape},
     weekday_of,
 };
-use crate::guild::analytics::{
-    periods::{key, moved},
+use crate::{
+    reading::periods::{key, moved},
     rounded,
 };
 
@@ -67,7 +67,7 @@ impl Projection {
     }
 
     fn of(days: &[Observation], follows_week: bool) -> Self {
-        let mut points: Vec<Value> = days
+        let mut points: Vec<_> = days
             .iter()
             .map(|day| json!({ "dateKey": key(day.date), "value": day.y }))
             .collect();

@@ -6,7 +6,7 @@ use super::{
     bracket::{Match, Status},
     seeding::wins_needed,
 };
-use crate::common::sent_values::number;
+use base::common::web::sent_values::number;
 
 const HIGHEST_SET_SCORE: f64 = 999.0;
 
@@ -25,7 +25,7 @@ fn told(lang: &Lang, key: &str, best_of: u32, need: u32) -> String {
 }
 
 /// A whole number from 0 to `highest`, sent as such or as text.
-fn whole(value: Option<&Value>, highest: f64) -> Option<i32> {
+fn whole_number_up_to(value: Option<&Value>, highest: f64) -> Option<i32> {
     number(value)
         .filter(|sent| sent.fract() == 0.0 && (0.0..=highest).contains(sent))
         .map(|sent| sent as i32)
@@ -58,8 +58,8 @@ pub(super) fn checked(
             let mut sets = Vec::with_capacity(detail.len());
             for set in detail {
                 let scores = set.as_array().map(Vec::as_slice).unwrap_or_default();
-                let first = whole(scores.first(), HIGHEST_SET_SCORE);
-                let second = whole(scores.get(1), HIGHEST_SET_SCORE);
+                let first = whole_number_up_to(scores.first(), HIGHEST_SET_SCORE);
+                let second = whole_number_up_to(scores.get(1), HIGHEST_SET_SCORE);
                 let (Some(first), Some(second)) = (first, second) else {
                     return Err(refused("bot.x6_bracket_set_integers"));
                 };
@@ -82,8 +82,8 @@ pub(super) fn checked(
         None => {
             let highest = f64::from(need);
             (
-                whole(sent.get("score1"), highest),
-                whole(sent.get("score2"), highest),
+                whole_number_up_to(sent.get("score1"), highest),
+                whole_number_up_to(sent.get("score2"), highest),
                 None,
             )
         }

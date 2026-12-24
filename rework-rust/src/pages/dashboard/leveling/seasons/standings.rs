@@ -2,9 +2,9 @@
 //! ranked mode.
 use runique::prelude::*;
 
-use crate::pages::dashboard::shared::{
-    page_links::link_to,
-    translated_texts::{number, text_with},
+use pages_core::dashboard::shared::{
+    page::page_links::link_to,
+    writing::translated_texts::{number, text_with},
 };
 
 const DISCORD_IMAGES: &str = "https://cdn.discordapp.com/";

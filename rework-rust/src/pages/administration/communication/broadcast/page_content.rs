@@ -1,0 +1,209 @@
+//! What the page shows of what is asked.
+use std::collections::BTreeMap;
+
+use runique::prelude::*;
+
+use super::{
+    COMPOSE, VIEWS, channels,
+    page_texts::{SAID, TEXTS},
+};
+use crate::communication::broadcast::{
+    answers::{BotEmoji, Draft, Log, Media, SavedTemplate, Servers},
+    channels::{Channels, Choice},
+    history::{History, Report},
+    library::{Emoji, Library, Templates},
+};
+use pages_core::dashboard::shared::{
+    page::{filter_links::CountedFilter, page_links::query_of},
+    writing::translated_texts::{Texts, number, text, text_with, texts},
+};
+
+/// What an announcement starts with. It is sent as it is, in the language of the
+/// channel it goes to, whichever the one of the page.
+#[derive(Serialize)]
+struct Usual {
+    title: &'static str,
+    footer: &'static str,
+    title_en: &'static str,
+    footer_en: &'static str,
+    color: &'static str,
+    feedback_label: &'static str,
+}
+
+const USUAL: Usual = Usual {
+    title: "📢 Annonce Globale Kotbo",
+    footer: "Système d'annonce globale Kotbo",
+    title_en: "📢 Kotbo Global Announcement",
+    footer_en: "Kotbo global announcement system",
+    color: "#5865F2",
+    feedback_label: "Donner mon avis",
+};
+
+/// What Discord takes in the card of a message, and the bot in a poll.
+#[derive(Serialize)]
+struct Limits {
+    title: usize,
+    message: usize,
+    footer: usize,
+    option: usize,
+    fewest_options: usize,
+    most_options: usize,
+    /// Of a picture, in megabytes.
+    picture: usize,
+}
+
+const LIMITS: Limits = Limits {
+    title: 256,
+    message: 4000,
+    footer: 2048,
+    option: 80,
+    fewest_options: 2,
+    most_options: 5,
+    picture: 8,
+};
+
+/// The colours of the picker; those with a text of ours are translated.
+const COLOURS: [(&str, &str); 7] = [
+    ("#5865F2", "Discord"),
+    ("#57F287", "us_sound_type_success"),
+    ("#FEE75C", "cns_bc_color_warning"),
+    ("#ED4245", "aegis_did_ALERT"),
+    ("#EB459E", "Kotbo"),
+    ("#00B0F4", "us_sound_type_info"),
+    ("#2B2D31", "nav_theme_dark_short"),
+];
+
+const BRANDS: [&str; 2] = ["Discord", "Kotbo"];
+
+/// What `pages/administration/broadcast.html` shows.
+#[derive(Serialize)]
+pub(super) struct BroadcastPage {
+    view: &'static str,
+    views: Vec<CountedFilter>,
+    known: Known,
+    usual: Usual,
+    limits: Limits,
+    /// `PNG, JPEG, GIF, WEBP - 8 Mo max`
+    picture_kinds: String,
+    colours: Vec<Colour>,
+    library: Library,
+    pub(super) templates: Templates,
+    pub(super) emojis: Vec<Emoji>,
+    pub(super) channels: Channels,
+    history: History,
+    report: Option<Report>,
+    said: Texts,
+    text: Texts,
+}
+
+#[derive(Serialize)]
+struct Colour {
+    hex: &'static str,
+    name: String,
+}
+
+/// What the draft depends on, read again by the scripts with the live parts.
+#[derive(Serialize)]
+struct Known {
+    has_source: bool,
+    servers: usize,
+    /// Why the source isn't known.
+    failure: Option<String>,
+    /// The announcement channels of each server.
+    followable: BTreeMap<String, Vec<Choice>>,
+    /// What the editor may take back, by the id of its announcement or template.
+    drafts: BTreeMap<String, Draft>,
+}
+
+/// What was read; the error is what to say instead.
+pub(super) struct Answers {
+    pub(super) logs: Result<Vec<Log>, String>,
+    pub(super) servers: Result<Servers, String>,
+    pub(super) pictures: Result<Media, String>,
+    pub(super) saved: Result<Vec<SavedTemplate>, String>,
+    pub(super) emojis: Vec<BotEmoji>,
+}
+
+impl Known {
+    pub(super) fn of(
+        servers: &Servers,
+        failure: Option<String>,
+        logs: &[Log],
+        saved: &[SavedTemplate],
+    ) -> Self {
+        let sent = logs.iter().map(|log| (log.id.clone(), log.draft.clone()));
+        let kept = saved
+            .iter()
+            .map(|template| (template.id.clone(), template.draft.clone()));
+        Self {
+            has_source: servers.source_channel.is_some(),
+            servers: servers.guilds.len(),
+            failure,
+            followable: channels::followable(&servers.guilds),
+            drafts: sent.chain(kept).collect(),
+        }
+    }
+}
+
+impl BroadcastPage {
+    pub(super) fn of(answers: Answers, report: Option<Report>, asked: &str) -> Self {
+        let (servers, unread) = match answers.servers {
+            Ok(read) => (read, None),
+            Err(why) => (Servers::default(), Some(why)),
+        };
+        let logs = answers.logs.as_deref().unwrap_or_default();
+        let saved = answers.saved.as_deref().unwrap_or_default();
+        let known = Known::of(&servers, unread.clone(), logs, saved);
+        let library = Library::of(answers.pictures);
+        let templates = Templates::of(&answers.saved);
+        let channels = Channels::of(&servers, unread);
+        let history = History::of(&answers.logs);
+
+        let view = VIEWS.iter().map(|(id, _)| *id).find(|id| *id == asked);
+        let view = view.unwrap_or(COMPOSE);
+        let count_of = |id: &str| match id {
+            "media" => Some(library.count()),
+            "templates" => Some(templates.count()),
+            "channels" => Some(channels.to_set_up()),
+            "history" => Some(history.scheduled()),
+            _ => None,
+        };
+        let views = VIEWS
+            .iter()
+            .map(|&(id, label)| CountedFilter {
+                label: text(label),
+                href: query_of(&[("tab", id)]),
+                active: id == view,
+                count: count_of(id).map(|count| number(count as i64)),
+            })
+            .collect();
+        let colours = COLOURS
+            .iter()
+            .map(|&(hex, name)| Colour {
+                hex,
+                name: if BRANDS.contains(&name) {
+                    name.to_string()
+                } else {
+                    text(name)
+                },
+            })
+            .collect();
+        Self {
+            view,
+            views,
+            known,
+            usual: USUAL,
+            limits: LIMITS,
+            picture_kinds: text_with("cns_bc_img_kinds", &[("n", &LIMITS.picture.to_string())]),
+            colours,
+            library,
+            templates,
+            emojis: answers.emojis.into_iter().map(Emoji::of).collect(),
+            channels,
+            history,
+            report,
+            said: texts(SAID),
+            text: texts(TEXTS),
+        }
+    }
+}

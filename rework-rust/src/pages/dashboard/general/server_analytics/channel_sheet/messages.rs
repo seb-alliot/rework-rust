@@ -3,17 +3,18 @@
 use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
-use super::{
-    super::{chart_card::written_number, sheet_parts::Person},
-    Opened,
-    answer::Message,
-};
-use crate::pages::dashboard::shared::{
-    discord_conversation::ShownMessage,
-    form_choices::{self, Identity},
-    local_dates::{DatedText, LocalDate},
-    logged_messages::{Logged, entities, mentioned},
-    translated_texts::{text, text_with},
+use super::{Opened, answer::Message};
+use crate::drawing::{chart_card::written_number, sheet_parts::Person};
+use pages_core::dashboard::shared::{
+    discord::{
+        discord_conversation::ShownMessage,
+        logged_messages::{Logged, entities, mentioned},
+    },
+    forms::form_choices::{self, Identity},
+    writing::{
+        local_dates::{DatedText, LocalDate},
+        translated_texts::{text, text_with},
+    },
 };
 
 /// The longest a message is shown, and a pinned one.
@@ -110,7 +111,7 @@ impl Posted {
                     content: if pinned.content.is_empty() {
                         text("chd_empty_message")
                     } else {
-                        cut(&pinned.content, LONGEST_PINNED)
+                        cut_message(&pinned.content, LONGEST_PINNED)
                     },
                 })
                 .collect(),
@@ -212,7 +213,7 @@ async fn messages(opened: &Opened<'_>, messages: &[Message], are_deleted: bool) 
     }
     let written: Vec<String> = messages
         .iter()
-        .map(|message| cut(message.content.as_deref().unwrap_or_default(), LONGEST))
+        .map(|message| cut_message(message.content.as_deref().unwrap_or_default(), LONGEST))
         .collect();
     let texts: Vec<&str> = written.iter().map(String::as_str).collect();
     let authors: Vec<&str> = messages
@@ -268,7 +269,7 @@ impl Message {
     }
 }
 
-fn cut(content: &str, most: usize) -> String {
+fn cut_message(content: &str, most: usize) -> String {
     let mut shown: String = content.chars().take(most).collect();
     if shown.len() < content.len() {
         shown.push('…');

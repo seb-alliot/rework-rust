@@ -4,7 +4,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::scoring::{FEWEST_QUESTIONS, Measures, Scores, TOXICITY};
-use crate::guild::analytics::rounded;
+use crate::rounded;
 
 #[derive(Serialize)]
 pub(super) struct Alert {
@@ -39,7 +39,7 @@ impl Alert {
     }
 }
 
-pub(super) fn raised(scores: &Scores, measures: &Measures) -> Vec<Alert> {
+pub(super) fn raised_alerts(scores: &Scores, measures: &Measures) -> Vec<Alert> {
     let day = &measures.day;
     // A server just added isn't « asleep »: nothing is known of it yet.
     let is_known =

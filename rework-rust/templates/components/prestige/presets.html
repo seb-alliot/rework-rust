@@ -123,10 +123,10 @@
 {% endif %}
 </div>
 {% endcomponent prestige_save %}
-{# A number of `form`, the field `name`. `step`: the field moves by it, where Runique
-   only knows whole numbers and any number. #}
-{% component prestige_number(form, name: string, label: string, hint: string = "", min: string = "0", max: string = "", step: string = "") %}
-{% set field = form.fields[name] %}
+{# A number of `form`, the field `column`, which the page sends as `name`. `step`: the
+   field moves by it, where Runique only knows whole numbers and any number. #}
+{% component prestige_number(form, name: string, column: string, label: string, hint: string = "", min: string = "0", max: string = "", step: string = "") %}
+{% set field = form.fields[column] %}
 {% set id = "id_" ~ form.fields.runique_form.value ~ "-" ~ name %}
 {% set error = field.error or "" %}
 {% if step %}
@@ -134,6 +134,6 @@
 <input class="input" id="{{ id }}" type="number" name="{{ name }}" min="{{ min }}"{% if max %} max="{{ max }}"{% endif %} step="{{ step }}" required value="{{ field.value }}"{% if hint or error %} aria-describedby="{{ id }}-help"{% endif %}>
 {% </field> %}
 {% else %}
-{% <field id={id} label={label} hint={hint}> %}<div class="bare-fields">{{ form | form(field=name) }}</div>{% </field> %}
+{% <field id={id} label={label} hint={hint}> %}<div class="bare-fields">{{ form | form(field=column) }}</div>{% </field> %}
 {% endif %}
 {% endcomponent prestige_number %}

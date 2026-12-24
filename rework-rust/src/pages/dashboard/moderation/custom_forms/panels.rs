@@ -2,9 +2,9 @@
 use runique::prelude::*;
 
 use super::cards::Form;
-use crate::pages::dashboard::shared::{
-    form_choices::{Choice, channel_name, keeping},
-    translated_texts::text_with,
+use pages_core::dashboard::shared::{
+    forms::form_choices::{Choice, channel_name, with_missing_choices},
+    writing::translated_texts::text_with,
 };
 
 /// `/recruitment/panels`, closed to who doesn't recruit.
@@ -72,7 +72,7 @@ impl PanelList {
                         )
                     ),
                     draft: Draft {
-                        channels: keeping(
+                        channels: with_missing_choices(
                             channels.clone(),
                             &[&Some(panel.channel_id.clone())],
                             "#",

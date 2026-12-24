@@ -4,7 +4,7 @@ use chrono::NaiveDateTime;
 use runique::prelude::Serialize;
 
 use super::Entrant;
-use crate::common::format::iso_date;
+use base::common::writing::format::iso_date;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -39,7 +39,7 @@ pub fn state(
 }
 
 /// Hides the names not out yet: they don't leave the server.
-pub fn mask(entrants: Vec<Entrant>, revealed: usize) -> Vec<Entrant> {
+pub fn hide_undrawn_names(entrants: Vec<Entrant>, revealed: usize) -> Vec<Entrant> {
     let hidden = |entrant: Entrant| Entrant {
         id: format!("?draw-{}", entrant.seed),
         name: "?".to_string(),

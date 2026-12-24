@@ -54,14 +54,14 @@ pub fn duels<'a>(matches: impl Iterator<Item = &'a Match>) -> Tallies {
     tallies
 }
 
-pub fn of(tallies: &Tallies, entrant: &Entrant) -> Tally {
+pub fn tally_of_entrant(tallies: &Tallies, entrant: &Entrant) -> Tally {
     tallies.get(&entrant.id).copied().unwrap_or_default()
 }
 
 /// The best first: the wins, the difference of sets, the sets won, the seed.
 pub fn by_record(tallies: &Tallies, one: &Entrant, two: &Entrant) -> Ordering {
     let rank = |entrant: &Entrant| {
-        let tally = of(tallies, entrant);
+        let tally = tally_of_entrant(tallies, entrant);
         let difference = tally.sets_won - tally.sets_lost;
         (-tally.wins, -difference, -tally.sets_won, entrant.seed)
     };

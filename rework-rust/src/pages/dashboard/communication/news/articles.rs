@@ -3,9 +3,9 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::saved::{Article, filled};
-use crate::pages::dashboard::shared::{
-    page_links::query_of,
-    translated_texts::{date_and_time, text},
+use pages_core::dashboard::shared::{
+    page::page_links::query_of,
+    writing::translated_texts::{date_and_time, text},
 };
 
 /// As `components/news/articles.html` takes them.

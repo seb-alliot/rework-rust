@@ -3,15 +3,13 @@
 use runique::prelude::*;
 
 use super::overview::Ask;
-use crate::{
-    guild::community_site::{SiteMember, visits},
-    pages::dashboard::{
-        community::site::{
-            saved::AnalyticsAnswer,
-            traffic::{self, Traffic},
-        },
-        shared::{page_links::link_to, route_answers::read_answer},
-    },
+use guild_community_site::{SiteMember, visits};
+use page_site::{
+    saved::AnalyticsAnswer,
+    tab_pages::traffic::{self, Traffic},
+};
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer, page::page_links::link_to,
 };
 
 /// What `components/analytics/website.html` shows.

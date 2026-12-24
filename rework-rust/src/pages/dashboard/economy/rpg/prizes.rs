@@ -6,13 +6,13 @@ use super::{
     figures::{Figure, REWARD},
     titles::{self, Title},
 };
-use crate::guild::economy;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::{
+use guild_economy as economy;
+use pages_core::dashboard::{
     economy::game_items::{self, Items, NamedItem},
     shared::{
-        form_choices::{Choice, keeping},
-        translated_texts::{number, text},
+        answers::route_answers::read_answer,
+        forms::form_choices::{Choice, with_missing_choices},
+        writing::translated_texts::{number, text},
     },
 };
 
@@ -151,7 +151,7 @@ impl Offered {
         roles: Vec<Choice>,
         known: &Known<'_>,
     ) -> Self {
-        let items = read_answer::<Items>(economy::items::read(
+        let items = read_answer::<Items>(economy::objects::items::read(
             known.visit.engine(),
             known.visit.member.clone(),
         ))
@@ -166,7 +166,7 @@ impl Offered {
             items: game_items::by_name(items.iter(), picked),
             titles: titles::choices(titles),
             no_title: titles::none_picked(titles),
-            roles: keeping(roles, &picked_roles, "@"),
+            roles: with_missing_choices(roles, &picked_roles, "@"),
         }
     }
 }

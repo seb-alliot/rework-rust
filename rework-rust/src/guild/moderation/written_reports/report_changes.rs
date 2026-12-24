@@ -1,0 +1,233 @@
+//! Changes the report of a sanction already written. Writing one stays with the
+//! bot, which announces it on the staff server.
+use std::collections::BTreeSet;
+
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use sea_orm::Condition;
+
+use super::evidence_files::moderating;
+use base::{
+    cache::shared_with_bot::forget_server_at_once,
+    common::{database::db::now, web::response::Failure},
+};
+use entities::{
+    linked_account as link,
+    linked_account::LinkedAccountStatus,
+    sanction,
+    sanction_report::{ActiveModel, Column, Entity, Model},
+};
+use guild_core::{access::InGuild, journal, network::data_server};
+
+/// What the bot adds to the reason of a sanction copied on a linked account.
+const COPIED: &str = "[Synchronisation DC] ";
+/// A sanction and its copies are given this close to each other.
+const COPIED_WITHIN: chrono::Duration = chrono::Duration::seconds(60);
+
+/// What a report holds that can be changed.
+pub struct Changes {
+    /// The articles, as JSON.
+    pub broken_rules: String,
+    pub detailed_reason: String,
+    pub evidence_links: Vec<String>,
+    pub additional_notes: Option<String>,
+}
+
+/// Refuses those who may not write reports.
+pub async fn check(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    moderating(db, member).await
+}
+
+/// Writes `changes` on the report `id`, and on those of the same sanction given to
+/// the linked accounts. Whoever calls it has gone through [`check`].
+pub async fn change(
+    engine: &AEngine,
+    member: &InGuild,
+    id: &str,
+    changes: Changes,
+) -> Result<(), Failure> {
+    let db = &engine.db;
+    let data_id = data_server(db, &member.guild_id).await;
+    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let report = Entity::find()
+        .filter(Column::Id.eq(id))
+        .filter(Column::GuildId.eq(data_id.as_str()))
+        .one(db)
+        .await?
+        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.sanction_report_not_found"))?;
+    let session = &member.session;
+    if report.created_by_user_id != session.user_id && !member.access.can_manage_settings() {
+        return Err(refused(
+            StatusCode::FORBIDDEN,
+            "api.sanction_report_author_only",
+        ));
+    }
+    if changes.broken_rules.is_empty() || changes.detailed_reason.is_empty() {
+        return Err(refused(
+            StatusCode::BAD_REQUEST,
+            "api.sanction_report_incomplete",
+        ));
+    }
+    if changes.evidence_links.is_empty() {
+        return Err(refused(
+            StatusCode::BAD_REQUEST,
+            "api.sanction_report_without_proof",
+        ));
+    }
+
+    let mut changed = ActiveModel::from(report);
+    set_changed_columns(&mut changed, changes);
+    let report = changed.update(db).await?;
+    if let Err(error) = copy_to_linked_accounts(db, &data_id, &report).await {
+        tracing::error!(%error, report = id, "rapport non recopié sur les comptes liés");
+    }
+
+    let details = format!("Rapport {id} modifié par {}.", session.username);
+    let entry = journal::Entry {
+        module: "Sanctions",
+        action: "Modification rapport sanction",
+        details: &details,
+        kind: "Manuel",
+        channel_id: None,
+    };
+    journal::note(db, member, entry).await;
+    forget_server_at_once(engine, &member.guild_id).await;
+    Ok(())
+}
+
+fn set_changed_columns(report: &mut ActiveModel, changes: Changes) {
+    report.broken_rules = Set(changes.broken_rules);
+    report.detailed_reason = Set(changes.detailed_reason);
+    report.evidence_links = Set(Some(changes.evidence_links));
+    report.additional_notes = Set(changes.additional_notes);
+    report.updated_at = Set(now());
+}
+
+/// The same sanction, given to the linked accounts at the same time, has the same
+/// report.
+async fn copy_to_linked_accounts(db: &ADb, data_id: &str, report: &Model) -> Result<(), DbErr> {
+    let Some(sanction_id) = report.sanction_id.as_deref() else {
+        return Ok(());
+    };
+    let Some(sanction) = sanction::Entity::find_by_id(sanction_id).one(db).await? else {
+        return Ok(());
+    };
+    for copy in copies_of(db, data_id, &sanction).await? {
+        let changes = Changes {
+            broken_rules: report.broken_rules.clone(),
+            detailed_reason: report.detailed_reason.clone(),
+            evidence_links: report.evidence_links.clone().unwrap_or_default(),
+            additional_notes: report.additional_notes.clone(),
+        };
+        let written = Entity::find()
+            .filter(Column::GuildId.eq(data_id))
+            .filter(Column::SanctionId.eq(copy.id.as_str()))
+            .one(db)
+            .await?;
+        if let Some(written) = written {
+            let mut written = ActiveModel::from(written);
+            set_changed_columns(&mut written, changes);
+            written.update(db).await?;
+            continue;
+        }
+        let named = |tag: Option<String>| {
+            let tag = tag.map(|tag| tag.trim().to_string());
+            tag.filter(|tag| !tag.is_empty())
+        };
+        let mut added = ActiveModel {
+            guild_id: Set(data_id.to_string()),
+            sanction_id: Set(Some(copy.id)),
+            staff_pseudo: Set(
+                named(copy.moderator_tag).unwrap_or_else(|| report.staff_pseudo.clone())
+            ),
+            incident_at: Set(report.incident_at),
+            member_pseudo: Set(named(copy.target_tag)
+                .unwrap_or_else(|| format!("Utilisateur {}", copy.target_user_id))),
+            member_reference: Set(copy.target_user_id),
+            // It is the same sanction.
+            sanction_type: Set(report.sanction_type.clone()),
+            sanction_duration_label: Set(copy.duration_seconds.and_then(length)),
+            created_by_user_id: Set(report.created_by_user_id.clone()),
+            created_by_tag: Set(report.created_by_tag.clone()),
+            ..Default::default()
+        };
+        set_changed_columns(&mut added, changes);
+        added.insert(db).await?;
+    }
+    Ok(())
+}
+
+/// As the bot writes a length in a report: `1j 2h 5m`.
+fn length(seconds: i32) -> Option<String> {
+    if seconds == 0 {
+        return None;
+    }
+    let parts = [
+        (seconds / 86_400, "j"),
+        (seconds % 86_400 / 3_600, "h"),
+        (seconds % 3_600 / 60, "m"),
+    ];
+    let parts = parts.into_iter().filter(|(count, _)| *count != 0);
+    let parts: Vec<String> = parts
+        .map(|(count, unit)| format!("{count}{unit}"))
+        .collect();
+    Some(if parts.is_empty() {
+        format!("{seconds}s")
+    } else {
+        parts.join(" ")
+    })
+}
+
+/// The copies of `sanction` on the accounts linked to the sanctioned one.
+async fn copies_of(
+    db: &ADb,
+    data_id: &str,
+    sanction: &sanction::Model,
+) -> Result<Vec<sanction::Model>, DbErr> {
+    let others = linked_to(db, data_id, &sanction.target_user_id).await?;
+    if others.is_empty() {
+        return Ok(Vec::new());
+    }
+    let (after, before) = (
+        sanction.created_at - COPIED_WITHIN,
+        sanction.created_at + COPIED_WITHIN,
+    );
+    let mut copies = sanction::Entity::find()
+        .filter(sanction::Column::GuildId.eq(data_id))
+        .filter(sanction::Column::TargetUserId.is_in(others))
+        .filter(sanction::Column::Kind.eq(sanction.kind.clone()))
+        .filter(sanction::Column::ModeratorUserId.eq(sanction.moderator_user_id.as_str()))
+        .filter(sanction::Column::CreatedAt.between(after, before))
+        .all(db)
+        .await?;
+    let bare = |reason: &str| reason.replacen(COPIED, "", 1).trim().to_string();
+    let reason = bare(&sanction.reason);
+    copies.retain(|copy| {
+        let other = bare(&copy.reason);
+        other.contains(&reason) || reason.contains(&other)
+    });
+    Ok(copies)
+}
+
+/// The accounts linked to `user_id`, whatever the number of links between them.
+async fn linked_to(db: &ADb, data_id: &str, user_id: &str) -> Result<Vec<String>, DbErr> {
+    let mut known = BTreeSet::from([user_id.to_string()]);
+    let mut last = vec![user_id.to_string()];
+    while !last.is_empty() {
+        let of_last = Condition::any()
+            .add(link::Column::User1Id.is_in(last.clone()))
+            .add(link::Column::User2Id.is_in(last));
+        let links: Vec<(String, String)> = link::Entity::find()
+            .select_only()
+            .columns([link::Column::User1Id, link::Column::User2Id])
+            .filter(link::Column::GuildId.eq(data_id))
+            .filter(link::Column::Status.eq(LinkedAccountStatus::Validated))
+            .filter(of_last)
+            .into_tuple()
+            .all(db)
+            .await?;
+        let found = links.into_iter().flat_map(|(one, other)| [one, other]);
+        last = found.filter(|id| known.insert(id.clone())).collect();
+    }
+    known.remove(user_id);
+    Ok(known.into_iter().collect())
+}

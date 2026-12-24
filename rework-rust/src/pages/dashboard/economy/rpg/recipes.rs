@@ -3,16 +3,14 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::Known;
-use crate::formulaires::economy::role_playing::MOST_MATERIALS;
-use crate::guild::economy;
-use crate::guild::economy::recipes;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::{
+use guild_economy::{self as economy, formulaires::MOST_MATERIALS, objects::recipes};
+use pages_core::dashboard::{
     economy::game_items::{self, Item, Items, NamedItem},
     shared::{
-        discord_text::{Piece, pieces},
-        form_choices::Choice,
-        translated_texts::{number, text, text_with},
+        answers::route_answers::read_answer,
+        discord::discord_text::{Piece, pieces},
+        forms::form_choices::Choice,
+        writing::translated_texts::{number, text, text_with},
     },
 };
 
@@ -98,7 +96,7 @@ impl RecipesTab {
                 known.visit.engine(),
                 known.visit.member.clone()
             )),
-            read_answer::<Items>(economy::items::read(
+            read_answer::<Items>(economy::objects::items::read(
                 known.visit.engine(),
                 known.visit.member.clone()
             )),

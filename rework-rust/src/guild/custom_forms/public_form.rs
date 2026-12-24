@@ -5,10 +5,8 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::appearance;
-use crate::{
-    common::response::Failure,
-    entities::{custom_form, recruitment_form},
-};
+use base::common::web::response::Failure;
+use entities::{custom_form, recruitment_form};
 
 /// A browser asks again after half a minute, and shows what it has meanwhile.
 const KEPT: [(&str, &str); 1] = [(
@@ -34,7 +32,7 @@ async fn open_custom_form(db: &ADb, form_id: &str) -> Result<Option<custom_form:
 
 /// What the page reads of a custom form. Its CSS was cleaned when saved, and
 /// is again before being served.
-fn shown(form: custom_form::Model) -> Value {
+fn form_as_json(form: custom_form::Model) -> Value {
     // A limit by member needs to know who answers.
     let asks_sign_in = form.is_recruitment
         || form.requires_discord_auth
@@ -80,7 +78,7 @@ pub async fn read_any(
     let Some(form) = open_custom_form(db, &form_id).await? else {
         return Err(not_found());
     };
-    let mut answer = shown(form);
+    let mut answer = form_as_json(form);
     answer["formType"] = "custom".into();
     Ok((KEPT, Json(answer)).into_response())
 }
@@ -93,5 +91,5 @@ pub async fn read_custom(
     let Some(form) = open_custom_form(&engine.db, &form_id).await? else {
         return Err(not_found());
     };
-    Ok((KEPT, Json(shown(form))).into_response())
+    Ok((KEPT, Json(form_as_json(form))).into_response())
 }

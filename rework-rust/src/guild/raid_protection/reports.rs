@@ -1,17 +1,21 @@
 //! `/raid-protection/reports`: the members reported by others, and what the
 //! staff made of each report.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::{Doing, MOST_LISTED, enter};
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{db::now, format::iso_date, request::non_empty, response::Failure},
-    entities::member_report::{ActiveModel, Column, Entity, Model},
-    guild::{
-        access::{InGuild, Own},
-        network::data_server,
+    common::{
+        database::db::now,
+        web::{request::non_empty, response::Failure},
+        writing::format::iso_date,
     },
+};
+use entities::member_report::{ActiveModel, Column, Entity, Model};
+use guild_core::{
+    access::{InGuild, Own},
+    network::data_server,
 };
 
 const PENDING: &str = "PENDING";
@@ -20,6 +24,11 @@ const PENDING: &str = "PENDING";
 pub struct Asked {
     #[serde(default, deserialize_with = "non_empty")]
     status: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct ReportsAnswer<'a> {
+    pub reports: Vec<ShownReport<'a>>,
 }
 
 /// `GET /raid-protection/reports?status=`: the latest first.
@@ -42,8 +51,8 @@ pub async fn read(
         .all(db)
         .await?;
 
-    let reports: Vec<Value> = reports.iter().map(shown).collect();
-    Ok(Json(json!({ "reports": reports })).into_response())
+    let reports: Vec<_> = reports.iter().map(report_as_json).collect();
+    Ok(Json(ReportsAnswer { reports }).into_response())
 }
 
 /// Refuses a member who may not decide the reports.
@@ -81,19 +90,36 @@ pub async fn decide(
     Ok(())
 }
 
-fn shown(report: &Model) -> Value {
-    json!({
-        "id": report.id,
-        "guildId": report.guild_id,
-        "reporterId": report.reporter_id,
-        "targetId": report.target_id,
-        "reason": report.reason,
-        "channelId": report.channel_id,
-        "messageId": report.message_id,
-        "messageContent": report.message_content,
-        "status": report.status,
-        "handledById": report.handled_by_id,
-        "handledAt": report.handled_at.as_ref().map(iso_date),
-        "createdAt": iso_date(&report.created_at),
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownReport<'a> {
+    pub id: &'a str,
+    pub guild_id: &'a str,
+    pub reporter_id: &'a str,
+    pub target_id: &'a str,
+    pub reason: &'a str,
+    pub channel_id: Option<&'a str>,
+    pub message_id: Option<&'a str>,
+    pub message_content: Option<&'a str>,
+    pub status: &'a str,
+    pub handled_by_id: Option<&'a str>,
+    pub handled_at: Option<String>,
+    pub created_at: String,
+}
+
+fn report_as_json(report: &Model) -> ShownReport<'_> {
+    ShownReport {
+        id: &report.id,
+        guild_id: &report.guild_id,
+        reporter_id: &report.reporter_id,
+        target_id: &report.target_id,
+        reason: &report.reason,
+        channel_id: report.channel_id.as_deref(),
+        message_id: report.message_id.as_deref(),
+        message_content: report.message_content.as_deref(),
+        status: &report.status,
+        handled_by_id: report.handled_by_id.as_deref(),
+        handled_at: report.handled_at.as_ref().map(iso_date),
+        created_at: iso_date(&report.created_at),
+    }
 }

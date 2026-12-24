@@ -5,7 +5,7 @@ use runique::prelude::{
     serde_json::{self, Value},
 };
 
-use crate::common::format::strings_in;
+use base::common::writing::format::strings_in;
 
 /// Listens to every event, those added later too.
 const EVERY_EVENT: &str = "*";

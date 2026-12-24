@@ -2,17 +2,18 @@
 //! `DELETE /api/shop-admin/{guild_id}/offers/{offer_id}`.
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use sea_orm::{Condition, TransactionTrait};
+use sea_orm::Condition;
 
 use super::{MOST_OFFERS, enter};
-use crate::{
-    common::{db::now, request::JsonBody, response::Failure},
-    entities::{
-        shop_offer as offer,
-        shop_subscription::{self as subscription, ShopSubscriptionStatus},
-    },
-    guild::access::Own,
+use base::common::{
+    database::{db::now, places::numbered},
+    web::{request::JsonBody, response::Failure},
 };
+use entities::{
+    shop_offer as offer, shop_subscription as subscription,
+    shop_subscription::ShopSubscriptionStatus,
+};
+use guild_core::access::Own;
 
 #[derive(Deserialize)]
 pub struct OfferInPath {
@@ -35,18 +36,16 @@ pub async fn reorder(
         .flatten()
         .filter_map(Value::as_str)
         .take(MOST_OFFERS);
-
-    let transaction = db.begin().await?;
-    for (place, id) in ids.enumerate() {
-        offer::Entity::update_many()
-            .col_expr(offer::Column::SortOrder, Expr::value(place as i32))
-            .col_expr(offer::Column::UpdatedAt, Expr::value(now()))
-            .filter(offer::Column::Id.eq(id))
-            .filter(offer::Column::GuildId.eq(data_id.as_str()))
-            .exec(&transaction)
-            .await?;
-    }
-    transaction.commit().await?;
+    let places: Vec<(&str, i32)> = ids.zip(0..).collect();
+    numbered::<offer::Entity>(
+        offer::Column::Id,
+        offer::Column::SortOrder,
+        Some(offer::Column::UpdatedAt),
+        &places,
+    )
+    .filter(offer::Column::GuildId.eq(data_id))
+    .exec(db)
+    .await?;
     Ok(Json(json!({ "ok": true })).into_response())
 }
 

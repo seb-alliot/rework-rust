@@ -5,7 +5,7 @@ use runique::{
     translation::t,
 };
 
-use crate::common::{response::Failure, sent_values::cut};
+use base::common::web::{response::Failure, sent_values::cut_text};
 
 const KEYS: [&str; 4] = ["A", "B", "C", "D"];
 const LONGEST_NAME: usize = 40;
@@ -45,7 +45,7 @@ pub fn read(sent: Option<&Value>) -> Result<Vec<Version>, Failure> {
 fn version((key, sent): (&'static str, &Value)) -> Version {
     let written = |field: &str, longest: usize| {
         let text = sent.get(field)?.as_str()?.trim();
-        (!text.is_empty()).then(|| cut(text, longest).to_string())
+        (!text.is_empty()).then(|| cut_text(text, longest).to_string())
     };
     Version {
         key,

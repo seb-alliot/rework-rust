@@ -5,10 +5,10 @@ use super::{
     Period, address,
     answer::{Answer, Entry},
 };
-use crate::pages::dashboard::shared::{
-    measures::{Figure, PageTab},
-    shown_members::{MemberFiles, ShownMember},
-    translated_texts::{number, text, text_with},
+use pages_core::dashboard::shared::{
+    figures::measures::{Figure, PageTab},
+    people::shown_members::{MemberFiles, ShownMember},
+    writing::translated_texts::{number, text, text_with},
 };
 
 #[derive(Serialize)]

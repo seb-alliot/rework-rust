@@ -6,9 +6,9 @@ use std::sync::{Mutex, PoisonError};
 use redis::{AsyncCommands, ExistenceCheck, RedisResult, SetExpiry, SetOptions};
 use runique::prelude::*;
 
-use crate::common::{
-    crypto::{random_text, sha256_hex},
-    redis_db,
+use base::common::{
+    database::redis_db,
+    security::crypto::{random_text, sha256_hex},
 };
 
 const SALT_SECONDS: u64 = 2 * 24 * 60 * 60;

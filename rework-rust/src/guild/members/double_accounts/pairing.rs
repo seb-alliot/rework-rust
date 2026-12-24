@@ -8,22 +8,20 @@ use super::{
     decisions::{self, Decision, Server},
     refused,
 };
-use crate::{
+use base::{
+    bot::told::after_write::{self, tell_bot_about},
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::{create_or_change, now, set_if_present},
-        format::{is_discord_id, iso_date},
-        request::JsonBody,
-        response::Failure,
-        sent_values::text,
+        database::db::{create_or_change, now, set_if_present},
+        web::{request::JsonBody, response::Failure, sent_values::text},
+        writing::format::{is_discord_id, iso_date},
     },
-    entities::linked_account::{
-        ActiveModel, Column, Entity, LinkedAccountStatus, LinkedAccountType,
-    },
-    guild::{access::InGuild, language, network::data_server},
-    notifications::sending::{self, Kind, Notice, Severity},
-    routes::bot_rust::after_write::{self, tell_bot_about},
 };
+use entities::linked_account::{
+    ActiveModel, Column, Entity, LinkedAccountStatus, LinkedAccountType,
+};
+use guild_core::{access::InGuild, language, network::data_server};
+use member_notifications::sending::{self, Kind, Notice, Severity};
 
 /// The reason kept when an administrator gives none.
 const USUAL_REASON: &str = "Action Administrateur (Dashboard)";
@@ -95,7 +93,7 @@ pub async fn link(
         own: guild_id,
         data: data_id,
     };
-    decisions::decided(
+    decisions::label_samples(
         db,
         server,
         &[first, second],
@@ -185,7 +183,7 @@ pub struct PairInPath {
 }
 
 /// The identifier the members page sends: it marks some with `!`.
-fn bare(user_id: &str) -> &str {
+fn without_mark(user_id: &str) -> &str {
     user_id.strip_prefix('!').unwrap_or(user_id)
 }
 
@@ -200,7 +198,7 @@ pub async fn link_member(
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let account = bare(&user_id);
+    let account = without_mark(&user_id);
     let other = text(body.get("targetAccountId"));
     let reason = match text(body.get("reason")) {
         "" => USUAL_REASON,
@@ -240,7 +238,7 @@ pub async fn unlink_member(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    if let Some(pair) = Pair::of(bare(&user_id), &target_id) {
+    if let Some(pair) = Pair::of(without_mark(&user_id), &target_id) {
         unlink(db, &member.guild_id, &data_id, &pair).await?;
     }
     forget_server_at_once(&engine, &member.guild_id).await;

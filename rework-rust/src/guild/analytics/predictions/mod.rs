@@ -13,18 +13,14 @@ use self::{
     series::{Alert, Projection},
     trend_lines::{Fit, Observation},
 };
-use super::{
-    ANALYTICS, Asked,
-    activity_heatmap::{reading_zone, slot_of},
-    is_on_free_plan, kept_or_read,
-    periods::{day_of_key, days_asked, key, moved, today},
-    rounded,
-};
+use super::{ANALYTICS, Asked, is_on_free_plan, kept_or_read, rounded, to_keep};
 use crate::{
-    common::response::Failure,
-    entities::{guild_daily_stat as daily, guild_hourly_stat as hourly},
-    guild::{access::InGuild, features::sections::Sections},
+    activity::activity_heatmap::{reading_zone, slot_of},
+    reading::periods::{day_of_key, days_asked, key, moved, today},
 };
+use base::common::web::response::Failure;
+use entities::{guild_daily_stat as daily, guild_hourly_stat as hourly};
+use guild_core::{access::InGuild, features::sections::Sections};
 
 const KEPT_SECONDS: u64 = 120;
 /// Below, a line would only be noise.
@@ -54,7 +50,7 @@ pub async fn read(
     let days = days_asked(&asked, "days", 30, 7, 90);
     let cache_key = format!("guild:{guild_id}:predictions:{days}");
     kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
-        Ok(predicted(db, guild_id, days).await?)
+        to_keep(&predicted(db, guild_id, days).await?)
     })
     .await
 }
@@ -224,8 +220,8 @@ fn habits(days: &[Day], by_hour: &[i64; 24]) -> Value {
         .enumerate()
         .collect();
 
-    let (busiest_day, quietest_day) = extremes(&seen);
-    let (busiest_hour, quietest_hour) = extremes(&by_hour);
+    let (busiest_day, quietest_day) = highest_and_lowest(&seen);
+    let (busiest_hour, quietest_hour) = highest_and_lowest(&by_hour);
     let shown = |averages: &[(usize, f64)]| -> Vec<f64> {
         averages
             .iter()
@@ -244,7 +240,7 @@ fn habits(days: &[Day], by_hour: &[i64; 24]) -> Value {
 }
 
 /// Where the highest value is, then the lowest, the first of equals.
-fn extremes(values: &[(usize, f64)]) -> (usize, usize) {
+fn highest_and_lowest(values: &[(usize, f64)]) -> (usize, usize) {
     let lowest = values.iter().min_by(|one, other| one.1.total_cmp(&other.1));
     // The last of equals is taken: read backwards, it is the first.
     let highest = values

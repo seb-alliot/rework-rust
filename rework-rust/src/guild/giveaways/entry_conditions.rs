@@ -4,7 +4,7 @@
 //! click.
 use runique::prelude::serde_json::{Map, Value, json};
 
-use crate::common::sent_values::length;
+use base::common::web::sent_values::length;
 
 const MOST_CONDITIONS: usize = 15;
 const MOST_ROLES: usize = 25;
@@ -39,7 +39,7 @@ fn whole_in(sent: Option<&Value>, highest: f64) -> Option<i64> {
     (number.fract() == 0.0 && (1.0..=highest).contains(&number)).then_some(number as i64)
 }
 
-fn one(sent: &Value) -> Option<Value> {
+fn usable_condition(sent: &Value) -> Option<Value> {
     let kind = sent.as_object()?.get("type")?.as_str()?;
     let of = |name: &str| sent.get(name);
     let mut kept = Map::new();
@@ -93,7 +93,7 @@ fn one(sent: &Value) -> Option<Value> {
 
 /// The conditions sent, and how many of them can't be used: too many, or badly
 /// filled in. What isn't a list counts for one.
-pub(super) fn sorted_out(sent: &Value) -> (Vec<Value>, usize) {
+pub(super) fn usable_conditions(sent: &Value) -> (Vec<Value>, usize) {
     let conditions = usable(sent);
     let count = match sent {
         Value::Null => 0,
@@ -108,6 +108,11 @@ pub(super) fn sorted_out(sent: &Value) -> (Vec<Value>, usize) {
 pub(super) fn usable(stored: &Value) -> Vec<Value> {
     stored
         .as_array()
-        .map(|list| list.iter().take(MOST_CONDITIONS).filter_map(one).collect())
+        .map(|list| {
+            list.iter()
+                .take(MOST_CONDITIONS)
+                .filter_map(usable_condition)
+                .collect()
+        })
         .unwrap_or_default()
 }

@@ -2,12 +2,10 @@
 use runique::prelude::*;
 
 use super::{Closed, Ended, Open, Team};
-use crate::pages::dashboard::{
-    economy::rpg::Known,
-    shared::{
-        discord_text::{Piece, pieces},
-        translated_texts::{day, day_and_time, number, text, text_with},
-    },
+use crate::Known;
+use pages_core::dashboard::shared::{
+    discord::discord_text::{Piece, pieces},
+    writing::translated_texts::{day, day_and_time, number, text, text_with},
 };
 
 #[derive(Serialize)]

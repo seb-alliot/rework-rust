@@ -6,13 +6,11 @@ mod texts;
 
 use runique::{axum::extract::Request, prelude::*};
 
-pub(in crate::pages) use self::{said::SAID, texts::TEXTS};
+pub use self::{said::SAID, texts::TEXTS};
 use super::rendered;
-use crate::{
-    common::format::is_discord_id,
-    frontend::{is_preview_crawler, serve_link_preview},
-    pages::dashboard::shared::translated_texts::{Texts, texts},
-};
+use base::common::writing::format::is_discord_id;
+use frontend::{is_preview_crawler, serve_link_preview};
+use pages_core::dashboard::shared::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/wrapped.html";
 const TOKEN_LENGTHS: std::ops::RangeInclusive<usize> = 20..=64;
@@ -44,11 +42,11 @@ pub async fn shared_wrapped(
     request: Request,
 ) -> Response {
     if !super::is_plain(&token) || !TOKEN_LENGTHS.contains(&token.len()) {
-        let mut screen = shown("none", String::new(), request).await;
+        let mut screen = show_wrapped("none", String::new(), request).await;
         *screen.status_mut() = StatusCode::NOT_FOUND;
         return screen;
     }
-    shown("share", token, request).await
+    show_wrapped("share", token, request).await
 }
 
 /// `/w/s/{guild_id}`.
@@ -59,10 +57,10 @@ pub async fn server_wrapped(
     if !is_discord_id(&guild_id) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    shown("server", guild_id, request).await
+    show_wrapped("server", guild_id, request).await
 }
 
-async fn shown(mode: &'static str, key: String, request: Request) -> Response {
+async fn show_wrapped(mode: &'static str, key: String, request: Request) -> Response {
     if is_preview_crawler(request.headers()) {
         return serve_link_preview(request).await;
     }

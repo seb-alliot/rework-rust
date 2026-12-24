@@ -3,11 +3,9 @@
 //! script reads it at `/api/public/guilds/{guild_id}/leveling`.
 use runique::{axum::extract::Request, prelude::*};
 
-use super::{USUAL_SERVER_NAME, opened, rendered, texts_with_frame};
-use crate::{
-    common::format::is_discord_id,
-    pages::dashboard::shared::translated_texts::{Texts, text_with, texts},
-};
+use super::{USUAL_SERVER_NAME, open_public_page, rendered, texts_with_frame};
+use base::common::writing::format::is_discord_id;
+use pages_core::dashboard::shared::writing::translated_texts::{Texts, text_with, texts};
 
 const TEMPLATE: &str = "pages/public_server/leveling.html";
 const OLD_AS: &str = "leaderboard-xp";
@@ -90,7 +88,7 @@ pub async fn leveling(
     if user_id.as_deref().is_some_and(|id| !is_discord_id(id)) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let request = match opened(&engine, &guild_id, Some(OLD_AS), request).await {
+    let request = match open_public_page(&engine, &guild_id, Some(OLD_AS), request).await {
         Ok(request) => request,
         Err(answer) => return answer,
     };

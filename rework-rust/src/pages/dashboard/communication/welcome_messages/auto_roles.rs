@@ -3,9 +3,9 @@
 use runique::prelude::*;
 
 use super::answer::{Messages, Shield};
-use crate::pages::dashboard::shared::{
-    form_choices::{Choice, Select, SelectOption, keeping},
-    translated_texts::text,
+use pages_core::dashboard::shared::{
+    forms::form_choices::{Choice, Select, SelectOption, with_missing_choices},
+    writing::translated_texts::text,
 };
 
 /// What `components/welcome/auto_roles.html` shows.
@@ -52,7 +52,7 @@ pub fn load(saved: &Messages, shield: Option<Shield>, roles: Vec<Choice>) -> Aut
         .filter(|id| !id.is_empty());
     let gives_for_tag = saved.tag_auto_role_enabled || taken_over.is_some();
     let tag_role_id = saved.tag_auto_role_id.clone().or(taken_over.clone());
-    let roles = keeping(
+    let roles = with_missing_choices(
         roles,
         &[
             &saved.join_role_id,

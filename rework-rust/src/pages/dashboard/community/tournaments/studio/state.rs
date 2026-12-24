@@ -6,7 +6,7 @@ use super::{
     super::answer::{Phase, PhaseKind, Source, Tournament},
     phases::{Format, MOST_PHASES, within_limits},
 };
-use crate::pages::dashboard::shared::translated_texts::text;
+use pages_core::dashboard::shared::writing::translated_texts::text;
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]

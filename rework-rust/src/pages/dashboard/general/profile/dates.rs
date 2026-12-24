@@ -3,14 +3,14 @@ use chrono::Datelike;
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use crate::pages::dashboard::shared::translated_texts::{day, text, text_with};
+use pages_core::dashboard::shared::writing::translated_texts::{day, text, text_with};
 
 const MONTHS_PER_YEAR: i32 = 12;
 const MINUTES_PER_HOUR: i64 = 60;
 const HOURS_PER_DAY: i64 = 24;
 
 /// The day, or a dash for a date the bot doesn't have.
-pub fn written(date: Option<&DateTime<Utc>>, zone: &Tz) -> String {
+pub fn day_or_dash(date: Option<&DateTime<Utc>>, zone: &Tz) -> String {
     date.map_or_else(|| "-".to_string(), |date| day(date, zone))
 }
 

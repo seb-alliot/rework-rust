@@ -6,13 +6,11 @@
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use crate::{
-    common::response::Failure,
-    entities::guild,
-    guild::{
-        access::InGuild,
-        features::sections::{self, Sections},
-    },
+use base::common::web::response::Failure;
+use entities::guild;
+use guild_core::{
+    access::InGuild,
+    features::sections::{self, Sections},
 };
 
 /// The module, and its section.

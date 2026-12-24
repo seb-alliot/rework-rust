@@ -1,39 +1,59 @@
 //! `/staff/config`: the roles and channels the staff runs with, and how
 //! warnings turn into a demotion. They are settings of the server itself,
 //! even inside a network.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{http::request::Request as Page, prelude::*, translation::t};
 use sea_orm::ActiveValue;
 
-use super::{enter, written};
-use crate::{
-    common::{
-        request::JsonBody,
-        response::Failure,
-        sent_values::{is_truthy, number},
-    },
-    entities::guild,
-    guild::access::InGuild,
+use super::{enter, record_write};
+use crate::formulaires::{DisciplineSettings, StaffPlaces};
+use base::common::web::{
+    request::JsonBody,
+    response::Failure,
+    sent_values::{is_truthy, number},
 };
+use entities::guild;
+use form_shared::{
+    sent_columns::{checked, keep_unsent},
+    why_refused,
+};
+use guild_core::access::InGuild;
 
-const USUAL_MODE: &str = "MANUAL";
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownSettings<'a> {
+    pub base_staff_role_id: Option<&'a str>,
+    pub test_staff_role_id: Option<&'a str>,
+    pub former_staff_role_id: Option<&'a str>,
+    pub chief_staff_role_id: Option<&'a str>,
+    pub chief_staff_user_id: Option<&'a str>,
+    pub meeting_announcement_channel_id: Option<&'a str>,
+    pub meeting_voice_channel_id: Option<&'a str>,
+    pub staff_announcement_channel_id: Option<&'a str>,
+    pub warns_to_demote: i32,
+    pub warns_to_blacklist: i32,
+    pub blacklist_permanent_by_default: bool,
+    pub action_mode: &'a str,
+    pub demote_remove_all_roles: bool,
+}
 
-fn shown(server: &guild::Model) -> Value {
-    json!({
-        "baseStaffRoleId": server.base_staff_role_id,
-        "testStaffRoleId": server.test_staff_role_id,
-        "formerStaffRoleId": server.former_staff_role_id,
-        "chiefStaffRoleId": server.chief_staff_role_id,
-        "chiefStaffUserId": server.chief_staff_user_id,
-        "meetingAnnouncementChannelId": server.meeting_announcement_channel_id,
-        "meetingVoiceChannelId": server.meeting_voice_channel_id,
-        "staffAnnouncementChannelId": server.staff_announcement_channel_id,
-        "warnsToDemote": server.warns_to_demote,
-        "warnsToBlacklist": server.warns_to_blacklist,
-        "blacklistPermanentByDefault": server.blacklist_permanent_by_default,
-        "actionMode": server.action_mode,
-        "demoteRemoveAllRoles": server.demote_remove_all_roles,
-    })
+fn settings_as_json(server: &guild::Model) -> ShownSettings<'_> {
+    ShownSettings {
+        base_staff_role_id: server.base_staff_role_id.as_deref(),
+        test_staff_role_id: server.test_staff_role_id.as_deref(),
+        former_staff_role_id: server.former_staff_role_id.as_deref(),
+        chief_staff_role_id: server.chief_staff_role_id.as_deref(),
+        chief_staff_user_id: server.chief_staff_user_id.as_deref(),
+        meeting_announcement_channel_id: server.meeting_announcement_channel_id.as_deref(),
+        meeting_voice_channel_id: server.meeting_voice_channel_id.as_deref(),
+        staff_announcement_channel_id: server.staff_announcement_channel_id.as_deref(),
+        warns_to_demote: server.warns_to_demote,
+        warns_to_blacklist: server.warns_to_blacklist,
+        blacklist_permanent_by_default: server.blacklist_permanent_by_default,
+        action_mode: &server.action_mode,
+        demote_remove_all_roles: server.demote_remove_all_roles,
+    }
 }
 
 /// `GET /staff/config`.
@@ -50,20 +70,18 @@ pub async fn read(
         let why = t("api.guild_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-    Ok(Json(json!({ "config": shown(&server) })).into_response())
+    Ok(Json(json!({ "config": settings_as_json(&server) })).into_response())
 }
 
 /// The settings a write sends: those it leaves out stay as they are.
 struct Sent<'a>(&'a Value);
 
 impl Sent<'_> {
-    /// A role, a channel or a member, alone or in a mention; none for anything
-    /// without a digit.
+    /// A role, a channel or a member.
     fn id(&self, name: &str) -> ActiveValue<Option<String>> {
-        self.0.get(name).map_or(NotSet, |sent| {
-            let sent = sent.as_str().unwrap_or_default();
-            let id: String = sent.chars().filter(char::is_ascii_digit).collect();
-            Set((!id.is_empty()).then_some(id))
+        let sent = self.0.get(name);
+        sent.map_or(NotSet, |sent| {
+            Set(StaffPlaces::id_in(sent.as_str().unwrap_or_default()))
         })
     }
 
@@ -81,7 +99,7 @@ impl Sent<'_> {
     fn mode(&self) -> ActiveValue<String> {
         self.0.get("actionMode").map_or(NotSet, |sent| {
             let mode = sent.as_str().filter(|mode| !mode.is_empty());
-            Set(mode.unwrap_or(USUAL_MODE).to_string())
+            Set(mode.unwrap_or(DisciplineSettings::USUAL_MODE).to_string())
         })
     }
 }
@@ -115,7 +133,60 @@ pub async fn change(
     };
     // `enter` refused a server the database doesn't know.
     let server = changes.update(db).await?;
+    record_saved_settings(&engine, &member, &server).await;
+    Ok(Json(json!({ "config": settings_as_json(&server) })).into_response())
+}
 
+/// Saves the roles and the channels `sent` from the page.
+pub async fn change_places_sent(
+    engine: &AEngine,
+    member: &InGuild,
+    mut sent: StaffPlaces,
+    request: &Page,
+) -> Result<Response, Failure> {
+    enter(&engine.db, member).await?;
+    keep_unsent::<StaffPlaces>(sent.forms_mut(), request, &[]);
+    save_sent(engine, member, sent, request).await
+}
+
+/// Saves what the warnings lead to, as `sent` from the page.
+pub async fn change_discipline_sent(
+    engine: &AEngine,
+    member: &InGuild,
+    mut sent: DisciplineSettings,
+    request: &Page,
+) -> Result<Response, Failure> {
+    enter(&engine.db, member).await?;
+    sent.with_whole_numbers();
+    let boxes = &DisciplineSettings::BOXES;
+    keep_unsent::<DisciplineSettings>(sent.forms_mut(), request, boxes);
+    save_sent(engine, member, sent, request).await
+}
+
+async fn save_sent<F>(
+    engine: &AEngine,
+    member: &InGuild,
+    sent: F,
+    request: &Page,
+) -> Result<Response, Failure>
+where
+    F: RuniqueForm + FormEntity<Entity = guild::Entity>,
+{
+    let db = &engine.db;
+    let form = checked(sent, request).await?;
+    if let Err(form) = Box::pin(form.save(db)).await {
+        return Err(why_refused(form.forms()));
+    }
+    let server = guild::Entity::find_by_id(member.guild_id.as_str())
+        .one(db)
+        .await?
+        .ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.guild_not_found")))?;
+    record_saved_settings(engine, member, &server).await;
+    Ok(Json(json!({ "config": settings_as_json(&server) })).into_response())
+}
+
+/// Tells the journal how the staff of `server` is now set.
+async fn record_saved_settings(engine: &AEngine, member: &InGuild, server: &guild::Model) {
     let role = |id: &Option<String>| id.clone().unwrap_or_else(|| "aucun".to_string());
     let details = format!(
         "Configuration staff mise à jour (Rôles: {}/{}, Sanctions: {} warns p. démo / {} warns p. bl, Mode: {})",
@@ -125,6 +196,5 @@ pub async fn change(
         server.warns_to_blacklist,
         server.action_mode,
     );
-    written(&engine, &member, "Mise à jour config staff", &details).await;
-    Ok(Json(json!({ "config": shown(&server) })).into_response())
+    record_write(engine, member, "Mise à jour config staff", &details).await;
 }

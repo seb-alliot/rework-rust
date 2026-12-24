@@ -2,7 +2,9 @@
 use runique::prelude::*;
 
 use super::answer::Config;
-use crate::pages::dashboard::shared::form_choices::{Choice, SelectOption, keeping};
+use pages_core::dashboard::shared::forms::form_choices::{
+    Choice, SelectOption, with_missing_choices,
+};
 
 const ANNOUNCES: [(&str, &str); 3] = [
     ("NONE", "eco_bm_announce_none"),
@@ -26,8 +28,8 @@ impl BlackMarket {
                     SelectOption::of(value, name, value == config.black_market_announce)
                 })
                 .collect(),
-            channels: keeping(channels, &[&config.black_market_channel_id], "#"),
-            roles: keeping(roles, &[&config.black_market_role_id], "@"),
+            channels: with_missing_choices(channels, &[&config.black_market_channel_id], "#"),
+            roles: with_missing_choices(roles, &[&config.black_market_role_id], "@"),
         }
     }
 }

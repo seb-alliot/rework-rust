@@ -6,17 +6,14 @@ use super::{
     Asked, Period, address,
     answer::{Answer, Page, Vote},
 };
-use crate::{
-    common::{format::is_discord_id, response::Failure},
-    guild::reputation::votes,
-    pages::dashboard::shared::{
-        measures::PageTab,
-        member_visit::Visit,
-        page_links::query_of,
-        route_answers::{query_in, read_answer},
-        shown_members::{MemberFiles, ShownMember},
-        translated_texts::{date_and_time, signed, text, text_with},
-    },
+use base::common::{web::response::Failure, writing::format::is_discord_id};
+use guild_reputation::votes;
+use pages_core::dashboard::shared::{
+    answers::route_answers::{query_in, read_answer},
+    figures::measures::PageTab,
+    page::{member_visit::Visit, page_links::query_of},
+    people::shown_members::{MemberFiles, ShownMember},
+    writing::translated_texts::{date_and_time, signed, text, text_with},
 };
 
 const ADJUSTMENT: &str = "ADJUSTMENT";
@@ -102,7 +99,7 @@ pub async fn load(
             .map(|cursor| to(period.in_address(), member, cursor)),
         votes: page.map(|page| {
             let votes = page.votes.into_iter();
-            votes.map(|vote| shown(vote, files, zone)).collect()
+            votes.map(|vote| shown_vote(vote, files, zone)).collect()
         }),
     }
 }
@@ -126,7 +123,7 @@ fn name_of<'a>(member: &'a str, answer: &'a Answer, votes: &'a [Vote]) -> &'a st
     in_ranking.or_else(in_votes).unwrap_or(member)
 }
 
-fn shown(vote: Vote, files: &MemberFiles, zone: &Tz) -> Shown {
+fn shown_vote(vote: Vote, files: &MemberFiles, zone: &Tz) -> Shown {
     let giver = files.show(
         &vote.giver_id,
         vote.giver_name.as_deref(),

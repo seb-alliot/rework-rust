@@ -2,7 +2,7 @@
 //! through: a step whose track isn't picked is never shown.
 use runique::prelude::*;
 
-use crate::pages::dashboard::shared::translated_texts::text;
+use pages_core::dashboard::shared::writing::translated_texts::text;
 
 pub struct Step {
     pub key: &'static str,

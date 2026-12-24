@@ -4,7 +4,7 @@ use super::{
     play::{Input, Keys, Outcome, Play, Slot, picked_rooms},
     tally,
 };
-use crate::guild::events::tournament::seeding::{round_robin, serpentine};
+use guild_events::tournament::seeding::{round_robin, serpentine};
 
 /// Plays the groups; the places are shared between them at equal rank.
 pub fn play(play: &mut Play<'_>, input: &Input<'_>, group_count: i64, legs: i64) -> Outcome {
@@ -48,7 +48,7 @@ pub fn play(play: &mut Play<'_>, input: &Input<'_>, group_count: i64, legs: i64)
             .map(|(at, entrant)| Row {
                 entrant: entrant.clone(),
                 rank: at + 1,
-                tally: tally::of(&totals, entrant),
+                tally: tally::tally_of_entrant(&totals, entrant),
                 points: 0,
                 buchholz: 0,
             })

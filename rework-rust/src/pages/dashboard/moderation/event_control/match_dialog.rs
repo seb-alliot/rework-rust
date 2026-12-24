@@ -7,13 +7,11 @@ use runique::{
 };
 
 use super::{address_of, answer::Match, event_in, read_tournament};
-use crate::{
-    common::response::Failure,
-    formulaires::events::MatchResult,
-    pages::dashboard::shared::{
-        member_visit::{Visit, render_page},
-        translated_texts::{Texts, text_with, texts},
-    },
+use base::common::web::response::Failure;
+use guild_events::formulaires::MatchScore;
+use pages_core::dashboard::shared::{
+    page::member_visit::{Visit, render_page},
+    writing::translated_texts::{Texts, text_with, texts},
 };
 
 const DIALOG: &str = "pages/dashboard/moderation/_event_match.html";
@@ -30,7 +28,7 @@ const TEXTS: &[&str] = &[
 /// `components/events/match_dialog.html`.
 #[derive(Serialize)]
 struct Dialog {
-    form: MatchResult,
+    form: MatchScore,
     /// Where it is sent.
     action: String,
     /// The board, once it is closed.
@@ -62,7 +60,7 @@ struct Set {
 
 impl Set {
     fn of(number: usize, [score1, score2]: [i64; 2]) -> Self {
-        let [first, second] = MatchResult::set(number);
+        let [first, second] = MatchScore::set(number);
         Self {
             first,
             second,
@@ -116,7 +114,7 @@ pub async fn open_match(visit: Visit, request: Page) -> Result<Response, Failure
         player.map_or_else(String::new, |player| player.name.clone())
     };
     let dialog = Dialog {
-        form: request.form(MatchResult::NAME),
+        form: request.form(MatchScore::NAME),
         action: format!(
             "{page}/matches/{}/{}/{}",
             played.stage, played.round, played.position
@@ -152,7 +150,7 @@ struct NewSet {
 pub async fn new_set(Query(written): Query<StrMap>, _visit: Visit, request: Page) -> Response {
     let used = written
         .keys()
-        .filter_map(|name| MatchResult::number_in(name));
+        .filter_map(|name| MatchScore::number_in(name));
     let next = used.max().map_or(0, |last| last + 1);
     let set = NewSet {
         set: Set::of(next, [0, 0]),

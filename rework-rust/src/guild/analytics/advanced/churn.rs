@@ -7,12 +7,10 @@ use sea_query::{Asterisk, Func, JoinType, Query as Statement};
 
 use super::{Reading, days_ago, key_days_ago, median, percent, profiles};
 use crate::{
-    entities::{member_daily_stat as stat, member_profile as profile},
-    guild::analytics::{
-        periods::{day_of_key, days_long},
-        rounded,
-    },
+    reading::periods::{day_of_key, days_long},
+    rounded,
 };
+use entities::{member_daily_stat as stat, member_profile as profile};
 
 const LEAVING_DAYS: i64 = 90;
 const ARRIVAL_DAYS: i64 = 30;

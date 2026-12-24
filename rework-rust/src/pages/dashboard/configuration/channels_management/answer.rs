@@ -3,10 +3,11 @@
 use runique::prelude::serde_json::{Map, Value};
 use runique::prelude::*;
 
-use crate::guild::access::Own;
-use crate::guild::channels::management_settings;
-use crate::pages::dashboard::shared::member_visit::Visit;
-use crate::pages::dashboard::shared::route_answers::read_answer;
+use guild_channels::management::management_settings;
+use guild_core::access::Own;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer, page::member_visit::Visit,
+};
 
 pub async fn ask(visit: &Visit) -> Option<Answer> {
     read_answer(management_settings::read(

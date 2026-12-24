@@ -1,0 +1,136 @@
+//! `/dashboard/{guild_id}/network`: the servers that share their data under a
+//! main one. The bot reads the network, for the names Discord gives, and attaches a
+//! server, whose data it may merge; the rest is written here.
+mod deeds;
+mod groups;
+mod routes;
+
+use runique::{http::request::Request as Page, prelude::*, translation::t};
+
+use base::common::web::response::Failure;
+use deeds::{attach, create_network, remove};
+use groups::{Answer, Content, Group, USUAL_SIZE};
+use pages_core::dashboard::{
+    layout::page_frame::{self, Shell},
+    shared::{
+        forms::htmx_forms::{is_from_htmx, saying_also_for_information, with_failure_message},
+        page::{
+            member_visit::{Visit, render_page},
+            page_links::link_to,
+        },
+        writing::translated_texts::{Texts, text, text_with, texts},
+    },
+};
+
+pub use routes::routes;
+
+/// What the forms change, for htmx.
+const PART: &str = "pages/dashboard/integrations/_server_network_content.html";
+
+const TEMPLATE: &str = "pages/dashboard/integrations/server_network.html";
+
+const PATH: &str = "/network";
+
+const TEXTS: &[&str] = &[
+    "a11y_network_link_server",
+    "a11y_network_name",
+    "common_retry",
+    "nav_network",
+    "network_attach",
+    "network_create",
+    "network_name_ph",
+    "network_pick_server",
+    "network_primary_only",
+];
+
+/// What `pages/dashboard/integrations/_server_network_content.html` shows.
+#[derive(Serialize)]
+struct NetworkPage {
+    address: String,
+    description: String,
+    /// Why there is nothing to show: the bot keeps the network to the
+    /// administrators, or doesn't answer.
+    failure: Option<String>,
+    content: Option<Content>,
+    text: Texts,
+}
+
+pub async fn network(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let Some((shell, page)) = load(&engine, &visit).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let (template, shell) = if is_from_htmx(&request.headers) {
+        (PART, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "network", &page))
+}
+
+/// `None` for a server the database doesn't know.
+async fn load(engine: &AEngine, visit: &Visit) -> Result<Option<(Shell, NetworkPage)>, Failure> {
+    let may_open = visit.member.access.can_manage_settings();
+    let answer = async {
+        if may_open {
+            visit.ask_bot::<Answer>("/billing/network").await
+        } else {
+            None
+        }
+    };
+    let (shell, answer) = tokio::join!(page_frame::load(engine, &visit.member, PATH), answer);
+    let Some((shell, _)) = shell? else {
+        return Ok(None);
+    };
+    let size = answer
+        .as_ref()
+        .and_then(|answer| answer.network.as_ref())
+        .map_or(USUAL_SIZE, |network| network.max_guilds);
+    let page = NetworkPage {
+        address: link_to(visit.guild_id(), PATH),
+        description: text_with("network_intro", &[("max", &size.to_string())]),
+        failure: answer.is_none().then(|| {
+            if may_open {
+                text("network_load_failed")
+            } else {
+                t("api.network_admins_only").into_owned()
+            }
+        }),
+        content: answer.map(|answer| Content {
+            group: answer
+                .network
+                .map(|network| Group::of(network, answer.can_edit, &shell, visit.guild_id())),
+        }),
+        text: texts(TEXTS),
+    };
+    Ok(Some((shell, page)))
+}
+
+/// The network as it is now, for htmx; else the page. `also`: said for information,
+/// beside `said`.
+async fn show_page_again(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    said: &str,
+    also: Option<String>,
+) -> Result<Response, Failure> {
+    if !is_from_htmx(&request.headers) {
+        success!(request.notices => said);
+        if let Some(also) = also {
+            info!(request.notices => also);
+        }
+        return Ok(Redirect::to(&link_to(visit.guild_id(), PATH)).into_response());
+    }
+    let Some((_, page)) = load(engine, visit).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let part = with_failure_message(render_page(request, PART, None, "network", &page), said);
+    Ok(match also {
+        Some(also) => saying_also_for_information(part, &also),
+        None => part,
+    })
+}

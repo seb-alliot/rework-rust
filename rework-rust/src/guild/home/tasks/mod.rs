@@ -9,123 +9,36 @@
 mod faults;
 mod queues;
 mod reader;
+mod task;
 
-use std::cmp::Reverse;
-
-use runique::prelude::serde_json::{self, json};
-use runique::{prelude::*, translation::current_lang, utils::aliases::ADb};
-
-use crate::{
-    cache::shared_with_bot::{keep, kept},
-    common::{db::now, format::iso_date, response::Failure, sent_values},
-    guild::{access::InGuild, features::sections::Sections, network::data_server, setup::Progress},
+use runique::{
+    prelude::{
+        serde_json::{self, json},
+        *,
+    },
+    translation::current_lang,
+    utils::aliases::ADb,
 };
 
+use base::{
+    cache::shared_with_bot::{keep, kept},
+    common::{
+        database::db::now,
+        web::{response::Failure, sent_values},
+        writing::format::iso_date,
+    },
+};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
+use guild_setup::Progress;
+use task::{Preview, Severity, Subject, Task};
+
 const KEPT_SECONDS: u64 = 30;
+
 /// The rows named under a subject.
 const PREVIEWS: usize = 3;
+
 /// The longest a title is shown.
 const LONGEST_TITLE: usize = 60;
-
-/// From the most pressing to the least.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum Severity {
-    Critical,
-    Warning,
-    Info,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum Subject {
-    BotPermissions,
-    BrokenReferences,
-    TicketsPendingValidation,
-    TicketsUnclaimed,
-    BanAppealsPending,
-    SanctionReportsMissing,
-    AdminRequestsPending,
-    AltDetections,
-    AltLinksPending,
-    AbsencesPending,
-    StaffTasksMine,
-    PollsUnvoted,
-    MeetingsUpcoming,
-    RecruitmentPending,
-    SuggestionsPending,
-    ChannelHealthAlerts,
-    WorkflowFailures,
-}
-
-impl Subject {
-    /// The module the subject belongs to, which is also its section; `None`
-    /// for what only those who set the server up see.
-    fn module(self) -> Option<&'static str> {
-        match self {
-            Self::BotPermissions | Self::BrokenReferences | Self::AdminRequestsPending => None,
-            Self::TicketsPendingValidation | Self::TicketsUnclaimed => Some("tickets"),
-            Self::BanAppealsPending => Some("ban_appeals"),
-            Self::SanctionReportsMissing => Some("sanctions"),
-            Self::AltDetections | Self::AltLinksPending => Some("double_accounts"),
-            Self::AbsencesPending | Self::StaffTasksMine => Some("absences"),
-            Self::PollsUnvoted => Some("polls"),
-            Self::MeetingsUpcoming => Some("meetings"),
-            Self::RecruitmentPending => Some("recruitment"),
-            Self::SuggestionsPending => Some("suggestions"),
-            Self::ChannelHealthAlerts => Some("channel_health"),
-            Self::WorkflowFailures => Some("workflows"),
-        }
-    }
-}
-
-#[derive(Serialize, Deserialize)]
-struct Preview {
-    id: String,
-    label: String,
-    /// When it was sent, is due or starts.
-    at: Option<String>,
-}
-
-impl Preview {
-    fn new(id: String, label: String, at: Option<&NaiveDateTime>) -> Self {
-        Self {
-            id,
-            label,
-            at: at.map(iso_date),
-        }
-    }
-}
-
-#[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Task {
-    key: Subject,
-    severity: Severity,
-    count: i64,
-    /// The part of the reader: their sanctions without a report, their tasks.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    mine: Option<i64>,
-    /// Since when the oldest one waits.
-    oldest_at: Option<String>,
-    /// The page where to settle it.
-    href: String,
-    preview: Vec<Preview>,
-}
-
-impl Task {
-    /// The severest first, then what the reader has a part in, then what
-    /// waits for the longest, then the most numerous.
-    fn rank(&self) -> impl Ord + use<> {
-        (
-            self.severity,
-            self.mine.unwrap_or(0) == 0,
-            self.oldest_at.is_none(),
-            self.oldest_at.clone(),
-            Reverse(self.count),
-        )
-    }
-}
 
 /// What is left to set up.
 #[derive(Serialize, Deserialize)]
@@ -217,7 +130,7 @@ async fn of_server(
     let db = &engine.db;
     let (mut tasks, faults, setup) = tokio::join!(
         queues::waiting(db, guild_id, data_id, sections),
-        faults::found(db, guild_id, sections),
+        faults::find_faults(db, guild_id, sections),
         left_to_set_up(db, guild_id),
     );
     let is_whole = faults.is_some();
@@ -284,7 +197,7 @@ fn shortened(text: &str, longest: usize) -> String {
     if sent_values::length(&line) <= longest {
         return line;
     }
-    format!("{}…", sent_values::cut(&line, longest - 1))
+    format!("{}…", sent_values::cut_text(&line, longest - 1))
 }
 
 /// The first of `names` that holds something.

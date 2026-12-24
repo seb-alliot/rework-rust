@@ -1,13 +1,12 @@
 //! Looking for a recorded message.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{db::sql_dialect::like_pattern, prelude::*, utils::aliases::ADb};
 use sea_orm::QueryTrait;
 use sea_query::{Asterisk, Func, Order, Query as Statement};
 
-use crate::{
-    common::{format::iso_date, sent_values::date_in},
-    entities::message_log::{Column, Entity, Model},
-};
+use base::common::{web::sent_values::date_in, writing::format::iso_date};
+use entities::message_log::{Column, Entity, Model};
 
 /// Past it, the search says "more than": counting them all would read every
 /// message of the server.
@@ -72,7 +71,7 @@ impl Search {
 }
 
 /// A page of the messages `search` asks for.
-pub async fn found(db: &ADb, guild_id: &str, search: &Search) -> Result<Value, DbErr> {
+pub async fn find_messages(db: &ADb, guild_id: &str, search: &Search) -> Result<Value, DbErr> {
     let size = search
         .limit
         .parse()
@@ -100,7 +99,7 @@ pub async fn found(db: &ADb, guild_id: &str, search: &Search) -> Result<Value, D
         messages.pop();
     }
     Ok(json!({
-        "messages": messages.iter().map(shown).collect::<Vec<_>>(),
+        "messages": messages.iter().map(message_as_json).collect::<Vec<_>>(),
         "total": counted.min(MOST_COUNTED),
         "totalCapped": counted > MOST_COUNTED,
         "hasMore": has_more,
@@ -126,28 +125,56 @@ async fn count(db: &ADb, matching: Select<Entity>) -> Result<i64, DbErr> {
     }
 }
 
-fn shown(message: &Model) -> Value {
-    json!({
-        "id": message.id,
-        "guildId": message.guild_id,
-        "channelId": message.channel_id,
-        "channelName": message.channel_name,
-        "messageId": message.message_id,
-        "authorId": message.author_id,
-        "authorName": message.author_name,
-        "authorAvatar": message.author_avatar,
-        "isBot": message.is_bot,
-        "content": message.content,
-        "attachments": message.attachments,
-        "embedCount": message.embed_count,
-        "hasAttachment": message.has_attachment,
-        "mentionedUserIds": message.mentioned_user_ids.as_deref().unwrap_or_default(),
-        "repliedToAuthorId": message.replied_to_author_id,
-        "createdAt": iso_date(&message.created_at),
-        "editedAt": message.edited_at.as_ref().map(iso_date),
-        "deletedAt": message.deleted_at.as_ref().map(iso_date),
-        "loggedAt": iso_date(&message.logged_at),
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownMessage {
+    pub id: String,
+    pub guild_id: String,
+    pub channel_id: String,
+    pub channel_name: String,
+    pub message_id: String,
+    pub author_id: String,
+    pub author_name: String,
+    pub author_avatar: Option<String>,
+    pub is_bot: bool,
+    pub content: String,
+    pub attachments: Option<Value>,
+    pub embed_count: i32,
+    pub has_attachment: bool,
+    pub mentioned_user_ids: Vec<String>,
+    pub replied_to_author_id: Option<String>,
+    pub created_at: String,
+    pub edited_at: Option<String>,
+    pub deleted_at: Option<String>,
+    pub logged_at: String,
+}
+
+fn message_as_json(message: &Model) -> ShownMessage {
+    ShownMessage {
+        id: message.id.clone(),
+        guild_id: message.guild_id.clone(),
+        channel_id: message.channel_id.clone(),
+        channel_name: message.channel_name.clone(),
+        message_id: message.message_id.clone(),
+        author_id: message.author_id.clone(),
+        author_name: message.author_name.clone(),
+        author_avatar: message.author_avatar.clone(),
+        is_bot: message.is_bot,
+        content: message.content.clone(),
+        attachments: message.attachments.clone(),
+        embed_count: message.embed_count,
+        has_attachment: message.has_attachment,
+        mentioned_user_ids: message
+            .mentioned_user_ids
+            .as_deref()
+            .unwrap_or_default()
+            .to_vec(),
+        replied_to_author_id: message.replied_to_author_id.clone(),
+        created_at: iso_date(&message.created_at),
+        edited_at: message.edited_at.as_ref().map(iso_date),
+        deleted_at: message.deleted_at.as_ref().map(iso_date),
+        logged_at: iso_date(&message.logged_at),
+    }
 }
 
 struct Channel {
@@ -197,7 +224,7 @@ pub async fn channels(db: &ADb, guild_id: &str, author_id: &str) -> Result<Value
         }
     }
     channels.sort_by_key(|channel| std::cmp::Reverse(channel.messages));
-    let channels: Vec<Value> = channels
+    let channels: Vec<_> = channels
         .into_iter()
         .map(|channel| {
             json!({

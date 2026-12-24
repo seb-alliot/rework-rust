@@ -34,7 +34,7 @@
             {{ <action_form id="wb-person-deeds" address={part.here} only_htmx={true} sync={waits} disables="[form=wb-person-deeds]" hidden={true} /> }}
             {% if file.has_profile %}
                 {% set tags = part.here ~ "/tags" %}
-                {% <wb_deed id="wb-person-tags" name="person_tags" address={tags} sync={waits} hidden={true}> %}
+                {% <wb_deed id="wb-person-tags" name="profile" address={tags} sync={waits} hidden={true}> %}
                 {% for tag in file.tags %}
                     {% if tag.is_picked %}<input type="hidden" name="tagIds" value="{{ tag.id }}">{% endif %}
                 {% endfor %}
@@ -105,7 +105,7 @@
                                     </div>
                                     {% set extends = address ~ "/extend" %}
                                     <div data-note-extended hidden>
-                                        {% <wb_deed name="longer_note" address={extends} class="stack wb-tight" sync={waits}> %}
+                                        {% <wb_deed name="note" address={extends} class="stack wb-tight" sync={waits}> %}
                                         <label class="wb-label" for="wb-extend-{{ note.id }}">{{ text.wb_profiles_extend_reason }}</label>
                                         <input class="input"
                                                id="wb-extend-{{ note.id }}"
@@ -131,7 +131,7 @@
                         <p class="wb-quiet">{{ text.wb_profiles_no_note }}</p>
                     {% endif %}
                     {% set notes = part.here ~ "/notes" %}
-                    {% <wb_deed name="person_note" address={notes} class="stack wb-tight" sync={waits}> %}
+                    {% <wb_deed name="new_note" address={notes} class="stack wb-tight" sync={waits}> %}
                     <input type="hidden" name="subjectName" value="{{ file.name }}">
                         <label class="wb-label" for="wb-profile-note">{{ text.wb_profiles_note_label }}</label>
                         {% if file.templates %}

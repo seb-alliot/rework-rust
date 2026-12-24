@@ -1,0 +1,143 @@
+//! `GET /api/dashboard/guilds/{guild_id}/exports/progression`: the level, the
+//! coins and the quests of every member, for the file the page offers.
+use runique::prelude::Serialize;
+use runique::prelude::*;
+
+use base::common::web::response::Failure;
+use entities::{
+    member_level as level, member_profile as profile, rpg_profile as player,
+    rpg_quest_progress as quest,
+};
+use guild_core::{access::InGuild, network::data_server};
+
+#[derive(Default)]
+struct Progress {
+    level: i32,
+    xp: i32,
+    coins: i32,
+    rpg_level: i32,
+    rpg_xp: i32,
+    daily_streak: i32,
+    rpg_quests: i64,
+}
+
+#[derive(Serialize)]
+pub struct MembersAnswer {
+    pub members: Vec<ListedMember>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedMember {
+    pub username: String,
+    pub user_id: String,
+    pub level: i32,
+    pub xp: i32,
+    pub coins: i32,
+    pub rpg_level: i32,
+    pub rpg_xp: i32,
+    pub daily_streak: i32,
+    pub quests_completed: i32,
+    pub rpg_quests_completed: i64,
+}
+
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let guild_id = member.guild_id.as_str();
+    let data_id = data_server(db, guild_id).await;
+
+    let levels = level::Entity::find()
+        .select_only()
+        .columns([
+            level::Column::UserId,
+            level::Column::Level,
+            level::Column::Xp,
+        ])
+        .filter(level::Column::GuildId.eq(data_id.as_str()))
+        .into_tuple::<(String, i32, i32)>()
+        .all(db);
+    let players = player::Entity::find()
+        .select_only()
+        .columns([
+            player::Column::UserId,
+            player::Column::Balance,
+            player::Column::Level,
+            player::Column::Xp,
+            player::Column::DailyStreak,
+        ])
+        .filter(player::Column::GuildId.eq(data_id.as_str()))
+        .into_tuple::<(String, i32, i32, i32, i32)>()
+        .all(db);
+    let quests = quest::Entity::find()
+        .select_only()
+        .column(quest::Column::UserId)
+        .column_as(quest::Column::Id.count(), "quests")
+        .filter(quest::Column::GuildId.eq(data_id.as_str()))
+        .filter(quest::Column::Status.is_in(["COMPLETED", "CLAIMED"]))
+        .group_by(quest::Column::UserId)
+        .into_tuple::<(String, i64)>()
+        .all(db);
+    // Every name at once: asked by identifier, a large server would send tens
+    // of thousands of them. Who left shows their identifier.
+    let names = profile::Entity::find()
+        .select_only()
+        .columns([
+            profile::Column::UserId,
+            profile::Column::DisplayName,
+            profile::Column::GlobalName,
+            profile::Column::Username,
+        ])
+        .filter(profile::Column::GuildId.eq(data_id.as_str()))
+        .filter(profile::Column::GuildLeftAt.is_null())
+        .into_tuple::<(String, Option<String>, Option<String>, Option<String>)>()
+        .all(db);
+    let (levels, players, quests, names) = tokio::try_join!(levels, players, quests, names)?;
+
+    let names: HashMap<String, String> = names
+        .into_iter()
+        .filter_map(|(user_id, shown, global, account)| {
+            let mut known = [shown, global, account].into_iter().flatten();
+            Some((user_id, known.find(|name| !name.is_empty())?))
+        })
+        .collect();
+    let mut progress: HashMap<String, Progress> = HashMap::with_capacity(levels.len());
+    for (user_id, level, xp) in levels {
+        let of_member = progress.entry(user_id).or_default();
+        (of_member.level, of_member.xp) = (level, xp);
+    }
+    for (user_id, coins, level, xp, streak) in players {
+        let of_member = progress.entry(user_id).or_default();
+        of_member.coins = coins;
+        (of_member.rpg_level, of_member.rpg_xp) = (level, xp);
+        of_member.daily_streak = streak;
+    }
+    for (user_id, quests) in quests {
+        progress.entry(user_id).or_default().rpg_quests = quests;
+    }
+
+    let mut members: Vec<(String, Progress)> = progress.into_iter().collect();
+    members.sort_by(|(id, one), (other_id, other)| {
+        (other.xp, other.coins)
+            .cmp(&(one.xp, one.coins))
+            .then_with(|| id.cmp(other_id))
+    });
+    let members: Vec<_> = members
+        .into_iter()
+        .map(|(user_id, of_member)| ListedMember {
+            username: names.get(&user_id).unwrap_or(&user_id).to_string(),
+            user_id,
+            level: of_member.level,
+            xp: of_member.xp,
+            coins: of_member.coins,
+            rpg_level: of_member.rpg_level,
+            rpg_xp: of_member.rpg_xp,
+            daily_streak: of_member.daily_streak,
+            quests_completed: 0,
+            rpg_quests_completed: of_member.rpg_quests,
+        })
+        .collect();
+    Ok(Json(MembersAnswer { members }).into_response())
+}

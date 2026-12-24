@@ -10,7 +10,7 @@ use runique::{
     },
 };
 
-use crate::formulaires::shared::refuse;
+use form_shared::refuse;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]

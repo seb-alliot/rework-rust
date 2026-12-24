@@ -3,7 +3,8 @@ use runique::prelude::serde_json::{Map, Value, json};
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::steps::percent;
-use crate::formulaires::prestige::SHOWN_IN_PERCENT;
+use form_shared::camel_case;
+use guild_prestige::formulaires::{Part, RankingSettings, SHOWN_IN_PERCENT};
 
 /// `/ranked`, as the bot answers it.
 #[derive(Deserialize)]
@@ -100,21 +101,20 @@ impl Config {
             .collect()
     }
 
-    /// The form `F` as the settings are saved, even when the request sends it.
-    pub fn form<F: RuniqueForm>(&self, request: &Page, form_name: &'static str) -> F {
-        let mut form = request.form::<F>(form_name);
+    /// The form of `part` as the settings are saved, even when the request sends it.
+    pub fn form(&self, request: &Page, part: &Part) -> RankingSettings {
+        let mut form = request.form::<RankingSettings>(part.name);
         let saved = self.saved();
-        for (name, saved) in saved.as_object().into_iter().flatten() {
-            if form.forms().fields().contains_key(name.as_str()) {
-                form.add_value(name, &written(name, saved));
-            }
+        for column in RankingSettings::fields().unwrap_or_default() {
+            let name = camel_case(column);
+            form.add_value(column, &setting_text(&name, &saved[name.as_str()]));
         }
         form
     }
 }
 
 /// A setting as its field holds it.
-fn written(name: &str, saved: &Value) -> String {
+fn setting_text(name: &str, saved: &Value) -> String {
     match (saved.as_f64(), saved) {
         (Some(share), _) if SHOWN_IN_PERCENT.contains(&name) => percent(share).to_string(),
         (Some(number), _) => number.to_string(),

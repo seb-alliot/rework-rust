@@ -8,12 +8,12 @@ use super::{
     feature_groups::{self, Group},
     saved_settings::SavedSettings,
 };
-use crate::pages::dashboard::{
+use pages_core::dashboard::{
     layout::page_frame::ModuleState,
     shared::{
-        form_choices::SelectOption,
-        page_links::link_to,
-        translated_texts::{percent, text, text_with},
+        forms::form_choices::SelectOption,
+        page::page_links::link_to,
+        writing::translated_texts::{percent, text, text_with},
     },
 };
 

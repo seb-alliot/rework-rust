@@ -5,7 +5,7 @@ use super::{
     saved::{PlanCard, Status},
     wording::{price, rank},
 };
-use crate::pages::dashboard::shared::translated_texts::{number, text, text_with};
+use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
 
 const MONTHS_PER_YEAR: f64 = 12.0;
 

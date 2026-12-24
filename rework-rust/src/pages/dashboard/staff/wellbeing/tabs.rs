@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::saved::Status;
-use crate::pages::dashboard::shared::translated_texts::{number, text};
+use pages_core::dashboard::shared::writing::translated_texts::{number, text};
 
 pub const CASES: &str = "cases";
 pub const PROFILES: &str = "profiles";
@@ -13,9 +13,9 @@ pub const SETTINGS: &str = "settings";
 #[derive(Serialize)]
 pub struct Tab {
     pub id: &'static str,
-    label: String,
-    icon: &'static str,
-    count: Option<String>,
+    pub label: String,
+    pub icon: &'static str,
+    pub count: Option<String>,
 }
 
 /// What waits in the tabs that count it.
@@ -82,7 +82,7 @@ pub fn open_to(status: &Status, waiting: &Waiting) -> Vec<Tab> {
 /// The tab a member arrives on: the cell on the people it follows, unless a link
 /// leads to a case; a link to someone's file opens it. The page comes back on
 /// the tab it names after a change the other tabs must show.
-pub fn arrival(
+pub fn arrival_tab(
     status: &Status,
     tabs: &[Tab],
     asks_case: bool,

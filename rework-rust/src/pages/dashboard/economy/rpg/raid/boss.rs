@@ -3,13 +3,13 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{Boss, Spell};
-use crate::pages::dashboard::{
-    economy::rpg::{Known, figures::Figure},
-    shared::{
+use crate::{Known, figures::Figure};
+use pages_core::dashboard::shared::{
+    discord::{
         discord_text::{Piece, pieces},
         emojis::Emojis,
-        translated_texts::{number, text, text_with},
     },
+    writing::translated_texts::{number, text, text_with},
 };
 
 /// The bot's own limit.

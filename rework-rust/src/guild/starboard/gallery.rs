@@ -4,12 +4,14 @@ use chrono::TimeDelta;
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
-use super::{STARBOARD, shown};
-use crate::{
-    common::{db::now, format::is_discord_id, page_cursor, request::non_empty, response::Failure},
-    entities::starboard_entry::{Column, Entity},
-    guild::{access::InGuild, features::sections::Sections},
+use super::{STARBOARD, entries_as_json};
+use base::common::{
+    database::db::now,
+    web::{page_cursor, request::non_empty, response::Failure},
+    writing::format::is_discord_id,
 };
+use entities::starboard_entry::{Column, Entity};
+use guild_core::{access::InGuild, features::sections::Sections};
 
 const PAGE: usize = 24;
 
@@ -108,6 +110,6 @@ pub async fn read(
         }
     });
 
-    let shown = shown(db, guild_id, &entries).await?;
+    let shown = entries_as_json(db, guild_id, &entries).await?;
     Ok(Json(json!({ "entries": shown, "nextCursor": next })).into_response())
 }

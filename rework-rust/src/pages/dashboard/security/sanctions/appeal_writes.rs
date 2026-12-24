@@ -12,27 +12,20 @@ use urlencoding::encode;
 
 use super::{
     ADMIN_APPROVAL,
-    history::Asked,
-    writes::{Place, answer, in_path, sent, setting},
+    writes::{Place, answer, in_path, sent_field},
 };
-use crate::{
-    common::response::Failure,
-    formulaires::security::{Kind, Written},
-    guild::moderation::ban_appeals,
-    pages::dashboard::{
-        security::{answers::from_bot, settings_cards::read_sent},
-        shared::{
-            htmx_forms::{check_action, check_token},
-            member_visit::{OwnVisit, Visit},
-            translated_texts::text,
-        },
+use crate::tab_pages::history::Asked;
+use base::common::web::response::Failure;
+use form_shared::page_form::PageForm;
+use guild_moderation::{ban_appeals, formulaires::AppealSettings};
+use pages_core::dashboard::{
+    security::answers::from_bot,
+    shared::{
+        forms::htmx_forms::{check_action, check_token, why_refused},
+        page::member_visit::{OwnVisit, Visit},
+        writing::translated_texts::text,
     },
 };
-
-/// The sanctions that may be contested.
-const CONTESTABLE: [&str; 6] = ["WARN", "TIMEOUT", "KICK", "SOFTBAN", "TEMP_BAN", "BAN"];
-/// The most days before another appeal.
-const LONGEST_COOLDOWN: f64 = 365.0;
 
 async fn ask_bot(visit: &Visit, request: &Page, path: &str, body: &Value) -> Result<(), Failure> {
     check_token(request)?;
@@ -42,7 +35,7 @@ async fn ask_bot(visit: &Visit, request: &Page, path: &str, body: &Value) -> Res
 
 /// What the member wrote for the one who appeals, if anything.
 fn reason(request: &Page) -> Option<&str> {
-    let reason = sent(request, "reason").trim();
+    let reason = sent_field(request, "reason").trim();
     (!reason.is_empty()).then_some(reason)
 }
 
@@ -66,7 +59,7 @@ pub async fn decide_item(
     request: Page,
 ) -> Result<Response, Failure> {
     let (appeal, item) = (in_path(&request, "appeal_id"), in_path(&request, "item_id"));
-    let outcome = sent(&request, &format!("outcome-{item}"));
+    let outcome = sent_field(&request, &format!("outcome-{item}"));
     let body = with_reason(json!({ "outcome": outcome }), "note", reason(&request));
     let path = format!("/appeals/{}/items/{}", encode(&appeal), encode(&item));
     let decided = ask_bot(&visit, &request, &path, &body).await;
@@ -110,7 +103,7 @@ pub async fn decide_appeal(
 }
 
 async fn decide(visit: &Visit, request: &Page, path: &str) -> Result<&'static str, Failure> {
-    let decision = sent(request, "decision");
+    let decision = sent_field(request, "decision");
     let is_accepted = decision == "ACCEPTED";
     let reason = reason(request);
     if !is_accepted && reason.is_none() {
@@ -158,7 +151,7 @@ pub async fn decide_approval(
     request: Page,
 ) -> Result<Response, Failure> {
     let id = in_path(&request, "request_id");
-    let decision = json!({ "decision": sent(&request, "decision") });
+    let decision = json!({ "decision": sent_field(&request, "decision") });
     let body = with_reason(decision, "reason", reason(&request));
     let path = format!("/admin-lock/{}/decide", encode(&id));
     let decided = ask_bot(&visit, &request, &path, &body).await;
@@ -176,64 +169,11 @@ pub(super) async fn write_config(
     visit: &Visit,
     request: &Page,
 ) -> Result<(), Failure> {
-    let levels = ["LOW", "MEDIUM", "HIGH"].map(str::to_string).to_vec();
-    let kinds = CONTESTABLE.map(str::to_string).to_vec();
-    let asked = [
-        ("enabled", Kind::Switch),
-        ("formId", Kind::Text),
-        ("staffChannelId", Kind::Text),
-        ("inviteChannelId", Kind::Text),
-        ("notifyOnBanDM", Kind::Switch),
-        ("appealVerification", Kind::Switch),
-        (
-            "appealVerificationLevel",
-            Kind::Choice(levels, Written::Text),
-        ),
-        ("appealSaveIp", Kind::Switch),
-        ("appealSaveDevice", Kind::Switch),
-        ("cooldownDays", Kind::Whole { min: 0, max: 365 }),
-        ("appealableTypes", Kind::List(Some(kinds))),
-        ("maxSanctionsPerAppeal", Kind::Whole { min: 1, max: 10 }),
-        ("appealWindowDays", Kind::Whole { min: 0, max: 3650 }),
-        ("notifyOnSanctionDM", Kind::Switch),
-        ("excludeIssuingModerator", Kind::Switch),
-        ("notifyIssuingModerator", Kind::Switch),
-        ("welcomeText", Kind::Text),
-        ("acceptMessage", Kind::Text),
-        ("denyMessage", Kind::Text),
-    ];
-    let mut config = read_sent(request, [], asked.map(setting).into()).await?;
-    for name in ["formId", "staffChannelId", "inviteChannelId"] {
-        if config[name] == "" {
-            config[name] = Value::Null;
-        }
-    }
-    // A kind left to the usual settings isn't kept.
-    let by_kind = |name: &str, read: fn(&str) -> Option<Value>| {
-        let kept = CONTESTABLE.iter().filter_map(|kind| {
-            let value = read(sent(request, &format!("{name}-{kind}")))?;
-            Some((ToString::to_string(kind), value))
-        });
-        let kept: Map<String, Value> = kept.collect();
-        if kept.is_empty() {
-            Value::Null
-        } else {
-            Value::Object(kept)
-        }
-    };
-    let cooldowns = by_kind("cooldown", |days| {
-        let days = days.trim().parse::<f64>().ok()?;
-        let is_one = days.is_finite() && days >= 0.0;
-        is_one.then(|| json!(days.round().min(LONGEST_COOLDOWN) as i64))
-    });
-    let forms = by_kind("form", |id| (!id.is_empty()).then(|| json!(id)));
-    config.insert("cooldownByType".to_string(), cooldowns);
-    config.insert("formIdByType".to_string(), forms);
-    if sent(request, "createDefaultForm") == "true" {
-        config.insert("createDefaultForm".to_string(), json!(true));
-    }
-
-    let config = Value::Object(config);
+    let form = request.form::<AppealSettings>(AppealSettings::NAME);
+    let form = ValidationForm::try_form(form, request).await;
+    let form = form.map_err(|form| why_refused(form.forms()))?.into_form();
+    let sent = request.prisme.checked_data().cloned().unwrap_or_default();
+    let config = form.settings(&sent);
     let member = &visit.member;
     if ban_appeals::turns_module(&engine.db, member, &config).await? {
         let sent = visit

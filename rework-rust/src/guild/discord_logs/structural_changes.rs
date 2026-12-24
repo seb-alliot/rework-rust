@@ -3,25 +3,26 @@
 //!
 //! Changing what is kept stays with the bot: it holds these settings in its
 //! memory, and reads them on each event of Discord.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{db::sql_dialect::like_pattern, prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use super::LOGS;
-use crate::{
-    common::{
+use base::common::{
+    database::whole_row::whole_row,
+    web::{
         response::Failure,
-        sent_values::{cut, date_in},
-        whole_row::whole_row,
+        sent_values::{cut_text, date_in},
     },
-    entities::{
-        audit_event::{Column, Entity},
-        audit_logger_config as settings,
-    },
-    guild::{
-        access::InGuild,
-        features::sections::{self, Sections},
-    },
+};
+use entities::{
+    audit_event::{Column, Entity},
+    audit_logger_config as settings,
+};
+use guild_core::{
+    access::InGuild,
+    features::sections::{self, Sections},
 };
 
 /// The section that opens the page: the module is the journals'.
@@ -97,7 +98,7 @@ impl Asked {
         if let Some(to) = date_in(&self.to) {
             wanted = wanted.add(Column::CreatedAt.lte(to));
         }
-        let search = cut(self.search.trim(), LONGEST_SEARCH);
+        let search = cut_text(self.search.trim(), LONGEST_SEARCH);
         if !search.is_empty() {
             let like = like_pattern("%", search, "%");
             wanted = wanted.add(
@@ -109,6 +110,15 @@ impl Asked {
         }
         wanted
     }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StructuralChangesAnswer {
+    pub events: Vec<Value>,
+    pub total: u64,
+    pub page: u64,
+    pub page_size: u64,
 }
 
 /// `GET /audit-events`: the latest first, a page at a time.
@@ -133,13 +143,18 @@ pub async fn read(
         Entity::find().filter(wanted).count(db),
     )?;
     let events: Vec<Value> = events.iter().map(whole_row).collect();
-    Ok(Json(json!({
-        "events": events,
-        "total": total,
-        "page": page,
-        "pageSize": page_size,
-    }))
+    Ok(Json(StructuralChangesAnswer {
+        events,
+        total,
+        page,
+        page_size,
+    })
     .into_response())
+}
+
+#[derive(Serialize)]
+pub struct ConfigAnswer {
+    pub config: Value,
 }
 
 /// `GET /audit-events/config`: what is kept, and for how long.
@@ -167,7 +182,19 @@ pub async fn read_settings(
         },
         whole_row,
     );
-    Ok(Json(json!({ "config": config })).into_response())
+    Ok(Json(ConfigAnswer { config }).into_response())
+}
+
+#[derive(Serialize)]
+pub struct ExecutorsAnswer {
+    pub executors: Vec<ListedAuthor>,
+}
+
+#[derive(Serialize)]
+pub struct ListedAuthor {
+    pub name: String,
+    pub id: String,
+    pub count: i64,
 }
 
 /// `GET /audit-events/executors`: who changed something, the busiest first.
@@ -190,11 +217,13 @@ pub async fn read_authors(
         .into_tuple()
         .all(db)
         .await?;
-    let authors: Vec<Value> = authors
+    let authors: Vec<_> = authors
         .into_iter()
-        .map(|(id, name, count)| {
-            json!({ "name": name.as_deref().unwrap_or(&id), "id": id, "count": count })
+        .map(|(id, name, count)| ListedAuthor {
+            name: name.as_deref().unwrap_or(&id).to_string(),
+            id,
+            count,
         })
         .collect();
-    Ok(Json(json!({ "executors": authors })).into_response())
+    Ok(Json(ExecutorsAnswer { executors: authors }).into_response())
 }

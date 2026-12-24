@@ -3,10 +3,10 @@
 use runique::prelude::*;
 
 use super::{EXAMPLE, answer::Messages};
-use crate::formulaires::welcome_messages::{ArrivalMessage, BoostMessage, DepartureMessage};
-use crate::pages::dashboard::shared::{
-    form_choices::{Choice, keeping},
-    translated_texts::{text, text_with},
+use formulaires::welcome_messages::{ArrivalMessage, BoostMessage, DepartureMessage};
+use pages_core::dashboard::shared::{
+    forms::form_choices::{Choice, with_missing_choices},
+    writing::translated_texts::{text, text_with},
 };
 
 /// What `components/welcome/message.html` shows.
@@ -67,7 +67,7 @@ fn preset(label: &str, icon: &'static str, written: &str) -> Preset {
     }
 }
 
-pub fn arrival(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
+pub fn arrival_message(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
     MessageForm {
         name: ArrivalMessage::NAME,
         saved_at: "arrival",
@@ -78,7 +78,7 @@ pub fn arrival(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
         message: "welcomeMessage",
         is_on: saved.welcome_enabled,
         channel_id: saved.welcome_channel_id.clone().unwrap_or_default(),
-        channels: keeping(channels, &[&saved.welcome_channel_id], "#"),
+        channels: with_missing_choices(channels, &[&saved.welcome_channel_id], "#"),
         written: saved.welcome_message.clone().unwrap_or_default(),
         message_label: text("announcements_message_content"),
         placeholder: text("announcements_welcome_placeholder"),
@@ -143,7 +143,7 @@ pub fn departure(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
         message: "leaveMessage",
         is_on: saved.leave_enabled,
         channel_id: saved.leave_channel_id.clone().unwrap_or_default(),
-        channels: keeping(channels, &[&saved.leave_channel_id], "#"),
+        channels: with_missing_choices(channels, &[&saved.leave_channel_id], "#"),
         written: saved.leave_message.clone().unwrap_or_default(),
         message_label: text("announcements_message_content"),
         placeholder: text("announcements_leave_placeholder"),
@@ -187,7 +187,7 @@ pub fn boost(saved: &Messages, channels: Vec<Choice>) -> MessageForm {
         message: "boostMessage",
         is_on: saved.boost_enabled,
         channel_id: saved.boost_channel_id.clone().unwrap_or_default(),
-        channels: keeping(channels, &[&saved.boost_channel_id], "#"),
+        channels: with_missing_choices(channels, &[&saved.boost_channel_id], "#"),
         written: saved.boost_message.clone().unwrap_or_default(),
         message_label: text("announcements_boost_content_label"),
         placeholder: text("announcements_boost_placeholder"),

@@ -3,10 +3,8 @@ use runique::prelude::serde_json::{Value as Json, json};
 use runique::prelude::*;
 
 use super::saved::{FormsAnswer, GoogleForm};
-use crate::{
-    pages::dashboard::shared::translated_texts::{number, text, text_with},
-    settings::SETTINGS,
-};
+use base::settings::SETTINGS;
+use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
 
 /// The questions every new form starts with: their id, their kind and their
 /// texts.

@@ -1,19 +1,18 @@
 //! `GET /api/admin/analytics/revenue`: what servers pay each month, what was
 //! collected, and what made it change.
+use runique::prelude::Serialize;
 use std::collections::BTreeMap;
 
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Admin, Asked, Period, average, compares, paris_day, sum_of};
-use crate::{
-    common::{format::iso_date, response::Failure},
-    entities::{
-        acquisition_event as event, analytics_daily_snapshot as snapshot,
-        billing_invoice as invoice, guild_lifecycle as lifecycle,
-    },
-    guild::modules::plan::{FREE, plan_named},
+use base::common::{web::response::Failure, writing::format::iso_date};
+use entities::{
+    acquisition_event as event, analytics_daily_snapshot as snapshot, billing_invoice as invoice,
+    guild_lifecycle as lifecycle,
 };
+use guild_core::modules::plan::{FREE, plan_named};
 
 const UPGRADED: &str = "plan_upgraded";
 const DOWNGRADED: &str = "plan_downgraded";
@@ -77,7 +76,19 @@ fn collected(from: NaiveDateTime, to: NaiveDateTime) -> Select<invoice::Entity> 
         .filter(invoice::Column::PaidAt.between(from, to))
 }
 
-async fn last_invoices(db: &ADb) -> Result<Vec<Value>, DbErr> {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedLastInvoice {
+    pub id: String,
+    pub guild_id: Option<String>,
+    pub plan: String,
+    pub interval: Option<String>,
+    pub status: String,
+    pub amount_paid_cents: i32,
+    pub paid_at: Option<String>,
+}
+
+async fn last_invoices(db: &ADb) -> Result<Vec<ListedLastInvoice>, DbErr> {
     type Row = (
         String,
         Option<String>,
@@ -105,17 +116,17 @@ async fn last_invoices(db: &ADb) -> Result<Vec<Value>, DbErr> {
         .await?;
     let last = last
         .into_iter()
-        .map(|(id, guild_id, plan, interval, status, paid, paid_at)| {
-            json!({
-                "id": id,
-                "guildId": guild_id,
-                "plan": plan,
-                "interval": interval,
-                "status": status,
-                "amountPaidCents": paid,
-                "paidAt": paid_at.as_ref().map(iso_date),
-            })
-        });
+        .map(
+            |(id, guild_id, plan, interval, status, paid, paid_at)| ListedLastInvoice {
+                id,
+                guild_id,
+                plan,
+                interval,
+                status,
+                amount_paid_cents: paid,
+                paid_at: paid_at.as_ref().map(iso_date),
+            },
+        );
     Ok(last.collect())
 }
 

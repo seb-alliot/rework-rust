@@ -5,9 +5,9 @@ use super::{
     reading::Read,
     report::{Category, Entity, Report, Severity, listed},
 };
-use crate::discord::{
-    permissions::{ADMINISTRATOR, MANAGE_GUILD, MANAGE_ROLES, MANAGE_WEBHOOKS},
-    server::Member,
+use base::discord::{
+    rights::permissions::{ADMINISTRATOR, MANAGE_GUILD, MANAGE_ROLES, MANAGE_WEBHOOKS},
+    server_content::server::Member,
 };
 
 const BOTS: Category = Category::Bots;

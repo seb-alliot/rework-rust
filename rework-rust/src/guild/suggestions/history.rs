@@ -2,15 +2,13 @@
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
-use super::{DECIDED, PENDING, SUGGESTIONS, shown};
-use crate::{
-    common::{
-        format::is_discord_id, page_cursor, request::non_empty, response::Failure,
-        sent_values::length,
-    },
-    entities::suggestion::{Column, Entity},
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
+use super::{DECIDED, PENDING, SUGGESTIONS, suggestions_as_json};
+use base::common::{
+    web::{page_cursor, request::non_empty, response::Failure, sent_values::length},
+    writing::format::is_discord_id,
 };
+use entities::suggestion::{Column, Entity};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const PAGE: usize = 25;
 const LONGEST_CATEGORY: usize = 32;
@@ -87,6 +85,6 @@ pub async fn read(
         .filter(|_| goes_on)
         .map(|last| page_cursor::of_date(&last.created_at, &last.id));
 
-    let shown = shown(db, guild_id, &suggestions).await?;
+    let shown = suggestions_as_json(db, guild_id, &suggestions).await?;
     Ok(Json(json!({ "suggestions": shown, "nextCursor": next })).into_response())
 }

@@ -2,12 +2,9 @@
 //! to: nobody pays twice for the same team.
 use runique::{prelude::*, utils::aliases::ADb};
 
-use crate::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::db::create_or_change,
-    entities::{economy_config, guild, level_config, staff_server_link as link},
-    guild::{modules::plan::FREE, network::data_server, save},
-};
+use base::{cache::shared_with_bot::forget_server_at_once, common::database::db::create_or_change};
+use entities::{economy_config, guild, level_config, staff_server_link as link};
+use guild_core::{modules::plan::FREE, network::data_server, save};
 
 /// What tells whose plan a server has: when the bot joined it, whether its
 /// plan is inherited, its activation code, its plan.

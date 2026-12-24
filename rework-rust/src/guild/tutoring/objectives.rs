@@ -3,21 +3,20 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use super::{Doing, enter, note, tutoring_changes::written};
-use crate::{
+use super::{Doing, enter, note, tutoring_changes::non_empty_text};
+use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        format::{is_discord_id, iso_date},
-        request::JsonBody,
-        response::Failure,
+        web::{request::JsonBody, response::Failure},
+        writing::format::{is_discord_id, iso_date},
     },
-    discord::{bot_rights, server},
-    entities::{
-        staff_hierarchy as pole,
-        tutoring_item::{ActiveModel, Column, Entity, Model},
-    },
-    guild::access::{InGuild, Own},
+    discord::{rights::bot_rights, server_content::server},
 };
+use entities::{
+    staff_hierarchy as pole,
+    tutoring_item::{ActiveModel, Column, Entity, Model},
+};
+use guild_core::access::{InGuild, Own};
 
 const LONGEST_TITLE: usize = 200;
 const LONGEST_NAME: usize = 80;
@@ -30,7 +29,7 @@ pub struct ObjectiveInPath {
     item_id: String,
 }
 
-pub(super) fn shown(objective: &Model) -> Value {
+pub(super) fn objective_as_json(objective: &Model) -> Value {
     json!({
         "id": objective.id,
         "guildId": objective.guild_id,
@@ -60,7 +59,7 @@ pub async fn read(
         .order_by_asc(Column::SortOrder)
         .all(db)
         .await?;
-    let items: Vec<Value> = objectives.iter().map(shown).collect();
+    let items: Vec<_> = objectives.iter().map(objective_as_json).collect();
     Ok(Json(json!({ "items": items })).into_response())
 }
 
@@ -90,21 +89,21 @@ async fn check_roles(guild_id: &str, role_ids: &[String]) -> Result<(), Failure>
 }
 
 /// `POST /tutoring/items`: adds an objective, or changes the one `id` names.
-pub async fn write(
+pub async fn save_objective(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Managing).await?;
-    let title = written(body.get("title"), LONGEST_TITLE).ok_or_else(|| {
+    let title = non_empty_text(body.get("title"), LONGEST_TITLE).ok_or_else(|| {
         Failure::refused(
             StatusCode::BAD_REQUEST,
             &t("api.tutoring_objective_title_missing"),
         )
     })?;
-    let category =
-        written(body.get("category"), LONGEST_NAME).unwrap_or_else(|| USUAL_CATEGORY.to_string());
+    let category = non_empty_text(body.get("category"), LONGEST_NAME)
+        .unwrap_or_else(|| USUAL_CATEGORY.to_string());
     let changed_id = body.get("id").and_then(Value::as_str);
     if let Some(id) = changed_id {
         let known = Entity::find_by_id(id)
@@ -143,17 +142,17 @@ pub async fn write(
     let mut row = ActiveModel {
         category: Set(category),
         title: Set(title),
-        description: Set(written(body.get("description"), LONGEST_DESCRIPTION)),
+        description: Set(non_empty_text(body.get("description"), LONGEST_DESCRIPTION)),
         sort_order: place.map_or(NotSet, |place| Set(place.floor() as i32)),
         hierarchy_id: Set(pole_id),
-        grade: Set(written(body.get("grade"), LONGEST_NAME)),
+        grade: Set(non_empty_text(body.get("grade"), LONGEST_NAME)),
         ..Default::default()
     };
     if let Some(role_ids) = role_ids {
         row.grant_role_ids = Set(Some(role_ids));
     }
     if let Some(section) = body.get("grantDashboardSection") {
-        row.grant_dashboard_section = Set(written(Some(section), LONGEST_SECTION));
+        row.grant_dashboard_section = Set(non_empty_text(Some(section), LONGEST_SECTION));
     }
     let (objective, action) = match changed_id {
         Some(id) => {
@@ -169,7 +168,7 @@ pub async fn write(
     let details = format!("« {} » ({}).", objective.title, objective.category);
     note(db, &member, action, &details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    let made = json!({ "item": shown(&objective) });
+    let made = json!({ "item": objective_as_json(&objective) });
     Ok((StatusCode::CREATED, Json(made)).into_response())
 }
 

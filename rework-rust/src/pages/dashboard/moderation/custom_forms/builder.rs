@@ -6,22 +6,20 @@ use runique::{
 };
 
 use super::{MODULE, PATH, builder_of, is_form_id, texts};
-use crate::guild::custom_forms;
-use crate::pages::dashboard::shared::route_answers::{path_with, read_answer};
-use crate::{
-    common::response::Failure,
-    formulaires::custom_forms::FormContent,
-    pages::dashboard::{
-        layout::page_frame,
-        moderation::answers::from_bot,
-        shared::{
-            htmx_forms::{is_from_htmx, refused, why_refused},
+use base::{common::web::response::Failure, settings::SETTINGS};
+use guild_custom_forms::{self as custom_forms, formulaires::FormContent};
+use pages_core::dashboard::{
+    layout::page_frame,
+    moderation::answers::from_bot,
+    shared::{
+        answers::route_answers::{path_with, read_answer},
+        forms::htmx_forms::{is_from_htmx, refused, why_refused},
+        page::{
             member_visit::{OwnVisit, Visit},
             page_links::link_to,
-            translated_texts::{Texts, text, text_with, texts as read_texts},
         },
+        writing::translated_texts::{Texts, text, text_with, texts as read_texts},
     },
-    settings::SETTINGS,
 };
 
 const TEMPLATE: &str = "pages/dashboard/moderation/form_builder.html";

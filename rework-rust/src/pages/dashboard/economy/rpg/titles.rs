@@ -3,13 +3,12 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::Known;
-use crate::guild::economy::players;
-use crate::guild::economy::titles;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::shared::{
-    form_choices::Choice,
-    member_visit::Visit,
-    translated_texts::{number, text, text_with},
+use guild_economy::people::{players, titles};
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    forms::form_choices::Choice,
+    page::member_visit::Visit,
+    writing::translated_texts::{number, text, text_with},
 };
 
 const USUAL_COLOR: &str = "#fbbf24";
@@ -117,7 +116,7 @@ struct Bonus {
 
 /// The titles of the server, for what gives one; empty when the bot doesn't
 /// answer.
-pub async fn saved(visit: &Visit) -> Vec<Title> {
+pub async fn saved_titles(visit: &Visit) -> Vec<Title> {
     let answer = read_answer::<Answer>(titles::read(visit.engine(), visit.member.clone())).await;
     answer.map(|answer| answer.titles).unwrap_or_default()
 }

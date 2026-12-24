@@ -8,7 +8,7 @@ use super::{
     phase_board::initial_of,
     sheet::Write,
 };
-use crate::pages::dashboard::shared::translated_texts::{text, text_with};
+use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
 
 const LONGEST_NAME: u32 = 64;
 

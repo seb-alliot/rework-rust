@@ -6,10 +6,8 @@ use super::{
     answer::{ClanDebts, Debtor, Debts, Found},
     color_or_usual,
 };
-use crate::pages::{
-    dashboard::shared::translated_texts::{number, text, text_with},
-    public_pages::server::Face,
-};
+use crate::server::Face;
+use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
 
 #[derive(Serialize)]
 pub struct DebtsTab {

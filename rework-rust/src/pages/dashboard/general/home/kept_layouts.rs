@@ -3,14 +3,11 @@
 use runique::prelude::{serde_json::to_string, *};
 
 use super::texts::TEXTS;
-use crate::{
-    common::response::Failure,
-    guild::preferences::layout_presets,
-    pages::dashboard::shared::{
-        member_visit::Visit,
-        page_links::link_to,
-        translated_texts::{Texts, text_with, texts},
-    },
+use base::common::web::response::Failure;
+use guild_preferences::layout_presets;
+use pages_core::dashboard::shared::{
+    page::{member_visit::Visit, page_links::link_to},
+    writing::translated_texts::{Texts, text_with, texts},
 };
 
 #[derive(Serialize)]

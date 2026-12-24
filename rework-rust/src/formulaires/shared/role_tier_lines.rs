@@ -6,7 +6,7 @@ use runique::prelude::{
     *,
 };
 
-use super::settings_parts::{numbers_sent, written};
+use super::settings_parts::{field_text, numbers_sent};
 
 /// The bot's own limit.
 pub const MOST_TIERS: usize = 20;
@@ -18,7 +18,7 @@ pub fn tier_field(at: usize, part: &str) -> String {
     format!("tier_{at}_{part}")
 }
 
-pub fn shown_as<'a>(tiers: impl Iterator<Item = (i64, &'a str)>) -> String {
+pub fn tiers_as_text<'a>(tiers: impl Iterator<Item = (i64, &'a str)>) -> String {
     let tiers: Vec<String> = tiers
         .map(|(threshold, role)| format!("{threshold}:{role}"))
         .collect();
@@ -39,8 +39,8 @@ pub fn tiers_sent(form: &Forms) -> Option<Value> {
     let mut lines = Vec::new();
     for at in 0..MOST_TIERS {
         let threshold = tier_field(at, "threshold");
-        let role = written(form, &tier_field(at, "role"));
-        if written(form, &threshold).is_empty() && role.is_empty() {
+        let role = field_text(form, &tier_field(at, "role"));
+        if field_text(form, &threshold).is_empty() && role.is_empty() {
             continue;
         }
         let threshold = numbers_sent(form, &[&threshold]).remove(&threshold);
@@ -50,7 +50,7 @@ pub fn tiers_sent(form: &Forms) -> Option<Value> {
         // One that isn't a whole number is never what was shown.
         (threshold.as_i64().unwrap_or(-1), *role)
     });
-    if shown_as(same) == written(form, SHOWN) {
+    if tiers_as_text(same) == field_text(form, SHOWN) {
         return None;
     }
     let tiers: Vec<Value> = lines

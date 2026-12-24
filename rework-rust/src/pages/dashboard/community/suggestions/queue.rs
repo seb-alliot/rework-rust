@@ -7,7 +7,8 @@ use super::{
     cards::{Card, Reader, STALE_DAYS},
     history::NO_CATEGORY,
 };
-use crate::pages::dashboard::shared::translated_texts::{number, percent, text, text_with};
+use pages_core::dashboard::shared::page::filter_links::FilterLink;
+use pages_core::dashboard::shared::writing::translated_texts::{number, percent, text, text_with};
 
 /// What the bot counts.
 const STATS_DAYS: &str = "30";
@@ -52,7 +53,7 @@ pub struct Queue {
     stale: Option<Stale>,
     /// Nothing was suggested for a while.
     quiet: Option<String>,
-    sorts: Vec<Filter>,
+    sorts: Vec<FilterLink>,
     cards: Vec<Card>,
     /// There are more of them.
     is_cut: Option<String>,
@@ -72,14 +73,6 @@ struct Stale {
     title: String,
     text: String,
     oldest_first: String,
-}
-
-/// As `components/actions/filters.html` takes it.
-#[derive(Serialize)]
-pub struct Filter {
-    pub label: String,
-    pub href: String,
-    pub active: bool,
 }
 
 #[derive(Serialize)]
@@ -126,7 +119,7 @@ pub fn load(answer: Answer, reader: &Reader, asked: &Asked) -> Queue {
             .then(|| text_with("suggestions_advice_quiet_desc", &[("days", STATS_DAYS)])),
         sorts: Sort::ALL
             .into_iter()
-            .map(|(each, name, label)| Filter {
+            .map(|(each, name, label)| FilterLink {
                 label: text(label),
                 href: sorted_by(name),
                 active: each == sort,
@@ -170,19 +163,19 @@ fn figures(stats: &Stats) -> Vec<Figure> {
         },
         recent(
             "suggestions_stat_delay",
-            stats.avg_response_hours.map_or_else(none, delay),
+            stats.avg_response_hours.map_or_else(empty_value, delay),
         ),
         recent(
             "suggestions_stat_acceptance",
             stats
                 .acceptance_rate
-                .map_or_else(none, |rate| percent(rate * 100.0, 0)),
+                .map_or_else(empty_value, |rate| percent(rate * 100.0, 0)),
         ),
         recent("suggestions_stat_created", number(stats.created_recent)),
     ]
 }
 
-fn none() -> String {
+fn empty_value() -> String {
     "-".to_string()
 }
 

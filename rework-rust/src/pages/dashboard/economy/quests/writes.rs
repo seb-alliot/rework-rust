@@ -13,23 +13,31 @@ use super::{
     form::{FIELD_TIME, Form, RewardRow},
     read_form, show,
 };
-use crate::{
-    common::{format::iso_date, request::JsonBody, response::Failure},
-    formulaires::{
-        quests::{MOST_REWARDS, QuestForm, REWARDS},
-        shared::page_form::{free_line, line_start},
+use base::common::{
+    web::{request::JsonBody, response::Failure},
+    writing::format::iso_date,
+};
+use form_shared::page_form::{free_line, line_start};
+use guild_core::access::Own;
+use guild_quests::{
+    self as routes,
+    formulaires::{MOST_REWARDS, QuestForm, REWARDS},
+};
+use pages_core::dashboard::{
+    economy::page_writes::{
+        answer_at_once, answer_of_write, instant_in, saying_if_any, sent_form_values,
     },
-    guild::{access::Own, quests as routes},
-    pages::dashboard::{
-        economy::page_writes::{answer_at_once, instant_in, saying_if_any, sent_with, written},
-        shared::{
+    shared::{
+        answers::route_answers::path_with,
+        forms::{
             form_choices::Choice,
             htmx_forms::{check_action, moved_to},
+        },
+        page::{
             member_visit::{OwnVisit, Visit, render_page},
             opened_page::OpenedPage,
-            route_answers::path_with,
-            translated_texts::{Texts, text, texts},
         },
+        writing::translated_texts::{Texts, text, texts},
     },
 };
 
@@ -48,7 +56,7 @@ pub async fn save(
     } else {
         "api_ok_update_quest"
     });
-    let saved = match sent_with::<QuestForm>(&request).await {
+    let saved = match sent_form_values::<QuestForm>(&request).await {
         Ok(mut sent) => {
             // Written on the clock of the server.
             for name in ["activeFrom", "activeUntil"] {
@@ -115,15 +123,15 @@ fn completed(mut quest: Value) -> Result<Value, &'static str> {
 async fn keep(visit: &Visit, id: &str, quest: Value) -> Result<Value, Failure> {
     let member = Own(visit.member.clone());
     if id == "new" {
-        return written(routes::write(visit.engine(), member, JsonBody(quest))).await;
+        return answer_of_write(routes::save_quest(visit.engine(), member, JsonBody(quest))).await;
     }
     let path = path_with("quest_id", id)?;
     let changed = routes::change(visit.engine(), member, path, JsonBody(quest));
-    written(changed).await
+    answer_of_write(changed).await
 }
 
 /// `POST /quests/{quest_id}/{deed}`: `on`, `off` or `delete`.
-pub async fn act(
+pub async fn act_on_quest(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
@@ -138,7 +146,7 @@ pub async fn act(
         Some("delete") => {
             let member = Own(visit.member.clone());
             let path = path_with("quest_id", id)?;
-            let removed = written(routes::remove(visit.engine(), member, path)).await;
+            let removed = answer_of_write(routes::remove(visit.engine(), member, path)).await;
             (removed, String::new())
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),

@@ -10,44 +10,24 @@ use runique::{
     },
 };
 
-use super::{
-    Answer, Asked, PATH, Scale, emotion_label, points,
-    settings::{Settings, load_modules},
-    show, zone_of,
-};
-use crate::{
-    bot::presence,
-    common::response::Failure,
-    formulaires::security::{Kind, Setting},
-    guild::automod::aegis,
-    pages::dashboard::{
-        security::{
-            answers::{done, from_bot},
-            settings_cards::read_sent,
+use super::{Answer, Asked, PATH, Scale, emotion_label, points, settings::offer, show, zone_of};
+use base::{bot::presence, common::web::response::Failure};
+use guild_automod::{aegis, formulaires::AegisSettings};
+use pages_core::dashboard::{
+    security::answers::{from_bot, show_page_again},
+    shared::{
+        forms::htmx_forms::{
+            check_action, check_token, is_from_htmx, refused, saved_form, with_failure_message,
         },
-        shared::{
-            htmx_forms::{check_action, check_token, is_from_htmx, refused, saved, saying},
+        page::{
             member_visit::{OwnVisit, Visit},
             page_links::link_to,
-            translated_texts::text,
         },
+        writing::translated_texts::text,
     },
 };
 
-fn whole(name: &str, min: i64, max: i64) -> Setting {
-    Setting {
-        name: name.to_string(),
-        kind: Kind::Whole { min, max },
-    }
-}
-
-/// The thresholds, that the page draws by itself.
-fn thresholds() -> Vec<Setting> {
-    vec![
-        whole("reviewThreshold", 50, 99),
-        whole("autoThreshold", 51, 100),
-    ]
-}
+pub(super) use pages_core::dashboard::shared::forms::htmx_forms::sent_field;
 
 /// `POST /security/aegis?sub=…`: the settings, or the modules drawn from it.
 pub async fn save_settings(
@@ -67,25 +47,19 @@ pub async fn save_settings(
         return Ok(refused(&request, why, &page).await);
     };
     let config = answer.take_config();
-    let sent = if asked.sub.as_deref() == Some("modules") {
-        let shown = load_modules(&visit, &config).await;
-        read_sent(&request, &shown, Vec::new()).await
-    } else {
-        let shown = Settings::load(&visit, &config).await;
-        read_sent(&request, shown.cards(), thresholds()).await
-    };
-    let written = match sent {
-        Ok(sent) => aegis::change(&engine, &visit.member, &sent).await,
-        Err(why) => Err(why),
-    };
+    let is_in_modules = asked.sub.as_deref() == Some("modules");
+    let mut form = request.form::<AegisSettings>(AegisSettings::NAME);
+    form.keep_shown(is_in_modules);
+    offer(&visit, &config, &mut form, is_in_modules).await;
+    let written = aegis::save_sent(&engine, &visit.member, form, &request).await;
     if let Err(why) = written {
         return Ok(refused(&request, why, &page).await);
     }
     if !is_from_htmx(&request.headers) {
-        return Ok(done(&request, Some("aegis_saved"), &page).await);
+        return Ok(show_page_again(&request, Some("aegis_saved"), &page).await);
     }
     let parts = show(&engine, &visit, request, asked, None).await?;
-    Ok(saved(parts))
+    Ok(saved_form(parts))
 }
 
 /// `POST /security/aegis/{change}`: `switch` turns it on or off, `consent` says
@@ -96,33 +70,29 @@ pub async fn change_state(
     request: Page,
 ) -> Result<Response, Failure> {
     aegis::check_write(&engine.db, &visit.member).await?;
-    let consent = sent(&request, "consent") == "true";
-    let is_on = sent(&request, "enabled") == "on";
-    let (change, said) = match request.get_path("change") {
-        Some("switch") if is_on => (json!({ "enabled": true }), "aegis_enabled_toast"),
-        Some("switch") => (json!({ "enabled": false }), "aegis_disabled_toast"),
-        Some("consent") => (json!({ "trainingConsent": consent }), "aegis_consent_saved"),
-        Some("start") => (
-            json!({ "trainingConsent": consent, "enabled": true }),
-            "aegis_enabled_toast",
-        ),
+    let consent = sent_field(&request, "consent") == "true";
+    let is_on = sent_field(&request, "enabled") == "on";
+    let ((enabled, consent), said) = match request.get_path("change") {
+        Some("switch") if is_on => ((Some(true), None), "aegis_enabled_toast"),
+        Some("switch") => ((Some(false), None), "aegis_disabled_toast"),
+        Some("consent") => ((None, Some(consent)), "aegis_consent_saved"),
+        Some("start") => ((Some(true), Some(consent)), "aegis_enabled_toast"),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     let asked = Asked::sent(&request);
     let page = asked.address(visit.guild_id());
-    let change = change.as_object().cloned().unwrap_or_default();
     let written = match check_action(&request).await {
-        Ok(()) => aegis::change(&engine, &visit.member, &change).await,
+        Ok(()) => aegis::change_state(&engine, &visit.member, enabled, consent).await,
         Err(why) => Err(why),
     };
     if let Err(why) = written {
         return Ok(refused(&request, why, &page).await);
     }
     if !is_from_htmx(&request.headers) {
-        return Ok(done(&request, Some(said), &page).await);
+        return Ok(show_page_again(&request, Some(said), &page).await);
     }
     let parts = show(&engine, &visit, request, asked, None).await?;
-    Ok(saying(parts, &text(said)))
+    Ok(with_failure_message(parts, &text(said)))
 }
 
 /// `POST /security/aegis/detections/{detection_id}/{verdict}`: `confirm`, `dismiss`
@@ -153,10 +123,10 @@ pub async fn decide_detection(
         return Ok(refused(&request, why, &page).await);
     }
     if !is_from_htmx(&request.headers) {
-        return Ok(done(&request, Some(said), &page).await);
+        return Ok(show_page_again(&request, Some(said), &page).await);
     }
     let parts = show(&engine, &visit, request, asked, None).await?;
-    Ok(saying(parts, &text(said)))
+    Ok(with_failure_message(parts, &text(said)))
 }
 
 /// What AegisAI says of a sentence, under the thresholds of the page.
@@ -178,7 +148,7 @@ pub async fn test_sentence(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let body = json!({ "text": sent(&request, "text") });
+    let body = json!({ "text": sent_field(&request, "text") });
     let answer = match check_token(&request) {
         Ok(()) => tell_bot(&visit, "/aegis/test", &body).await,
         Err(why) => Err(why),
@@ -190,7 +160,7 @@ pub async fn test_sentence(
             return Ok(refused(&request, why, &page).await);
         }
     };
-    let threshold = |name, usual| sent(&request, name).parse::<i64>().unwrap_or(usual);
+    let threshold = |name, usual| sent_field(&request, name).parse::<i64>().unwrap_or(usual);
     let review = threshold("reviewThreshold", 80);
     let auto = threshold("autoThreshold", 95);
     let tested = Tested::of(&answer, review, auto);
@@ -230,12 +200,4 @@ async fn tell_bot(visit: &Visit, path: &str, body: &Value) -> Result<Value, Fail
         .send_to_bot(Method::POST, path, body)
         .await
         .map_err(from_bot)
-}
-
-pub(super) fn sent<'a>(request: &'a Page, name: &str) -> &'a str {
-    request
-        .prisme
-        .checked_data()
-        .and_then(|sent| sent.get(name))
-        .map_or("", String::as_str)
 }

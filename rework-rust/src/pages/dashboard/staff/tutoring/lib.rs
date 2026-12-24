@@ -1,0 +1,146 @@
+//! `/dashboard/{guild_id}/tutoring`: the tutorings of the staff, as
+//! `Tutoring.svelte` shows them: the home, `/tutoring/programs` for the path and
+//! the rhythm, and `/tutoring/{id}` for one tutoring.
+mod answer;
+mod choices;
+mod home;
+mod period;
+mod programs;
+mod routes;
+mod texts;
+mod tutoring_card;
+mod writes;
+
+use runique::{http::request::Request as Page, prelude::*};
+
+use self::{home::Home, period::PeriodView, programs::Programs};
+use base::common::web::response::Failure;
+use choices::{Choice, Targets};
+use pages_core::dashboard::{
+    layout::page_frame::{self, Shell},
+    shared::{
+        forms::htmx_forms::is_from_htmx,
+        page::{
+            member_visit::{Visit, render_page},
+            page_links::link_to,
+        },
+        writing::translated_texts::{Texts, texts},
+    },
+};
+use tutoring_card::{Badge, Card, day_of, mentor_text, status_badge};
+
+pub use routes::routes;
+pub use writes::{
+    add_log, add_mission, add_report, change_details, change_rhythm, create, decide,
+    note_objective, open_missions, remove, remove_objective, save_objective,
+};
+
+const TEMPLATE: &str = "pages/dashboard/staff/tutoring.html";
+
+/// What the buttons and the forms change, for htmx.
+const PART: &str = "pages/dashboard/staff/_tutoring_content.html";
+
+/// What the templates call the page.
+const NAME: &str = "tutoring";
+
+const PATH: &str = "/tutoring";
+
+const MODULE: &str = "tutoring";
+
+/// The view of the path and the rhythm; the others are named by a tutoring.
+const PROGRAMS: &str = "programs";
+
+/// What the address asks of the view: the modal it opens with.
+#[derive(Default, Deserialize)]
+pub struct Asked {
+    /// `programs`: the objective edited, `new` for a new one.
+    item: Option<String>,
+    /// `programs`: the step of the new objective.
+    step: Option<String>,
+}
+
+/// What `pages/dashboard/staff/_tutoring_content.html` shows.
+#[derive(Serialize)]
+struct TutoringPage {
+    is_off: bool,
+    modules: String,
+    /// `home`, `programs` or `period`.
+    view: &'static str,
+    /// One of them, the view's; `None` when the bot doesn't answer.
+    home: Option<Home>,
+    programs: Option<Programs>,
+    period: Option<PeriodView>,
+    /// The home, where « back » leads.
+    back: String,
+    text: Texts,
+}
+
+pub async fn tutoring(
+    Extension(engine): Extension<AEngine>,
+    Query(asked): Query<Asked>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let view = request.get_path("view").unwrap_or_default().to_string();
+    show(&engine, &visit, request, &view, &asked).await
+}
+
+/// The view called `name`, or its part for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    name: &str,
+    asked: &Asked,
+) -> Result<Response, Failure> {
+    let Some((shell, page)) = load(engine, visit, name, asked).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    Ok(if is_from_htmx(&request.headers) {
+        render_page(request, PART, None, NAME, &page)
+    } else {
+        render_page(request, TEMPLATE, Some(&shell), NAME, &page)
+    })
+}
+
+/// `None` for a server the database doesn't know.
+async fn load(
+    engine: &AEngine,
+    visit: &Visit,
+    name: &str,
+    asked: &Asked,
+) -> Result<Option<(Shell, TutoringPage)>, Failure> {
+    let (shell, zone) = tokio::join!(
+        page_frame::load(engine, &visit.member, PATH),
+        visit.timezone(engine),
+    );
+    let Some((shell, state)) = shell? else {
+        return Ok(None);
+    };
+    let zone = zone?;
+    let id = visit.guild_id();
+    let is_off = state.is_off(MODULE);
+    let view = match name {
+        "" => "home",
+        PROGRAMS => "programs",
+        _ => "period",
+    };
+    let mut page = TutoringPage {
+        is_off,
+        modules: link_to(id, "/modules"),
+        view,
+        home: None,
+        programs: None,
+        period: None,
+        back: link_to(id, PATH),
+        text: texts(texts::TEXTS),
+    };
+    if !is_off {
+        match view {
+            "home" => page.home = home::load(visit, &zone).await,
+            "programs" => page.programs = programs::load(visit, asked).await,
+            _ => page.period = period::load(visit, name, &zone).await,
+        }
+    }
+    Ok(Some((shell, page)))
+}

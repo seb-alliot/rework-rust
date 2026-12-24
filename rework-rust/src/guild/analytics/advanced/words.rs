@@ -1,9 +1,10 @@
 //! The words written the most over thirty days.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{Reading, key_days_ago};
-use crate::entities::{
+use entities::{
     guild,
     guild_word_stat::{Column, Entity},
 };
@@ -11,7 +12,22 @@ use crate::entities::{
 const READ_DAYS: i64 = 30;
 const SHOWN: u64 = 60;
 
-pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownWords {
+    pub enabled: bool,
+    pub message_logging_enabled: bool,
+    pub backfill: Value,
+    pub top_words: Vec<ListedWord>,
+}
+
+#[derive(Serialize)]
+pub struct ListedWord {
+    pub word: String,
+    pub count: i64,
+}
+
+pub async fn read(reading: &Reading<'_>) -> Result<ShownWords, DbErr> {
     let settings = guild::Entity::find_by_id(reading.guild_id)
         .select_only()
         .columns([
@@ -35,17 +51,19 @@ pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
         .all(reading.db);
     let (settings, words) = tokio::try_join!(settings, words)?;
     let (enabled, recording, backfill) = settings.unwrap_or_default();
-    let words: Vec<Value> = words
+    let words: Vec<_> = words
         .into_iter()
-        .map(|(word, uses)| json!({ "word": word, "count": uses.unwrap_or(0) }))
+        .map(|(word, uses)| ListedWord {
+            word,
+            count: uses.unwrap_or(0),
+        })
         .collect();
-    Ok(json!({
-        "enabled": enabled,
-        "messageLoggingEnabled": recording,
-        // How far the messages already recorded were counted.
-        "backfill": backfill
+    Ok(ShownWords {
+        enabled,
+        message_logging_enabled: recording,
+        backfill: backfill
             .filter(|status| !status.is_null())
             .unwrap_or_else(|| json!({ "status": "NOT_STARTED" })),
-        "topWords": words,
-    }))
+        top_words: words,
+    })
 }

@@ -3,7 +3,7 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use crate::formulaires::shared::settings_parts::{ON, ids_sent, several_ids, toggle, written};
+use form_shared::settings_parts::{ON, field_text, ids_sent, several_ids, toggle};
 
 const SOURCE: &str = "sourceChannelId";
 /// `{server}:{channel}`, once for each server; empty for one left out.
@@ -24,7 +24,7 @@ impl NewChannelLink {
     /// What the bot's route reads. A channel that only sends needs others that only
     /// receive.
     pub fn body(&self) -> Value {
-        let own_mode = written(&self.form, "ownerMode");
+        let own_mode = field_text(&self.form, "ownerMode");
         let mode = if own_mode == "SEND_ONLY" {
             "RECEIVE_ONLY"
         } else {
@@ -42,12 +42,12 @@ impl NewChannelLink {
             })
             .collect();
         json!({
-            "sourceChannelId": written(&self.form, SOURCE),
-            "name": written(&self.form, "name"),
+            "sourceChannelId": field_text(&self.form, SOURCE),
+            "name": field_text(&self.form, "name"),
             "ownerMode": own_mode,
             "targets": targets,
-            "relayMode": written(&self.form, "relayMode"),
-            "createServerInvite": written(&self.form, INVITES) == ON,
+            "relayMode": field_text(&self.form, "relayMode"),
+            "createServerInvite": field_text(&self.form, INVITES) == ON,
         })
     }
 }
@@ -72,7 +72,7 @@ impl RuniqueForm for NewChannelLink {
             let why = t(&format!("dashboard.{why}")).into_owned();
             Err(StrMap::from([(field.to_string(), why)]))
         };
-        if written(&self.form, SOURCE).is_empty() {
+        if field_text(&self.form, SOURCE).is_empty() {
             return refused(SOURCE, "channel_links_err_source_required");
         }
         if ids_sent(&self.form, TARGETS).is_empty() {

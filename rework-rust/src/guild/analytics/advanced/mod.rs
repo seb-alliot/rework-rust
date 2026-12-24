@@ -13,18 +13,14 @@ mod words;
 use chrono::TimeDelta;
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 
-use super::{
-    Asked,
-    activity_heatmap::reading_zone,
-    enter_paid_analysis, kept_or_read,
-    periods::{key, moved, text_asked, today},
-    rounded,
-};
+use super::{Asked, enter_paid_analysis, kept_or_read, rounded, to_keep};
 use crate::{
-    common::{db::now, response::Failure},
-    entities::member_profile as profile,
-    guild::{access::InGuild, network::data_server},
+    activity::activity_heatmap::reading_zone,
+    reading::periods::{key, moved, text_asked, today},
 };
+use base::common::{database::db::now, web::response::Failure};
+use entities::member_profile as profile;
+use guild_core::{access::InGuild, network::data_server};
 
 const SECTIONS: [&str; 7] = [
     "retention",
@@ -78,16 +74,15 @@ pub async fn read(
             guild_id,
             data_id: &data_id,
         };
-        let read = match section {
-            "retention" => retention::read(&reading).await?,
-            "activity" => activity::read(&reading).await?,
-            "churn" => churn::read(&reading).await?,
-            "channels" => channels::read(&reading).await?,
-            "social" => social::read(&reading).await?,
-            "words" => words::read(&reading).await?,
-            _ => moderation::read(&reading, zone).await?,
-        };
-        Ok(read)
+        match section {
+            "retention" => to_keep(&retention::read(&reading).await?),
+            "activity" => to_keep(&activity::read(&reading).await?),
+            "churn" => to_keep(&churn::read(&reading).await?),
+            "channels" => to_keep(&channels::read(&reading).await?),
+            "social" => to_keep(&social::read(&reading).await?),
+            "words" => to_keep(&words::read(&reading).await?),
+            _ => to_keep(&moderation::read(&reading, zone).await?),
+        }
     })
     .await
 }

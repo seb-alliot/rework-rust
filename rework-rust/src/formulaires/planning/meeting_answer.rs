@@ -5,8 +5,8 @@ use runique::prelude::{
     *,
 };
 
-use super::plain_fields;
-use crate::formulaires::shared::settings_parts::written;
+use form_shared::sent_columns::as_typed;
+use form_shared::settings_parts::field_text;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -19,7 +19,7 @@ impl MeetingAnswer {
 
     /// What the bot reads.
     pub fn body(&self) -> Value {
-        json!({ "status": "EXCUSED", "note": written(&self.form, "note") })
+        json!({ "status": "EXCUSED", "note": field_text(&self.form, "note") })
     }
 }
 
@@ -27,7 +27,7 @@ impl FormAccess for MeetingAnswer {
     impl_form_access!();
 
     fn register_fields(form: &mut Forms) {
-        plain_fields(form, &["note"]);
+        as_typed(form, &["note"]);
     }
 }
 

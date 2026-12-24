@@ -4,11 +4,9 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
 use super::{ABSENCES, note, told};
-use crate::{
-    common::response::Failure,
-    entities::{staff_absence as absence, staff_member},
-    guild::{access::Own, features::sections::Sections, network::data_server},
-};
+use base::common::web::response::Failure;
+use entities::{staff_absence as absence, staff_member};
+use guild_core::{access::Own, features::sections::Sections, network::data_server};
 
 #[derive(Deserialize)]
 pub struct AbsenceInPath {

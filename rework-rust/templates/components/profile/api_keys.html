@@ -46,7 +46,7 @@
           hx-post="{{ here }}/api_keys/create?on={{ keys.server }}"
           hx-disabled-elt="find button[type=submit]"
           hidden>
-        <input type="hidden" name="runique_form" value="profile_key">
+        <input type="hidden" name="runique_form" value="new_api_key">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         {% <field id="key-name" label={text.pf_key_name_label}> %}
         <input class="input"

@@ -2,8 +2,8 @@
 use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
-use super::responses::{Question, Submission, written};
-use crate::pages::dashboard::shared::translated_texts::{text, text_with};
+use super::responses::{Question, Submission, answer_text};
+use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
 
 /// The written answers shown for a question: the file has them all.
 const MOST_WRITTEN: usize = 100;
@@ -81,14 +81,14 @@ impl Summary {
         let has_options = !question.options.is_empty()
             || ["multiple_choice", "dropdown", "checkboxes"].contains(&question.kind.as_str());
         if has_options {
-            summary.options = picked(&question.options, answers);
+            summary.options = picked_options(&question.options, answers);
         } else if question.kind == "number" {
             summary.figures = figures(answers);
         } else {
             summary.written = answers
                 .iter()
                 .take(MOST_WRITTEN)
-                .map(|answer| written(answer))
+                .map(|answer| answer_text(answer))
                 .collect();
         }
         summary
@@ -96,11 +96,11 @@ impl Summary {
 }
 
 /// The options of the question, then those answered before they were taken away.
-fn picked(options: &[String], answers: &[&Value]) -> Vec<Picked> {
+fn picked_options(options: &[String], answers: &[&Value]) -> Vec<Picked> {
     let mut counts: Vec<(String, usize)> = options.iter().map(|name| (name.clone(), 0)).collect();
     let each = answers.iter().flat_map(|answer| match answer {
-        Value::Array(all) => all.iter().map(written).collect(),
-        one => vec![written(one)],
+        Value::Array(all) => all.iter().map(answer_text).collect(),
+        one => vec![answer_text(one)],
     });
     for name in each {
         match counts.iter_mut().find(|(known, _)| *known == name) {
@@ -124,7 +124,7 @@ fn picked(options: &[String], answers: &[&Value]) -> Vec<Picked> {
 fn figures(answers: &[&Value]) -> Vec<Figure> {
     let numbers: Vec<f64> = answers
         .iter()
-        .filter_map(|answer| written(answer).trim().parse().ok())
+        .filter_map(|answer| answer_text(answer).trim().parse().ok())
         .collect();
     let sum: f64 = numbers.iter().sum();
     let average = (100.0 * sum / numbers.len().max(1) as f64).round() / 100.0;

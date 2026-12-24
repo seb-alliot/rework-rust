@@ -6,15 +6,14 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use super::{TUTORING, staff_line};
-use crate::{
-    common::{format::iso_date, response::Failure},
-    entities::{mentor_report as report, testing_period as period},
-    guild::{
-        absences::{rows, staff_by_id},
-        access::InGuild,
-        features::sections::{self, Sections},
-        network::data_server,
-    },
+use base::common::{web::response::Failure, writing::format::iso_date};
+use entities::{mentor_report as report, testing_period as period};
+use guild_core::{
+    access::InGuild,
+    features::sections::{self, Sections},
+    network::data_server,
+    staff_rows as rows,
+    staff_rows::staff_by_id,
 };
 
 /// `GET /testing-periods`: every period of the server, the latest first, for
@@ -71,7 +70,7 @@ pub async fn read(
     let periods: Vec<Value> = periods
         .iter()
         .map(|period| {
-            let reports: Vec<Value> = reports
+            let reports: Vec<_> = reports
                 .iter()
                 .filter(|report| report.period_id == period.id)
                 .map(|report| {
@@ -94,7 +93,7 @@ pub async fn read(
     Ok(Json(json!({ "periods": periods })).into_response())
 }
 
-pub(in crate::guild) fn shown_period(period: &period::Model) -> Value {
+pub fn shown_period(period: &period::Model) -> Value {
     json!({
         "id": period.id,
         "guildId": period.guild_id,
@@ -115,7 +114,7 @@ pub(in crate::guild) fn shown_period(period: &period::Model) -> Value {
     })
 }
 
-pub(in crate::guild) fn shown_report(report: &report::Model) -> Value {
+pub fn shown_report(report: &report::Model) -> Value {
     json!({
         "id": report.id,
         "testingPeriodId": report.period_id,

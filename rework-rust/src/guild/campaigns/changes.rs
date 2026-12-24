@@ -6,22 +6,24 @@ use runique::{prelude::*, translation::t};
 use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use super::{
-    CampaignInPath, enter, not_found,
-    sent_fields::{fields, ids, steps, wrong},
-    shown_with,
+    CampaignInPath, campaign_with_steps, enter, not_found,
+    sent_fields::{bad_request, fields, ids, steps},
 };
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::now, format::is_discord_id, request::JsonBody, response::Failure, sent_values::text,
+        database::db::now,
+        web::{request::JsonBody, response::Failure, sent_values::text},
+        writing::format::is_discord_id,
     },
-    discord::server,
-    entities::{
-        campaign::{self, CampaignStatus},
-        campaign_step::{self as step, CampaignDelivery, CampaignStepStatus},
-    },
-    guild::{access::InGuild, journal},
+    discord::server_content::server,
 };
+use entities::{
+    campaign::{self, CampaignStatus},
+    campaign_step as step,
+    campaign_step::{CampaignDelivery, CampaignStepStatus},
+};
+use guild_core::{access::InGuild, journal};
 
 /// `POST /campaigns`: a new campaign, which stays a draft until it is started.
 pub async fn create(
@@ -32,7 +34,7 @@ pub async fn create(
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
     if text(body.get("name")).is_empty() {
-        return Err(wrong(&t("api.campaign_name_missing")));
+        return Err(bad_request(&t("api.campaign_name_missing")));
     }
     let steps = steps(body.get("steps"))?;
     let mut row = fields(&body)?;
@@ -143,11 +145,11 @@ pub async fn change_status(
         Some("SCHEDULED") => CampaignStatus::Scheduled,
         Some("CANCELLED") => CampaignStatus::Cancelled,
         Some("DRAFT") => CampaignStatus::Draft,
-        _ => return Err(wrong(&t("api.campaign_status_refused"))),
+        _ => return Err(bad_request(&t("api.campaign_status_refused"))),
     };
     if wanted == CampaignStatus::Scheduled {
         if existing.start_at.is_none() {
-            return Err(wrong(&t("api.campaign_without_date")));
+            return Err(bad_request(&t("api.campaign_without_date")));
         }
         check_audience(&transaction, &existing).await?;
     }
@@ -227,7 +229,7 @@ async fn check_audience(
         .one(transaction)
         .await?;
     if direct_step.is_some() {
-        return Err(wrong(&t("api.campaign_direct_without_audience")));
+        return Err(bad_request(&t("api.campaign_direct_without_audience")));
     }
     Ok(())
 }
@@ -283,7 +285,7 @@ async fn with_steps(
         .order_by_asc(step::Column::Position)
         .all(transaction)
         .await?;
-    Ok(shown_with(campaign, &steps))
+    Ok(campaign_with_steps(campaign, &steps))
 }
 
 async fn note(engine: &AEngine, member: &InGuild, action: &str, details: &str) {

@@ -1,0 +1,30 @@
+[package]
+name = "page_administration"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+guild_core.workspace = true
+kotbo_administration.workspace = true
+page_channels_management.workspace = true
+page_member_space.workspace = true
+page_my_wrapped.workspace = true
+page_planning.workspace = true
+page_profile.workspace = true
+page_server_public_pages.workspace = true
+page_site.workspace = true
+pages_core.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true
+chrono-tz.workspace = true
+urlencoding.workspace = true

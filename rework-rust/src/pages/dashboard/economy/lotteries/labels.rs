@@ -1,8 +1,8 @@
 //! The offers and the prizes of a lottery, in words.
 use super::answer::{Answer, Item, Offer, Price, Prize};
-use crate::pages::dashboard::shared::{
-    assignable_roles::AssignableRoles,
-    translated_texts::{number, text, text_with},
+use pages_core::dashboard::shared::{
+    people::assignable_roles::AssignableRoles,
+    writing::translated_texts::{number, text, text_with},
 };
 
 pub struct Labels<'a> {

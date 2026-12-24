@@ -9,22 +9,21 @@ use runique::{
 };
 
 use super::{Asked, PATH, form::NewRow, roles, show, texts::TEXTS};
-use crate::{
-    common::response::Failure,
-    discord::server,
-    formulaires::reaction_roles::{RoleMenu, free_button},
-    pages::dashboard::{
-        community::bot_deeds::ask_bot,
-        shared::{
-            emojis::Emojis,
-            htmx_forms::{
-                check_action, is_from_htmx, moved_to, refused, telling_failure_in_page,
-                telling_in_page, why_refused,
-            },
+use base::{common::web::response::Failure, discord::server_content::server};
+use guild_reaction_roles::formulaires::{RoleMenu, free_button};
+use pages_core::dashboard::{
+    community::bot_deeds::ask_bot,
+    shared::{
+        discord::emojis::Emojis,
+        forms::htmx_forms::{
+            check_action, is_from_htmx, moved_to, refused, telling_failure_in_page,
+            telling_in_page, why_refused,
+        },
+        page::{
             member_visit::{OwnVisit, Visit, render_page},
             page_links::link_to,
-            translated_texts::{text, texts},
         },
+        writing::translated_texts::{text, texts},
     },
 };
 

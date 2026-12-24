@@ -10,11 +10,9 @@ use runique::{
 use sea_orm::ActiveValue::Unchanged;
 
 use super::DOUBLE_ACCOUNTS;
-use crate::{
-    cache::shared_with_bot::forget_server_at_once,
-    entities::dashboard_feature_config::{ActiveModel, Column, Entity},
-    guild::{access::InGuild, journal},
-};
+use base::cache::shared_with_bot::forget_server_at_once;
+use entities::dashboard_feature_config::{ActiveModel, Column, Entity};
+use guild_core::{access::InGuild, journal};
 
 /// Writes `settings` in place of those of the section; `false` when the server has
 /// no line for it. Whoever calls it has checked the rights of the member.
@@ -24,7 +22,7 @@ pub async fn change(
     settings: Map<String, Value>,
 ) -> Result<bool, DbErr> {
     let db = &engine.db;
-    if !write(db, &member.guild_id, settings).await? {
+    if !save_settings(db, &member.guild_id, settings).await? {
         return Ok(false);
     }
     let entry = journal::Entry {
@@ -39,7 +37,11 @@ pub async fn change(
     Ok(true)
 }
 
-async fn write(db: &ADb, guild_id: &str, settings: Map<String, Value>) -> Result<bool, DbErr> {
+async fn save_settings(
+    db: &ADb,
+    guild_id: &str,
+    settings: Map<String, Value>,
+) -> Result<bool, DbErr> {
     let line = Entity::find()
         .filter(Column::GuildId.eq(guild_id))
         .filter(Column::FeatureKey.eq(DOUBLE_ACCOUNTS))

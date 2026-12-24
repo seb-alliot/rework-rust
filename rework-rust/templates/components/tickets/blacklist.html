@@ -107,7 +107,7 @@
       hx-post="{{ here }}/blacklist/new"
       hx-disabled-elt="find button[type=submit]"
       data-ticket-ban>
-    <input type="hidden" name="runique_form" value="ticket_ban">
+    <input type="hidden" name="runique_form" value="blacklisted">
     {% csrf %}
     {% <field
         id="ban-member"

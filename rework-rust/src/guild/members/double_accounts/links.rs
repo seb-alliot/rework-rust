@@ -4,21 +4,21 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::{Doing, enter};
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{format::iso_date, response::Failure},
-    discord::server,
-    entities::{
-        linked_account::{ActiveModel, Column, Entity, LinkedAccountStatus, Model},
-        member_profile as profile,
-    },
-    guild::{
-        access::{InGuild, Own},
-        journal,
-        network::data_server,
-    },
-    notifications::sending::{self, Kind, Notice, Severity},
+    common::{web::response::Failure, writing::format::iso_date},
+    discord::server_content::server,
 };
+use entities::{
+    linked_account::{ActiveModel, Column, Entity, LinkedAccountStatus, Model},
+    member_profile as profile,
+};
+use guild_core::{
+    access::{InGuild, Own},
+    journal,
+    network::data_server,
+};
+use member_notifications::sending::{self, Kind, Notice, Severity};
 
 const JOURNAL: &str = "Membres";
 
@@ -43,7 +43,7 @@ pub async fn check_link_removal(db: &ADb, member: &InGuild) -> Result<(), Failur
     enter_as_moderator(db, member, Doing::Removing).await
 }
 
-fn row(link: &Model) -> Value {
+fn link_as_json(link: &Model) -> Value {
     json!({
         "id": link.id,
         "guildId": link.guild_id,
@@ -136,7 +136,7 @@ pub async fn read(
     let links: Vec<Value> = links
         .iter()
         .map(|link| {
-            let mut row = row(link);
+            let mut row = link_as_json(link);
             row["user1"] = shown(&link.user1_id);
             row["user2"] = shown(&link.user2_id);
             row

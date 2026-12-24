@@ -5,14 +5,14 @@ use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::tf};
 
 use super::{refused, rules};
-use crate::{
-    common::{
-        db::set_if_present,
+use base::common::{
+    database::db::set_if_present,
+    web::{
         response::Failure,
-        sent_values::{clamped, cut, date, length, text},
+        sent_values::{clamped, cut_text, date, length, text},
     },
-    entities::rpg_quest::{self, RpgQuestObjective as Objective, RpgQuestScope as Scope},
 };
+use entities::rpg_quest::{self, RpgQuestObjective as Objective, RpgQuestScope as Scope};
 
 const LONGEST_NAME: usize = 60;
 const LONGEST_DESCRIPTION: usize = 300;
@@ -70,7 +70,7 @@ impl Definition {
                 &tf("api.quest_name_too_long", &[LONGEST_NAME]),
             ));
         }
-        let description = cut(text(field("description")), LONGEST_DESCRIPTION);
+        let description = cut_text(text(field("description")), LONGEST_DESCRIPTION);
         if description.is_empty() {
             return Err(invalid("api.quest_description_missing"));
         }
@@ -103,7 +103,7 @@ impl Definition {
             conditions: field("conditions").map(rules::conditions),
             rewards: field("rewards").map(rules::rewards),
             prerequisite: field("prerequisiteQuestId").map(|id| {
-                let id = cut(text(Some(id)), LONGEST_ID);
+                let id = cut_text(text(Some(id)), LONGEST_ID);
                 (!id.is_empty()).then(|| id.to_string())
             }),
             active_from: field("activeFrom").map(date),

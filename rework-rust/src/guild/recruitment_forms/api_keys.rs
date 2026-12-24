@@ -5,15 +5,15 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use super::{Doing, FOR_GOOGLE, FormInPath, enter, not_found, refused};
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        crypto::{hex, random_bytes, sha256_hex},
-        response::Failure,
+        security::crypto::{hex, random_bytes, sha256_hex},
+        web::response::Failure,
     },
-    entities::{api_key, recruitment_form as form, staff_member},
-    guild::access::Own,
 };
+use entities::{api_key, recruitment_form as form, staff_member};
+use guild_core::access::Own;
 
 /// What a key may do: receive the answers of a form.
 const PERMISSIONS: [&str; 2] = ["recruitment:submit", "recruitment:webhook"];

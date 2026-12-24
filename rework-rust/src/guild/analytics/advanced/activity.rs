@@ -1,15 +1,14 @@
 //! How busy the server is: its active members by day, week and month, its
 //! last thirty days against the thirty before, and its records.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::Condition;
 use sea_query::Func;
 
 use super::{Reading, change, key_days_ago, percent};
-use crate::{
-    entities::{guild_daily_stat as day, member_daily_stat as stat},
-    guild::analytics::rounded,
-};
+use crate::rounded;
+use entities::{guild_daily_stat as day, member_daily_stat as stat};
 
 /// What thirty days add up to.
 #[derive(Default)]
@@ -36,6 +35,12 @@ impl Period {
             active: sum(|day| day.active_members) as f64 / days.len().max(1) as f64,
         }
     }
+}
+
+#[derive(Serialize)]
+pub struct ActivityOfDay {
+    pub date: String,
+    pub value: i32,
 }
 
 pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
@@ -74,9 +79,8 @@ pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
             "changePct": change(now as f64, before as f64),
         })
     };
-    let record = |best: Option<(String, i32)>| {
-        best.map(|(date, value)| json!({ "date": date, "value": value }))
-    };
+    let record =
+        |best: Option<(String, i32)>| best.map(|(date, value)| ActivityOfDay { date, value });
     let of_active = |count: i64| if mau > 0 { count } else { 0 };
     let written_and_spoken = now.messages + now.voice;
     Ok(json!({

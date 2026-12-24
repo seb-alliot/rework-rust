@@ -2,7 +2,7 @@
 //! and where.
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use crate::guild::economy::command_rules::{self, Rule, discord_ids};
+use super::rules::{self, Rule, discord_ids};
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -51,7 +51,7 @@ impl CommandRule {
     /// the server has. The channels it is blocked in stay: the page doesn't
     /// show them.
     pub async fn write(&self, db: &ADb, guild_id: &str, command: &str) -> Result<usize, DbErr> {
-        let mut rules = command_rules::of_server(db, guild_id).await?;
+        let mut rules = rules::of_server(db, guild_id).await?;
         let at = rules.iter().position(|rule| rule.command_name == command);
         let saved = at.map(|at| rules.remove(at));
         if self.text_of(CLEARS).is_empty() {
@@ -65,7 +65,7 @@ impl CommandRule {
             rules.push(rule);
         }
         rules.retain(|rule| !rule.is_blank());
-        command_rules::save(db, guild_id, &rules).await?;
+        rules::save(db, guild_id, &rules).await?;
         Ok(rules.len())
     }
 

@@ -6,9 +6,9 @@ use super::{
     leaderboards::{self, Line},
     navigation::Section,
 };
-use crate::pages::dashboard::{
-    economy::rpg::Known,
-    shared::translated_texts::{decimal, number, percent, text, text_with},
+use crate::Known;
+use pages_core::dashboard::shared::writing::translated_texts::{
+    decimal, number, percent, text, text_with,
 };
 
 const FIRST: usize = 5;

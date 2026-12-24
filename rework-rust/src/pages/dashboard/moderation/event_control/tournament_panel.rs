@@ -6,8 +6,8 @@ use super::{
     answer::{Entrant, Tournament},
     tournament_board::Board,
 };
-use crate::formulaires::events::SeedSwap;
-use crate::pages::dashboard::shared::translated_texts::{Texts, text, text_with, texts};
+use guild_events::formulaires::SeedSwap;
+use pages_core::dashboard::shared::writing::translated_texts::{Texts, text, text_with, texts};
 
 /// What `event_control.js` says.
 const SAID: &[&str] = &[

@@ -4,17 +4,13 @@ use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{EventInPath, kind_of};
-use crate::{
-    common::{format::iso_date, response::Failure},
-    entities::{
-        event::EventType,
-        event_ctf_challenge as challenge, event_ctf_solve as solve,
-        event_participant as participant,
-        event_quiz_question::{self as question, EventStatus},
-        event_quiz_response as response,
-    },
-    guild::access::InGuild,
+use base::common::{web::response::Failure, writing::format::iso_date};
+use entities::{
+    event::EventType, event_ctf_challenge as challenge, event_ctf_solve as solve,
+    event_participant as participant, event_quiz_question as question,
+    event_quiz_question::EventStatus, event_quiz_response as response,
 };
+use guild_core::access::InGuild;
 
 pub async fn read(
     Extension(engine): Extension<AEngine>,

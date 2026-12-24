@@ -2,7 +2,7 @@
 //! off together.
 use runique::{prelude::*, utils::aliases::ADb};
 
-use crate::guild::economy::command_rules;
+use super::rules;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -27,10 +27,10 @@ impl CommandSwitches {
         let switched: Vec<_> = names(&shown)
             .map(|name| (name, on.contains(&name)))
             .collect();
-        let mut rules = command_rules::of_server(db, guild_id).await?;
-        command_rules::switch(&mut rules, &switched);
+        let mut rules = rules::of_server(db, guild_id).await?;
+        rules::switch(&mut rules, &switched);
         rules.retain(|rule| !rule.is_blank());
-        command_rules::save(db, guild_id, &rules).await?;
+        rules::save(db, guild_id, &rules).await?;
         Ok(rules.len())
     }
 }

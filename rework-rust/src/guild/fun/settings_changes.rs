@@ -10,18 +10,20 @@ use runique::{
 use sea_orm::{ActiveValue, DatabaseTransaction, TransactionTrait};
 
 use super::{enter, games, note, number_to_guess, progress, settings};
-use crate::{
+use crate::formulaires::FunSettings;
+use base::{
     bot::relay::forward_to_bot,
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::read_column, request::json_and_request, response::Failure, sent_values::is_truthy,
+        database::db::read_column,
+        web::{request::json_and_request, response::Failure, sent_values::is_truthy},
     },
-    entities::{fun_game_state as state, guild as server_row},
-    formulaires::{fun::FunSettings, shared::why_refused},
-    guild::{self, access::InGuild, network::data_server},
 };
+use entities::{fun_game_state as state, guild as server_row};
+use form_shared::why_refused;
+use guild_core::{access::InGuild, network::data_server};
 
-fn wrong(why: &str) -> Failure {
+fn bad_request(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &t(why))
 }
 
@@ -37,7 +39,7 @@ fn changes_in(sent: &Value) -> Result<server_row::ActiveModel, Failure> {
         Some(seconds) => {
             let seconds = seconds
                 .as_f64()
-                .ok_or_else(|| wrong("api.confession_wait_invalid"))?;
+                .ok_or_else(|| bad_request("api.confession_wait_invalid"))?;
             Set(seconds.round().clamp(0.0, FunSettings::LONGEST_WAIT.into()) as i32)
         }
     };
@@ -45,12 +47,12 @@ fn changes_in(sent: &Value) -> Result<server_row::ActiveModel, Failure> {
         None => Ok(NotSet),
         Some(Value::Null) => Ok(Set(None)),
         Some(Value::String(id)) => Ok(Set(Some(id.clone()))),
-        Some(_) => Err(wrong("api.payload_invalid")),
+        Some(_) => Err(bad_request("api.payload_invalid")),
     };
     let punitive_mode = match sent.get("funPunitiveMode") {
         None => NotSet,
         Some(Value::Bool(is_on)) => Set(*is_on),
-        Some(_) => return Err(wrong("api.payload_invalid")),
+        Some(_) => return Err(bad_request("api.payload_invalid")),
     };
     let use_defaults = sent.get("funEmojiRiddleUseDefaults");
     Ok(server_row::ActiveModel {
@@ -169,7 +171,7 @@ pub async fn save(
     }
     let has_number_to_guess = form.has_number_to_guess();
     let transaction = db.begin().await?;
-    if let Err(form) = form.save(&transaction).await {
+    if let Err(form) = Box::pin(form.save(&transaction)).await {
         return Err(why_refused(form.forms()));
     }
     finish(
@@ -182,7 +184,7 @@ pub async fn save(
     .await
 }
 
-pub async fn write(
+pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
     request: http::Request<Body>,
@@ -194,7 +196,7 @@ pub async fn write(
         Err(refusal) => return Ok(refusal),
     };
     if !is_truthy(&sent) {
-        return Err(wrong("api.body_missing"));
+        return Err(bad_request("api.body_missing"));
     }
     let changes = changes_in(&sent)?;
     let before = Before::of(db, &member).await?;
@@ -212,7 +214,7 @@ pub async fn write(
         _ => false,
     };
     let transaction = db.begin().await?;
-    guild::save(&transaction, &member.guild_id, changes).await?;
+    guild_core::save(&transaction, &member.guild_id, changes).await?;
     finish(
         &engine,
         &member,

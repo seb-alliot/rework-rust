@@ -30,14 +30,16 @@ use self::{
     upgrades::Upgrades,
 };
 use super::Known;
-use crate::guild::economy::tower;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::shared::{
-    discord_text::{Piece, pieces},
-    emojis::Emojis,
-    measures::PageTab,
-    member_visit::Visit,
-    translated_texts::{self, Texts, text},
+use guild_economy::tower;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    discord::{
+        discord_text::{Piece, pieces},
+        emojis::Emojis,
+    },
+    figures::measures::PageTab,
+    page::member_visit::Visit,
+    writing::translated_texts::{self, Texts, text},
 };
 
 /// `/economy/tower`, as the bot answers it.

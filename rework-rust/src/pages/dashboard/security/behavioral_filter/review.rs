@@ -6,13 +6,11 @@ use chrono::{DateTime, Utc};
 use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
-use super::whole;
-use crate::pages::dashboard::{
-    security::settings_cards::Config,
-    shared::{
-        form_choices::{Choice, channel_name},
-        translated_texts::{ago, text, text_with},
-    },
+use super::whole_number_in;
+use page_settings_cards::Config;
+use pages_core::dashboard::shared::{
+    forms::form_choices::{Choice, channel_name},
+    writing::translated_texts::{ago, text, text_with},
 };
 
 /// A detection, as `/raid-protection/spam/samples` lists it.
@@ -100,9 +98,9 @@ impl Review {
         let samples = samples
             .into_iter()
             .map(|sample| {
-                let tone = if sample.score >= whole(config, "timeoutThreshold") as f64 {
+                let tone = if sample.score >= whole_number_in(config, "timeoutThreshold") as f64 {
                     "high"
-                } else if sample.score >= whole(config, "deleteThreshold") as f64 {
+                } else if sample.score >= whole_number_in(config, "deleteThreshold") as f64 {
                     "mid"
                 } else {
                     "low"

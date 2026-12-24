@@ -5,21 +5,17 @@ use runique::{
 };
 
 use super::{Asked, PATH, Tab, show};
-use crate::{
-    common::{request::JsonBody, response::Failure},
-    formulaires::analytics::PulseWatch,
-    guild::{
-        access::Own,
-        analytics::{alerts, pulse as scores},
-    },
-    pages::dashboard::{
-        communication::answers::written_by,
-        shared::{
-            htmx_forms::{check_action, is_from_htmx, refused, saying, why_refused},
-            member_visit::Visit,
-            opened_page::OpenedPage,
-            translated_texts::{text, text_with},
+use base::common::web::{request::JsonBody, response::Failure};
+use guild_analytics::{formulaires::PulseWatch, kept::alerts, pulse as scores};
+use guild_core::access::Own;
+use pages_core::dashboard::{
+    communication::answers::written_by,
+    shared::{
+        forms::htmx_forms::{
+            check_action, is_from_htmx, refused, why_refused, with_failure_message,
         },
+        page::{member_visit::Visit, opened_page::OpenedPage},
+        writing::translated_texts::{text, text_with},
     },
 };
 
@@ -91,5 +87,5 @@ async fn answer(
         _ => Tab::Apercu,
     };
     let page = show(engine, visit, request, tab, &opened.asked::<Asked>()).await?;
-    Ok(saying(page, &said))
+    Ok(with_failure_message(page, &said))
 }

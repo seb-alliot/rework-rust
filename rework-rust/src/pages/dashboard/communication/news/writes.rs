@@ -7,21 +7,23 @@ use runique::{
 };
 
 use super::{Asked, CHANNELS_TAB, PATH, show};
-use crate::{
-    common::response::Failure,
-    formulaires::news::{ArticleContent, CategoryLink},
-    guild::news::changes,
-    pages::dashboard::{
-        communication::answers::ask_bot,
-        shared::{
-            htmx_forms::{
-                check_action, is_from_htmx, leaving_for, moved_to, refused, telling_in_page,
-                why_refused,
-            },
+use base::common::web::response::Failure;
+use guild_news::{
+    changes,
+    formulaires::{ArticleContent, CategoryLink},
+};
+use pages_core::dashboard::{
+    communication::answers::ask_bot,
+    shared::{
+        forms::htmx_forms::{
+            check_action, is_from_htmx, leaving_for, moved_to, refused, telling_in_page,
+            why_refused,
+        },
+        page::{
             member_visit::{OwnVisit, Visit},
             page_links::link_to,
-            translated_texts::text,
         },
+        writing::translated_texts::text,
     },
 };
 

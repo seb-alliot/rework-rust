@@ -3,19 +3,14 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
-use super::{floors, floors_of, settings, settings_shown};
-use crate::{
-    common::{
-        db::{create_or_change, now},
-        request::JsonBody,
-        response::Failure,
-    },
-    entities::rpg_tower_config::{ActiveModel, Column, Model},
-    guild::{
-        access::InGuild,
-        economy::{enter, refused, written},
-    },
+use super::{floors, floors_of, settings_shown};
+use crate::{enter, formulaires::TowerSettings, record_write, refused};
+use base::common::{
+    database::db::{create_or_change, now},
+    web::{request::JsonBody, response::Failure},
 };
+use entities::rpg_tower_config::{ActiveModel, Column, Model};
+use guild_core::access::InGuild;
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 
@@ -25,7 +20,7 @@ fn answer(tower: &Model) -> Response {
 }
 
 /// `POST /economy/tower`.
-pub async fn write(
+pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
     JsonBody(body): JsonBody,
@@ -37,13 +32,13 @@ pub async fn write(
     }
     let row = ActiveModel {
         guild_id: Set(member.guild_id.clone()),
-        ..settings::columns(&body).map_err(|why| Failure::refused(WRONG, &why))?
+        ..TowerSettings::read(&body).map_err(|why| Failure::refused(WRONG, &why))?
     };
     let tower = create_or_change(db, row, &[Column::GuildId]).await?;
 
     let state = if tower.enabled { "ouverte" } else { "fermée" };
     let details = format!("{} ({state}, mode {})", tower.name, tower.entry_mode);
-    written(&engine, &member, "Manuel", "Réglages de la Tour", &details).await;
+    record_write(&engine, &member, "Manuel", "Réglages de la Tour", &details).await;
     Ok(answer(&tower))
 }
 
@@ -71,7 +66,7 @@ pub async fn draw(
     let row = ActiveModel {
         guild_id: Set(member.guild_id.clone()),
         layout_enabled: Set(true),
-        layouts: Set(json!(floors::shown(&drawn))),
+        layouts: Set(json!(floors::floors_as_json(&drawn))),
         // The only map of an older tower: the floors take its place.
         layout: Set(None),
         // The bot reads the floors again when this date moves.
@@ -81,6 +76,6 @@ pub async fn draw(
     let tower = create_or_change(db, row, &[Column::GuildId]).await?;
 
     let details = floors::counted(&drawn);
-    written(&engine, &member, "Manuel", "Étages de la Tour", &details).await;
+    record_write(&engine, &member, "Manuel", "Étages de la Tour", &details).await;
     Ok(answer(&tower))
 }

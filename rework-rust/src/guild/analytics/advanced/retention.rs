@@ -1,7 +1,7 @@
 //! Who stays: the arrivals of each week, those who come back after a long
 //! silence, and what each invitation leaves.
 use chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
 use runique::prelude::*;
 use sea_orm::{Condition, ExprTrait, QueryTrait};
 use sea_query::{
@@ -9,29 +9,44 @@ use sea_query::{
 };
 
 use super::{Reading, days_ago, key_days_ago, percent};
-use crate::{
-    common::db::now,
-    entities::{member_daily_stat as stat, member_invite as invite, member_profile as profile},
-    guild::analytics::periods::days_long,
-};
+use crate::reading::periods::days_long;
+use base::common::database::db::now;
+use entities::{member_daily_stat as stat, member_invite as invite, member_profile as profile};
 
 const COHORT_DAYS: i64 = 84;
 const SOURCE_DAYS: i64 = 90;
 const MOST_SOURCES: u64 = 10;
 
-pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownRetention {
+    pub cohorts: Vec<ShownCohort>,
+    pub returning_members: i64,
+    pub retention_by_source: Vec<ListedSource>,
+}
+
+pub async fn read(reading: &Reading<'_>) -> Result<ShownRetention, DbErr> {
     let (cohorts, returning, sources) =
         tokio::try_join!(cohorts(reading), returning(reading), sources(reading))?;
-    Ok(json!({
-        "cohorts": cohorts,
-        "returningMembers": returning,
-        "retentionBySource": sources,
-    }))
+    Ok(ShownRetention {
+        cohorts,
+        returning_members: returning,
+        retention_by_source: sources,
+    })
+}
+
+#[derive(Serialize)]
+pub struct ShownCohort {
+    pub week: String,
+    pub joined: i64,
+    pub d1: Option<i64>,
+    pub d7: Option<i64>,
+    pub d30: Option<i64>,
 }
 
 /// Week by week, the share of the arrivals still there a day, a week and a
 /// month later; `null` for a week too recent to tell.
-async fn cohorts(reading: &Reading<'_>) -> Result<Vec<Value>, DbErr> {
+async fn cohorts(reading: &Reading<'_>) -> Result<Vec<ShownCohort>, DbErr> {
     let joined_at = || Expr::col(profile::Column::GuildJoinedAt);
     let count = || Func::count(Expr::col(Asterisk));
     let stayed = |days: i64| {
@@ -72,13 +87,13 @@ async fn cohorts(reading: &Reading<'_>) -> Result<Vec<Value>, DbErr> {
             let share = |stayed: i64, days: i64| {
                 (joined > 0 && week <= now - TimeDelta::days(days)).then(|| percent(stayed, joined))
             };
-            json!({
-                "week": week.format("%Y-%m-%d").to_string(),
-                "joined": joined,
-                "d1": share(a_day, 0),
-                "d7": share(a_week, 7),
-                "d30": share(a_month, 30),
-            })
+            ShownCohort {
+                week: week.format("%Y-%m-%d").to_string(),
+                joined,
+                d1: share(a_day, 0),
+                d7: share(a_week, 7),
+                d30: share(a_month, 30),
+            }
         })
         .collect())
 }
@@ -122,9 +137,18 @@ async fn returning(reading: &Reading<'_>) -> Result<i64, DbErr> {
     }
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedSource {
+    pub invite_code: String,
+    pub inviter_tag: Option<String>,
+    pub joined: i64,
+    pub retention_rate: i64,
+}
+
 /// The ten invitations that brought the most members, and the share of them
 /// still there.
-async fn sources(reading: &Reading<'_>) -> Result<Vec<Value>, DbErr> {
+async fn sources(reading: &Reading<'_>) -> Result<Vec<ListedSource>, DbErr> {
     let count = || Func::count(Expr::col(Asterisk));
     let still_there = Condition::all().add(invite::Column::LeftAt.is_null());
     let rows = invite::Entity::find()
@@ -144,13 +168,11 @@ async fn sources(reading: &Reading<'_>) -> Result<Vec<Value>, DbErr> {
         .await?;
     Ok(rows
         .into_iter()
-        .map(|(code, inviter, joined, stayed)| {
-            json!({
-                "inviteCode": code.as_deref().unwrap_or("inconnu"),
-                "inviterTag": inviter,
-                "joined": joined,
-                "retentionRate": percent(stayed, joined),
-            })
+        .map(|(code, inviter, joined, stayed)| ListedSource {
+            invite_code: code.as_deref().unwrap_or("inconnu").to_string(),
+            inviter_tag: inviter,
+            joined,
+            retention_rate: percent(stayed, joined),
         })
         .collect())
 }

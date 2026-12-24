@@ -1,21 +1,22 @@
 //! What the community does: its levels, its invitations, its economy, its
 //! tickets, its events and the polls of its staff.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
 use sea_orm::Condition;
 use sea_query::{Asterisk, Func, FunctionCall};
 
 use super::{MOST_LISTED, Reading, Section, percent};
-use crate::{
-    common::{db::read_column, format::iso_date, sent_values::date_in},
-    entities::{
-        economy_config,
-        event::{self, EventStatus, EventType},
-        guild_invite, level_config, member_invite, member_level, rpg_profile,
-        staff_poll::{self as poll, PollStatus},
-        staff_poll_vote as vote,
-        ticket::{self, TicketStatus},
-    },
+use base::common::{
+    database::db::read_column, web::sent_values::date_in, writing::format::iso_date,
+};
+use entities::{
+    economy_config,
+    event::{self, EventStatus, EventType},
+    guild_invite, level_config, member_invite, member_level, rpg_profile, staff_poll as poll,
+    staff_poll::PollStatus,
+    staff_poll_vote as vote,
+    ticket::{self, TicketStatus},
 };
 
 fn count() -> FunctionCall {
@@ -157,6 +158,17 @@ pub(super) async fn tickets(reading: &Reading<'_>) -> Section {
     }))
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedUpcoming<'a> {
+    pub id: &'a str,
+    pub title: &'a str,
+    #[serde(rename = "type")]
+    pub kind: &'a str,
+    pub status: &'a str,
+    pub starts_at: Option<String>,
+}
+
 pub(super) async fn events(reading: &Reading<'_>) -> Section {
     use event::{Column, Entity};
     type Row = (
@@ -196,20 +208,29 @@ pub(super) async fn events(reading: &Reading<'_>) -> Section {
         })
         .collect();
     upcoming.sort_by_key(|(starts_at, _)| (starts_at.is_none(), *starts_at));
-    let upcoming: Vec<Value> = upcoming
+    let upcoming: Vec<_> = upcoming
         .into_iter()
         .take(MOST_LISTED as usize)
-        .map(|(starts_at, (id, title, kind, status, ..))| {
-            json!({
-                "id": id,
-                "title": title,
-                "type": kind.db_value(),
-                "status": status.db_value(),
-                "startsAt": starts_at.as_ref().map(iso_date),
-            })
-        })
+        .map(
+            |(starts_at, (id, title, kind, status, ..))| ListedUpcoming {
+                id,
+                title,
+                kind: kind.db_value(),
+                status: status.db_value(),
+                starts_at: starts_at.as_ref().map(iso_date),
+            },
+        )
         .collect();
     Ok(json!({ "total": rows.len(), "upcoming": upcoming }))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedLatest<'a> {
+    pub id: &'a str,
+    pub title: &'a str,
+    pub closes_at: Option<String>,
+    pub vote_count: i64,
 }
 
 pub(super) async fn polls(reading: &Reading<'_>) -> Section {
@@ -246,15 +267,13 @@ pub(super) async fn polls(reading: &Reading<'_>) -> Section {
             .await?;
         votes.extend(found);
     }
-    let latest: Vec<Value> = latest
+    let latest: Vec<_> = latest
         .iter()
-        .map(|(id, title, closes_at)| {
-            json!({
-                "id": id,
-                "title": title,
-                "closesAt": closes_at.as_ref().map(iso_date),
-                "voteCount": votes.get(id).copied().unwrap_or(0),
-            })
+        .map(|(id, title, closes_at)| ListedLatest {
+            id,
+            title,
+            closes_at: closes_at.as_ref().map(iso_date),
+            vote_count: votes.get(id).copied().unwrap_or(0),
         })
         .collect();
     Ok(json!({ "openCount": counted.unwrap_or(0), "open": latest }))

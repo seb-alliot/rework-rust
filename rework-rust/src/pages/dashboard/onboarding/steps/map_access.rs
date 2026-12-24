@@ -3,18 +3,14 @@
 //! the page read.
 use runique::{prelude::*, translation::Lang};
 
-use crate::{
-    common::response::Failure,
-    guild::language,
-    pages::dashboard::{
-        onboarding::{preview_text::example_pieces, screen_frame::Frame},
-        shared::{
-            discord_text::Piece,
-            member_visit::Visit,
-            route_answers::read_answer,
-            translated_texts::{Texts, text, texts},
-        },
-    },
+use crate::{preview_text::example_pieces, screen_frame::Frame};
+use base::common::web::response::Failure;
+use guild_core::language;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    discord::discord_text::Piece,
+    page::member_visit::Visit,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/map-access.html";
@@ -117,7 +113,7 @@ struct ServerLanguage {
     locale: String,
 }
 
-pub async fn part(visit: Visit) -> Result<Response, Failure> {
+pub async fn show_map_access(visit: Visit) -> Result<Response, Failure> {
     let language =
         read_answer::<ServerLanguage>(language::read(visit.engine(), visit.member.clone()))
             .await

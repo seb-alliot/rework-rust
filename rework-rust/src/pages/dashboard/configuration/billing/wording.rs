@@ -6,7 +6,7 @@ use runique::{
     translation::current_lang,
 };
 
-use crate::pages::dashboard::shared::translated_texts::{number, text, text_with};
+use pages_core::dashboard::shared::writing::translated_texts::{number, text, text_with};
 
 const MONTHS: [&str; 12] = [
     "janvier",

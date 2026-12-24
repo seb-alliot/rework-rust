@@ -4,9 +4,9 @@
 use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
-use crate::common::{
-    format::strings_in,
-    sent_values::{at_least, cut, number, text},
+use base::common::{
+    web::sent_values::{at_least, cut_text, number, text},
+    writing::format::strings_in,
 };
 
 const MOST_CHOICES: usize = 25;
@@ -138,7 +138,7 @@ pub fn rewards(sent: &Value) -> Option<Value> {
 fn reward(sent: &Value) -> Option<Reward> {
     let field = |name: &str| sent.get(name);
     let short_id = |name: &str| {
-        let id = cut(text(field(name)), LONGEST_ID);
+        let id = cut_text(text(field(name)), LONGEST_ID);
         (!id.is_empty()).then(|| id.to_string())
     };
     let discord_id = |name: &str| {
@@ -163,7 +163,7 @@ fn reward(sent: &Value) -> Option<Reward> {
             giveaway_id: short_id("giveawayId")?,
         },
         "MESSAGE" => {
-            let content = cut(text(field("content")), LONGEST_MESSAGE);
+            let content = cut_text(text(field("content")), LONGEST_MESSAGE);
             if content.is_empty() {
                 return None;
             }
@@ -205,7 +205,7 @@ fn keywords(sent: &Value) -> Vec<String> {
     };
     listed
         .into_iter()
-        .map(|word| cut(word.trim(), LONGEST_KEYWORD))
+        .map(|word| cut_text(word.trim(), LONGEST_KEYWORD))
         .filter(|word| !word.is_empty())
         .take(MOST_CHOICES)
         .map(str::to_string)

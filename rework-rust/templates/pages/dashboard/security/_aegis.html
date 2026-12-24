@@ -229,7 +229,7 @@
               hx-disabled-elt="find .save-bar button[type=submit]"
               data-saved="{{ text.aegis_saved }}"
               data-guards>
-            {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+            {% form.aegis_form.runique_form %}{% form.aegis_form.csrf_token %}
             <fieldset class="aegis-grid settings-form"
                       {% if not content.may_edit %}disabled{% endif %}>
                 <div class="aegis-col">
@@ -421,7 +421,7 @@
               hx-disabled-elt="find .save-bar button[type=submit]"
               data-saved="{{ text.aegis_saved }}"
               data-guards>
-            {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+            {% form.aegis_form.runique_form %}{% form.aegis_form.csrf_token %}
                 <fieldset class="aegis-grid aegis-grid--3 aegis-modules settings-form"
                           {% if not content.may_edit %}disabled{% endif %}>
                     {% for card in content.modules %}{{ <settings_card card={card} /> }}{% endfor %}

@@ -6,9 +6,7 @@ use runique::prelude::{
     *,
 };
 
-use crate::formulaires::shared::settings_parts::{
-    id_sent, numbers_sent, toggle, toggles_sent, written,
-};
+use form_shared::settings_parts::{field_text, id_sent, numbers_sent, toggle, toggles_sent};
 
 const TOGGLES: [&str; 4] = [
     "verificationEnabled",
@@ -62,7 +60,7 @@ impl IdentityCheck {
         let form = &self.form;
         let mut settings = toggles_sent(form, &TOGGLES);
         for name in TEXTS {
-            settings.insert(name.to_string(), json!(written(form, name)));
+            settings.insert(name.to_string(), json!(field_text(form, name)));
         }
         for name in PLACES {
             settings.insert(name.to_string(), id_sent(form, name));
@@ -71,7 +69,7 @@ impl IdentityCheck {
             settings.extend(toggles_sent(form, &WARN_TOGGLES));
             settings.extend(numbers_sent(form, &[WEIGHT]));
             for name in WARN_TEXTS {
-                settings.insert(name.to_string(), json!(written(form, name)));
+                settings.insert(name.to_string(), json!(field_text(form, name)));
             }
             for name in LIMITS {
                 let limit = numbers_sent(form, &[name]).remove(name);

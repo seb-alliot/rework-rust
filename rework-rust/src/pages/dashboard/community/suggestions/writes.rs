@@ -8,17 +8,19 @@ use runique::{
 };
 
 use super::{Asked, PATH, show};
-use crate::{
-    common::response::Failure,
-    formulaires::suggestions::{SuggestionDecision, SuggestionSettings},
-    pages::dashboard::{
-        community::bot_deeds::ask_bot,
-        shared::{
-            htmx_forms::{check_action, is_from_htmx, refused, saying, why_refused},
+use base::common::web::response::Failure;
+use guild_suggestions::formulaires::{SuggestionDecision, SuggestionSettings};
+use pages_core::dashboard::{
+    community::bot_deeds::ask_bot,
+    shared::{
+        forms::htmx_forms::{
+            check_action, is_from_htmx, refused, why_refused, with_failure_message,
+        },
+        page::{
             member_visit::{OwnVisit, Visit},
             opened_page::OpenedPage,
-            translated_texts::{text, text_with},
         },
+        writing::translated_texts::{text, text_with},
     },
 };
 
@@ -92,7 +94,10 @@ pub async fn refresh_messages(
     if !is_from_htmx(&request.headers) {
         return Ok(opened.again(&request, &said).await);
     }
-    Ok(saying(StatusCode::NO_CONTENT.into_response(), &said))
+    Ok(with_failure_message(
+        StatusCode::NO_CONTENT.into_response(),
+        &said,
+    ))
 }
 
 /// The tab the form was sent from, which says `said`; or why it was refused.
@@ -113,5 +118,5 @@ async fn answer(
     }
     let asked = opened.asked::<Asked>();
     let page = show(engine, visit, request, &opened.tab, &asked).await?;
-    Ok(saying(page, &said))
+    Ok(with_failure_message(page, &said))
 }

@@ -2,14 +2,16 @@
 use runique::prelude::*;
 
 use super::Known;
-use crate::guild::economy::guilds;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::shared::{
-    discord_text::{Piece, pieces},
-    emojis::Emojis,
-    form_choices::SelectOption,
-    page_links::link_to,
-    translated_texts::{number, text_with},
+use guild_economy::people::guilds;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    discord::{
+        discord_text::{Piece, pieces},
+        emojis::Emojis,
+    },
+    forms::form_choices::SelectOption,
+    page::page_links::link_to,
+    writing::translated_texts::{number, text_with},
 };
 
 /// `/economy/guilds`, as the bot answers it, the best first.
@@ -193,7 +195,7 @@ impl Card {
                     &[("members", &members), ("treasury", &treasury)],
                 ),
                 word_label: text_with("eco_reset_confirm_label", &[("word", &guild.name)]),
-                pattern: literally(&guild.name),
+                pattern: escaped_pattern(&guild.name),
             },
         }
     }
@@ -268,7 +270,7 @@ impl Form {
 }
 
 /// A `pattern` that takes `word` as it is written, with spaces around it.
-fn literally(word: &str) -> String {
+fn escaped_pattern(word: &str) -> String {
     let mut pattern = r"\s*".to_owned();
     for letter in word.trim().chars() {
         if r"\^$.*+?()[]{}|/".contains(letter) {

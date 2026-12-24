@@ -11,18 +11,13 @@ use super::{
     staff_line,
     trial_periods::{shown_period, shown_report},
 };
-use crate::{
-    common::{format::iso_date, response::Failure},
-    entities::{
-        member_profile as profile, mentor_report as report, staff_absence as absence,
-        testing_period::{self as period, TestingPeriodStatus},
-        tutoring_checklist_progress as progress, tutoring_item as objective, tutoring_log as log,
-    },
-    guild::{
-        absences::{rows, staff_by_id},
-        access::InGuild,
-    },
+use base::common::{web::response::Failure, writing::format::iso_date};
+use entities::{
+    member_profile as profile, mentor_report as report, staff_absence as absence,
+    testing_period as period, testing_period::TestingPeriodStatus,
+    tutoring_checklist_progress as progress, tutoring_item as objective, tutoring_log as log,
 };
+use guild_core::{access::InGuild, staff_rows as rows, staff_rows::staff_by_id};
 
 /// The state of an objective nobody touched yet.
 const UNCHECKED: &str = "UNCHECKED";
@@ -194,32 +189,32 @@ async fn in_full(
                 .filter(|state| state.period_id == tutoring.id)
                 .map(|state| (state.item_id.as_str(), state))
                 .collect();
-            let checklist_progress: Vec<Value> = states
+            let checklist_progress: Vec<_> = states
                 .iter()
                 .filter(|state| state.period_id == tutoring.id)
                 .map(|state| {
                     let mut shown = shown_state(state);
                     shown["item"] = objective_by_id
                         .get(state.item_id.as_str())
-                        .map(|objective| objectives::shown(objective))
+                        .map(|objective| objectives::objective_as_json(objective))
                         .into();
                     shown
                 })
                 .collect();
-            let full_checklist: Vec<Value> = objectives
+            let full_checklist: Vec<_> = objectives
                 .iter()
                 .filter(|objective| applies_to(objective, tutoring))
                 .map(|objective| {
                     let state = own_states.get(objective.id.as_str());
                     json!({
-                        "item": objectives::shown(objective),
+                        "item": objectives::objective_as_json(objective),
                         "state": state.map_or(UNCHECKED.into(), |state| json!(state.state.db_value())),
                         "completedAt": state.and_then(|state| state.completed_at.as_ref().map(iso_date)),
                         "completedByUserId": state.and_then(|state| state.completed_by_user_id.as_deref()),
                     })
                 })
                 .collect();
-            let reports: Vec<Value> = reports
+            let reports: Vec<_> = reports
                 .iter()
                 .filter(|report| report.period_id == tutoring.id)
                 .take(if shows.every_report { usize::MAX } else { 1 })
@@ -231,7 +226,7 @@ async fn in_full(
                 .map(|(seconds, sessions)| {
                     json!({ "voiceTimeSeconds": seconds, "voiceSessionCount": sessions })
                 });
-            let absences: Vec<Value> = absences
+            let absences: Vec<_> = absences
                 .iter()
                 .filter(|absence| absence.staff_user_id == tutoring.staff_user_id)
                 .take(shows.absences)

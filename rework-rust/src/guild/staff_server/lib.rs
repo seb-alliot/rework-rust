@@ -1,0 +1,69 @@
+//! `/api/dashboard/guilds/{guild_id}/staff-server`: the server the staff
+//! works on, linked to the community's, and which role of one stands for
+//! which role of the other.
+//!
+//! Linking a server and giving its roles out again stay with the bot: they
+//! grant roles on Discord.
+pub mod channels;
+pub mod formulaires;
+pub mod inherited_plan;
+pub mod linked_servers;
+pub mod links;
+pub mod role_mappings;
+mod routes;
+
+pub use routes::routes;
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use sea_orm::Condition;
+
+use base::common::web::response::Failure;
+use entities::staff_server_link as link;
+use guild_core::{
+    access::InGuild,
+    features::{
+        rights::Rights,
+        sections::{self, Sections},
+    },
+};
+
+/// The module, and its section.
+const STAFF_SERVER: &str = "staff_server";
+
+/// Refuses a server where the module is off and a member who may not change
+/// the settings of the section.
+async fn enter_to_configure(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member, |rights| rights.can_configure).await
+}
+
+/// The same for a member who may not delete in the section.
+async fn enter_to_remove(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member, |rights| rights.can_delete).await
+}
+
+async fn enter(db: &ADb, member: &InGuild, needed: fn(Rights) -> bool) -> Result<(), Failure> {
+    let rights = Sections::of(db, member, STAFF_SERVER)
+        .await?
+        .rights(STAFF_SERVER);
+    if member.access.can_manage_settings() || needed(rights) {
+        Ok(())
+    } else {
+        Err(sections::admins_only())
+    }
+}
+
+/// Refuses a link that has neither end on the member's server: its
+/// identifier alone would let the staff of another server decide here.
+async fn own_link(db: &ADb, guild_id: &str, link_id: &str) -> Result<(), Failure> {
+    let ends = Condition::any()
+        .add(link::Column::MainGuildId.eq(guild_id))
+        .add(link::Column::StaffGuildId.eq(guild_id));
+    let found = link::Entity::find_by_id(link_id)
+        .filter(ends)
+        .count(db)
+        .await?;
+    if found == 0 {
+        let why = t("api.staff_link_not_found");
+        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
+    }
+    Ok(())
+}

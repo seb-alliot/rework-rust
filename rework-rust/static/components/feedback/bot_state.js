@@ -1,6 +1,6 @@
 // The banner saying the bot doesn't answer (`includes/bot_state.html`). htmx asks for
 // it from time to time; also at once when an answer of the server says otherwise than
-// the page (`X-Kotbo-Bot`, `src/bot/presence.rs`).
+// the page (`X-Kotbo-Bot`, `src/base/bot/presence.rs`).
 const place = document.querySelector('[data-bot-state]');
 
 if (place) {

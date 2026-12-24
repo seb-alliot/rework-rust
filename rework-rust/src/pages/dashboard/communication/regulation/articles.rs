@@ -1,12 +1,12 @@
 //! The articles of the rules, and the channel they are published in.
 use runique::prelude::*;
 
-use crate::pages::dashboard::{
+use pages_core::dashboard::{
     layout::page_frame::RulesSettings,
     shared::{
-        discord_text::{Piece, pieces},
-        form_choices::{Choice, channel_name, keeping},
-        translated_texts::{text, text_with, without_custom_emoji},
+        discord::discord_text::{Piece, pieces},
+        forms::form_choices::{Choice, channel_name, with_missing_choices},
+        writing::translated_texts::{text, text_with, without_custom_emoji},
     },
 };
 
@@ -102,7 +102,7 @@ impl Rules {
             } else {
                 text("regulation_pub_unpublished")
             },
-            channels: keeping(channels, &[&saved_channel], "#"),
+            channels: with_missing_choices(channels, &[&saved_channel], "#"),
             channel_id: own.clone(),
             unready: unready.map(text),
             count: text_with(

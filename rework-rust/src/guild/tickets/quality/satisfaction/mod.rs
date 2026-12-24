@@ -1,0 +1,187 @@
+//! `/api/dashboard/guilds/{guild_id}/satisfaction`: what the members think of
+//! the support once their ticket is closed, overall, by staff member, over
+//! time and one review after the other.
+mod one_staff_member;
+mod reader;
+mod reviews;
+mod trend;
+
+use runique::prelude::Serialize;
+use runique::prelude::{serde_json::Value, *};
+
+use base::{common::web::response::Failure, discord::people::identities::once_each};
+use entities::ticket_satisfaction::{Column, Entity};
+use guild_core::access::InGuild;
+use reader::{Review, enter, people, shown_person};
+use reviews::COMMENTS_EACH;
+
+pub use one_staff_member::read_of_staff;
+pub use reviews::read_reviews;
+pub use trend::read_trend;
+
+/// The reviews listed on the page of all of them.
+const RECENT: u64 = 50;
+
+/// The comments read to show `COMMENTS_EACH` under each staff member.
+const COMMENTS_READ: u64 = 300;
+
+const MOST_COUNTED: u64 = 50_000;
+
+/// The mean of `count` ratings that add up to `sum`, `None` without any.
+fn mean(sum: i64, count: i64) -> Option<f64> {
+    (count > 0).then(|| sum as f64 / count as f64)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GlobalAnswer<'a> {
+    pub global: GlobalSatisfaction,
+    pub by_staff: Vec<ShownSatisfaction<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GlobalSatisfaction {
+    pub average_rating: f64,
+    pub total_responses: i64,
+    pub distribution: Vec<ListedDistribution>,
+    pub recent: Vec<Value>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownSatisfaction<'a> {
+    pub staff_id: &'a str,
+    pub staff: Value,
+    pub average_rating: f64,
+    pub total_responses: i64,
+    pub comment_count: i64,
+    pub recent_comments: Vec<Value>,
+}
+
+#[derive(Serialize)]
+pub struct ListedDistribution {
+    pub rating: i32,
+    pub count: i64,
+}
+
+/// `GET /satisfaction`: every rating, the latest reviews, and how each staff
+/// member is rated, the best first.
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let reader = enter(db, &member).await?;
+    let of_server = || Entity::find().filter(Column::GuildId.eq(reader.data_id.as_str()));
+
+    let by_rating = of_server()
+        .select_only()
+        .column(Column::Rating)
+        .column_as(Column::Id.count(), "reviews")
+        .group_by(Column::Rating)
+        .order_by_asc(Column::Rating)
+        .into_tuple::<(i32, i64)>()
+        .all(db);
+    let recent = of_server()
+        .order_by_desc(Column::CreatedAt)
+        .limit(RECENT)
+        .into_partial_model::<Review>()
+        .all(db);
+    let by_staff = of_server()
+        .select_only()
+        .column(Column::StaffId)
+        .column_as(Column::Rating.sum(), "sum")
+        .column_as(Column::Id.count(), "reviews")
+        .column_as(Column::Comment.count(), "comments")
+        .filter(Column::StaffId.is_not_null())
+        .group_by(Column::StaffId)
+        .into_tuple::<(String, i64, i64, i64)>()
+        .all(db);
+    let commented = of_server()
+        .filter(Column::StaffId.is_not_null())
+        .filter(Column::Comment.is_not_null())
+        .order_by_desc(Column::CreatedAt)
+        .limit(COMMENTS_READ)
+        .into_partial_model::<Review>()
+        .all(db);
+    let (by_rating, recent, mut by_staff, commented) =
+        tokio::try_join!(by_rating, recent, by_staff, commented)?;
+
+    let total: i64 = by_rating.iter().map(|(_, count)| count).sum();
+    let sum: i64 = by_rating
+        .iter()
+        .map(|(rating, count)| i64::from(*rating) * count)
+        .sum();
+    let average = |(_, sum, count, _): &(String, i64, i64, i64)| mean(*sum, *count).unwrap_or(0.0);
+    by_staff.sort_by(|one, other| {
+        let by_rating = average(other).total_cmp(&average(one));
+        by_rating.then_with(|| one.0.cmp(&other.0))
+    });
+    let mut comments: HashMap<&str, Vec<&Review>> = HashMap::new();
+    for review in &commented {
+        if let Some(staff_id) = review.staff_id.as_deref() {
+            let shown = comments.entry(staff_id).or_default();
+            if shown.len() < COMMENTS_EACH {
+                shown.push(review);
+            }
+        }
+    }
+
+    let shown_comments = comments.values().flatten().copied();
+    let mut concerned: Vec<&str> = by_staff.iter().map(|(id, ..)| id.as_str()).collect();
+    for review in recent.iter().chain(shown_comments) {
+        concerned.push(&review.user_id);
+        concerned.extend(review.staff_id.as_deref());
+    }
+    let people = people(db, &reader.data_id, &once_each(concerned)).await?;
+
+    let distribution: Vec<_> = by_rating
+        .iter()
+        .map(|(rating, count)| ListedDistribution {
+            rating: *rating,
+            count: *count,
+        })
+        .collect();
+    let recent: Vec<Value> = recent
+        .iter()
+        .map(|review| reader.shown_with_staff(review, &people))
+        .collect();
+    let by_staff: Vec<_> = by_staff
+        .iter()
+        .map(|rated| {
+            let (staff_id, _, count, commented) = rated;
+            let of_member = comments.get(staff_id.as_str()).into_iter().flatten();
+            let latest: Vec<_> = of_member
+                .map(|review| reader.shown(review, &people))
+                .collect();
+            ShownSatisfaction {
+                staff_id,
+                staff: shown_person(&people, staff_id),
+                average_rating: average(rated),
+                total_responses: *count,
+                comment_count: *commented,
+                recent_comments: latest,
+            }
+        })
+        .collect();
+    Ok(Json(GlobalAnswer {
+        global: GlobalSatisfaction {
+            average_rating: mean(sum, total).unwrap_or(0.0),
+            total_responses: total,
+            distribution,
+            recent,
+        },
+        by_staff,
+    })
+    .into_response())
+}
+
+/// The number `sent` as JavaScript's `Number` reads it: nothing is zero.
+fn number(sent: &str) -> Option<f64> {
+    let sent = sent.trim();
+    if sent.is_empty() {
+        return Some(0.0);
+    }
+    sent.parse().ok().filter(|number: &f64| number.is_finite())
+}

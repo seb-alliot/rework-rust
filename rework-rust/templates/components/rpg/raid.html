@@ -135,11 +135,12 @@
 {# `form`: a `SettingsForm` of `pages/dashboard/economy/rpg/raid/settings.rs`. A raid
    that is on needs teams, and a place to be fought in. #}
 {% component rpg_raid_settings(form, may_manage: bool, text, @csrf_token: string) %}
-{% <sent_form name="raid_rules" address={form.saves} id="raid-form" guards={true} keeps="yes" checks={true}> %}
+{% <sent_form name="game_settings" address={form.saves} id="raid-form" guards={true} keeps="yes" checks={true}> %}
     <fieldset class="settings-form stack"
               {% if not may_manage %}disabled{% endif %}>
         {% <section_card title={text.eco_raid_title} description={text.eco_raid_desc} icon="crown"> %}
         <div class="stack">
+            <input type="hidden" name="shown" value="raidEnabled">
             {% <settings_row
                 label={text.eco_raid_toggle_title}
                 description={text.eco_raid_toggle_desc}

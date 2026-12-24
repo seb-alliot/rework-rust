@@ -11,9 +11,9 @@ use super::{
     },
     phases::MOST_VOTE_CHOICES,
 };
-use crate::pages::dashboard::shared::{
-    form_choices::{Choice, SelectOption, keeping},
-    translated_texts::text,
+use pages_core::dashboard::shared::{
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
+    writing::translated_texts::text,
 };
 
 const LONGEST_TITLE: u32 = 100;
@@ -108,7 +108,7 @@ impl Details {
             description: saved
                 .map(|saved| saved.description.clone())
                 .unwrap_or_default(),
-            channels: keeping(channels, &[&channel_id], "#"),
+            channels: with_missing_choices(channels, &[&channel_id], "#"),
             channel_id: channel_id.unwrap_or_default(),
             channel_hint: text(if is_published {
                 "trn_channel_locked"
@@ -123,7 +123,7 @@ impl Details {
                 .and_then(|saved| saved.scheduled_at)
                 .map(|date| in_time_field(&date, zone))
                 .unwrap_or_default(),
-            roles: keeping(roles, &picked_roles.iter().collect::<Vec<_>>(), "@"),
+            roles: with_missing_choices(roles, &picked_roles.iter().collect::<Vec<_>>(), "@"),
             required_roles,
             result_roles,
             has_votes: vote_minutes > 0,

@@ -1,0 +1,140 @@
+//! The reports of the sanctions.
+use runique::{
+    http::request::Request as Page,
+    prelude::{serde_json::json, *},
+};
+
+use super::{Place, answer, in_path, sent_field};
+use crate::{
+    rules::{self, ShownRule},
+    saved::{Report, Saved},
+};
+use base::common::web::response::Failure;
+use guild_moderation::written_reports::report_changes;
+use pages_core::dashboard::{
+    security::answers::from_bot,
+    shared::{
+        answers::route_answers::read_state,
+        forms::htmx_forms::check_token,
+        page::member_visit::{OwnVisit, Visit},
+        writing::translated_texts::text,
+    },
+};
+
+/// `POST /security/sanctions/list/{sanction_id}/report`: the bot writes it, and
+/// announces it on the staff server. It checks who may.
+pub async fn create_report(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let sanction = in_path(&request, "sanction_id");
+    let place = Place::of(&request).opening(&sanction);
+    let created = create(&visit, &request, &sanction).await;
+    answer(&engine, &visit, request, place, created.map(|()| None)).await
+}
+
+async fn create(visit: &Visit, request: &Page, sanction: &str) -> Result<(), Failure> {
+    check_token(request)?;
+    let state = state(visit).await?;
+    let picked = picked_rules(
+        request,
+        None,
+        &rules::enabled_rules(&state.regulation_rules),
+    );
+    let notes = sent_field(request, "additionalNotes");
+    let body = json!({
+        "sanctionId": sanction,
+        "incidentAt": sent_field(request, "incidentAt"),
+        "sanctionDurationLabel": sent_field(request, "sanctionDurationLabel").trim(),
+        "brokenRules": rules_text(&picked),
+        "detailedReason": sent_field(request, "detailedReason").trim(),
+        "evidenceLinks": links(request),
+        "additionalNotes": (!notes.is_empty()).then_some(notes),
+    });
+    visit
+        .send_to_bot(Method::POST, "/sanctions/reports", &body)
+        .await
+        .map_err(from_bot)?;
+    Ok(())
+}
+
+/// `POST /security/sanctions/reports/{report_id}`
+pub async fn update_report(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    report_changes::check(&engine.db, &visit.member).await?;
+    let mut place = Place::of(&request);
+    let changed = change_report(&engine, &visit, &request).await;
+    if let Ok(Some(sanction)) = &changed {
+        place = place.opening(sanction);
+    }
+    let said = changed.map(|_| Some(text("sc_report_updated")));
+    answer(&engine, &visit, request, place, said).await
+}
+
+/// Changes the report, and gives the sanction it is about.
+pub async fn change_report(
+    engine: &AEngine,
+    visit: &Visit,
+    request: &Page,
+) -> Result<Option<String>, Failure> {
+    check_token(request)?;
+    let id = in_path(request, "report_id");
+    let state = state(visit).await?;
+    let report = state.sanction_reports.iter().find(|report| report.id == id);
+    let offered = rules::enabled_rules(&state.regulation_rules);
+    let mut picked = picked_rules(request, report, &offered);
+    // As the bot keeps them: an article without a description goes when others have
+    // one.
+    let is_whole = |rule: &ShownRule| !rule.label.is_empty() && !rule.details.is_empty();
+    if picked.iter().any(is_whole) {
+        picked.retain(is_whole);
+    }
+    let notes = sent_field(request, "additionalNotes").trim();
+    let changes = report_changes::Changes {
+        broken_rules: rules_text(&picked),
+        detailed_reason: sent_field(request, "detailedReason").trim().to_string(),
+        evidence_links: links(request),
+        additional_notes: (!notes.is_empty()).then(|| notes.to_string()),
+    };
+    report_changes::change(engine, &visit.member, &id, changes).await?;
+    Ok(report.and_then(|report| report.sanction_id.clone()))
+}
+
+async fn state(visit: &Visit) -> Result<Saved, Failure> {
+    let state = read_state::<Saved>(visit).await;
+    state.ok_or_else(|| Failure::refused(StatusCode::BAD_GATEWAY, &text("save_failed")))
+}
+
+/// The articles ticked, among those `offered` and those `report` already names.
+fn picked_rules(request: &Page, report: Option<&Report>, offered: &[ShownRule]) -> Vec<ShownRule> {
+    let ticked: Vec<&str> = sent_field(request, "rules").split(',').collect();
+    let named = report.map(|report| rules::named(&report.broken_rules, offered));
+    let named = named.unwrap_or_default().into_iter();
+    let gone = named.filter(|rule| !offered.iter().any(|other| other.id == rule.id));
+    let all = offered.iter().cloned().chain(gone);
+    all.filter(|rule| ticked.contains(&rule.id.as_str()))
+        .collect()
+}
+
+/// `rules`, as a report keeps them; empty without any.
+fn rules_text(rules: &[ShownRule]) -> String {
+    if rules.is_empty() {
+        return String::new();
+    }
+    let rules: Vec<&str> = rules.iter().map(|rule| rule.kept.as_str()).collect();
+    format!("[{}]", rules.join(","))
+}
+
+/// The proofs, one by line: `report_form.js` writes them so.
+fn links(request: &Page) -> Vec<String> {
+    let links = sent_field(request, "evidenceLinks").lines().map(str::trim);
+    let is_web = |link: &&str| {
+        let link = link.to_lowercase();
+        link.starts_with("http://") || link.starts_with("https://")
+    };
+    links.filter(is_web).map(str::to_string).collect()
+}

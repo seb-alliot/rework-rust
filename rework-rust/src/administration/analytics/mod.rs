@@ -15,13 +15,16 @@ pub mod setup_funnel;
 
 use chrono::{Days, TimeDelta};
 use chrono_tz::Europe::Paris;
-use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use super::{Admin, server_names};
-use crate::{
-    cache::shared_with_bot::{keep, kept},
-    common::{response::Failure, sent_values::date_in},
+use crate::{Admin, servers::server_names};
+use base::common::web::request::text_asked;
+use base::{
+    cache::shared_with_bot::{keep_text, kept_text},
+    common::web::{
+        response::{Failure, json_text, written},
+        sent_values::date_in,
+    },
 };
 
 const DAY_KEY: &str = "%Y-%m-%d";
@@ -34,17 +37,9 @@ const KEPT_SECONDS: u64 = 300;
 /// What an address asks, by name.
 pub type Asked = HashMap<String, String>;
 
-/// What `name` asks, nothing for an empty value.
-fn sent<'a>(asked: &'a Asked, name: &str) -> Option<&'a str> {
-    asked
-        .get(name)
-        .map(String::as_str)
-        .filter(|sent| !sent.is_empty())
-}
-
 /// Whether the period before is asked too, to compare.
 fn compares(asked: &Asked) -> bool {
-    sent(asked, "compare") == Some("previous")
+    text_asked(asked, "compare") == Some("previous")
 }
 
 /// The time a reading is about, and as long just before.
@@ -58,7 +53,7 @@ struct Period {
 impl Period {
     /// From `from` to `to`, the last thirty days by default.
     fn asked(asked: &Asked) -> Result<Self, Failure> {
-        let date = |name: &str| match sent(asked, name) {
+        let date = |name: &str| match text_asked(asked, name) {
             None => Ok(None),
             Some(date) => date_in(date).map(Some).ok_or_else(|| {
                 let why = t("api.value_invalid");
@@ -94,7 +89,11 @@ impl UtcDays {
     /// From `from` to `to`, the last thirty days by default or when a date
     /// can't be read.
     fn asked(asked: &Asked) -> Self {
-        let day = |name| sent(asked, name).and_then(date_in).map(|date| date.date());
+        let day = |name| {
+            text_asked(asked, name)
+                .and_then(date_in)
+                .map(|date| date.date())
+        };
         let last = day("to").unwrap_or_else(|| Utc::now().date_naive());
         let first = day("from").unwrap_or(last - Days::new(29));
         Self { first, last }
@@ -129,17 +128,17 @@ fn day_key(day: NaiveDate) -> String {
 
 /// What is kept under `key`, else what `read` finds, then kept a while (the
 /// bot's `cache.wrap`, under the same keys).
-async fn kept_or_read(
+async fn kept_or_read<Read: Serialize>(
     engine: &AEngine,
     key: &str,
-    read: impl Future<Output = Result<Value, DbErr>>,
+    read: impl Future<Output = Result<Read, DbErr>>,
 ) -> Result<Response, Failure> {
-    if let Some(kept) = kept(engine, key).await {
-        return Ok(Json(kept).into_response());
+    if let Some(kept) = kept_text(engine, key).await {
+        return Ok(json_text(kept));
     }
-    let found = read.await?;
-    keep(engine, key, &found, KEPT_SECONDS).await;
-    Ok(Json(found).into_response())
+    let found = written(&Box::pin(read).await?)?;
+    keep_text(engine, key, &found, KEPT_SECONDS).await;
+    Ok(json_text(found))
 }
 
 /// To the nearest whole number, a half going up as in JavaScript.
@@ -201,7 +200,7 @@ struct Names(HashMap<String, String>);
 
 impl Names {
     async fn of(db: &ADb, ids: &HashSet<&str>) -> Result<Self, DbErr> {
-        server_names::of(db, ids).await.map(Self)
+        server_names::names_of_servers(db, ids).await.map(Self)
     }
 
     fn get(&self, id: &str) -> String {

@@ -5,10 +5,8 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::ActiveEnum;
 
 use super::{UNKNOWN, members::Faces, period::Period};
-use crate::{
-    common::format::iso_date,
-    entities::sanction::{self, SanctionStatus, SanctionType},
-};
+use base::common::writing::format::iso_date;
+use entities::sanction::{self, SanctionStatus, SanctionType};
 
 /// The members of each ranking.
 const MOST_RANKED: usize = 10;
@@ -132,7 +130,7 @@ pub(super) fn most_met<'a>(
         });
         ranking[place].count += 1;
     }
-    ranking.sort_by(|a, b| b.count.cmp(&a.count));
+    ranking.sort_by_key(|met| std::cmp::Reverse(met.count));
     ranking.truncate(MOST_RANKED);
     ranking
 }
@@ -156,7 +154,7 @@ pub(super) async fn latest(db: &ADb, data_id: &str) -> Result<Vec<Latest>, DbErr
     Ok(latest.into_iter().map(Latest).collect())
 }
 
-pub(super) fn shown(latest: &[Latest], faces: &Faces) -> Vec<Value> {
+pub(super) fn sanctions_as_json(latest: &[Latest], faces: &Faces) -> Vec<Value> {
     latest
         .iter()
         .map(|Latest(sanction)| {

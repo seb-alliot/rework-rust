@@ -5,11 +5,9 @@ use runique::{
     translation::t,
 };
 
-use crate::{
-    entities::guild,
-    formulaires::shared::{leave_labels_to_page, refuse},
-    guild::timezone,
-};
+use base::common::scheduling::time_zones;
+use entities::guild;
+use form_shared::{leave_labels_to_page, refuse};
 
 const INVALID: &str = "api.timezone_invalid";
 
@@ -23,8 +21,8 @@ impl TimeZone {
     /// For the page, never before the validation: the old names aren't offered,
     /// but the route takes them. `saved`: the one of the server.
     pub fn offer_zones(&mut self, saved: &str) {
-        let current = timezone::current(saved);
-        let zones = timezone::offered(current)
+        let current = time_zones::current(saved);
+        let zones = time_zones::time_zone_choices(current)
             .into_iter()
             .map(|zone| (zone.to_string(), zone.replace('_', " ")))
             .collect();
@@ -46,7 +44,7 @@ impl RuniqueForm for TimeZone {
         let is_known = name != "timezone"
             || self
                 .cleaned::<String>(name)
-                .is_some_and(|zone| timezone::known(&Value::from(zone)).is_some());
+                .is_some_and(|zone| time_zones::known(&Value::from(zone)).is_some());
         is_known || refuse(&mut self.form, name, INVALID)
     }
 }

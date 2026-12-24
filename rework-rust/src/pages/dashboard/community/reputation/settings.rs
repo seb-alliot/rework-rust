@@ -3,14 +3,16 @@
 use runique::prelude::*;
 
 use super::answer::{Answer, Config};
-use crate::pages::dashboard::{
+use pages_core::dashboard::{
     layout::page_frame::Overview,
     shared::{
-        emojis::Emojis,
-        form_choices::{self, Choice, keeping},
-        member_visit::Visit,
-        number_limits::{Folded, Limits, ranged},
-        translated_texts::{text, text_with},
+        discord::emojis::Emojis,
+        forms::{
+            form_choices::{self, Choice, with_missing_choices},
+            number_limits::{Folded, Limits, ranged},
+        },
+        page::member_visit::Visit,
+        writing::translated_texts::{text, text_with},
     },
 };
 
@@ -64,7 +66,7 @@ pub async fn load(visit: &Visit, state: &Overview, answer: Answer) -> Settings {
     let known = |choices: Option<Vec<Choice>>, saved: &[String]| {
         let saved: Vec<Option<String>> = saved.iter().cloned().map(Some).collect();
         let saved: Vec<_> = saved.iter().collect();
-        keeping(choices.unwrap_or_default(), &saved, "")
+        with_missing_choices(choices.unwrap_or_default(), &saved, "")
     };
     let kept = format!(
         "• {}\n• {}",

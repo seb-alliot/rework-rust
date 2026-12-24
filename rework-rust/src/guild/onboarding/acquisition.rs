@@ -4,14 +4,12 @@ use std::sync::{Mutex, PoisonError};
 
 use runique::{prelude::*, utils::aliases::ADb};
 
-use crate::{
-    common::{
-        background::run_in_background,
-        db::now,
-        format::{iso_date, strings_in},
-    },
-    entities::{acquisition_event, guild_lifecycle},
+use base::common::{
+    database::db::now,
+    scheduling::background::run_in_background,
+    writing::format::{iso_date, strings_in},
 };
+use entities::{acquisition_event, guild_lifecycle};
 
 pub enum Step {
     DashboardOpened,
@@ -54,7 +52,7 @@ impl Step {
 static OPENED: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Mutex::default);
 
 /// Someone came to use the bot: many servers add it and forget it.
-pub fn opened(db: &ADb, guild_id: &str) {
+pub fn record_first_opening(db: &ADb, guild_id: &str) {
     let new = OPENED
         .lock()
         .unwrap_or_else(PoisonError::into_inner)

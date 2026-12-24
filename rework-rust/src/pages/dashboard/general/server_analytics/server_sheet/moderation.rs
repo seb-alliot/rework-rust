@@ -3,18 +3,18 @@
 use runique::prelude::*;
 
 use super::{
-    super::{
-        chart_card::written_number,
-        parts::{Bar, bars},
-    },
     Opened,
     answer::{Event, Moderation, Rule, Sanction},
 };
-use crate::pages::dashboard::{
-    security::tag_automod::labels::{action_label, status_of, trigger_label},
-    shared::{
+use crate::drawing::{
+    chart_card::written_number,
+    parts::{Bar, bars},
+};
+use page_tag_automod::labels::{action_label, status_of, trigger_label};
+use pages_core::dashboard::shared::{
+    people::shown_members::ShownMember,
+    writing::{
         local_dates::{DatedText, LocalDate, Written},
-        shown_members::ShownMember,
         translated_texts::{text, text_with},
     },
 };

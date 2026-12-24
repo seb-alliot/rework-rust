@@ -2,11 +2,11 @@
 use runique::prelude::*;
 
 use super::answer::{Announcement, Answer};
-use crate::pages::dashboard::shared::{
-    form_choices::{self, Choice, keeping},
-    member_visit::Visit,
-    role_tiers::{RoleTiers, names_of},
-    translated_texts::{text, text_with},
+use pages_core::dashboard::shared::{
+    forms::form_choices::{self, Choice, with_missing_choices},
+    page::member_visit::Visit,
+    people::role_tiers::{RoleTiers, names_of},
+    writing::translated_texts::{text, text_with},
 };
 
 /// How far a new tier is from the highest.
@@ -48,7 +48,7 @@ pub async fn load(visit: &Visit, answer: Answer) -> Tiers {
             )
         }),
         tiers: RoleTiers::of(answer.config.tiers, roles, TEXTS),
-        channels: keeping(channels.unwrap_or_default(), &[&channel_id], ""),
+        channels: with_missing_choices(channels.unwrap_or_default(), &[&channel_id], ""),
         channel_id,
         preview: answer.announcement.map(|words| Preview {
             words,

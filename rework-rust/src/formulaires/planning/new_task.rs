@@ -6,8 +6,9 @@ use runique::prelude::{
     *,
 };
 
-use super::{plain_fields, repetition::time_sent};
-use crate::formulaires::shared::settings_parts::written;
+use super::repetition::time_sent;
+use form_shared::sent_columns::as_typed;
+use form_shared::settings_parts::field_text;
 
 const FIELDS: [&str; 5] = ["title", "description", "priority", "dueDate", "assigneeId"];
 
@@ -23,11 +24,11 @@ impl NewTask {
     /// What the bot reads.
     pub fn body(&self, instant: &impl Fn(NaiveDateTime) -> DateTime<Utc>) -> Value {
         json!({
-            "title": written(&self.form, "title"),
-            "description": written(&self.form, "description"),
-            "priority": written(&self.form, "priority"),
+            "title": field_text(&self.form, "title"),
+            "description": field_text(&self.form, "description"),
+            "priority": field_text(&self.form, "priority"),
             "dueDate": time_sent(&self.form, "dueDate", 0, instant),
-            "assigneeId": written(&self.form, "assigneeId"),
+            "assigneeId": field_text(&self.form, "assigneeId"),
         })
     }
 }
@@ -36,7 +37,7 @@ impl FormAccess for NewTask {
     impl_form_access!();
 
     fn register_fields(form: &mut Forms) {
-        plain_fields(form, &FIELDS);
+        as_typed(form, &FIELDS);
     }
 }
 

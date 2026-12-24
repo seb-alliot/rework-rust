@@ -3,13 +3,13 @@ use chrono::{DateTime, Utc};
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use crate::guild::access::Own;
-use crate::guild::members::double_accounts;
-use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
-use crate::pages::dashboard::shared::{
-    member_visit::Visit,
-    shown_members::{MemberFiles, ShownMember},
-    translated_texts::{day, text, text_with},
+use guild_core::access::Own;
+use guild_members::double_accounts;
+use pages_core::dashboard::shared::{
+    answers::route_answers::{query_in, read_answer},
+    page::member_visit::Visit,
+    people::shown_members::{MemberFiles, ShownMember},
+    writing::translated_texts::{day, text, text_with},
 };
 
 /// The filters, with their tone.

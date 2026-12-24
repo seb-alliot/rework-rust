@@ -8,9 +8,9 @@ use super::{
     phase_board::{Label, Painter},
     results::{DuelSide, duel_sides},
 };
-use crate::pages::dashboard::shared::{
-    form_choices::SelectOption,
-    translated_texts::{text, text_with},
+use pages_core::dashboard::shared::{
+    forms::form_choices::SelectOption,
+    writing::translated_texts::{text, text_with},
 };
 
 const LONGEST_PLACE: u32 = 80;

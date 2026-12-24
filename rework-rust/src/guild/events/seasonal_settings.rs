@@ -8,10 +8,10 @@ use chrono::{Datelike, NaiveTime, TimeDelta};
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::{NaiveDate, NaiveDateTime};
 
-use crate::common::{
-    db::now,
-    format::{is_discord_id, iso_date},
-    sent_values::{cut, date_in, number, text},
+use base::common::{
+    database::db::now,
+    web::sent_values::{cut_text, date_in, number, text},
+    writing::format::{is_discord_id, iso_date},
 };
 
 const AMOUNTS: RangeInclusive<i32> = 0..=100_000;
@@ -24,7 +24,7 @@ const LONGEST_HUNT: TimeDelta = TimeDelta::days(31);
 const USUAL_HUNT: TimeDelta = TimeDelta::minutes(4 * 24 * 60 - 1);
 
 /// Only a number, or one written in a text: `null` isn't 0 here.
-fn whole(sent: Option<&Value>, limits: RangeInclusive<i32>, usual: i32) -> i32 {
+fn whole_number_within(sent: Option<&Value>, limits: RangeInclusive<i32>, usual: i32) -> i32 {
     let sent = sent.filter(|sent| matches!(sent, Value::Number(_) | Value::String(_)));
     number(sent).map_or(usual, |number| {
         let (least, most) = (f64::from(*limits.start()), f64::from(*limits.end()));
@@ -61,13 +61,13 @@ fn instant(sent: Option<&Value>) -> Option<NaiveDateTime> {
 /// December that isn't over, Christmas included.
 pub fn advent(sent: Option<&Value>) -> Value {
     let field = |name: &str| sent.and_then(|sent| sent.get(name));
-    let days = whole(field("days"), DAYS, USUAL_DAYS);
+    let days = whole_number_within(field("days"), DAYS, USUAL_DAYS);
     let messages: Vec<&str> = field("messages")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
         .take(days as usize)
-        .map(|message| cut(text(Some(message)), LONGEST_MESSAGE))
+        .map(|message| cut_text(text(Some(message)), LONGEST_MESSAGE))
         .collect();
     let today = now();
     let is_over = today.month() == 12 && today.day() > 25;
@@ -76,8 +76,8 @@ pub fn advent(sent: Option<&Value>) -> Value {
         "startDate": day(field("startDate")).unwrap_or(&usual_start),
         "days": days,
         "rewardType": reward(field("rewardType")),
-        "dailyAmount": whole(field("dailyAmount"), AMOUNTS, 50),
-        "finalAmount": whole(field("finalAmount"), AMOUNTS, 500),
+        "dailyAmount": whole_number_within(field("dailyAmount"), AMOUNTS, 50),
+        "finalAmount": whole_number_within(field("finalAmount"), AMOUNTS, 500),
         "completionRoleId": discord_id(field("completionRoleId")),
         "messages": messages,
     })
@@ -109,13 +109,13 @@ pub fn egg_hunt(sent: Option<&Value>) -> Value {
         "startAt": iso_date(&start),
         "endAt": iso_date(&end),
         "channelIds": channel_ids,
-        "eggsPerDay": whole(field("eggsPerDay"), 1..=96, 12),
-        "eggLifetimeMinutes": whole(field("eggLifetimeMinutes"), 5..=1440, 30),
+        "eggsPerDay": whole_number_within(field("eggsPerDay"), 1..=96, 12),
+        "eggLifetimeMinutes": whole_number_within(field("eggLifetimeMinutes"), 5..=1440, 30),
         "rewardType": reward(field("rewardType")),
-        "amount": whole(field("amount"), AMOUNTS, 25),
-        "goldenChance": whole(field("goldenChance"), 0..=50, 5),
-        "goldenMultiplier": whole(field("goldenMultiplier"), 2..=20, 5),
-        "goalEggs": whole(field("goalEggs"), 0..=10_000, 0),
+        "amount": whole_number_within(field("amount"), AMOUNTS, 25),
+        "goldenChance": whole_number_within(field("goldenChance"), 0..=50, 5),
+        "goldenMultiplier": whole_number_within(field("goldenMultiplier"), 2..=20, 5),
+        "goalEggs": whole_number_within(field("goalEggs"), 0..=10_000, 0),
         "goalRoleId": discord_id(field("goalRoleId")),
     })
 }

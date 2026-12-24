@@ -1,23 +1,23 @@
 //! `GET /api/public/guilds/{guild_id}/tournaments/{event_id}`: the board of a
 //! published tournament, as its public page shows it to anyone.
 use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{prelude::*, translation::t};
 
-use super::shown;
-use crate::{
+use super::tournament_as_json;
+use crate::public_quiz::runs;
+use base::{
     common::{
-        format::{is_discord_id, merged},
-        limits::rate_limiter,
-        request::VisitorIp,
-        response::{Failure, json_error},
+        web::{
+            limits::rate_limiter,
+            request::VisitorIp,
+            response::{Failure, json_error},
+        },
+        writing::format::{is_discord_id, is_public_id, merged},
     },
-    discord::identities,
-    entities::{
-        event::{self, EventType},
-        guild,
-    },
-    guild::{events::EVENTS, features, network::data_server},
+    discord::people::identities,
 };
+use entities::event::{self, EventType};
+use guild_core::network::data_server;
 
 /// A visitor reads a board 60 times a minute at most.
 static READS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(60, 60));
@@ -33,32 +33,12 @@ pub struct TournamentInPath {
     event_id: String,
 }
 
-/// Letters, digits, `_` and `-`, 64 at most.
-fn is_event_id(id: &str) -> bool {
-    (1..=64).contains(&id.len())
-        && id
-            .bytes()
-            .all(|letter| letter.is_ascii_alphanumeric() || letter == b'_' || letter == b'-')
-}
-
-/// Whether the events run on the server.
-async fn runs(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
-    let Some(known) = guild::Entity::find_by_id(guild_id.to_string())
-        .one(db)
-        .await?
-    else {
-        return Ok(false);
-    };
-    let (_, running) = features::of_server(db, &known).await?;
-    Ok(running.get(EVENTS) == Some(&true))
-}
-
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     visitor: VisitorIp,
     Path(TournamentInPath { guild_id, event_id }): Path<TournamentInPath>,
 ) -> Result<Response, Failure> {
-    if !is_discord_id(&guild_id) || !is_event_id(&event_id) {
+    if !is_discord_id(&guild_id) || !is_public_id(&event_id) {
         let why = t("api.tournament_address_invalid");
         return Ok(json_error(StatusCode::BAD_REQUEST, &why));
     }
@@ -87,7 +67,7 @@ pub async fn read(
         Some((_, icon)) => (USUAL_SERVER_NAME.to_string(), icon),
         None => (USUAL_SERVER_NAME.to_string(), None),
     };
-    let tournament = shown(&engine, &event_id).await?;
+    let tournament = tournament_as_json(&engine, &event_id).await?;
     let server = json!({ "guildName": name, "guildIcon": icon });
     Ok((KEPT, Json(merged([server, tournament]))).into_response())
 }

@@ -1,31 +1,43 @@
 //! `GET /lotteries`: the lotteries of the server, with what the form of a new
 //! one offers.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use super::{LOTTERY, PICTURE, stored, with_identity};
-use crate::{
-    common::{format::iso_date, response::Failure, whole_row::whole_row},
-    discord::{bot_rights, present_members::known_members, scheduled_events},
-    entities::{
-        economy_config as economy, lottery, lottery_entry as entry, lottery_purchase as purchase,
-        lottery_winner as winner, rpg_item as item,
+use base::{
+    common::{database::whole_row::whole_row, web::response::Failure, writing::format::iso_date},
+    discord::{
+        people::present_members::known_members, rights::bot_rights,
+        server_content::scheduled_events,
     },
-    guild::{
-        access::InGuild,
-        features::sections::{self, Sections},
-        network::data_server,
-    },
+};
+use entities::{
+    economy_config as economy, lottery, lottery_entry as entry, lottery_purchase as purchase,
+    lottery_winner as winner, rpg_item as item,
+};
+use guild_core::{
+    access::InGuild,
+    features::sections::{self, Sections},
+    network::data_server,
 };
 
 const ECONOMY: &str = "economy";
 const MOST_SHOWN: u64 = 50;
 const USUAL_CURRENCY: &str = "KotboCoins";
 
+#[derive(Serialize)]
+pub struct ListedItem {
+    pub id: String,
+    pub name: String,
+    pub emoji: String,
+    pub rarity: String,
+}
+
 /// The items an offer or a prize may be made of: those of the server, and
 /// those the game ships with.
-async fn items(db: &ADb, data_id: &str) -> Result<Vec<Value>, DbErr> {
+async fn items(db: &ADb, data_id: &str) -> Result<Vec<ListedItem>, DbErr> {
     let items: Vec<(String, String, String, String)> = item::Entity::find()
         .select_only()
         .columns([
@@ -45,8 +57,11 @@ async fn items(db: &ADb, data_id: &str) -> Result<Vec<Value>, DbErr> {
         .await?;
     Ok(items
         .into_iter()
-        .map(|(id, name, emoji, rarity)| {
-            json!({ "id": id, "name": name, "emoji": emoji, "rarity": rarity })
+        .map(|(id, name, emoji, rarity)| ListedItem {
+            id,
+            name,
+            emoji,
+            rarity,
         })
         .collect())
 }
@@ -116,6 +131,24 @@ fn message_url(guild_id: &str, lottery: &lottery::Model) -> Option<String> {
     Some(format!(
         "https://discord.com/channels/{guild_id}/{channel_id}/{message_id}"
     ))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListingAnswer {
+    pub lotteries: Vec<Value>,
+    pub items: Vec<ListedItem>,
+    pub economy_enabled: bool,
+    pub rpg_enabled: bool,
+    pub currency: ListingCurrency,
+    pub bot_role_access: Option<Value>,
+    pub can_create_events: Option<bool>,
+}
+
+#[derive(Serialize)]
+pub struct ListingCurrency {
+    pub name: String,
+    pub emoji: String,
 }
 
 /// `GET /lotteries`, the latest first.
@@ -211,14 +244,14 @@ pub async fn read(
     let has_economy = sections.runs(ECONOMY);
     let (has_game, name, emoji) =
         currency.unwrap_or_else(|| (false, USUAL_CURRENCY.to_string(), String::new()));
-    Ok(Json(json!({
-        "lotteries": shown,
-        "items": items,
-        "economyEnabled": has_economy,
-        "rpgEnabled": has_economy && has_game,
-        "currency": { "name": name, "emoji": emoji },
-        "botRoleAccess": bot.as_ref().map(|bot| bot.over_roles()),
-        "canCreateEvents": bot.as_ref().and_then(|bot| bot.can_create_events),
-    }))
+    Ok(Json(ListingAnswer {
+        lotteries: shown,
+        items,
+        economy_enabled: has_economy,
+        rpg_enabled: has_economy && has_game,
+        currency: ListingCurrency { name, emoji },
+        bot_role_access: bot.as_ref().map(|bot| bot.over_roles()),
+        can_create_events: bot.as_ref().and_then(|bot| bot.can_create_events),
+    })
     .into_response())
 }

@@ -5,15 +5,17 @@ use runique::translation::t;
 use sea_query::OnConflict;
 
 use super::{CATEGORIES, is_category};
-use crate::{
+use base::{
     auth::signed_in::SignedIn,
     common::{
-        db::now,
-        request::JsonBody,
-        response::{Failure, json_error},
+        database::db::now,
+        web::{
+            request::JsonBody,
+            response::{Failure, json_error},
+        },
     },
-    entities::notification_preference::{ActiveModel, Column, Entity},
 };
+use entities::notification_preference::{ActiveModel, Column, Entity};
 
 #[derive(Serialize, Deserialize)]
 struct Preference {
@@ -29,7 +31,7 @@ pub async fn read(
     Extension(engine): Extension<AEngine>,
     SignedIn(session): SignedIn,
 ) -> Result<Response, Failure> {
-    let saved = search!(Entity => UserId eq session.user_id)
+    let saved = search!(Entity => UserId eq session.user_id.as_str())
         .all(&engine.db)
         .await?;
     let categories = CATEGORIES.map(|category| {
@@ -44,7 +46,7 @@ pub async fn read(
     Ok(Json(serde_json::json!({ "categories": categories })).into_response())
 }
 
-pub async fn write(
+pub async fn save_preferences(
     Extension(engine): Extension<AEngine>,
     SignedIn(session): SignedIn,
     JsonBody(body): JsonBody,
@@ -61,7 +63,7 @@ pub async fn write(
     preference.digest &= preference.dm;
 
     Entity::insert(ActiveModel {
-        user_id: Set(session.user_id),
+        user_id: Set(session.user_id.clone()),
         category: Set(preference.category.clone()),
         dashboard: Set(preference.dashboard),
         dm: Set(preference.dm),

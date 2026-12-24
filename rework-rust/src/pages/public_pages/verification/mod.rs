@@ -7,11 +7,9 @@ mod texts;
 use runique::{axum::extract::Request, prelude::*};
 
 use super::{is_plain, rendered};
-use crate::{
-    common::format::is_discord_id,
-    frontend::{is_preview_crawler, serve_link_preview},
-    pages::dashboard::shared::translated_texts::{Texts, texts},
-};
+use base::common::writing::format::is_discord_id;
+use frontend::{is_preview_crawler, serve_link_preview};
+use pages_core::dashboard::shared::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/verification.html";
 
@@ -52,16 +50,16 @@ pub async fn verification(
     Path(InPath { guild_id, token }): Path<InPath>,
     request: Request,
 ) -> Response {
-    shown(guild_id, token, request).await
+    show_verification(guild_id, token, request).await
 }
 
 /// `/verify?error=…`: where Discord's answer comes back when it names no
 /// session. The Svelte dashboard had no page at this address.
 pub async fn verification_refused(request: Request) -> Response {
-    shown(String::new(), String::new(), request).await
+    show_verification(String::new(), String::new(), request).await
 }
 
-async fn shown(guild_id: String, token: String, request: Request) -> Response {
+async fn show_verification(guild_id: String, token: String, request: Request) -> Response {
     if is_preview_crawler(request.headers()) {
         return serve_link_preview(request).await;
     }

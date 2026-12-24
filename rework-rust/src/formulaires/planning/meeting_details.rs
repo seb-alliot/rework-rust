@@ -6,11 +6,9 @@ use runique::prelude::{
     *,
 };
 
-use super::{
-    plain_fields,
-    repetition::{self, time_sent, times},
-};
-use crate::formulaires::shared::settings_parts::{id_sent, written};
+use super::repetition::{self, time_sent, times};
+use form_shared::sent_columns::as_typed;
+use form_shared::settings_parts::{field_text, id_sent};
 
 const FIELDS: [&str; 5] = ["title", "description", "scheduledAt", "endedAt", "timezone"];
 
@@ -25,7 +23,7 @@ impl MeetingDetails {
 
     /// The zone its times are written in; empty for the server's.
     pub fn zone(&self) -> &str {
-        written(&self.form, "timezone")
+        field_text(&self.form, "timezone")
     }
 
     /// How many are planned.
@@ -36,8 +34,8 @@ impl MeetingDetails {
     /// What the bot reads, for the `index`th one.
     pub fn body(&self, index: u8, instant: &impl Fn(NaiveDateTime) -> DateTime<Utc>) -> Value {
         json!({
-            "title": written(&self.form, "title"),
-            "description": written(&self.form, "description"),
+            "title": field_text(&self.form, "title"),
+            "description": field_text(&self.form, "description"),
             "scheduledAt": time_sent(&self.form, "scheduledAt", index, instant),
             "endedAt": time_sent(&self.form, "endedAt", index, instant),
             "timezone": id_sent(&self.form, "timezone"),
@@ -49,8 +47,8 @@ impl FormAccess for MeetingDetails {
     impl_form_access!();
 
     fn register_fields(form: &mut Forms) {
-        plain_fields(form, &FIELDS);
-        plain_fields(form, &repetition::FIELDS);
+        as_typed(form, &FIELDS);
+        as_typed(form, &repetition::FIELDS);
     }
 }
 

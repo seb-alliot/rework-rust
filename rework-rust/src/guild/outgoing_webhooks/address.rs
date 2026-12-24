@@ -12,7 +12,7 @@ use reqwest::{
 };
 use runique::tokio::net::lookup_host;
 
-use crate::common::sent_values::length;
+use base::common::web::sent_values::length;
 
 const LONGEST: usize = 2048;
 /// Names that only mean something inside a network.

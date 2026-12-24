@@ -21,7 +21,7 @@ pub fn free_row(query: &str, name: &str) -> usize {
 }
 
 /// What the field `part` of the row `at` holds, without the spaces around it.
-fn in_row<'a>(sent: &'a StrMap, name: &str, at: &str, part: &str) -> &'a str {
+fn row_field<'a>(sent: &'a StrMap, name: &str, at: &str, part: &str) -> &'a str {
     let field = sent.get(&format!("{name}_{at}_{part}"));
     field.map(|text| text.trim()).unwrap_or_default()
 }

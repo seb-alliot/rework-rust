@@ -3,12 +3,12 @@
 //! menu: this row only takes its settings.
 use runique::prelude::*;
 
-use crate::guild::notifications::feature_settings;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::shared::{
-    form_choices::{self, Choice, keeping},
-    member_visit::Visit,
-    translated_texts::{text, text_with},
+use guild_core::notifications::feature_settings;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    forms::form_choices::{self, Choice, with_missing_choices},
+    page::member_visit::Visit,
+    writing::translated_texts::{text, text_with},
 };
 
 /// `/notifications/features`.
@@ -63,7 +63,7 @@ impl Settings {
             &metadata.ds_role_id,
         ];
         Some(Self {
-            roles: keeping(roles.unwrap_or_default(), &saved, "@"),
+            roles: with_missing_choices(roles.unwrap_or_default(), &saved, "@"),
             validation_role: metadata.validation_role_id.clone().unwrap_or_default(),
             sanction_role: metadata.sanction_role_id.clone().unwrap_or_default(),
             ds_role: metadata.ds_role_id.clone().unwrap_or_default(),

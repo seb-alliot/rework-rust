@@ -4,11 +4,9 @@
 //! channel).
 use runique::{prelude::*, translation::t};
 
-use crate::{
-    common::format::is_discord_id,
-    entities::guild,
-    formulaires::shared::{leave_labels_to_page, refuse, sent_as},
-};
+use base::common::writing::format::is_discord_id;
+use entities::guild;
+use form_shared::{leave_labels_to_page, name_field_as, refuse};
 
 const CHANNEL: &str = "broadcast_channel_id";
 const INVALID: &str = "api.channel_invalid";
@@ -29,7 +27,7 @@ impl NewsChannel {
 impl RuniqueForm for NewsChannel {
     fn customize(form: &mut Forms) {
         leave_labels_to_page(form);
-        sent_as(form, CHANNEL, "channelId");
+        name_field_as(form, CHANNEL, "channelId");
         // A server may have none, but none can be picked.
         if let Some(channel) = form.field_mut(CHANNEL) {
             channel.set_required(true, Some(t(INVALID).as_ref()));

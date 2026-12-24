@@ -1,0 +1,21 @@
+[package]
+name = "guild_core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+entities.workspace = true
+formulaires.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true
+reqwest.workspace = true

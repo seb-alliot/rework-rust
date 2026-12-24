@@ -4,11 +4,9 @@
 //! posted (`shield_panel_message_id`).
 use runique::{prelude::*, translation::t};
 
-use crate::{
-    common::format::is_discord_id,
-    entities::raid_protection_config,
-    formulaires::shared::{leave_labels_to_page, refuse, sent_as},
-};
+use base::common::writing::format::is_discord_id;
+use entities::raid_protection_config;
+use form_shared::{leave_labels_to_page, name_field_as, refuse};
 
 const CHANNEL: &str = "shield_panel_channel_id";
 const NO_CHANNEL: &str = "bot.x8_shield_post_no_channel";
@@ -24,7 +22,7 @@ impl ShieldPanel {
 impl RuniqueForm for ShieldPanel {
     fn customize(form: &mut Forms) {
         leave_labels_to_page(form);
-        sent_as(form, CHANNEL, "channelId");
+        name_field_as(form, CHANNEL, "channelId");
         // A server may have no panel, but none can be picked.
         if let Some(channel) = form.field_mut(CHANNEL) {
             channel.set_required(true, Some(t(NO_CHANNEL).as_ref()));

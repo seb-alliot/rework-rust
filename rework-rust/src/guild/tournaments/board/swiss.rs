@@ -109,7 +109,12 @@ fn next_round(entrants: &[Entrant], earlier: &[Vec<Match>]) -> Pairs {
         .map(|(one, two)| pair_key(&one.id, &two.id))
         .collect();
     let mut order = entrants.to_vec();
-    order.sort_by_key(|entrant| (-tally::of(&totals, entrant).wins, entrant.seed));
+    order.sort_by_key(|entrant| {
+        (
+            -tally::tally_of_entrant(&totals, entrant).wins,
+            entrant.seed,
+        )
+    });
 
     let mut alone = None;
     if order.len() % 2 == 1 {
@@ -149,8 +154,8 @@ fn opponents_wins(rounds: &[Vec<Match>], totals: &Tallies) -> HashMap<String, i6
         .filter(|one| one.status == Status::Done)
         .filter_map(Match::players)
     {
-        *wins.entry(one.id.clone()).or_default() += tally::of(totals, two).wins;
-        *wins.entry(two.id.clone()).or_default() += tally::of(totals, one).wins;
+        *wins.entry(one.id.clone()).or_default() += tally::tally_of_entrant(totals, two).wins;
+        *wins.entry(two.id.clone()).or_default() += tally::tally_of_entrant(totals, one).wins;
     }
     wins
 }
@@ -193,7 +198,7 @@ pub fn play(play: &mut Play<'_>, input: &Input<'_>, rounds: i64) -> Outcome {
     let buchholz = |entrant: &Entrant| against.get(&entrant.id).copied().unwrap_or(0);
     let mut order = entrants.to_vec();
     order.sort_by_key(|entrant| {
-        let tally = tally::of(&totals, entrant);
+        let tally = tally::tally_of_entrant(&totals, entrant);
         (
             -tally.wins,
             -buchholz(entrant),
@@ -208,7 +213,7 @@ pub fn play(play: &mut Play<'_>, input: &Input<'_>, rounds: i64) -> Outcome {
         .map(|(at, entrant)| Row {
             entrant: entrant.clone(),
             rank: at + 1,
-            tally: tally::of(&totals, entrant),
+            tally: tally::tally_of_entrant(&totals, entrant),
             points: 0,
             buchholz: buchholz(entrant),
         })

@@ -1,7 +1,7 @@
 //! The texts of the Discord previews.
 use runique::prelude::HashMap;
 
-use crate::pages::dashboard::shared::discord_text::{Piece, pieces_naming};
+use pages_core::dashboard::shared::discord::discord_text::{Piece, pieces_naming};
 
 /// Stands for the members of the examples, who have no id.
 const FIRST_ID: usize = 900_000_000_000_000_000;

@@ -1,14 +1,13 @@
 //! `GET /api/admin/analytics/funnel/onboarding`: on which screen of the setup
 //! servers stop.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Expr, extension::postgres::PgExpr};
 
-use super::{Admin, Asked, Period, median, percent, sent};
-use crate::{
-    common::response::Failure,
-    entities::{acquisition_event as event, guild_lifecycle as lifecycle},
-};
+use super::{Admin, Asked, Period, median, percent, text_asked};
+use base::common::web::response::Failure;
+use entities::{acquisition_event as event, guild_lifecycle as lifecycle};
 
 /// The screens a server goes through today, in order, with what it must have
 /// come for to see it (`ONBOARDING_FUNNEL_STEPS`).
@@ -119,10 +118,10 @@ pub(super) async fn count(db: &ADb, asked: &Asked) -> Result<Funnel, Failure> {
             lifecycle::Column::OnboardingSeconds,
         ])
         .filter(lifecycle::Column::OnboardingStartedAt.between(period.from, period.to));
-    if let Some(kind) = sent(asked, "serverKind") {
+    if let Some(kind) = text_asked(asked, "serverKind") {
         setups = setups.filter(lifecycle::Column::ServerKind.eq(kind));
     }
-    if let Some(track) = sent(asked, "track") {
+    if let Some(track) = text_asked(asked, "track") {
         let has_track = Expr::col(lifecycle::Column::Tracks).contains(vec![track.to_string()]);
         setups = setups.filter(has_track);
     }
@@ -182,6 +181,14 @@ pub(super) async fn count(db: &ADb, asked: &Asked) -> Result<Funnel, Failure> {
     Ok(Funnel { screens, setups })
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedStop<'a> {
+    pub step: &'a str,
+    pub count: i64,
+    pub drop_off_rate: f64,
+}
+
 /// `?from=&to=&serverKind=&track=`.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -202,14 +209,12 @@ pub async fn read(
             .map(i64::from)
             .collect(),
     );
-    let stops: Vec<Value> = screens
+    let stops: Vec<_> = screens
         .iter()
-        .map(|screen| {
-            json!({
-                "step": screen.step,
-                "count": screen.drop_off_count,
-                "dropOffRate": screen.drop_off_rate,
-            })
+        .map(|screen| ListedStop {
+            step: screen.step,
+            count: screen.drop_off_count,
+            drop_off_rate: screen.drop_off_rate,
         })
         .collect();
     Ok(Json(json!({

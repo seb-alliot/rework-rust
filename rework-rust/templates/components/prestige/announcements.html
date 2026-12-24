@@ -43,7 +43,7 @@
                        role="switch"
                        name="announcePromotions"
                        value="true"
-                       {% if place_form.fields.announcePromotions.value == "true" %}checked{% endif %}
+                       {% if place_form.fields.announce_promotions.value == "true" %}checked{% endif %}
                        {% if not may_manage %}disabled{% endif %}>
             </label>
             <label class="prestige-switch">
@@ -53,7 +53,7 @@
                        role="switch"
                        name="announceDemotions"
                        value="true"
-                       {% if place_form.fields.announceDemotions.value == "true" %}checked{% endif %}
+                       {% if place_form.fields.announce_demotions.value == "true" %}checked{% endif %}
                        {% if not may_manage %}disabled{% endif %}>
             </label>
             <label class="prestige-switch">
@@ -63,7 +63,7 @@
                        role="switch"
                        name="globalLeaderboard"
                        value="true"
-                       {% if place_form.fields.globalLeaderboard.value == "true" %}checked{% endif %}
+                       {% if place_form.fields.global_leaderboard.value == "true" %}checked{% endif %}
                        {% if not may_manage %}disabled{% endif %}>
             </label>
         </div>
@@ -100,14 +100,14 @@
             <div class="field-pair">
                 <div class="field">
                     <label class="field__label" for="id_messages-announcePromotionMessage">{{ text.prg_field_promotion_message }}</label>
-                    <div class="bare-fields">{% form.messages_form.announcePromotionMessage %}</div>
+                    <div class="bare-fields">{% form.messages_form.announce_promotion_message %}</div>
                     <p class="level-said"
                        data-previews="id_messages-announcePromotionMessage"
                        data-usual="{{ text.prg_message_default_promotion }}"></p>
                 </div>
                 <div class="field">
                     <label class="field__label" for="id_messages-announceDemotionMessage">{{ text.prg_field_demotion_message }}</label>
-                    <div class="bare-fields">{% form.messages_form.announceDemotionMessage %}</div>
+                    <div class="bare-fields">{% form.messages_form.announce_demotion_message %}</div>
                     <p class="level-said"
                        data-previews="id_messages-announceDemotionMessage"
                        data-usual="{{ text.prg_message_default_demotion }}"></p>

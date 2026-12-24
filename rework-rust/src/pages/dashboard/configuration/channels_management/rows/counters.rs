@@ -9,19 +9,21 @@ use runique::{
 };
 use std::ops::ControlFlow;
 
-use super::super::{
-    Asked, PATH, Tab, answer, counters,
-    writes::{ask, finish, in_path},
-};
 use super::{
-    RowState, Which, alter, draw, gone, keys, place, put, rows_in, sent_row, settled, unread,
+    super::{
+        Asked, PATH, Tab, answer,
+        writes::{ask, finish, in_path},
+    },
+    RowState, Which, alter, draw, keys, place_of_row, put_row, row_changed_meanwhile, rows_in,
+    sent_row, settled, unread,
 };
-use crate::common::response::Failure;
-use crate::formulaires::channels_management::OwnCounter;
-use crate::guild::channels::auto_threads::{Doing, enter};
-use crate::pages::dashboard::shared::{
-    htmx_forms::{check_action, refused, saved},
-    member_visit::{OwnVisit, Visit},
+use crate::voice::counters;
+use base::common::web::response::Failure;
+use formulaires::channels_management::OwnCounter;
+use guild_channels::threads::auto_threads::{Doing, enter};
+use pages_core::dashboard::shared::{
+    forms::htmx_forms::{check_action, refused, saved_form},
+    page::member_visit::{OwnVisit, Visit},
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/channels_management/_own_counter.html";
@@ -54,7 +56,7 @@ pub async fn save_counter(
         ControlFlow::Break(response) => Ok(response),
         ControlFlow::Continue(which) => {
             let part = show(&visit, request, which).await?;
-            Ok(if is_done { saved(part) } else { part })
+            Ok(if is_done { saved_form(part) } else { part })
         }
     }
 }
@@ -72,9 +74,9 @@ pub async fn change_counter(
     let mut config = config(&visit).await?;
     let mut rows = own_in(&config);
     let done = match keys(&rows).iter().position(|each| *each == key) {
-        Some(at) if alter(&mut rows, at, &change) => write(&visit, &mut config, rows).await,
+        Some(at) if alter(&mut rows, at, &change) => save_counters(&visit, &mut config, rows).await,
         Some(_) => return Ok(StatusCode::NOT_FOUND.into_response()),
-        None => Err(gone()),
+        None => Err(row_changed_meanwhile()),
     };
     if let Err(failure) = done {
         let back = asked.address(visit.guild_id(), Tab::Counters);
@@ -84,7 +86,9 @@ pub async fn change_counter(
 }
 
 async fn show(visit: &Visit, request: Page, which: Which) -> Result<Response, Failure> {
-    let drawn = counters::one(visit, which).await.ok_or_else(unread)?;
+    let drawn = counters::own_counter(visit, which)
+        .await
+        .ok_or_else(unread)?;
     let form: OwnCounter = request.form(OwnCounter::NAME);
     Ok(draw(request, TEMPLATE, form, drawn))
 }
@@ -113,13 +117,17 @@ fn own_in(config: &Config) -> Vec<Value> {
 async fn store(visit: &Visit, key: &str, row: &Value) -> Result<usize, Failure> {
     let mut config = config(visit).await?;
     let mut rows = own_in(&config);
-    let at = place(&keys(&rows), key)?;
-    let at = put(&mut rows, at, row);
-    write(visit, &mut config, rows).await?;
+    let at = place_of_row(&keys(&rows), key)?;
+    let at = put_row(&mut rows, at, row);
+    save_counters(visit, &mut config, rows).await?;
     Ok(at)
 }
 
-async fn write(visit: &Visit, config: &mut Config, rows: Vec<Value>) -> Result<(), Failure> {
+async fn save_counters(
+    visit: &Visit,
+    config: &mut Config,
+    rows: Vec<Value>,
+) -> Result<(), Failure> {
     config
         .settings
         .insert(counters::OWN.to_string(), rows.into());

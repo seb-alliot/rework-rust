@@ -4,6 +4,7 @@
 //!
 //! Searching a server and listing its emojis stay with the bot: it holds in
 //! memory the servers it is in, and those Discord lists publicly.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{
     prelude::*,
@@ -12,7 +13,22 @@ use runique::{
 };
 
 use super::AUTOMOD;
-use crate::guild::{
+use crate::formulaires::{NewEmojiBan, emoji_ban as rules};
+use base::{
+    bot::told::after_write::{self, tell_bot},
+    cache::shared_with_bot::forget_server_at_once,
+    common::{
+        database::db::create_or_change,
+        web::{
+            request::JsonBody,
+            response::Failure,
+            sent_values::{cut_text, number},
+        },
+        writing::format::iso_date,
+    },
+};
+use entities::emoji_ban_rule::{ActiveModel, Column, Entity, Model};
+use guild_core::{
     access::{InGuild, Own},
     features::{
         rights::Rights,
@@ -20,55 +36,13 @@ use crate::guild::{
     },
     journal,
     network::data_server,
-    raid_protection::jail,
 };
-use crate::{
-    cache::shared_with_bot::forget_server_at_once,
-    common::{
-        db::create_or_change,
-        format::{is_discord_id, iso_date},
-        request::JsonBody,
-        response::Failure,
-        sent_values::{cut, length, number},
-    },
-    entities::emoji_ban_rule::{ActiveModel, Column, Entity, Model},
-    routes::bot_rust::after_write::{self, tell_bot},
-};
+use guild_raid_protection::jail;
 
-const UNICODE: &str = "UNICODE";
-/// A custom emoji, one every keyboard has, a sticker, all those of a server.
-const KINDS: [&str; 4] = ["EMOJI", UNICODE, "STICKER", "SOURCE_GUILD"];
-const SANCTIONS: [&str; 7] = [
-    "DELETE", "WARN", "TIMEOUT", "KICK", "SOFTBAN", "BAN", "JAIL",
-];
-/// The sanctions that may end by themselves.
-const LASTING: [&str; 3] = ["TIMEOUT", "BAN", "JAIL"];
-/// A year.
-const MOST_MINUTES: f64 = 365.0 * 24.0 * 60.0;
 const MOST_RULES: u64 = 200;
-const LONGEST_KEY: usize = 64;
-const LONGEST_NAME: usize = 100;
-const DISCORD_IMAGES: &str = "https://cdn.discordapp.com/";
-
-/// What starts with an emoji: a pictogram, a flag, or a digit in its key.
-static EMOJI: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^(?:\p{Extended_Pictographic}|[\x{1F1E6}-\x{1F1FF}]{2}|[0-9#*]\x{FE0F}?\x{20E3})")
-        .expect("the pattern is valid")
-});
-
 #[derive(Deserialize)]
 pub struct RuleInPath {
     id: String,
-}
-
-/// An emoji, a sticker or a server to refuse, already checked.
-pub struct NewRule {
-    pub kind: String,
-    pub key: String,
-    pub name: Option<String>,
-    pub icon_url: Option<String>,
-    pub action: String,
-    pub duration_min: Option<i32>,
 }
 
 /// Refuses a member who may not add or change a rule.
@@ -87,30 +61,16 @@ async fn enter(db: &ADb, member: &InGuild, needed: fn(Rights) -> bool) -> Result
     }
 }
 
-/// What identifies the emoji, the sticker or the server; `None` when it can't
-/// be one. An emoji is kept without its skin tone nor the mark asking for its
-/// colours.
+/// The key as JSON gives it: some send an identifier as a number.
 fn key_in(kind: &str, sent: Option<&Value>) -> Option<String> {
-    let key = match sent {
-        Some(Value::String(key)) => key.trim().to_string(),
-        Some(Value::Number(key)) => key.to_string(),
-        _ => return None,
-    };
-    let (key, is_right) = if kind == UNICODE {
-        let key: String = key
-            .chars()
-            .filter(|letter| !matches!(letter, '\u{FE0F}' | '\u{1F3FB}'..='\u{1F3FF}'))
-            .collect();
-        let is_emoji = EMOJI.is_match(&key);
-        (key, is_emoji)
-    } else {
-        let is_id = is_discord_id(&key);
-        (key, is_id)
-    };
-    (is_right && length(&key) <= LONGEST_KEY).then_some(key)
+    match sent? {
+        Value::String(key) => rules::key_in(kind, key),
+        Value::Number(key) => rules::key_in(kind, &key.to_string()),
+        _ => None,
+    }
 }
 
-fn shown(rule: &Model) -> Value {
+fn rule_as_json(rule: &Model) -> Value {
     json!({
         "id": rule.id,
         "guildId": rule.guild_id,
@@ -123,6 +83,15 @@ fn shown(rule: &Model) -> Value {
         "createdBy": rule.created_by,
         "createdAt": iso_date(&rule.created_at),
     })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EmojiBansAnswer<'a> {
+    pub rules: Vec<Value>,
+    pub max_rules: u64,
+    pub sanctions: [&'a str; 7],
+    pub jail_configured: bool,
 }
 
 /// `GET /emoji-bans`, the latest rule first.
@@ -143,14 +112,19 @@ pub async fn read(
         .all(db);
     let (rules, has_jail) = tokio::try_join!(rules, jail::is_set_up(db, &member.guild_id))?;
 
-    let rules: Vec<Value> = rules.iter().map(shown).collect();
-    Ok(Json(json!({
-        "rules": rules,
-        "maxRules": MOST_RULES,
-        "sanctions": SANCTIONS,
-        "jailConfigured": has_jail,
-    }))
+    let rules: Vec<_> = rules.iter().map(rule_as_json).collect();
+    Ok(Json(EmojiBansAnswer {
+        rules,
+        max_rules: MOST_RULES,
+        sanctions: rules::SANCTIONS,
+        jail_configured: has_jail,
+    })
     .into_response())
+}
+
+#[derive(Serialize)]
+pub struct RuleAnswer {
+    pub rule: Value,
 }
 
 /// `POST /emoji-bans`: refuses an emoji, a sticker or a server's, or changes
@@ -168,35 +142,46 @@ pub async fn add(
         return Err(refused(&t("api.payload_invalid")));
     }
     let said = |name: &str| body.get(name).and_then(Value::as_str);
-    let Some(kind) = said("kind").filter(|kind| KINDS.contains(kind)) else {
+    let Some(kind) = said("kind").filter(|kind| rules::KINDS.contains(kind)) else {
         return Err(refused(&t("api.emoji_ban_kind_invalid")));
     };
     let Some(key) = key_in(kind, body.get("key")) else {
         return Err(refused(&t("api.emoji_ban_invalid")));
     };
     let action = said("action")
-        .filter(|action| SANCTIONS.contains(action))
-        .unwrap_or("DELETE");
+        .filter(|action| rules::SANCTIONS.contains(action))
+        .unwrap_or(rules::SANCTIONS[0]);
     let minutes = body
         .get("durationMin")
-        .filter(|minutes| minutes.is_number() && LASTING.contains(&action));
-    let minutes = number(minutes).map(|minutes| minutes.round().clamp(1.0, MOST_MINUTES) as i32);
-    let icon = said("iconUrl").filter(|icon| icon.starts_with(DISCORD_IMAGES));
+        .filter(|minutes| minutes.is_number() && rules::LASTING.contains(&action));
+    let minutes = number(minutes)
+        .map(|minutes| minutes.round().clamp(1.0, f64::from(rules::MOST_MINUTES)) as i32);
+    let icon = said("iconUrl").filter(|icon| icon.starts_with(rules::DISCORD_IMAGES));
 
-    let rule = NewRule {
+    let rule = NewEmojiBan {
         kind: kind.to_string(),
         key,
-        name: said("name").map(|name| cut(name, LONGEST_NAME).to_string()),
+        name: said("name").map(|name| cut_text(name, rules::LONGEST_NAME).to_string()),
         icon_url: icon.map(str::to_string),
         action: action.to_string(),
         duration_min: minutes,
     };
-    let rule = write(&engine, &member, rule).await?;
-    Ok((StatusCode::CREATED, Json(json!({ "rule": shown(&rule) }))).into_response())
+    let rule = save_ban(&engine, &member, rule).await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(RuleAnswer {
+            rule: rule_as_json(&rule),
+        }),
+    )
+        .into_response())
 }
 
 /// Saves `rule`, in place of the one of the same key.
-pub async fn write(engine: &AEngine, member: &InGuild, rule: NewRule) -> Result<Model, Failure> {
+pub async fn save_ban(
+    engine: &AEngine,
+    member: &InGuild,
+    rule: NewEmojiBan,
+) -> Result<Model, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
     let of_server = || Entity::find().filter(Column::GuildId.eq(data_id.as_str()));

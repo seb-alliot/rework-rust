@@ -12,18 +12,18 @@ use runique::{
     translation::t,
 };
 
-use crate::{
-    common::{
-        background::run_in_background,
+use base::common::{
+    database::db::now,
+    scheduling::background::run_in_background,
+    web::{
         cors,
-        db::now,
         limits::rate_limiter,
         request::VisitorIp,
         response::json_error,
-        sent_values::{cut, length},
+        sent_values::{cut_text, length},
     },
-    entities::acquisition_event,
 };
+use entities::acquisition_event;
 
 /// A visit tells three or four steps; a tab left open tells none.
 static TOLD: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(30, 60));
@@ -74,7 +74,7 @@ static ROBOT: LazyLock<Regex> = LazyLock::new(|| {
 /// `POST /api/public/funnel`. Always answers 204, even for what it ignores:
 /// the website never reads the answer, and saying what was refused would
 /// only help to look for a way in.
-pub async fn tell(
+pub async fn record_visit_step(
     Extension(engine): Extension<AEngine>,
     visitor: VisitorIp,
     headers: HeaderMap,
@@ -145,7 +145,7 @@ fn told_by(headers: &HeaderMap, body: &[u8]) -> Option<acquisition_event::Active
 /// A text really sent, without the spaces around it and cut to `longest`.
 fn field(sent: Option<&Value>, longest: usize) -> Option<&str> {
     let text = sent?.as_str()?.trim();
-    (!text.is_empty()).then(|| cut(text, longest))
+    (!text.is_empty()).then(|| cut_text(text, longest))
 }
 
 /// Where the visitor was: a page of the website says `landing`, and so does
@@ -169,7 +169,7 @@ fn source(sent: Option<&Value>) -> &'static str {
 /// button is the same as the others.
 fn invite_button(content: &str) -> Option<String> {
     let lowered = content.to_lowercase();
-    let button = cut(&lowered, LONGEST_FIELD);
+    let button = cut_text(&lowered, LONGEST_FIELD);
     let button = match button.strip_suffix("-final") {
         Some(named) if button != "final" => named,
         _ => button,

@@ -1,0 +1,27 @@
+[package]
+name = "page_discord_logs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+entities.workspace = true
+guild_automod.workspace = true
+guild_core.workspace = true
+guild_discord_logs.workspace = true
+guild_settings.workspace = true
+page_journal_table.workspace = true
+pages_core.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true
+chrono-tz.workspace = true
+urlencoding.workspace = true

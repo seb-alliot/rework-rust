@@ -1,18 +1,19 @@
 //! `GET /suggestions/{suggestion_id}/voters`: who voted for a suggestion and
 //! who against, where the server lets its staff see it.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use super::{PICTURE, SUGGESTIONS};
-use crate::{
-    common::{db::read_column, response::Failure},
-    discord::identities,
-    entities::{
-        suggestion::{Column, Entity},
-        suggestion_config as config,
-    },
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
+use base::{
+    common::{database::db::read_column, web::response::Failure},
+    discord::people::identities,
 };
+use entities::{
+    suggestion::{Column, Entity},
+    suggestion_config as config,
+};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 type Voters = (Option<Vec<String>>, Option<Vec<String>>);
 
@@ -23,6 +24,12 @@ pub struct SuggestionInPath {
 
 fn is_suggestion_id(id: &str) -> bool {
     (20..=40).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_alphanumeric())
+}
+
+#[derive(Serialize)]
+pub struct UpAnswer {
+    pub up: Vec<Value>,
+    pub down: Vec<Value>,
 }
 
 pub async fn read(
@@ -72,10 +79,14 @@ pub async fn read(
         voters
             .iter()
             .map(|user_id| {
-                let (name, picture) = identities::shown_of(&known, user_id);
+                let (name, picture) = identities::name_and_picture(&known, user_id);
                 json!({ "userId": user_id, "name": name, "avatarUrl": picture })
             })
             .collect()
     };
-    Ok(Json(json!({ "up": shown(&up), "down": shown(&down) })).into_response())
+    Ok(Json(UpAnswer {
+        up: shown(&up),
+        down: shown(&down),
+    })
+    .into_response())
 }

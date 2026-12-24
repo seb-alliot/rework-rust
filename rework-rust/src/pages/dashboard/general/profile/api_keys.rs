@@ -2,8 +2,8 @@
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use super::{dates::written, saved::ApiKey};
-use crate::pages::dashboard::shared::translated_texts::{text, text_with};
+use super::{dates::day_or_dash, saved::ApiKey};
+use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
 
 /// The only right a key can hold.
 const RECRUITMENT: &str = "recruitment:forms";
@@ -53,7 +53,7 @@ impl ApiKeys {
                     shown: key.display_key.clone(),
                     used: text_with(
                         "pf_used_on",
-                        &[("date", &written(key.last_used_at.as_ref(), zone))],
+                        &[("date", &day_or_dash(key.last_used_at.as_ref(), zone))],
                     ),
                 })
                 .collect(),

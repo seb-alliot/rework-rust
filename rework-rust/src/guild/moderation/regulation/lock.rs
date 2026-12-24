@@ -3,17 +3,17 @@ use std::sync::{Mutex, PoisonError};
 
 use runique::{prelude::*, utils::aliases::ADb};
 
-use crate::{
-    common::background::run_in_background,
+use base::{
+    common::scheduling::background::run_in_background,
     discord::{
         DiscordError,
-        changes::{Target, create_role, show_channel},
-        permissions::VIEW_CHANNEL,
-        server::{self, Channel},
+        requests::changes::{Target, create_role, show_channel},
+        rights::permissions::VIEW_CHANNEL,
+        server_content::server::{self, Channel},
     },
-    entities::guild,
-    guild::save,
 };
+use entities::guild;
+use guild_core::save;
 
 /// The role given with the acceptance when the server chose none.
 const VERIFIED: &str = "Vérifié";
@@ -115,7 +115,7 @@ async fn apply(db: &ADb, guild_id: &str) -> Result<()> {
         .unwrap_or_default();
     let mut kept = Vec::new();
     if !hidden.is_empty() {
-        kept = put_back(guild_id, &bot_id, hidden).await?;
+        kept = restore_channels(guild_id, &bot_id, hidden).await?;
         remember(db, guild_id, &kept).await?;
     }
     if is_wanted(&guild)
@@ -129,7 +129,7 @@ async fn apply(db: &ADb, guild_id: &str) -> Result<()> {
 
 /// Gives back what couldn't be undone. The last change is undone first: the bot
 /// keeps its own access until the end.
-async fn put_back(
+async fn restore_channels(
     guild_id: &str,
     bot_id: &str,
     hidden: Vec<Before>,

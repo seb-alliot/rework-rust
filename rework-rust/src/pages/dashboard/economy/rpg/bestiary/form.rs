@@ -3,23 +3,20 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{FULL_WEIGHT_AT, LEAST_WEIGHT, Loot, Monster};
-use crate::formulaires::economy::role_playing::MOST_LOOT;
-use crate::guild::economy;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::{
-    economy::{
-        difficulties::level,
-        game_items::{self, Items, NamedItem},
-        rpg::{
-            Known,
-            figures::{Figure, REWARD},
-            titles::{self, Title},
-        },
-    },
+use crate::{
+    Known,
+    figures::{Figure, REWARD},
+    titles::{self, Title},
+};
+use guild_economy::{self as economy, formulaires::MOST_LOOT};
+use page_difficulties::level;
+use pages_core::dashboard::{
+    economy::game_items::{self, Items, NamedItem},
     shared::{
-        emojis::Emojis,
-        form_choices::{self, Choice, keeping},
-        translated_texts::{day, text, text_with},
+        answers::route_answers::read_answer,
+        discord::emojis::Emojis,
+        forms::form_choices::{self, Choice, with_missing_choices},
+        writing::translated_texts::{day, text, text_with},
     },
 };
 
@@ -128,7 +125,7 @@ impl Form {
             monster.is_boss
         });
         let (items, roles) = tokio::join!(
-            read_answer::<Items>(economy::items::read(
+            read_answer::<Items>(economy::objects::items::read(
                 known.visit.engine(),
                 known.visit.member.clone()
             )),
@@ -227,7 +224,7 @@ impl Form {
             first_kill_role: role.clone().unwrap_or_default(),
             first_kill_title: written(|monster| &monster.first_kill_title_id),
             coins_label: known.coins_label(),
-            roles: keeping(roles.unwrap_or_default(), &[&role], "@"),
+            roles: with_missing_choices(roles.unwrap_or_default(), &[&role], "@"),
             is_on: edited.is_none_or(|monster| monster.enabled),
             items: game_items::by_name(items.iter(), picked),
             loot: edited.map_or_else(Vec::new, |monster| {

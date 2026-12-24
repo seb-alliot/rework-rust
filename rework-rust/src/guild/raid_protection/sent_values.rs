@@ -1,7 +1,7 @@
 //! How the settings of the protection read what they are sent, as the bot does.
 use runique::prelude::serde_json::{Map, Value, json};
 
-use crate::common::format::{is_discord_id, strings_in};
+use base::common::writing::format::{is_discord_id, strings_in};
 
 /// The longest sanction a filter gives by itself, in minutes: a year.
 const LONGEST_SANCTION: f64 = 525_600.0;
@@ -25,7 +25,7 @@ pub fn change(settings: &mut Map<String, Value>, name: &str, read: impl FnOnce(&
 }
 
 /// One of `known`, else `usual`.
-pub fn one_of(value: &Value, known: &[&str], usual: &str) -> Value {
+pub fn known_or_usual(value: &Value, known: &[&str], usual: &str) -> Value {
     let known = value.as_str().filter(|value| known.contains(value));
     json!(known.unwrap_or(usual))
 }

@@ -1,20 +1,21 @@
 //! `GET /ranked/global`: the members with the most prestige points over every
 //! server that takes part, themselves included unless they left it.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::QueryTrait;
 use sea_query::Order;
 
 use super::{Doing, enter, ladder, leaderboard::named};
-use crate::{
+use base::{
     cache::shared_with_bot::{keep, kept},
-    common::{response::Failure, sent_values::number},
-    entities::{
-        ranked_config as settings,
-        ranked_member::{Column, Entity},
-    },
-    guild::access::Own,
+    common::web::{response::Failure, sent_values::number},
 };
+use entities::{
+    ranked_config as settings,
+    ranked_member::{Column, Entity},
+};
+use guild_core::access::Own;
 
 /// Where the bot and this server keep it, and for how many seconds: it reads
 /// every server.
@@ -30,7 +31,7 @@ pub struct Asked {
 
 /// How many of `total` lines are shown, as JavaScript's `slice(0, limit)`: a
 /// negative number leaves out the last ones.
-fn shown_of(total: usize, limit: Option<&str>) -> usize {
+fn shown_line_count(total: usize, limit: Option<&str>) -> usize {
     let Some(limit) = limit else {
         return Ord::min(USUAL_SHOWN, total);
     };
@@ -65,7 +66,7 @@ async fn ranking(db: &ADb) -> Result<Vec<Value>, DbErr> {
         .all(db)
         .await?;
     // The ladders of the servers can't be compared: the usual one is used.
-    let tiers = ladder::usual();
+    let tiers = ladder::usual_ladder();
     Ok(rows
         .into_iter()
         .zip(1_i64..)
@@ -75,10 +76,15 @@ async fn ranking(db: &ADb) -> Result<Vec<Value>, DbErr> {
                 "userId": user_id,
                 "rp": points,
                 "guilds": servers,
-                "tier": ladder::climb(points, &tiers).tier.shown(),
+                "tier": ladder::place_on_ladder(points, &tiers).tier.shown(),
             })
         })
         .collect())
+}
+
+#[derive(Serialize)]
+pub struct LeaderboardAnswer {
+    pub leaderboard: Vec<Value>,
 }
 
 pub async fn read(
@@ -96,8 +102,8 @@ pub async fn read(
             lines
         }
     };
-    lines.truncate(shown_of(lines.len(), asked.limit.as_deref()));
+    lines.truncate(shown_line_count(lines.len(), asked.limit.as_deref()));
     // Someone who isn't on this server stays an identifier.
     let lines = named(db, &member.guild_id, lines).await;
-    Ok(Json(json!({ "leaderboard": lines })).into_response())
+    Ok(Json(LeaderboardAnswer { leaderboard: lines }).into_response())
 }

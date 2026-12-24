@@ -1,0 +1,22 @@
+[package]
+name = "page_my_wrapped"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+frontend.workspace = true
+guild_core.workspace = true
+page_server_public_pages.workspace = true
+pages_core.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true

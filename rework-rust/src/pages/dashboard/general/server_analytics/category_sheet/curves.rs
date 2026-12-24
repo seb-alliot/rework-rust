@@ -1,19 +1,19 @@
 //! What happens in the category day by day: its messages, its voice and its active
 //! members, these split by what they did.
-use super::{
-    super::{
+use super::answer::{ActiveDay, Answer, Compared, Day};
+use crate::{
+    drawing::{
         chart_card::{
             Card, ChartCard, Metric, SERIES, day_and_month, relative_delta, written_minutes,
             written_number,
         },
-        filters::Settings,
         time_series::Aggregate,
     },
-    answer::{ActiveDay, Answer, Compared, Day},
+    tools::filters::Settings,
 };
-use crate::pages::dashboard::shared::{
-    charts::{Chart, Layer, stacked},
-    translated_texts::text,
+use pages_core::dashboard::shared::{
+    figures::charts::{Chart, Layer, stacked},
+    writing::translated_texts::text,
 };
 
 /// The measure whose split is shown under the curve.

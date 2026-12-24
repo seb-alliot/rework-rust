@@ -1,5 +1,6 @@
 //! `GET /tag-automod/search?q=`: the servers Kotbo knows, to aim a rule at.
 //! Without a search, those whose tag members of this server display.
+use runique::prelude::Serialize;
 use std::cmp::Reverse;
 
 use runique::prelude::serde_json::{Value, json};
@@ -8,14 +9,15 @@ use sea_orm::{Condition, QueryTrait};
 use sea_query::{NullOrdering, Order, SelectStatement};
 
 use super::{Doing, enter, fleet};
-use crate::{
-    common::{format::is_discord_id, response::Failure, sent_values::cut},
-    entities::{
-        discord_external_guild::{Column, Entity, Model},
-        member_profile as profile,
-    },
-    guild::{access::Own, network::data_server},
+use base::common::{
+    web::{response::Failure, sent_values::cut_text},
+    writing::format::is_discord_id,
 };
+use entities::{
+    discord_external_guild::{Column, Entity, Model},
+    member_profile as profile,
+};
+use guild_core::{access::Own, network::data_server};
 
 const MOST_SERVERS: usize = 20;
 const LONGEST_SEARCH: usize = 100;
@@ -58,6 +60,11 @@ fn listed(guild_id: &str, searched: &str) -> Select<Entity> {
     )
 }
 
+#[derive(Serialize)]
+pub struct ServersAnswer {
+    pub servers: Vec<Value>,
+}
+
 pub async fn read_found(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -66,7 +73,7 @@ pub async fn read_found(
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
     let guild_id = member.guild_id.as_str();
-    let searched = cut(asked.q.trim(), LONGEST_SEARCH);
+    let searched = cut_text(asked.q.trim(), LONGEST_SEARCH);
     let data_id = data_server(db, guild_id).await;
 
     let wearers = wearing_a_tag(&data_id)
@@ -110,7 +117,7 @@ pub async fn read_found(
     let warnings = fleet::warnings_about(db, &ids).await?;
     let warnings_about = |id: &str| warnings.get(id).copied().unwrap_or(0);
 
-    let mut shown: Vec<Value> = servers
+    let mut shown: Vec<_> = servers
         .iter()
         .map(|server| {
             json!({
@@ -139,7 +146,7 @@ pub async fn read_found(
             "unlisted": true,
         }));
     }
-    Ok(Json(json!({ "servers": shown })).into_response())
+    Ok(Json(ServersAnswer { servers: shown }).into_response())
 }
 
 /// Where Discord serves the icon. Some are kept as a whole address already.

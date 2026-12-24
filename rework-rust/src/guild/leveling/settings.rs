@@ -1,22 +1,23 @@
 //! `GET /leveling`: how members earn levels, the roles they get, how far they
 //! are, and who never progresses.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{LEVELING, enter_to_read};
-use crate::{
-    common::{format::merged, response::Failure, whole_row::whole_row},
-    discord::identities,
-    entities::{guild, level_config as config, level_role_reward as reward, member_level as level},
-    guild::{access::Own, network::data_server},
+use base::{
+    common::{database::whole_row::whole_row, web::response::Failure, writing::format::merged},
+    discord::people::identities,
 };
+use entities::{guild, level_config as config, level_role_reward as reward, member_level as level};
+use guild_core::{access::Own, network::data_server};
 
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 256;
 
 /// The settings the bot gives a server that never opened its levels. It writes
 /// them down on the first message: reading them doesn't.
-fn usual(guild_id: &str) -> Value {
+fn usual_settings(guild_id: &str) -> Value {
     json!({
         "guildId": guild_id,
         "enabled": false,
@@ -44,6 +45,24 @@ fn usual(guild_id: &str) -> Value {
         "voiceMinMembers": 1,
         "dailyXpCap": 0,
     })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsAnswer {
+    pub config: Value,
+    pub rewards: Vec<Value>,
+    pub stats: SettingsStats,
+    pub blacklist_names: HashMap<String, String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsStats {
+    pub member_count: i64,
+    pub total_xp: i64,
+    pub avg_level: i64,
+    pub max_level: i32,
 }
 
 pub async fn read(
@@ -105,21 +124,26 @@ pub async fn read(
         .into_iter()
         .map(|(user_id, who)| (user_id, who.name))
         .collect();
-    let config = config.as_ref().map_or_else(|| usual(guild_id), whole_row);
-    Ok(Json(json!({
-        "config": merged([config, json!({
-            "progressionBlacklistUserIds": users,
-            "progressionBlacklistRoleIds": roles.unwrap_or_default(),
-            "progressionBlacklistChannelIds": channels.unwrap_or_default(),
-        })]),
-        "rewards": rewards.iter().map(whole_row).collect::<Vec<Value>>(),
-        "stats": {
-            "memberCount": members,
-            "totalXp": total_xp.unwrap_or(0),
-            "avgLevel": average,
-            "maxLevel": highest.unwrap_or(0),
+    let config = config
+        .as_ref()
+        .map_or_else(|| usual_settings(guild_id), whole_row);
+    Ok(Json(SettingsAnswer {
+        config: merged([
+            config,
+            json!({
+                "progressionBlacklistUserIds": users,
+                "progressionBlacklistRoleIds": roles.unwrap_or_default(),
+                "progressionBlacklistChannelIds": channels.unwrap_or_default(),
+            }),
+        ]),
+        rewards: rewards.iter().map(whole_row).collect::<Vec<Value>>(),
+        stats: SettingsStats {
+            member_count: members,
+            total_xp: total_xp.unwrap_or(0),
+            avg_level: average,
+            max_level: highest.unwrap_or(0),
         },
-        "blacklistNames": names,
-    }))
+        blacklist_names: names,
+    })
     .into_response())
 }

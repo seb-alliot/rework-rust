@@ -2,11 +2,9 @@
 //! another server to the network. The bot's route (`billing.ts`).
 use runique::{prelude::*, translation::t};
 
-use crate::{
-    common::format::is_discord_id,
-    entities::guild_network_member,
-    formulaires::shared::{leave_labels_to_page, refuse, sent_as},
-};
+use base::common::writing::format::is_discord_id;
+use entities::guild_network_member;
+use form_shared::{leave_labels_to_page, name_field_as, refuse};
 
 const SERVER: &str = "guild_id";
 const INVALID: &str = "api.server_id_invalid";
@@ -22,7 +20,7 @@ impl AttachedServer {
 impl RuniqueForm for AttachedServer {
     fn customize(form: &mut Forms) {
         leave_labels_to_page(form);
-        sent_as(form, SERVER, "targetGuildId");
+        name_field_as(form, SERVER, "targetGuildId");
         if let Some(server) = form.field_mut(SERVER) {
             server.set_required(true, Some(&t(INVALID)));
         }

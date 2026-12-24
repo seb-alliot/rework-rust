@@ -1,13 +1,14 @@
 //! `GET /api/admin/analytics/revenue/cohorts`: of the servers that first paid
 //! the same month, how many still do each month after.
+use runique::prelude::Serialize;
 use std::collections::BTreeMap;
 
 use chrono::{Datelike, Months};
-use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Admin, percent};
-use crate::{common::response::Failure, entities::guild_lifecycle as lifecycle};
+use base::common::web::response::Failure;
+use entities::guild_lifecycle as lifecycle;
 
 const MOST_COHORTS: usize = 12;
 /// A cohort is followed from its own month to the same one a year later.
@@ -90,35 +91,60 @@ pub(super) async fn count(db: &ADb) -> Result<Vec<Cohort>, DbErr> {
         .collect())
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownCohort<'a> {
+    pub cohort_month: &'a str,
+    pub initial_guilds: i64,
+    pub initial_mrr_cents: i64,
+    pub periods: Vec<ListedCohort>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedCohort {
+    pub period_index: usize,
+    pub retained_pct: Option<f64>,
+    pub retention_rate: f64,
+    pub retained_mrr_pct: Option<f64>,
+    pub active_count: Option<i64>,
+    pub mrr_cents: Option<i64>,
+}
+
 impl Cohort {
-    fn shown(&self) -> Value {
+    fn shown(&self) -> ShownCohort<'_> {
         let periods = self.periods.iter().enumerate();
-        let periods: Vec<Value> = periods
+        let periods: Vec<_> = periods
             .map(|(period, left)| {
                 let share = left
                     .as_ref()
                     .map(|left| percent(left.servers, self.servers));
-                json!({
-                    "periodIndex": period,
-                    "retainedPct": share,
-                    "retentionRate": share.unwrap_or(0.0),
-                    "retainedMrrPct": left.as_ref().map(|left| percent(left.cents, self.cents)),
-                    "activeCount": left.as_ref().map(|left| left.servers),
-                    "mrrCents": left.as_ref().map(|left| left.cents),
-                })
+                ListedCohort {
+                    period_index: period,
+                    retained_pct: share,
+                    retention_rate: share.unwrap_or(0.0),
+                    retained_mrr_pct: left.as_ref().map(|left| percent(left.cents, self.cents)),
+                    active_count: left.as_ref().map(|left| left.servers),
+                    mrr_cents: left.as_ref().map(|left| left.cents),
+                }
             })
             .collect();
-        json!({
-            "cohortMonth": self.month,
-            "initialGuilds": self.servers,
-            "initialMrrCents": self.cents,
-            "periods": periods,
-        })
+        ShownCohort {
+            cohort_month: &self.month,
+            initial_guilds: self.servers,
+            initial_mrr_cents: self.cents,
+            periods,
+        }
     }
+}
+
+#[derive(Serialize)]
+pub struct CohortsAnswer<'a> {
+    pub cohorts: Vec<ShownCohort<'a>>,
 }
 
 pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Response, Failure> {
     let cohorts = count(&engine.db).await?;
-    let cohorts: Vec<Value> = cohorts.iter().map(Cohort::shown).collect();
-    Ok(Json(json!({ "cohorts": cohorts })).into_response())
+    let cohorts: Vec<_> = cohorts.iter().map(Cohort::shown).collect();
+    Ok(Json(CohortsAnswer { cohorts }).into_response())
 }

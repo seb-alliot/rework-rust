@@ -11,25 +11,29 @@ use runique::{
 };
 
 use super::{InPath, PATH, is_member_id, show};
-use crate::{
+use base::{
     auth::signed_in::SignedIn,
-    common::{request::JsonBody, response::Failure},
-    formulaires::user::{ManagerNote, ProfileKey, RankCard, Resignation},
-    guild::{
-        access::InGuild,
-        staff::{api_keys, manager_notes},
-    },
-    pages::dashboard::{
-        communication::answers::{from_bot, written_by},
-        shared::{
-            htmx_forms::{check_action, is_from_htmx, refused, saying, why_refused},
+    common::web::{request::JsonBody, response::Failure},
+};
+use formulaires::user::{ManagerNote, RankCard, Resignation};
+use guild_core::{access::InGuild, user::rank_card};
+use guild_staff::{
+    formulaires::NewApiKey,
+    team::{api_keys, manager_notes},
+};
+use pages_core::dashboard::{
+    communication::answers::{from_bot, written_by},
+    shared::{
+        answers::route_answers::{path_of, path_with},
+        forms::htmx_forms::{
+            check_action, is_from_htmx, refused, why_refused, with_failure_message,
+        },
+        page::{
             member_visit::{OwnVisit, Visit},
             opened_page::OpenedPage,
-            route_answers::{path_of, path_with},
-            translated_texts::text,
         },
+        writing::translated_texts::text,
     },
-    user::rank_card,
 };
 
 /// `POST /profile/rank_card/save`
@@ -43,7 +47,7 @@ pub async fn save_rank_card(
         Ok(form) => {
             let member = SignedIn(visit.member.session.clone());
             let sent = JsonBody(form.into_form().sent());
-            written_by(rank_card::write(visit.engine(), member, sent)).await
+            written_by(rank_card::save_rank_card(visit.engine(), member, sent)).await
         }
         Err(form) => Err(why_refused(form.forms())),
     };
@@ -121,16 +125,10 @@ pub async fn create_key(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let form = request.form::<ProfileKey>(ProfileKey::NAME);
-    let written = match ValidationForm::try_form(form, &request).await {
-        Ok(form) => {
-            let sent = JsonBody(form.into_form().sent());
-            match on_staff_server(&engine, &visit, &request).await {
-                Ok(member) => written_by(api_keys::add(visit.engine(), member, sent)).await,
-                Err(failure) => Err(failure),
-            }
-        }
-        Err(form) => Err(why_refused(form.forms())),
+    let form = request.form::<NewApiKey>(NewApiKey::NAME);
+    let written = match on_staff_server(&engine, &visit, &request).await {
+        Ok(member) => written_by(api_keys::add_sent(&engine, &member, form, &request)).await,
+        Err(failure) => Err(failure),
     };
     let key = written
         .as_ref()
@@ -228,6 +226,6 @@ async fn answer(
     Ok(if said.is_empty() {
         page
     } else {
-        saying(page, &said)
+        with_failure_message(page, &said)
     })
 }

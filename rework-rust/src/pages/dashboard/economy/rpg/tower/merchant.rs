@@ -7,10 +7,8 @@ use super::{
     rules::SHOWN_FLOORS,
     settings::Merchant,
 };
-use crate::pages::dashboard::{
-    economy::rpg::{Known, figures::Figure},
-    shared::translated_texts::{text, text_with},
-};
+use crate::{Known, figures::Figure};
+use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
 
 /// The value of `?part=`.
 pub const MERCHANT: &str = "merchant";

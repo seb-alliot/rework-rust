@@ -6,7 +6,8 @@ pub mod tournament;
 use runique::prelude::*;
 
 use super::Notice;
-use crate::{bot::relay::Refusal, pages::dashboard::shared::translated_texts::text};
+use base::bot::relay::Refusal;
+use pages_core::dashboard::shared::writing::translated_texts::text;
 
 /// What says where an event is.
 #[derive(Serialize)]

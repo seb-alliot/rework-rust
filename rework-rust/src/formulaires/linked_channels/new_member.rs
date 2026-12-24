@@ -3,10 +3,8 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use crate::{
-    entities::channel_link_group_member,
-    formulaires::shared::{leave_labels_to_page, sent_in_camel_case, settings_parts::written},
-};
+use entities::channel_link_group_member;
+use form_shared::{leave_labels_to_page, sent_in_camel_case, settings_parts::field_text};
 
 #[form(schema = channel_link_group_member, fields = [guild_id, channel_id, mode])]
 pub struct NewMember;
@@ -17,9 +15,9 @@ impl NewMember {
     /// What the bot's route reads.
     pub fn body(&self) -> Value {
         json!({
-            "guildId": written(&self.form, "guild_id"),
-            "channelId": written(&self.form, "channel_id"),
-            "mode": written(&self.form, "mode"),
+            "guildId": field_text(&self.form, "guild_id"),
+            "channelId": field_text(&self.form, "channel_id"),
+            "mode": field_text(&self.form, "mode"),
         })
     }
 }

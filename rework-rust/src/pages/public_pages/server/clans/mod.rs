@@ -15,13 +15,11 @@ use runique::prelude::*;
 
 use self::answer::Person;
 use super::safe_color;
-use crate::{
-    common::format::without_accents,
-    pages::dashboard::shared::{
-        measures::PageTab,
-        page_links::query_of,
-        translated_texts::{Texts, decimal, text, text_with},
-    },
+use base::common::writing::format::without_accents;
+use pages_core::dashboard::shared::{
+    figures::measures::PageTab,
+    page::page_links::query_of,
+    writing::translated_texts::{Texts, decimal, text, text_with},
 };
 
 /// The color of a clan whose role has none.

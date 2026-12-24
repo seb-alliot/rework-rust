@@ -8,20 +8,24 @@ use runique::{
     },
 };
 
-use super::{ExtraMessage, LONGEST_MESSAGE, Mark, PATH, Tab, member_marks, show};
-use crate::{
-    common::response::Failure,
-    formulaires::birthdays::{BirthdayPanel, CelebrationSettings, extra_message_field, free_field},
-    guild::birthdays::settings_changes,
-    pages::dashboard::{
-        community::bot_deeds::{ask_bot, refused_by},
-        shared::{
-            htmx_forms::{check_token, is_from_htmx, refused, saying, why_refused},
+use super::{ExtraMessage, Mark, PATH, member_marks, show};
+use base::common::web::response::Failure;
+use guild_birthdays::{
+    formulaires::{BirthdayPanel, BirthdaySettings, extra_message_field, free_field},
+    settings_changes::{self, save_sent},
+};
+use pages_core::dashboard::{
+    community::bot_deeds::{ask_bot, refused_by},
+    shared::{
+        answers::route_answers::read_answer_or_why,
+        forms::htmx_forms::{
+            check_token, is_from_htmx, refused, why_refused, with_failure_message,
+        },
+        page::{
             member_visit::{OwnVisit, Visit, render_page},
             opened_page::OpenedPage,
-            route_answers::read_answer_or_why,
-            translated_texts::{Texts, text, texts},
         },
+        writing::translated_texts::{Texts, text, texts},
     },
 };
 
@@ -32,7 +36,7 @@ const MESSAGE_LINE: &str = "pages/dashboard/community/_birthday_message_line.htm
 struct NewMessage {
     message: ExtraMessage,
     marks: Vec<Mark>,
-    longest: u32,
+    longest: usize,
     text: Texts,
 }
 
@@ -42,33 +46,25 @@ pub async fn save(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let tab = request.get_path("tab").unwrap_or_default().to_string();
-    let form = request.form::<CelebrationSettings>(CelebrationSettings::NAME);
-    let written = match ValidationForm::try_form(form, &request).await {
-        Ok(form) => {
-            let form = form.into_form();
-            let sent = match Tab::named(&tab) {
-                Some(Tab::Announcement) => form.announcement(),
-                Some(Tab::Rewards) => form.rewards(),
-                Some(Tab::Members) => form.channels(),
-                _ => return Ok(StatusCode::NOT_FOUND.into_response()),
-            };
-            change(&visit, Value::Object(sent)).await
-        }
-        Err(form) => Err(why_refused(form.forms())),
+    let tab = request.get_path("tab").unwrap_or_default();
+    let Some(form) = form_of(&request, tab) else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
     };
+    // The bot takes the request of the member when the calendar leaves a channel where
+    // it is posted.
+    let to_bot = |sent: &Value| visit.request_with(Method::PATCH, "/birthdays/config", sent);
+    let saved = save_sent(&engine, &visit.member, form, &request, to_bot);
+    let written = read_answer_or_why::<Value>(saved).await.map_err(refused_by);
     let said = "api_ok_update_birthday_config";
     answer(&engine, &visit, request, written, said).await
 }
 
-/// `PATCH /birthdays/config`. The request is the one of the member: the route hands it
-/// over to the bot when the calendar leaves a channel where it is posted.
-async fn change(visit: &Visit, sent: Value) -> Result<Value, Failure> {
-    let request = visit.request_with(Method::PATCH, "/birthdays/config", &sent);
-    let member = visit.member.clone();
-    read_answer_or_why::<Value>(settings_changes::write(visit.engine(), member, request))
-        .await
-        .map_err(refused_by)
+/// The settings of `tab` as they were sent; `None` when it has none.
+fn form_of(request: &Page, tab: &str) -> Option<BirthdaySettings> {
+    let nothing = StrMap::new();
+    let sent = request.prisme.checked_data().unwrap_or(&nothing);
+    let mut form = request.form::<BirthdaySettings>(BirthdaySettings::NAME);
+    form.keep_tab(tab, sent).then_some(form)
 }
 
 /// `GET /birthdays/announcement/messages/new`: one more message, after those in the
@@ -87,7 +83,7 @@ pub async fn new_message(
             value: String::new(),
         },
         marks: member_marks(),
-        longest: LONGEST_MESSAGE,
+        longest: BirthdaySettings::LONGEST_MESSAGE,
         text: texts(&["bdy_extra_label", "bdy_extra_remove"]),
     };
     render_page(request, MESSAGE_LINE, None, "added", &added)
@@ -96,20 +92,28 @@ pub async fn new_message(
 /// `POST /birthdays/announcement/test`: the announcement as it is written, saved or
 /// not, posted for the member who asks.
 pub async fn try_announcement(visit: Visit, request: Page) -> Response {
-    let form = request.form::<CelebrationSettings>(CelebrationSettings::NAME);
-    let written = match ValidationForm::try_form(form, &request).await {
-        Ok(form) => {
-            let sent = form.into_form().announcement();
-            if sent["channelId"].is_null() {
-                Err(missing("bdy_test_needs_channel"))
-            } else {
-                let sent = Value::Object(sent);
-                ask_bot(&visit, Method::POST, "/birthdays/test", &sent).await
-            }
-        }
-        Err(form) => Err(why_refused(form.forms())),
-    };
+    let written = tried(&visit, &request).await;
     leave_as_is(&visit, &request, written, "bdy_test_sent").await
+}
+
+async fn tried(visit: &Visit, request: &Page) -> Result<Value, Failure> {
+    let Some(form) = form_of(request, BirthdaySettings::ANNOUNCEMENT) else {
+        return Err(missing("bdy_test_needs_channel"));
+    };
+    let form = match ValidationForm::try_form(form, request).await {
+        Ok(form) => form,
+        Err(form) => {
+            // In the words of the page, as when it is saved.
+            let why = settings_changes::why_refused(&form);
+            let refusal = read_answer_or_why::<Value>(async { why });
+            return refusal.await.map_err(refused_by);
+        }
+    };
+    let sent = form.body();
+    if sent["channelId"].is_null() {
+        return Err(missing("bdy_test_needs_channel"));
+    }
+    ask_bot(visit, Method::POST, "/birthdays/test", &sent).await
 }
 
 /// `POST /birthdays/members/panel`: where the members write their date.
@@ -155,7 +159,7 @@ async fn leave_as_is(
     match written {
         Err(failure) => refused(request, failure, &opened.address()).await,
         Ok(_) if is_from_htmx(&request.headers) => {
-            saying(StatusCode::NO_CONTENT.into_response(), &text(said))
+            with_failure_message(StatusCode::NO_CONTENT.into_response(), &text(said))
         }
         Ok(_) => opened.again(request, &text(said)).await,
     }
@@ -178,5 +182,5 @@ async fn answer(
         return Ok(opened.again(&request, &said).await);
     }
     let page = show(engine, visit, request, &opened.tab).await?;
-    Ok(saying(page, &said))
+    Ok(with_failure_message(page, &said))
 }

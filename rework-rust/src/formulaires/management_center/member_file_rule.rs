@@ -3,7 +3,7 @@
 //! (`pages::dashboard::configuration::management_center::member_file_writes`).
 use runique::prelude::*;
 
-use crate::formulaires::shared::once_each;
+use form_shared::once_each;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]

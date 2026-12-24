@@ -1,21 +1,20 @@
 //! `GET /reputation/votes`: every thanks, and the points the staff gave or
 //! took.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 use sea_orm::Condition;
 
 use super::{PICTURE, REPUTATION, start_of};
-use crate::{
+use base::{
     common::{
-        format::{is_discord_id, iso_date},
-        page_cursor,
-        request::non_empty,
-        response::Failure,
+        web::{page_cursor, request::non_empty, response::Failure},
+        writing::format::{is_discord_id, iso_date},
     },
-    discord::identities,
-    entities::reputation_vote::{Column, Entity, ReputationVoteKind},
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
+    discord::people::identities,
 };
+use entities::reputation_vote::{Column, Entity, ReputationVoteKind};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const PAGE: usize = 25;
 
@@ -29,6 +28,25 @@ pub struct Asked {
     user_id: Option<String>,
     #[serde(default, deserialize_with = "non_empty")]
     cursor: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownVotes<'a> {
+    pub id: &'a str,
+    pub kind: &'a str,
+    pub value: i32,
+    pub giver_id: &'a str,
+    pub receiver_id: &'a str,
+    pub reason: Option<&'a str>,
+    pub channel_id: Option<&'a str>,
+    pub message_id: Option<&'a str>,
+    pub created_at: String,
+    pub giver_name: Option<&'a str>,
+    pub giver_avatar_url: Option<&'a str>,
+    pub receiver_name: Option<&'a str>,
+    pub receiver_avatar_url: Option<&'a str>,
+    pub message_url: Option<String>,
 }
 
 /// `GET /reputation/votes?period=&userId=&cursor=`, the latest first.
@@ -88,11 +106,12 @@ pub async fn read(
             .flat_map(|vote| [vote.giver_id.as_str(), vote.receiver_id.as_str()]),
     );
     let known = identities::of_members(db, guild_id, &user_ids, PICTURE).await?;
-    let votes: Vec<Value> = votes
+    let votes: Vec<_> = votes
         .iter()
         .map(|vote| {
-            let (giver, giver_picture) = identities::shown_of(&known, &vote.giver_id);
-            let (receiver, receiver_picture) = identities::shown_of(&known, &vote.receiver_id);
+            let (giver, giver_picture) = identities::name_and_picture(&known, &vote.giver_id);
+            let (receiver, receiver_picture) =
+                identities::name_and_picture(&known, &vote.receiver_id);
             let kind = match vote.kind {
                 ReputationVoteKind::Vote => "VOTE",
                 ReputationVoteKind::Adjustment => "ADJUSTMENT",
@@ -107,22 +126,22 @@ pub async fn read(
                 }
                 _ => None,
             };
-            json!({
-                "id": vote.id,
-                "kind": kind,
-                "value": vote.value,
-                "giverId": vote.giver_id,
-                "receiverId": vote.receiver_id,
-                "reason": vote.reason,
-                "channelId": vote.channel_id,
-                "messageId": vote.message_id,
-                "createdAt": iso_date(&vote.created_at),
-                "giverName": giver,
-                "giverAvatarUrl": giver_picture,
-                "receiverName": receiver,
-                "receiverAvatarUrl": receiver_picture,
-                "messageUrl": message_url,
-            })
+            ShownVotes {
+                id: &vote.id,
+                kind,
+                value: vote.value,
+                giver_id: &vote.giver_id,
+                receiver_id: &vote.receiver_id,
+                reason: vote.reason.as_deref(),
+                channel_id: vote.channel_id.as_deref(),
+                message_id: vote.message_id.as_deref(),
+                created_at: iso_date(&vote.created_at),
+                giver_name: giver,
+                giver_avatar_url: giver_picture,
+                receiver_name: receiver,
+                receiver_avatar_url: receiver_picture,
+                message_url,
+            }
         })
         .collect();
     Ok(Json(json!({ "nextCursor": next, "votes": votes })).into_response())

@@ -2,7 +2,7 @@
 //! is to be taken over.
 use runique::{prelude::*, translation::t};
 
-use crate::formulaires::shared::{once_each, refuse_saying};
+use form_shared::{once_each, refuse_saying};
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]

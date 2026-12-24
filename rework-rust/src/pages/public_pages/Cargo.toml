@@ -1,0 +1,29 @@
+[package]
+name = "page_server_public_pages"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+frontend.workspace = true
+guild_community_site.workspace = true
+guild_events.workspace = true
+guild_lotteries.workspace = true
+guild_news.workspace = true
+page_event_control.workspace = true
+page_lotteries.workspace = true
+page_quests.workspace = true
+page_tournaments.workspace = true
+pages_core.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true
+chrono-tz.workspace = true

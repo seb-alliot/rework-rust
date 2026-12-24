@@ -4,19 +4,17 @@ use runique::{axum::extract::Request, prelude::*};
 
 use super::{
     Asked, LIST_TEXTS,
-    answer::{Clans, Found, clans, found},
+    answer::{Clans, Found, clans, find_clan_or_member},
     bets::Bets,
     debts::DebtsTab,
     scores::{ClanCard, ScoreRow, cards, rows},
     season::Season,
     tabs,
 };
-use crate::pages::{
-    dashboard::shared::{
-        measures::PageTab,
-        translated_texts::{Texts, text, text_with},
-    },
-    public_pages::server::{GuildInPath, Notice, Server, opened, rendered, texts_with_frame},
+use crate::server::{GuildInPath, Notice, Server, open_public_page, rendered, texts_with_frame};
+use pages_core::dashboard::shared::{
+    figures::measures::PageTab,
+    writing::translated_texts::{Texts, text, text_with},
 };
 
 const TEMPLATE: &str = "pages/public_server/clans.html";
@@ -52,12 +50,15 @@ pub async fn clan(
     Extension(engine): Extension<AEngine>,
     request: Request,
 ) -> Response {
-    let request = match opened(&engine, &guild_id, Some(OLD_AS), request).await {
+    let request = match open_public_page(&engine, &guild_id, Some(OLD_AS), request).await {
         Ok(request) => request,
         Err(answer) => return answer,
     };
     let (parts, body) = request.into_parts();
-    let (answer, found) = tokio::join!(clans(&parts, &guild_id), found(&parts, &guild_id, &asked));
+    let (answer, found) = tokio::join!(
+        clans(&parts, &guild_id),
+        find_clan_or_member(&parts, &guild_id, &asked)
+    );
     let page = ClansPage::of(guild_id, answer, found.as_ref(), &asked);
     let request = Request::from_parts(parts, body);
     rendered(request, TEMPLATE, "clans", &page).await

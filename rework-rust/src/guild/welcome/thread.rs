@@ -1,16 +1,20 @@
 //! `GET /welcome-thread`: the thread opened for a newcomer, the steps it
 //! goes through and the pages of its menu.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::enter;
-use crate::{
-    common::response::Failure,
-    entities::{
-        welcome_menu_page as page, welcome_thread_config as thread, welcome_thread_step as step,
-    },
-    guild::access::InGuild,
+use base::common::web::response::Failure;
+use entities::{
+    welcome_menu_page as page, welcome_thread_config as thread, welcome_thread_step as step,
 };
+use guild_core::access::InGuild;
+
+#[derive(Serialize)]
+pub struct ConfigAnswer {
+    pub config: Value,
+}
 
 /// `GET /welcome-thread`. A server that never opened the page gets its line
 /// here, with the usual settings.
@@ -55,7 +59,7 @@ pub async fn read(
     let mut shown = shown_thread_settings(&saved);
     shown["steps"] = steps.iter().map(shown_step).collect::<Vec<Value>>().into();
     shown["pages"] = pages.iter().map(shown_page).collect::<Vec<Value>>().into();
-    Ok(Json(json!({ "config": shown })).into_response())
+    Ok(Json(ConfigAnswer { config: shown }).into_response())
 }
 
 fn shown_thread_settings(settings: &thread::Model) -> Value {

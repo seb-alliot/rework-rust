@@ -4,22 +4,24 @@ use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 
 use super::{
-    Board, Doing, ListInPath, MOST_STEPS, note, ok,
+    Board, Doing, ListInPath, MOST_STEPS, answer_ok, note,
     planning_tasks::{follow_steps, steps_of},
     refused,
-    sent::{self, LONGEST_NAME, written},
+    sent::{self, LONGEST_NAME, non_empty_text},
     shown,
 };
-use crate::{
+use base::{
+    bot::told::live_updates,
     common::{
-        db::now,
-        request::{JsonBody, non_empty},
-        response::Failure,
+        database::{db::now, places::numbered},
+        web::{
+            request::{JsonBody, non_empty},
+            response::Failure,
+        },
     },
-    entities::{doing_list as list, doing_list_column as step, doing_list_item as card},
-    guild::access::Own,
-    routes::bot_rust::live_updates,
 };
+use entities::{doing_list as list, doing_list_column as step, doing_list_item as card};
+use guild_core::access::Own;
 
 #[derive(Deserialize)]
 pub struct StepInPath {
@@ -108,15 +110,15 @@ pub async fn reorder(
         ));
     }
     let transaction = db.begin().await?;
-    for (position, id) in ids.into_iter().enumerate() {
-        step::ActiveModel {
-            id: Unchanged(id.to_string()),
-            position: Set(position as i32),
-            ..Default::default()
-        }
-        .update(&transaction)
-        .await?;
-    }
+    let places: Vec<(&str, i32)> = ids.into_iter().zip(0..).collect();
+    numbered::<step::Entity>(
+        step::Column::Id,
+        step::Column::Position,
+        Some(step::Column::UpdatedAt),
+        &places,
+    )
+    .exec(&transaction)
+    .await?;
     transaction.commit().await?;
     follow_steps(db, list_id).await?;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
@@ -181,7 +183,7 @@ pub async fn change(
     let db = &engine.db;
     let board = Board::open(db, &member, &path.list_id, Doing::Writing).await?;
     let steps = steps_of(db, &board.list.id).await?;
-    let step = among(&steps, &path.column_id)?;
+    let step = find_step(&steps, &path.column_id)?;
     let mut changes = step::ActiveModel {
         id: Unchanged(step.id.clone()),
         updated_at: Set(now()),
@@ -225,7 +227,7 @@ pub async fn remove(
     let db = &engine.db;
     let board = Board::open(db, &member, &path.list_id, Doing::Removing).await?;
     let steps = steps_of(db, &board.list.id).await?;
-    let step = among(&steps, &path.column_id)?;
+    let step = find_step(&steps, &path.column_id)?;
     let mut others = steps.iter().filter(|other| other.id != step.id);
     let chosen = emptied.move_to.as_deref();
     let target = others
@@ -245,14 +247,16 @@ pub async fn remove(
         .all(&transaction)
         .await?;
     let end = end_of(&transaction, &target.id).await?;
-    for (offset, card_id) in moved.into_iter().enumerate() {
-        card::ActiveModel {
-            id: Unchanged(card_id),
-            column_id: Set(target.id.clone()),
-            position: Set(end + offset as i32),
-            ..Default::default()
-        }
-        .update(&transaction)
+    if !moved.is_empty() {
+        let places: Vec<(&str, i32)> = moved.iter().map(String::as_str).zip(end..).collect();
+        numbered::<card::Entity>(
+            card::Column::Id,
+            card::Column::Position,
+            Some(card::Column::UpdatedAt),
+            &places,
+        )
+        .col_expr(card::Column::ColumnId, Expr::value(target.id.as_str()))
+        .exec(&transaction)
         .await?;
     }
     step::Entity::delete_by_id(step.id.as_str())
@@ -267,11 +271,11 @@ pub async fn remove(
     );
     note(db, &member, "Suppression étape", &details).await;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
-    Ok(ok())
+    Ok(answer_ok())
 }
 
 /// The step `id` among those of the list.
-fn among<'a>(steps: &'a [step::Model], id: &str) -> Result<&'a step::Model, Failure> {
+fn find_step<'a>(steps: &'a [step::Model], id: &str) -> Result<&'a step::Model, Failure> {
     steps
         .iter()
         .find(|step| step.id == id)
@@ -285,6 +289,6 @@ pub fn name_among<'a>(steps: &'a [step::Model], id: &str) -> &'a str {
 }
 
 fn name_in(body: &Value) -> Result<String, Failure> {
-    written(body.get("name"), LONGEST_NAME)
+    non_empty_text(body.get("name"), LONGEST_NAME)
         .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_step_name_missing"))
 }

@@ -1,17 +1,21 @@
 //! `GET /automod/discord-events?days=&userId=&ruleId=&limit=&offset=`: what
 //! Discord's own AutoMod stopped, by rule and by member over the same days.
+use runique::prelude::Serialize;
 use std::cmp::Reverse;
 
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::check_read;
-use crate::{
-    common::{db::now, response::Failure, sent_values::leading_number, whole_row::whole_row},
-    discord::identities::{self, Identity},
-    entities::discord_auto_mod_event::{Column, Entity},
-    guild::access::InGuild,
+use base::{
+    common::{
+        database::{db::now, whole_row::whole_row},
+        web::{response::Failure, sent_values::leading_number},
+    },
+    discord::people::identities::{self, Identity},
 };
+use entities::discord_auto_mod_event::{Column, Entity};
+use guild_core::access::InGuild;
 
 const USUAL_DAYS: i64 = 7;
 const MOST_DAYS: i64 = 90;
@@ -40,7 +44,7 @@ fn asked_number(sent: &str, usual: i64, most: i64) -> i64 {
 }
 
 /// The events since then, of the member and the rule asked.
-fn since(guild_id: &str, start: NaiveDateTime, asked: &Asked) -> Select<Entity> {
+fn triggers_since(guild_id: &str, start: NaiveDateTime, asked: &Asked) -> Select<Entity> {
     let mut events = Entity::find()
         .filter(Column::GuildId.eq(guild_id))
         .filter(Column::CreatedAt.gte(start));
@@ -64,6 +68,25 @@ fn shown_member(user_id: &str, known: &HashMap<String, Identity>) -> Value {
     })
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiscordTriggersAnswer<'a> {
+    pub days: i64,
+    pub total: i64,
+    pub events: Vec<Value>,
+    pub by_rule: Vec<ListedByRule<'a>>,
+    pub top_users: Vec<Value>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedByRule<'a> {
+    pub rule_id: &'a str,
+    pub rule_name: &'a str,
+    pub managed: bool,
+    pub count: i64,
+}
+
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
@@ -78,12 +101,12 @@ pub async fn read(
     let offset = leading_number(&asked.offset).unwrap_or(0);
     let start = now() - chrono::TimeDelta::days(days);
 
-    let events = since(guild_id, start, &asked)
+    let events = triggers_since(guild_id, start, &asked)
         .order_by_desc(Column::CreatedAt)
         .limit(page.unsigned_abs())
         .offset(u64::try_from(offset).unwrap_or(0))
         .all(db);
-    let by_rule = since(guild_id, start, &asked)
+    let by_rule = triggers_since(guild_id, start, &asked)
         .select_only()
         .columns([Column::RuleId, Column::RuleName, Column::Managed])
         .column_as(Column::Id.count(), "events")
@@ -92,7 +115,7 @@ pub async fn read(
         .group_by(Column::Managed)
         .into_tuple::<(String, String, bool, i64)>()
         .all(db);
-    let by_member = since(guild_id, start, &asked)
+    let by_member = triggers_since(guild_id, start, &asked)
         .select_only()
         .column(Column::UserId)
         .column_as(Column::Id.count(), "events")
@@ -126,18 +149,16 @@ pub async fn read(
             shown
         })
         .collect();
-    let by_rule: Vec<Value> = by_rule
+    let by_rule: Vec<_> = by_rule
         .iter()
-        .map(|(rule_id, rule_name, managed, count)| {
-            json!({
-                "ruleId": rule_id,
-                "ruleName": rule_name,
-                "managed": managed,
-                "count": count,
-            })
+        .map(|(rule_id, rule_name, managed, count)| ListedByRule {
+            rule_id,
+            rule_name,
+            managed: *managed,
+            count: *count,
         })
         .collect();
-    let top_members: Vec<Value> = by_member
+    let top_members: Vec<_> = by_member
         .iter()
         .map(|(user_id, count)| {
             let mut shown = shown_member(user_id, &known);
@@ -145,12 +166,12 @@ pub async fn read(
             shown
         })
         .collect();
-    Ok(Json(json!({
-        "days": days,
-        "total": total,
-        "events": shown,
-        "byRule": by_rule,
-        "topUsers": top_members,
-    }))
+    Ok(Json(DiscordTriggersAnswer {
+        days,
+        total,
+        events: shown,
+        by_rule,
+        top_users: top_members,
+    })
     .into_response())
 }

@@ -1,22 +1,38 @@
 //! `GET /lotteries/{lottery_id}/members/{user_id}`: the tickets a member
 //! holds in a lottery and what they bought them with.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::{LOTTERY, admins_only, refused_with as refused, stored};
-use crate::{
-    common::{
-        format::{is_discord_id, iso_date},
-        response::Failure,
-    },
-    entities::{lottery, lottery_entry as entry, lottery_purchase as purchase},
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
+use base::common::{
+    web::response::Failure,
+    writing::format::{is_discord_id, iso_date},
 };
+use entities::{lottery, lottery_entry as entry, lottery_purchase as purchase};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 #[derive(Deserialize)]
 pub struct MemberInPath {
     lottery_id: String,
     user_id: String,
+}
+
+#[derive(Serialize)]
+pub struct TicketsAnswer<'a> {
+    pub tickets: i32,
+    pub purchases: Vec<ListedPurchase<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedPurchase<'a> {
+    pub id: &'a str,
+    pub tickets: i32,
+    pub offer: Option<Value>,
+    pub status: &'a str,
+    pub created_at: String,
+    pub refunded: bool,
 }
 
 /// `GET /lotteries/{lottery_id}/members/{user_id}`: `{ tickets, purchases }`,
@@ -64,18 +80,20 @@ pub async fn read(
         .all(db);
     let (held, bought) = tokio::try_join!(held, bought)?;
 
-    let purchases: Vec<Value> = bought
+    let purchases: Vec<_> = bought
         .iter()
-        .map(|bought| {
-            json!({
-                "id": bought.id,
-                "tickets": bought.tickets,
-                "offer": stored::offer(&bought.offer),
-                "status": bought.status,
-                "createdAt": iso_date(&bought.created_at),
-                "refunded": bought.refunded_at.is_some(),
-            })
+        .map(|bought| ListedPurchase {
+            id: &bought.id,
+            tickets: bought.tickets,
+            offer: stored::offer(&bought.offer),
+            status: &bought.status,
+            created_at: iso_date(&bought.created_at),
+            refunded: bought.refunded_at.is_some(),
         })
         .collect();
-    Ok(Json(json!({ "tickets": held.unwrap_or(0), "purchases": purchases })).into_response())
+    Ok(Json(TicketsAnswer {
+        tickets: held.unwrap_or(0),
+        purchases,
+    })
+    .into_response())
 }

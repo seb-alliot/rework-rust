@@ -5,11 +5,9 @@ use std::ops::RangeInclusive;
 
 use runique::{prelude::*, translation::t};
 
-use crate::{
-    common::sent_values::length,
-    entities::broadcast_feedback,
-    formulaires::shared::{leave_labels_to_page, refuse, sent_as},
-};
+use base::common::web::sent_values::length;
+use entities::broadcast_feedback;
+use form_shared::{leave_labels_to_page, name_field_as, refuse};
 
 /// In UTF-16 units. Out of them it is refused, never cut.
 const LENGTHS: RangeInclusive<usize> = 5..=1500;
@@ -37,7 +35,7 @@ impl RuniqueForm for Feedback {
         content.set_required(true, Some(t(WRONG_LENGTH).as_ref()));
         form.field(&content);
         leave_labels_to_page(form);
-        sent_as(form, "guild_id", "guildId");
+        name_field_as(form, "guild_id", "guildId");
         // The page has it in its address.
         form.field_required("guild_id", false);
         form.field_placeholder("content", &t("dashboard.upd_feedback_placeholder"))

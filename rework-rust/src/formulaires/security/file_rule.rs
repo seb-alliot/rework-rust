@@ -3,19 +3,20 @@
 //! (`pages::dashboard::security::server_filters`).
 use runique::{prelude::*, translation::t};
 
-use super::file_lists::families;
-use crate::{
-    common::response::Failure,
-    entities::file_filter_rule,
-    formulaires::shared::{leave_labels_to_page, refuse_saying},
-    guild::{
-        access::InGuild,
-        raid_protection::file_rules::{self, NewRule, extensions_in},
-    },
-};
+use super::file_lists::{extensions_in, families};
+use entities::file_filter_rule;
+use form_shared::{leave_labels_to_page, refuse_saying};
 
 #[form(schema = file_filter_rule, fields = [target_id, mode, groups, extensions])]
 pub struct FileRule;
+
+/// The rule of a channel or a category.
+pub struct NewFileRule {
+    pub target_id: String,
+    pub is_whitelist: bool,
+    pub groups: Vec<String>,
+    pub extensions: Vec<String>,
+}
 
 fn text(name: &str) -> String {
     t(&format!("dashboard.{name}")).into_owned()
@@ -30,14 +31,14 @@ impl FileRule {
         self.forms_mut().field_choices("target_id", "", targets);
     }
 
-    pub async fn write(&self, engine: &AEngine, member: &InGuild) -> Result<(), Failure> {
-        let rule = NewRule {
+    /// The rule sent, once valid.
+    pub fn rule(&self) -> NewFileRule {
+        NewFileRule {
             target_id: self.cleaned("target_id").unwrap_or_default(),
             is_whitelist: self.cleaned::<String>("mode").as_deref() == Some("WHITELIST"),
             groups: self.cleaned_enums(Self::GROUPS),
             extensions: extensions_in(&self.cleaned::<String>("extensions").unwrap_or_default()),
-        };
-        file_rules::write(engine, member, rule).await
+        }
     }
 }
 

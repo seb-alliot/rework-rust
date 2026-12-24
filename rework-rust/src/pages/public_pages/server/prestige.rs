@@ -3,14 +3,13 @@
 use runique::{axum::extract::Request, prelude::*};
 
 use super::{
-    Face, GuildInPath, Notice, Server, opened, rendered, safe_color, short_number, texts_with_frame,
+    Face, GuildInPath, Notice, Server, open_public_page, rendered, safe_color, short_number,
+    texts_with_frame,
 };
-use crate::{
-    bot::relay::{Refusal, read_from_bot_or_why},
-    pages::dashboard::shared::{
-        refusal_texts,
-        translated_texts::{Texts, number, text, text_with},
-    },
+use base::bot::relay::{Refusal, read_from_bot_or_why};
+use pages_core::dashboard::shared::{
+    answers::refusal_texts,
+    writing::translated_texts::{Texts, number, text, text_with},
 };
 
 const TEMPLATE: &str = "pages/public_server/prestige.html";
@@ -127,7 +126,7 @@ pub async fn prestige(
     Extension(engine): Extension<AEngine>,
     request: Request,
 ) -> Response {
-    let request = match opened(&engine, &guild_id, Some(OLD_AS), request).await {
+    let request = match open_public_page(&engine, &guild_id, Some(OLD_AS), request).await {
         Ok(request) => request,
         Err(answer) => return answer,
     };
@@ -157,7 +156,7 @@ impl PrestigePage {
                 (answer, Some(closed))
             }
             Err(refusal) => {
-                let why = refusal_texts::why(refusal);
+                let why = refusal_texts::refusal_text(refusal);
                 let failed = Notice::failure(text("prestige_public_error_title"), why);
                 (Answer::default(), Some(failed))
             }

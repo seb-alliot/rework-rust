@@ -1,40 +1,55 @@
 //! `/giveaways/config/presets`: the configurations of the draws saved under
 //! a name, which the page applies again in one click.
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::Map;
 use runique::prelude::serde_json::{Value, json};
 use runique::{db::sql_dialect::like_pattern, prelude::*, translation::t};
 
 use super::{Doing, appearance, enter, note, settings};
-use crate::{
+use crate::formulaires::SavedConfiguration;
+use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::now,
-        format::iso_date,
-        request::JsonBody,
-        response::Failure,
-        sent_values::{length, text},
+        database::db::now,
+        web::{request::JsonBody, response::Failure},
+        writing::format::iso_date,
     },
-    entities::giveaway_config_preset::{ActiveModel, Column, Entity, Model},
-    guild::access::{InGuild, Own},
 };
-
-const LONGEST_NAME: usize = 80;
+use entities::giveaway_config_preset::{ActiveModel, Column, Entity, Model};
+use guild_core::access::{InGuild, Own};
 
 #[derive(Deserialize)]
 pub struct SavedInPath {
     preset_id: String,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownSavedSetting<'a> {
+    pub id: &'a str,
+    pub guild_id: &'a str,
+    pub name: &'a str,
+    pub settings: Map<String, Value>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
 /// A saved configuration. Its settings are read again rather than served as
 /// stored: what no longer passes the checks of today disappears here.
-fn shown(saved: &Model) -> Value {
-    json!({
-        "id": saved.id,
-        "guildId": saved.guild_id,
-        "name": saved.name,
-        "settings": appearance::kept_settings(&saved.settings),
-        "createdAt": iso_date(&saved.created_at),
-        "updatedAt": iso_date(&saved.updated_at),
-    })
+fn saved_settings_as_json(saved: &Model) -> ShownSavedSetting<'_> {
+    ShownSavedSetting {
+        id: &saved.id,
+        guild_id: &saved.guild_id,
+        name: &saved.name,
+        settings: appearance::kept_settings(&saved.settings),
+        created_at: iso_date(&saved.created_at),
+        updated_at: iso_date(&saved.updated_at),
+    }
+}
+
+#[derive(Serialize)]
+pub struct PresetsAnswer<'a> {
+    pub presets: Vec<ShownSavedSetting<'a>>,
 }
 
 /// `GET /giveaways/config/presets`: the latest changed first.
@@ -51,8 +66,8 @@ pub async fn read(
         .all(db)
         .await?;
 
-    let saved: Vec<Value> = saved.iter().map(shown).collect();
-    Ok(Json(json!({ "presets": saved })).into_response())
+    let saved: Vec<_> = saved.iter().map(saved_settings_as_json).collect();
+    Ok(Json(PresetsAnswer { presets: saved }).into_response())
 }
 
 /// The bot answers 400 to whatever keeps a saved configuration from being
@@ -66,16 +81,17 @@ fn name_in(body: &Value) -> Result<&str, Failure> {
     if !body.is_object() && !body.is_array() {
         return Err(refused("api.request_body_invalid"));
     }
-    let name = text(body.get("name"));
-    if name.is_empty() || length(name) > LONGEST_NAME {
-        return Err(refused("api.giveaway_saved_settings_name_invalid"));
-    }
-    Ok(name)
+    SavedConfiguration::name_in(body)
 }
 
 fn not_added(cause: DbErr) -> Failure {
     tracing::error!(error = %cause, "sauvegarde de configuration giveaway non créée");
     refused("api.giveaway_saved_settings_not_added")
+}
+
+#[derive(Serialize)]
+pub struct PresetAnswer<'a> {
+    pub preset: ShownSavedSetting<'a>,
 }
 
 /// `POST /giveaways/config/presets`: `{ name, settings? }`. Without
@@ -120,12 +136,20 @@ pub async fn add(
     let action = "Sauvegarde de configuration giveaway créée";
     note(db, &member, action, &details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "preset": shown(&saved) })).into_response())
+    Ok(Json(PresetAnswer {
+        preset: saved_settings_as_json(&saved),
+    })
+    .into_response())
 }
 
 fn not_changed(cause: DbErr) -> Failure {
     tracing::error!(error = %cause, "sauvegarde de configuration giveaway non modifiée");
     refused("api.giveaway_saved_settings_not_changed")
+}
+
+#[derive(Serialize)]
+pub struct ChangePresetAnswer<'a> {
+    pub preset: ShownSavedSetting<'a>,
 }
 
 /// `PUT /giveaways/config/presets/{preset_id}`: `{ name, settings? }`.
@@ -175,7 +199,10 @@ pub async fn change(
     let saved = changed.update(db).await.map_err(not_changed)?;
 
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "preset": shown(&saved) })).into_response())
+    Ok(Json(ChangePresetAnswer {
+        preset: saved_settings_as_json(&saved),
+    })
+    .into_response())
 }
 
 /// `DELETE /giveaways/config/presets/{preset_id}`.

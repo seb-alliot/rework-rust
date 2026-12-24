@@ -6,9 +6,9 @@ use super::{
     saved::Global,
     steps::{self, Slider},
 };
-use crate::pages::dashboard::shared::{
-    form_choices::{Choice, SelectOption, keeping},
-    translated_texts::{text, text_with},
+use pages_core::dashboard::shared::{
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
+    writing::translated_texts::{text, text_with},
 };
 
 #[derive(Serialize)]
@@ -57,8 +57,9 @@ impl GlobalForm {
             }
             _ => false,
         };
-        let channels = keeping(channels.unwrap_or_default(), &[&saved.drop_channel_id], "#");
-        let roles = keeping(
+        let channels =
+            with_missing_choices(channels.unwrap_or_default(), &[&saved.drop_channel_id], "#");
+        let roles = with_missing_choices(
             roles.unwrap_or_default(),
             &[&saved.drop_mention_role_id, &rules.required_role_id],
             "@",
@@ -98,9 +99,9 @@ impl GlobalForm {
                 slider: steps::jackpot(),
             },
             rules: Rules {
-                daily_limit: unless_off(rules.daily_limit),
+                daily_limit: count_unless_zero(rules.daily_limit),
                 daily_most: rules::CLAIM_DAILY_MOST,
-                min_member_days: unless_off(rules.min_member_days),
+                min_member_days: count_unless_zero(rules.min_member_days),
                 member_days_most: rules::CLAIM_MEMBER_DAYS_MOST,
                 role_id: rules.required_role_id.clone().unwrap_or_default(),
                 is_active: rules.daily_limit > 0
@@ -112,7 +113,7 @@ impl GlobalForm {
     }
 }
 
-fn unless_off(count: i64) -> String {
+fn count_unless_zero(count: i64) -> String {
     if count > 0 {
         count.to_string()
     } else {

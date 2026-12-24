@@ -29,7 +29,8 @@
 {% <section_card title={text.eco_bestiary_title} description={text.eco_bestiary_desc} icon="ghost" actions={actions}> %}
 <div class="stack">
     {% if bestiary.clan_bridge is not none %}
-        {% <sent_form name="clan_bridge" address={bestiary.saves_bridge} id="clan-bridge" guards={true} keeps="yes"> %}
+        {% <sent_form name="game_settings" address={bestiary.saves_bridge} id="clan-bridge" guards={true} keeps="yes"> %}
+        <input type="hidden" name="shown" value="clanPointsFromRpg">
         {% <settings_row
             label={text.eco_bestiary_clan_bridge_title}
             description={text.eco_bestiary_clan_bridge_desc}

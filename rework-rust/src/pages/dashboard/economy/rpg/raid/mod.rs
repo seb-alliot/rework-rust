@@ -11,9 +11,11 @@ use self::{
     settings::SettingsForm,
 };
 use super::Known;
-use crate::guild::economy::raid;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::shared::translated_texts::{day_and_time, text_with};
+use guild_economy::raids::raid;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    writing::translated_texts::{day_and_time, text_with},
+};
 
 pub use self::settings::Settings;
 

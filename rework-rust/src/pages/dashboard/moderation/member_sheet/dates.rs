@@ -1,7 +1,7 @@
 //! The dates as the sheet writes them.
 use runique::prelude::*;
 
-use crate::pages::dashboard::shared::translated_texts::{text, text_with};
+use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
 
 /// A date the bot doesn't have.
 pub const NONE: &str = "—";

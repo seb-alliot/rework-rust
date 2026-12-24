@@ -13,22 +13,22 @@ use super::{
     shop::explained,
     writes::{Then, answer},
 };
-use crate::{
-    common::{format::iso_date, request::JsonBody, response::Failure},
-    formulaires::economy::{CodeDetails, OfferDetails, OfferOrder, OrderRefusal, ShopRules},
-    guild::{
-        access::Own,
-        economy::shop::{offer_changes, offers, promo_codes, settings},
-    },
-    pages::dashboard::{
-        economy::page_writes::{Said, instant_in, sent_with, written},
-        shared::{
-            htmx_forms::{check_action, saying_for_information},
-            member_visit::{OwnVisit, Visit},
-            refusal_texts,
-            route_answers::path_with,
-            translated_texts::text,
-        },
+use base::common::{
+    web::{request::JsonBody, response::Failure},
+    writing::format::iso_date,
+};
+use guild_core::access::Own;
+use guild_economy::{
+    formulaires::{OfferOrder, OrderRefusal, PromoCode, ShopOffer, ShopSettings},
+    shop::{offer_changes, offers, promo_codes, settings},
+};
+use pages_core::dashboard::{
+    economy::page_writes::{Said, answer_of_write, instant_in, sent_form_values},
+    shared::{
+        answers::{refusal_texts, route_answers::path_with},
+        forms::htmx_forms::{check_action, saying_for_information},
+        page::member_visit::{OwnVisit, Visit},
+        writing::translated_texts::text,
     },
 };
 
@@ -38,7 +38,7 @@ pub async fn save_settings(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let saved = match sent_with::<ShopRules>(&request).await {
+    let saved = match sent_form_values::<ShopSettings>(&request).await {
         Ok(mut sent) => {
             // A shop that picked no colour shows the usual one, which isn't its own.
             if let Some(sent) = sent.as_object_mut() {
@@ -48,7 +48,12 @@ pub async fn save_settings(
                 }
             }
             let member = Own(visit.member.clone());
-            changed(settings::write(visit.engine(), member, JsonBody(sent))).await
+            changed(settings::save_settings(
+                visit.engine(),
+                member,
+                JsonBody(sent),
+            ))
+            .await
         }
         Err(failure) => Err(failure),
     };
@@ -62,7 +67,7 @@ pub async fn save_offer(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let saved = match sent_with::<OfferDetails>(&request).await {
+    let saved = match sent_form_values::<ShopOffer>(&request).await {
         Ok(sent) => {
             let member = Own(visit.member.clone());
             match request.get_path("offer_id") {
@@ -134,7 +139,7 @@ async fn move_offer(
     id: &str,
     goes_up: bool,
 ) -> Result<Value, Failure> {
-    let mut sent = sent_with::<OfferOrder>(request).await?;
+    let mut sent = sent_form_values::<OfferOrder>(request).await?;
     let Some(ids) = sent["ids"].as_array_mut() else {
         return Ok(Value::Null);
     };
@@ -162,7 +167,7 @@ pub async fn save_code(
     request: Page,
 ) -> Result<Response, Failure> {
     let zone = visit.timezone(&engine).await?;
-    let saved = match sent_with::<CodeDetails>(&request).await {
+    let saved = match sent_form_values::<PromoCode>(&request).await {
         Ok(mut sent) => {
             // One of the two discounts, whose other one goes.
             let (mode, value) = (sent["mode"].take(), sent["value"].take());
@@ -251,7 +256,7 @@ pub async fn refuse_order(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let done = match sent_with::<OrderRefusal>(&request).await {
+    let done = match sent_form_values::<OrderRefusal>(&request).await {
         Ok(sent) => decide(&visit, &request, false, sent["reason"].clone()).await,
         Err(failure) => Err(failure),
     };
@@ -275,17 +280,19 @@ async fn decide(
     let decided = visit.send_to_bot_at(Method::POST, &path, &body).await;
     decided.map(drop).map_err(|refusal| {
         let status = refusal.status;
-        Failure::refused(status, &explained(&refusal_texts::why(refusal)))
+        Failure::refused(status, &explained(&refusal_texts::refusal_text(refusal)))
     })
 }
 
 /// `written`, whose refusals are the codes of the shop.
 async fn changed(route: impl Future<Output = impl IntoResponse>) -> Result<Value, Failure> {
-    written(route).await.map_err(|failure| match failure {
-        Failure::Refused(status, said) => {
-            let code = said["error"].as_str().unwrap_or_default();
-            Failure::refused(status, &explained(code))
-        }
-        other => other,
-    })
+    answer_of_write(route)
+        .await
+        .map_err(|failure| match failure {
+            Failure::Refused(status, said) => {
+                let code = said["error"].as_str().unwrap_or_default();
+                Failure::refused(status, &explained(code))
+            }
+            other => other,
+        })
 }

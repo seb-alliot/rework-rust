@@ -9,18 +9,18 @@
 use runique::{axum::http, prelude::*, translation::t, utils::aliases::ADb};
 
 use super::refused;
-use crate::{
+use base::{
     auth::signed_in::SignedIn,
-    common::{
+    common::web::{
         request::{GuildInPath, is_from_dashboard},
         response::{Failure, json_error},
     },
-    discord::server,
-    entities::{community_site as site, site_page::SitePageKind},
-    guild::{
-        access::{self, Access, InGuild},
-        features::sections::Sections,
-    },
+    discord::server_content::server,
+};
+use entities::{community_site as site, site_page::SitePageKind};
+use guild_core::{
+    access::{self, Access, InGuild},
+    features::sections::Sections,
 };
 
 const SITE: &str = "site";
@@ -99,7 +99,7 @@ impl<S: Send + Sync> FromRequestParts<S> for SiteMember {
                 .await
                 .map_err(IntoResponse::into_response)?;
             if !is_read && access == Access::BotAdmin {
-                access::activity::written(db.clone(), &in_guild, parts);
+                access::activity::record_admin_write(db.clone(), &in_guild, parts);
             }
         }
         member.open_by_role().await;

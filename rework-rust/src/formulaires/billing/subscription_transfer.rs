@@ -2,7 +2,7 @@
 //! to.
 use runique::prelude::*;
 
-use crate::common::format::discord_id_in;
+use base::common::writing::format::discord_id_in;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]

@@ -10,21 +10,23 @@ use runique::{
 };
 
 use super::{Asked, Saved, shield::switched, show};
-use crate::{
-    common::response::Failure,
-    formulaires::security::ShieldPanel,
-    guild::raid_protection::reports,
-    pages::dashboard::{
-        security::{answers::from_bot, settings_cards::written},
-        shared::{
-            htmx_forms::{
-                check_action, check_token, is_from_htmx, moved_to, refused, saying, why_refused,
-            },
-            member_visit::{OwnVisit, Visit},
-            translated_texts::{text, text_with},
+use base::common::web::response::Failure;
+use formulaires::security::ShieldPanel;
+use guild_raid_protection::reports;
+use page_settings_cards::setting_text;
+use pages_core::dashboard::{
+    security::answers::from_bot,
+    shared::{
+        forms::htmx_forms::{
+            check_action, check_token, is_from_htmx, moved_to, refused, why_refused,
+            with_failure_message,
         },
+        page::member_visit::{OwnVisit, Visit},
+        writing::translated_texts::{text, text_with},
     },
 };
+
+pub(super) use pages_core::dashboard::shared::forms::htmx_forms::sent_field;
 
 /// `POST /security/anti-raid/shield/level`
 pub async fn set_shield_level(
@@ -32,7 +34,7 @@ pub async fn set_shield_level(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let level = sent(&request, "level").to_string();
+    let level = sent_field(&request, "level").to_string();
     let body = json!({ "level": level.parse::<i64>().unwrap_or_default() });
     let answered = tell_bot(&visit, &request, Method::POST, "/shield", &body).await;
     let done = answered.map(|answer| {
@@ -65,7 +67,7 @@ pub async fn publish_shield_panel(
 }
 
 async fn publish(visit: &Visit, request: &Page) -> Result<String, Failure> {
-    let (body, said) = if sent(request, "create").is_empty() {
+    let (body, said) = if sent_field(request, "create").is_empty() {
         let form = request.form::<ShieldPanel>(ShieldPanel::NAME);
         let form = match ValidationForm::try_form(form, request).await {
             Ok(form) => form,
@@ -101,7 +103,7 @@ pub async fn switch_emergency(
     request: Page,
 ) -> Result<Response, Failure> {
     let control = request.get_path("control").unwrap_or_default();
-    let is_on = sent(&request, "active") == "true";
+    let is_on = sent_field(&request, "active") == "true";
     let Some(said) = switched(control, is_on) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
@@ -128,7 +130,7 @@ async fn provision(visit: &Visit, request: &Page) -> Result<String, Failure> {
         let why = text("arx_config_unavailable");
         return Err(Failure::refused(StatusCode::BAD_GATEWAY, &why));
     };
-    let is_missing = written(&settings.answer.config, "jailChannelId").is_empty();
+    let is_missing = setting_text(&settings.answer.config, "jailChannelId").is_empty();
     let body = json!({ "createChannel": is_missing });
     let answer = tell_bot(visit, request, Method::POST, "/jail/provision", &body).await?;
     let count = count_in(&answer, "channelsUpdated");
@@ -142,7 +144,7 @@ pub async fn decide_report(
     request: Page,
 ) -> Result<Response, Failure> {
     reports::check_write(&engine.db, &visit.member).await?;
-    let is_resolved = sent(&request, "resolved") == "true";
+    let is_resolved = sent_field(&request, "resolved") == "true";
     let report_id = request.get_path("report_id").unwrap_or_default();
     let decided = match check_action(&request).await {
         Ok(()) => reports::decide(&engine, &visit.member, report_id, is_resolved).await,
@@ -164,7 +166,7 @@ pub async fn decide_invite(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let is_approved = sent(&request, "approved") == "true";
+    let is_approved = sent_field(&request, "approved") == "true";
     let path = format!(
         "/invite-requests/{}/decision",
         id_in_path(&request, "request_id")
@@ -187,7 +189,7 @@ pub async fn quarantine(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let is_applied = sent(&request, "apply") == "true";
+    let is_applied = sent_field(&request, "apply") == "true";
     let path = format!("/lineage/{}/quarantine", id_in_path(&request, "user_id"));
     let body = json!({ "dryRun": !is_applied });
     let answered = tell_bot(&visit, &request, Method::POST, &path, &body).await;
@@ -231,15 +233,6 @@ pub(super) async fn pass_on(
         .send_to_bot(method, &format!("/raid-protection{path}"), body)
         .await
         .map_err(from_bot)
-}
-
-/// What a button or a field of the page sent under `name`, or nothing.
-pub(super) fn sent<'a>(request: &'a Page, name: &str) -> &'a str {
-    request
-        .prisme
-        .checked_data()
-        .and_then(|sent| sent.get(name))
-        .map_or("", String::as_str)
 }
 
 /// The identifier `name` of the address, for the address of the bot.
@@ -296,6 +289,6 @@ pub(super) async fn answer_at(
     Ok(if said.is_empty() {
         parts
     } else {
-        saying(parts, &said)
+        with_failure_message(parts, &said)
     })
 }

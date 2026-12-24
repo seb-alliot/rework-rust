@@ -1,17 +1,18 @@
 //! `GET /comments`: what visitors wrote under the pages, for those who
 //! moderate them.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
 use runique::prelude::*;
 
 use super::{SiteMember, forbidden};
-use crate::{
-    common::{format::iso_date, request::non_empty, response::Failure},
-    entities::{
-        site_comment::{Column, Entity, SiteCommentStatus},
-        site_page as page,
-    },
-    guild::network::data_server,
+use base::common::{
+    web::{request::non_empty, response::Failure},
+    writing::format::iso_date,
 };
+use entities::{
+    site_comment::{Column, Entity, SiteCommentStatus},
+    site_page as page,
+};
+use guild_core::network::data_server;
 
 const MOST_COMMENTS: u64 = 200;
 
@@ -20,6 +21,32 @@ pub struct Asked {
     /// `PENDING`, `HIDDEN` or `VISIBLE`; anything else asks for all of them.
     #[serde(default, deserialize_with = "non_empty")]
     pub status: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct CommentsAnswer<'a> {
+    pub comments: Vec<ShownComments<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownComments<'a> {
+    pub id: &'a str,
+    pub page_id: &'a str,
+    pub author_id: &'a str,
+    pub author_name: &'a str,
+    pub author_avatar: Option<&'a str>,
+    pub content: &'a str,
+    pub status: &'a str,
+    pub moderation_reason: Option<&'a str>,
+    pub created_at: String,
+    pub page: Option<ListedComment<'a>>,
+}
+
+#[derive(Serialize)]
+pub struct ListedComment<'a> {
+    pub title: &'a str,
+    pub slug: &'a str,
 }
 
 /// `GET /comments?status=`: the latest comments first, each with the title
@@ -70,25 +97,25 @@ pub async fn read(
             .collect()
     };
 
-    let comments: Vec<Value> = comments
+    let comments: Vec<_> = comments
         .iter()
         .map(|comment| {
             let page = pages
                 .get(&comment.page_id)
-                .map(|(title, slug)| json!({ "title": title, "slug": slug }));
-            json!({
-                "id": comment.id,
-                "pageId": comment.page_id,
-                "authorId": comment.author_id,
-                "authorName": comment.author_name,
-                "authorAvatar": comment.author_avatar,
-                "content": comment.content,
-                "status": comment.status.db_value(),
-                "moderationReason": comment.moderation_reason,
-                "createdAt": iso_date(&comment.created_at),
-                "page": page,
-            })
+                .map(|(title, slug)| ListedComment { title, slug });
+            ShownComments {
+                id: &comment.id,
+                page_id: &comment.page_id,
+                author_id: &comment.author_id,
+                author_name: &comment.author_name,
+                author_avatar: comment.author_avatar.as_deref(),
+                content: &comment.content,
+                status: comment.status.db_value(),
+                moderation_reason: comment.moderation_reason.as_deref(),
+                created_at: iso_date(&comment.created_at),
+                page,
+            }
         })
         .collect();
-    Ok(Json(json!({ "comments": comments })).into_response())
+    Ok(Json(CommentsAnswer { comments }).into_response())
 }

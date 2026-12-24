@@ -2,12 +2,10 @@
 //! their rankings.
 use runique::{prelude::Serialize, translation::current_lang};
 
-use crate::pages::{
-    administration::figures::{NOTHING, share},
-    dashboard::shared::{
-        measures::Change,
-        translated_texts::{counted, duration, number, text_with},
-    },
+use crate::layout::figures::{NOTHING, share};
+use pages_core::dashboard::shared::{
+    figures::measures::Change,
+    writing::translated_texts::{counted, duration, number, text_with},
 };
 
 /// The shortest bar still seen, in percents.

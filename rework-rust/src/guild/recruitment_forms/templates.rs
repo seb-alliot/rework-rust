@@ -12,7 +12,7 @@ fn read(form: &str) -> Value {
 }
 
 /// The whole application: identity, availability, experience, motivation.
-pub fn usual() -> Value {
+pub fn usual_form() -> Value {
     USUAL.clone()
 }
 

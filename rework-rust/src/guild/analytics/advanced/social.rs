@@ -1,20 +1,29 @@
 //! Who the others answer and call, and how fast someone called comes.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::{ExprTrait, QueryTrait};
 use sea_query::{Asterisk, Func, JoinType, Order, Query as Statement};
 
 use super::{Reading, days_ago, median, profiles};
-use crate::{
-    common::db::read_column,
-    entities::{guild, message_log as message},
-    guild::analytics::{periods::days_long, rounded},
-};
+use crate::{reading::periods::days_long, rounded};
+use base::common::database::db::read_column;
+use entities::{guild, message_log as message};
 
 const READ_DAYS: i64 = 30;
 const MOST_CENTRAL: u64 = 15;
 /// The mentions measured.
 const MOST_CALLS: u64 = 5000;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedSocialMember<'a> {
+    pub user_id: &'a str,
+    pub name: &'a str,
+    pub avatar_url: Option<&'a String>,
+    pub replies_received: i64,
+    pub mentions_received: i64,
+}
 
 pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
     let recording: Option<bool> = read_column::<guild::Entity, _>(
@@ -29,17 +38,19 @@ pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
     let (central, delays) = tokio::try_join!(most_central(reading), answer_delays(reading))?;
     let ids: Vec<&str> = central.iter().map(|(id, ..)| id.as_str()).collect();
     let known = profiles(reading, &ids, false).await?;
-    let central: Vec<Value> = central
+    let central: Vec<_> = central
         .iter()
         .map(|(user_id, replies, mentions)| {
             let profile = known.get(user_id);
-            json!({
-                "userId": user_id,
-                "name": profile.and_then(|known| known.name.as_ref()).unwrap_or(user_id),
-                "avatarUrl": profile.and_then(|known| known.avatar_url.as_ref()),
-                "repliesReceived": replies,
-                "mentionsReceived": mentions,
-            })
+            ListedSocialMember {
+                user_id,
+                name: profile
+                    .and_then(|known| known.name.as_ref())
+                    .unwrap_or(user_id),
+                avatar_url: profile.and_then(|known| known.avatar_url.as_ref()),
+                replies_received: *replies,
+                mentions_received: *mentions,
+            }
         })
         .collect();
     let samples = delays.len();
@@ -51,7 +62,7 @@ pub async fn read(reading: &Reading<'_>) -> Result<Value, DbErr> {
 }
 
 /// The messages people wrote over the last thirty days.
-fn written(reading: &Reading<'_>) -> Select<message::Entity> {
+fn recent_messages(reading: &Reading<'_>) -> Select<message::Entity> {
     message::Entity::find()
         .select_only()
         .filter(message::Column::GuildId.eq(reading.guild_id))
@@ -70,13 +81,13 @@ fn each_mentioned() -> Expr {
 /// the mentions.
 async fn most_central(reading: &Reading<'_>) -> Result<Vec<(String, i64, i64)>, DbErr> {
     let count = || Func::count(Expr::col(Asterisk));
-    let replies = written(reading)
+    let replies = recent_messages(reading)
         .expr_as(Expr::col(message::Column::RepliedToAuthorId), "member")
         .expr_as(count(), "received")
         .filter(message::Column::RepliedToAuthorId.is_not_null())
         .group_by(Expr::col("member"))
         .into_query();
-    let mentions = written(reading)
+    let mentions = recent_messages(reading)
         .expr_as(each_mentioned(), "member")
         .expr_as(count(), "received")
         .group_by(Expr::col("member"))
@@ -119,7 +130,7 @@ async fn most_central(reading: &Reading<'_>) -> Result<Vec<(String, i64, i64)>, 
 /// For each mention, the seconds before the member's next message in the same
 /// channel; a mention left a day without one isn't counted.
 async fn answer_delays(reading: &Reading<'_>) -> Result<Vec<i64>, DbErr> {
-    let calls = written(reading)
+    let calls = recent_messages(reading)
         .columns([message::Column::ChannelId, message::Column::CreatedAt])
         .expr_as(each_mentioned(), "mentioned")
         .into_query();

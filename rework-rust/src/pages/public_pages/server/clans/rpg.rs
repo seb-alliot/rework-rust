@@ -9,13 +9,11 @@ use super::{
     answer::{Rpg, RpgClan, rpg},
     clock_texts, color_or_usual,
 };
-use crate::pages::{
-    dashboard::shared::{
-        measures::PageTab,
-        page_links::query_of,
-        translated_texts::{Texts, text, text_with, texts},
-    },
-    public_pages::server::{GuildInPath, Notice, Server, opened, rendered, texts_with_frame},
+use crate::server::{GuildInPath, Notice, Server, open_public_page, rendered, texts_with_frame};
+use pages_core::dashboard::shared::{
+    figures::measures::PageTab,
+    page::page_links::query_of,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 const TEMPLATE: &str = "pages/public_server/rpg.html";
@@ -98,7 +96,7 @@ pub async fn quests_and_raid(
     Extension(engine): Extension<AEngine>,
     request: Request,
 ) -> Response {
-    let request = match opened(&engine, &guild_id, Some(OLD_AS), request).await {
+    let request = match open_public_page(&engine, &guild_id, Some(OLD_AS), request).await {
         Ok(request) => request,
         Err(answer) => return answer,
     };

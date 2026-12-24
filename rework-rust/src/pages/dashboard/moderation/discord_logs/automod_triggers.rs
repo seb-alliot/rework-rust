@@ -3,12 +3,12 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::Tab;
-use crate::guild::automod::discord_triggers;
-use crate::pages::dashboard::shared::route_answers::{query_in, read_answer};
-use crate::pages::dashboard::shared::{
-    member_visit::Visit,
-    page_links::link_to,
-    translated_texts::{day_and_time, number, text, text_with},
+use guild_automod::discord_triggers;
+use pages_core::dashboard::shared::{
+    answers::route_answers::{query_in, read_answer},
+    figures::tiles::BarShare,
+    page::{filter_links::FilterLink, member_visit::Visit, page_links::link_to},
+    writing::translated_texts::{day_and_time, number, text, text_with},
 };
 
 /// In days; the first one when nothing is asked.
@@ -67,27 +67,11 @@ struct MemberCount {
 
 #[derive(Serialize)]
 pub struct AutomodTriggers {
-    periods: Vec<Period>,
+    periods: Vec<FilterLink>,
     rules_title: String,
-    rules: Vec<Share>,
-    members: Vec<Share>,
+    rules: Vec<BarShare>,
+    members: Vec<BarShare>,
     events: Vec<Row>,
-}
-
-/// A link of `components/actions/filters.html`.
-#[derive(Serialize)]
-struct Period {
-    label: String,
-    href: String,
-    active: bool,
-}
-
-/// As `components/analytics/bar_list.html` takes it.
-#[derive(Serialize)]
-struct Share {
-    label: String,
-    value_label: String,
-    percent: i64,
 }
 
 #[derive(Serialize)]
@@ -128,7 +112,7 @@ impl AutomodTriggers {
         Some(Self {
             periods: PERIODS
                 .into_iter()
-                .map(|(each, label)| Period {
+                .map(|(each, label)| FilterLink {
                     label: text(label),
                     href: format!("{page}{joined}days={each}"),
                     active: each == days,
@@ -159,12 +143,12 @@ impl AutomodTriggers {
 }
 
 /// The widest bar is that of the highest count.
-fn shares(counts: impl Iterator<Item = (String, i64)>) -> Vec<Share> {
+fn shares(counts: impl Iterator<Item = (String, i64)>) -> Vec<BarShare> {
     let counts: Vec<_> = counts.collect();
     let highest = counts.iter().map(|(_, count)| *count).max().unwrap_or(0);
     counts
         .into_iter()
-        .map(|(label, count)| Share {
+        .map(|(label, count)| BarShare {
             label,
             value_label: number(count),
             percent: count * 100 / highest.max(1),

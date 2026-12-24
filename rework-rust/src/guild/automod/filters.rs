@@ -6,12 +6,12 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::check_read;
-use crate::{
-    common::{response::Failure, whole_row::whole_row},
-    discord::server,
-    entities::auto_mod_config::{ActiveModel, Column, Entity, Model},
-    guild::access::InGuild,
+use base::{
+    common::{database::whole_row::whole_row, web::response::Failure},
+    discord::server_content::server,
 };
+use entities::auto_mod_config::{ActiveModel, Column, Entity, Model};
+use guild_core::access::InGuild;
 
 pub async fn read(
     Extension(engine): Extension<AEngine>,

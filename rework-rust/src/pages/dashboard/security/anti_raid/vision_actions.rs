@@ -10,20 +10,16 @@ use runique::{
 
 use super::{
     Asked,
-    actions::{answer, answer_at, id_in_path, pass_on, sent, tell_bot},
+    actions::{answer, answer_at, id_in_path, pass_on, sent_field, tell_bot},
     settings::VISION_SANCTIONS,
 };
-use crate::{
-    common::response::Failure,
-    formulaires::security::{Kind, Setting, Written},
-    pages::dashboard::{
-        security::settings_cards::read_sent,
-        shared::{
-            form_choices,
-            member_visit::{OwnVisit, Visit},
-            translated_texts::{text, text_with},
-        },
-    },
+use base::common::web::response::Failure;
+use formulaires::security::{Kind, Setting, Written};
+use page_settings_cards::read_sent;
+use pages_core::dashboard::shared::{
+    forms::form_choices,
+    page::member_visit::{OwnVisit, Visit},
+    writing::translated_texts::{text, text_with},
 };
 
 const TAB: &str = "vision";
@@ -46,7 +42,7 @@ pub async fn judge_image(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let is_confirmed = sent(&request, "decision") == "confirm";
+    let is_confirmed = sent_field(&request, "decision") == "confirm";
     let path = format!("/vision/reviews/{}", id_in_path(&request, "review_id"));
     let body = json!({ "decision": if is_confirmed { "confirm" } else { "dismiss" } });
     let answered = tell_bot(&visit, &request, Method::POST, &path, &body).await;
@@ -127,7 +123,7 @@ async fn settings_of_list(visit: &Visit, request: &Page) -> Vec<Setting> {
         setting("reviewChannelId", Kind::Choice(channels, Written::OrNull)),
         setting("sanction", Kind::Choice(sanctions, Written::OrNull)),
     ];
-    if LASTING.contains(&sent(request, "sanction")) {
+    if LASTING.contains(&sent_field(request, "sanction")) {
         let minutes = Kind::Whole {
             min: 0,
             max: MOST_MINUTES,
@@ -146,7 +142,10 @@ pub async fn change_image(
 ) -> Result<Response, Failure> {
     let path = format!("/vision/images/{}", id_in_path(&request, "image_id"));
     let (method, body) = match request.get_path("change") {
-        Some("status") => (Method::PATCH, json!({ "status": sent(&request, "status") })),
+        Some("status") => (
+            Method::PATCH,
+            json!({ "status": sent_field(&request, "status") }),
+        ),
         Some("remove") => (Method::DELETE, json!({})),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };

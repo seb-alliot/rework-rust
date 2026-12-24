@@ -1,5 +1,7 @@
 //! The bosses and the monsters the players fight. A server changes those every
 //! server has by making its own version of them.
+mod balance;
+mod bot_answers;
 mod card;
 mod form;
 
@@ -10,19 +12,15 @@ use super::{
     Known,
     titles::{self, Title},
 };
-use crate::guild::economy::bestiary;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::{
-    economy::difficulties::{Difficulties, Effect, Level, Preview, Scale, level},
-    shared::translated_texts::{number, text, text_with},
+use balance::{FULL_WEIGHT_AT, LEAST_WEIGHT, ScaleOf, scales};
+use bot_answers::{Answer, Loot, Monster};
+use guild_economy::creatures::bestiary;
+use page_difficulties::Preview;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    page::filter_links::FilterLink,
+    writing::translated_texts::{text, text_with},
 };
-
-/// How much of a level the weakest creatures get, in percent, and the level from
-/// which they get it all (`rpgDifficultyPolicy.ts`).
-const LEAST_WEIGHT: i64 = 45;
-const FULL_WEIGHT_AT: i64 = 20;
-
-const SHIPPED: &str = "GLOBAL";
 
 /// What a level picked for the creatures would change.
 pub const DIFFICULTY: Preview = Preview {
@@ -34,121 +32,6 @@ pub const DIFFICULTY: Preview = Preview {
     applied: "api_ok_apply_rpg_bestiary_difficulty",
     untouched: None,
 };
-
-/// `/economy/monsters`, as the bot answers it.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Answer {
-    monsters: Vec<Monster>,
-    battle_stats_days: i64,
-    samples: ByKind<Fights>,
-    recommendations: ByKind<Option<String>>,
-}
-
-#[derive(Deserialize)]
-struct ByKind<T> {
-    boss: T,
-    monster: T,
-}
-
-#[derive(Deserialize)]
-struct Fights {
-    battles: i64,
-    wins: i64,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Monster {
-    id: String,
-    name: String,
-    description: String,
-    emoji: String,
-    level: i64,
-    health: i64,
-    attack: i64,
-    defense: i64,
-    speed: i64,
-    xp_reward: i64,
-    coin_reward: i64,
-    is_boss: bool,
-    boss_respawn_hours: Option<i64>,
-    clan_points: i64,
-    first_kill_coin_reward: i64,
-    first_kill_xp_reward: i64,
-    first_kill_item_name: Option<String>,
-    first_kill_clan_points: i64,
-    first_kill_role_id: Option<String>,
-    first_kill_title_id: Option<String>,
-    win_title_id: Option<String>,
-    enabled: bool,
-    scope: String,
-    overrides_global: bool,
-    #[serde(default)]
-    drops: Vec<Loot>,
-    battles: Fights,
-    /// Whether its figures aren't those of the level anymore.
-    off_difficulty: Option<bool>,
-    first_kill: Option<FirstKill>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Loot {
-    item_name: String,
-    emoji: String,
-    /// Out of 1.
-    chance: f64,
-    #[serde(default)]
-    coin_bonus: i64,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct FirstKill {
-    user_id: String,
-    display_name: Option<String>,
-    at: DateTime<Utc>,
-}
-
-impl Fights {
-    /// In percent.
-    fn win_rate(&self) -> Option<i64> {
-        (self.battles > 0).then(|| (self.wins as f64 / self.battles as f64 * 100.0).round() as i64)
-    }
-}
-
-impl Loot {
-    /// In percent.
-    fn chance(&self) -> i64 {
-        (self.chance * 100.0).round() as i64
-    }
-}
-
-impl Monster {
-    fn is_shipped(&self) -> bool {
-        self.scope == SHIPPED
-    }
-
-    fn has_first_kill_reward(&self) -> bool {
-        self.first_kill_coin_reward > 0
-            || self.first_kill_xp_reward > 0
-            || self.first_kill_clan_points > 0
-            || is_filled(&self.first_kill_item_name)
-            || is_filled(&self.first_kill_role_id)
-            || is_filled(&self.first_kill_title_id)
-    }
-}
-
-fn is_filled(value: &Option<String>) -> bool {
-    value.as_ref().is_some_and(|value| !value.is_empty())
-}
-
-impl FirstKill {
-    fn name(&self) -> &str {
-        self.display_name.as_deref().unwrap_or(&self.user_id)
-    }
-}
 
 /// What is listed.
 #[derive(Clone, Copy, PartialEq)]
@@ -189,7 +72,7 @@ pub struct BestiaryTab {
     saves_bridge: String,
     scales: Vec<ScaleOf>,
     scale_hint: String,
-    filters: Vec<Filter>,
+    filters: Vec<FilterLink>,
     /// The address with what is listed.
     address: String,
     monsters: Vec<Card>,
@@ -199,19 +82,6 @@ pub struct BestiaryTab {
     export_name: String,
     import: Import,
     form: Option<Form>,
-}
-
-#[derive(Serialize)]
-struct ScaleOf {
-    label: String,
-    difficulty: Difficulties,
-}
-
-#[derive(Serialize)]
-struct Filter {
-    label: String,
-    href: String,
-    active: bool,
 }
 
 /// For `js/pages/dashboard/economy/rpg.js`.
@@ -228,7 +98,7 @@ impl BestiaryTab {
                 known.visit.engine(),
                 known.visit.member.clone()
             )),
-            titles::saved(known.visit),
+            titles::saved_titles(known.visit),
         );
         let answer = answer?;
         let (kind_id, kind) = Kind::asked(known.asked.kind.as_deref());
@@ -255,7 +125,7 @@ impl BestiaryTab {
             ),
             filters: Kind::ALL
                 .into_iter()
-                .map(|(id, other, label)| Filter {
+                .map(|(id, other, label)| FilterLink {
                     label: text(label),
                     href: format!("{}?kind={id}", known.address),
                     active: other == kind,
@@ -291,96 +161,4 @@ fn title_name<'a>(id: &Option<String>, titles: &'a [Title]) -> Option<&'a str> {
     let id = id.as_ref()?;
     let title = titles.iter().find(|title| title.id == *id)?;
     Some(&title.name)
-}
-
-/// How hard the bosses and the monsters are, each on their own.
-fn scales(answer: &Answer, known: &Known) -> Vec<ScaleOf> {
-    let config = known.config;
-    let days = answer.battle_stats_days;
-    [
-        (
-            "boss",
-            "eco_bestiary_filter_boss",
-            &config.boss_difficulty,
-            &answer.recommendations.boss,
-            &answer.samples.boss,
-        ),
-        (
-            "monster",
-            "eco_bestiary_filter_monster",
-            &config.monster_difficulty,
-            &answer.recommendations.monster,
-            &answer.samples.monster,
-        ),
-    ]
-    .into_iter()
-    .map(|(scope, label, saved, advised, fights)| {
-        let label = text(label);
-        let is_boss = scope == "boss";
-        let scale = Scale {
-            address: format!("{}/monsters/difficulty/{scope}", known.home),
-            saved,
-            advised: advised.as_deref(),
-            advice: advice(advised.as_deref(), saved, fights, days),
-        };
-        let difficulty = Difficulties::of(scale, |level| Effect {
-            effect: text(level.description),
-            changes: changes(level, is_boss),
-            question: text_with(
-                "eco_bestiary_difficulty_confirm_title",
-                &[
-                    ("scope", &label.to_lowercase()),
-                    ("difficulty", &text(level.name).to_lowercase()),
-                ],
-            ),
-        });
-        ScaleOf { label, difficulty }
-    })
-    .collect()
-}
-
-/// What the fights say of the level; the bot has no advice after too few.
-fn advice(advised: Option<&str>, saved: &str, fights: &Fights, days: i64) -> String {
-    let days = days.to_string();
-    let Some(advised) = advised else {
-        return text_with("eco_difficulty_advice_none", &[("days", &days)]);
-    };
-    let rate = fights.win_rate().unwrap_or(0).to_string();
-    let battles = number(fights.battles);
-    let values = [
-        ("rate", rate.as_str()),
-        ("battles", battles.as_str()),
-        ("days", days.as_str()),
-    ];
-    if advised == level(saved).id {
-        return text_with("eco_difficulty_advice_ok", &values);
-    }
-    let name = text(level(advised).name).to_lowercase();
-    text_with("eco_difficulty_advice", &values).replace("{difficulty}", &name)
-}
-
-fn changes(level: &Level, is_boss: bool) -> Vec<String> {
-    let mut changes = vec![
-        ("eco_bestiary_difficulty_stat_health", level.health),
-        ("eco_bestiary_difficulty_stat_attack", level.attack),
-        ("eco_bestiary_difficulty_stat_defense", level.defense),
-        ("eco_bestiary_difficulty_stat_rewards", level.xp),
-        ("eco_bestiary_difficulty_stat_drops", level.loot),
-    ];
-    if is_boss {
-        changes.push(("eco_bestiary_difficulty_stat_respawn", level.respawn));
-    }
-    if changes.iter().all(|(_, change)| *change == 0) {
-        return vec![text("eco_difficulty_untouched_stats")];
-    }
-    changes
-        .into_iter()
-        .map(|(name, change)| {
-            let written = match change {
-                0 => "=".to_owned(),
-                change => format!("{change:+} %"),
-            };
-            format!("{} {written}", text(name))
-        })
-        .collect()
 }

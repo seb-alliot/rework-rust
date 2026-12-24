@@ -2,14 +2,12 @@
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
-use crate::{
-    common::{
-        db::{now, read_column},
-        format::strings_in,
-    },
-    entities::{auto_mod_config, dashboard_settings, guild, level_config, staff_server_link},
-    guild::modules::states::States,
+use base::common::{
+    database::db::{now, read_column},
+    writing::format::strings_in,
 };
+use entities::{auto_mod_config, dashboard_settings, guild, level_config, staff_server_link};
+use guild_core::modules::states::States;
 
 /// Where the bot writes, and the roles it knows.
 pub fn channels_of(guild: &guild::Model) -> Value {

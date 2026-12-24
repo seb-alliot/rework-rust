@@ -8,20 +8,16 @@ use runique::{
 };
 
 use super::{Asked, TEXTS, Tab, may_manage, open, read_config};
-use crate::{
-    common::response::Failure,
-    formulaires::{
-        economy::role_playing::{
-            CHOICES, FLOORS, LOOT, MATERIALS, MOST_CHOICES, MOST_FLOORS, MOST_LOOT, MOST_MATERIALS,
-        },
-        shared::page_form::free_line,
-    },
-    pages::dashboard::{
-        layout::page_frame,
-        shared::{
-            member_visit::{Visit, render_page},
-            translated_texts::{Texts, texts},
-        },
+use base::common::web::response::Failure;
+use form_shared::page_form::free_line;
+use guild_economy::formulaires::{
+    CHOICES, FLOORS, LOOT, MATERIALS, MOST_CHOICES, MOST_FLOORS, MOST_LOOT, MOST_MATERIALS,
+};
+use pages_core::dashboard::{
+    layout::page_frame,
+    shared::{
+        page::member_visit::{Visit, render_page},
+        writing::translated_texts::{Texts, texts},
     },
 };
 

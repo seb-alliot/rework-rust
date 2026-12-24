@@ -1,0 +1,211 @@
+//! `/dashboard/{guild_id}/security/filters/servers`: what comes from other
+//! servers, and the files, that the bot removes from the messages.
+mod routes;
+mod rules;
+mod writes;
+
+use std::collections::BTreeMap;
+
+use runique::{http::request::Request as Page, prelude::*};
+
+use base::common::web::response::Failure;
+use entities::raid_protection_config;
+use formulaires::security::{FileRule, ServerFilters};
+use guild_core::access::Own;
+use guild_raid_protection::{content::file_rules, settings};
+use pages_core::dashboard::{
+    layout::page_frame,
+    security::{
+        answers::blank,
+        filter_tabs::{FILTERS, filter_page, filter_tabs},
+    },
+    shared::{
+        answers::route_answers::read_answer,
+        figures::measures::PageTab,
+        forms::htmx_forms::is_from_htmx,
+        page::{
+            member_visit::{Visit, render_page},
+            page_links::link_to,
+        },
+        writing::translated_texts::{Texts, texts},
+    },
+};
+use rules::{Group, OtherServer, Rule, Rules, count_of, groups, targets};
+use writes::{Sent, add_rule, add_server, remove_rule, save_filters};
+
+pub use routes::routes;
+
+const TEMPLATE: &str = "pages/dashboard/security/server_filters.html";
+
+/// What is under the tabs of the page, which its forms bring back.
+const PARTS: &str = "pages/dashboard/security/_server_filters.html";
+
+const TAB: &str = "servers";
+
+const MODULE: &str = "raid_protection";
+
+/// The limit of the bot (`MAX_OTHER_SERVERS`).
+const MOST_SERVERS: usize = 25;
+
+const TEXTS: &[&str] = &[
+    "am_page_title",
+    "am_toast_saved",
+    "common_reason_no_permission",
+    "common_save",
+    "mp_module_off_title",
+    "nav_modules",
+    "sff_add",
+    "sff_disguised",
+    "sff_disguised_help",
+    "sff_files_desc",
+    "sff_files_title",
+    "sff_forwards",
+    "sff_forwards_help",
+    "sff_invite_ph",
+    "sff_invites",
+    "sff_invites_help",
+    "sff_load_error",
+    "sff_mode",
+    "sff_no_jail",
+    "sff_page_desc",
+    "sff_remove_rule",
+    "sff_sanction",
+    "sff_sanction_hint",
+    "sff_server_list_empty",
+    "sff_server_rule",
+    "sff_server_rule_help",
+    "sff_servers_desc",
+    "sff_servers_title",
+    "sff_tags",
+    "sff_tags_help",
+    "sff_target",
+    "sff_whitelist_empty",
+    "tam_sff_hint",
+    "tam_tab",
+];
+
+/// The rules of the channels, as `file_rules::read` gives them.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SavedRules {
+    rules: Vec<SavedRule>,
+    groups: BTreeMap<String, Vec<String>>,
+    max_rules: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SavedRule {
+    id: String,
+    target_id: String,
+    mode: String,
+    groups: Vec<String>,
+    extensions: Vec<String>,
+}
+
+/// What `pages/dashboard/security/server_filters.html` shows.
+#[derive(Serialize)]
+struct FiltersPage {
+    is_off: bool,
+    modules: String,
+    tabs: Vec<PageTab>,
+    /// This page, where its forms are sent.
+    here: String,
+    may_manage: bool,
+    /// `None` when the settings can't be read.
+    content: Option<Content>,
+    text: Texts,
+}
+
+#[derive(Serialize)]
+struct Content {
+    has_jail: bool,
+    tags_page: String,
+    servers: Vec<OtherServer>,
+    server_count: String,
+    has_room: bool,
+    groups: Vec<Group>,
+    rules: Rules,
+}
+
+pub async fn server_filters(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    show(&engine, &visit, request, Sent::default()).await
+}
+
+/// The form of the settings as it was sent, or else as saved, and the servers it
+/// lists.
+fn filters_form(
+    request: &Page,
+    row: &raid_protection_config::Model,
+) -> (ServerFilters, Vec<String>) {
+    let mut form = ServerFilters::from_model(request, ServerFilters::NAME, row);
+    let servers = form.complete(row);
+    (form, servers)
+}
+
+/// The page, or its parts for htmx.
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    mut request: Page,
+    sent: Sent,
+) -> Result<Response, Failure> {
+    let (shell, row, rules, targets) = tokio::join!(
+        page_frame::load(engine, &visit.member, FILTERS),
+        settings::settings_of_server(&engine.db, &visit.member),
+        read_answer::<SavedRules>(file_rules::read(visit.engine(), Own(visit.member.clone()))),
+        targets(visit),
+    );
+    let Some((shell, state)) = shell? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let id = visit.guild_id();
+    let content = row.ok().zip(rules).map(|(row, rules)| {
+        let (form, servers) = sent.filters.unwrap_or_else(|| filters_form(&request, &row));
+        let mut rule = sent
+            .rule
+            .unwrap_or_else(|| blank::<FileRule>(&request, FileRule::NAME));
+        rule.offer(targets.clone());
+        let content = Content {
+            has_jail: row.jail_role_id.is_some(),
+            tags_page: filter_page(id, "tags"),
+            server_count: count_of("sff_server_list", servers.len(), MOST_SERVERS),
+            has_room: servers.len() < MOST_SERVERS,
+            servers: servers.into_iter().map(OtherServer::of).collect(),
+            groups: groups(&rules, form.forms(), ServerFilters::GROUPS),
+            rules: Rules {
+                title: count_of("sff_rules", rules.rules.len(), rules.max_rules),
+                has_room: rules.rules.len() < rules.max_rules,
+                groups: groups(&rules, rule.forms(), FileRule::GROUPS),
+                list: rules
+                    .rules
+                    .into_iter()
+                    .map(|rule| Rule::of(rule, &targets))
+                    .collect(),
+            },
+        };
+        request.context.insert("filters_form", &form);
+        request.context.insert("new_rule", &rule);
+        content
+    });
+    let page = FiltersPage {
+        is_off: state.is_off(MODULE),
+        modules: link_to(id, "/modules"),
+        tabs: filter_tabs(id, TAB),
+        here: filter_page(id, TAB),
+        may_manage: visit.member.access.can_manage_settings() || state.may_configure(MODULE),
+        content,
+        text: texts(TEXTS),
+    };
+    let is_parts = is_from_htmx(&request.headers) && page.content.is_some();
+    let (template, shell) = if is_parts {
+        (PARTS, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "filters", &page))
+}

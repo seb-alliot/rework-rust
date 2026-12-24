@@ -1,47 +1,34 @@
 //! The channels of a server: `/dashboard/{guild_id}/channels-management` and
 //! `/channel-health`. The two that rename one are written by hand: only Discord
 //! keeps its name.
-mod access_to_temp_channels;
-mod applied_preset;
-mod channel_feature;
-mod channel_health_settings;
-mod judged_channel;
-mod naming_rule;
-mod new_thread_panel;
-mod own_counter;
-mod panel_button;
-mod panel_question;
-mod pinned_message;
-mod renamed_channel;
-mod renamed_open_channel;
-mod reserved_open_channel;
-mod resolved_alert;
+mod health;
+pub mod one_channel;
 mod sent_settings;
-mod trap_channel;
-mod voice_generator;
+mod threads;
+mod voice;
 
-pub use access_to_temp_channels::{AccessToTempChannels, MOST_ROLES, OVERFLOWS, RESPONDERS};
-pub use applied_preset::{AppliedPreset, BALANCED, Limits, PRESETS};
-pub use channel_feature::ChannelFeature;
-pub use channel_health_settings::ChannelHealthSettings;
-pub use judged_channel::JudgedChannel;
-pub use naming_rule::{LONGEST_RULE, NAMED_BY, NamingRule, WITH_VALUE};
-pub use new_thread_panel::NewThreadPanel;
-pub use own_counter::{COUNTED, OwnCounter};
-pub use panel_button::{BUTTON_LIMITS, ButtonLimits, PanelButton, SLOW_MODES};
-pub use panel_question::PanelQuestion;
-pub use pinned_message::{PINNED_LIMITS, PinnedLimits, PinnedMessage};
-pub use renamed_channel::RenamedChannel;
-pub use renamed_open_channel::RenamedOpenChannel;
-pub use reserved_open_channel::ReservedOpenChannel;
-pub use resolved_alert::ResolvedAlert;
+pub use health::applied_preset::{AppliedPreset, BALANCED, Limits, PRESETS};
+pub use health::channel_health_settings::ChannelHealthSettings;
+pub use health::judged_channel::JudgedChannel;
+pub use health::resolved_alert::ResolvedAlert;
+pub use one_channel::channel_feature::ChannelFeature;
+pub use one_channel::pinned_message::{PINNED_LIMITS, PinnedLimits, PinnedMessage};
+pub use one_channel::renamed_channel::RenamedChannel;
+pub use one_channel::trap_channel::{DURATIONS, GRACES, MONTH, SANCTIONS, TrapChannel};
 pub use sent_settings::SentSettings;
-pub use trap_channel::{DURATIONS, GRACES, MONTH, SANCTIONS, TrapChannel};
-pub use voice_generator::{MOST_ALLOWED_ROLES, MOST_USERS, VoiceGenerator};
+pub use threads::naming_rule::{LONGEST_RULE, NAMED_BY, NamingRule, WITH_VALUE};
+pub use threads::panel_button::{BUTTON_LIMITS, ButtonLimits, PanelButton, SLOW_MODES};
+pub use threads::panel_question::PanelQuestion;
+pub use voice::access_to_temp_channels::{AccessToTempChannels, MOST_ROLES, OVERFLOWS, RESPONDERS};
+pub use voice::own_counter::{COUNTED, OwnCounter};
+pub use voice::renamed_open_channel::RenamedOpenChannel;
+pub use voice::reserved_open_channel::ReservedOpenChannel;
+pub use voice::voice_generator::{MOST_ALLOWED_ROLES, MOST_USERS, VoiceGenerator};
 
 use runique::prelude::RuniqueForm;
 
-use crate::{common::format::is_discord_id, formulaires::shared::refuse};
+use base::common::writing::format::is_discord_id;
+use form_shared::refuse;
 
 /// What Discord allows.
 const LONGEST_NAME: usize = 100;

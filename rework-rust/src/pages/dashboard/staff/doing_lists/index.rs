@@ -7,10 +7,10 @@ use super::{
     kinds::{Choice, MODULES, source_name},
     saved::List,
 };
-use crate::pages::dashboard::shared::{
-    menu_items::MenuItem,
-    page_links::query_of,
-    translated_texts::{text, text_with},
+use pages_core::dashboard::shared::{
+    forms::menu_items::MenuItem,
+    page::page_links::query_of,
+    writing::translated_texts::{text, text_with},
 };
 
 /// A list or a step to add, in the addresses.

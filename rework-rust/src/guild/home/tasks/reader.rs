@@ -8,16 +8,12 @@ use super::{
     LONGEST_TITLE, OfReader, PREVIEWS, Preview, Severity, Subject, Task, queues::without_report,
     shortened,
 };
-use crate::{
-    common::db::now,
-    entities::{
-        sanction, staff_member,
-        staff_poll::{self as poll, PollStatus},
-        staff_poll_vote as vote,
-        staff_task::{self as task, TaskStatus},
-    },
-    guild::features::sections::Sections,
+use base::common::database::db::now;
+use entities::{
+    sanction, staff_member, staff_poll as poll, staff_poll::PollStatus, staff_poll_vote as vote,
+    staff_task as task, staff_task::TaskStatus,
 };
+use guild_core::features::sections::Sections;
 
 const MOST_TASKS: u64 = 50;
 const MOST_POLLS: u64 = 20;
@@ -73,8 +69,8 @@ pub(super) async fn waiting(
     } else {
         Severity::Info
     };
-    let tasks = theirs(Subject::StaffTasksMine, severity, "/planning/task", &tasks);
-    let polls = theirs(
+    let tasks = task_for_waiting(Subject::StaffTasksMine, severity, "/planning/task", &tasks);
+    let polls = task_for_waiting(
         Subject::PollsUnvoted,
         Severity::Info,
         "/staff-management/polls",
@@ -87,7 +83,7 @@ pub(super) async fn waiting(
 }
 
 /// Nothing for an empty list.
-fn theirs(key: Subject, severity: Severity, href: &str, waiting: &[Due]) -> Option<Task> {
+fn task_for_waiting(key: Subject, severity: Severity, href: &str, waiting: &[Due]) -> Option<Task> {
     let count = i64::try_from(waiting.len()).unwrap_or(i64::MAX);
     (count > 0).then(|| Task {
         key,

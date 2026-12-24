@@ -10,14 +10,15 @@ use runique::{
 };
 
 use super::is_row_id;
-use crate::{
-    common::{crypto::sha256_hex, request::VisitorIp, response::Failure, sent_values::cut},
-    entities::{
-        community_site as site,
-        site_report::{ActiveModel, Column, Entity},
-    },
-    guild::network::data_server,
+use base::common::{
+    security::crypto::sha256_hex,
+    web::{request::VisitorIp, response::Failure, sent_values::cut_text},
 };
+use entities::{
+    community_site as site,
+    site_report::{ActiveModel, Column, Entity},
+};
+use guild_core::network::data_server;
 
 const REASONS: [&str; 5] = ["scam", "illegal", "hate", "impersonation", "other"];
 /// What one visitor may report of a site in a day.
@@ -64,7 +65,7 @@ pub async fn add(
     let sent: Map<String, Value> = serde_json::from_slice(&body).unwrap_or_default();
     let text = |key: &str, longest: usize| {
         let text = sent.get(key).and_then(Value::as_str).unwrap_or_default();
-        cut(text.trim(), longest)
+        cut_text(text.trim(), longest)
     };
     let reason = sent.get("reason").and_then(Value::as_str);
     let Some(reason) = reason.filter(|reason| REASONS.contains(reason)) else {

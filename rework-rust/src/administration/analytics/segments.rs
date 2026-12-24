@@ -1,14 +1,13 @@
 //! `GET /api/admin/analytics/segments`: the servers grouped by size, plan,
 //! origin… and how many of each group pay.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
-use super::{Admin, Asked, average, percent, sent};
-use crate::{
-    common::response::Failure,
-    entities::guild_lifecycle::{Column, Entity},
-    guild::modules::plan::{FREE, PLAN_ON_SALE, PLANS, plan_named},
-};
+use super::{Admin, Asked, average, percent, text_asked};
+use base::common::web::response::Failure;
+use entities::guild_lifecycle::{Column, Entity};
+use guild_core::modules::plan::{FREE, PLAN_ON_SALE, PLANS, plan_named};
 
 /// The sizes of a server: their name, and the members they start and end at.
 pub(super) const SIZES: [(&str, i32, Option<i32>); 5] = [
@@ -154,7 +153,7 @@ fn segments_of(servers: &[Server], dimension: &str) -> Vec<Segment> {
 
 /// What the address asks to cut by, by size for anything unknown.
 fn dimension_in(asked: &Asked) -> &str {
-    sent(asked, "dimension")
+    text_asked(asked, "dimension")
         .filter(|dimension| {
             ["global", "plan", USUAL].contains(dimension) || column_of(dimension).is_some()
         })
@@ -168,8 +167,15 @@ pub(super) async fn count(db: &ADb, asked: &Asked) -> Result<Vec<Segment>, DbErr
     Ok(segments_of(&servers(db, column).await?, dimension))
 }
 
+#[derive(Serialize)]
+pub struct ShownSizesByPlan<'a> {
+    pub rows: [&'a str; 5],
+    pub columns: Vec<&'a str>,
+    pub data: Map<String, Value>,
+}
+
 /// How many servers of each size have each plan.
-fn sizes_by_plan(servers: &[Server]) -> Value {
+fn sizes_by_plan(servers: &[Server]) -> ShownSizesByPlan<'_> {
     // Pro and Ultimate aren't sold anymore: they only show while a server
     // still has one.
     let columns: Vec<&str> = PLANS
@@ -202,7 +208,21 @@ fn sizes_by_plan(servers: &[Server]) -> Value {
             (size.to_string(), Value::Object(row))
         })
         .collect();
-    json!({ "rows": sizes, "columns": columns, "data": data })
+    ShownSizesByPlan {
+        rows: sizes,
+        columns,
+        data,
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SegmentsAnswer<'a> {
+    pub dimension: &'a str,
+    pub segments: &'a [Segment],
+    pub distribution: &'a [Value],
+    pub out_of_tier_matrix: &'a [Value],
+    pub cross_matrix: ShownSizesByPlan<'a>,
 }
 
 /// `?dimension=`.
@@ -215,7 +235,7 @@ pub async fn read(
     let column = column_of(dimension).map(|(column, _)| column);
     let servers = servers(&engine.db, column).await?;
     let segments = segments_of(&servers, dimension);
-    let distribution: Vec<Value> = segments
+    let distribution: Vec<_> = segments
         .iter()
         .map(|segment| {
             json!({
@@ -229,7 +249,7 @@ pub async fn read(
             })
         })
         .collect();
-    let out_of_tier: Vec<Value> = servers
+    let out_of_tier: Vec<_> = servers
         .iter()
         .filter(|server| is_out_of_tier(server.plan, server.members))
         .map(|server| {
@@ -243,12 +263,12 @@ pub async fn read(
             })
         })
         .collect();
-    Ok(Json(json!({
-        "dimension": dimension,
-        "segments": segments,
-        "distribution": distribution,
-        "outOfTierMatrix": out_of_tier,
-        "crossMatrix": sizes_by_plan(&servers),
-    }))
+    Ok(Json(SegmentsAnswer {
+        dimension,
+        segments: &segments,
+        distribution: &distribution,
+        out_of_tier_matrix: &out_of_tier,
+        cross_matrix: sizes_by_plan(&servers),
+    })
     .into_response())
 }

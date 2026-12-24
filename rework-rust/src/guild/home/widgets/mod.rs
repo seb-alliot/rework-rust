@@ -14,12 +14,12 @@ use chrono::TimeDelta;
 use runique::prelude::serde_json::{Map, Value};
 use runique::{axum::http::request::Parts, prelude::*};
 
-use crate::{
+use base::{
     bot::relay::read_from_bot,
     cache::shared_with_bot::{keep, kept},
-    common::{db::now, response::Failure},
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
+    common::{database::db::now, web::response::Failure},
 };
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const KEPT_SECONDS: u64 = 30;
 /// What « lately » means here.
@@ -93,8 +93,8 @@ pub async fn read(
     };
     let (mut widgets, hosting, own_tasks) = tokio::join!(
         of_server(&reading, &shared),
-        when(&open, HOSTING, hosting(&parts, &member.guild_id)),
-        when(
+        widget_if_open(&open, HOSTING, hosting_widget(&parts, &member.guild_id)),
+        widget_if_open(
             &open,
             OWN_TASKS,
             own_tasks::read(&reading, &member.session.user_id)
@@ -118,7 +118,7 @@ struct Reading<'a> {
 type Section = Result<Value, DbErr>;
 
 /// The section `name` when it is among those `open`, and can be read.
-async fn when<E: Display>(
+async fn widget_if_open<E: Display>(
     open: &[&'static str],
     name: &'static str,
     read: impl Future<Output = Result<Value, E>>,
@@ -145,21 +145,21 @@ async fn of_server(reading: &Reading<'_>, open: &[&'static str]) -> Map<String, 
         return kept;
     }
     let of_community: [Option<(String, Value)>; 6] = tokio::join!(
-        when(open, "leveling", community::leveling(reading)),
-        when(open, "invites", community::invites(reading)),
-        when(open, "economy", community::economy(reading)),
-        when(open, "tickets", community::tickets(reading)),
-        when(open, "events", community::events(reading)),
-        when(open, "polls", community::polls(reading)),
+        widget_if_open(open, "leveling", community::leveling(reading)),
+        widget_if_open(open, "invites", community::invites(reading)),
+        widget_if_open(open, "economy", community::economy(reading)),
+        widget_if_open(open, "tickets", community::tickets(reading)),
+        widget_if_open(open, "events", community::events(reading)),
+        widget_if_open(open, "polls", community::polls(reading)),
     )
     .into();
     let of_server: [Option<(String, Value)>; 6] = tokio::join!(
-        when(open, "serverInfo", server_state::server_info(reading)),
-        when(open, "quickGuide", server_state::quick_guide(reading)),
-        when(open, "pulse", server_state::pulse(reading)),
-        when(open, "shield", server_state::shield(reading)),
-        when(open, "boosts", server_state::boosts(reading)),
-        when(open, "climate", server_state::climate(reading)),
+        widget_if_open(open, "serverInfo", server_state::server_info(reading)),
+        widget_if_open(open, "quickGuide", server_state::quick_guide(reading)),
+        widget_if_open(open, "pulse", server_state::pulse(reading)),
+        widget_if_open(open, "shield", server_state::shield(reading)),
+        widget_if_open(open, "boosts", server_state::boosts(reading)),
+        widget_if_open(open, "climate", server_state::climate(reading)),
     )
     .into();
     let widgets: Map<String, Value> = of_community
@@ -176,7 +176,7 @@ async fn of_server(reading: &Reading<'_>, open: &[&'static str]) -> Map<String, 
 }
 
 /// The processor, memory, latency and uptime of the bot, from the bot.
-async fn hosting(parts: &Parts, guild_id: &str) -> Result<Value, StatusCode> {
+async fn hosting_widget(parts: &Parts, guild_id: &str) -> Result<Value, StatusCode> {
     let path = format!("/api/dashboard/guilds/{guild_id}/home-widgets?sections={HOSTING}");
     let answer = tokio::time::timeout(LONGEST_WAIT, read_from_bot::<Value>(parts, &path)).await;
     let mut widgets = answer.map_err(|_| StatusCode::GATEWAY_TIMEOUT)??;

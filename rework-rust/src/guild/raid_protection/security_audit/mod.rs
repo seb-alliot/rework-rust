@@ -25,16 +25,16 @@ use runique::{
 
 use self::{reading::Read, report::Report};
 use super::{Doing, enter};
-use crate::{
+use base::{
     bot::relay::forward_to_bot,
     common::{
-        db::now,
-        format::{iso_date, merged},
-        response::{Failure, json_error},
+        database::db::now,
+        web::response::{Failure, json_error},
+        writing::format::{iso_date, merged},
     },
-    discord::server,
-    guild::{access::Own, language},
+    discord::server_content::server,
 };
+use guild_core::{access::Own, language};
 
 /// Discord gives a thousand members at a time and slows down past ten answers
 /// in ten seconds: past this many, the bot is faster.

@@ -4,9 +4,9 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::saved::{Activity, Scorecard};
-use crate::pages::dashboard::shared::{
-    charts::{Chart, Kind, Plot, Series},
-    translated_texts::{decimal, short_day, text, text_with},
+use pages_core::dashboard::shared::{
+    figures::charts::{Chart, Kind, Plot, Series},
+    writing::translated_texts::{decimal, short_day, text, text_with},
 };
 
 /// What `components/profile/staff_activity.html` shows.

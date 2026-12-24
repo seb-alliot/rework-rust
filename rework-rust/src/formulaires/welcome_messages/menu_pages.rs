@@ -7,8 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use super::in_row;
-use crate::formulaires::shared::settings_parts::{ids_sent, several_ids};
+use super::row_field;
+use form_shared::settings_parts::{ids_sent, several_ids};
 
 /// The choices, by their number, in the order of the menu.
 const ORDER: &str = "page";
@@ -22,7 +22,7 @@ pub struct MenuPages {
 /// The roles that replace one another, with the name of their group.
 type Groups = BTreeMap<String, (String, BTreeSet<String>)>;
 
-fn why(name: &str) -> String {
+fn field_error(name: &str) -> String {
     t(&format!("dashboard.announcements_thread_page_{name}_error")).into_owned()
 }
 
@@ -40,14 +40,14 @@ impl MenuPages {
         }
         let alone = groups.into_values().find(|(_, roles)| roles.len() < 2);
         if let Some((group, _)) = alone {
-            return Err(why("exclusive_min_roles").replace("{groupName}", &group));
+            return Err(field_error("exclusive_min_roles").replace("{groupName}", &group));
         }
         Ok(json!({ "pages": pages }))
     }
 }
 
 fn page(sent: &StrMap, at: &str, channel_link: &str, groups: &mut Groups) -> Result<Value, String> {
-    let part = |name: &str| in_row(sent, ORDER, at, name);
+    let part = |name: &str| row_field(sent, ORDER, at, name);
     let or_none = |name: &str| Some(part(name)).filter(|text| !text.is_empty());
     let kind = part("actionType");
     let role = or_none("roleId").filter(|_| kind == "ROLE");
@@ -58,20 +58,20 @@ fn page(sent: &StrMap, at: &str, channel_link: &str, groups: &mut Groups) -> Res
     let link = link.filter(|_| kind == "LINK");
     let is_exclusive = kind == "ROLE" && part("roleAction") == "EXCLUSIVE";
     let group = part("roleGroup").split_whitespace().collect::<Vec<_>>();
-    let group = Some(group.join(" ")).filter(|_| is_exclusive);
+    let group = is_exclusive.then(|| group.join(" "));
 
     if part("label").is_empty() {
-        return Err(why("missing_label"));
+        return Err(field_error("missing_label"));
     }
     if kind == "EMBED" && (part("embedTitle").is_empty() || part("embedDescription").is_empty()) {
-        return Err(why("embed_missing_fields"));
+        return Err(field_error("embed_missing_fields"));
     }
     if kind == "ROLE" && role.is_none() {
-        return Err(why("role_missing"));
+        return Err(field_error("role_missing"));
     }
     if let (Some(group), Some(role)) = (&group, role) {
         if group.is_empty() {
-            return Err(why("exclusive_missing_group"));
+            return Err(field_error("exclusive_missing_group"));
         }
         let known = groups
             .entry(group.to_lowercase())
@@ -79,7 +79,7 @@ fn page(sent: &StrMap, at: &str, channel_link: &str, groups: &mut Groups) -> Res
         known.1.insert(role.to_string());
     }
     if kind == "LINK" && link.is_none() {
-        return Err(why("link_missing"));
+        return Err(field_error("link_missing"));
     }
     let mut page = json!({
         "label": part("label"),

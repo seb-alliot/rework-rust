@@ -9,9 +9,9 @@ use super::{
     prizes::{Outcome, Prize, Rank, Tier},
     standings::{RankedStanding, XpStanding},
 };
-use crate::pages::dashboard::shared::{
-    assignable_roles::BotRights,
-    translated_texts::{day, text, text_with},
+use pages_core::dashboard::shared::{
+    people::assignable_roles::BotRights,
+    writing::translated_texts::{day, text, text_with},
 };
 
 /// `/seasons`, as the bot answers it.

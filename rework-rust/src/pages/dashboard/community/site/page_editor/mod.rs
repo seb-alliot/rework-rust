@@ -11,13 +11,12 @@ mod texts;
 use runique::{axum::extract::rejection::PathRejection, prelude::*};
 
 use super::reasons;
-use crate::common::response::Failure;
-use crate::pages::dashboard::{
+use base::common::web::response::Failure;
+use pages_core::dashboard::{
     layout::page_frame,
     shared::{
-        member_visit::Visit,
-        page_links::link_to,
-        translated_texts::{Texts, texts},
+        page::{member_visit::Visit, page_links::link_to},
+        writing::translated_texts::{Texts, texts},
     },
 };
 

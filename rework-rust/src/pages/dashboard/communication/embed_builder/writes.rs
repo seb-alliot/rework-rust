@@ -2,17 +2,17 @@
 use runique::{http::request::Request as Page, prelude::*, success};
 
 use super::{MESSAGE_ID, PATH};
-use crate::{
-    common::response::Failure,
-    formulaires::embed_builder::BuiltMessage,
-    pages::dashboard::{
-        communication::answers::ask_bot,
-        shared::{
-            htmx_forms::{is_from_htmx, leaving_for, refused, telling_in_page, why_refused},
+use base::common::web::response::Failure;
+use formulaires::embed_builder::BuiltMessage;
+use pages_core::dashboard::{
+    communication::answers::ask_bot,
+    shared::{
+        forms::htmx_forms::{is_from_htmx, leaving_for, refused, telling_in_page, why_refused},
+        page::{
             member_visit::{OwnVisit, Visit, render_page},
             page_links::link_to,
-            translated_texts::{Texts, text, texts},
         },
+        writing::translated_texts::{Texts, text, texts},
     },
 };
 

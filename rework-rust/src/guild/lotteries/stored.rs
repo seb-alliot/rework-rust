@@ -5,10 +5,10 @@ use std::ops::RangeInclusive;
 
 use runique::prelude::serde_json::{Map, Value, json};
 
-use crate::common::sent_values::length;
+use crate::formulaires::{MOST_OFFERS, MOST_PRIZES};
+use base::common::web::sent_values::length;
+use base::common::writing::format::is_hex_color;
 
-const MOST_OFFERS: usize = 5;
-const MOST_PRIZES: usize = 10;
 const TICKETS: RangeInclusive<f64> = 1.0..=100.0;
 const OFFER_COINS: RangeInclusive<f64> = 1.0..=1_000_000.0;
 const PRIZE_COINS: RangeInclusive<f64> = 1.0..=10_000_000.0;
@@ -224,15 +224,6 @@ pub(super) fn checked_prizes(sent: &Value) -> Result<Vec<Value>, Wrong> {
 /// The prizes of a lottery; nothing when one of them can't be read.
 pub(super) fn prizes(stored: &Value) -> Vec<Value> {
     checked_prizes(stored).unwrap_or_default()
-}
-
-fn is_hex_color(text: &str) -> bool {
-    text.len() == 7
-        && text.starts_with('#')
-        && text
-            .bytes()
-            .skip(1)
-            .all(|letter| letter.is_ascii_hexdigit())
 }
 
 /// The look the page gives an announcement: what is left empty follows the

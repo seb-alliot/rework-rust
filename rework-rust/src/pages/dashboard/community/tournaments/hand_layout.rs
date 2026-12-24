@@ -9,7 +9,7 @@ use super::{
     labels::{group_name, phase_name, text_of},
     studio::next_power_of_two,
 };
-use crate::pages::dashboard::shared::translated_texts::{text, text_with};
+use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
 
 /// As `components/tournaments/hand_layout.html` takes it.
 #[derive(Serialize)]
@@ -120,7 +120,10 @@ fn rooms(view: &PhaseView) -> HashMap<&str, usize> {
 
 /// The matches picked in the form, or why they can't be. `room_of`: the number
 /// written for an entrant.
-pub fn picked(view: &PhaseView, room_of: impl Fn(&str) -> Option<usize>) -> Result<Layout, String> {
+pub fn picked_matches(
+    view: &PhaseView,
+    room_of: impl Fn(&str) -> Option<usize>,
+) -> Result<Layout, String> {
     let kind = rooms_of(view.kind);
     let mut rooms = BTreeMap::<usize, Vec<Option<String>>>::new();
     for entrant in view.entrants.iter().filter(|entrant| !entrant.placeholder) {

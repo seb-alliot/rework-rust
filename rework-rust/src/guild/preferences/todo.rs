@@ -5,7 +5,7 @@ use runique::prelude::{
     serde_json::{Map, Value, json},
 };
 
-use crate::common::format::strings_in;
+use base::common::writing::format::strings_in;
 
 /// The subjects of the list. The first two can only be snoozed: hiding for good
 /// a bot without its permissions would be forgetting it.

@@ -8,7 +8,7 @@ mod appeals;
 mod change_settings;
 mod settings;
 
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 pub use self::{
@@ -16,15 +16,15 @@ pub use self::{
     change_settings::{save as save_settings, turns_module},
     settings::read as read_settings,
 };
-use crate::guild::{access::InGuild, features::sections::Sections, network::data_server};
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{format::iso_date, response::Failure},
-    entities::{
-        ban_appeal_blacklist as blacklist,
-        ban_appeal_sanction::{self as contested, AppealItemOutcome},
-    },
+    common::{web::response::Failure, writing::format::iso_date},
 };
+use entities::{
+    ban_appeal_blacklist as blacklist, ban_appeal_sanction as contested,
+    ban_appeal_sanction::AppealItemOutcome,
+};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 /// The section the appeals belong to. Its routes answer with the module off:
 /// the page is where it is turned on.
@@ -47,6 +47,23 @@ async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     }
 }
 
+#[derive(Serialize)]
+pub struct EntriesAnswer<'a> {
+    pub entries: Vec<ListedEntry<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedEntry<'a> {
+    pub id: &'a str,
+    pub guild_id: &'a str,
+    pub user_id: &'a str,
+    pub reason: Option<&'a str>,
+    pub added_by_user_id: Option<&'a str>,
+    pub added_by_tag: Option<&'a str>,
+    pub created_at: String,
+}
+
 /// `GET /appeals/blacklist`: the members who may not appeal anymore, the
 /// latest first.
 pub async fn read_blacklist(
@@ -61,21 +78,19 @@ pub async fn read_blacklist(
         .order_by_desc(blacklist::Column::CreatedAt)
         .all(db)
         .await?;
-    let entries: Vec<Value> = entries
+    let entries: Vec<_> = entries
         .iter()
-        .map(|entry| {
-            json!({
-                "id": entry.id,
-                "guildId": entry.guild_id,
-                "userId": entry.user_id,
-                "reason": entry.reason,
-                "addedByUserId": entry.added_by_user_id,
-                "addedByTag": entry.added_by_tag,
-                "createdAt": iso_date(&entry.created_at),
-            })
+        .map(|entry| ListedEntry {
+            id: &entry.id,
+            guild_id: &entry.guild_id,
+            user_id: &entry.user_id,
+            reason: entry.reason.as_deref(),
+            added_by_user_id: entry.added_by_user_id.as_deref(),
+            added_by_tag: entry.added_by_tag.as_deref(),
+            created_at: iso_date(&entry.created_at),
         })
         .collect();
-    Ok(Json(json!({ "entries": entries })).into_response())
+    Ok(Json(EntriesAnswer { entries }).into_response())
 }
 
 /// Lets the member `user_id` appeal again. Whoever calls it may change the settings
@@ -104,6 +119,23 @@ struct Contested {
     overturned: u32,
     upheld: u32,
     pending: u32,
+}
+
+#[derive(Serialize)]
+pub struct StatsAnswer<'a> {
+    pub stats: Vec<ListedModerator<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedModerator<'a> {
+    pub moderator_user_id: &'a str,
+    pub moderator_tag: Option<&'a str>,
+    pub contested: u32,
+    pub overturned: u32,
+    pub upheld: u32,
+    pub pending: u32,
+    pub overturn_rate: u32,
 }
 
 /// `GET /appeals/moderator-stats`: for each moderator, how many of their
@@ -161,21 +193,20 @@ pub async fn read_moderators(
     // Stable: moderators as contested as each other keep the order read.
     moderators.sort_by_key(|moderator| std::cmp::Reverse(moderator.contested));
 
-    let stats: Vec<Value> = moderators
+    let stats: Vec<_> = moderators
         .iter()
         .map(|moderator| {
             let share = f64::from(moderator.overturned) / f64::from(moderator.contested);
-            json!({
-                "moderatorUserId": moderator.moderator_id,
-                "moderatorTag": moderator.moderator_tag,
-                "contested": moderator.contested,
-                "overturned": moderator.overturned,
-                "upheld": moderator.upheld,
-                "pending": moderator.pending,
-                // Rounded as JavaScript does.
-                "overturnRate": (share * 100.0 + 0.5).floor() as u32,
-            })
+            ListedModerator {
+                moderator_user_id: &moderator.moderator_id,
+                moderator_tag: moderator.moderator_tag.as_deref(),
+                contested: moderator.contested,
+                overturned: moderator.overturned,
+                upheld: moderator.upheld,
+                pending: moderator.pending,
+                overturn_rate: (share * 100.0 + 0.5).floor() as u32,
+            }
         })
         .collect();
-    Ok(Json(json!({ "stats": stats })).into_response())
+    Ok(Json(StatsAnswer { stats }).into_response())
 }

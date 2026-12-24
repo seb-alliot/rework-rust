@@ -1,0 +1,163 @@
+//! What Discord says of a server, its channels, its roles and its members.
+mod described_server;
+
+use std::time::Duration;
+
+use runique::{
+    prelude::{Arc, Deserialize, HashMap, LazyLock, tokio, tracing},
+    tokio::sync::OnceCell,
+};
+
+use crate::discord::{
+    DiscordError,
+    requests::{
+        api::as_bot,
+        recent::{Recent, STALE_TTL},
+    },
+};
+
+pub use described_server::{Channel, Member, Role, Server, User};
+
+const SERVER_TTL: Duration = Duration::from_secs(10);
+
+/// Someone losing their rights keeps them this long at most.
+const MEMBER_TTL: Duration = Duration::from_secs(30);
+
+/// The kinds of channel the dashboard tells apart.
+pub mod kind {
+    pub const TEXT: u8 = 0;
+    pub const VOICE: u8 = 2;
+    pub const CATEGORY: u8 = 4;
+    pub const ANNOUNCEMENT: u8 = 5;
+    pub const ANNOUNCEMENT_THREAD: u8 = 10;
+    pub const PUBLIC_THREAD: u8 = 11;
+    pub const PRIVATE_THREAD: u8 = 12;
+    pub const STAGE: u8 = 13;
+    pub const FORUM: u8 = 15;
+    pub const MEDIA: u8 = 16;
+}
+
+static SERVERS: LazyLock<Recent<Option<Server>>> =
+    LazyLock::new(|| Recent::new(SERVER_TTL, STALE_TTL));
+
+static MEMBERS: LazyLock<Recent<Option<Member>>> =
+    LazyLock::new(|| Recent::new(MEMBER_TTL, MEMBER_TTL));
+
+/// The server `id`; `None` when the bot isn't in it.
+pub async fn server(id: &str) -> Result<Arc<Option<Server>>, DiscordError> {
+    SERVERS.get(id, false, ask_server(id)).await
+}
+
+/// The server `id` as last read, when an answer is still kept: nothing is
+/// asked.
+pub fn kept_server(id: &str) -> Option<Arc<Option<Server>>> {
+    SERVERS.kept(id)
+}
+
+/// The members of a server whose name starts with `text`, `most` at the most
+/// (Discord gives 1000).
+pub async fn search_members(
+    guild_id: &str,
+    text: &str,
+    most: u64,
+) -> Result<Vec<Member>, DiscordError> {
+    let text = urlencoding::encode(text);
+    as_bot(&format!(
+        "/guilds/{guild_id}/members/search?query={text}&limit={most}"
+    ))
+    .await
+}
+
+/// All the members of a server, asked a thousand at a time: each answer says
+/// where the next one starts.
+pub async fn ask_members(guild_id: &str) -> Result<Vec<Member>, DiscordError> {
+    const MOST_AT_ONCE: usize = 1000;
+
+    let mut members: Vec<Member> = Vec::new();
+    loop {
+        let after = members.last().map_or("0", Member::id);
+        let page: Vec<Member> = as_bot(&format!(
+            "/guilds/{guild_id}/members?limit={MOST_AT_ONCE}&after={after}"
+        ))
+        .await?;
+        let is_last = page.len() < MOST_AT_ONCE;
+        members.extend(page);
+        if is_last {
+            return Ok(members);
+        }
+    }
+}
+
+/// The member `user_id` of the server `guild_id`; `None` for someone who isn't
+/// in it.
+pub async fn member(guild_id: &str, user_id: &str) -> Result<Arc<Option<Member>>, DiscordError> {
+    MEMBERS
+        .get(
+            &format!("{guild_id}:{user_id}"),
+            false,
+            ask_member(guild_id, user_id),
+        )
+        .await
+}
+
+/// The member as they are now, for what can't rely on a kept answer.
+pub async fn ask_member(guild_id: &str, user_id: &str) -> Result<Option<Member>, DiscordError> {
+    none_if_unavailable(as_bot(&format!("/guilds/{guild_id}/members/{user_id}")).await)
+}
+
+/// The account `id`, on any server or none; `None` when Discord has no such
+/// account.
+pub async fn ask_user(id: &str) -> Result<Option<User>, DiscordError> {
+    none_if_unavailable(as_bot(&format!("/users/{id}")).await)
+}
+
+/// How many members have each role, by role: Discord leaves out the one
+/// everybody has.
+pub async fn ask_role_sizes(guild_id: &str) -> Result<HashMap<String, i64>, DiscordError> {
+    as_bot(&format!("/guilds/{guild_id}/roles/member-counts")).await
+}
+
+/// The bot's own identifier, asked once: it never changes.
+pub async fn bot_id() -> Result<String, DiscordError> {
+    static BOT_ID: OnceCell<String> = OnceCell::const_new();
+
+    BOT_ID
+        .get_or_try_init(|| async { Ok(as_bot::<User>("/users/@me").await?.id) })
+        .await
+        .cloned()
+}
+
+/// The server as it is now, for what can't rely on a kept answer.
+pub async fn ask_server(id: &str) -> Result<Option<Server>, DiscordError> {
+    #[derive(Deserialize)]
+    struct Threads {
+        threads: Vec<Channel>,
+    }
+
+    let server = format!("/guilds/{id}?with_counts=true");
+    let channels = format!("/guilds/{id}/channels");
+    let threads = format!("/guilds/{id}/threads/active");
+    let (server, channels, threads) = tokio::join!(
+        as_bot::<Server>(&server),
+        as_bot::<Vec<Channel>>(&channels),
+        as_bot::<Threads>(&threads),
+    );
+    let Some(mut server) = none_if_unavailable(server)? else {
+        return Ok(None);
+    };
+    server.channels = channels?;
+    match threads {
+        Ok(threads) => server.channels.extend(threads.threads),
+        Err(error) => tracing::warn!(%error, guild_id = id, "fils du serveur illisibles"),
+    }
+    Ok(Some(server))
+}
+
+/// Discord refuses what the bot can't see and what doesn't exist.
+fn none_if_unavailable<T>(answer: Result<T, DiscordError>) -> Result<Option<T>, DiscordError> {
+    match answer {
+        Ok(value) => Ok(Some(value)),
+        Err(DiscordError::Refused(403 | 404)) => Ok(None),
+        Err(error) => Err(error),
+    }
+}

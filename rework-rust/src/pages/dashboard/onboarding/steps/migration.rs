@@ -2,17 +2,12 @@
 //! server is read once: the bots that are there, then what can be taken over.
 use runique::prelude::*;
 
-use crate::{
-    common::response::Failure,
-    pages::dashboard::{
-        configuration::bot_migration::{Plan, ShownPlan, shown},
-        onboarding::{ADDRESS, screen_frame::Frame},
-        shared::{
-            member_visit::Visit,
-            page_links::link_to,
-            translated_texts::{Texts, texts},
-        },
-    },
+use crate::{ADDRESS, screen_frame::Frame};
+use base::common::web::response::Failure;
+use page_bot_migration::{Plan, ShownPlan, shown_plan};
+use pages_core::dashboard::shared::{
+    page::{member_visit::Visit, page_links::link_to},
+    writing::translated_texts::{Texts, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/migration.html";
@@ -55,12 +50,15 @@ struct MigrationScreen {
     text: Texts,
 }
 
-pub async fn part(visit: Visit) -> Result<Response, Failure> {
+pub async fn show_migration(visit: Visit) -> Result<Response, Failure> {
     let screen = MigrationScreen {
         address: link_to(visit.guild_id(), ADDRESS),
         bots_frame: Frame::of("migration-bots"),
         findings_frame: Frame::of("migration-findings"),
-        plan: visit.ask_bot_to_work::<Plan>("/migration").await.map(shown),
+        plan: visit
+            .ask_bot_to_work::<Plan>("/migration")
+            .await
+            .map(shown_plan),
         said: texts(SAID),
         text: texts(TEXTS),
     };

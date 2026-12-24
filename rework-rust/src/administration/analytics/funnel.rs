@@ -7,10 +7,11 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::{JoinType, RelationDef};
 
 use super::{Admin, Asked, Period, compares, median, percent, seconds_between};
-use crate::{
-    common::{format::iso_date, response::Failure, sent_values::cut},
-    entities::{acquisition_event as event, guild_lifecycle as lifecycle},
+use base::common::{
+    web::{response::Failure, sent_values::cut_text},
+    writing::format::iso_date,
 };
+use entities::{acquisition_event as event, guild_lifecycle as lifecycle};
 
 const VISITED: &str = "site_visit";
 const CLICKED: &str = "invite_clicked";
@@ -79,7 +80,7 @@ struct Counts {
 /// counts with its twin at the head (`normalizeInviteContent`).
 fn button(content: Option<String>) -> Option<String> {
     let content = content?.trim().to_lowercase();
-    let content = cut(&content, LONGEST_CONTENT);
+    let content = cut_text(&content, LONGEST_CONTENT);
     let content = content.strip_suffix("-final").unwrap_or(content);
     (!content.is_empty()).then(|| content.to_string())
 }

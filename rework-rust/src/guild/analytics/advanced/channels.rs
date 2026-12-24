@@ -7,10 +7,8 @@ use sea_query::{
 };
 
 use super::{Reading, change, days_ago, key_days_ago};
-use crate::{
-    common::db::read_column,
-    entities::{channel_daily_stat as stat, guild, message_log as message},
-};
+use base::common::database::db::read_column;
+use entities::{channel_daily_stat as stat, guild, message_log as message};
 
 /// Below this many messages in a month, a channel is too quiet to tell.
 const FEWEST_MESSAGES: i64 = 20;

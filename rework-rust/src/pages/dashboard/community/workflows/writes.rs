@@ -3,15 +3,12 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{InAddress, PATH, show};
-use crate::{
-    common::response::Failure,
-    guild::workflows,
-    pages::dashboard::shared::{
-        htmx_forms::{check_action, is_from_htmx, refused, saying},
-        member_visit::OwnVisit,
-        opened_page::OpenedPage,
-        translated_texts::{text, text_with},
-    },
+use base::common::web::response::Failure;
+use guild_workflows as workflows;
+use pages_core::dashboard::shared::{
+    forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
+    page::{member_visit::OwnVisit, opened_page::OpenedPage},
+    writing::translated_texts::{text, text_with},
 };
 
 /// `POST /triggers/{workflow_id}/{deed}`: `activate`, `pause`, `duplicate` or `remove`.
@@ -24,8 +21,14 @@ pub async fn change_workflow(
     let id = request.get_path("workflow_id").unwrap_or_default();
     let member = &visit.member;
     let (written, said) = match request.get_path("deed").unwrap_or_default() {
-        "activate" => (workflows::turn(&engine, member, id, true).await, None),
-        "pause" => (workflows::turn(&engine, member, id, false).await, None),
+        "activate" => (
+            workflows::switch_workflow(&engine, member, id, true).await,
+            None,
+        ),
+        "pause" => (
+            workflows::switch_workflow(&engine, member, id, false).await,
+            None,
+        ),
         "duplicate" => {
             let named = |name: &str| text_with("wf_copy_name", &[("name", name)]);
             let written = workflows::duplicate(&engine, member, id, named).await;
@@ -49,6 +52,6 @@ pub async fn change_workflow(
     Ok(if said.is_empty() {
         page
     } else {
-        saying(page, &said)
+        with_failure_message(page, &said)
     })
 }

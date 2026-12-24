@@ -5,13 +5,9 @@ use runique::prelude::{
     *,
 };
 
-use super::{
-    plain_fields,
-    repetition::{self, time_sent, times},
-};
-use crate::formulaires::shared::settings_parts::{
-    ON, id_sent, ids_sent, several_ids, toggle, written,
-};
+use super::repetition::{self, time_sent, times};
+use form_shared::sent_columns::as_typed;
+use form_shared::settings_parts::{ON, field_text, id_sent, ids_sent, several_ids, toggle};
 
 const FIELDS: [&str; 6] = [
     "title",
@@ -43,12 +39,13 @@ impl NewCall {
     pub fn body(&self, index: u8, instant: &impl Fn(NaiveDateTime) -> DateTime<Utc>) -> Value {
         let form = &self.form;
         // The box is only shown for a channel to create.
-        let is_kept = written(form, "channelMode") == CREATED && written(form, TEMPORARY) != ON;
+        let is_kept =
+            field_text(form, "channelMode") == CREATED && field_text(form, TEMPORARY) != ON;
         json!({
-            "title": written(form, "title"),
-            "description": written(form, "description"),
+            "title": field_text(form, "title"),
+            "description": field_text(form, "description"),
             "scheduledAt": time_sent(form, "scheduledAt", index, instant),
-            "channelMode": written(form, "channelMode"),
+            "channelMode": field_text(form, "channelMode"),
             "channelType": id_sent(form, "channelType"),
             "discordChannelId": id_sent(form, "discordChannelId"),
             "isTempChannel": !is_kept,
@@ -61,8 +58,8 @@ impl FormAccess for NewCall {
     impl_form_access!();
 
     fn register_fields(form: &mut Forms) {
-        plain_fields(form, &FIELDS);
-        plain_fields(form, &repetition::FIELDS);
+        as_typed(form, &FIELDS);
+        as_typed(form, &repetition::FIELDS);
         toggle(form, TEMPORARY);
         several_ids(form, GUESTS);
     }

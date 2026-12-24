@@ -6,25 +6,24 @@ use sea_orm::Condition;
 
 use super::{
     STAFF_SERVER,
-    links::{row, shown_hierarchy, shown_mapping},
+    links::{link_columns, shown_hierarchy, shown_mapping},
 };
-use crate::{
-    common::response::Failure,
+use base::{
+    common::web::response::Failure,
     discord::{
-        identities::icon_of,
-        server::{self, Server},
-    },
-    entities::{
-        staff_hierarchy as hierarchy, staff_role as grade,
-        staff_server_link::{self as link, Column},
-        staff_server_role_mapping as mapping,
-    },
-    guild::{
-        access::InGuild,
-        features::sections::{self, Sections},
-        staff::roles,
+        people::identities::icon_of,
+        server_content::server::{self, Server},
     },
 };
+use entities::{
+    staff_hierarchy as hierarchy, staff_role as grade, staff_server_link as link,
+    staff_server_link::Column, staff_server_role_mapping as mapping,
+};
+use guild_core::{
+    access::InGuild,
+    features::sections::{self, Sections},
+};
+use guild_staff::organisation::roles;
 
 const ICON_SIZE: u16 = 128;
 
@@ -63,7 +62,7 @@ pub async fn read(
         servers_of(&links),
     );
     let (mappings, hierarchies) = (mappings?, hierarchies?);
-    let links: Vec<Value> = links
+    let links: Vec<_> = links
         .iter()
         .map(|link| {
             let main = known(&servers, &link.main_guild_id);
@@ -75,7 +74,7 @@ pub async fn read(
                 (&link.main_guild_id, main)
             };
 
-            let mut shown = row(link);
+            let mut shown = link_columns(link);
             shown["hierarchy"] = link
                 .hierarchy_id
                 .as_ref()
@@ -93,7 +92,7 @@ pub async fn read(
                 .filter(|(mapping, _)| mapping.link_id == link.id)
                 .map(|(mapping, grade)| {
                     let mut shown = shown_mapping(mapping);
-                    shown["staffRole"] = grade.as_ref().map(roles::shown).into();
+                    shown["staffRole"] = grade.as_ref().map(roles::role_as_json).into();
                     let main_role = mapping.main_discord_role_id.as_deref();
                     let (name, color) = role_of(main, main_role);
                     shown["mainRoleName"] = name.into();

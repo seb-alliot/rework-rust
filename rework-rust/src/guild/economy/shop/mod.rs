@@ -13,15 +13,13 @@ pub mod settings;
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 
-use crate::{
-    common::response::Failure,
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
-};
+use crate::formulaires::MOST_OFFERS;
+use base::common::web::response::Failure;
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 /// The section whose right to configure opens the shop's settings.
 const ECONOMY: &str = "economy";
-/// The offers, and the promo codes, a server has at most.
-const MOST_OFFERS: usize = 100;
+/// The promo codes a server has at most.
 const MOST_CODES: u64 = 100;
 
 fn refused(status: StatusCode, code: &str) -> Failure {

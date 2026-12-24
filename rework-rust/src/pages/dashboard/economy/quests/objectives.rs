@@ -1,5 +1,5 @@
 //! What a quest asks for, and the quests ready to use.
-use crate::pages::dashboard::shared::translated_texts::text;
+use pages_core::dashboard::shared::writing::translated_texts::text;
 
 /// The objectives by theme, each with its text.
 pub const OBJECTIVES: [(&str, &[(&str, &str)]); 5] = [

@@ -6,22 +6,26 @@ use runique::{
 };
 
 use super::{Asked, PATH, show};
-use crate::{
+use base::{
     auth::signed_in::SignedIn,
-    common::{request::JsonBody, response::Failure},
-    formulaires::updates::{Feedback, NewsChannel, PollAnswer},
-    guild::update_channel,
-    pages::dashboard::{
-        communication::answers::written_by,
-        shared::{
-            htmx_forms::{is_from_htmx, refused, saying, saying_failed, why_refused},
+    common::web::{request::JsonBody, response::Failure},
+};
+use formulaires::updates::{Feedback, NewsChannel, PollAnswer};
+use guild_update_channel as update_channel;
+use kotbo_updates as updates;
+use pages_core::dashboard::{
+    communication::answers::written_by,
+    shared::{
+        answers::route_answers::path_with,
+        forms::htmx_forms::{
+            is_from_htmx, refused, saying_failed, why_refused, with_failure_message,
+        },
+        page::{
             member_visit::{OwnVisit, Visit},
             opened_page::OpenedPage,
-            route_answers::path_with,
-            translated_texts::text,
         },
+        writing::translated_texts::text,
     },
-    updates,
 };
 
 /// `POST /updates/channel`
@@ -35,7 +39,7 @@ pub async fn choose_channel(
         Ok(form) => {
             let sent = json!({ "channelId": form.into_form().channel_id() });
             let member = visit.member.clone();
-            written_by(update_channel::write(
+            written_by(update_channel::save_channel(
                 visit.engine(),
                 member,
                 JsonBody(sent),
@@ -138,5 +142,5 @@ async fn answer(
         return Ok(opened.again(&request, &said).await);
     }
     let page = show(engine, visit, request, &opened.asked::<Asked>()).await?;
-    Ok(saying(page, &said))
+    Ok(with_failure_message(page, &said))
 }

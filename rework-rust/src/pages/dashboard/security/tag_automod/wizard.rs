@@ -6,9 +6,10 @@ use runique::prelude::*;
 
 use super::{
     Rule,
-    labels::{Action, ESCALATIONS, actions, lasts},
+    labels::{Action, ESCALATIONS, actions},
 };
-use crate::pages::dashboard::shared::{form_choices::Choice, translated_texts::text};
+use guild_automod::formulaires::tag_sanctions::lasts;
+use pages_core::dashboard::shared::{forms::form_choices::Choice, writing::translated_texts::text};
 
 #[derive(Serialize)]
 pub struct Wizard {

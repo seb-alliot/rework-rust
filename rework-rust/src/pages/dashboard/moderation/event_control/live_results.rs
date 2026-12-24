@@ -5,10 +5,10 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::answer::{Event, Given, Question, Stats};
-use crate::pages::dashboard::shared::{
-    measures::CountedTab,
-    shown_members::{MemberFiles, ShownMember},
-    translated_texts::{date_and_time, text, text_with},
+use pages_core::dashboard::shared::{
+    figures::measures::CountedTab,
+    people::shown_members::{MemberFiles, ShownMember},
+    writing::translated_texts::{date_and_time, text, text_with},
 };
 
 /// The colours of the options; the right one has its own.

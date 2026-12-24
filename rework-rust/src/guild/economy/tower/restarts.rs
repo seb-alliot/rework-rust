@@ -5,22 +5,16 @@ use runique::prelude::*;
 use sea_orm::{ExprTrait, TransactionTrait};
 use sea_query::{Func, extension::postgres::PgBinOper};
 
-use crate::{
-    common::{
-        db::{create_or_change, now},
-        request::JsonBody,
-        response::Failure,
-    },
-    entities::{
-        rpg_tower_config as tower, rpg_tower_profile as climber, rpg_tower_reward as reward,
-        rpg_tower_run as run,
-    },
-    guild::{
-        access::InGuild,
-        economy::{enter, written},
-        network::data_server,
-    },
+use crate::{enter, record_write};
+use base::common::{
+    database::db::{create_or_change, now},
+    web::{request::JsonBody, response::Failure},
 };
+use entities::{
+    rpg_tower_config as tower, rpg_tower_profile as climber, rpg_tower_reward as reward,
+    rpg_tower_run as run,
+};
+use guild_core::{access::InGuild, network::data_server};
 
 /// `POST /economy/tower/reset`: `{ everything }`. The climbs and what the
 /// players earned in the tower go; with `everything`, its settings, its floors
@@ -67,7 +61,7 @@ pub async fn reset(
         ("Réinitialisation des joueurs de la Tour", String::new())
     };
     let details = format!("{profiles} profil(s), {runs} ascension(s){rest} effacés");
-    written(&engine, &member, "Manuel", action, &details).await;
+    record_write(&engine, &member, "Manuel", action, &details).await;
     Ok(Json(json!({
         "success": true,
         "runs": runs,
@@ -150,6 +144,6 @@ pub async fn new_season(
     };
     let details = format!("{players} profil(s) remis à zéro au classement{rest}");
     let action = "Nouvelle saison de la Tour";
-    written(&engine, &member, "Manuel", action, &details).await;
+    record_write(&engine, &member, "Manuel", action, &details).await;
     Ok(Json(json!({ "success": true, "reset": players })).into_response())
 }

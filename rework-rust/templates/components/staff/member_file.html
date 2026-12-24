@@ -148,7 +148,7 @@
               action="{{ here }}/members/{{ member_id }}/levels"
               hx-post="{{ here }}/members/{{ member_id }}/levels"
               hx-disabled-elt="find button[type=submit]">
-            <input type="hidden" name="runique_form" value="staff_member_levels">
+            <input type="hidden" name="runique_form" value="clearances">
             {% csrf %}
             <h3>
                 {{ text.sx_clr_card_title }}

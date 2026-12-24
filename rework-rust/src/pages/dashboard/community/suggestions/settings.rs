@@ -2,14 +2,16 @@
 use runique::prelude::*;
 
 use super::answer::{Answer, Config, Labels, Status};
-use crate::formulaires::suggestions::roles_shown;
-use crate::pages::dashboard::{
+use guild_suggestions::formulaires::roles_shown;
+use pages_core::dashboard::{
     layout::page_frame::Overview,
     shared::{
-        form_choices::{self, Choice, keeping},
-        member_visit::Visit,
-        number_limits::{Folded, Limits, ranged},
-        translated_texts::{text, text_with},
+        forms::{
+            form_choices::{self, Choice, with_missing_choices},
+            number_limits::{Folded, Limits, ranged},
+        },
+        page::member_visit::Visit,
+        writing::translated_texts::{text, text_with},
     },
 };
 
@@ -90,8 +92,8 @@ pub async fn load(visit: &Visit, state: &Overview, answer: Answer) -> Settings {
     let saved_roles: Vec<Option<String>> =
         config.allowed_role_ids.iter().cloned().map(Some).collect();
     Settings {
-        channels: keeping(channels.unwrap_or_default(), &[&config.channel_id], gone),
-        roles: keeping(
+        channels: with_missing_choices(channels.unwrap_or_default(), &[&config.channel_id], gone),
+        roles: with_missing_choices(
             roles.unwrap_or_default(),
             &saved_roles.iter().collect::<Vec<_>>(),
             "",

@@ -5,18 +5,14 @@ use super::{
     Asked, address,
     answer::{Answer, Page, Status},
     cards::{Card, Reader},
-    queue::Filter,
 };
-use crate::{
-    common::{format::is_discord_id, response::Failure},
-    guild::suggestions::history as guild_history,
-    pages::dashboard::shared::{
-        form_choices::{Select, SelectOption},
-        member_visit::Visit,
-        page_links::query_of,
-        route_answers::{query_in, read_answer},
-        translated_texts::{text, text_with},
-    },
+use base::common::{web::response::Failure, writing::format::is_discord_id};
+use guild_suggestions::history as guild_history;
+use pages_core::dashboard::shared::{
+    answers::route_answers::{query_in, read_answer},
+    forms::form_choices::{Select, SelectOption},
+    page::{filter_links::FilterLink, member_visit::Visit, page_links::query_of},
+    writing::translated_texts::{text, text_with},
 };
 
 /// `category` for the suggestions with none, as the bot reads it.
@@ -25,7 +21,7 @@ pub const NO_CATEGORY: &str = "none";
 #[derive(Serialize)]
 pub struct History {
     address: String,
-    statuses: Vec<Filter>,
+    statuses: Vec<FilterLink>,
     /// `None` when no suggestion was ever given one.
     categories: Option<Select>,
     /// The filters the choice of a category keeps.
@@ -139,8 +135,8 @@ impl Filters<'_> {
         )
     }
 
-    fn statuses(&self) -> Vec<Filter> {
-        let filter = |status: Option<Status>| Filter {
+    fn statuses(&self) -> Vec<FilterLink> {
+        let filter = |status: Option<Status>| FilterLink {
             label: text(status.map_or("suggestions_filter_all", Status::label)),
             href: Filters { status, ..*self }.to(""),
             active: status == self.status,

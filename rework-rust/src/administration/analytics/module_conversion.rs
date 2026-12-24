@@ -1,18 +1,17 @@
 //! `GET /api/admin/analytics/modules`: whether servers that turned a module on
 //! pay more often after their trial.
 use chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::QueryTrait;
 use sea_query::{Expr, Func, SelectStatement};
 
 use super::{Admin, percent};
-use crate::{
-    common::{db::now, response::Failure},
-    entities::{
-        guild, guild_lifecycle as lifecycle,
-        module_activation_stat::{Column, Entity},
-    },
+use base::common::{database::db::now, web::response::Failure};
+use entities::{
+    guild, guild_lifecycle as lifecycle,
+    module_activation_stat::{Column, Entity},
 };
 
 /// The names the bot counts its modules under (`KOTBO_MODULES`).
@@ -143,17 +142,24 @@ pub(super) async fn count(db: &ADb) -> Result<Vec<Module>, DbErr> {
     Ok(modules.collect())
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedAdoption<'a> {
+    pub module: &'a str,
+    pub free_adoption_rate: f64,
+    pub paid_adoption_rate: f64,
+    pub total_active: i64,
+}
+
 pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Response, Failure> {
     let modules = count(&engine.db).await?;
-    let adoption: Vec<Value> = modules
+    let adoption: Vec<_> = modules
         .iter()
-        .map(|module| {
-            json!({
-                "module": module.module,
-                "freeAdoptionRate": module.activation_rate,
-                "paidAdoptionRate": module.activation_rate,
-                "totalActive": module.enabled_guilds,
-            })
+        .map(|module| ListedAdoption {
+            module: module.module,
+            free_adoption_rate: module.activation_rate,
+            paid_adoption_rate: module.activation_rate,
+            total_active: module.enabled_guilds,
         })
         .collect();
     Ok(Json(json!({

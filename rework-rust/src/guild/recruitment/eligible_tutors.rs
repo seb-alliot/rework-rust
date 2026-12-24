@@ -4,15 +4,10 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::Condition;
 
-use crate::{
-    common::response::Failure,
-    entities::{staff_member, staff_role as grade},
-    guild::{
-        absences::rows,
-        access::InGuild,
-        recruitment_forms::{Doing, enter},
-    },
-};
+use base::common::web::response::Failure;
+use entities::{staff_member, staff_role as grade};
+use guild_core::{access::InGuild, staff_rows as rows};
+use guild_recruitment_forms::{Doing, enter};
 
 /// The lowest level of a grade whose holders may tutor.
 const LOWEST_TUTORING_LEVEL: i32 = 2;

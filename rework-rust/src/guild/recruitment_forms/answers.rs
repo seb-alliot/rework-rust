@@ -1,13 +1,37 @@
 //! `GET /recruitment/forms/{form_id}/responses`: what candidates answered.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::{Doing, FormInPath, enter, form_of};
-use crate::{
-    common::{format::iso_date, request::AskedPage, response::Failure},
-    entities::recruitment_candidature as candidature,
-    guild::access::InGuild,
+use base::common::{
+    web::{request::AskedPage, response::Failure},
+    writing::format::iso_date,
 };
+use entities::recruitment_candidature as candidature;
+use guild_core::access::InGuild;
+
+#[derive(Serialize)]
+pub struct ShownAnswers<'a> {
+    pub responses: Vec<ListedAnswer<'a>>,
+    pub total: u64,
+    pub limit: u64,
+    pub offset: u64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedAnswer<'a> {
+    pub id: &'a str,
+    pub discord_id: Option<&'a str>,
+    pub username: Option<&'a str>,
+    pub email: Option<&'a str>,
+    pub status: &'a str,
+    pub data: &'a Value,
+    pub notes: Option<&'a str>,
+    pub created_at: String,
+    pub updated_at: String,
+}
 
 /// The latest first, a page at a time.
 pub async fn read(
@@ -33,22 +57,25 @@ pub async fn read(
         .all(db);
     let total = of_form().count(db);
     let (answers, total) = tokio::try_join!(answers, total)?;
-    let answers: Vec<Value> = answers
+    let answers: Vec<_> = answers
         .iter()
-        .map(|answer| {
-            json!({
-                "id": answer.id,
-                "discordId": answer.discord_id,
-                "username": answer.username,
-                "email": answer.email,
-                "status": answer.status.db_value(),
-                "data": answer.data,
-                "notes": answer.notes,
-                "createdAt": iso_date(&answer.created_at),
-                "updatedAt": iso_date(&answer.updated_at),
-            })
+        .map(|answer| ListedAnswer {
+            id: &answer.id,
+            discord_id: answer.discord_id.as_deref(),
+            username: answer.username.as_deref(),
+            email: answer.email.as_deref(),
+            status: answer.status.db_value(),
+            data: &answer.data,
+            notes: answer.notes.as_deref(),
+            created_at: iso_date(&answer.created_at),
+            updated_at: iso_date(&answer.updated_at),
         })
         .collect();
-    let answer = json!({ "responses": answers, "total": total, "limit": limit, "offset": offset });
+    let answer = ShownAnswers {
+        responses: answers,
+        total,
+        limit,
+        offset,
+    };
     Ok(Json(answer).into_response())
 }

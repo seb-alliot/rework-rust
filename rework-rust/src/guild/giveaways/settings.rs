@@ -5,12 +5,12 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{Doing, appearance, enter};
-use crate::{
+use base::{
     cache,
-    common::{format::merged, response::Failure},
-    entities::giveaway_config::{Entity, Model},
-    guild::access::InGuild,
+    common::{web::response::Failure, writing::format::merged},
 };
+use entities::giveaway_config::{Entity, Model};
+use guild_core::access::InGuild;
 
 /// The columns of the appearance under the names the dashboard knows. An
 /// empty text is the usual one of the server's language.
@@ -43,7 +43,7 @@ fn appearance_of(settings: &Model) -> Value {
 
 /// The settings as the dashboard reads them; those of a server that never
 /// saved any are the usual ones.
-fn shown(settings: Option<&Model>, guild_id: &str, french: bool) -> Value {
+fn settings_as_json(settings: Option<&Model>, guild_id: &str, french: bool) -> Value {
     let locale = appearance::language(french);
     let Some(settings) = settings else {
         return merged([
@@ -63,10 +63,10 @@ fn shown(settings: Option<&Model>, guild_id: &str, french: bool) -> Value {
                 "showBonusRoles": true,
                 "defaultChannelId": null,
             }),
-            Value::Object(appearance::usual(french)),
+            Value::Object(appearance::usual_appearance(french)),
         ]);
     };
-    let chosen = appearance::kept(&appearance_of(settings));
+    let chosen = appearance::usable_appearance(&appearance_of(settings));
     merged([
         json!({
             "guildId": settings.guild_id,
@@ -84,7 +84,7 @@ fn shown(settings: Option<&Model>, guild_id: &str, french: bool) -> Value {
             "showBonusRoles": settings.show_bonus_roles,
             "defaultChannelId": appearance::channel_id(&json!(settings.default_channel_id)),
         }),
-        Value::Object(appearance::with(french, &chosen)),
+        Value::Object(appearance::usual_appearance_with(french, &chosen)),
     ])
 }
 
@@ -98,7 +98,10 @@ pub(super) async fn in_force(engine: &AEngine, guild_id: &str) -> Result<(Value,
     // Without a choice the bot writes in English, when no interaction tells
     // Discord's language.
     let french = chosen.as_deref() == Some("fr");
-    Ok((shown(settings?.as_ref(), guild_id, french), french))
+    Ok((
+        settings_as_json(settings?.as_ref(), guild_id, french),
+        french,
+    ))
 }
 
 /// `GET /giveaways/config`: `{ config, defaults, labels }`. The usual texts
@@ -112,7 +115,7 @@ pub async fn read(
 
     Ok(Json(json!({
         "config": config,
-        "defaults": appearance::usual(french),
+        "defaults": appearance::usual_appearance(french),
         "labels": appearance::written_by_bot(french),
     }))
     .into_response())

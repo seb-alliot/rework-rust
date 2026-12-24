@@ -8,20 +8,20 @@ use runique::{
 };
 
 use super::EVENTS;
-use crate::{
+use crate::formulaires::{WrittenChallenge, WrittenQuestion};
+use base::{
+    bot::told::live_updates::{self, tell_pages},
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::{now, short_id},
-        response::{Failure, refused_by_rule},
+        database::db::{now, short_id},
+        web::response::{Failure, refused_by_rule},
     },
-    entities::{
-        event::{self, EventStatus, EventType},
-        event_ctf_challenge as challenge, event_quiz_question as question,
-    },
-    formulaires::events::{WrittenChallenge, WrittenQuestion},
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
-    routes::bot_rust::live_updates::{self, tell_pages},
 };
+use entities::{
+    event::{self, EventStatus, EventType},
+    event_ctf_challenge as challenge, event_quiz_question as question,
+};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 /// An event of the server, whose questions or challenges are written.
 pub struct Contents<'a> {
@@ -85,10 +85,10 @@ impl<'a> Contents<'a> {
             .into_tuple()
             .one(self.db())
             .await?;
-        let mut place = last.flatten().map_or(0, |last| last + 1);
+        let first_place = last.flatten().map_or(0, |last| last + 1);
         let mut ids = Vec::with_capacity(written.len());
         let mut rows = Vec::with_capacity(written.len());
-        for written in written {
+        for (place, written) in (first_place..).zip(written) {
             let id = short_id();
             rows.push(question::ActiveModel {
                 id: Set(id.clone()),
@@ -97,7 +97,6 @@ impl<'a> Contents<'a> {
                 ..question_row(written)
             });
             ids.push(id);
-            place += 1;
         }
         if rows.is_empty() {
             return Ok(ids);

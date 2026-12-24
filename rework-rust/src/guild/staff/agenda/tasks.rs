@@ -1,0 +1,173 @@
+//! `/api/dashboard/guilds/{guild_id}/tasks`: what the staff was given to do.
+//!
+//! Giving a task stays with the bot: it tells the one in charge on Discord.
+use runique::prelude::serde_json::{Value, json};
+use runique::prelude::*;
+
+use crate::{record_write, refused};
+use base::{
+    bot::told::live_updates::{self, tell_pages},
+    common::web::{
+        request::JsonBody,
+        response::Failure,
+        sent_values::{date, is_truthy},
+    },
+};
+use entities::{staff_member, staff_task as task};
+use guild_core::{
+    access::InGuild, network::data_server, staff_rows as rows, staff_rows::staff_by_id,
+};
+use guild_doing_lists::planning_tasks;
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Asked {
+    /// Only the tasks of this member of the staff.
+    assignee_id: String,
+}
+
+/// A task with who does it and who gave it.
+fn task_as_json(task: &task::Model, staff: &HashMap<String, staff_member::Model>) -> Value {
+    let mut shown = rows::task(task);
+    shown["assignee"] = staff.get(&task.assignee_id).map(rows::staff_member).into();
+    shown["creator"] = staff.get(&task.creator_id).map(rows::staff_member).into();
+    shown
+}
+
+/// `GET /tasks?assigneeId=`: the tasks of the staff, the soonest due first,
+/// with who does each and who gave it.
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Query(asked): Query<Asked>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let data_id = data_server(db, &member.guild_id).await;
+    let mut tasks = task::Entity::find()
+        .filter(task::Column::GuildId.eq(data_id))
+        .order_by_asc(task::Column::DueDate);
+    if !asked.assignee_id.is_empty() {
+        tasks = tasks.filter(task::Column::AssigneeId.eq(asked.assignee_id.as_str()));
+    }
+    let tasks = tasks.all(db).await?;
+    let people = tasks
+        .iter()
+        .flat_map(|task| [task.assignee_id.as_str(), task.creator_id.as_str()]);
+    let staff = staff_by_id(db, people).await?;
+
+    let tasks: Vec<Value> = tasks
+        .iter()
+        .map(|task| task_as_json(task, &staff))
+        .collect();
+    Ok(Json(json!({ "tasks": tasks })).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct TaskInPath {
+    task_id: String,
+}
+
+/// What the page sends of a task. A field left out, or an empty one that a
+/// task can't do without, keeps what it had; `None` for a value of the wrong
+/// kind.
+fn changes_in(sent: &Value) -> Option<task::ActiveModel> {
+    let of = |name: &str| sent.get(name).filter(|sent| is_truthy(sent));
+    let mut changes = task::ActiveModel {
+        ..Default::default()
+    };
+    if let Some(title) = of("title") {
+        changes.title = Set(title.as_str()?.to_string());
+    }
+    match sent.get("description") {
+        None => {}
+        Some(Value::Null) => changes.description = Set(None),
+        Some(text) => changes.description = Set(Some(text.as_str()?.to_string())),
+    }
+    if let Some(status) = of("status") {
+        changes.status = Set(status.as_str()?.parse().ok()?);
+    }
+    if let Some(priority) = of("priority") {
+        changes.priority = Set(priority.as_str()?.parse().ok()?);
+    }
+    if let Some(due) = sent.get("dueDate") {
+        let due = is_truthy(due).then_some(due);
+        changes.due_date = Set(match due {
+            Some(due) => Some(date(due)?),
+            None => None,
+        });
+    }
+    if let Some(assignee_id) = of("assigneeId") {
+        changes.assignee_id = Set(assignee_id.as_str()?.to_string());
+    }
+    Some(changes)
+}
+
+/// `PATCH /tasks/{task_id}`: `{ title?, description?, status?, priority?,
+/// dueDate?, assigneeId? }`. The card of a list the task belongs to follows.
+pub async fn change(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Path(TaskInPath { task_id }): Path<TaskInPath>,
+    JsonBody(sent): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let data_id = data_server(db, &member.guild_id).await;
+    let known = task::Entity::find_by_id(task_id.as_str())
+        .filter(task::Column::GuildId.eq(data_id.as_str()))
+        .count(db)
+        .await?;
+    if known == 0 {
+        return Err(refused(StatusCode::NOT_FOUND, "api.task_not_found"));
+    }
+    let mut changes = changes_in(&sent)
+        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.task_value_invalid"))?;
+    if let Set(assignee_id) = &changes.assignee_id {
+        let in_staff = staff_member::Entity::find_by_id(assignee_id.as_str())
+            .filter(staff_member::Column::GuildId.eq(data_id.as_str()))
+            .count(db)
+            .await?;
+        if in_staff == 0 {
+            return Err(refused(
+                StatusCode::BAD_REQUEST,
+                "api.list_assignee_not_staff",
+            ));
+        }
+    }
+    changes.id = Set(task_id);
+    let task = changes.update(db).await?;
+    // The task is changed: a card that can't follow doesn't undo it.
+    if let Err(error) = planning_tasks::follow_task(db, &task).await {
+        tracing::warn!(%error, "carte de liste de suivi non mise à jour");
+    }
+
+    let people = [task.assignee_id.as_str(), task.creator_id.as_str()];
+    let staff = staff_by_id(db, people.into_iter()).await?;
+    let status = task.status.db_value();
+    let details = format!("Tâche {} mise à jour. Statut: {status}", task.id);
+    record_write(&engine, &member, "Mise à jour tâche", &details).await;
+    tell_pages(&member.guild_id, live_updates::PLANNING);
+    Ok(Json(json!({ "task": task_as_json(&task, &staff) })).into_response())
+}
+
+/// `DELETE /tasks/{task_id}`.
+pub async fn remove(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Path(TaskInPath { task_id }): Path<TaskInPath>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let data_id = data_server(db, &member.guild_id).await;
+    let removed = task::Entity::delete_many()
+        .filter(task::Column::Id.eq(task_id.as_str()))
+        .filter(task::Column::GuildId.eq(data_id))
+        .exec(db)
+        .await?;
+    if removed.rows_affected == 0 {
+        return Err(refused(StatusCode::NOT_FOUND, "api.task_not_found"));
+    }
+
+    let details = format!("Tâche {task_id} supprimée");
+    record_write(&engine, &member, "Suppression tâche", &details).await;
+    tell_pages(&member.guild_id, live_updates::PLANNING);
+    Ok(Json(json!({ "ok": true })).into_response())
+}

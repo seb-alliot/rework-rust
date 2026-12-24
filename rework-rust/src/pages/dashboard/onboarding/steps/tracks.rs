@@ -3,25 +3,21 @@
 use runique::prelude::*;
 
 use crate::{
-    common::response::Failure,
-    guild::{language, timezone},
-    pages::dashboard::{
-        layout::page_frame,
-        onboarding::{
-            ADDRESS, PATH,
-            preview_text::example_pieces,
-            screen_frame::Frame,
-            track_list::{GROUPS, TRACKS, Track},
-        },
-        shared::{
-            discord_text::Piece,
-            member_visit::Visit,
-            page_links::link_to,
-            route_answers::read_answer,
-            translated_texts::{Texts, text, text_with, texts},
-        },
+    ADDRESS, PATH,
+    preview_text::example_pieces,
+    screen_frame::Frame,
+    track_list::{GROUPS, TRACKS, Track},
+};
+use base::{common::web::response::Failure, settings::SETTINGS};
+use guild_core::{language, timezone};
+use pages_core::dashboard::{
+    layout::page_frame,
+    shared::{
+        answers::route_answers::read_answer,
+        discord::discord_text::Piece,
+        page::{member_visit::Visit, page_links::link_to},
+        writing::translated_texts::{Texts, text, text_with, texts},
     },
-    settings::SETTINGS,
 };
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/tracks.html";
@@ -159,7 +155,7 @@ struct ServerTimezone {
     timezone: String,
 }
 
-pub async fn part(engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
+pub async fn show_tracks(engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
     let (shell, language, timezone) = tokio::join!(
         page_frame::load(engine, &visit.member, PATH),
         read_answer::<ServerLanguage>(language::read(visit.engine(), visit.member.clone())),

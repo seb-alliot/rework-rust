@@ -3,17 +3,17 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::event_catalog::{CATEGORIES, Category, Event, Nature};
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::{
-    entities::guild,
-    formulaires::discord_logs::{EventRouting as RoutingForm, LogPlaces},
-    guild::discord_logs,
-    pages::dashboard::shared::{
-        form_choices::{self, Choice, channel_name, keeping},
-        member_visit::Visit,
-        role_rights::RoleRights,
-        translated_texts::{text, text_with},
-    },
+use entities::guild;
+use guild_discord_logs::{
+    self as discord_logs,
+    formulaires::{EventRouting as RoutingForm, LogPlaces},
+};
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    forms::form_choices::{self, Choice, channel_name, with_missing_choices},
+    page::member_visit::Visit,
+    people::role_rights::RoleRights,
+    writing::translated_texts::{text, text_with},
 };
 
 /// `/logs/event-configs`, as the bot answers it.
@@ -123,11 +123,11 @@ impl Places {
             .and_then(|row| row.log_ignored_channel_ids.clone())
             .unwrap_or_default();
         let saved: Vec<_> = ignored.iter().cloned().map(Some).collect();
-        let channels = keeping(channels.unwrap_or_default(), &[&usual], &gone);
+        let channels = with_missing_choices(channels.unwrap_or_default(), &[&usual], &gone);
         let mut ignorable = channels.clone();
         ignorable.extend(voice.unwrap_or_default());
         let places = Self {
-            ignorable: keeping(ignorable, &saved.iter().collect::<Vec<_>>(), &gone),
+            ignorable: with_missing_choices(ignorable, &saved.iter().collect::<Vec<_>>(), &gone),
             usual,
             ignored,
             channels,
@@ -283,7 +283,7 @@ impl Row {
                 .iter()
                 .flat_map(|id| {
                     let known = channels.iter().filter(|choice| choice.id == *id);
-                    keeping(known.cloned().collect(), &[&own], gone)
+                    with_missing_choices(known.cloned().collect(), &[&own], gone)
                 })
                 .collect(),
             module_note: of_module

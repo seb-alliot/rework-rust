@@ -8,16 +8,14 @@ use sea_query::SelectStatement;
 use super::{
     Admin, Asked, Names,
     segments::{SIZES, column_of, is_out_of_tier},
-    sent,
+    text_asked,
 };
-use crate::{
-    common::{format::iso_date, response::Failure},
-    entities::{
-        guild,
-        guild_lifecycle::{Column, Entity, Model},
-    },
-    guild::modules::plan::{FREE, plan_named},
+use base::common::{web::response::Failure, writing::format::iso_date};
+use entities::{
+    guild,
+    guild_lifecycle::{Column, Entity, Model},
 };
+use guild_core::modules::plan::{FREE, plan_named};
 
 const USUAL_LIMIT: u64 = 25;
 const MOST_SHOWN: u64 = 100;
@@ -104,19 +102,19 @@ fn in_filter(filter: &str) -> Condition {
     }
 }
 
-fn asked_for(asked: &Asked) -> Condition {
+fn matching_servers(asked: &Asked) -> Condition {
     let mut all = Condition::all();
-    if let Some(search) = sent(asked, "search") {
+    if let Some(search) = text_asked(asked, "search") {
         let search = search.trim();
         let any = Condition::any()
             .add(Column::GuildId.contains(search))
             .add(Column::Source.contains(search));
         all = all.add(any);
     }
-    if let (Some(dimension), Some(bucket)) = (sent(asked, "dimension"), asked.get("bucket")) {
+    if let (Some(dimension), Some(bucket)) = (text_asked(asked, "dimension"), asked.get("bucket")) {
         all = all.add(in_group(dimension, bucket));
     }
-    if let Some(filter) = sent(asked, "filter") {
+    if let Some(filter) = text_asked(asked, "filter") {
         all = all.add(in_filter(filter));
     }
     all
@@ -145,7 +143,7 @@ pub(super) async fn list(
     limit: u64,
 ) -> Result<Vec<Listed>, DbErr> {
     let servers = Entity::find()
-        .filter(asked_for(asked))
+        .filter(matching_servers(asked))
         .order_by_desc(Column::InvitedAt)
         .order_by_asc(Column::GuildId)
         .offset(skipped)
@@ -193,7 +191,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let number = |name: &str, usual: u64| {
-        let number = sent(&asked, name).and_then(|number| number.parse::<u32>().ok());
+        let number = text_asked(&asked, name).and_then(|number| number.parse::<u32>().ok());
         number
             .map(u64::from)
             .filter(|number| *number > 0)
@@ -201,7 +199,7 @@ pub async fn read(
     };
     let page = number("page", 1);
     let limit = number("limit", USUAL_LIMIT).min(MOST_SHOWN);
-    let total = Entity::find().filter(asked_for(&asked)).count(db);
+    let total = Entity::find().filter(matching_servers(&asked)).count(db);
     let listed = list(db, &asked, (page - 1) * limit, limit);
     let (total, listed) = tokio::try_join!(total, listed)?;
     Ok(Json(json!({

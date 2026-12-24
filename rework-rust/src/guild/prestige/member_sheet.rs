@@ -1,6 +1,7 @@
 //! `GET /ranked/members/{user_id}`: where a member stands in the ranking, and
 //! how their points moved over a month.
 use chrono::{TimeDelta, Utc};
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
@@ -10,15 +11,15 @@ use super::{
     ladder::{self, Tier},
     leaderboard::{flames, named},
 };
-use crate::{
+use base::{
     cache,
-    common::{db::now, format::iso_date, response::Failure},
-    entities::{
-        ranked_member::{Column, Entity},
-        ranked_rp_log as movement,
-    },
-    guild::{access::Own, network::data_server},
+    common::{database::db::now, web::response::Failure, writing::format::iso_date},
 };
+use entities::{
+    ranked_member::{Column, Entity},
+    ranked_rp_log as movement,
+};
+use guild_core::{access::Own, network::data_server};
 
 const DAYS_SHOWN: i64 = 30;
 const MOST_MOVEMENTS: u64 = 500;
@@ -29,6 +30,21 @@ const USUAL_GRACE_DAYS: i64 = 1;
 #[derive(Deserialize)]
 pub struct MemberInPath {
     user_id: String,
+}
+
+#[derive(Serialize)]
+pub struct ProfileAnswer {
+    pub profile: Option<Value>,
+    pub history: Vec<ListedHistory>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedHistory {
+    pub delta: i32,
+    pub rp_after: i32,
+    pub source: String,
+    pub created_at: String,
 }
 
 pub async fn read(
@@ -74,7 +90,7 @@ pub async fn read(
     )?;
 
     let tiers = ladder::in_force(settings.as_ref());
-    let climb = ladder::climb(i64::from(points), &tiers);
+    let climb = ladder::place_on_ladder(i64::from(points), &tiers);
     let peak_key = known.and_then(|known| known.peak_tier_key.as_deref());
     let previous_key = known.and_then(|known| known.previous_tier_key.as_deref());
     let peak = ladder::by_key(peak_key, &tiers).unwrap_or(climb.tier);
@@ -110,16 +126,14 @@ pub async fn read(
         "rpRemaining": climb.points_left,
     });
     let profile = named(db, &member.guild_id, vec![profile]).await.pop();
-    let history: Vec<Value> = movements
+    let history: Vec<_> = movements
         .into_iter()
-        .map(|(delta, after, source, moved_at)| {
-            json!({
-                "delta": delta,
-                "rpAfter": after,
-                "source": source,
-                "createdAt": iso_date(&moved_at),
-            })
+        .map(|(delta, after, source, moved_at)| ListedHistory {
+            delta,
+            rp_after: after,
+            source,
+            created_at: iso_date(&moved_at),
         })
         .collect();
-    Ok(Json(json!({ "profile": profile, "history": history })).into_response())
+    Ok(Json(ProfileAnswer { profile, history }).into_response())
 }

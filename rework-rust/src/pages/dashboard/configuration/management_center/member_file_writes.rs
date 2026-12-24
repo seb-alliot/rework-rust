@@ -10,19 +10,19 @@ use runique::{
 };
 
 use super::{
-    Asked, PATH, Section, done,
+    Asked, PATH, Section,
     member_file_tabs::{LayoutRule, Layouts, NEW},
-    refusal, with_query,
+    refusal, show_page_again, with_query,
 };
-use crate::common::{request::JsonBody, response::Failure};
-use crate::formulaires::management_center::MemberFileRule;
-use crate::guild::{access::Own, members::sheet_layout};
-use crate::pages::dashboard::shared::{
-    htmx_forms::{check_action, refused, why_refused},
-    member_visit::Visit,
-    page_links::link_to,
-    route_answers::read_long_answer_or_say,
-    translated_texts::text,
+use base::common::web::{request::JsonBody, response::Failure};
+use formulaires::management_center::MemberFileRule;
+use guild_core::access::Own;
+use guild_members::member_file::sheet_layout;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_long_answer_or_say,
+    forms::htmx_forms::{check_action, refused, why_refused},
+    page::{member_visit::Visit, page_links::link_to},
+    writing::translated_texts::text,
 };
 
 /// Where a rule is changed. `rule`: the one opened; `moved`: the one that moves.
@@ -48,11 +48,11 @@ pub async fn change_member_file(
         Err(failure) => Err(failure),
     };
     let written = match changed {
-        Ok(rules) => write(&visit, rules).await,
+        Ok(rules) => save_rules(&visit, rules).await,
         Err(failure) => Err(failure),
     };
     match written {
-        Ok(()) => done(&engine, &visit, request, Section::FicheMembre, &asked).await,
+        Ok(()) => show_page_again(&engine, &visit, request, Section::FicheMembre, &asked).await,
         Err(failure) => Ok(refused(&request, failure, &back).await),
     }
 }
@@ -119,8 +119,8 @@ async fn rules_of(visit: &Visit) -> Result<Vec<LayoutRule>, Failure> {
     Ok(layouts.rules.unwrap_or_default())
 }
 
-async fn write(visit: &Visit, rules: Vec<LayoutRule>) -> Result<(), Failure> {
-    let write = sheet_layout::write(
+async fn save_rules(visit: &Visit, rules: Vec<LayoutRule>) -> Result<(), Failure> {
+    let write = sheet_layout::save_layout(
         visit.engine(),
         Own(visit.member.clone()),
         JsonBody(json!({ "rules": rules })),

@@ -1,18 +1,19 @@
 //! `GET /lotteries/overview`: what the last lotteries drawn sold and gave
 //! back, and who plays the most.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{LOTTERY, PICTURE, admins_only, stored, with_identity};
-use crate::{
-    common::{format::iso_date, response::Failure},
-    discord::present_members::known_members,
-    entities::{lottery, lottery_purchase as purchase, lottery_winner as winner},
-    guild::{
-        access::InGuild,
-        features::sections::{self, Sections},
-        network::data_server,
-    },
+use base::{
+    common::{web::response::Failure, writing::format::iso_date},
+    discord::people::present_members::known_members,
+};
+use entities::{lottery, lottery_purchase as purchase, lottery_winner as winner};
+use guild_core::{
+    access::InGuild,
+    features::sections::{self, Sections},
+    network::data_server,
 };
 
 const LOTTERIES_COUNTED: u64 = 20;
@@ -53,6 +54,32 @@ fn coins(read: Option<Value>) -> i64 {
     let read = read.filter(|read| read["kind"] == "COINS");
     read.and_then(|read| read["coins"].as_f64())
         .map_or(0, |coins| coins as i64)
+}
+
+#[derive(Serialize)]
+pub struct OverviewAnswer<'a> {
+    pub lotteries: usize,
+    pub tickets: i64,
+    pub participants: usize,
+    pub coins: OverviewCoins,
+    pub trend: Vec<ListedPastDraw<'a>>,
+    pub regulars: Vec<Value>,
+}
+
+#[derive(Serialize)]
+pub struct OverviewCoins {
+    pub spent: i64,
+    pub awarded: i64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedPastDraw<'a> {
+    pub lottery_id: &'a str,
+    pub title: &'a str,
+    pub drawn_at: String,
+    pub tickets: i64,
+    pub participants: usize,
 }
 
 /// `GET /lotteries/overview`. For administrators.
@@ -135,17 +162,17 @@ pub async fn read(
         }
     }
 
-    let trend: Vec<Value> = drawn
+    let trend: Vec<_> = drawn
         .iter()
         .map(|(id, title, drawn_at)| {
             let sold = sold.get(id.as_str());
-            json!({
-                "lotteryId": id,
-                "title": title,
-                "drawnAt": iso_date(drawn_at),
-                "tickets": sold.map_or(0, |sold| sold.tickets),
-                "participants": sold.map_or(0, |sold| sold.buyers.len()),
-            })
+            ListedPastDraw {
+                lottery_id: id,
+                title,
+                drawn_at: iso_date(drawn_at),
+                tickets: sold.map_or(0, |sold| sold.tickets),
+                participants: sold.map_or(0, |sold| sold.buyers.len()),
+            }
         })
         .collect();
     let tickets: i64 = sold.values().map(|sold| sold.tickets).sum();
@@ -170,13 +197,13 @@ pub async fn read(
             with_identity(line, player.user_id, &known)
         })
         .collect();
-    Ok(Json(json!({
-        "lotteries": drawn.len(),
-        "tickets": tickets,
-        "participants": participants,
-        "coins": { "spent": spent, "awarded": awarded },
-        "trend": trend,
-        "regulars": regulars,
-    }))
+    Ok(Json(OverviewAnswer {
+        lotteries: drawn.len(),
+        tickets,
+        participants,
+        coins: OverviewCoins { spent, awarded },
+        trend,
+        regulars,
+    })
     .into_response())
 }

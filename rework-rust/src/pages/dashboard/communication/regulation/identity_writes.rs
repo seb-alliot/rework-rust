@@ -8,22 +8,21 @@ use runique::{
     },
 };
 
-use crate::{
-    common::response::Failure,
-    formulaires::regulation::IdentityCheck,
-    guild::{members::security_verification, modules::switch},
-    pages::dashboard::{
-        communication::answers::{ask_bot, from_bot},
-        shared::{
-            htmx_forms::{check_action, why_refused},
-            member_visit::Visit,
-        },
+use base::common::web::response::Failure;
+use formulaires::regulation::IdentityCheck;
+use guild_core::modules::switch;
+use guild_members::verification::security_verification;
+use pages_core::dashboard::{
+    communication::answers::{ask_bot, from_bot},
+    shared::{
+        forms::htmx_forms::{check_action, why_refused},
+        page::member_visit::Visit,
     },
 };
 
 /// The module is turned on and off by the bot, as are the word statistics.
 /// `with_warns`: see `IdentityCheck::settings`.
-pub(crate) async fn save(
+pub async fn save(
     engine: &AEngine,
     visit: &Visit,
     request: &Page,
@@ -62,7 +61,7 @@ async fn turn_module(engine: &AEngine, visit: &Visit, is_on: bool) -> Result<(),
 }
 
 /// The bot posts the message with its button in the channel picked, saved or not.
-pub(crate) async fn deploy(visit: &Visit, request: &Page) -> Result<(), Failure> {
+pub async fn deploy(visit: &Visit, request: &Page) -> Result<(), Failure> {
     check_action(request).await?;
     let channel = request
         .prisme

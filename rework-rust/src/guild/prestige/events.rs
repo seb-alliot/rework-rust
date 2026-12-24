@@ -1,22 +1,25 @@
 //! `/ranked/events`: the windows of time during which prestige points count
 //! more, such as a rush of messages.
 use chrono::TimeDelta;
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t};
 
 use super::{Doing, enter};
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::now,
-        format::iso_date,
-        request::JsonBody,
-        response::Failure,
-        sent_values::{cut, date, is_truthy, number},
+        database::db::now,
+        web::{
+            request::JsonBody,
+            response::Failure,
+            sent_values::{cut_text, date, is_truthy, number},
+        },
+        writing::format::iso_date,
     },
-    entities::ranked_event::{ActiveModel, Column, Entity, Model, RankedEventStatus},
-    guild::{access::Own, network::data_server},
 };
+use entities::ranked_event::{ActiveModel, Column, Entity, Model, RankedEventStatus};
+use guild_core::{access::Own, network::data_server};
 
 const KINDS: [&str; 4] = ["MESSAGE_RUSH", "REACTION_STORM", "VOCAL_TIME", "CUSTOM"];
 const MOST_LISTED: u64 = 50;
@@ -42,6 +45,11 @@ fn number_or(value: Option<&Value>, usual: f64) -> f64 {
         .unwrap_or(usual)
 }
 
+#[derive(Serialize)]
+pub struct EventsAnswer<'a> {
+    pub events: Vec<ShownEvent<'a>>,
+}
+
 /// `GET /ranked/events`: the latest to start first.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -58,8 +66,13 @@ pub async fn read(
         .all(db)
         .await?;
 
-    let events: Vec<Value> = events.iter().map(shown).collect();
-    Ok(Json(json!({ "events": events })).into_response())
+    let events: Vec<_> = events.iter().map(event_as_json).collect();
+    Ok(Json(EventsAnswer { events }).into_response())
+}
+
+#[derive(Serialize)]
+pub struct EventAnswer<'a> {
+    pub event: ShownEvent<'a>,
 }
 
 /// `POST /ranked/events`: `{ type, name?, multiplier?, startsAt?,
@@ -94,7 +107,7 @@ pub async fn add(
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     };
     let name = sent.get("name").and_then(Value::as_str).unwrap_or(kind);
-    let name = Some(cut(name.trim(), LONGEST_NAME))
+    let name = Some(cut_text(name.trim(), LONGEST_NAME))
         .filter(|name| !name.is_empty())
         .unwrap_or(kind);
     let multiplier =
@@ -122,7 +135,13 @@ pub async fn add(
 
     // The bot reads the event running at every message, from its cache.
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok((StatusCode::CREATED, Json(json!({ "event": shown(&event) }))).into_response())
+    Ok((
+        StatusCode::CREATED,
+        Json(EventAnswer {
+            event: event_as_json(&event),
+        }),
+    )
+        .into_response())
 }
 
 /// `DELETE /ranked/events/{event_id}`: cancels an event that hasn't ended.
@@ -155,22 +174,43 @@ pub async fn cancel(
     Ok(Json(json!({ "ok": true })).into_response())
 }
 
-fn shown(event: &Model) -> Value {
-    json!({
-        "id": event.id,
-        "guildId": event.guild_id,
-        "type": event.kind,
-        "name": event.name,
-        "multiplier": event.multiplier,
-        "startsAt": iso_date(&event.starts_at),
-        "endsAt": iso_date(&event.ends_at),
-        "status": event.status.db_value(),
-        "announceChannelId": event.announce_channel_id,
-        "announceMessageId": event.announce_message_id,
-        "createdBy": event.created_by,
-        "bonusRpGranted": event.bonus_rp_granted,
-        "participants": event.participants,
-        "createdAt": iso_date(&event.created_at),
-        "updatedAt": iso_date(&event.updated_at),
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownEvent<'a> {
+    pub id: &'a str,
+    pub guild_id: &'a str,
+    #[serde(rename = "type")]
+    pub kind: &'a str,
+    pub name: &'a str,
+    pub multiplier: f64,
+    pub starts_at: String,
+    pub ends_at: String,
+    pub status: &'a str,
+    pub announce_channel_id: Option<&'a str>,
+    pub announce_message_id: Option<&'a str>,
+    pub created_by: Option<&'a str>,
+    pub bonus_rp_granted: i32,
+    pub participants: i32,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+fn event_as_json(event: &Model) -> ShownEvent<'_> {
+    ShownEvent {
+        id: &event.id,
+        guild_id: &event.guild_id,
+        kind: &event.kind,
+        name: &event.name,
+        multiplier: event.multiplier,
+        starts_at: iso_date(&event.starts_at),
+        ends_at: iso_date(&event.ends_at),
+        status: event.status.db_value(),
+        announce_channel_id: event.announce_channel_id.as_deref(),
+        announce_message_id: event.announce_message_id.as_deref(),
+        created_by: event.created_by.as_deref(),
+        bonus_rp_granted: event.bonus_rp_granted,
+        participants: event.participants,
+        created_at: iso_date(&event.created_at),
+        updated_at: iso_date(&event.updated_at),
+    }
 }

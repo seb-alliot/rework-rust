@@ -1,20 +1,23 @@
 //! `GET /absences/superiors`: whom the member signed in may declare an absence
 //! to: their tutor, the owner of the server, then the staff of a grade equal
 //! to theirs or above (`absenceSuperiors.ts`).
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::Query as Statement;
 
 use super::{Doing, calendar::blacklisted, enter};
-use crate::{
-    common::{name_order::place_of, response::Failure},
-    discord::{identities::avatar_of, present_members::usual_picture, server},
-    entities::{
-        staff_member as staff, staff_role as grade,
-        testing_period::{self as period, TestingPeriodStatus},
+use base::{
+    common::{web::response::Failure, writing::name_order::place_of},
+    discord::{
+        people::{identities::avatar_of, present_members::usual_picture},
+        server_content::server,
     },
-    guild::{access::Own, network::data_server},
 };
+use entities::{
+    staff_member as staff, staff_role as grade, testing_period as period,
+    testing_period::TestingPeriodStatus,
+};
+use guild_core::{access::Own, network::data_server};
 
 /// Why someone is offered, the first shown first.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -76,6 +79,21 @@ async fn tutorings(db: &ADb, data_id: &str) -> Result<Vec<(String, Option<String
         .into_tuple()
         .all(db)
         .await
+}
+
+#[derive(Serialize)]
+pub struct SuperiorsAnswer<'a> {
+    pub superiors: Vec<ListedSuperior<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedSuperior<'a> {
+    pub user_id: &'a str,
+    pub display_name: &'a str,
+    pub avatar_url: Option<&'a str>,
+    pub grade: Option<&'a str>,
+    pub reason: &'a str,
 }
 
 /// `GET /absences/superiors`
@@ -167,17 +185,15 @@ pub async fn read(
     }
     superiors.sort_by_cached_key(|one| (one.reason, one.rank, place_of(&one.name)));
 
-    let superiors: Vec<Value> = superiors
+    let superiors: Vec<_> = superiors
         .iter()
-        .map(|one| {
-            json!({
-                "userId": one.user_id,
-                "displayName": one.name,
-                "avatarUrl": one.picture,
-                "grade": one.grade,
-                "reason": one.reason.name(),
-            })
+        .map(|one| ListedSuperior {
+            user_id: &one.user_id,
+            display_name: &one.name,
+            avatar_url: one.picture.as_deref(),
+            grade: one.grade.as_deref(),
+            reason: one.reason.name(),
         })
         .collect();
-    Ok(Json(json!({ "superiors": superiors })).into_response())
+    Ok(Json(SuperiorsAnswer { superiors }).into_response())
 }

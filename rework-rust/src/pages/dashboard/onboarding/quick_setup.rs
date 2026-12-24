@@ -8,7 +8,8 @@ use runique::{
     translation::Lang,
 };
 
-use crate::{guild::language::AVAILABLE, pages::dashboard::security::quick_setup::levels};
+use guild_core::language::AVAILABLE;
+use page_security_setup::levels;
 
 const GREETING: &str = "dashboard.bot_greet_default_server";
 /// The one a server has before anyone writes its own (`guild/welcome/messages.rs`).

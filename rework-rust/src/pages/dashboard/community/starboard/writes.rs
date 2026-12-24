@@ -9,21 +9,22 @@ use runique::{
 };
 
 use super::{Asked, PATH, answer::Answer, settings, show};
-use crate::{
-    common::response::Failure,
-    formulaires::starboard::BoardSettings,
-    guild::starboard::overview as guild_overview,
-    pages::dashboard::{
-        community::bot_deeds::ask_bot,
-        shared::{
+use base::common::web::response::Failure;
+use guild_starboard::{formulaires::BoardSettings, overview as guild_overview};
+use pages_core::dashboard::{
+    community::bot_deeds::ask_bot,
+    shared::{
+        answers::route_answers::read_answer,
+        forms::{
             form_choices,
-            htmx_forms::{check_action, is_from_htmx, refused, saying, why_refused},
+            htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
+        },
+        page::{
             member_visit::{OwnVisit, Visit, render_page},
             opened_page::OpenedPage,
-            role_tiers::NewLine,
-            route_answers::read_answer,
-            translated_texts::text,
         },
+        people::role_tiers::NewLine,
+        writing::translated_texts::text,
     },
 };
 
@@ -139,5 +140,5 @@ async fn answer(
     }
     let asked = opened.asked::<Asked>();
     let page = show(engine, visit, request, &opened.tab, asked).await?;
-    Ok(saying(page, &said))
+    Ok(with_failure_message(page, &said))
 }

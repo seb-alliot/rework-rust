@@ -35,7 +35,7 @@
                   {% if not content.is_new %}hx-select-oob="#tag-scan-form"{% endif %}
                   hx-swap="outerHTML show:none"
                   data-submits-on-change>
-                {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+                {% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
                 <fieldset class="stack"{% if locked %} disabled{% endif %}>
                     <div class="tam-state__head">
                         <div>
@@ -229,7 +229,7 @@
                 page={tags.here}
                 part="wave"
                 whole={content.is_new}
-                cards_form={cards_form}
+                settings_form={settings_form}
                 title={text.tam_wave_title}
                 description={text.tam_wave_desc}
                 icon="zap"
@@ -319,7 +319,7 @@
                     page={tags.here}
                 part="adoption"
                 whole={content.is_new}
-                cards_form={cards_form}
+                settings_form={settings_form}
                     title={text.tam_adopt_title}
                     description={text.tam_adopt_desc}
                     icon="users"
@@ -355,7 +355,7 @@
                     page={tags.here}
                 part="new-accounts"
                 whole={content.is_new}
-                cards_form={cards_form}
+                settings_form={settings_form}
                     title={text.tam_young_title}
                     description={text.tam_young_desc}
                     icon="hourglass"
@@ -403,7 +403,7 @@
                     page={tags.here}
                 part="impersonation"
                 whole={content.is_new}
-                cards_form={cards_form}
+                settings_form={settings_form}
                     title={text.tam_mine_title}
                     description={text.tam_mine_desc}
                     icon="shield"
@@ -427,7 +427,7 @@
                     page={tags.here}
                 part="shared-list"
                 whole={content.is_new}
-                cards_form={cards_form}
+                settings_form={settings_form}
                     title={text.tam_shared_title}
                     description={text.tam_shared_desc}
                     icon="globe"
@@ -452,7 +452,7 @@
                     page={tags.here}
                 part="kept-lists"
                 whole={content.is_new}
-                cards_form={cards_form}
+                settings_form={settings_form}
                     title={text.tam_preset_title}
                     description={text.tam_preset_desc}
                     icon="list-checks"
@@ -497,7 +497,7 @@
                     page={tags.here}
                 part="allowlist"
                 whole={content.is_new}
-                cards_form={cards_form}
+                settings_form={settings_form}
                     title={text.tam_allow_title}
                     description={text.tam_allow_desc}
                     icon="shield-check"
@@ -532,7 +532,7 @@
                   hx-select="{% if content.is_new %}#tag-automod{% else %}#tag-watched{% endif %}"
                   hx-swap="outerHTML show:none"
                   data-submits-on-change>
-                {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+                {% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
                 <fieldset class="tam-settings__inner"{% if locked %} disabled{% endif %}>
                     <div class="stack">
                         <label class="tam-switch tam-switch--wide">
@@ -635,7 +635,7 @@
             </div>
             {% </modal> %}
             <div id="tag-wizard-place">
-                {% if content.wizard %}{{ <tag_rule_wizard wizard={content.wizard} text={text} cards_form={cards_form} /> }}{% endif %}
+                {% if content.wizard %}{{ <tag_rule_wizard wizard={content.wizard} text={text} rule_form={rule_form} /> }}{% endif %}
             </div>
             <script {% csp %} type="application/json" data-tag-texts>{{ content.script_texts | safe }}</script>
         {% endif %}

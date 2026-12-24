@@ -7,13 +7,16 @@ use super::{
     Known,
     titles::{self, Title},
 };
-use crate::guild::economy::adventure_events;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::shared::{
-    discord_text::{Piece, pieces},
-    emojis::Emojis,
-    form_choices::Choice,
-    translated_texts::{signed, text, text_with},
+use crate::deletion::Deletion;
+use guild_economy::adventure::adventure_events;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    discord::{
+        discord_text::{Piece, pieces},
+        emojis::Emojis,
+    },
+    forms::form_choices::Choice,
+    writing::translated_texts::{signed, text, text_with},
 };
 
 const SHIPPED: &str = "GLOBAL";
@@ -79,17 +82,7 @@ struct Card {
     edit: String,
     edit_label: String,
     /// `None` for those every server has.
-    delete: Option<Delete>,
-}
-
-#[derive(Serialize)]
-struct Delete {
-    address: String,
-    label: String,
-    icon: &'static str,
-    question: String,
-    confirm_label: String,
-    tone: &'static str,
+    delete: Option<Deletion>,
 }
 
 #[derive(Serialize)]
@@ -132,7 +125,7 @@ impl AdventuresTab {
                 known.visit.engine(),
                 known.visit.member.clone()
             )),
-            titles::saved(known.visit),
+            titles::saved_titles(known.visit),
         );
         let Answer { mut events, limits } = answer?;
         events.sort_by_cached_key(|event| (event.is_shipped(), event.title.to_lowercase()));
@@ -189,37 +182,18 @@ impl Card {
             } else {
                 "eco_btn_edit"
             }),
-            delete: (!event.is_shipped()).then(|| Delete::of(event, &address)),
+            delete: (!event.is_shipped()).then(|| deletion(event, &address)),
         }
     }
 }
 
-impl Delete {
-    fn of(event: &Event, address: &str) -> Self {
-        let address = format!("{address}/delete");
-        if event.overrides_global {
-            Self {
-                address,
-                label: text("eco_events_restore_btn"),
-                icon: "rotate-ccw",
-                question: format!(
-                    "{}\n\n{}",
-                    text("eco_events_restore_confirm"),
-                    text("eco_events_restore_confirm_desc")
-                ),
-                confirm_label: text("eco_events_restore_btn"),
-                tone: "warning",
-            }
-        } else {
-            Self {
-                address,
-                label: text("eco_events_delete_btn"),
-                icon: "trash-2",
-                question: text_with("eco_events_delete_confirm", &[("title", &event.title)]),
-                confirm_label: text("common_delete"),
-                tone: "danger",
-            }
-        }
+fn deletion(event: &Event, address: &str) -> Deletion {
+    let address = format!("{address}/delete");
+    if event.overrides_global {
+        Deletion::restoring(address, "eco_events")
+    } else {
+        let question = text_with("eco_events_delete_confirm", &[("title", &event.title)]);
+        Deletion::of(address, "eco_events", question)
     }
 }
 

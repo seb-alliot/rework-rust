@@ -1,0 +1,229 @@
+//! `GET /api/dashboard/guilds/{guild_id}/members/search`: the list of the
+//! members, from the database. The directory the bot keeps in Redis tells who
+//! is online and names those the database doesn't. A member neither names
+//! comes with `isNamed: false`: the page asks `/members/identities` who they
+//! are once the list is shown, instead of making everyone wait for Discord.
+//! Discord is only asked for a name the database doesn't know at all.
+mod listed_members;
+
+use std::time::Duration;
+
+use runique::{
+    db::sql_dialect::like_pattern,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    utils::aliases::ADb,
+};
+use sea_orm::Condition;
+
+use crate::member_file::member_profile::MEMBERS;
+use base::{
+    cache::member_directory,
+    common::{
+        web::{response::Failure, sent_values::date_in},
+        writing::format::iso_date,
+    },
+    discord::{
+        people::{identities::avatar_of, presence_status::PresenceStatus},
+        server_content::server::{self, Member},
+    },
+};
+use entities::member_profile::{Column, Entity};
+use guild_core::{
+    access::InGuild,
+    features::sections::{self, Sections},
+    network::data_server,
+};
+use listed_members::{counted, listed_with_directory, one_page};
+use sea_query::Order;
+
+const USUAL_PAGE: f64 = 24.0;
+
+const LONGEST_PAGE: f64 = 100.0;
+
+/// Past any list of members, and still a number the database can skip.
+const LAST_PAGE: f64 = 1_000_000_000.0;
+
+/// How long the page waits for Discord's own search.
+const LONGEST_WAIT: Duration = Duration::from_secs(5);
+
+const AVATAR_SIZE: u16 = 128;
+
+/// What to look for. An empty field asks for nothing.
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Asked {
+    q: String,
+    limit: String,
+    page: String,
+    /// `lastSeenAt`, `messageCount` or `guildJoinedAt`.
+    sort_by: String,
+    sort_order: String,
+    /// `on_server` (without a value), `left` or `all`.
+    server_status: Option<String>,
+    /// `human` (without a value), `bot` or `all`.
+    bot_filter: Option<String>,
+}
+
+impl Asked {
+    /// The members the search is about, among those of a server.
+    fn matching(&self) -> Condition {
+        let mut matching = Condition::all();
+        let text = self.q.trim();
+        if !text.is_empty() {
+            matching = matching.add(
+                Condition::any()
+                    .add(Column::Username.ilike(like_pattern("%", text, "%")))
+                    .add(Column::DisplayName.ilike(like_pattern("%", text, "%")))
+                    .add(Column::UserId.like(like_pattern("", text, "%"))),
+            );
+        }
+        matching = match self.server_status.as_deref() {
+            None | Some("on_server") => matching.add(Column::GuildLeftAt.is_null()),
+            Some("left") => matching.add(Column::GuildLeftAt.is_not_null()),
+            Some(_) => matching,
+        };
+        match self.bot_filter.as_deref() {
+            Some("all") => matching,
+            Some("bot") => matching.add(Column::IsBot.eq(true)),
+            _ => matching.add(Column::IsBot.eq(false)),
+        }
+    }
+
+    fn order(&self) -> (Column, Order) {
+        let column = match self.sort_by.as_str() {
+            "messageCount" => Column::MessageCount,
+            "guildJoinedAt" => Column::GuildJoinedAt,
+            _ => Column::LastSeenAt,
+        };
+        let order = if self.sort_order == "asc" {
+            Order::Asc
+        } else {
+            Order::Desc
+        };
+        (column, order)
+    }
+}
+
+/// A whole number of an address, from 1 to `most`; `usual` for nothing, zero
+/// or anything else than a number.
+fn whole_number_up_to(sent: &str, usual: f64, most: f64) -> u64 {
+    let number = sent.trim().parse::<f64>().unwrap_or(usual).trunc();
+    let number = if number == 0.0 || number.is_nan() {
+        usual
+    } else {
+        number
+    };
+    number.clamp(1.0, most) as u64
+}
+
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Query(asked): Query<Asked>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let rights = Sections::of(db, &member, MEMBERS).await?.rights(MEMBERS);
+    if !member.access.can_manage_settings() && !rights.can_view {
+        return Err(sections::closed(MEMBERS));
+    }
+
+    let size = whole_number_up_to(&asked.limit, USUAL_PAGE, LONGEST_PAGE);
+    let page = whole_number_up_to(&asked.page, 1.0, LAST_PAGE);
+    let data_id = data_server(db, &member.guild_id).await;
+    let (rows, counts) = tokio::try_join!(
+        one_page(db, &data_id, &asked, (page - 1) * size, size),
+        counted(db, &data_id, &asked),
+    )?;
+    let mut members = listed_with_directory(&engine, &member.guild_id, &data_id, rows).await;
+    let text = asked.q.trim();
+    if members.is_empty() && !text.is_empty() && asked.server_status.as_deref() != Some("left") {
+        members = found_on_discord(&engine, &member.guild_id, &data_id, text, size).await;
+    }
+    let listed = i64::try_from(members.len()).unwrap_or(0);
+    // Discord's own count when the server was just read, bots included.
+    let on_server = server::kept_server(&member.guild_id)
+        .and_then(|server| server.as_ref().as_ref()?.member_count)
+        .unwrap_or(counts.on_server);
+    Ok(Json(json!({
+        "members": members,
+        "totalFound": Ord::max(counts.found, listed),
+        "totalPages": u64::try_from(counts.found).unwrap_or(0).div_ceil(size),
+        "onServerCount": on_server,
+        "leftCount": counts.left,
+        "botCount": counts.bots,
+    }))
+    .into_response())
+}
+
+/// Who Discord finds on the server under the name `text`; nobody when it
+/// doesn't answer in time.
+async fn found_on_discord(
+    engine: &AEngine,
+    guild_id: &str,
+    data_id: &str,
+    text: &str,
+    most: u64,
+) -> Vec<Value> {
+    let search = server::search_members(guild_id, text, most);
+    let Ok(Ok(found)) = tokio::time::timeout(LONGEST_WAIT, search).await else {
+        return Vec::new();
+    };
+    let user_ids: Vec<&str> = found.iter().map(Member::id).collect();
+    let (refusals, presences) = tokio::join!(
+        not_followed(&engine.db, data_id, &user_ids),
+        member_directory::presences(engine, guild_id, &user_ids),
+    );
+    found
+        .iter()
+        .map(|member| {
+            let presence = presences
+                .get(member.id())
+                .copied()
+                .filter(|_| !refusals.contains(member.id()));
+            unknown_member(guild_id, member, presence)
+        })
+        .collect()
+}
+
+/// Those of `user_ids` who refuse that their presence is followed: everyone
+/// when it can't be read, rather than betraying a refusal.
+async fn not_followed(db: &ADb, data_id: &str, user_ids: &[&str]) -> HashSet<String> {
+    let refusals = Entity::find()
+        .select_only()
+        .column(Column::UserId)
+        .filter(Column::GuildId.eq(data_id))
+        .filter(Column::UserId.is_in(user_ids.iter().copied()))
+        .filter(Column::PresenceTrackingOptOut.eq(true))
+        .into_tuple::<String>()
+        .all(db)
+        .await;
+    match refusals {
+        Ok(refusals) => refusals.into_iter().collect(),
+        Err(error) => {
+            tracing::warn!(%error, "refus de suivi de présence illisibles");
+            user_ids.iter().map(|id| (*id).to_string()).collect()
+        }
+    }
+}
+
+/// A member the database has never seen.
+fn unknown_member(guild_id: &str, member: &Member, presence: Option<PresenceStatus>) -> Value {
+    let joined = member.joined_at.as_deref().and_then(date_in);
+    json!({
+        "presenceStatus": presence,
+        "id": member.id(),
+        "displayName": member.shown_name(),
+        "username": member.user.username,
+        "isNamed": true,
+        "avatarUrl": avatar_of(guild_id, member, AVATAR_SIZE),
+        "isBot": member.user.bot,
+        "lastSeenAt": null,
+        "messageCount": 0,
+        "guildJoinedAt": joined.as_ref().map(iso_date),
+        "guildLeftAt": null,
+        "isOnServer": true,
+    })
+}

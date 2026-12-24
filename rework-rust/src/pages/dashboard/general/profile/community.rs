@@ -4,11 +4,11 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
-    dates::{last_seen, time_since, written},
+    dates::{day_or_dash, last_seen, time_since},
     figures::Figure,
     saved::{CommunityProfile, filled},
 };
-use crate::pages::dashboard::shared::translated_texts::{number, text};
+use pages_core::dashboard::shared::writing::translated_texts::{number, text};
 
 const SECONDS_PER_MINUTE: f64 = 60.0;
 
@@ -75,9 +75,9 @@ impl Community {
                 detail(
                     "user",
                     "pf_creation",
-                    written(profile.account_created_at.as_ref(), zone),
+                    day_or_dash(profile.account_created_at.as_ref(), zone),
                 ),
-                detail("calendar", "pf_arrival", written(joined, zone)),
+                detail("calendar", "pf_arrival", day_or_dash(joined, zone)),
                 detail(
                     "clock",
                     "pf_last_seen",
@@ -90,7 +90,11 @@ impl Community {
                 .iter()
                 .map(|event| Event {
                     title: event.title.clone(),
-                    said: format!("{} · {}", event.kind, written(event.date.as_ref(), zone)),
+                    said: format!(
+                        "{} · {}",
+                        event.kind,
+                        day_or_dash(event.date.as_ref(), zone)
+                    ),
                     score: event.score.map(|score| format!("{score} pts")),
                 })
                 .collect(),

@@ -11,19 +11,17 @@ use super::{
     answer::USUAL_COLOR,
     texts,
     thread::{self, PageRow, StepRow, channel_link},
-    writes::{answer, everything_in, sent},
+    writes::{answer, everything_in, sent_form},
 };
-use crate::{
-    common::response::Failure,
-    formulaires::welcome_messages::{MenuPages, ThreadSteps, free_row},
-    pages::dashboard::{
-        communication::answers::ask_bot,
-        shared::{
-            emojis::Emojis,
-            form_choices::{self, Choice},
-            member_visit::{OwnVisit, Visit, render_page},
-            translated_texts::{Texts, texts as texts_of},
-        },
+use base::common::web::response::Failure;
+use formulaires::welcome_messages::{MenuPages, ThreadSteps, free_row};
+use pages_core::dashboard::{
+    communication::answers::ask_bot,
+    shared::{
+        discord::emojis::Emojis,
+        forms::form_choices::{self, Choice},
+        page::member_visit::{OwnVisit, Visit, render_page},
+        writing::translated_texts::{Texts, texts as texts_of},
     },
 };
 
@@ -60,8 +58,8 @@ pub async fn save_steps(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let steps = match sent::<ThreadSteps>(&request, ThreadSteps::NAME).await {
-        Ok(form) => form.body(&everything_in(&request)).map_err(wrong),
+    let steps = match sent_form::<ThreadSteps>(&request, ThreadSteps::NAME).await {
+        Ok(form) => form.body(&everything_in(&request)).map_err(bad_request),
         Err(failure) => Err(failure),
     };
     let written = replace(&visit, "/welcome-thread/steps", steps).await;
@@ -75,10 +73,10 @@ pub async fn save_pages(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let pages = match sent::<MenuPages>(&request, MenuPages::NAME).await {
+    let pages = match sent_form::<MenuPages>(&request, MenuPages::NAME).await {
         Ok(form) => form
             .body(&everything_in(&request), &channel_link(&visit))
-            .map_err(wrong),
+            .map_err(bad_request),
         Err(failure) => Err(failure),
     };
     let written = replace(&visit, "/welcome-thread/pages", pages).await;
@@ -119,7 +117,7 @@ pub async fn new_page(
     render_page(request, PAGE, None, "added", &added)
 }
 
-fn wrong(why: String) -> Failure {
+fn bad_request(why: String) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &why)
 }
 

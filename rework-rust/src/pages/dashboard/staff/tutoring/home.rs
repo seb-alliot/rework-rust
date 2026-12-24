@@ -7,11 +7,11 @@ use super::{
     Card, Choice, Targets,
     answer::{Candidate, Candidates, Overview, Summary},
 };
-use crate::guild::tutoring;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::shared::{
-    member_visit::Visit,
-    translated_texts::{text, text_with},
+use guild_tutoring as tutoring;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    page::member_visit::Visit,
+    writing::translated_texts::{text, text_with},
 };
 
 #[derive(Serialize)]

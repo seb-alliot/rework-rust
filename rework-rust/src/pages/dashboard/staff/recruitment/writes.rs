@@ -14,29 +14,31 @@ use super::{
     google_forms::{MadeKey, first_questions},
     load,
 };
-use crate::{
-    common::{request::JsonBody, response::Failure},
-    formulaires::recruitment::{
+use base::common::web::{request::JsonBody, response::Failure};
+use guild_core::access::Own;
+use guild_recruitment::{
+    candidatures,
+    formulaires::{
         AcceptedCandidate, ApprovedCandidate, CandidatureNotes, NewForm, RecruitmentSettings,
         Refusal,
     },
-    guild::{
-        access::Own,
-        recruitment::{candidatures, settings},
-        recruitment_forms::{self, api_keys},
-    },
-    pages::dashboard::{
-        shared::{
-            htmx_forms::{
-                check_action, is_from_htmx, leaving_for, refused, saved, saying_failed, why_refused,
-            },
+    settings,
+};
+use guild_recruitment_forms::{self as recruitment_forms, api_keys};
+use pages_core::dashboard::{
+    shared::{
+        answers::route_answers::path_with,
+        forms::htmx_forms::{
+            check_action, is_from_htmx, leaving_for, refused, saved_form, saying_failed,
+            why_refused,
+        },
+        page::{
             member_visit::{OwnVisit, Visit, render_page},
             opened_page::OpenedPage,
-            route_answers::path_with,
-            translated_texts::text,
         },
-        staff::answers::{from_bot, written},
+        writing::translated_texts::text,
     },
+    staff::answers::{answer_of_write, from_bot},
 };
 
 /// The form `F` as it was sent, or the answer that says why it is refused.
@@ -52,12 +54,12 @@ macro_rules! sent {
     };
 }
 
-fn opened(visit: &Visit, request: &Page) -> OpenedPage {
+fn opened_page(visit: &Visit, request: &Page) -> OpenedPage {
     OpenedPage::of(visit, request, PATH)
 }
 
 async fn refuse(visit: &Visit, request: &Page, failure: Failure) -> Response {
-    refused(request, failure, &opened(visit, request).address()).await
+    refused(request, failure, &opened_page(visit, request).address()).await
 }
 
 /// What the address calls `name`.
@@ -81,19 +83,21 @@ async fn answer(
     done: Result<Value, Failure>,
 ) -> Result<Response, Failure> {
     match done {
-        Ok(_) => Ok(saved(shown(engine, visit, request, None).await?)),
+        Ok(_) => Ok(saved_form(
+            show_page_again(engine, visit, request, None).await?,
+        )),
         Err(failure) => Ok(refuse(visit, &request, failure).await),
     }
 }
 
 /// The page at the address the browser is at. `key`: the one just made, shown once.
-async fn shown(
+async fn show_page_again(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
     key: Option<MadeKey>,
 ) -> Result<Response, Failure> {
-    let opened = opened(visit, &request);
+    let opened = opened_page(visit, &request);
     // Without htmx the key has to be on this page: another one couldn't show it.
     let is_alone = is_from_htmx(&request.headers);
     if !is_alone && key.is_none() {
@@ -130,7 +134,7 @@ pub async fn reject(
 }
 
 /// `POST /recruitment/candidatures/{candidature_id}/fail`: after an interview.
-pub async fn fail(
+pub async fn fail_candidature(
     engine: Extension<AEngine>,
     visit: OwnVisit,
     request: Page,
@@ -150,7 +154,7 @@ async fn turn_down(
 }
 
 /// `POST /recruitment/candidatures/{candidature_id}/pass`: to the next interview.
-pub async fn pass(
+pub async fn pass_candidature(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
@@ -178,7 +182,7 @@ pub async fn accept(
             _ => None,
         };
         let why = why.map_or_else(|| text("save_failed"), str::to_owned);
-        let part = shown(&engine, &visit, request, None).await?;
+        let part = show_page_again(&engine, &visit, request, None).await?;
         return Ok(saying_failed(part, &why));
     }
     answer(&engine, &visit, request, decided).await
@@ -189,7 +193,7 @@ pub async fn write_notes(OwnVisit(visit): OwnVisit, request: Page) -> Result<Res
     let form = sent!(CandidatureNotes, visit, request);
     Ok(match decide(&visit, &request, &form.body()).await {
         Ok(_) if is_from_htmx(&request.headers) => StatusCode::NO_CONTENT.into_response(),
-        Ok(_) => leaving_for(&request, &opened(&visit, &request).address()),
+        Ok(_) => leaving_for(&request, &opened_page(&visit, &request).address()),
         Err(failure) => refuse(&visit, &request, failure).await,
     })
 }
@@ -202,7 +206,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let id = named(&request, "candidature_id");
-    let removed = written(async {
+    let removed = answer_of_write(async {
         let path = format!("/recruitment/candidatures/{}", urlencoding::encode(&id));
         let asked = visit.request_with(Method::DELETE, &path, &json!({}));
         let member = Own(visit.member.clone());
@@ -220,9 +224,9 @@ pub async fn change_settings(
     request: Page,
 ) -> Result<Response, Failure> {
     let form = sent!(RecruitmentSettings, visit, request);
-    let changed = written(async {
+    let changed = answer_of_write(async {
         let member = Own(visit.member.clone());
-        settings::write(visit.engine(), member, JsonBody(form.body())).await
+        settings::save_settings(visit.engine(), member, JsonBody(form.body())).await
     })
     .await;
     answer(&engine, &visit, request, changed).await
@@ -235,7 +239,7 @@ pub async fn create_form(
     request: Page,
 ) -> Result<Response, Failure> {
     let form = sent!(NewForm, visit, request);
-    let made = written(async {
+    let made = answer_of_write(async {
         let member = Own(visit.member.clone());
         let body = form.body(first_questions());
         recruitment_forms::create(visit.engine(), member, JsonBody(body)).await
@@ -245,7 +249,9 @@ pub async fn create_form(
         Ok(made) => {
             let form = made.pointer("/form/id").and_then(Value::as_str);
             let key = MadeKey::of(form.unwrap_or_default(), &made);
-            Ok(saved(shown(&engine, &visit, request, key).await?))
+            Ok(saved_form(
+                show_page_again(&engine, &visit, request, key).await?,
+            ))
         }
         Err(failure) => Ok(refuse(&visit, &request, failure).await),
     }
@@ -259,7 +265,7 @@ pub async fn renew_key(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let id = named(&request, "form_id");
-    let made = written(async {
+    let made = answer_of_write(async {
         let member = Own(visit.member.clone());
         api_keys::regenerate(visit.engine(), member, path_with("form_id", &id)?).await
     })
@@ -267,7 +273,9 @@ pub async fn renew_key(
     match made {
         Ok(made) => {
             let key = MadeKey::of(&id, &made);
-            Ok(saved(shown(&engine, &visit, request, key).await?))
+            Ok(saved_form(
+                show_page_again(&engine, &visit, request, key).await?,
+            ))
         }
         Err(failure) => Ok(refuse(&visit, &request, failure).await),
     }
@@ -281,7 +289,7 @@ pub async fn remove_form(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let id = named(&request, "form_id");
-    let removed = written(async {
+    let removed = answer_of_write(async {
         let member = Own(visit.member.clone());
         recruitment_forms::remove(visit.engine(), member, path_with("form_id", &id)?).await
     })

@@ -5,17 +5,19 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{Asked, TIMELINE};
-use crate::guild::members::member_profile;
-use crate::pages::dashboard::shared::route_answers::{path_with, query_in, read_answer};
-use crate::pages::dashboard::{
-    shared::{
-        local_dates::{LocalDate, Written},
-        measures::PageTab,
+use guild_members::member_file::member_profile;
+use page_planning::clock::month_and_year;
+use pages_core::dashboard::shared::{
+    answers::route_answers::{path_with, query_in, read_answer},
+    figures::measures::PageTab,
+    page::{
         member_visit::Visit,
         page_links::{link_to, query_of},
+    },
+    writing::{
+        local_dates::{LocalDate, Written},
         translated_texts::text,
     },
-    staff::planning::clock::month_and_year,
 };
 
 /// The categories: their name, their text and the icon of their events.

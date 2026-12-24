@@ -1,14 +1,13 @@
 //! `GET /backups/{backup_id}/export`: a backup as a file to keep elsewhere,
 //! in the form the import reads back.
-use runique::prelude::serde_json::json;
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::Value;
 use runique::{axum::http::header, prelude::*};
 
-use super::{BackupInPath, enter, found, note};
-use crate::{
-    common::{db::now, format::iso_date, response::Failure},
-    entities::server_backup::Model,
-    guild::access::InGuild,
-};
+use super::{BackupInPath, enter, find_backup, note};
+use base::common::{database::db::now, web::response::Failure, writing::format::iso_date};
+use entities::server_backup::Model;
+use guild_core::access::InGuild;
 
 /// The version of the file's form, which the import checks.
 const FORM: &str = "1.0";
@@ -20,7 +19,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(&member).await?;
-    let backup = found(db, &member, &backup_id).await?;
+    let backup = find_backup(db, &member, &backup_id).await?;
 
     let file = serde_json::to_string_pretty(&exported(&backup))?;
 
@@ -46,39 +45,86 @@ pub async fn read(
     Ok((headers, file).into_response())
 }
 
-fn exported(backup: &Model) -> serde_json::Value {
-    json!({
-        "version": FORM,
-        "exportedAt": iso_date(&now()),
-        "backup": {
-            "name": backup.name,
-            "description": backup.description,
-            "serverName": backup.server_name,
-            "serverIcon": backup.server_icon,
-            "createdByUserId": backup.created_by_user_id,
-            "createdByUsername": backup.created_by_username,
-            "createdByTag": backup.created_by_tag,
-            "createdAt": iso_date(&backup.created_at),
-            "data": backup.data,
-            "options": {
-                "includeMessages": backup.include_messages,
-                "includeMembers": backup.include_members,
-                "includeRoles": backup.include_roles,
-                "includeChannels": backup.include_channels,
-                "includeEmojis": backup.include_emojis,
-                "includeStickers": backup.include_stickers,
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownExported<'a> {
+    pub version: &'a str,
+    pub exported_at: String,
+    pub backup: ShownExportedBackup<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownExportedBackup<'a> {
+    pub name: &'a str,
+    pub description: Option<&'a str>,
+    pub server_name: &'a str,
+    pub server_icon: Option<&'a str>,
+    pub created_by_user_id: &'a str,
+    pub created_by_username: &'a str,
+    pub created_by_tag: Option<&'a str>,
+    pub created_at: String,
+    pub data: &'a Value,
+    pub options: ShownExportedBackupOptions,
+    pub stats: ShownExportedBackupStats,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownExportedBackupStats {
+    pub roles_count: i32,
+    pub channels_count: i32,
+    pub members_count: i32,
+    pub messages_count: i32,
+    pub emojis_count: i32,
+    pub stickers_count: i32,
+    pub size_bytes: i32,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownExportedBackupOptions {
+    pub include_messages: bool,
+    pub include_members: bool,
+    pub include_roles: bool,
+    pub include_channels: bool,
+    pub include_emojis: bool,
+    pub include_stickers: bool,
+}
+
+fn exported(backup: &Model) -> ShownExported<'_> {
+    ShownExported {
+        version: FORM,
+        exported_at: iso_date(&now()),
+        backup: ShownExportedBackup {
+            name: &backup.name,
+            description: backup.description.as_deref(),
+            server_name: &backup.server_name,
+            server_icon: backup.server_icon.as_deref(),
+            created_by_user_id: &backup.created_by_user_id,
+            created_by_username: &backup.created_by_username,
+            created_by_tag: backup.created_by_tag.as_deref(),
+            created_at: iso_date(&backup.created_at),
+            data: &backup.data,
+            options: ShownExportedBackupOptions {
+                include_messages: backup.include_messages,
+                include_members: backup.include_members,
+                include_roles: backup.include_roles,
+                include_channels: backup.include_channels,
+                include_emojis: backup.include_emojis,
+                include_stickers: backup.include_stickers,
             },
-            "stats": {
-                "rolesCount": backup.roles_count,
-                "channelsCount": backup.channels_count,
-                "membersCount": backup.members_count,
-                "messagesCount": backup.messages_count,
-                "emojisCount": backup.emojis_count,
-                "stickersCount": backup.stickers_count,
-                "sizeBytes": backup.size_bytes,
+            stats: ShownExportedBackupStats {
+                roles_count: backup.roles_count,
+                channels_count: backup.channels_count,
+                members_count: backup.members_count,
+                messages_count: backup.messages_count,
+                emojis_count: backup.emojis_count,
+                stickers_count: backup.stickers_count,
+                size_bytes: backup.size_bytes,
             },
         },
-    })
+    }
 }
 
 /// The name of the backup with only what any file system accepts: unaccented

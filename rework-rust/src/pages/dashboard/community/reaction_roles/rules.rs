@@ -3,12 +3,10 @@
 use std::collections::HashMap;
 
 use super::saved::{BotRoleAccess, MenuOption};
-use crate::{
-    formulaires::reaction_roles::LONGEST_LABEL,
-    pages::dashboard::shared::{
-        form_choices::Choice,
-        translated_texts::{text, text_with},
-    },
+use guild_reaction_roles::formulaires::LONGEST_LABEL;
+use pages_core::dashboard::shared::{
+    forms::form_choices::Choice,
+    writing::translated_texts::{text, text_with},
 };
 
 pub const TOGGLE: &str = "toggle";

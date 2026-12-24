@@ -17,7 +17,9 @@ impl ProtectionLevel {
     /// Gives the levels to pick from, by their id. After `request.form`, before
     /// `try_form`.
     pub fn offer(&mut self, levels: &[&str]) {
-        let levels = levels.iter().map(|id| (ToString::to_string(id), String::new()));
+        let levels = levels
+            .iter()
+            .map(|id| (ToString::to_string(id), String::new()));
         self.forms_mut().field_choices(LEVEL, "", levels.collect());
     }
 

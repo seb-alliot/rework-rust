@@ -3,10 +3,8 @@ use runique::prelude::serde_json::{Map, Value};
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::level_curve::{Gains, LevelCurve, USUAL};
-use crate::formulaires::{
-    leveling::{RoleMultiplier, XpGains},
-    shared::settings_parts::ON,
-};
+use form_shared::settings_parts::ON;
+use guild_leveling::formulaires::{RoleMultiplier, XpGains};
 
 /// `/leveling`, as the bot answers it.
 #[derive(Deserialize)]

@@ -1,13 +1,15 @@
 //! `/workflows/executions`: what the workflows of a server did, step by step.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::Value;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Doing, enter, refused};
-use crate::{
-    common::{format::iso_date, request::non_empty, response::Failure, sent_values::date_in},
-    entities::{workflow_execution as execution, workflow_execution_step as step},
-    guild::access::InGuild,
+use base::common::{
+    web::{request::non_empty, response::Failure, sent_values::date_in},
+    writing::format::iso_date,
 };
+use entities::{workflow_execution as execution, workflow_execution_step as step};
+use guild_core::access::InGuild;
 
 const STATUSES: [&str; 5] = ["RUNNING", "WAITING", "COMPLETED", "FAILED", "CANCELLED"];
 const FAILED_STEP: &str = "ERROR";
@@ -27,6 +29,26 @@ pub struct Asked {
     before: Option<String>,
     #[serde(default, deserialize_with = "non_empty")]
     take: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct ExecutionsAnswer<'a> {
+    pub executions: Vec<ListedExecution<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedExecution<'a> {
+    pub id: &'a str,
+    pub workflow_id: &'a str,
+    pub status: &'a str,
+    pub error: Option<&'a str>,
+    pub node_visits: i32,
+    pub iterations: i32,
+    pub resume_at: Option<String>,
+    pub started_at: String,
+    pub completed_at: Option<String>,
+    pub failed_step: Option<&'a String>,
 }
 
 /// `GET /workflows/executions`: the latest first.
@@ -53,26 +75,22 @@ pub async fn read(
     }
     let executions = executions.all(db).await?;
     let failed = failed_steps(db, &executions).await?;
-    let executions: Vec<Value> = executions
+    let executions: Vec<_> = executions
         .iter()
-        .map(|execution| {
-            json!({
-                "id": execution.id,
-                "workflowId": execution.workflow_id,
-                "status": execution.status,
-                "error": execution.error,
-                "nodeVisits": execution.node_visits,
-                "iterations": execution.iterations,
-                "resumeAt": execution.resume_at.as_ref().map(iso_date),
-                "startedAt": iso_date(&execution.started_at),
-                "completedAt": execution.completed_at.as_ref().map(iso_date),
-                // The node that failed: a failure is understood without opening
-                // the replay.
-                "failedStep": failed.get(&execution.id),
-            })
+        .map(|execution| ListedExecution {
+            id: &execution.id,
+            workflow_id: &execution.workflow_id,
+            status: &execution.status,
+            error: execution.error.as_deref(),
+            node_visits: execution.node_visits,
+            iterations: execution.iterations,
+            resume_at: execution.resume_at.as_ref().map(iso_date),
+            started_at: iso_date(&execution.started_at),
+            completed_at: execution.completed_at.as_ref().map(iso_date),
+            failed_step: failed.get(&execution.id),
         })
         .collect();
-    Ok(Json(json!({ "executions": executions })).into_response())
+    Ok(Json(ExecutionsAnswer { executions }).into_response())
 }
 
 /// As JavaScript reads it: what isn't a number, or is 0, gives the usual page.
@@ -116,6 +134,47 @@ pub struct ExecutionInPath {
     execution_id: String,
 }
 
+#[derive(Serialize)]
+pub struct ExecutionAnswer<'a> {
+    pub execution: ShownExecution<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownExecution<'a> {
+    pub id: &'a str,
+    pub workflow_id: &'a str,
+    pub guild_id: &'a str,
+    pub status: &'a str,
+    pub trigger_payload: Option<&'a Value>,
+    pub context: Option<&'a Value>,
+    pub current_node_id: Option<&'a str>,
+    pub loop_stack: Option<&'a Value>,
+    pub resume_at: Option<String>,
+    pub node_visits: i32,
+    pub iterations: i32,
+    pub error: Option<&'a str>,
+    pub started_at: String,
+    pub completed_at: Option<String>,
+    pub steps: Vec<ListedStep<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedStep<'a> {
+    pub id: &'a str,
+    pub execution_id: &'a str,
+    pub order: i32,
+    pub node_id: &'a str,
+    pub node_type: &'a str,
+    pub status: &'a str,
+    pub inputs: Option<&'a Value>,
+    pub outputs: Option<&'a Value>,
+    pub error: Option<&'a str>,
+    pub duration_ms: i32,
+    pub started_at: String,
+}
+
 /// `GET /workflows/executions/{execution_id}`: an execution and its steps, in
 /// the order they ran, for the replay.
 pub async fn read_one(
@@ -135,40 +194,40 @@ pub async fn read_one(
         .order_by_asc(step::Column::Order)
         .all(db)
         .await?;
-    let steps: Vec<Value> = steps
+    let steps: Vec<_> = steps
         .iter()
-        .map(|step| {
-            json!({
-                "id": step.id,
-                "executionId": step.execution_id,
-                "order": step.order,
-                "nodeId": step.node_id,
-                "nodeType": step.node_type,
-                "status": step.status,
-                "inputs": step.inputs,
-                "outputs": step.outputs,
-                "error": step.error,
-                "durationMs": step.duration_ms,
-                "startedAt": iso_date(&step.started_at),
-            })
+        .map(|step| ListedStep {
+            id: &step.id,
+            execution_id: &step.execution_id,
+            order: step.order,
+            node_id: &step.node_id,
+            node_type: &step.node_type,
+            status: &step.status,
+            inputs: step.inputs.as_ref(),
+            outputs: step.outputs.as_ref(),
+            error: step.error.as_deref(),
+            duration_ms: step.duration_ms,
+            started_at: iso_date(&step.started_at),
         })
         .collect();
-    Ok(Json(json!({ "execution": {
-        "id": execution.id,
-        "workflowId": execution.workflow_id,
-        "guildId": execution.guild_id,
-        "status": execution.status,
-        "triggerPayload": execution.trigger_payload,
-        "context": execution.context,
-        "currentNodeId": execution.current_node_id,
-        "loopStack": execution.loop_stack,
-        "resumeAt": execution.resume_at.as_ref().map(iso_date),
-        "nodeVisits": execution.node_visits,
-        "iterations": execution.iterations,
-        "error": execution.error,
-        "startedAt": iso_date(&execution.started_at),
-        "completedAt": execution.completed_at.as_ref().map(iso_date),
-        "steps": steps,
-    } }))
+    Ok(Json(ExecutionAnswer {
+        execution: ShownExecution {
+            id: &execution.id,
+            workflow_id: &execution.workflow_id,
+            guild_id: &execution.guild_id,
+            status: &execution.status,
+            trigger_payload: execution.trigger_payload.as_ref(),
+            context: execution.context.as_ref(),
+            current_node_id: execution.current_node_id.as_deref(),
+            loop_stack: execution.loop_stack.as_ref(),
+            resume_at: execution.resume_at.as_ref().map(iso_date),
+            node_visits: execution.node_visits,
+            iterations: execution.iterations,
+            error: execution.error.as_deref(),
+            started_at: iso_date(&execution.started_at),
+            completed_at: execution.completed_at.as_ref().map(iso_date),
+            steps,
+        },
+    })
     .into_response())
 }

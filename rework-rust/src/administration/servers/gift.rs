@@ -2,6 +2,7 @@
 //! server for a while. It isn't a subscription: nothing renews it, and the
 //! server goes back to the free plan by itself.
 use chrono::{Local, Months, TimeDelta};
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{
     prelude::*,
@@ -11,24 +12,26 @@ use runique::{
 use sea_orm::TransactionTrait;
 
 use super::{access, log, name_of, server_in, unknown};
-use crate::{
-    administration::{Admin, activation_codes::PERMANENT},
+use crate::{Admin, servers::activation_codes::PERMANENT};
+use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::now,
-        format::iso_date,
-        request::{GuildInPath, JsonBody},
-        response::Failure,
-        sent_values::{number, text},
-    },
-    entities::{billing_gift as gift, guild},
-    guild::{
-        modules::plan::{FREE, PLANS, plan_named, plan_title},
-        onboarding::gift_redeemed,
-        save,
-        staff_server::inherited_plan,
+        database::db::now,
+        web::{
+            request::{GuildInPath, JsonBody},
+            response::Failure,
+            sent_values::{number, text},
+        },
+        writing::format::iso_date,
     },
 };
+use entities::{billing_gift as gift, guild};
+use guild_core::{
+    modules::plan::{FREE, PLANS, plan_named, plan_title},
+    save,
+};
+use guild_onboarding::gift_redeemed;
+use guild_staff_server::inherited_plan;
 
 /// How long a gift may last, in months.
 const LENGTHS: [u32; 4] = [1, 3, 6, 12];
@@ -43,25 +46,45 @@ fn minutes_of(months: u32) -> i64 {
     (length.num_milliseconds() + 30_000) / 60_000
 }
 
-fn shown(gift: &gift::Model) -> Value {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownGift<'a> {
+    pub id: &'a str,
+    pub code: Option<&'a str>,
+    pub plan: &'a str,
+    pub plan_name: &'a str,
+    pub months: i32,
+    pub source: &'a str,
+    pub amount_cents: Option<i32>,
+    pub purchased_by_id: &'a str,
+    pub target_guild_id: Option<&'a str>,
+    pub paid_at: Option<String>,
+    pub redeemed_by_guild_id: Option<&'a str>,
+    pub redeemed_at: Option<String>,
+    pub expires_at: Option<String>,
+    pub note: Option<&'a str>,
+    pub created_at: String,
+}
+
+fn gift_as_json(gift: &gift::Model) -> ShownGift<'_> {
     let plan = plan_named(&gift.plan);
-    json!({
-        "id": gift.id,
-        "code": gift.code,
-        "plan": plan,
-        "planName": plan_title(plan),
-        "months": gift.months,
-        "source": gift.source,
-        "amountCents": gift.amount_cents,
-        "purchasedById": gift.purchased_by_id,
-        "targetGuildId": gift.target_guild_id,
-        "paidAt": gift.paid_at.as_ref().map(iso_date),
-        "redeemedByGuildId": gift.redeemed_by_guild_id,
-        "redeemedAt": gift.redeemed_at.as_ref().map(iso_date),
-        "expiresAt": gift.expires_at.as_ref().map(iso_date),
-        "note": gift.note,
-        "createdAt": iso_date(&gift.created_at),
-    })
+    ShownGift {
+        id: &gift.id,
+        code: gift.code.as_deref(),
+        plan,
+        plan_name: plan_title(plan),
+        months: gift.months,
+        source: &gift.source,
+        amount_cents: gift.amount_cents,
+        purchased_by_id: &gift.purchased_by_id,
+        target_guild_id: gift.target_guild_id.as_deref(),
+        paid_at: gift.paid_at.as_ref().map(iso_date),
+        redeemed_by_guild_id: gift.redeemed_by_guild_id.as_deref(),
+        redeemed_at: gift.redeemed_at.as_ref().map(iso_date),
+        expires_at: gift.expires_at.as_ref().map(iso_date),
+        note: gift.note.as_deref(),
+        created_at: iso_date(&gift.created_at),
+    }
 }
 
 /// Opens the plan to the server and keeps the gift; `None` for a server the
@@ -187,6 +210,6 @@ pub async fn give(
     } else {
         tf("api.gift_given", &[title, &months.to_string()])
     };
-    let answer = json!({ "ok": true, "gift": shown(&gift), "message": message });
+    let answer = json!({ "ok": true, "gift": gift_as_json(&gift), "message": message });
     Ok(Json(answer).into_response())
 }

@@ -3,30 +3,31 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use super::{enter, written};
-use crate::{
+use super::{enter, record_write};
+use base::{
     common::{
-        db::short_id,
-        request::JsonBody,
-        response::{Failure, refused_by_rule},
-        whole_row::whole_row,
+        database::{db::short_id, whole_row::whole_row},
+        web::{
+            request::JsonBody,
+            response::{Failure, refused_by_rule},
+        },
     },
-    discord::server::{Server, ask_server, server},
-    entities::clan,
-    guild::access::Own,
+    discord::server_content::server::{Server, ask_server, server},
 };
+use entities::clan;
+use guild_core::access::Own;
 
 #[derive(Deserialize)]
 pub struct ClanInPath {
     clan_id: String,
 }
 
-fn wrong(key: &str) -> Failure {
+fn bad_request(key: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &t(key))
 }
 
 /// No clan of the server has this identifier.
-fn gone() -> Failure {
+fn clan_not_found() -> Failure {
     let why = json!({ "error": t("api.item_gone"), "code": "not_found" });
     Failure::Refused(StatusCode::NOT_FOUND, why)
 }
@@ -37,12 +38,12 @@ fn sent_clan(body: &Value) -> Result<(clan::ActiveModel, String), Failure> {
         let text = body.get(name).and_then(Value::as_str);
         text.filter(|text| !text.is_empty())
             .map(str::to_string)
-            .ok_or_else(|| wrong("api.clan_name_or_role_missing"))
+            .ok_or_else(|| bad_request("api.clan_name_or_role_missing"))
     };
     let optional = |name: &str| match body.get(name) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(text)) => Ok(Some(text.clone())),
-        Some(_) => Err(wrong("api.payload_invalid")),
+        Some(_) => Err(bad_request("api.payload_invalid")),
     };
     let role_id = required("roleId")?;
     let row = clan::ActiveModel {
@@ -83,7 +84,7 @@ async fn clan_of(db: &ADb, data_id: &str, clan_id: &str) -> Result<clan::Model, 
         .filter(clan::Column::GuildId.eq(data_id))
         .one(db)
         .await?
-        .ok_or_else(gone)
+        .ok_or_else(clan_not_found)
 }
 
 /// `POST /clans`.
@@ -96,19 +97,19 @@ pub async fn create(
     let data_id = enter(db, &member, |rights| rights.can_configure).await?;
     let (mut row, role_id) = sent_clan(&body)?;
     match has_role(&member.guild_id, &role_id).await {
-        None => return Err(wrong("api.clan_server_not_on_discord")),
-        Some(false) => return Err(wrong("api.clan_role_not_on_server")),
+        None => return Err(bad_request("api.clan_server_not_on_discord")),
+        Some(false) => return Err(bad_request("api.clan_role_not_on_server")),
         Some(true) => {}
     }
     if is_role_taken(db, &role_id, None).await? {
-        return Err(wrong("api.clan_role_already_assigned"));
+        return Err(bad_request("api.clan_role_already_assigned"));
     }
     row.id = Set(short_id());
     row.guild_id = Set(data_id);
     let clan = row.insert(db).await.map_err(refused_by_rule)?;
 
     let details = format!("Clan \"{}\" créé avec le rôle {}.", clan.name, clan.role_id);
-    written(&engine, &member, "Création de clan", &details).await;
+    record_write(&engine, &member, "Création de clan", &details).await;
     let answer = json!({ "clan": whole_row(&clan) });
     Ok((StatusCode::CREATED, Json(answer)).into_response())
 }
@@ -125,15 +126,15 @@ pub async fn change(
     let data_id = enter(db, &member, |rights| rights.can_configure).await?;
     let (mut row, role_id) = sent_clan(&body)?;
     if has_role(&member.guild_id, &role_id).await == Some(false) {
-        return Err(wrong("api.clan_role_not_on_discord"));
+        return Err(bad_request("api.clan_role_not_on_discord"));
     }
     if is_role_taken(db, &role_id, Some(&clan_id)).await? {
-        return Err(wrong("api.clan_role_already_given"));
+        return Err(bad_request("api.clan_role_already_given"));
     }
     row.id = Set(clan_of(db, &data_id, &clan_id).await?.id);
     let clan = row.update(db).await.map_err(|error| match error {
         // Removed since it was read.
-        DbErr::RecordNotUpdated => gone(),
+        DbErr::RecordNotUpdated => clan_not_found(),
         error => refused_by_rule(error),
     })?;
 
@@ -141,7 +142,7 @@ pub async fn change(
         "Clan \"{}\" mis à jour. Rôle : {}.",
         clan.name, clan.role_id
     );
-    written(&engine, &member, "Modification de clan", &details).await;
+    record_write(&engine, &member, "Modification de clan", &details).await;
     Ok(Json(json!({ "clan": whole_row(&clan) })).into_response())
 }
 
@@ -159,9 +160,9 @@ pub async fn remove(
         .await
         .map_err(refused_by_rule)?;
     if removed.rows_affected == 0 {
-        return Err(gone());
+        return Err(clan_not_found());
     }
     let details = format!("Clan \"{}\" supprimé.", clan.name);
-    written(&engine, &member, "Suppression de clan", &details).await;
+    record_write(&engine, &member, "Suppression de clan", &details).await;
     Ok(Json(json!({ "success": true })).into_response())
 }

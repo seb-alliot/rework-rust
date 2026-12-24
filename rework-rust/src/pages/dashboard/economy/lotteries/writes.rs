@@ -11,24 +11,25 @@ use runique::{
 };
 
 use super::{Asked, PATH, form::FIELD_TIME, show};
-use crate::{
-    common::{format::iso_date, request::JsonBody, response::Failure},
-    formulaires::lotteries::LotteryForm,
-    guild::{
-        access::Own,
-        lotteries::{self as routes, drafts},
+use base::common::{
+    web::{request::JsonBody, response::Failure},
+    writing::format::iso_date,
+};
+use guild_core::access::Own;
+use guild_lotteries::{self as routes, drafts, formulaires::LotteryDetails};
+use pages_core::dashboard::{
+    economy::page_writes::{
+        answer_at_once, answer_of_write, ask_bot_to_change, instant_in, saying_if_any,
+        sent_form_values,
     },
-    pages::dashboard::{
-        economy::page_writes::{
-            answer_at_once, done_by_bot, instant_in, saying_if_any, sent_with, written,
-        },
-        shared::{
-            htmx_forms::{check_action, moved_to},
+    shared::{
+        answers::route_answers::{path_of, path_with},
+        forms::htmx_forms::{check_action, moved_to},
+        page::{
             member_visit::{OwnVisit, Visit},
             opened_page::OpenedPage,
-            route_answers::{path_of, path_with},
-            translated_texts::text,
         },
+        writing::translated_texts::text,
     },
 };
 
@@ -42,7 +43,7 @@ pub async fn save(
     let zone = visit.timezone(&engine).await?;
     let id = request.get_path("lottery_id").unwrap_or("new");
     let is_new = id == "new";
-    let saved = match sent_with::<LotteryForm>(&request).await {
+    let saved = match sent_form_values::<LotteryDetails>(&request).await {
         Ok(sent) => keep(&visit, id, with_end(sent, &zone)).await,
         Err(failure) => Err(failure),
     };
@@ -93,20 +94,20 @@ async fn keep(visit: &Visit, id: &str, lottery: Value) -> Result<(), Failure> {
     if id == "new" {
         let member = Own(visit.member.clone());
         let created = drafts::create(engine, member, JsonBody(lottery));
-        return written(created).await.map(drop);
+        return answer_of_write(created).await.map(drop);
     }
     let Extension(engine) = engine;
     let saved = if drafts::is_open(&engine.db, &visit.member, id).await? {
         let path = format!("/lotteries/{}", urlencoding::encode(id));
-        done_by_bot(visit, Method::PUT, &path, &lottery).await
+        ask_bot_to_change(visit, Method::PUT, &path, &lottery).await
     } else {
-        written(drafts::change_draft(&engine, &visit.member, id, lottery)).await
+        answer_of_write(drafts::change_draft(&engine, &visit.member, id, lottery)).await
     };
     saved.map(drop)
 }
 
 /// `POST /lotteries/{lottery_id}/{deed}`: what a button of a lottery does.
-pub async fn act(
+pub async fn act_on_lottery(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
@@ -125,7 +126,7 @@ pub async fn act(
     let done = if deed == "delete" {
         let member = Own(visit.member.clone());
         let lottery = path_with("lottery_id", id)?;
-        written(routes::remove(visit.engine(), member, lottery)).await
+        answer_of_write(routes::remove(visit.engine(), member, lottery)).await
     } else {
         ask_bot(&visit, &[id, deed]).await
     };
@@ -145,7 +146,7 @@ pub async fn act_on_winner(
         Some("delivered") => {
             let member = Own(visit.member.clone());
             let named = path_of(json!({ "lottery_id": id, "winner_id": winner }))?;
-            let given = written(routes::deliver(visit.engine(), member, named)).await;
+            let given = answer_of_write(routes::deliver(visit.engine(), member, named)).await;
             (given, "api_ok_lottery_prize_delivered")
         }
         Some("reroll") => {
@@ -179,7 +180,7 @@ pub async fn act_on_request(
 async fn ask_bot(visit: &Visit, parts: &[&str]) -> Result<Value, Failure> {
     let parts: Vec<_> = parts.iter().map(|part| urlencoding::encode(part)).collect();
     let path = format!("/lotteries/{}", parts.join("/"));
-    done_by_bot(visit, Method::POST, &path, &json!({})).await
+    ask_bot_to_change(visit, Method::POST, &path, &json!({})).await
 }
 
 /// The list the button is in, which says `said`; or why it was refused.

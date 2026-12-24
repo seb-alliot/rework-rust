@@ -2,7 +2,8 @@
 //! speaks. The bot's route (`dashboard/general.ts`).
 use runique::prelude::*;
 
-use crate::{entities::guild, formulaires::shared::leave_labels_to_page};
+use entities::guild;
+use form_shared::leave_labels_to_page;
 
 /// Empty is that of the Discord server.
 #[form(schema = guild, fields = [language])]

@@ -1,0 +1,116 @@
+//! The poles, the grades and the members the chart is made of.
+use runique::prelude::*;
+
+/// `/staff/hierarchies/schema`.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Schema {
+    pub(super) chief_staff: Option<Chief>,
+    #[serde(default)]
+    pub hierarchies: Vec<SchemaPole>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Chief {
+    pub(super) user_id: Option<String>,
+    pub(super) name: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SchemaPole {
+    pub id: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub color: Option<String>,
+    pub icon: Option<String>,
+    pub sort_order: Option<i64>,
+    pub parent_hierarchy_id: Option<String>,
+    pub(super) responsable: Option<Leader>,
+    #[serde(default)]
+    pub(super) roles: Vec<SchemaGrade>,
+    #[serde(default)]
+    pub member_count: usize,
+    #[serde(default)]
+    pub(super) members: Vec<SchemaMember>,
+}
+
+#[derive(Deserialize)]
+pub(super) struct Leader {
+    pub(super) name: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct SchemaGrade {
+    pub(super) id: String,
+    pub(super) name: String,
+    #[serde(default)]
+    pub(super) level: i64,
+    #[serde(default)]
+    pub(super) is_responsable: bool,
+    pub(super) color: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct SchemaMember {
+    pub(super) user_id: String,
+    username: Option<String>,
+    display_name: Option<String>,
+    pub(super) avatar_url: Option<String>,
+    pub(super) grade: String,
+}
+
+impl SchemaMember {
+    pub(super) fn name(&self) -> String {
+        [&self.display_name, &self.username]
+            .into_iter()
+            .flatten()
+            .find(|name| !name.is_empty())
+            .unwrap_or(&self.user_id)
+            .clone()
+    }
+}
+
+/// The poles in the order of the chart: by `sortOrder`, then by name.
+pub fn in_order(schema: &Schema) -> Vec<&SchemaPole> {
+    let mut poles: Vec<_> = schema.hierarchies.iter().collect();
+    poles.sort_by_key(|pole| {
+        (
+            pole.sort_order.unwrap_or_default(),
+            pole.name.to_lowercase(),
+        )
+    });
+    poles
+}
+
+/// False when `parent` is the pole itself or one of its own.
+pub fn can_attach(schema: &Schema, id: &str, parent: Option<&str>) -> bool {
+    let mut seen = Vec::new();
+    let mut cursor = parent;
+    while let Some(at) = cursor {
+        if at == id {
+            return false;
+        }
+        if seen.contains(&at) {
+            break;
+        }
+        seen.push(at);
+        cursor = schema
+            .hierarchies
+            .iter()
+            .find(|pole| pole.id == at)
+            .and_then(|pole| pole.parent_hierarchy_id.as_deref());
+    }
+    true
+}
+
+/// The parent `pole` is drawn under: none when it is hidden, or when it loops
+/// back to the pole.
+pub(super) fn parent_in<'a>(schema: &Schema, pole: &'a SchemaPole) -> Option<&'a str> {
+    let parent = pole.parent_hierarchy_id.as_deref()?;
+    let known = schema.hierarchies.iter().any(|each| each.id == parent);
+    (known && can_attach(schema, &pole.id, Some(parent))).then_some(parent)
+}

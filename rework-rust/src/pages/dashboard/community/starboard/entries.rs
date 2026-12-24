@@ -7,17 +7,14 @@ use super::{
     cards::{Card, Reader},
     overview::until_one_gets_there,
 };
-use crate::{
-    common::{format::is_discord_id, response::Failure},
-    guild::starboard::gallery,
-    pages::dashboard::shared::{
-        form_choices::{Select, SelectOption},
-        measures::PageTab,
-        member_visit::Visit,
-        page_links::query_of,
-        route_answers::{query_in, read_answer},
-        translated_texts::{text, text_with},
-    },
+use base::common::{web::response::Failure, writing::format::is_discord_id};
+use guild_starboard::gallery;
+use pages_core::dashboard::shared::{
+    answers::route_answers::{query_in, read_answer},
+    figures::measures::PageTab,
+    forms::form_choices::{Select, SelectOption},
+    page::{member_visit::Visit, page_links::query_of},
+    writing::translated_texts::{text, text_with},
 };
 
 const PERIODS: [(&str, &str); 3] = [

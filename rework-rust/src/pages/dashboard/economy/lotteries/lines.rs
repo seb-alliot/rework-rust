@@ -8,20 +8,20 @@ use super::{
     form::{Form, Kind, Known, OfferRow, PrizeRow, Start},
     labels::Labels,
 };
-use crate::{
-    common::response::Failure,
-    formulaires::{
-        lotteries::{MOST_OFFERS, MOST_PRIZES, OFFERS, PRIZES},
-        shared::page_form::{free_line, line_start},
-    },
-    guild::lotteries::listing,
-    pages::dashboard::shared::{
-        assignable_roles::AssignableRoles,
+use base::common::web::response::Failure;
+use form_shared::page_form::{free_line, line_start};
+use guild_lotteries::{
+    formulaires::{MOST_OFFERS, MOST_PRIZES, OFFERS, PRIZES},
+    listing,
+};
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    page::{
         member_visit::{Visit, render_page},
         page_links::link_to,
-        route_answers::read_answer,
-        translated_texts::{Texts, texts},
     },
+    people::assignable_roles::AssignableRoles,
+    writing::translated_texts::{Texts, texts},
 };
 
 const LINE: &str = "pages/dashboard/economy/_lottery_line.html";

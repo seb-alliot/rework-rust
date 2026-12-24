@@ -11,24 +11,28 @@ use runique::{
 };
 
 use super::{PATH, Step, StepFields, WINDOW_TEXTS, show};
-use crate::{
-    common::{request::JsonBody, response::Failure},
-    formulaires::campaigns::{CampaignAudience, CampaignDetails, free_step},
-    guild::campaigns::changes,
-    pages::dashboard::{
-        communication::answers::{ask_bot, written_by},
-        leveling::seasons::instant,
-        shared::{
+use base::common::web::{request::JsonBody, response::Failure};
+use guild_campaigns::{
+    changes,
+    formulaires::{CampaignAudience, CampaignDetails, free_step},
+};
+use page_seasons::instant;
+use pages_core::dashboard::{
+    communication::answers::{ask_bot, written_by},
+    shared::{
+        answers::route_answers::path_with,
+        forms::{
             form_choices::{self, Choice},
             htmx_forms::{
-                check_action, is_from_htmx, leaving_for, moved_to, refused, saved, saying,
-                why_refused,
+                check_action, is_from_htmx, leaving_for, moved_to, refused, saved_form,
+                why_refused, with_failure_message,
             },
+        },
+        page::{
             member_visit::{Visit, render_page},
             page_links::link_to,
-            route_answers::path_with,
-            translated_texts::{Texts, text, text_with, texts},
         },
+        writing::translated_texts::{Texts, text, text_with, texts},
     },
 };
 
@@ -212,8 +216,8 @@ async fn answer(
     }
     let page = moved_to(show(engine, visit, request).await?, &list);
     Ok(if is_window {
-        saved(page)
+        saved_form(page)
     } else {
-        saying(page, &said)
+        with_failure_message(page, &said)
     })
 }

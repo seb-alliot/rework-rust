@@ -1,7 +1,7 @@
 //! What the bot answers about the reputation.
 use runique::prelude::*;
 
-use crate::pages::dashboard::shared::role_tiers::Tier;
+use pages_core::dashboard::shared::people::role_tiers::Tier;
 
 /// `/reputation`. An older bot sends less: what it lacks is left as usual.
 #[derive(Deserialize)]

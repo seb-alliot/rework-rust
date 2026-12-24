@@ -1,0 +1,26 @@
+[package]
+name = "page_member_sheet"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+guild_members.workspace = true
+page_aegis.workspace = true
+page_planning.workspace = true
+page_sanctions.workspace = true
+page_server_analytics.workspace = true
+pages_core.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true
+chrono-tz.workspace = true
+urlencoding.workspace = true

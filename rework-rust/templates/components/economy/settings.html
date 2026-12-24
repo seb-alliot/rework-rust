@@ -2,11 +2,12 @@
    `pages/dashboard/economy/server_economy/settings.rs`; `config`, the `Config` of
    `answer.rs` next to it. One form for three routes. #}
 {% component economy_settings(settings, config, home: string, may_manage: bool, text, @csrf_token: string) %}
-{% <sent_form name="currency_rules" address={home ~ "/settings/save"} id="economy-settings" guards={true} keeps="yes" checks={true} files={true}> %}
+{% <sent_form name="game_settings" address={home ~ "/settings/save"} id="economy-settings" guards={true} keeps="yes" checks={true} files={true}> %}
     <fieldset class="settings-form stack"
               {% if not may_manage %}disabled{% endif %}>
         {% <section_card title={text.eco_activation_title} icon="power"> %}
         <div class="settings-list">
+            <input type="hidden" name="shown" value="rpgEnabled">
             {% <settings_row
                 label={text.eco_rpg_toggle_title}
                 description={text.eco_rpg_toggle_desc}
@@ -15,6 +16,7 @@
                 label={text.eco_rpg_toggle_title}
                 checked={config.rpg_enabled}
             /> }}{% </settings_row> %}
+            <input type="hidden" name="shown" value="shopEnabled">
             {% <settings_row
                 label={text.eco_shop_toggle_title}
                 description={text.eco_shop_toggle_desc}
@@ -23,6 +25,7 @@
                 label={text.eco_shop_toggle_title}
                 checked={config.shop_enabled}
             /> }}{% </settings_row> %}
+            <input type="hidden" name="shown" value="guildsEnabled">
             {% <settings_row
                 label={text.eco_guilds_toggle_title}
                 description={text.eco_guilds_toggle_desc}

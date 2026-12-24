@@ -7,12 +7,18 @@ use super::{
     case_file::{CaseFile, PastValue, Profile, Role},
     dates::{NONE, days_ago},
 };
-use crate::pages::dashboard::shared::{
-    boost_badges::BoostBadge,
-    initial_avatars::{DISCORD_IMAGES, color_of, initial_of, own_avatar},
-    local_dates::{LocalDate, Written},
-    page_links::{link_to, server_sheet},
-    translated_texts::{text, text_with},
+use pages_core::dashboard::shared::{
+    forms::form_choices::ShownTag,
+    page::page_links::{link_to, server_sheet},
+    people::{
+        boost_badges::BoostBadge,
+        identity_card::{CardFact, Picture},
+        initial_avatars::{DISCORD_IMAGES, color_of, initial_of, own_avatar},
+    },
+    writing::{
+        local_dates::{LocalDate, Written},
+        translated_texts::{text, text_with},
+    },
 };
 
 const MOST_ROLES: usize = 30;
@@ -31,62 +37,16 @@ pub struct Identity {
     /// shows the one it knew, without waiting for Discord.
     banner_from: String,
     pictures: Vec<Picture>,
-    server_tag: Option<Tag>,
+    server_tag: Option<ShownTag>,
     boost: Option<BoostBadge>,
     badges: Vec<Badge>,
-    facts: Vec<Fact>,
-}
-
-#[derive(Serialize)]
-struct Picture {
-    src: Option<String>,
-    alt: String,
-    href: Option<String>,
-    initial: String,
-    color: &'static str,
-}
-
-#[derive(Serialize)]
-struct Tag {
-    text: String,
-    badge_url: String,
-    /// The sheet of the server it comes from.
-    sheet: Option<String>,
+    facts: Vec<CardFact>,
 }
 
 #[derive(Serialize)]
 struct Badge {
     label: String,
     tone: &'static str,
-}
-
-#[derive(Serialize)]
-struct Fact {
-    label: String,
-    value: String,
-    /// In place of the value, written where the browser is.
-    date: Option<LocalDate>,
-    href: Option<String>,
-    image_url: Option<String>,
-}
-
-impl Fact {
-    fn new(label: &str, value: String) -> Self {
-        Self {
-            label: text(label),
-            value,
-            date: None,
-            href: None,
-            image_url: None,
-        }
-    }
-
-    fn day(label: &str, date: Option<&DateTime<Utc>>, zone: &Tz) -> Self {
-        Self {
-            date: date.map(|date| LocalDate::of(date, Written::Day, zone)),
-            ..Self::new(label, NONE.to_string())
-        }
-    }
 }
 
 impl Identity {
@@ -125,7 +85,7 @@ impl Identity {
                 .server_tag
                 .as_ref()
                 .filter(|tag| !tag.tag.is_empty())
-                .map(|tag| Tag {
+                .map(|tag| ShownTag {
                     sheet: server_sheet(guild_id, &tag.guild_id),
                     text: tag.tag.clone(),
                     badge_url: tag
@@ -175,7 +135,15 @@ fn badges(file: &CaseFile) -> Vec<Badge> {
     [Some(presence), bot, grade].into_iter().flatten().collect()
 }
 
-fn facts(file: &CaseFile, guild_id: &str, zone: &Tz) -> Vec<Fact> {
+/// The day alone, or nothing when it isn't known.
+fn day_fact(label: &str, date: Option<&DateTime<Utc>>, zone: &Tz) -> CardFact {
+    CardFact {
+        date: date.map(|date| LocalDate::of(date, Written::Day, zone)),
+        ..CardFact::new(label, NONE.to_string())
+    }
+}
+
+fn facts(file: &CaseFile, guild_id: &str, zone: &Tz) -> Vec<CardFact> {
     let profile = file.profile.as_ref();
     let joined = profile.and_then(|profile| profile.guild_joined_at.as_ref());
     let created = profile.and_then(|profile| profile.account_created_at.as_ref());
@@ -184,28 +152,28 @@ fn facts(file: &CaseFile, guild_id: &str, zone: &Tz) -> Vec<Fact> {
         seen.or(profile.last_message_at.as_ref())
     });
     let mut facts = vec![
-        Fact::day("mp_joined", joined, zone),
-        Fact::day("mp_account_created", created, zone),
-        Fact::new("mp_last_seen", days_ago(seen)),
+        day_fact("mp_joined", joined, zone),
+        day_fact("mp_account_created", created, zone),
+        CardFact::new("mp_last_seen", days_ago(seen)),
     ];
     let Some(invite) = &file.invite else {
         return facts;
     };
     if let Some(tag) = invite.inviter_tag.as_ref().filter(|tag| !tag.is_empty()) {
-        facts.push(Fact {
+        facts.push(CardFact {
             href: invite
                 .inviter_id
                 .as_ref()
                 .map(|id| link_to(guild_id, &format!("/members/{id}"))),
             image_url: own_avatar(invite.inviter_avatar_url.as_deref()),
-            ..Fact::new("mp_invited_by", tag.clone())
+            ..CardFact::new("mp_invited_by", tag.clone())
         });
     }
     if let Some(code) = invite.code.as_ref().filter(|code| !code.is_empty()) {
         let sheet = format!("/invitations?invite={}", urlencoding::encode(code));
-        facts.push(Fact {
+        facts.push(CardFact {
             href: Some(link_to(guild_id, &sheet)),
-            ..Fact::new("mcm_invite_code", code.clone())
+            ..CardFact::new("mcm_invite_code", code.clone())
         });
     }
     facts

@@ -12,19 +12,23 @@ use runique::{
 };
 
 use super::{ALL, Asked, PATH, form, load, show};
-use crate::{
-    bot::relay::Refusal,
-    common::response::Failure,
-    formulaires::leveling::{PrizeLine, PrizeList, REWARDS, SeasonDetails},
-    guild::{access::Own, leveling::seasons},
-    pages::dashboard::shared::{
-        htmx_forms::{check_action, is_from_htmx, moved_to, refused},
-        member_visit::{Visit, render_page},
-        page_links::link_to,
+use base::{bot::relay::Refusal, common::web::response::Failure};
+use guild_core::access::Own;
+use guild_leveling::{
+    formulaires::{PrizeLine, PrizeList, REWARDS, SeasonDetails},
+    ranked_seasons::seasons,
+};
+use pages_core::dashboard::shared::{
+    answers::{
         refusal_texts,
         route_answers::{path_with, read_answer_or_why},
-        translated_texts::{Texts, texts},
     },
+    forms::htmx_forms::{check_action, is_from_htmx, moved_to, refused},
+    page::{
+        member_visit::{Visit, render_page},
+        page_links::link_to,
+    },
+    writing::translated_texts::{Texts, texts},
 };
 
 /// A line of the form alone.
@@ -51,7 +55,7 @@ pub async fn save_season(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let Some(answer) = loaded.answer.as_ref() else {
-        let why = refusal_texts::why(StatusCode::BAD_GATEWAY.into());
+        let why = refusal_texts::refusal_text(StatusCode::BAD_GATEWAY.into());
         let failure = Failure::refused(StatusCode::BAD_GATEWAY, &why);
         let here = asked.address(visit.guild_id());
         return Ok(refused(&request, failure, &here).await);
@@ -61,7 +65,7 @@ pub async fn save_season(
         let refusal = known_refusal("sea_not_editable");
         return Ok(refused(&request, refusal, &all_of(&visit)).await);
     }
-    let sent = form::sent(&request, edited, &loaded.reader(answer));
+    let sent = form::sent_form(&request, edited, &loaded.reader(answer));
     let mut form = match ValidationForm::try_form(sent, &request).await {
         Ok(form) => form.into_form(),
         Err(form) => return show(&visit, request, &asked, loaded, Some(form)).await,
@@ -92,14 +96,16 @@ pub async fn save_season(
         .as_ref()
         .is_some_and(|season| Some(&season.id) == asked.edit.as_ref());
     if let Err(refusal) = visit.send_to_bot(method, &path, &Value::Object(body)).await {
-        form.forms_mut().errors.push(refusal_texts::why(refusal));
+        form.forms_mut()
+            .errors
+            .push(refusal_texts::refusal_text(refusal));
         return show(&visit, request, &asked, loaded, Some(form)).await;
     }
     let after = Asked {
         tab: (!is_running).then(|| ALL.to_string()),
         ..Asked::default()
     };
-    done(&engine, &visit, request, &after).await
+    show_page_again(&engine, &visit, request, &after).await
 }
 
 /// `POST /seasons/{season_id}/{change}`: `start`, `end`, `retry` its rewards or
@@ -141,10 +147,10 @@ pub async fn change_season(
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     if let Err(refusal) = changed {
-        let failure = Failure::refused(refusal.status, &refusal_texts::why(refusal));
+        let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
         return Ok(refused(&request, failure, &asked.address(visit.guild_id())).await);
     }
-    done(&engine, &visit, request, &asked).await
+    show_page_again(&engine, &visit, request, &asked).await
 }
 
 async fn tell_bot(visit: &Visit, path: &str) -> Result<Value, Refusal> {
@@ -152,7 +158,7 @@ async fn tell_bot(visit: &Visit, path: &str) -> Result<Value, Refusal> {
 }
 
 /// The page once it is written, at the address `asked` gives.
-async fn done(
+async fn show_page_again(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
@@ -220,7 +226,7 @@ fn all_of(visit: &Visit) -> String {
 fn known_refusal(code: &str) -> Failure {
     let mut refusal = Refusal::from(StatusCode::NOT_FOUND);
     refusal.code = Some(code.to_string());
-    Failure::refused(StatusCode::NOT_FOUND, &refusal_texts::why(refusal))
+    Failure::refused(StatusCode::NOT_FOUND, &refusal_texts::refusal_text(refusal))
 }
 
 /// The instant of a time written on the clock of the server. One that the change

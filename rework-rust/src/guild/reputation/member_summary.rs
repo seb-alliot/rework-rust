@@ -6,16 +6,16 @@ use sea_orm::Condition;
 use sea_query::{Asterisk, ExprTrait, Func};
 
 use super::{PICTURE, REPUTATION};
-use crate::{
+use base::{
     common::{
-        db::now,
-        format::{is_discord_id, iso_date},
-        response::Failure,
+        database::db::now,
+        web::response::Failure,
+        writing::format::{is_discord_id, iso_date},
     },
-    discord::identities,
-    entities::reputation_vote::{Column, Entity, ReputationVoteKind},
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
+    discord::people::identities,
 };
+use entities::reputation_vote::{Column, Entity, ReputationVoteKind};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const RECENT_DAYS: i64 = 7;
 const LATEST: u64 = 5;
@@ -105,7 +105,7 @@ pub async fn read(
                 "kind": kind,
                 "value": vote.value,
                 "giverId": vote.giver_id,
-                "giverName": identities::shown_of(&known, &vote.giver_id).0,
+                "giverName": identities::name_and_picture(&known, &vote.giver_id).0,
                 "reason": vote.reason,
                 "createdAt": iso_date(&vote.created_at),
             })

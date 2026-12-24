@@ -6,7 +6,7 @@ use super::{
     answer::{Answer, Listed, Status},
     labels::{phase_summary, status_of, text_of},
 };
-use crate::pages::dashboard::shared::translated_texts::{day_and_time, text, text_with};
+use pages_core::dashboard::shared::writing::translated_texts::{day_and_time, text, text_with};
 
 #[derive(Serialize)]
 pub struct List {

@@ -1,0 +1,148 @@
+//! Counting the active members again.
+use chrono::TimeDelta;
+use runique::prelude::{serde_json::json, *};
+
+use super::{
+    Doing, JOURNAL, STATUSES, counted, enter, present,
+    settings::{Settings, save},
+};
+use base::{
+    cache::shared_with_bot::forget_server_at_once,
+    common::{database::db::now, web::response::Failure},
+};
+use entities::{ghost_analyzer_config as settings, member_profile as profile};
+use guild_core::{access::Own, journal, network::data_server};
+
+/// Profiles updated by one query: a larger list of identifiers slows it down.
+const MOST_UPDATED_AT_ONCE: usize = 1_000;
+
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Status {
+    Active,
+    Spectator,
+    Inactive,
+    New,
+}
+
+impl Status {
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            Self::Active => "ACTIVE",
+            Self::Spectator => "SPECTATOR",
+            Self::Inactive => "INACTIVE",
+            Self::New => "NEW",
+        }
+    }
+}
+
+/// What tells when a member last showed up.
+type Activity = (
+    String,
+    Option<NaiveDateTime>,
+    NaiveDateTime,
+    Option<NaiveDateTime>,
+    Option<NaiveDateTime>,
+    Option<NaiveDateTime>,
+    Option<NaiveDateTime>,
+    Option<NaiveDateTime>,
+);
+
+/// `POST /ghost-members/recompute`: gives every member of the server their
+/// status again.
+pub async fn recompute(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member, Doing::Writing).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+
+    let settings = Settings::of(db, &data_id).await?;
+    let at = now();
+    let members: Vec<Activity> = present(&data_id)
+        .select_only()
+        .columns([
+            profile::Column::UserId,
+            profile::Column::GuildJoinedAt,
+            profile::Column::FirstSeenAt,
+            profile::Column::LastMessageAt,
+            profile::Column::VoiceLastJoinedAt,
+            profile::Column::VoiceLastLeftAt,
+            profile::Column::LastReactionAt,
+            profile::Column::LastDashboardLoginAt,
+        ])
+        .into_tuple()
+        .all(db)
+        .await?;
+
+    let mut by_status: [Vec<&str>; 4] = Default::default();
+    for activity in &members {
+        let status = status_of(activity, &settings, at);
+        let place = STATUSES.iter().position(|known| *known == status);
+        by_status[place.unwrap_or_default()].push(&activity.0);
+    }
+    for (status, having) in STATUSES.iter().zip(&by_status) {
+        for some in having.chunks(MOST_UPDATED_AT_ONCE) {
+            profile::Entity::update_many()
+                .col_expr(profile::Column::GhostStatus, Expr::value(status.name()))
+                .col_expr(profile::Column::GhostComputedAt, Expr::value(at))
+                .col_expr(profile::Column::UpdatedAt, Expr::value(at))
+                .filter(profile::Column::GuildId.eq(data_id.as_str()))
+                .filter(profile::Column::UserId.is_in(some.iter().copied()))
+                .exec(db)
+                .await?;
+        }
+    }
+    let computed = settings::ActiveModel {
+        last_computed_at: Set(Some(at)),
+        ..Default::default()
+    };
+    save(db, &data_id, computed).await?;
+
+    let [active, spectators, inactive, new] = by_status.map(|having| having.len() as i64);
+    let entry = journal::Entry {
+        module: JOURNAL,
+        action: "Recalcul Ghost Members",
+        details: &format!(
+            "Actifs: {active}, spectateurs: {spectators}, inactifs: {inactive}, récents: {new}."
+        ),
+        kind: "Manuel",
+        channel_id: None,
+    };
+    journal::note(db, &member, entry).await;
+    let counts = counted([active, spectators, inactive, new]);
+    forget_server_at_once(&engine, &member.guild_id).await;
+    Ok(Json(json!({ "counts": counts })).into_response())
+}
+
+/// The days, and parts of a day, from `since` to `at`.
+fn days_between(since: NaiveDateTime, at: NaiveDateTime) -> f64 {
+    (at - since).num_milliseconds() as f64 / TimeDelta::days(1).num_milliseconds() as f64
+}
+
+/// In this order: arrived within the days of grace, wrote lately, was lately in
+/// a voice channel, reacted or opened the dashboard, and else shows no sign.
+fn status_of(activity: &Activity, settings: &Settings, at: NaiveDateTime) -> Status {
+    let (_, joined_at, first_seen_at, last_message_at, voice_joined, voice_left, reacted, logged) =
+        activity;
+    let arrived_at = joined_at.unwrap_or(*first_seen_at);
+    if days_between(arrived_at, at) < f64::from(settings.grace_period_days) {
+        return Status::New;
+    }
+    let wrote_lately = last_message_at
+        .is_some_and(|wrote| days_between(wrote, at) <= f64::from(settings.inactive_days));
+    if wrote_lately {
+        return Status::Active;
+    }
+    let last_silent_sign = [voice_joined, voice_left, reacted, logged]
+        .into_iter()
+        .flatten()
+        .max();
+    let showed_up_lately = last_silent_sign
+        .is_some_and(|sign| days_between(*sign, at) <= f64::from(settings.spectator_window_days));
+    if showed_up_lately {
+        Status::Spectator
+    } else {
+        Status::Inactive
+    }
+}

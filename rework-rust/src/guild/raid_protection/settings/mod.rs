@@ -1,0 +1,89 @@
+//! `/raid-protection`: how the server defends itself against raids, and what
+//! waits for the staff: reports, invitations, known scam images.
+//!
+//! The settings are the server's own, even inside a network. A page writes them
+//! with a form of the table (`formulaires::security::ServerFilters`), between
+//! `check_write` and `written`, or with `change`.
+mod settings_changes;
+mod shown_settings;
+
+use runique::{
+    prelude::{serde_json::json, *},
+    utils::aliases::ADb,
+};
+use sea_orm::Condition;
+
+use super::{Doing, enter};
+use base::common::{database::db::now, web::response::Failure};
+use entities::{
+    invite_approval_request as invite_request, raid_protection_config as settings,
+    scam_image_hash as scam_image,
+};
+use guild_core::{
+    access::{InGuild, Own},
+    network::data_server,
+};
+use shown_settings::{report_stats, settings_as_json};
+
+pub use settings_changes::{change, check_write, configure, tell_settings_changed};
+
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member, Doing::Reading).await?;
+    let guild_id = member.guild_id.as_str();
+    let data_id = data_server(db, guild_id).await;
+
+    let (settings, report_stats, pending_invites, scam_images) = tokio::try_join!(
+        of_server(db, guild_id),
+        report_stats(db, &data_id),
+        invite_request::Entity::find()
+            .filter(invite_request::Column::GuildId.eq(guild_id))
+            .filter(invite_request::Column::Status.eq("PENDING"))
+            .count(db),
+        scam_image::Entity::find()
+            .filter(
+                Condition::any()
+                    .add(scam_image::Column::GuildId.eq(data_id.as_str()))
+                    .add(scam_image::Column::GuildId.is_null()),
+            )
+            .count(db),
+    )?;
+    let answer = json!({
+        "config": settings_as_json(&settings),
+        "reportStats": report_stats,
+        "pendingInvites": pending_invites,
+        "scamImageCount": scam_images,
+    });
+    Ok(Json(answer).into_response())
+}
+
+/// The row of the server, for a page that shows some of its settings.
+pub async fn settings_of_server(db: &ADb, member: &InGuild) -> Result<settings::Model, Failure> {
+    enter(db, member, Doing::Reading).await?;
+    Ok(of_server(db, &member.guild_id).await?)
+}
+
+/// The settings of the server, written with every switch off the first time
+/// the page opens: nothing changes in what the bot does.
+pub async fn of_server(db: &ADb, guild_id: &str) -> Result<settings::Model, DbErr> {
+    if let Some(saved) = settings::Entity::find_by_id(guild_id).one(db).await? {
+        return Ok(saved);
+    }
+    let first = settings::ActiveModel {
+        guild_id: Set(guild_id.to_owned()),
+        created_at: Set(now()),
+        updated_at: Set(now()),
+        ..Default::default()
+    };
+    settings::Entity::insert_many([first])
+        .on_conflict_do_nothing()
+        .exec_without_returning(db)
+        .await?;
+    settings::Entity::find_by_id(guild_id)
+        .one(db)
+        .await?
+        .ok_or_else(|| DbErr::RecordNotFound(format!("raid_protection_configs {guild_id}")))
+}

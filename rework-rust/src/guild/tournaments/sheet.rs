@@ -1,5 +1,8 @@
 //! `GET /tournaments/{tournament_id}`: one tournament, its entrants, its
 //! waiting list and its board.
+use crate::board::Board;
+use crate::board::draw::Draw;
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
@@ -8,16 +11,20 @@ use super::{
     board::{Schedule, phases},
     loading::load,
 };
-use crate::{
-    common::{format::iso_date, name_order::place_of, response::Failure, whole_row::whole_row},
-    discord::present_members::{Known, known_members, usual_picture},
-    entities::{
-        tournament::{Column, Entity},
-        tournament_match_slot as slot, tournament_team as team, tournament_team_member as player,
-        tournament_waiter as waiter,
+use base::{
+    common::{
+        database::whole_row::whole_row,
+        web::response::Failure,
+        writing::{format::iso_date, name_order::place_of},
     },
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
+    discord::people::present_members::{Known, known_members, usual_picture},
 };
+use entities::{
+    tournament::{Column, Entity},
+    tournament_match_slot as slot, tournament_team as team, tournament_team_member as player,
+    tournament_waiter as waiter,
+};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 64;
@@ -43,7 +50,7 @@ async fn teams(db: &ADb, tournament_id: &str) -> Result<HashMap<String, Team>, D
     let mut players_of: HashMap<String, Vec<Value>> = HashMap::new();
     for player in players {
         let line = json!({ "userId": player.user_id, "name": player.name });
-        let team_id = player.team_id.to_string();
+        let team_id = player.team_id.clone();
         players_of.entry(team_id).or_default().push(line);
     }
     Ok(teams
@@ -51,7 +58,7 @@ async fn teams(db: &ADb, tournament_id: &str) -> Result<HashMap<String, Team>, D
         .filter_map(|team| {
             let players = players_of.remove(team.id.as_str()).unwrap_or_default();
             let code = team.code;
-            Some((team.entrant_id?.to_string(), Team { code, players }))
+            Some((team.entrant_id?, Team { code, players }))
         })
         .collect())
 }
@@ -62,6 +69,35 @@ fn picture(user_id: &str, known: &HashMap<String, Known>) -> Option<String> {
     who.shown_here().or(who.account_here())?;
     let own = who.picture_here().filter(|picture| !picture.is_empty());
     Some(own.map_or_else(|| usual_picture(user_id), str::to_string))
+}
+
+#[derive(Serialize)]
+pub struct SheetAnswer<'a> {
+    pub tournament: Value,
+    pub entrants: Vec<ShownParticipant<'a>>,
+    pub waiters: Vec<ListedWaiter<'a>>,
+    pub board: &'a Board,
+    pub draw: Option<&'a Draw>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedWaiter<'a> {
+    pub user_id: &'a str,
+    pub name: &'a str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownParticipant<'a> {
+    pub id: &'a str,
+    pub user_id: Option<&'a str>,
+    pub name: &'a str,
+    pub seed: i64,
+    pub avatar_url: Option<String>,
+    pub withdrawn: bool,
+    pub members: Vec<Value>,
+    pub team_code: Option<String>,
 }
 
 /// `GET /tournaments/{tournament_id}`.
@@ -125,7 +161,7 @@ pub async fn read(
         .collect();
     let known = known_members(db, guild_id, &user_ids, PICTURE).await?;
     let sees_codes = member.access.can_manage_settings();
-    let entrants: Vec<Value> = loaded
+    let entrants: Vec<_> = loaded
         .entrants
         .iter()
         .map(|entrant| {
@@ -134,32 +170,33 @@ pub async fn read(
             let (code, players) = teams
                 .remove(id)
                 .map_or((None, Vec::new()), |team| (Some(team.code), team.players));
-            json!({
-                "id": id,
-                "userId": user_id,
-                "name": entrant.name,
-                // 0 for a name not drawn yet.
-                "seed": loaded.board.seed_of(id).unwrap_or(0),
-                "avatarUrl": user_id.and_then(|user_id| picture(user_id, &known)),
-                "withdrawn": entrant.withdrawn_at.is_some(),
-                "members": players,
-                // Whoever has the code gets into the team.
-                "teamCode": code.filter(|_| sees_codes),
-            })
+            ShownParticipant {
+                id,
+                user_id,
+                name: &entrant.name,
+                seed: loaded.board.seed_of(id).unwrap_or(0),
+                avatar_url: user_id.and_then(|user_id| picture(user_id, &known)),
+                withdrawn: entrant.withdrawn_at.is_some(),
+                members: players,
+                team_code: code.filter(|_| sees_codes),
+            }
         })
         .collect();
-    let waiters: Vec<Value> = waiters
+    let waiters: Vec<_> = waiters
         .iter()
-        .map(|waiter| json!({ "userId": waiter.user_id, "name": waiter.name }))
+        .map(|waiter| ListedWaiter {
+            user_id: &waiter.user_id,
+            name: &waiter.name,
+        })
         .collect();
     let mut shown = whole_row(&tournament);
     shown["phases"] = json!(phases::read(&tournament.phases));
-    Ok(Json(json!({
-        "tournament": shown,
-        "entrants": entrants,
-        "waiters": waiters,
-        "board": loaded.board,
-        "draw": loaded.draw,
-    }))
+    Ok(Json(SheetAnswer {
+        tournament: shown,
+        entrants,
+        waiters,
+        board: &loaded.board,
+        draw: loaded.draw.as_ref(),
+    })
     .into_response())
 }

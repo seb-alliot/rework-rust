@@ -1,4 +1,6 @@
 //! `/giveaways/templates`: the draws kept ready to run again.
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::Map;
 use runique::prelude::serde_json::{Value, json};
 use runique::{
     db::sql_dialect::like_pattern,
@@ -9,55 +11,69 @@ use runique::{
 use sea_orm::{ActiveValue, Condition};
 
 use super::{Doing, appearance, enter, entry_conditions, note};
-use crate::{
+use crate::formulaires::GiveawayTemplate;
+use base::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{
-        format::is_discord_id,
-        request::JsonBody,
-        response::Failure,
-        sent_values::{clamped, length, text},
-    },
-    entities::{
-        giveaway_config_preset as preset,
-        giveaway_template::{ActiveModel, Column, Entity, Model},
-        rpg_item as item,
-    },
-    guild::access::{InGuild, Own},
+    common::web::{request::JsonBody, response::Failure},
 };
+use entities::{
+    giveaway_config_preset as preset,
+    giveaway_template::{ActiveModel, Column, Entity, Model},
+    rpg_item as item,
+};
+use guild_core::access::{InGuild, Own};
 
 #[derive(Deserialize)]
 pub struct TemplateInPath {
     template_id: String,
 }
 
-/// The longest a draw may last, in minutes: a year.
-const LONGEST_DRAW: i32 = 525_600;
-const MOST_REWARDS: i32 = 1_000_000;
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownTemplate<'a> {
+    pub id: &'a str,
+    pub guild_id: &'a str,
+    pub name: &'a str,
+    pub prize: &'a str,
+    pub description: Option<&'a str>,
+    pub winner_count: i32,
+    pub duration_minutes: i32,
+    pub channel_id: Option<&'a str>,
+    pub rpg_xp: i32,
+    pub rpg_coins: i32,
+    pub rpg_item_id: Option<&'a str>,
+    pub need_validation: bool,
+    pub ignore_bonuses: bool,
+    pub conditions: Option<Vec<Value>>,
+    pub create_discord_event: bool,
+    pub style_overrides: Map<String, Value>,
+    pub preset_id: Option<&'a str>,
+}
 
 /// A template as the page reads it. What it stores is read again as the bot
 /// reads it: a condition or a look that can no longer be used is left out.
-fn shown(row: &Model) -> Value {
+fn template_as_json(row: &Model) -> ShownTemplate<'_> {
     let conditions = row.conditions.as_ref().filter(|stored| !stored.is_null());
     let look = row.style_overrides.as_ref().unwrap_or(&Value::Null);
-    json!({
-        "id": row.id,
-        "guildId": row.guild_id,
-        "name": row.name,
-        "prize": row.prize,
-        "description": row.description,
-        "winnerCount": row.winner_count,
-        "durationMinutes": row.duration_minutes,
-        "channelId": row.channel_id,
-        "rpgXp": row.rpg_xp,
-        "rpgCoins": row.rpg_coins,
-        "rpgItemId": row.rpg_item_id,
-        "needValidation": row.need_validation,
-        "ignoreBonuses": row.ignore_bonuses,
-        "conditions": conditions.map(entry_conditions::usable),
-        "createDiscordEvent": row.create_discord_event,
-        "styleOverrides": appearance::kept(look),
-        "presetId": row.preset_id,
-    })
+    ShownTemplate {
+        id: &row.id,
+        guild_id: &row.guild_id,
+        name: &row.name,
+        prize: &row.prize,
+        description: row.description.as_deref(),
+        winner_count: row.winner_count,
+        duration_minutes: row.duration_minutes,
+        channel_id: row.channel_id.as_deref(),
+        rpg_xp: row.rpg_xp,
+        rpg_coins: row.rpg_coins,
+        rpg_item_id: row.rpg_item_id.as_deref(),
+        need_validation: row.need_validation,
+        ignore_bonuses: row.ignore_bonuses,
+        conditions: conditions.map(entry_conditions::usable),
+        create_discord_event: row.create_discord_event,
+        style_overrides: appearance::usable_appearance(look),
+        preset_id: row.preset_id.as_deref(),
+    }
 }
 
 /// The bot answers 400 to whatever keeps a template from being written.
@@ -70,29 +86,16 @@ fn not_written(cause: DbErr) -> Failure {
     refused("api.giveaway_template_not_written")
 }
 
-/// A text of `longest` letters at most; a longer one counts as none.
-fn short(sent: Option<&Value>, longest: usize) -> Option<String> {
-    let text = text(sent);
-    (!text.is_empty() && length(text) <= longest).then(|| text.to_string())
-}
-
-/// What the page sends of a template, checked; `NotSet` for the saved
-/// configuration it goes with when it isn't named: correcting a template
-/// doesn't part it from that one.
+/// What the page sends of a template, checked.
 fn sent_template(sent: &Value) -> Result<ActiveModel, Failure> {
     if !sent.is_object() && !sent.is_array() {
         return Err(refused("api.request_body_invalid"));
     }
-    let of = |name: &str| sent.get(name);
-    let is_on = |name: &str| of(name) == Some(&Value::Bool(true));
-    let name = short(of("name"), 80);
-    let name = name.ok_or_else(|| refused("api.giveaway_template_name_invalid"))?;
-    let prize = short(of("prize"), 200);
-    let prize = prize.ok_or_else(|| refused("api.giveaway_template_prize_invalid"))?;
+    let template = GiveawayTemplate::read(sent)?;
     // None: the template follows the conditions of the server.
-    let conditions = match of("conditions").filter(|sent| !sent.is_null()) {
+    let conditions = match sent.get("conditions").filter(|sent| !sent.is_null()) {
         None => None,
-        Some(sent) => match entry_conditions::sorted_out(sent) {
+        Some(sent) => match entry_conditions::usable_conditions(sent) {
             (conditions, 0) => Some(Value::Array(conditions)),
             (_, refused) => {
                 let refused = refused.to_string();
@@ -101,27 +104,11 @@ fn sent_template(sent: &Value) -> Result<ActiveModel, Failure> {
             }
         },
     };
-    let channel_id = of("channelId").and_then(Value::as_str);
-    let look = of("styleOverrides").unwrap_or(&Value::Null);
+    let look = sent.get("styleOverrides").unwrap_or(&Value::Null);
     Ok(ActiveModel {
-        name: Set(name),
-        prize: Set(prize),
-        description: Set(short(of("description"), 2_000)),
-        winner_count: Set(clamped(of("winnerCount"), 1..=20, 1)),
-        duration_minutes: Set(clamped(of("durationMinutes"), 1..=LONGEST_DRAW, 1_440)),
-        channel_id: Set(channel_id
-            .filter(|id| is_discord_id(id))
-            .map(str::to_string)),
-        rpg_xp: Set(clamped(of("rpgXp"), 0..=MOST_REWARDS, 0)),
-        rpg_coins: Set(clamped(of("rpgCoins"), 0..=MOST_REWARDS, 0)),
-        rpg_item_id: Set(short(of("rpgItemId"), 100)),
-        need_validation: Set(is_on("needValidation")),
-        ignore_bonuses: Set(is_on("ignoreBonuses")),
         conditions: Set(conditions),
-        create_discord_event: Set(is_on("createDiscordEvent")),
-        style_overrides: Set(Some(Value::Object(appearance::kept(look)))),
-        preset_id: of("presetId").map_or(NotSet, |sent| Set(short(Some(sent), 100))),
-        ..Default::default()
+        style_overrides: Set(Some(Value::Object(appearance::usable_appearance(look)))),
+        ..template
     })
 }
 
@@ -181,6 +168,11 @@ fn chosen(value: &ActiveValue<Option<String>>) -> Option<&str> {
     }
 }
 
+#[derive(Serialize)]
+pub struct TemplateAnswer<'a> {
+    pub template: ShownTemplate<'a>,
+}
+
 /// `POST /giveaways/templates`.
 pub async fn add(
     Extension(engine): Extension<AEngine>,
@@ -197,7 +189,15 @@ pub async fn add(
     let details = format!("Modèle « {} » : {}", template.name, template.prize);
     note(db, &member, "Modèle de giveaway créé", &details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "template": shown(&template) })).into_response())
+    Ok(Json(TemplateAnswer {
+        template: template_as_json(&template),
+    })
+    .into_response())
+}
+
+#[derive(Serialize)]
+pub struct ChangeTemplateAnswer<'a> {
+    pub template: ShownTemplate<'a>,
 }
 
 /// `PUT /giveaways/templates/{template_id}`: what is left out takes its usual
@@ -224,7 +224,10 @@ pub async fn change(
     let details = format!("Modèle « {} » : {}", template.name, template.prize);
     note(db, &member, "Modèle de giveaway modifié", &details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "template": shown(&template) })).into_response())
+    Ok(Json(ChangeTemplateAnswer {
+        template: template_as_json(&template),
+    })
+    .into_response())
 }
 
 /// `DELETE /giveaways/templates/{template_id}`.
@@ -249,6 +252,11 @@ pub async fn remove(
     Ok(Json(json!({ "success": true })).into_response())
 }
 
+#[derive(Serialize)]
+pub struct TemplatesAnswer<'a> {
+    pub templates: Vec<ShownTemplate<'a>>,
+}
+
 /// `GET /giveaways/templates`: by name.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -263,6 +271,6 @@ pub async fn read(
         .all(db)
         .await?;
 
-    let templates: Vec<Value> = rows.iter().map(shown).collect();
-    Ok(Json(json!({ "templates": templates })).into_response())
+    let templates: Vec<_> = rows.iter().map(template_as_json).collect();
+    Ok(Json(TemplatesAnswer { templates }).into_response())
 }

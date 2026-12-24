@@ -9,22 +9,22 @@ use runique::{
 };
 
 use super::{Asked, PATH, Tab, show};
-use crate::{
-    common::response::Failure,
-    formulaires::fun::{EmojiRiddle, FunSettings},
-    guild::fun::{emoji_riddles, restarts, settings_changes},
-    pages::dashboard::{
-        community::bot_deeds::refused_by,
-        shared::{
-            htmx_forms::{
-                check_action, is_from_htmx, moved_to, refused, saying, telling_in_page, why_refused,
-            },
-            member_visit::Visit,
-            opened_page::OpenedPage,
-            page_links::link_to,
-            route_answers::{path_with, read_answer_or_why},
-            translated_texts::text,
+use base::common::web::response::Failure;
+use guild_fun::{
+    emoji_riddles,
+    formulaires::{EmojiRiddle, FunSettings},
+    restarts, settings_changes,
+};
+use pages_core::dashboard::{
+    community::bot_deeds::refused_by,
+    shared::{
+        answers::route_answers::{path_with, read_answer_or_why},
+        forms::htmx_forms::{
+            check_action, is_from_htmx, moved_to, refused, telling_in_page, why_refused,
+            with_failure_message,
         },
+        page::{member_visit::Visit, opened_page::OpenedPage, page_links::link_to},
+        writing::translated_texts::text,
     },
 };
 
@@ -76,9 +76,13 @@ pub async fn switch_given_riddles(
 async fn change(visit: &Visit, sent: Value) -> Result<Value, Failure> {
     let request = visit.request_with(Method::PATCH, PATH, &sent);
     let member = visit.member.clone();
-    read_answer_or_why::<Value>(settings_changes::write(visit.engine(), member, request))
-        .await
-        .map_err(refused_by)
+    read_answer_or_why::<Value>(settings_changes::save_settings(
+        visit.engine(),
+        member,
+        request,
+    ))
+    .await
+    .map_err(refused_by)
 }
 
 /// `POST /fun/games/{game}/restart`
@@ -210,7 +214,7 @@ async fn show_riddles(
         return Ok(Redirect::to(&here).into_response());
     }
     let page = show(engine, visit, request, RIDDLES, &asked).await?;
-    Ok(moved_to(saying(page, &said), &here))
+    Ok(moved_to(with_failure_message(page, &said), &here))
 }
 
 /// The tab the form was sent from, which says `said`, and `notified` in a

@@ -4,12 +4,10 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use super::REACTION_ROLES;
-use crate::{
-    cache::server_language,
-    common::response::Failure,
-    discord::server,
-    guild::{access::InGuild, features::sections::Sections, language},
+use base::{
+    cache::server_language, common::web::response::Failure, discord::server_content::server,
 };
+use guild_core::{access::InGuild, features::sections::Sections, language};
 
 struct Preset {
     key: &'static str,

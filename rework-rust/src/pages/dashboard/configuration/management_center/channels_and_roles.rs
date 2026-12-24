@@ -8,14 +8,13 @@ use super::{
     feature_groups::{self, Group},
     saved_settings::SavedSettings,
 };
-use crate::formulaires::management_center::ALERTING;
-use crate::pages::dashboard::{
+use formulaires::management_center::ALERTING;
+use pages_core::dashboard::{
     layout::page_frame,
     shared::{
-        form_choices::{self, Choice, keeping},
-        member_visit::Visit,
-        page_links::link_to,
-        translated_texts::{text, text_with},
+        forms::form_choices::{self, Choice, with_missing_choices},
+        page::{member_visit::Visit, page_links::link_to},
+        writing::translated_texts::{text, text_with},
     },
 };
 
@@ -96,7 +95,7 @@ impl ChannelsAndRoles {
         let own_channel = opened.map_or(&nothing, |feature| &feature.channel_id);
         let own_role = opened.map_or(&nothing, |feature| &feature.notification_role_id);
         Self {
-            channel_choices: keeping(
+            channel_choices: with_missing_choices(
                 channels.unwrap_or_default(),
                 &[
                     &saved.log_channel,
@@ -110,12 +109,12 @@ impl ChannelsAndRoles {
                 ],
                 "#",
             ),
-            voice_choices: keeping(
+            voice_choices: with_missing_choices(
                 voice.unwrap_or_default(),
                 &[&saved.meeting_voice_channel],
                 "#",
             ),
-            role_choices: keeping(
+            role_choices: with_missing_choices(
                 roles.unwrap_or_default(),
                 &[
                     &saved.moderator_role,

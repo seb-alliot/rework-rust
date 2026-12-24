@@ -3,10 +3,10 @@
 use runique::prelude::*;
 
 use super::answer::{MenuPage, Step, Thread, USUAL_COLOR, USUAL_DELAY};
-use crate::pages::dashboard::shared::{
-    form_choices::{Choice, Select, SelectOption, keeping},
-    member_visit::Visit,
-    translated_texts::{Texts, text, texts},
+use pages_core::dashboard::shared::{
+    forms::form_choices::{Choice, Select, SelectOption, with_missing_choices},
+    page::member_visit::Visit,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 /// The bot's own limits.
@@ -160,7 +160,7 @@ pub fn load(visit: &Visit, saved: Thread, channels: Vec<Choice>, roles: Vec<Choi
     ThreadTab {
         is_on: saved.enabled,
         channel_id: saved.channel_id.clone().unwrap_or_default(),
-        channels: keeping(channels, &kept, "#"),
+        channels: with_missing_choices(channels, &kept, "#"),
         modes: [
             pick("public", "announcements_thread_mode_public"),
             pick("private", "announcements_thread_mode_private"),
@@ -215,7 +215,7 @@ pub fn load(visit: &Visit, saved: Thread, channels: Vec<Choice>, roles: Vec<Choi
         most_steps: MOST_STEPS,
         pages,
         most_pages: MOST_PAGES,
-        roles: keeping(roles, &given, "@"),
+        roles: with_missing_choices(roles, &given, "@"),
         form_texts: texts(FORM_TEXTS),
     }
 }

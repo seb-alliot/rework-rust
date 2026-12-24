@@ -2,7 +2,7 @@
 //! which the bot applies when it saves them.
 use runique::prelude::*;
 
-pub use crate::formulaires::drops::{
+pub use guild_drops::formulaires::{
     ALL_SHARES as ITEM_WEIGHT_TOTAL, ITEM_KIND as ITEM, MOST_ITEMS as ITEM_POOL_MOST,
 };
 
@@ -12,19 +12,19 @@ pub struct Range {
     pub max: i64,
 }
 
-const fn range(min: i64, max: i64) -> Range {
+const fn allowed_range(min: i64, max: i64) -> Range {
     Range { min, max }
 }
 
-pub const INTERVAL_MINUTES: Range = range(5, 10_080);
-pub const AMOUNT: Range = range(1, 1_000_000);
-pub const ITEM_QUANTITY: Range = range(1, 10);
-pub const RACE_WINNERS: Range = range(2, 50);
-pub const WINDOW_MINUTES: Range = range(5, 1_440);
-pub const LIFETIME_MINUTES: Range = range(5, 1_440);
-pub const ACTIVITY_MESSAGES: Range = range(1, 50);
-pub const ACTIVITY_WINDOW_MINUTES: Range = range(5, 120);
-pub const ITEM_WEIGHT: Range = range(1, 100);
+pub const INTERVAL_MINUTES: Range = allowed_range(5, 10_080);
+pub const AMOUNT: Range = allowed_range(1, 1_000_000);
+pub const ITEM_QUANTITY: Range = allowed_range(1, 10);
+pub const RACE_WINNERS: Range = allowed_range(2, 50);
+pub const WINDOW_MINUTES: Range = allowed_range(5, 1_440);
+pub const LIFETIME_MINUTES: Range = allowed_range(5, 1_440);
+pub const ACTIVITY_MESSAGES: Range = allowed_range(1, 50);
+pub const ACTIVITY_WINDOW_MINUTES: Range = allowed_range(5, 120);
+pub const ITEM_WEIGHT: Range = allowed_range(1, 100);
 pub const CLAIM_DAILY_MOST: i64 = 100;
 pub const CLAIM_MEMBER_DAYS_MOST: i64 = 365;
 /// The catalogue is searched from that many items.
@@ -87,11 +87,11 @@ pub fn amounts_of(kind: &str) -> Range {
 /// What a kind gives until the server sets it.
 pub fn usual_amounts(kind: &str) -> Range {
     match kind {
-        "XP" => range(50, 250),
-        "RPG_XP" => range(25, 150),
-        "CLAN_POINTS" => range(10, 60),
-        "COINS" => range(50, 300),
-        _ => range(1, 1),
+        "XP" => allowed_range(50, 250),
+        "RPG_XP" => allowed_range(25, 150),
+        "CLAN_POINTS" => allowed_range(10, 60),
+        "COINS" => allowed_range(50, 300),
+        _ => allowed_range(1, 1),
     }
 }
 

@@ -3,10 +3,8 @@
 //! answers there are and which server the member is really on).
 use runique::{prelude::*, translation::t};
 
-use crate::{
-    entities::broadcast_poll_vote,
-    formulaires::shared::{leave_labels_to_page, sent_in_camel_case},
-};
+use entities::broadcast_poll_vote;
+use form_shared::{leave_labels_to_page, sent_in_camel_case};
 
 #[form(schema = broadcast_poll_vote, fields = [option_index, guild_id])]
 pub struct PollAnswer;

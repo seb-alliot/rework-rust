@@ -2,10 +2,10 @@
 //! (`ShieldCard.svelte`) and the switches of emergency.
 use runique::prelude::*;
 
-use crate::pages::dashboard::security::settings_cards::{Config, is_on, whole, written};
-use crate::pages::dashboard::shared::{
-    form_choices::{Choice, channel_name},
-    translated_texts::{text, text_with},
+use page_settings_cards::{Config, is_on, setting_text, whole_number_in};
+use pages_core::dashboard::shared::{
+    forms::form_choices::{Choice, channel_name},
+    writing::translated_texts::{text, text_with},
 };
 
 /// From 5, all is well, to 1, the disaster.
@@ -40,10 +40,10 @@ struct Level {
 
 impl Shield {
     pub fn of(config: &Config, channels: &[Choice]) -> Self {
-        let current = whole(config, "shieldLevel").unwrap_or(5);
-        let has_captcha = !written(config, "captchaChannelId").is_empty()
-            && !written(config, "captchaUnverifiedRoleId").is_empty();
-        let panel = written(config, "shieldPanelChannelId");
+        let current = whole_number_in(config, "shieldLevel").unwrap_or(5);
+        let has_captcha = !setting_text(config, "captchaChannelId").is_empty()
+            && !setting_text(config, "captchaUnverifiedRoleId").is_empty();
+        let panel = setting_text(config, "shieldPanelChannelId");
         Self {
             levels: LEVELS
                 .iter()
@@ -81,7 +81,7 @@ impl Shield {
                     &[("channel", &channel_name(&panel, channels))],
                 )
             },
-            has_status: !written(config, "shieldStatusChannelId").is_empty(),
+            has_status: !setting_text(config, "shieldStatusChannelId").is_empty(),
             channels: channels.to_vec(),
         }
     }
@@ -146,7 +146,7 @@ pub struct Waiting {
 impl Emergency {
     pub fn of(config: &Config, waiting: Waiting) -> Self {
         let raid = is_on(config, "raidModeActive");
-        let minutes = whole(config, "antiRaidAutoDisableMinutes")
+        let minutes = whole_number_in(config, "antiRaidAutoDisableMinutes")
             .map_or_else(|| "?".to_string(), |minutes| minutes.to_string());
         let raid_help = if !raid {
             text("arx_raid_inactive")

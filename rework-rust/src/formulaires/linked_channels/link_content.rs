@@ -3,12 +3,10 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
-use crate::{
-    entities::channel_link_group,
-    formulaires::shared::{
-        leave_labels_to_page, sent_in_camel_case,
-        settings_parts::{id_sent, toggle},
-    },
+use entities::channel_link_group;
+use form_shared::{
+    leave_labels_to_page, sent_in_camel_case,
+    settings_parts::{id_sent, toggle},
 };
 
 #[form(

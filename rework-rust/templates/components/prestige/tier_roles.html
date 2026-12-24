@@ -16,7 +16,7 @@
                        name="tierRolesEnabled"
                        value="true"
                        form="tier-role-switches"
-                       {% if given.tierRolesEnabled.value == "true" %}checked{% endif %}
+                       {% if given.tier_roles_enabled.value == "true" %}checked{% endif %}
                        {% if not may_manage %}disabled{% endif %}>
             </label>
             <label class="prestige-switch">
@@ -27,7 +27,7 @@
                        name="tierRolesExclusive"
                        value="true"
                        form="tier-role-switches"
-                       {% if given.tierRolesExclusive.value == "true" %}checked{% endif %}
+                       {% if given.tier_roles_exclusive.value == "true" %}checked{% endif %}
                        {% if not may_manage %}disabled{% endif %}>
             </label>
         </div>

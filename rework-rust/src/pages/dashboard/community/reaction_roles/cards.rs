@@ -5,9 +5,9 @@ use super::{
     rules::{self, Known},
     saved::{Menu, MenuOption},
 };
-use crate::pages::dashboard::shared::{
-    page_links::query_of,
-    translated_texts::{number, text, text_with},
+use pages_core::dashboard::shared::{
+    page::page_links::query_of,
+    writing::translated_texts::{number, text, text_with},
 };
 
 /// Discord starts a new row every five buttons.

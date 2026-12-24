@@ -2,11 +2,11 @@
 //! what raised it; the decision labels it, and the bot learns from the labels.
 use runique::{prelude::*, utils::aliases::ADb};
 
-use crate::{
-    common::db::now,
-    entities::dc_detection_sample::{Column, Entity},
-    routes::bot_rust::after_write::{self, tell_bot},
+use base::{
+    bot::told::after_write::{self, tell_bot},
+    common::database::db::now,
 };
+use entities::dc_detection_sample::{Column, Entity};
 
 #[derive(Clone, Copy)]
 pub enum Decision {
@@ -34,7 +34,7 @@ pub struct Server<'a> {
 
 /// Labels the latest sample still waiting of each of `accounts`. A decision
 /// that can't be saved only costs the bot a lesson.
-pub async fn decided(
+pub async fn label_samples(
     db: &ADb,
     server: Server<'_>,
     accounts: &[&str],

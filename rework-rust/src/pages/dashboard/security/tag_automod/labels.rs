@@ -2,7 +2,8 @@
 //! `tagAutomodLabels.ts`.
 use runique::{prelude::*, translation::current_lang};
 
-use crate::pages::dashboard::shared::translated_texts::text;
+use guild_automod::formulaires::tag_sanctions::lasts;
+use pages_core::dashboard::shared::writing::translated_texts::text;
 
 /// The actions, the softest first, with their label, hint and icon.
 pub const ACTIONS: [(&str, &str, &str); 10] = [
@@ -18,15 +19,8 @@ pub const ACTIONS: [(&str, &str, &str); 10] = [
     ("BAN", "tam_action_ban", "ban"),
 ];
 
-/// Those that last a while, as `data-is` takes them.
-pub const LASTING: &str = "TIMEOUT JAIL BAN";
-
 /// Those an escalation may lead to.
 pub const ESCALATIONS: [&str; 4] = ["TIMEOUT", "JAIL", "KICK", "BAN"];
-
-pub fn lasts(action: &str) -> bool {
-    LASTING.split(' ').any(|lasting| lasting == action)
-}
 
 pub fn action_label(action: &str) -> String {
     ACTIONS

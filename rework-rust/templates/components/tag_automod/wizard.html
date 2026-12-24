@@ -2,7 +2,7 @@
    `pages/dashboard/security/tag_automod/wizard.rs`, opened as it is put in the
    page. `tag_rule_wizard.js` shows its steps one by one; htmx brings the servers
    (`_tag_servers.html`) and who the rule touches (`_tag_scan.html`). #}
-{% component tag_rule_wizard(wizard, text, cards_form) %}
+{% component tag_rule_wizard(wizard, text, rule_form) %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-wizard-back>{{ text.tam_back }}</button>
     <button class="btn btn-ghost" type="button" data-closes data-wizard-cancel>{{ text.tam_cancel }}</button>
@@ -50,7 +50,7 @@
       data-asks-bot
       data-step="{{ wizard.step }}"
       {% if wizard.is_edit %}data-is-edit{% endif %}>
-    {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+    {% form.rule_form.runique_form %}{% form.rule_form.csrf_token %}
     <input type="hidden" name="source" value="{{ wizard.source }}">
     <input type="hidden"
            name="isNamed"

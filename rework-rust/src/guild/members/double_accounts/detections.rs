@@ -11,14 +11,14 @@ use super::{
     pairing::{self, Linking, Pair},
     refused,
 };
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{db::now, format::is_discord_id, response::Failure},
-    entities::{linked_account::LinkedAccountType, member_profile as profile},
-    guild::{
-        access::{InGuild, Own},
-        network::data_server,
-    },
+    common::{database::db::now, web::response::Failure, writing::format::is_discord_id},
+};
+use entities::{linked_account::LinkedAccountType, member_profile as profile};
+use guild_core::{
+    access::{InGuild, Own},
+    network::data_server,
 };
 
 const REASON: &str = "Lié depuis le dashboard (détection).";
@@ -74,7 +74,7 @@ pub async fn dismiss(engine: &AEngine, member: &InGuild, user_id: &str) -> Resul
 
     suspect(db, &data_id, &[user_id], false).await?;
     let moderator_id = &member.session.user_id;
-    decisions::decided(db, server, &[user_id], Decision::Dismissed, moderator_id).await;
+    decisions::label_samples(db, server, &[user_id], Decision::Dismissed, moderator_id).await;
     forget_server_at_once(engine, &member.guild_id).await;
     Ok(())
 }

@@ -1,15 +1,17 @@
 //! `GET /drops/history`: the past drops of a server, a page at a time.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
-use crate::{
-    common::{format::iso_date, request::non_empty, response::Failure},
-    entities::{drop, rpg_item as item},
-    guild::{
-        access::InGuild,
-        features::sections::{self, Sections},
-        network::data_server,
-    },
+use base::common::{
+    web::{request::non_empty, response::Failure},
+    writing::format::iso_date,
+};
+use entities::{drop, rpg_item as item};
+use guild_core::{
+    access::InGuild,
+    features::sections::{self, Sections},
+    network::data_server,
 };
 
 /// The module, and its section.
@@ -24,6 +26,13 @@ pub struct Asked {
     kind: Option<String>,
     #[serde(default, deserialize_with = "non_empty")]
     before: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HasMoreAnswer {
+    pub has_more: bool,
+    pub drops: Vec<ShownHistory>,
 }
 
 /// `GET /drops/history[?type=&before=]`, the latest first. `before` is the
@@ -44,7 +53,25 @@ pub async fn read(
 
     let data_id = data_server(db, &member.guild_id).await;
     let (has_more, drops) = page(db, data_id, kind.as_deref(), before).await?;
-    Ok(Json(json!({ "hasMore": has_more, "drops": drops })).into_response())
+    Ok(Json(HasMoreAnswer { has_more, drops }).into_response())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownHistory {
+    pub id: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub mode: String,
+    pub channel_id: String,
+    pub amount: i32,
+    pub jackpot: bool,
+    pub max_claims: i32,
+    pub claim_count: i32,
+    pub item: Option<Value>,
+    pub created_at: String,
+    pub expires_at: String,
+    pub closed_at: Option<String>,
 }
 
 /// A page of the drops of the server whose data is `data_id`, the latest
@@ -54,7 +81,7 @@ pub(super) async fn page(
     data_id: String,
     kind: Option<&str>,
     before: Option<NaiveDateTime>,
-) -> Result<(bool, Vec<Value>), DbErr> {
+) -> Result<(bool, Vec<ShownHistory>), DbErr> {
     let mut drops = drop::Entity::find().filter(drop::Column::GuildId.eq(data_id));
     if let Some(kind) = kind {
         drops = drops.filter(drop::Column::Kind.eq(kind));
@@ -89,7 +116,7 @@ pub(super) async fn page(
             .await?
     };
 
-    let drops: Vec<Value> = drops
+    let drops: Vec<_> = drops
         .iter()
         .map(|drop| {
             let item = drop
@@ -97,20 +124,20 @@ pub(super) async fn page(
                 .as_ref()
                 .and_then(|id| items.iter().find(|(known, _, _)| known == id))
                 .map(|(_, name, emoji)| json!({ "name": name, "emoji": emoji }));
-            json!({
-                "id": drop.id,
-                "type": drop.kind,
-                "mode": drop.mode,
-                "channelId": drop.channel_id,
-                "amount": drop.amount,
-                "jackpot": drop.jackpot,
-                "maxClaims": drop.max_claims,
-                "claimCount": drop.claim_count,
-                "item": item,
-                "createdAt": iso_date(&drop.created_at),
-                "expiresAt": iso_date(&drop.expires_at),
-                "closedAt": drop.closed_at.as_ref().map(iso_date),
-            })
+            ShownHistory {
+                id: drop.id.clone(),
+                kind: drop.kind.clone(),
+                mode: drop.mode.clone(),
+                channel_id: drop.channel_id.clone(),
+                amount: drop.amount,
+                jackpot: drop.jackpot,
+                max_claims: drop.max_claims,
+                claim_count: drop.claim_count,
+                item: item.clone(),
+                created_at: iso_date(&drop.created_at),
+                expires_at: iso_date(&drop.expires_at),
+                closed_at: drop.closed_at.as_ref().map(iso_date),
+            }
         })
         .collect();
     Ok((has_more, drops))

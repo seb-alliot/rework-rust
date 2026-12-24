@@ -1,33 +1,23 @@
-use runique::prelude::*;
-mod administration;
-mod auth;
-mod bot;
-mod branding;
-mod cache;
-mod common;
-mod discord;
-mod entities;
+mod csp;
 mod form_fields;
-mod formulaires;
-mod frontend;
-mod guild;
 mod health;
-mod notifications;
-mod pages;
+mod proxies;
+mod public;
 mod routes;
-mod settings;
 mod startup;
 mod telemetry;
-mod updates;
-mod user;
 
-use bot::relay::CALLED_BY_SERVICES;
-use common::redis_db;
+use runique::prelude::*;
+
+use base::{
+    bot::{self, relay::CALLED_BY_SERVICES},
+    common::database::redis_db,
+    discord,
+    settings::SETTINGS,
+};
 use runique::app::builder::RuniqueAppBuilder as builder;
 use runique::axum::middleware::map_response;
-use runique::middleware::config::CspConfig;
 use runique::tower_http::CompressionLevel;
-use settings::SETTINGS;
 use startup::{bot as typescript_bot, dashboard, seed};
 
 #[tokio::main]
@@ -55,7 +45,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Kotbo's own limit: the members whose name Discord is asked for one page,
     // the others showing their identifier. Ten when this line is absent.
-    discord::identities::ask_about_at_most(10);
+    discord::people::identities::ask_about_at_most(10);
 
     // The base of the absolute links Runique writes, such as `og_image`.
     let mut app = builder::new(config);
@@ -82,7 +72,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .middleware(|m| {
             m.csrf_exempt(CALLED_BY_SERVICES.to_vec())
                 .with_lang(vec!["fr", "en"])
-                .with_csp(dashboard_policy)
+                .with_csp(csp::config)
+                .with_trusted_proxies(proxies::config)
                 .add_custom(|router| {
                     router
                         .layer(map_response(frontend::allow_outside_images))
@@ -129,33 +120,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// What fails while the port is under way: the errors a request ends on, the
-/// queries and the templates that break. On the console as before, and in
+/// queries that break or last more than a second. A template that breaks is
+/// always said. On the console as before, and in
 /// `logs/rework-rust.log`, one file a day. Everything at `WARN`: Runique lets
 /// nothing lower through in production.
 fn what_to_log(log: RuniqueLog) -> RuniqueLog {
     log.output(LogOutput::stdout())
         .output(LogOutput::file("logs/rework-rust.log"))
         .errors(|e| e.http(LogLevel::WARN).render(LogLevel::WARN))
-        .db(|d| d.connect(LogLevel::WARN).query(LogLevel::WARN))
-        .templates(|t| t.load(LogLevel::WARN).render(LogLevel::WARN))
-}
-
-/// What the dashboard loads besides its own origin. Scripts and `<style>` tags
-/// need Runique's nonce: no `'unsafe-inline'` anywhere. Reported only for now,
-/// to see in the console what it would block before it does.
-fn dashboard_policy(csp: CspConfig) -> CspConfig {
-    let sockets = SETTINGS.dashboard_origin.replacen("http", "ws", 1);
-    csp.report_only(true)
-        .default_src(vec!["'self'"])
-        .scripts(vec!["'self'", "https://cdn.jsdelivr.net"])
-        .styles(vec!["'self'", "https://fonts.googleapis.com"])
-        .images(vec!["'self'", "data:", "https:"])
-        .fonts(vec!["'self'", "data:", "https://fonts.gstatic.com"])
-        .connect(vec!["'self'", sockets.as_str(), "https://cdn.jsdelivr.net"])
-        .media(vec!["'self'", "https:"])
-        .frames(vec!["'self'"])
-        .frame_ancestors(vec!["'none'"])
-        .objects(vec!["'none'"])
-        .base_uri(vec!["'self'"])
-        .form_action(vec!["'self'"])
+        .db(|d| {
+            d.connect(LogLevel::WARN)
+                .query(LogLevel::WARN)
+                .slow(LogLevel::WARN)
+        })
 }

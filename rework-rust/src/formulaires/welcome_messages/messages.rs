@@ -5,7 +5,7 @@ use runique::prelude::serde_json::{Map, Value, json};
 use runique::prelude::*;
 
 use super::as_written;
-use crate::formulaires::shared::settings_parts::{id_sent, toggle, toggles_sent};
+use form_shared::settings_parts::{id_sent, toggle, toggles_sent};
 
 /// The fields of a form, by how each is sent.
 struct Fields {

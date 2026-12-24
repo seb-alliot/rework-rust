@@ -7,7 +7,7 @@ use runique::component::form::Field;
 
 /// What `with_component` is given, field by field. The hidden fields, the trap
 /// for robots and the token stay Runique's.
-pub(crate) const FIELDS: [(Field, &str); 11] = [
+pub const FIELDS: [(Field, &str); 11] = [
     (Field::Text, include_str!("text.html")),
     (Field::Number, include_str!("number.html")),
     (Field::Boolean, include_str!("boolean.html")),

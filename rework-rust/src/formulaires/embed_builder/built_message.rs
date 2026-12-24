@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use crate::formulaires::shared::settings_parts::{ON, ids_sent, several_ids, toggle, written};
+use form_shared::settings_parts::{ON, field_text, ids_sent, several_ids, toggle};
 
 /// The fields of the embed, by their number, in the order they are written.
 const ORDER: &str = "field";
@@ -45,7 +45,7 @@ impl BuiltMessage {
 
     /// Whether it takes the place of a message already sent.
     pub fn is_edit(&self) -> bool {
-        !written(&self.form, "messageId").is_empty()
+        !field_text(&self.form, "messageId").is_empty()
     }
 
     /// The text that says why it can't be sent. `sent`: everything the form holds, for
@@ -60,7 +60,7 @@ impl BuiltMessage {
         if fields.iter().any(is_unfinished) {
             return Some("embed_builder_err_empty_field");
         }
-        let is_empty = written(&self.form, "content").is_empty() && !self.has_embed(&fields);
+        let is_empty = field_text(&self.form, "content").is_empty() && !self.has_embed(&fields);
         is_empty.then_some("embed_builder_err_no_content")
     }
 
@@ -68,10 +68,10 @@ impl BuiltMessage {
     pub fn body(&self, sent: &StrMap) -> Value {
         let form = &self.form;
         let mut body = json!({
-            "channelId": written(form, "channelId"),
-            "messageId": self.is_edit().then(|| written(form, "messageId")),
+            "channelId": field_text(form, "channelId"),
+            "messageId": self.is_edit().then(|| field_text(form, "messageId")),
         });
-        let content = written(form, "content");
+        let content = field_text(form, "content");
         if !content.is_empty() {
             body["content"] = json!(content);
         }
@@ -86,7 +86,7 @@ impl BuiltMessage {
                 embed.insert(name.to_string(), json!(text));
             }
         }
-        if written(form, TIMESTAMP) == ON {
+        if field_text(form, TIMESTAMP) == ON {
             embed.insert(TIMESTAMP.to_string(), json!(true));
         }
         if !fields.is_empty() {

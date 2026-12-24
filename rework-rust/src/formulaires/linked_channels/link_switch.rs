@@ -3,7 +3,7 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
-use crate::formulaires::shared::settings_parts::{ON, toggle, written};
+use form_shared::settings_parts::{ON, field_text, toggle};
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -15,7 +15,7 @@ impl LinkSwitch {
     pub const NAME: &'static str = "link_switch";
 
     pub fn body(&self) -> Value {
-        json!({ "enabled": written(&self.form, "enabled") == ON })
+        json!({ "enabled": field_text(&self.form, "enabled") == ON })
     }
 }
 

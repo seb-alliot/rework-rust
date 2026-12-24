@@ -2,7 +2,7 @@
 //! the priorities, the links and the modules a card comes from.
 use runique::prelude::*;
 
-use crate::pages::dashboard::shared::translated_texts::text;
+use pages_core::dashboard::shared::writing::translated_texts::text;
 
 /// As a `select` of the card's file takes it.
 #[derive(Serialize)]

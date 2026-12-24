@@ -10,16 +10,15 @@ use runique::translation::t;
 
 pub use self::counters::flush;
 use self::entry::Entry;
-use crate::{
+use base::{
     auth::signed_in::SignedIn,
-    common::{
+    common::web::{
         limits::rate_limiter,
         request::JsonBody,
         response::{Failure, json_error},
     },
-    guild::access,
-    user::access::is_bot_admin,
 };
+use guild_core::{access, user::access::is_bot_admin};
 
 /// The most counters in one request.
 const MAX_ENTRIES: usize = 300;

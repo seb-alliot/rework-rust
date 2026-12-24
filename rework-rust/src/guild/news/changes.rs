@@ -4,15 +4,15 @@
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::NEWS;
-use crate::{
+use base::{
     common::{
-        db::{create_or_change, now},
-        response::Failure,
+        database::db::{create_or_change, now},
+        web::response::Failure,
     },
-    discord::{DiscordError, server},
-    entities::{news_article as article, news_category_config as category_channel},
-    guild::{access::InGuild, features::sections::Sections, journal, network::data_server},
+    discord::{DiscordError, server_content::server},
 };
+use entities::{news_article as article, news_category_config as category_channel};
+use guild_core::{access::InGuild, features::sections::Sections, journal, network::data_server};
 
 /// Refuses a server where the module is off, and who may not moderate. Gives the
 /// server whose data this one uses.
@@ -25,7 +25,7 @@ async fn enter(db: &ADb, member: &InGuild) -> Result<String, Failure> {
     Ok(data_server(db, &member.guild_id).await)
 }
 
-fn gone(why: &str) -> Failure {
+fn not_found(why: &str) -> Failure {
     Failure::refused(StatusCode::NOT_FOUND, &t(why))
 }
 
@@ -48,7 +48,7 @@ pub async fn remove_article(engine: &AEngine, member: &InGuild, id: &str) -> Res
         .one(db)
         .await?
     else {
-        return Err(gone("api.news_article_not_found"));
+        return Err(not_found("api.news_article_not_found"));
     };
     let details = format!("Article \"{}\" supprimé.", article.title);
     article.delete(db).await?;
@@ -91,7 +91,7 @@ pub async fn link_category(
     create_or_change(db, row, &key).await?;
     let details = format!(
         "Configuration du salon #{channel} pour la catégorie \"{category}\"{}.",
-        under(subcategory)
+        subcategory_key(subcategory)
     );
     note(engine, member, "Config catégorie actualité", &details).await;
     Ok(())
@@ -105,12 +105,12 @@ pub async fn unlink_category(engine: &AEngine, member: &InGuild, id: &str) -> Re
         .one(db)
         .await?
     else {
-        return Err(gone("api.news_link_not_found"));
+        return Err(not_found("api.news_link_not_found"));
     };
     let details = format!(
         "Configuration de catégorie \"{}\"{} supprimée.",
         link.category,
-        under(&link.subcategory)
+        subcategory_key(&link.subcategory)
     );
     link.delete(db).await?;
     let action = "Suppression config catégorie actualité";
@@ -118,7 +118,7 @@ pub async fn unlink_category(engine: &AEngine, member: &InGuild, id: &str) -> Re
     Ok(())
 }
 
-fn under(subcategory: &str) -> String {
+fn subcategory_key(subcategory: &str) -> String {
     if subcategory.is_empty() {
         String::new()
     } else {

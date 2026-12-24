@@ -1,0 +1,135 @@
+//! `/dashboard/{guild_id}/notifications`: the member's inbox, all their servers
+//! together.
+mod filters;
+mod notification;
+mod routes;
+pub mod writes;
+
+use runique::{
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+};
+
+use base::common::web::response::Failure;
+use filters::{Choice, Filters, GuildNames, category_choices};
+use member_notifications::{InboxQuery, read_inbox};
+use notification::{Decision, Notification};
+use pages_core::dashboard::shared::page::filter_links::CountedFilter;
+use pages_core::dashboard::{
+    layout::page_frame,
+    shared::{
+        forms::htmx_forms::is_from_htmx,
+        page::{
+            member_visit::{Visit, render_page},
+            page_links::link_to,
+        },
+        writing::translated_texts::{Texts, texts},
+    },
+};
+
+pub use routes::routes;
+
+const TEMPLATE: &str = "pages/dashboard/general/notifications.html";
+
+/// What its filters and its buttons change, for htmx.
+const PART: &str = "pages/dashboard/general/_notifications_content.html";
+
+const PATH: &str = "/notifications";
+
+const UNREAD: &str = "unread";
+
+const ARCHIVED: &str = "archived";
+
+const TEXTS: &[&str] = &[
+    "nav_inbox",
+    "notif_mark_all_read",
+    "ntf_archive",
+    "ntf_delete",
+    "ntf_empty_desc",
+    "ntf_empty_title",
+    "ntf_filter_category",
+    "ntf_filter_server",
+    "ntf_load_more",
+    "ntf_mark_read",
+    "ntf_mark_unread",
+    "ntf_open",
+    "ntf_page_desc",
+    "ntf_qa_approve",
+    "ntf_qa_reject",
+    "ntf_settings",
+    "ntf_unarchive",
+];
+
+/// What `pages/dashboard/general/notifications.html` shows.
+#[derive(Serialize)]
+struct NotificationsPage {
+    /// Alone, it comes with the bell of the top bar.
+    is_part: bool,
+    here: String,
+    has_unread: bool,
+    tabs: Vec<CountedFilter>,
+    /// The filters picked, empty for all.
+    status: &'static str,
+    guild: String,
+    category: String,
+    guilds: Vec<Choice>,
+    categories: Vec<Choice>,
+    notifications: Vec<Notification>,
+    /// The address of the following ones.
+    next: Option<String>,
+    settings: String,
+    text: Texts,
+}
+
+pub async fn notifications(
+    Extension(engine): Extension<AEngine>,
+    asked: Result<Query<InboxQuery>, QueryRejection>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let Query(asked) = asked.unwrap_or_default();
+    show(&engine, &visit, request, &asked).await
+}
+
+async fn show(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    asked: &InboxQuery,
+) -> Result<Response, Failure> {
+    let inbox = async {
+        read_inbox(&engine.db, &visit.member.session.user_id, asked)
+            .await
+            .map_err(Failure::from)
+    };
+    let (shell, inbox) = tokio::try_join!(page_frame::load(engine, &visit.member, PATH), inbox)?;
+    let Some((shell, _)) = shell else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+
+    let names = GuildNames::for_inbox(&shell, &inbox.notifications).await;
+    let filters = Filters::picked(asked);
+    let is_part = is_from_htmx(&request.headers);
+    let page = NotificationsPage {
+        is_part,
+        here: link_to(&shell.guild_id, PATH),
+        has_unread: !shell.unread.is_empty(),
+        tabs: filters.tabs(&shell),
+        status: filters.status,
+        guild: filters.guild.unwrap_or_default().to_string(),
+        category: filters.category.unwrap_or_default().to_string(),
+        guilds: names.choices(filters.guild),
+        categories: category_choices(),
+        next: inbox
+            .next
+            .map(|cursor| format!("{}&cursor={cursor}", filters.address(&shell.guild_id))),
+        notifications: inbox
+            .notifications
+            .into_iter()
+            .map(|entry| Notification::of(entry, &names))
+            .collect(),
+        settings: link_to(&shell.guild_id, "/userSettings"),
+        text: texts(TEXTS),
+    };
+    let template = if is_part { PART } else { TEMPLATE };
+    Ok(render_page(request, template, Some(&shell), "inbox", &page))
+}

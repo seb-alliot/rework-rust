@@ -10,17 +10,22 @@ use runique::{
 };
 
 use super::{Asked, MODULE, PART, catalogue, kind_form::Picked, load, rules};
-use crate::{
+use base::{
     bot::relay::Refusal,
-    common::{request::JsonBody, response::Failure},
-    formulaires::drops::{DropsEditor, KINDS, MOST_ITEMS, SHARED_PART, item_field},
-    guild::{access::Own, drops::settings_changes, modules::switch},
-    pages::dashboard::shared::{
-        htmx_forms::{check_action, is_from_htmx, refused, saved, why_refused},
-        member_visit::{Visit, render_page},
+    common::web::{request::JsonBody, response::Failure},
+};
+use guild_core::{access::Own, modules::switch};
+use guild_drops::{
+    formulaires::{DropsEditor, KINDS, MOST_ITEMS, SHARED_PART, item_field},
+    settings_changes,
+};
+use pages_core::dashboard::shared::{
+    answers::{
         refusal_texts,
         route_answers::{path_with, read_answer_or_why},
     },
+    forms::htmx_forms::{check_action, is_from_htmx, refused, saved_form, why_refused},
+    page::member_visit::{Visit, render_page},
 };
 
 /// An item just picked, with its share.
@@ -59,7 +64,7 @@ pub async fn save(
             return Ok(refused(&request, told(refusal), &here).await);
         }
     }
-    done(&engine, &visit, request, &asked).await
+    show_page_again(&engine, &visit, request, &asked).await
 }
 
 /// `PUT /drops`.
@@ -71,7 +76,7 @@ async fn change_shared(visit: &Visit, sent: Map<String, Value>) -> Result<(), Re
         request
             .headers_mut()
             .insert(http::header::CONTENT_TYPE, json);
-        settings_changes::write(visit.engine(), Own(visit.member.clone()), request).await
+        settings_changes::save_settings(visit.engine(), Own(visit.member.clone()), request).await
     })
     .await
     .map(|_| ())
@@ -138,11 +143,11 @@ pub async fn resume(
         }
     };
     switch::record_answer(&engine, &visit.member, answer).await?;
-    done(&engine, &visit, request, &asked).await
+    show_page_again(&engine, &visit, request, &asked).await
 }
 
 /// The part of the page for htmx, else the page.
-async fn done(
+async fn show_page_again(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
@@ -154,9 +159,9 @@ async fn done(
     let Some((_, page)) = load(engine, visit, asked).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    Ok(saved(render_page(request, PART, None, "drops", &page)))
+    Ok(saved_form(render_page(request, PART, None, "drops", &page)))
 }
 
 fn told(refusal: Refusal) -> Failure {
-    Failure::refused(refusal.status, &refusal_texts::why(refusal))
+    Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal))
 }

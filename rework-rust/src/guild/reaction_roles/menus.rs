@@ -1,20 +1,21 @@
 //! `GET /reaction-roles`: the menus, who holds their roles, and whether their
 //! messages are still on Discord. They are the server's own, even inside a
 //! network.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, tokio::task::JoinSet};
 
 use super::REACTION_ROLES;
-use crate::{
+use base::{
     cache::role_menus,
-    common::{response::Failure, whole_row::whole_row},
+    common::{database::whole_row::whole_row, web::response::Failure},
     discord::{
-        bot_rights,
-        server::{self, Server, kind},
+        rights::bot_rights,
+        server_content::server::{self, Server, kind},
     },
-    entities::reaction_role_menu::{Column, Entity, Model},
-    guild::{access::InGuild, features::sections::Sections},
 };
+use entities::reaction_role_menu::{Column, Entity, Model};
+use guild_core::{access::InGuild, features::sections::Sections};
 
 /// How many members hold each role of the menus; a role gone from the server
 /// is left out.
@@ -57,10 +58,10 @@ async fn statuses(server: &Server, menus: &[Model]) -> Map<String, Value> {
         });
         let message_id = menu.message_id.clone().filter(|id| !id.is_empty());
         let Some(message_id) = message_id.filter(|_| holds_messages) else {
-            statuses.insert(menu.id.to_string(), json!("missing"));
+            statuses.insert(menu.id.clone(), json!("missing"));
             continue;
         };
-        let (menu_id, channel_id) = (menu.id.to_string(), menu.channel_id.clone());
+        let (menu_id, channel_id) = (menu.id.clone(), menu.channel_id.clone());
         answers.spawn(async move {
             let status = match role_menus::is_message_there(&channel_id, &message_id).await {
                 Some(true) => "ok",
@@ -76,6 +77,15 @@ async fn statuses(server: &Server, menus: &[Model]) -> Map<String, Value> {
         }
     }
     statuses
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MenusAnswer {
+    pub menus: Vec<Value>,
+    pub bot_role_access: Option<Value>,
+    pub member_counts: Map<String, Value>,
+    pub message_statuses: Map<String, Value>,
 }
 
 /// `GET /reaction-roles`, the latest first.
@@ -102,11 +112,11 @@ pub async fn read(
         None => (Map::new(), Map::new()),
     };
     let menus: Vec<Value> = menus.iter().map(whole_row).collect();
-    Ok(Json(json!({
-        "menus": menus,
-        "botRoleAccess": bot.map(|bot| bot.over_roles()),
-        "memberCounts": holders,
-        "messageStatuses": statuses,
-    }))
+    Ok(Json(MenusAnswer {
+        menus,
+        bot_role_access: bot.map(|bot| bot.over_roles()),
+        member_counts: holders,
+        message_statuses: statuses,
+    })
     .into_response())
 }

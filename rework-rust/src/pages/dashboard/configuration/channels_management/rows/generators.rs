@@ -10,19 +10,25 @@ use runique::{
 };
 use std::ops::ControlFlow;
 
-use super::super::{
-    Asked, PATH, Tab, answer, said_by_the_bot, temp_voice,
-    writes::{ask, finish, in_path},
+use super::{
+    super::{
+        Asked, PATH, Tab, answer, said_by_the_bot,
+        writes::{ask, finish, in_path},
+    },
+    RowState, Which, alter, draw, keys, place_of_row, put_row, row_changed_meanwhile, sent_row,
+    settled, unread,
 };
-use super::{RowState, Which, alter, draw, gone, keys, place, put, sent_row, settled, unread};
-use crate::common::response::Failure;
-use crate::formulaires::channels_management::VoiceGenerator;
-use crate::guild::channels::auto_threads::{Doing, enter};
-use crate::pages::dashboard::shared::{
-    form_choices::{channel_name, voice_channels},
-    htmx_forms::{check_action, refused, saved, saying_for_information},
-    member_visit::{OwnVisit, Visit},
-    translated_texts::text_with,
+use crate::voice::temp_voice;
+use base::common::web::response::Failure;
+use formulaires::channels_management::VoiceGenerator;
+use guild_channels::threads::auto_threads::{Doing, enter};
+use pages_core::dashboard::shared::{
+    forms::{
+        form_choices::{channel_name, voice_channels},
+        htmx_forms::{check_action, refused, saved_form, saying_for_information},
+    },
+    page::member_visit::{OwnVisit, Visit},
+    writing::translated_texts::text_with,
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/channels_management/_generator.html";
@@ -61,7 +67,7 @@ pub async fn save_generator(
             let part = show(&visit, request, which).await?;
             Ok(match notices {
                 Some(notices) => saying_for_information(part, &notices),
-                None if is_done => saved(part),
+                None if is_done => saved_form(part),
                 None => part,
             })
         }
@@ -81,9 +87,9 @@ pub async fn change_generator(
     let mut config = answer::ask(&visit).await.ok_or_else(unread)?;
     let rows = &mut config.temp_voice_generators;
     let done = match keys(rows).iter().position(|each| *each == key) {
-        Some(at) if alter(rows, at, &change) => write(&visit, &config).await.map(|_| ()),
+        Some(at) if alter(rows, at, &change) => save_generators(&visit, &config).await.map(|_| ()),
         Some(_) => return Ok(StatusCode::NOT_FOUND.into_response()),
-        None => Err(gone()),
+        None => Err(row_changed_meanwhile()),
     };
     if let Err(failure) = done {
         let back = asked.address(visit.guild_id(), Tab::TempVoice);
@@ -107,13 +113,13 @@ async fn show(visit: &Visit, request: Page, which: Which) -> Result<Response, Fa
 async fn store(visit: &Visit, key: &str, row: &Value) -> Result<(usize, Option<String>), Failure> {
     let mut config = answer::ask(visit).await.ok_or_else(unread)?;
     let rows = &mut config.temp_voice_generators;
-    let at = place(&keys(rows), key)?;
+    let at = place_of_row(&keys(rows), key)?;
     let count = rows.len() + usize::from(at.is_none());
-    let at = put(rows, at, row);
+    let at = put_row(rows, at, row);
     if let Some(why) = why_left_out(visit, &config, at).await {
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     }
-    let answer = write(visit, &config).await?;
+    let answer = save_generators(visit, &config).await?;
     let notices = said_by_the_bot::notices(&answer);
     let kept = answer::ask(visit).await.ok_or_else(unread)?;
     if kept.temp_voice_generators.len() == count {
@@ -155,7 +161,7 @@ async fn why_left_out(visit: &Visit, config: &answer::Answer, at: usize) -> Opti
 }
 
 /// Without the main channel and its category, the bot would look for them again.
-async fn write(visit: &Visit, config: &answer::Answer) -> Result<Value, Failure> {
+async fn save_generators(visit: &Visit, config: &answer::Answer) -> Result<Value, Failure> {
     let body = json!({
         "tempVoiceEnabled": config.temp_voice_enabled,
         "tempVoiceChannelId": config.temp_voice_channel_id,

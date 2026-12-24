@@ -1,46 +1,35 @@
 //! The rules: the tags a server blocks or allows, by the server
 //! they come from or by their text.
-use runique::prelude::serde_json::{Map, Value, json};
 use runique::{
-    prelude::*,
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
     translation::{t, tf},
     utils::aliases::ADb,
 };
 
-use super::{
-    SANCTION_MINUTES, action, discord_id, note, one_of, settings::LONGEST_TAG, tell_changed,
-    whole_or_none,
-};
-use crate::{
+use super::{note, tell_changed};
+use crate::formulaires::TagRule;
+use base::{
+    bot::told::tag_automod::check_pattern,
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        format::{iso_date, merged},
-        response::Failure,
-        sent_values::{cut, is_truthy, length, text},
+        web::response::Failure,
+        writing::format::{iso_date, merged},
     },
-    entities::tag_automod_rule::{ActiveModel, Column, Entity, Model},
-    guild::{access::InGuild, network::data_server},
-    routes::bot_rust::tag_automod::check_pattern,
 };
+use entities::tag_automod_rule::{ActiveModel, Column, Entity, Model};
+use form_shared::{save_in_row, why_refused};
+use guild_core::{access::InGuild, network::data_server};
 
 pub(super) const MOST_RULES: u64 = 100;
-const LONGEST_NAME: usize = 80;
-const LONGEST_SERVER_NAME: usize = 100;
-const LONGEST_MESSAGE: usize = 1500;
-const LONGEST_REGEX: usize = 100;
-/// A week at most before the bot checks whether the tag is still displayed.
-const MINUTES_BEFORE_ESCALATION: std::ops::RangeInclusive<i32> = 1..=7 * 24 * 60;
-
-const EFFECTS: [&str; 2] = ["BLOCK", "ALLOW"];
-const TARGETS: [&str; 2] = ["SERVER", "TEXT"];
-const MATCH_MODES: [&str; 3] = ["EXACT", "CONTAINS", "REGEX"];
-/// Where a member may say a rule comes from. `WAVE` is the bot's alone.
-const SOURCES: [&str; 2] = ["MANUAL", "TEMPLATE"];
-const BY_HAND: &str = "MANUAL";
 const AFTER_A_WAVE: &str = "WAVE";
 
-/// The only place a server icon is accepted from.
-const DISCORD_IMAGES: &str = "https://cdn.discordapp.com/";
+const ADDED: &str = "Nouvelle règle de l'automod des tags";
+const CHANGED: &str = "Règle de l'automod des tags modifiée";
+const REMOVED: &str = "Règle de l'automod des tags supprimée";
 
 fn refused(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, why)
@@ -48,139 +37,6 @@ fn refused(why: &str) -> Failure {
 
 fn not_found() -> Failure {
     Failure::refused(StatusCode::NOT_FOUND, &t("api.tag_rule_not_found"))
-}
-
-/// What was sent about a rule. A new one is read whole, and takes the usual
-/// value of what is missing; a change only touches what it names.
-struct Sent<'a> {
-    fields: &'a Map<String, Value>,
-    is_new: bool,
-}
-
-impl Sent<'_> {
-    fn get(&self, name: &str) -> Option<&Value> {
-        self.fields.get(name)
-    }
-
-    /// Whether `name` is to be written: always for a new rule.
-    fn settles(&self, name: &str) -> bool {
-        self.is_new || self.fields.contains_key(name)
-    }
-
-    /// Writes the rule in `row`. Returns the regular expression it holds, for
-    /// the bot to check: it is the one that runs it.
-    fn write(&self, row: &mut ActiveModel) -> Result<Option<String>, Failure> {
-        if self.settles("name") {
-            let name = cut(text(self.get("name")), LONGEST_NAME);
-            if name.is_empty() {
-                return Err(refused(&t("api.tag_rule_name_missing")));
-            }
-            row.name = Set(name.to_string());
-        }
-        if let Some(enabled) = self.get("enabled") {
-            row.enabled = Set(is_truthy(enabled));
-        }
-        if self.settles("effect") {
-            let effect = self.get("effect").and_then(|sent| one_of(sent, &EFFECTS));
-            row.effect = Set(effect.unwrap_or(EFFECTS[0]).to_string());
-        }
-        let regex = if self.settles("targetType") {
-            self.write_target(row)?
-        } else {
-            None
-        };
-        self.write_response(row)?;
-        if let Some(source) = self.get("source") {
-            let source = one_of(source, &SOURCES).unwrap_or(BY_HAND);
-            row.source = Set(source.to_string());
-        }
-        Ok(regex)
-    }
-
-    /// The tags the rule is about: those of a server, or those a text matches.
-    fn write_target(&self, row: &mut ActiveModel) -> Result<Option<String>, Failure> {
-        let Some(target) = self
-            .get("targetType")
-            .and_then(|sent| one_of(sent, &TARGETS))
-        else {
-            return Err(refused(&t("api.tag_rule_target_missing")));
-        };
-        row.target_type = Set(target.to_string());
-        if target == "SERVER" {
-            let Some(server) = self.get("targetGuildId").and_then(discord_id) else {
-                return Err(refused(&t("api.tag_rule_server_invalid")));
-            };
-            let name = self.get("targetName").and_then(Value::as_str);
-            let icon = self.get("targetIcon").and_then(Value::as_str);
-            row.target_guild_id = Set(Some(server.to_string()));
-            row.target_name = Set(name.map(|name| cut(name, LONGEST_SERVER_NAME).to_string()));
-            row.target_icon = Set(icon
-                .filter(|icon| icon.starts_with(DISCORD_IMAGES))
-                .map(str::to_string));
-            row.pattern = Set(None);
-            return Ok(None);
-        }
-
-        let pattern = text(self.get("pattern"));
-        if pattern.is_empty() {
-            return Err(refused(&t("api.tag_rule_pattern_missing")));
-        }
-        let mode = self
-            .get("matchMode")
-            .and_then(|sent| one_of(sent, &MATCH_MODES));
-        let mode = mode.unwrap_or(MATCH_MODES[0]);
-        let is_regex = mode == "REGEX";
-        let longest = if is_regex { LONGEST_REGEX } else { LONGEST_TAG };
-        if length(pattern) > longest {
-            let why = tf("api.tag_rule_pattern_too_long", &[&longest.to_string()]);
-            return Err(refused(&why));
-        }
-        row.pattern = Set(Some(pattern.to_string()));
-        row.match_mode = Set(mode.to_string());
-        row.target_guild_id = Set(None);
-        Ok(is_regex.then(|| pattern.to_string()))
-    }
-
-    /// What the bot does to a member wearing such a tag, and what it does
-    /// next when the tag stays.
-    fn write_response(&self, row: &mut ActiveModel) -> Result<(), Failure> {
-        let mut chosen = None;
-        if self.settles("action") {
-            let action = self.get("action").and_then(action);
-            let action = action.unwrap_or(super::MILDEST_ACTION);
-            row.action = Set(action.to_string());
-            chosen = Some(action);
-        }
-        if let Some(minutes) = self.get("durationMin") {
-            row.duration_min = Set(whole_or_none(minutes, &SANCTION_MINUTES).flatten());
-        }
-        let mut role = None;
-        if let Some(sent) = self.get("roleId") {
-            role = discord_id(sent);
-            row.role_id = Set(role.map(str::to_string));
-        }
-        if self.is_new && chosen == Some("ROLE") && role.is_none() {
-            return Err(refused(&t("api.tag_rule_role_missing")));
-        }
-        if let Some(message) = self.get("message") {
-            let message = message
-                .as_str()
-                .filter(|message| !message.trim().is_empty());
-            row.message = Set(message.map(|message| cut(message, LONGEST_MESSAGE).to_string()));
-        }
-        if let Some(minutes) = self.get("escalateAfterMin") {
-            let minutes = whole_or_none(minutes, &MINUTES_BEFORE_ESCALATION);
-            row.escalate_after_min = Set(minutes.flatten());
-        }
-        if let Some(sent) = self.get("escalateAction") {
-            row.escalate_action = Set(action(sent).map(str::to_string));
-        }
-        if let Some(minutes) = self.get("escalateDurationMin") {
-            let minutes = whole_or_none(minutes, &SANCTION_MINUTES);
-            row.escalate_duration_min = Set(minutes.flatten());
-        }
-        Ok(())
-    }
 }
 
 #[derive(Deserialize)]
@@ -207,7 +63,7 @@ async fn check_written_right(regex: Option<String>) -> Result<(), Failure> {
     }
 }
 
-async fn found(db: &ADb, data_id: &str, id: &str) -> Result<Model, Failure> {
+async fn find_rule(db: &ADb, data_id: &str, id: &str) -> Result<Model, Failure> {
     let rule = Entity::find_by_id(id)
         .filter(Column::GuildId.eq(data_id))
         .one(db)
@@ -215,112 +71,125 @@ async fn found(db: &ADb, data_id: &str, id: &str) -> Result<Model, Failure> {
     rule.ok_or_else(not_found)
 }
 
-/// Adds the rule `sent`. Whoever calls it has checked the rights of the member, as
-/// for the other two.
+/// Adds the rule `sent` from the assistant. Whoever calls it has checked the rights of
+/// the member, as for the others.
 pub async fn add(
     engine: &AEngine,
     member: &InGuild,
-    sent: &Map<String, Value>,
+    mut sent: TagRule,
+    request: &Page,
 ) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
+    // None of these is a field: the member can't send them.
+    sent.add_value("guild_id", &data_id)
+        .add_value("enabled", "true")
+        .add_value("created_by", &member.session.user_id);
+    let form = match ValidationForm::try_form(sent, request).await {
+        Ok(form) => form,
+        Err(form) => return Err(why_refused(form.forms())),
+    };
+    if form.lacks_role() {
+        return Err(refused(&t("api.tag_rule_role_missing")));
+    }
+    check_written_right(form.regex()).await?;
     let rules = Entity::find()
         .filter(Column::GuildId.eq(data_id.as_str()))
         .count(db)
         .await?;
-
-    let sent = Sent {
-        fields: sent,
-        is_new: true,
-    };
-    let mut row = ActiveModel {
-        guild_id: Set(data_id),
-        enabled: Set(true),
-        match_mode: Set(MATCH_MODES[0].to_string()),
-        source: Set(BY_HAND.to_string()),
-        created_by: Set(Some(member.session.user_id.clone())),
-        ..Default::default()
-    };
-    let regex = sent.write(&mut row)?;
-
-    check_written_right(regex).await?;
     if rules >= MOST_RULES {
         let why = tf("api.tag_rule_too_many", &[&MOST_RULES.to_string()]);
         return Err(refused(&why));
     }
 
-    let rule = row.insert(db).await?;
-
     let details = format!(
         "{} ({} {} → {})",
-        rule.name, rule.effect, rule.target_type, rule.action
+        form.text("name"),
+        form.text("effect"),
+        form.text("target_type"),
+        form.text("action")
     );
-    note(db, member, "Nouvelle règle de l'automod des tags", &details).await;
-    forget_server_at_once(engine, &member.guild_id).await;
-    tell_changed(&member.guild_id);
+    if let Err(form) = Box::pin(form.save(db)).await {
+        return Err(why_refused(form.forms()));
+    }
+    finish(engine, member, ADDED, &details).await;
     Ok(())
 }
 
-/// Changes what `sent` names of the rule `id`.
-pub async fn change(
+/// Saves the rule `id` as the assistant `sent` it.
+pub async fn save_sent(
     engine: &AEngine,
     member: &InGuild,
     id: &str,
-    sent: &Map<String, Value>,
+    mut sent: TagRule,
+    request: &Page,
 ) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let rule = found(db, &data_id, id).await?;
-
-    let sent = Sent {
-        fields: sent,
-        is_new: false,
+    find_rule(db, &data_id, id).await?;
+    save_in_row(sent.forms_mut(), TagRule::NAME, "id", id);
+    let form = match ValidationForm::try_form(sent, request).await {
+        Ok(form) => form,
+        Err(form) => return Err(why_refused(form.forms())),
     };
-    // A block the bot set after a wave ends by itself; kept by hand, it stays.
-    let is_kept = rule.source == AFTER_A_WAVE && sent.get("permanent") == Some(&Value::Bool(true));
+    check_written_right(form.regex()).await?;
+
+    let name = form.text("name");
+    if let Err(form) = Box::pin(form.save(db)).await {
+        return Err(why_refused(form.forms()));
+    }
+    finish(engine, member, CHANGED, &name).await;
+    Ok(())
+}
+
+/// Turns the rule `id` on or off.
+pub async fn switch(
+    engine: &AEngine,
+    member: &InGuild,
+    id: &str,
+    is_on: bool,
+) -> Result<(), Failure> {
+    let data_id = data_server(&engine.db, &member.guild_id).await;
+    let mut row: ActiveModel = find_rule(&engine.db, &data_id, id).await?.into();
+    row.enabled = Set(is_on);
+    let rule = row.update(&engine.db).await?;
+    finish(engine, member, CHANGED, &rule.name).await;
+    Ok(())
+}
+
+/// Keeps the block the rule `id` holds. The bot sets one after a wave, that ends by
+/// itself; kept by hand, it stays.
+pub async fn keep_block(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
+    let data_id = data_server(&engine.db, &member.guild_id).await;
+    let rule = find_rule(&engine.db, &data_id, id).await?;
+    let is_after_wave = rule.source == AFTER_A_WAVE;
     let mut row: ActiveModel = rule.into();
-    let regex = sent.write(&mut row)?;
-    if is_kept {
-        row.source = Set(BY_HAND.to_string());
+    if is_after_wave {
+        row.source = Set(TagRule::BY_HAND.to_string());
         row.expires_at = Set(None);
     }
-
-    check_written_right(regex).await?;
-
-    let rule = row.update(db).await?;
-
-    note(
-        db,
-        member,
-        "Règle de l'automod des tags modifiée",
-        &rule.name,
-    )
-    .await;
-    forget_server_at_once(engine, &member.guild_id).await;
-    tell_changed(&member.guild_id);
+    let rule = row.update(&engine.db).await?;
+    finish(engine, member, CHANGED, &rule.name).await;
     Ok(())
 }
 
 pub async fn remove(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let rule = found(db, &data_id, id).await?;
-
+    let rule = find_rule(db, &data_id, id).await?;
     Entity::delete_by_id(id).exec(db).await?;
-
-    note(
-        db,
-        member,
-        "Règle de l'automod des tags supprimée",
-        &rule.name,
-    )
-    .await;
-    forget_server_at_once(engine, &member.guild_id).await;
-    tell_changed(&member.guild_id);
+    finish(engine, member, REMOVED, &rule.name).await;
     Ok(())
 }
 
-pub(super) fn shown(rule: &Model) -> Value {
+/// Tells the journal and the bot.
+async fn finish(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
+    note(&engine.db, member, action, details).await;
+    forget_server_at_once(engine, &member.guild_id).await;
+    tell_changed(&member.guild_id);
+}
+
+pub(super) fn rule_as_json(rule: &Model) -> Value {
     merged([
         json!({
             "id": rule.id,

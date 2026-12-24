@@ -2,10 +2,8 @@
 //! `guild::{settings,language,timezone}` write it.
 use runique::prelude::*;
 
-use crate::{
-    entities::guild,
-    guild::{language, timezone},
-};
+use entities::guild;
+use guild_core::{language, timezone};
 
 pub struct SavedSettings {
     pub log_channel: Option<String>,
@@ -55,7 +53,7 @@ pub async fn read(engine: &AEngine, guild_id: &str) -> Result<Option<SavedSettin
         shares_sanctions: guild.cross_server_sanctions_enabled,
         language: chosen(guild.language),
         discord_language: language::of_discord_server(guild_id).await,
-        timezones: timezone::offered(timezone)
+        timezones: timezone::time_zone_choices(timezone)
             .into_iter()
             .map(str::to_owned)
             .collect(),

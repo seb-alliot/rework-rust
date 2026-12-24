@@ -7,15 +7,11 @@ use super::{
     navigation::{Links, reward_parts},
     settings::Upgrade,
 };
-use crate::{
-    formulaires::economy::role_playing::MOST_UPGRADES,
-    pages::dashboard::{
-        economy::rpg::Known,
-        shared::{
-            discord_text::{Piece, pieces},
-            translated_texts::{number, text, text_with},
-        },
-    },
+use crate::Known;
+use guild_economy::formulaires::MOST_UPGRADES;
+use pages_core::dashboard::shared::{
+    discord::discord_text::{Piece, pieces},
+    writing::translated_texts::{number, text, text_with},
 };
 
 /// The value of `?part=`.

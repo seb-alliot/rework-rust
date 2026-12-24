@@ -4,10 +4,10 @@ use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::{address_of, builder_of, responses_of};
-use crate::{
-    formulaires::custom_forms::{MOST_STEPS, RecruitmentSteps},
-    pages::dashboard::shared::{form_choices::SelectOption, translated_texts::text},
-    settings::SETTINGS,
+use base::settings::SETTINGS;
+use guild_custom_forms::formulaires::{MOST_STEPS, RecruitmentSteps};
+use pages_core::dashboard::shared::{
+    forms::form_choices::SelectOption, writing::translated_texts::text,
 };
 
 /// `recruitmentFlow.ts` of the bot.

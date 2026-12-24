@@ -10,13 +10,10 @@ use super::{
     candidates::status_badge,
     saved::{Candidature, Forms, Hierarchy, Tutor},
 };
-use crate::pages::dashboard::{
-    shared::{
-        form_choices::Choice,
-        menu_items::MenuItem,
-        translated_texts::{day, text, text_with},
-    },
-    staff::staff_management::dates::{from_now, precisely},
+use page_member_and_staff::staff_management::dates::{from_now, precisely};
+use pages_core::dashboard::shared::{
+    forms::{form_choices::Choice, menu_items::MenuItem},
+    writing::translated_texts::{day, text, text_with},
 };
 
 /// The form of the page whose buttons are sent alone.

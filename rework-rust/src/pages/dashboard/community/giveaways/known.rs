@@ -4,11 +4,13 @@ use chrono_tz::Tz;
 use runique::prelude::serde_json::{Value as Json, json};
 use runique::prelude::*;
 
-use super::saved::{Item, SavedSettings};
-use super::templates::PRIZES_TO_SET;
-use crate::pages::dashboard::shared::{
-    form_choices::Choice,
-    translated_texts::{text, text_with, without_custom_emoji},
+use super::{
+    saved::{Item, SavedSettings},
+    templates::PRIZES_TO_SET,
+};
+use pages_core::dashboard::shared::{
+    forms::form_choices::Choice,
+    writing::translated_texts::{text, text_with, without_custom_emoji},
 };
 
 /// As the page writes it in `data-known`, for its scripts.

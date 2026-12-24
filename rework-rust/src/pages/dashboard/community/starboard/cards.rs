@@ -3,10 +3,10 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{address, answer::Entry};
-use crate::pages::dashboard::shared::{
-    form_choices::Choice,
-    shown_members::{MemberFiles, ShownMember},
-    translated_texts::{date_and_time, text, text_with},
+use pages_core::dashboard::shared::{
+    forms::form_choices::Choice,
+    people::shown_members::{MemberFiles, ShownMember},
+    writing::translated_texts::{date_and_time, text, text_with},
 };
 
 /// What the member may do of every message.

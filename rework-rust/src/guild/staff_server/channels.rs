@@ -1,15 +1,26 @@
 //! `GET /staff-server/channels`: the channels of the server the staff works
 //! on, for the pages that choose one of them.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::STAFF_SERVER;
-use crate::{
-    common::{format::name_sort_key, response::Failure},
-    discord::server::{self, Channel, Server, kind},
-    entities::{guild, staff_server_link as link},
-    guild::{access::InGuild, features},
+use base::{
+    common::{web::response::Failure, writing::format::name_sort_key},
+    discord::server_content::server::{self, Channel, Server, kind},
 };
+use entities::{guild, staff_server_link as link};
+use guild_core::{access::InGuild, features};
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelsAnswer {
+    pub staff_guild_id: String,
+    pub staff_guild_name: String,
+    pub channels: Vec<Value>,
+    pub voice_channels: Vec<Value>,
+    pub categories: Vec<Value>,
+}
 
 /// Open whatever sections the member has: the pages of the staff, of the
 /// meetings and of the tickets ask it each time. With the module off, or
@@ -34,13 +45,15 @@ pub async fn read(
     let staff_server = (*staff_server).as_ref();
     let of_kinds =
         |kinds: &[u8]| staff_server.map_or_else(Vec::new, |server| channels_of(server, kinds));
-    Ok(Json(json!({
-        "staffGuildId": staff_id,
-        "staffGuildName": staff_server.map_or(staff_id.as_str(), |server| server.name.as_str()),
-        "channels": of_kinds(&[kind::TEXT, kind::ANNOUNCEMENT]),
-        "voiceChannels": of_kinds(&[kind::VOICE, kind::STAGE]),
-        "categories": of_kinds(&[kind::CATEGORY]),
-    }))
+    Ok(Json(ChannelsAnswer {
+        staff_guild_id: staff_id.clone(),
+        staff_guild_name: staff_server
+            .map_or(staff_id.as_str(), |server| server.name.as_str())
+            .to_string(),
+        channels: of_kinds(&[kind::TEXT, kind::ANNOUNCEMENT]),
+        voice_channels: of_kinds(&[kind::VOICE, kind::STAGE]),
+        categories: of_kinds(&[kind::CATEGORY]),
+    })
     .into_response())
 }
 

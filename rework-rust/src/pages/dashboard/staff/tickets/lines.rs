@@ -13,17 +13,17 @@ use super::{
     settings::{self, Kind, Profile, Question, Settings},
     texts,
 };
-use crate::{
-    common::response::Failure,
-    formulaires::tickets::{
-        KINDS, MOST_PROFILES, MOST_QUESTIONS, PROFILES, QUESTIONS, TicketKind, places_in,
-    },
-    pages::dashboard::shared::{
-        htmx_forms::check_token,
+use base::common::web::response::Failure;
+use guild_tickets::formulaires::{
+    KINDS, MOST_PROFILES, MOST_QUESTIONS, PROFILES, QUESTIONS, TicketKind, places_in,
+};
+use pages_core::dashboard::shared::{
+    forms::htmx_forms::check_token,
+    page::{
         member_visit::{Visit, render_page},
         page_links::link_to,
-        translated_texts::{Texts, texts as translated},
     },
+    writing::translated_texts::{Texts, texts as translated},
 };
 
 const LINE: &str = "pages/dashboard/staff/_ticket_settings_line.html";
@@ -67,7 +67,7 @@ fn places(sent: &[(String, String)], list: &str) -> Vec<usize> {
 }
 
 /// The first number left.
-fn free(taken: &[usize]) -> usize {
+fn first_free_number(taken: &[usize]) -> usize {
     (0..).find(|at| !taken.contains(at)).unwrap_or(taken.len())
 }
 
@@ -92,7 +92,7 @@ pub async fn new_kind(Query(sent): Sent, visit: Visit, request: Page) -> Result<
         return Ok(StatusCode::BAD_GATEWAY.into_response());
     };
     let line = Line {
-        kind: Some(settings.new_kind(free(&taken), taken.len() + 1, category)),
+        kind: Some(settings.new_kind(first_free_number(&taken), taken.len() + 1, category)),
         settings: Some(settings),
         ..Line::default()
     };
@@ -116,7 +116,7 @@ pub async fn copy_kind(visit: Visit, request: Page) -> Result<Response, Failure>
     };
     let kind: Map<String, Value> = TicketKind::sent_at(&sent, at);
     let line = Line {
-        kind: Some(settings.copy_of(free(&taken), kind)),
+        kind: Some(settings.copy_of(first_free_number(&taken), kind)),
         settings: Some(settings),
         ..Line::default()
     };
@@ -140,7 +140,7 @@ pub async fn new_question(
     };
     let list = format!("{KINDS}_{at}_{QUESTIONS}");
     let taken = places(&sent, &list);
-    let number = free(&taken);
+    let number = first_free_number(&taken);
     if number >= MOST_QUESTIONS {
         // Full: nothing is added.
         return Ok(StatusCode::NO_CONTENT.into_response());
@@ -166,7 +166,7 @@ pub async fn new_profile(
     if is_closed(&visit) {
         return Ok(StatusCode::FORBIDDEN.into_response());
     }
-    let number = free(&places(&sent, PROFILES));
+    let number = first_free_number(&places(&sent, PROFILES));
     if number >= MOST_PROFILES {
         // Full: nothing is added.
         return Ok(StatusCode::NO_CONTENT.into_response());

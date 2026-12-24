@@ -3,14 +3,14 @@ use chrono_tz::Tz;
 use runique::prelude::serde_json::{self, Value as Json};
 use runique::prelude::*;
 
-use super::contests::channel_name;
-use super::saved::{Preset, Template};
-use crate::{
-    formulaires::giveaways::LOOK,
-    pages::dashboard::shared::{
-        form_choices::Choice,
-        translated_texts::{date_and_time, text_with},
-    },
+use super::{
+    contests::channel_name,
+    saved::{Preset, Template},
+};
+use guild_giveaways::formulaires::LOOK;
+use pages_core::dashboard::shared::{
+    forms::form_choices::Choice,
+    writing::translated_texts::{date_and_time, text_with},
 };
 
 /// The prize of a template made from saved settings, which waits for a real
@@ -109,7 +109,7 @@ pub struct Saved {
     has_template: bool,
 }
 
-pub fn saved(presets: &[Json], templates: &[Json], zone: &Tz) -> Vec<Saved> {
+pub fn saved_templates(presets: &[Json], templates: &[Json], zone: &Tz) -> Vec<Saved> {
     presets
         .iter()
         .filter_map(|preset| serde_json::from_value::<Preset>(preset.clone()).ok())

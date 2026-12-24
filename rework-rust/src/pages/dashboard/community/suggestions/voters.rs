@@ -3,18 +3,16 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::PATH;
-use crate::{
-    common::response::Failure,
-    guild::suggestions::voters as guild_voters,
-    pages::dashboard::{
-        community::bot_deeds::refused_by,
-        layout::page_frame,
-        shared::{
-            member_visit::{Visit, render_page},
-            route_answers::{path_with, read_answer_or_why},
-            shown_members::{MemberFiles, ShownMember},
-            translated_texts::text,
-        },
+use base::common::web::response::Failure;
+use guild_suggestions::voters as guild_voters;
+use pages_core::dashboard::{
+    community::bot_deeds::refused_by,
+    layout::page_frame,
+    shared::{
+        answers::route_answers::{path_with, read_answer_or_why},
+        page::member_visit::{Visit, render_page},
+        people::shown_members::{MemberFiles, ShownMember},
+        writing::translated_texts::text,
     },
 };
 

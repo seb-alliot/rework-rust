@@ -3,12 +3,12 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::Rights;
-use crate::guild::tickets::blacklist;
-use crate::pages::dashboard::shared::{
-    member_visit::Visit,
-    route_answers::read_answer,
-    shown_members::{MemberFiles, ShownMember},
-    translated_texts::{date_and_time, day, number, text, text_with},
+use guild_tickets::setup::blacklist;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    page::member_visit::Visit,
+    people::shown_members::{MemberFiles, ShownMember},
+    writing::translated_texts::{date_and_time, day, number, text, text_with},
 };
 
 const HOUR_IN_SECONDS: i64 = 3600;

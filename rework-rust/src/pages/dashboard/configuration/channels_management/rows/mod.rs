@@ -29,16 +29,16 @@ use super::{
     unsaved,
     writes::{in_path, sent_or_why},
 };
-use crate::common::response::Failure;
-use crate::pages::dashboard::shared::{
-    htmx_forms::{is_from_htmx, refused},
-    member_visit::render_page,
-    translated_texts::{Texts, text, texts},
-};
+use base::common::web::response::Failure;
 pub use counters::{change_counter, new_counter, save_counter};
 pub use generators::{change_generator, new_generator, save_generator};
 pub use naming_rules::{change_naming_rule, config, put_all_rules, rule_keys, save_naming_rule};
-pub use panel_buttons::{change_button, save_button, saved_panel, with_new_ones};
+use pages_core::dashboard::shared::{
+    forms::htmx_forms::{is_from_htmx, refused},
+    page::member_visit::render_page,
+    writing::translated_texts::{Texts, text, texts},
+};
+pub use panel_buttons::{change_button, save_button, saved_panel, with_draft_buttons};
 pub use panel_questions::{change_question, new_question, save_question};
 
 /// How the key of a row that isn't saved starts. The ids of the bot hold no dash.
@@ -127,18 +127,18 @@ pub fn rows_in(list: &Value) -> Vec<Value> {
 }
 
 /// Where the row `key` is among those whose keys are `keys`; `None` for a new one.
-fn place(keys: &[String], key: &str) -> Result<Option<usize>, Failure> {
+fn place_of_row(keys: &[String], key: &str) -> Result<Option<usize>, Failure> {
     if key.starts_with(NEW) {
         return Ok(None);
     }
     match keys.iter().position(|each| each == key) {
         Some(at) => Ok(Some(at)),
-        None => Err(gone()),
+        None => Err(row_changed_meanwhile()),
     }
 }
 
 /// Someone changed or removed the row meanwhile.
-fn gone() -> Failure {
+fn row_changed_meanwhile() -> Failure {
     Failure::refused(StatusCode::CONFLICT, &text("api_err_tv_payload_invalid"))
 }
 
@@ -150,7 +150,7 @@ fn ids(rows: &[Value]) -> Vec<String> {
 
 /// Puts `row` in `rows`, at the place `at` or at the end, and tells where it is. What
 /// was saved and that the form doesn't hold stays.
-fn put(rows: &mut Vec<Value>, at: Option<usize>, row: &Value) -> usize {
+fn put_row(rows: &mut Vec<Value>, at: Option<usize>, row: &Value) -> usize {
     let Some(at) = at else {
         rows.push(row.clone());
         return rows.len() - 1;
@@ -204,7 +204,10 @@ fn alter_at(
     key: &str,
     change: &str,
 ) -> Result<(), Failure> {
-    let at = keys.iter().position(|each| each == key).ok_or_else(gone)?;
+    let at = keys
+        .iter()
+        .position(|each| each == key)
+        .ok_or_else(row_changed_meanwhile)?;
     if alter(rows, at, change) {
         Ok(())
     } else {

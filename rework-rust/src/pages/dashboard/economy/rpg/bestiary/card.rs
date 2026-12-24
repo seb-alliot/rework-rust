@@ -2,12 +2,10 @@
 use runique::prelude::*;
 
 use super::{Monster, title_name};
-use crate::pages::dashboard::{
-    economy::rpg::{Known, quests::points_label, titles::Title},
-    shared::{
-        discord_text::{Piece, pieces},
-        translated_texts::{day, number, text, text_with},
-    },
+use crate::{Known, quests::points_label, titles::Title};
+use pages_core::dashboard::shared::{
+    discord::discord_text::{Piece, pieces},
+    writing::translated_texts::{day, number, text, text_with},
 };
 
 #[derive(Serialize)]

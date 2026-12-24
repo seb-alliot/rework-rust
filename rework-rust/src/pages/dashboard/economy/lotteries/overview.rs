@@ -4,9 +4,9 @@ use chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{labels::Labels, sales::tickets_sold};
-use crate::pages::dashboard::shared::{
-    charts::Chart,
-    translated_texts::{day, number, text_with},
+use pages_core::dashboard::shared::{
+    figures::charts::Chart,
+    writing::translated_texts::{day, number, text_with},
 };
 
 /// The most lotteries the bot counts.

@@ -1,20 +1,38 @@
 //! `GET /wellbeing/status`: whether the server has a cell, and what the member
 //! may do there. The page opens on it.
+use crate::setup::customization::Labeled;
 use chrono::TimeDelta;
-use runique::prelude::serde_json::json;
+use runique::prelude::Serialize;
 use runique::prelude::*;
 
-use super::{
-    Cell,
-    customization::{Customization, board_columns},
-};
-use crate::{
-    common::{db::now, format::iso_date, response::Failure},
-    guild::access::InGuild,
-};
+use super::Cell;
+use crate::setup::customization::{Customization, board_columns};
+use base::common::{database::db::now, web::response::Failure, writing::format::iso_date};
+use guild_core::access::InGuild;
 
 /// The owner confirms who is in the cell every so many days.
 const REVIEW_DAYS: i64 = 30;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatusAnswer<'a> {
+    pub enabled: bool,
+    pub require_reason: bool,
+    pub break_glass_approval: bool,
+    pub report_enabled: bool,
+    pub is_team_member: bool,
+    pub is_director: bool,
+    pub can_configure: bool,
+    pub has_case_access: bool,
+    pub can_write_cases: bool,
+    pub break_glass_expires_at: Option<String>,
+    pub break_glass_log_id: Option<&'a String>,
+    pub access_review_due: bool,
+    pub dissolution_at: Option<String>,
+    pub dissolution_by_name: Option<&'a String>,
+    pub board_columns: Vec<Labeled>,
+    pub customization: Option<Customization>,
+}
 
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -33,25 +51,28 @@ pub async fn read(
     } else {
         Vec::new()
     };
-    Ok(Json(json!({
-        "enabled": cell.is_enabled(),
-        "requireReason": config.is_none_or(|config| config.require_reason),
-        "breakGlassApproval": config.is_some_and(|config| config.break_glass_approval),
-        "reportEnabled": config.is_some_and(|config| config.report_enabled),
-        "isTeamMember": cell.is_in_team,
-        "isDirector": cell.is_director,
-        "canConfigure": cell.is_owner,
-        "hasCaseAccess": reads_cases,
-        "canWriteCases": cell.is_in_team,
-        "breakGlassExpiresAt": cell.emergency.as_ref().map(|access| iso_date(&access.expires_at)),
-        "breakGlassLogId": cell.emergency.as_ref().map(|access| &access.id),
-        "accessReviewDue": is_review_due,
-        // Turning the cell off waits a day: the team sees it, the owner may
-        // change their mind.
-        "dissolutionAt": config.and_then(|config| config.dissolution_at.as_ref()).map(iso_date),
-        "dissolutionByName": config.and_then(|config| config.dissolution_by_name.as_ref()),
-        "boardColumns": columns,
-        "customization": reads_cases.then(|| Customization::of(config)),
-    }))
+    Ok(Json(StatusAnswer {
+        enabled: cell.is_enabled(),
+        require_reason: config.is_none_or(|config| config.require_reason),
+        break_glass_approval: config.is_some_and(|config| config.break_glass_approval),
+        report_enabled: config.is_some_and(|config| config.report_enabled),
+        is_team_member: cell.is_in_team,
+        is_director: cell.is_director,
+        can_configure: cell.is_owner,
+        has_case_access: reads_cases,
+        can_write_cases: cell.is_in_team,
+        break_glass_expires_at: cell
+            .emergency
+            .as_ref()
+            .map(|access| iso_date(&access.expires_at)),
+        break_glass_log_id: cell.emergency.as_ref().map(|access| &access.id),
+        access_review_due: is_review_due,
+        dissolution_at: config
+            .and_then(|config| config.dissolution_at.as_ref())
+            .map(iso_date),
+        dissolution_by_name: config.and_then(|config| config.dissolution_by_name.as_ref()),
+        board_columns: columns,
+        customization: reads_cases.then(|| Customization::of(config)),
+    })
     .into_response())
 }

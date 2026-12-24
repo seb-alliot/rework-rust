@@ -1,0 +1,223 @@
+//! `GET /analytics/climate`: the mood of the server as AegisAI reads it, its
+//! toxicity and its emotions, from its counters and never from the messages.
+mod mood;
+mod toxicity;
+
+use chrono::Datelike;
+use runique::prelude::Serialize;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
+
+use crate::{
+    Asked, discord_server, enter_paid_analysis, identities_still_there, kept_if, kept_or_read,
+    reading::periods::{Range, day_of_key, each_day, key},
+    share,
+};
+use base::common::{web::response::Failure, writing::format::merged};
+use entities::{aegis_config as config, aegis_detection as detection, aegis_hourly_stat as stat};
+use guild_core::{access::InGuild, network::data_server};
+use mood::{Mood, Row, average, counted, summed};
+use toxicity::{most_toxic, of_detections, toxic_curves};
+
+const KEPT_SECONDS: u64 = 300;
+
+const MOST_CHANNELS: u64 = 25;
+
+const MOST_MEMBERS: u64 = 15;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownClimate<'a> {
+    pub enabled: bool,
+    pub thresholds: Option<Value>,
+    pub range: Value,
+    pub current: Value,
+    pub previous: Value,
+    pub daily: Vec<Value>,
+    pub previous_daily: Vec<Value>,
+    pub heatmap: Vec<Vec<ClimateGridCell>>,
+    pub channels: Vec<Value>,
+    pub members: Vec<ListedClimateMember<'a>>,
+    pub detections: Value,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedClimateMember<'a> {
+    pub user_id: &'a str,
+    pub name: Option<&'a String>,
+    pub avatar: Option<&'a String>,
+    pub analyzed: i64,
+    pub toxic: i64,
+    pub toxic_rate: Option<f64>,
+    pub avg_toxicity: Option<f64>,
+}
+
+#[derive(Serialize)]
+pub struct ClimateGridCell {
+    pub analyzed: i64,
+    pub toxic: i64,
+    pub anger: i64,
+}
+
+/// `GET /analytics/climate`, over the period asked.
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Query(asked): Query<Asked>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter_paid_analysis(db, &member).await?;
+    let guild_id = member.guild_id.as_str();
+    let range = Range::asked(&asked);
+    let (start, end) = range.keys();
+    let cache_key = format!("guild:{guild_id}:analytics:climate:{start}:{end}");
+    kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
+        let data_id = data_server(db, guild_id).await;
+        let settings = config::Entity::find()
+            .select_only()
+            .columns([
+                config::Column::Enabled,
+                config::Column::ReviewThreshold,
+                config::Column::AutoThreshold,
+            ])
+            .filter(config::Column::GuildId.eq(data_id))
+            .into_tuple::<(bool, i32, i32)>()
+            .one(db);
+        // The totals are those of the days, added up below.
+        let (first_before, _) = range.previous_keys();
+        let by_day = summed(guild_id, stat::Column::DateKey, &first_before, &end)
+            .into_tuple::<Row>()
+            .all(db);
+        // Read by day, not by day of the week: the database would have to
+        // take the days out of their text.
+        let by_hour = counted(guild_id, &start, &end)
+            .columns([stat::Column::DateKey, stat::Column::Hour])
+            .column_as(stat::Column::Analyzed.sum(), "analyzed_sum")
+            .column_as(stat::Column::Toxic.sum(), "toxic_sum")
+            .column_as(stat::Column::Anger.sum(), "anger_sum")
+            .group_by(stat::Column::DateKey)
+            .group_by(stat::Column::Hour)
+            .into_tuple::<(String, i32, i64, i64, i64)>()
+            .all(db);
+        let channels = summed(guild_id, stat::Column::ChannelId, &start, &end)
+            .order_by_desc(stat::Column::Toxic.sum())
+            .order_by_desc(stat::Column::Analyzed.sum())
+            .order_by_asc(stat::Column::ChannelId)
+            .limit(MOST_CHANNELS)
+            .into_tuple::<Row>()
+            .all(db);
+        let members = most_toxic(db, guild_id, &start, &end);
+        let (from, over) = range.instants();
+        let detections = detection::Entity::find()
+            .select_only()
+            .columns([detection::Column::Kind, detection::Column::Status])
+            .column_as(detection::Column::Id.count(), "found")
+            .filter(detection::Column::GuildId.eq(guild_id))
+            .filter(detection::Column::CreatedAt.gte(from))
+            .filter(detection::Column::CreatedAt.lt(over))
+            .group_by(detection::Column::Kind)
+            .group_by(detection::Column::Status)
+            .into_tuple::<(String, String, i64)>()
+            .all(db);
+        let (settings, by_day, by_hour, channels, members, detections) =
+            tokio::try_join!(settings, by_day, by_hour, channels, members, detections)?;
+
+        let days: HashMap<String, Mood> = by_day.into_iter().map(Mood::of).collect();
+        let period = |first, last| {
+            let mut total = Mood::default();
+            let daily: Vec<Value> = each_day(first, last)
+                .into_iter()
+                .map(|day| {
+                    let day = key(day);
+                    let mood = days.get(&day).copied().unwrap_or_default();
+                    total += mood;
+                    mood.of_day(&day)
+                })
+                .collect();
+            (total, daily)
+        };
+        let (total, daily) = period(range.start, range.end);
+        let (total_before, daily_before) = period(range.previous_start, range.previous_end);
+
+        // Monday first, by UTC hour.
+        let mut grid = [[(0_i64, 0_i64, 0_i64); 24]; 7];
+        for (day, hour, analyzed, toxic, anger) in by_hour {
+            let (Some(day), Ok(hour)) = (day_of_key(&day), usize::try_from(hour)) else {
+                continue;
+            };
+            let weekday = day.weekday().num_days_from_monday() as usize;
+            if let Some(slot) = grid[weekday].get_mut(hour) {
+                slot.0 += analyzed;
+                slot.1 += toxic;
+                slot.2 += anger;
+            }
+        }
+        let grid: Vec<_> = grid
+            .iter()
+            .map(|hours| {
+                hours
+                    .iter()
+                    .map(|(analyzed, toxic, anger)| ClimateGridCell {
+                        analyzed: *analyzed,
+                        toxic: *toxic,
+                        anger: *anger,
+                    })
+                    .collect()
+            })
+            .collect();
+
+        let channels: Vec<(String, Mood)> = channels.into_iter().map(Mood::of).collect();
+        let curves = toxic_curves(db, guild_id, &range, &channels).await?;
+        let (server, answered) = discord_server(guild_id).await;
+        let server = (*server).as_ref();
+        let channels: Vec<Value> = channels
+            .iter()
+            .zip(curves)
+            .map(|((channel_id, mood), curve)| {
+                let channel = server.and_then(|server| server.channel(channel_id));
+                let named = json!({
+                    "channelId": channel_id,
+                    "name": channel.map(|channel| &channel.name),
+                    "spark": curve,
+                });
+                merged([named, mood.shown()])
+            })
+            .collect();
+
+        let ids: Vec<&str> = members.iter().map(|(id, ..)| id.as_str()).collect();
+        let names = identities_still_there(db, guild_id, &ids).await?;
+        let members: Vec<_> = members
+            .iter()
+            .map(|(user_id, analyzed, toxic, toxicity)| {
+                let known = names.get(user_id);
+                ListedClimateMember {
+                    user_id,
+                    name: known.map(|known| &known.name),
+                    avatar: known.and_then(|known| known.avatar_url.as_ref()),
+                    analyzed: *analyzed,
+                    toxic: *toxic,
+                    toxic_rate: share(*toxic, *analyzed),
+                    avg_toxicity: average(*toxicity, *analyzed),
+                }
+            })
+            .collect();
+        let read = ShownClimate {
+            enabled: settings.is_some_and(|(enabled, ..)| enabled),
+            thresholds: settings.map(|(_, review, auto)| json!({ "review": review, "auto": auto })),
+            range: range.shown(),
+            current: total.shown(),
+            previous: total_before.shown(),
+            daily,
+            previous_daily: daily_before,
+            heatmap: grid,
+            channels,
+            members,
+            detections: of_detections(detections),
+        };
+        kept_if(&read, answered)
+    })
+    .await
+}

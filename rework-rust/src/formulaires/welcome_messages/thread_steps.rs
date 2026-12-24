@@ -4,8 +4,8 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use super::in_row;
-use crate::formulaires::shared::settings_parts::{ids_sent, several_ids};
+use super::row_field;
+use form_shared::settings_parts::{ids_sent, several_ids};
 
 /// The messages, by their number, in their order.
 const ORDER: &str = "step";
@@ -24,7 +24,7 @@ impl ThreadSteps {
     pub fn body(&self, sent: &StrMap) -> Result<Value, String> {
         let mut steps = Vec::new();
         for at in ids_sent(&self.form, ORDER) {
-            let part = |name: &str| in_row(sent, ORDER, &at, name);
+            let part = |name: &str| row_field(sent, ORDER, &at, name);
             let or_none = |name: &str| Some(part(name)).filter(|text| !text.is_empty());
             let content = part("content");
             if content.is_empty() {

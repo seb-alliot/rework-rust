@@ -2,12 +2,12 @@
 use runique::prelude::*;
 
 use super::arrival::Lists;
-use crate::guild::members::security_verification;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::shared::{
-    form_choices::{Choice, SelectOption, keeping},
-    member_visit::Visit,
-    translated_texts::{text, text_with},
+use guild_members::verification::security_verification;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
+    page::member_visit::Visit,
+    writing::translated_texts::{text, text_with},
 };
 
 const LEVELS: [(&str, &str); 4] = [
@@ -254,7 +254,7 @@ impl Identity {
             ),
             command_levels: options(&LEVELS, &saved.verification_level_command),
             join_levels: options(&LEVELS, &saved.verification_level_join),
-            channels: keeping(
+            channels: with_missing_choices(
                 lists.channels.clone(),
                 &[
                     &saved.verification_channel_id,
@@ -263,7 +263,7 @@ impl Identity {
                 ],
                 "#",
             ),
-            roles: keeping(lists.roles.clone(), &[&saved.verification_role_id], "@"),
+            roles: with_missing_choices(lists.roles.clone(), &[&saved.verification_role_id], "@"),
             channel_id: saved.verification_channel_id.unwrap_or_default(),
             fallback_channel_id: saved.verification_fallback_channel_id.unwrap_or_default(),
             log_channel_id: saved.verification_log_channel_id.unwrap_or_default(),

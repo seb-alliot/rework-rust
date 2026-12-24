@@ -1,20 +1,21 @@
 //! `/widget`: the card a member of the staff pins to their Discord profile.
 //! Reading who has one, and renewing one's own token. Pushing the card to
 //! Discord stays with the bot.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        crypto::{hex, random_bytes},
-        db::now,
-        format::iso_date,
-        response::Failure,
+        database::db::now,
+        security::crypto::{hex, random_bytes},
+        web::response::Failure,
+        writing::format::iso_date,
     },
-    entities::widget_subscription::{ActiveModel, Column, Entity, Model},
-    guild::access::{InGuild, Own},
 };
+use entities::widget_subscription::{ActiveModel, Column, Entity, Model};
+use guild_core::access::{InGuild, Own};
 
 /// `wgt_` and 24 random bytes in hexadecimal.
 fn new_token() -> Result<String, Failure> {
@@ -26,7 +27,7 @@ fn new_token() -> Result<String, Failure> {
 }
 
 /// A subscription without its token: the token is a secret of its owner.
-fn shown(subscription: &Model) -> Value {
+fn subscription_as_json(subscription: &Model) -> Value {
     json!({
         "id": subscription.id,
         "guildId": subscription.guild_id,
@@ -52,6 +53,13 @@ async fn renew(db: &ADb, id: &str) -> Result<String, Failure> {
     Ok(token)
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubscriptionsAnswer {
+    pub subscriptions: Vec<Value>,
+    pub my_subscription: Value,
+}
+
 /// `GET /widget`: the subscriptions of the server, the latest first, and the
 /// reader's own with its token. One made before tokens existed gets its
 /// token now.
@@ -75,14 +83,24 @@ pub async fn read(
                 Some(token) => token.clone(),
                 None => renew(db, &mine.id).await?,
             };
-            let mut mine = shown(mine);
+            let mut mine = subscription_as_json(mine);
             mine["token"] = token.into();
             mine
         }
         None => Value::Null,
     };
-    let subscriptions: Vec<Value> = subscriptions.iter().map(shown).collect();
-    Ok(Json(json!({ "subscriptions": subscriptions, "mySubscription": mine })).into_response())
+    let subscriptions: Vec<_> = subscriptions.iter().map(subscription_as_json).collect();
+    Ok(Json(SubscriptionsAnswer {
+        subscriptions,
+        my_subscription: mine,
+    })
+    .into_response())
+}
+
+#[derive(Serialize)]
+pub struct SuccessAnswer {
+    pub success: bool,
+    pub token: String,
 }
 
 /// `POST /widget/rotate-token`: the former token stops working at once.
@@ -105,5 +123,9 @@ pub async fn renew_token(
     };
     let token = renew(db, &id).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true, "token": token })).into_response())
+    Ok(Json(SuccessAnswer {
+        success: true,
+        token,
+    })
+    .into_response())
 }

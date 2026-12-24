@@ -2,11 +2,9 @@
 use chrono::{DateTime, Days, NaiveDateTime, NaiveTime, SubsecRound, Utc};
 use runique::prelude::{StatusCode, serde_json::Value};
 
-use super::super::{
-    Asked,
-    periods::{day_of_key, key, text_asked, whole},
-};
-use crate::common::response::Failure;
+use super::super::Asked;
+use crate::reading::periods::{day_of_key, key, leading_whole_number, text_asked};
+use base::common::web::response::Failure;
 
 const DAY_MILLISECONDS: i64 = 24 * 3600 * 1000;
 const USUAL_DAYS: i64 = 30;
@@ -38,7 +36,7 @@ impl Period {
             }
             None => {
                 let days = text_asked(asked, "period")
-                    .and_then(whole)
+                    .and_then(leading_whole_number)
                     .unwrap_or(USUAL_DAYS)
                     .clamp(1, 365);
                 (before(now, days), now, days)

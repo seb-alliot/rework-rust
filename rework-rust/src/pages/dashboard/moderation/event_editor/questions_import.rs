@@ -4,16 +4,16 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{address_of, event_in, rows::draw_questions};
-use crate::{
-    common::response::Failure,
-    entities::event::EventType,
-    formulaires::events::{MOST_OPTIONS, QuestionsFile, WrittenQuestion},
-    guild::events::contents::Contents,
-    pages::dashboard::shared::{
-        htmx_forms::{is_from_htmx, refused, saying, why_refused},
-        member_visit::Visit,
-        translated_texts::text,
-    },
+use base::common::web::response::Failure;
+use entities::event::EventType;
+use guild_events::{
+    contents::Contents,
+    formulaires::{MOST_OPTIONS, QuestionsFile, WrittenQuestion},
+};
+use pages_core::dashboard::shared::{
+    forms::htmx_forms::{is_from_htmx, refused, why_refused, with_failure_message},
+    page::member_visit::Visit,
+    writing::translated_texts::text,
 };
 
 pub async fn import_questions(
@@ -43,7 +43,7 @@ pub async fn import_questions(
         Ok(_) if !is_from_htmx(&request.headers) => Ok(Redirect::to(&editor).into_response()),
         Ok(added) => {
             let part = draw_questions(request, &editor, added);
-            Ok(saying(part, &text("eve_saved_toast")))
+            Ok(with_failure_message(part, &text("eve_saved_toast")))
         }
     }
 }

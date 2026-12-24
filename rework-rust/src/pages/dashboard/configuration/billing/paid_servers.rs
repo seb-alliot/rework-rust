@@ -6,9 +6,9 @@ use super::{
     saved::{Overview, Paid},
     wording::{Badge, badge, long_day, period, price},
 };
-use crate::pages::dashboard::shared::{
-    page_links::link_to,
-    translated_texts::{number, text, text_with},
+use pages_core::dashboard::shared::{
+    page::page_links::link_to,
+    writing::translated_texts::{number, text, text_with},
 };
 
 #[derive(Serialize)]
@@ -58,12 +58,12 @@ pub fn paid_servers(
         rows: overview
             .guilds
             .iter()
-            .map(|paid| row(paid, here, open, zone))
+            .map(|paid| paid_server_row(paid, here, open, zone))
             .collect(),
     })
 }
 
-fn row(paid: &Paid, here: &str, open: &[&str], zone: &Tz) -> Row {
+fn paid_server_row(paid: &Paid, here: &str, open: &[&str], zone: &Tz) -> Row {
     let is_open = open.contains(&paid.guild_id.as_str());
     let action = if paid.guild_id == here {
         "current"

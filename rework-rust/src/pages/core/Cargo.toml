@@ -1,0 +1,31 @@
+[package]
+name = "pages_core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+entities.workspace = true
+form_shared.workspace = true
+frontend.workspace = true
+guild_channels.workspace = true
+guild_core.workspace = true
+guild_doing_lists.workspace = true
+guild_members.workspace = true
+guild_setup.workspace = true
+guild_staff.workspace = true
+guild_state.workspace = true
+member_notifications.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true
+chrono-tz.workspace = true
+urlencoding.workspace = true

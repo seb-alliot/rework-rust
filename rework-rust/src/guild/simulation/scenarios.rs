@@ -3,12 +3,16 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use super::{note, refused, scenario_rules::issues_of};
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{db::now, format::iso_date, request::JsonBody, response::Failure, sent_values::cut},
-    entities::simulation_scenario as scenario,
-    guild::{access::InGuild, network::data_server},
+    common::{
+        database::db::now,
+        web::{request::JsonBody, response::Failure, sent_values::cut_text},
+        writing::format::iso_date,
+    },
 };
+use entities::simulation_scenario as scenario;
+use guild_core::{access::InGuild, network::data_server};
 
 const DIFFICULTIES: [&str; 3] = ["EASY", "MEDIUM", "HARD"];
 const USUAL_DIFFICULTY: &str = "MEDIUM";
@@ -49,8 +53,8 @@ impl Sent {
         let description = body.get("description").and_then(Value::as_str);
         let difficulty = body.get("difficulty").and_then(Value::as_str);
         Ok(Self {
-            title: cut(title.trim(), LONGEST_TITLE).to_string(),
-            description: cut(description.unwrap_or_default(), LONGEST_DESCRIPTION).to_string(),
+            title: cut_text(title.trim(), LONGEST_TITLE).to_string(),
+            description: cut_text(description.unwrap_or_default(), LONGEST_DESCRIPTION).to_string(),
             difficulty: DIFFICULTIES
                 .into_iter()
                 .find(|known| Some(*known) == difficulty)
@@ -90,7 +94,7 @@ pub async fn create(
     .await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     note(db, &member, "Création scénario", &details).await;
-    let answer = json!({ "scenario": shown(&created) });
+    let answer = json!({ "scenario": scenario_as_json(&created) });
     Ok((StatusCode::CREATED, Json(answer)).into_response())
 }
 
@@ -129,7 +133,7 @@ pub async fn change(
         .await?
         .ok_or_else(not_found)?;
     note(db, &member, "Mise à jour scénario", &details).await;
-    Ok(Json(json!({ "scenario": shown(&changed) })).into_response())
+    Ok(Json(json!({ "scenario": scenario_as_json(&changed) })).into_response())
 }
 
 /// `DELETE /simulation/scenarios/{scenario_id}`: its sessions go with it.
@@ -167,7 +171,7 @@ pub async fn validate(_member: InGuild, JsonBody(body): JsonBody) -> Response {
     Json(json!({ "issues": issues })).into_response()
 }
 
-pub fn shown(scenario: &scenario::Model) -> Value {
+pub fn scenario_as_json(scenario: &scenario::Model) -> Value {
     json!({
         "id": scenario.id,
         "guildId": scenario.guild_id,

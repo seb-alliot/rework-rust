@@ -7,10 +7,8 @@ use super::{
     answer::{Bet, Bettor, BettorRewards, Clans, Found, Side},
     signed,
 };
-use crate::pages::{
-    dashboard::shared::translated_texts::{text, text_with},
-    public_pages::server::{Face, safe_color},
-};
+use crate::server::{Face, safe_color};
+use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
 
 const NAMES_SHOWN: usize = 3;
 

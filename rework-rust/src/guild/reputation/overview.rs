@@ -1,21 +1,27 @@
 //! `GET /reputation`: the settings, the figures and the leaderboard.
 use chrono::{NaiveDateTime, TimeDelta};
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
 use sea_orm::Condition;
 use sea_query::{Asterisk, Func};
+use std::borrow::Cow;
 
 use super::{PICTURE, REPUTATION, start_of};
-use crate::{
+use base::{
     cache::server_language,
-    common::{db::now, format::iso_date, request::non_empty, response::Failure},
-    discord::{bot_rights, identities, server},
-    entities::{
-        reputation_config as config, reputation_tier as tier,
-        reputation_vote::{self as vote, ReputationVoteKind},
+    common::{
+        database::db::now,
+        web::{request::non_empty, response::Failure},
+        writing::format::iso_date,
     },
-    guild::{access::InGuild, features::sections::Sections, language, network::data_server},
+    discord::{people::identities, rights::bot_rights, server_content::server},
 };
+use entities::{
+    reputation_config as config, reputation_tier as tier, reputation_vote as vote,
+    reputation_vote::ReputationVoteKind,
+};
+use guild_core::{access::InGuild, features::sections::Sections, language, network::data_server};
 
 const LEADERS: u64 = 20;
 const RECENT_DAYS: i64 = 7;
@@ -25,6 +31,13 @@ pub struct Asked {
     /// `week`, `month`, or anything else since ever.
     #[serde(default, deserialize_with = "non_empty")]
     period: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedTier<'a> {
+    pub threshold: i32,
+    pub role_id: &'a str,
 }
 
 pub(super) fn settings(saved: Option<&config::Model>, tiers: &[(i32, String)]) -> Value {
@@ -45,9 +58,12 @@ pub(super) fn settings(saved: Option<&config::Model>, tiers: &[(i32, String)]) -
             "tiers": [],
         });
     };
-    let tiers: Vec<Value> = tiers
+    let tiers: Vec<_> = tiers
         .iter()
-        .map(|(threshold, role_id)| json!({ "threshold": threshold, "roleId": role_id }))
+        .map(|(threshold, role_id)| ListedTier {
+            threshold: *threshold,
+            role_id,
+        })
         .collect();
     json!({
         "dailyLimit": saved.daily_limit,
@@ -120,14 +136,57 @@ async fn leaders(
         .await
 }
 
+#[derive(Serialize)]
+pub struct ShownAnnouncement<'a> {
+    pub locale: &'a str,
+    pub title: Cow<'a, str>,
+    pub body: Cow<'a, str>,
+}
+
 /// The words of the announcement of a tier, `{user}`, `{role}` and
 /// `{threshold}` left to fill.
-fn announcement(lang: Lang) -> Value {
-    json!({
-        "locale": lang.code(),
-        "title": lang.get("bot.b2_rep_tier_title"),
-        "body": lang.get("bot.b2_rep_tier_body"),
-    })
+fn announcement(lang: Lang) -> ShownAnnouncement<'static> {
+    ShownAnnouncement {
+        locale: lang.code(),
+        title: lang.get("bot.b2_rep_tier_title"),
+        body: lang.get("bot.b2_rep_tier_body"),
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OverviewAnswer<'a> {
+    pub config: Value,
+    pub leaderboard: OverviewLeaderboard<'a>,
+    pub stats: OverviewStats,
+    pub announcement: ShownAnnouncement<'a>,
+    pub unmanageable_tier_role_ids: Vec<&'a str>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OverviewStats {
+    pub total_votes: i64,
+    pub votes_last7_days: i64,
+    pub active_givers7_days: i64,
+    pub last_vote_at: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OverviewLeaderboard<'a> {
+    pub entries: Vec<RankedMember<'a>>,
+    pub total_voters: i64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RankedMember<'a> {
+    pub user_id: &'a str,
+    pub total_rep: i64,
+    pub rank: usize,
+    pub display_name: Option<&'a str>,
+    pub avatar_url: Option<&'a str>,
 }
 
 /// `GET /reputation?period=`.
@@ -175,32 +234,35 @@ pub async fn read(
             .collect(),
         _ => Vec::new(),
     };
-    let entries: Vec<Value> = leaders
+    let entries: Vec<_> = leaders
         .iter()
         .enumerate()
         .map(|(at, (user_id, received))| {
-            let (name, picture) = identities::shown_of(&known, user_id);
-            json!({
-                "userId": user_id,
-                "totalRep": received.unwrap_or(0),
-                "rank": at + 1,
-                "displayName": name,
-                "avatarUrl": picture,
-            })
+            let (name, picture) = identities::name_and_picture(&known, user_id);
+            RankedMember {
+                user_id,
+                total_rep: received.unwrap_or(0),
+                rank: at + 1,
+                display_name: name,
+                avatar_url: picture,
+            }
         })
         .collect();
     let (total, this_week, givers_this_week, last, givers) = figures;
-    Ok(Json(json!({
-        "config": settings(saved.as_ref(), &tiers),
-        "leaderboard": { "entries": entries, "totalVoters": givers },
-        "stats": {
-            "totalVotes": total,
-            "votesLast7Days": this_week,
-            "activeGivers7Days": givers_this_week,
-            "lastVoteAt": last.as_ref().map(iso_date),
+    Ok(Json(OverviewAnswer {
+        config: settings(saved.as_ref(), &tiers),
+        leaderboard: OverviewLeaderboard {
+            entries,
+            total_voters: givers,
         },
-        "announcement": announcement(lang),
-        "unmanageableTierRoleIds": out_of_reach,
-    }))
+        stats: OverviewStats {
+            total_votes: total,
+            votes_last7_days: this_week,
+            active_givers7_days: givers_this_week,
+            last_vote_at: last.as_ref().map(iso_date),
+        },
+        announcement: announcement(lang),
+        unmanageable_tier_role_ids: out_of_reach,
+    })
     .into_response())
 }

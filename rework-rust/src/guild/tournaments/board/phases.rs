@@ -7,7 +7,7 @@ use runique::prelude::{
     serde_json::{Map, Value},
 };
 
-use crate::common::sent_values::{cut, length, number, text};
+use base::common::web::sent_values::{cut_text, length, number, text};
 
 const MOST_PHASES: usize = 8;
 const MOST_ENTRANTS: i64 = 256;
@@ -95,7 +95,7 @@ pub struct Phase {
 }
 
 /// A whole number brought back within `limits`, `usual` for anything else.
-pub fn whole(value: Option<&Value>, limits: RangeInclusive<i64>, usual: i64) -> i64 {
+pub fn whole_number_within(value: Option<&Value>, limits: RangeInclusive<i64>, usual: i64) -> i64 {
     number(value)
         .filter(|number| number.fract() == 0.0)
         .map_or(usual, |number| {
@@ -163,7 +163,7 @@ fn source(saved: &Map<String, Value>, index: usize, before: Option<&Value>) -> S
         Source {
             phase: Some(index - 1),
             first: 1,
-            last: whole(advance, 2..=MOST_ENTRANTS, 4),
+            last: whole_number_within(advance, 2..=MOST_ENTRANTS, 4),
         }
     };
     let Some(chosen) = saved
@@ -181,11 +181,11 @@ fn source(saved: &Map<String, Value>, index: usize, before: Option<&Value>) -> S
             .filter(|from| *from < index)
             .or(usual.phase),
     };
-    let first = whole(chosen.get("first"), 1..=MOST_ENTRANTS - 1, 1);
+    let first = whole_number_within(chosen.get("first"), 1..=MOST_ENTRANTS - 1, 1);
     Source {
         phase,
         first,
-        last: whole(chosen.get("last"), first + 1..=MOST_ENTRANTS, usual.last),
+        last: whole_number_within(chosen.get("last"), first + 1..=MOST_ENTRANTS, usual.last),
     }
 }
 
@@ -193,7 +193,7 @@ fn phase(saved: &Value, index: usize, before: Option<&Value>) -> Phase {
     let nothing = Map::new();
     let saved = saved.as_object().unwrap_or(&nothing);
     let is_on = |key: &str| saved.get(key) == Some(&Value::Bool(true));
-    let count = |key: &str, limits, usual| whole(saved.get(key), limits, usual);
+    let count = |key: &str, limits, usual| whole_number_within(saved.get(key), limits, usual);
     let final_best_of = best_of(saved.get("finalBestOf"));
     let rules = match saved
         .get("kind")
@@ -230,7 +230,7 @@ fn phase(saved: &Value, index: usize, before: Option<&Value>) -> Phase {
     };
     let is_in_lobbies = matches!(rules, Rules::Points { .. } | Rules::Heats { .. });
     Phase {
-        name: cut(text(saved.get("name")), LONGEST_NAME).to_string(),
+        name: cut_text(text(saved.get("name")), LONGEST_NAME).to_string(),
         best_of: best_of(saved.get("bestOf"))
             .filter(|_| !is_in_lobbies)
             .unwrap_or(1),

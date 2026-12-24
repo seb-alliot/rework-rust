@@ -1,0 +1,136 @@
+//! The files a channel or a category accepts or
+//! refuses, when they aren't those of the whole server.
+use runique::prelude::serde_json::{Map, Value, json};
+use runique::{
+    prelude::*,
+    translation::{t, tf},
+    utils::aliases::ADb,
+};
+
+use crate::{Doing, enter};
+use base::{
+    cache::shared_with_bot::forget_server_at_once,
+    common::{
+        database::{db::create_or_change, whole_row::whole_row},
+        web::response::Failure,
+    },
+    discord::server_content::server::{self, kind},
+};
+use entities::file_filter_rule::{ActiveModel, Column, Entity};
+use formulaires::security::{NewFileRule, file_lists::GROUPS};
+use guild_core::{
+    access::{InGuild, Own},
+    network::data_server,
+};
+
+const MOST_RULES: usize = 20;
+
+/// Refuses a member who may not give a rule.
+pub async fn check_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member, Doing::Writing).await
+}
+
+/// What the page of the filters shows of them.
+pub async fn read(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member, Doing::Reading).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+
+    let rules = Entity::find()
+        .filter(Column::GuildId.eq(data_id))
+        .order_by_asc(Column::CreatedAt)
+        .all(db)
+        .await?;
+
+    let rules: Vec<Value> = rules.iter().map(whole_row).collect();
+    let groups: Map<String, Value> = GROUPS
+        .iter()
+        .map(|(name, extensions)| (ToString::to_string(name), json!(extensions)))
+        .collect();
+    let answer = json!({ "rules": rules, "groups": groups, "maxRules": MOST_RULES });
+    Ok(Json(answer).into_response())
+}
+
+/// Whether the server has the channel `id`, and whether it is a category. One
+/// created since the server was last read is asked for again.
+async fn is_category(guild_id: &str, id: &str) -> Result<Option<bool>, Failure> {
+    let known = server::server(guild_id).await?;
+    if let Some(channel) = (*known).as_ref().and_then(|server| server.channel(id)) {
+        return Ok(Some(channel.kind == kind::CATEGORY));
+    }
+    let server = server::ask_server(guild_id).await?;
+    let channel = server.as_ref().and_then(|server| server.channel(id));
+    Ok(channel.map(|channel| channel.kind == kind::CATEGORY))
+}
+
+/// Gives a channel or a category its rule, or changes the one it has. After
+/// `check_write`.
+pub async fn save_rule(
+    engine: &AEngine,
+    member: &InGuild,
+    rule: NewFileRule,
+) -> Result<(), Failure> {
+    let db = &engine.db;
+    let guild_id = member.guild_id.as_str();
+    let data_id = data_server(db, guild_id).await;
+
+    let target = if rule.target_id.is_empty() {
+        None
+    } else {
+        is_category(guild_id, &rule.target_id).await?
+    };
+    let Some(is_category) = target else {
+        let why = t("api.file_rule_channel_not_found");
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    };
+    let ruled: Vec<String> = Entity::find()
+        .select_only()
+        .column(Column::TargetId)
+        .filter(Column::GuildId.eq(data_id.as_str()))
+        .into_tuple()
+        .all(db)
+        .await?;
+    if ruled.len() >= MOST_RULES && !ruled.contains(&rule.target_id) {
+        let why = tf("api.file_rule_too_many", &[&MOST_RULES.to_string()]);
+        return Err(Failure::refused(StatusCode::CONFLICT, &why));
+    }
+
+    let row = ActiveModel {
+        guild_id: Set(data_id),
+        target_id: Set(rule.target_id),
+        target_type: Set(if is_category { "CATEGORY" } else { "CHANNEL" }.to_string()),
+        mode: Set(if rule.is_whitelist {
+            "WHITELIST"
+        } else {
+            "BLACKLIST"
+        }
+        .to_string()),
+        groups: Set(Some(rule.groups)),
+        extensions: Set(Some(rule.extensions)),
+        ..Default::default()
+    };
+    create_or_change(db, row, &[Column::GuildId, Column::TargetId]).await?;
+
+    // The bot keeps the rules for a minute.
+    forget_server_at_once(engine, guild_id).await;
+    Ok(())
+}
+
+/// Takes out the rule `rule_id`: one already gone isn't an error.
+pub async fn remove(engine: &AEngine, member: &InGuild, rule_id: &str) -> Result<(), Failure> {
+    let db = &engine.db;
+    enter(db, member, Doing::Removing).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+
+    Entity::delete_many()
+        .filter(Column::Id.eq(rule_id))
+        .filter(Column::GuildId.eq(data_id))
+        .exec(db)
+        .await?;
+
+    forget_server_at_once(engine, &member.guild_id).await;
+    Ok(())
+}

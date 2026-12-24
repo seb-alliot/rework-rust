@@ -123,7 +123,7 @@
           data-signature="{{ macros.signature.content }}"
           data-steps="{{ macros.steps }}"
           data-required="{{ text.tmac_err_required }}">
-        <input type="hidden" name="runique_form" value="saved_macro">
+        <input type="hidden" name="runique_form" value="macro">
         {% csrf %}
         <div class="tk-editor__form">
             <section class="stack" aria-labelledby="macro-message">
@@ -308,7 +308,7 @@
           data-ticket-signature
           data-me="{{ macros.signature.me }}"
           data-samples="{{ macros.samples }}">
-        <input type="hidden" name="runique_form" value="own_signature">
+        <input type="hidden" name="runique_form" value="signature">
         {% csrf %}
         <textarea class="input"
                   name="content"

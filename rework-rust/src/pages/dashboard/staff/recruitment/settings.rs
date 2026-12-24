@@ -4,15 +4,13 @@ use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
 
 use super::MODULE;
-use crate::pages::dashboard::shared::route_answers::read_state;
-use crate::{
-    discord::server,
-    guild::channels,
-    pages::dashboard::shared::{
-        form_choices::{self, Choice, keeping},
-        member_visit::Visit,
-        role_rights::RoleRights,
-    },
+use base::discord::server_content::server;
+use guild_channels as channels;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_state,
+    forms::form_choices::{self, Choice, with_missing_choices},
+    page::member_visit::Visit,
+    people::role_rights::RoleRights,
 };
 
 /// What `/state` says of the recruitment.
@@ -62,8 +60,8 @@ impl Settings {
             })
             .collect();
         Self {
-            channels: keeping(channels.unwrap_or_default(), &[&journal], "#"),
-            categories: keeping(categories, &[&category], ""),
+            channels: with_missing_choices(channels.unwrap_or_default(), &[&journal], "#"),
+            categories: with_missing_choices(categories, &[&category], ""),
             journal: journal.unwrap_or_default(),
             category: category.unwrap_or_default(),
             rights,

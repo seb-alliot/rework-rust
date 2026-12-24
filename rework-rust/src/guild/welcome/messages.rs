@@ -1,13 +1,12 @@
 //! `GET /announcement`: the messages of arrival, departure and boost.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::enter;
-use crate::{
-    common::{db::read_column, response::Failure},
-    entities::{guild, welcome_config as settings},
-    guild::{access::InGuild, language},
-};
+use base::common::{database::db::read_column, web::response::Failure};
+use entities::{guild, welcome_config as settings};
+use guild_core::{access::InGuild, language};
 
 /// `GET /announcement`. A server that never opened the page gets its line
 /// here, everything off, with the usual messages in its own language.
@@ -50,28 +49,54 @@ pub async fn read(
     Ok(Json(json!({ "config": shown_settings(&saved) })).into_response())
 }
 
-fn shown_settings(settings: &settings::Model) -> Value {
-    json!({
-        "guildId": settings.guild_id,
-        "welcomeEnabled": settings.welcome_enabled,
-        "welcomeChannelId": settings.welcome_channel_id,
-        "welcomeMessage": settings.welcome_message,
-        "welcomeImageEnabled": settings.welcome_image_enabled,
-        "welcomeImageUrl": settings.welcome_image_url,
-        "leaveEnabled": settings.leave_enabled,
-        "leaveChannelId": settings.leave_channel_id,
-        "leaveMessage": settings.leave_message,
-        "boostEnabled": settings.boost_enabled,
-        "boostChannelId": settings.boost_channel_id,
-        "boostMessage": settings.boost_message,
-        "boostImageEnabled": settings.boost_image_enabled,
-        "boostImageUrl": settings.boost_image_url,
-        "joinRoleId": settings.join_role_id,
-        "tagAutoRoleEnabled": settings.tag_auto_role_enabled,
-        "tagAutoRoleId": settings.tag_auto_role_id,
-        "statusScanEnabled": settings.status_scan_enabled,
-        "statusScanKeyword": settings.status_scan_keyword,
-        "statusScanRoleId": settings.status_scan_role_id,
-        "statusScanScope": settings.status_scan_scope,
-    })
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownSettings<'a> {
+    pub guild_id: &'a str,
+    pub welcome_enabled: bool,
+    pub welcome_channel_id: Option<&'a str>,
+    pub welcome_message: &'a str,
+    pub welcome_image_enabled: bool,
+    pub welcome_image_url: Option<&'a str>,
+    pub leave_enabled: bool,
+    pub leave_channel_id: Option<&'a str>,
+    pub leave_message: &'a str,
+    pub boost_enabled: bool,
+    pub boost_channel_id: Option<&'a str>,
+    pub boost_message: &'a str,
+    pub boost_image_enabled: bool,
+    pub boost_image_url: Option<&'a str>,
+    pub join_role_id: Option<&'a str>,
+    pub tag_auto_role_enabled: bool,
+    pub tag_auto_role_id: Option<&'a str>,
+    pub status_scan_enabled: bool,
+    pub status_scan_keyword: &'a str,
+    pub status_scan_role_id: Option<&'a str>,
+    pub status_scan_scope: &'a str,
+}
+
+fn shown_settings(settings: &settings::Model) -> ShownSettings<'_> {
+    ShownSettings {
+        guild_id: &settings.guild_id,
+        welcome_enabled: settings.welcome_enabled,
+        welcome_channel_id: settings.welcome_channel_id.as_deref(),
+        welcome_message: &settings.welcome_message,
+        welcome_image_enabled: settings.welcome_image_enabled,
+        welcome_image_url: settings.welcome_image_url.as_deref(),
+        leave_enabled: settings.leave_enabled,
+        leave_channel_id: settings.leave_channel_id.as_deref(),
+        leave_message: &settings.leave_message,
+        boost_enabled: settings.boost_enabled,
+        boost_channel_id: settings.boost_channel_id.as_deref(),
+        boost_message: &settings.boost_message,
+        boost_image_enabled: settings.boost_image_enabled,
+        boost_image_url: settings.boost_image_url.as_deref(),
+        join_role_id: settings.join_role_id.as_deref(),
+        tag_auto_role_enabled: settings.tag_auto_role_enabled,
+        tag_auto_role_id: settings.tag_auto_role_id.as_deref(),
+        status_scan_enabled: settings.status_scan_enabled,
+        status_scan_keyword: &settings.status_scan_keyword,
+        status_scan_role_id: settings.status_scan_role_id.as_deref(),
+        status_scan_scope: &settings.status_scan_scope,
+    }
 }

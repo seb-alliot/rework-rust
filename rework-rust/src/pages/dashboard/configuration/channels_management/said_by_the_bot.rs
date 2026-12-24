@@ -2,10 +2,10 @@
 //! saves it otherwise than asked, in the member's language.
 use runique::prelude::serde_json::Value;
 
-use crate::bot::relay::Refusal;
-use crate::pages::dashboard::shared::{
-    refusal_texts,
-    translated_texts::{Texts, text, text_with},
+use base::bot::relay::Refusal;
+use pages_core::dashboard::shared::{
+    answers::refusal_texts,
+    writing::translated_texts::{Texts, text, text_with},
 };
 
 const REFUSALS: &[(&str, &str)] = &[
@@ -127,7 +127,7 @@ pub fn refusals() -> Texts {
 }
 
 /// Why the bot refused.
-pub fn why(refusal: Refusal) -> String {
+pub fn refusal_text(refusal: Refusal) -> String {
     let said = [&refusal.code, &refusal.message];
     let known = said
         .into_iter()
@@ -135,7 +135,7 @@ pub fn why(refusal: Refusal) -> String {
         .find_map(|said| named(REFUSALS, said));
     match known {
         Some(name) => filled(name, refusal.params.as_ref()),
-        None => refusal_texts::why(refusal),
+        None => refusal_texts::refusal_text(refusal),
     }
 }
 

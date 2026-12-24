@@ -37,9 +37,12 @@ async function execute(interaction: ChatInputCommandInteraction): Promise<void> 
   }
 
   const target = interaction.options.getUser(membreMeta.name) ?? interaction.user;
-  const view = await buildHubView(guildId, interaction.user, target, locale, isInteractionAdmin(interaction));
 
-  await interaction.reply(renderPanelView(view));
+  // La fiche demande plusieurs lectures et un dessin : Discord n'attend que trois secondes.
+  await interaction.deferReply();
+  const view = await buildHubView(guildId, interaction.user, target, locale, isInteractionAdmin(interaction), config);
+
+  await interaction.editReply(renderPanelView(view));
 }
 
 export const rpgCommand = { data, execute } satisfies SlashCommandDefinition;

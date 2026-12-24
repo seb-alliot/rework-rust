@@ -3,32 +3,31 @@
 //!
 //! The bot keeps the lists in memory and copies them to Discord's AutoMod: it
 //! is told after each write.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
 use runique::{
     prelude::*,
-    translation::{Lang, t, tf},
+    translation::{t, tf},
     utils::aliases::ADb,
 };
 use sea_orm::SqlErr;
 
-use crate::guild::{
-    access::{InGuild, Own},
-    features::sections::{self, Sections},
-    journal, language,
-    network::data_server,
-};
-use crate::{
+use base::{
+    bot::told::after_write::{self, tell_bot},
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::{now, read_column},
-        response::Failure,
-        sent_values::cut,
+        database::db::{now, read_column},
+        web::response::Failure,
     },
-    entities::{
-        banned_word::{self, Column, Entity},
-        guild,
-    },
-    routes::bot_rust::after_write::{self, tell_bot},
+};
+use entities::{
+    banned_word::{self, Column, Entity},
+    guild,
+};
+use guild_core::{
+    access::{Doing, InGuild, Own},
+    features::sections::{self, Sections},
+    journal,
+    network::data_server,
 };
 
 /// The pages that read the list: nicknames, which also writes it, and AutoMod,
@@ -36,47 +35,12 @@ use crate::{
 const NICKNAMES: &str = "nickname_moderation";
 const AUTOMOD: &str = "automod";
 
-pub const CATEGORIES: [&str; 7] = [
-    "custom",
-    "racism",
-    "threat",
-    "sexual",
-    "lgbtphobia",
-    "hate",
-    "insult",
-];
-pub const LONGEST_WORD: usize = 100;
-/// What Discord allows in a nickname.
-const LONGEST_NICKNAME: usize = 32;
-
 const JOURNAL: &str = "Mots bannis";
 
-/// The pieces of the nickname the moderation gives in place of a refused one,
-/// in every language. A banned word holding one of them would get that
-/// nickname refused in its turn.
-static RESERVED: LazyLock<Vec<String>> = LazyLock::new(|| {
-    let mut pieces: Vec<String> = Vec::new();
-    for spoken in language::AVAILABLE {
-        let nickname = Lang::from(spoken).get("bot.nickmod_safe_nickname");
-        for piece in cut(nickname.trim(), LONGEST_NICKNAME).split('|') {
-            let piece = piece.trim().to_lowercase();
-            if !piece.is_empty() && !pieces.contains(&piece) {
-                pieces.push(piece);
-            }
-        }
-    }
-    pieces
-});
-
-/// Whether refusing `word` would refuse the nickname given in place of one.
-pub fn is_reserved(word: &str) -> bool {
-    RESERVED.iter().any(|piece| word.contains(piece.as_str()))
-}
-
-enum Doing {
-    Reading,
-    Writing,
-    Removing,
+#[derive(Serialize)]
+pub struct GlobalAnswer {
+    pub global: Vec<ListedWord>,
+    pub custom: Vec<ListedWord>,
 }
 
 /// The two lists.
@@ -91,7 +55,11 @@ pub async fn read(
         words(db, Column::GuildId.is_null()),
         words(db, Column::GuildId.eq(data_id)),
     )?;
-    Ok(Json(json!({ "global": of_kotbo, "custom": of_server })).into_response())
+    Ok(Json(GlobalAnswer {
+        global: of_kotbo,
+        custom: of_server,
+    })
+    .into_response())
 }
 
 /// Refuses a member who may not write the list.
@@ -267,8 +235,18 @@ fn already_there() -> Failure {
     Failure::refused(StatusCode::CONFLICT, &t("api.banned_word_exists"))
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedWord {
+    pub id: String,
+    pub word: String,
+    pub category: String,
+    pub enabled: bool,
+    pub guild_id: Option<String>,
+}
+
 /// The words `listed` keeps, by category then in alphabetical order.
-async fn words(db: &ADb, listed: sea_query::Expr) -> Result<Vec<Value>, DbErr> {
+async fn words(db: &ADb, listed: sea_query::Expr) -> Result<Vec<ListedWord>, DbErr> {
     let words: Vec<(String, String, String, bool, Option<String>)> = Entity::find()
         .select_only()
         .columns([
@@ -286,14 +264,12 @@ async fn words(db: &ADb, listed: sea_query::Expr) -> Result<Vec<Value>, DbErr> {
         .await?;
     Ok(words
         .into_iter()
-        .map(|(id, word, category, enabled, guild_id)| {
-            json!({
-                "id": id,
-                "word": word,
-                "category": category,
-                "enabled": enabled,
-                "guildId": guild_id,
-            })
+        .map(|(id, word, category, enabled, guild_id)| ListedWord {
+            id,
+            word,
+            category,
+            enabled,
+            guild_id,
         })
         .collect())
 }

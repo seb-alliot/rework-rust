@@ -6,11 +6,9 @@ use runique::{
     translation::t,
 };
 
-use super::file_lists::families;
-use crate::{
-    entities::raid_protection_config, formulaires::shared::leave_labels_to_page,
-    guild::raid_protection::file_rules::extensions_in,
-};
+use super::file_lists::{extensions_in, families};
+use entities::raid_protection_config;
+use form_shared::leave_labels_to_page;
 
 // Only the columns the page shows: one sent empty would be emptied. Its three
 // lists have fields of their own.

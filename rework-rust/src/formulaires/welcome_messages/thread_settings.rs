@@ -4,7 +4,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::as_written;
-use crate::formulaires::shared::settings_parts::{id_sent, toggle, toggles_sent, written};
+use form_shared::settings_parts::{field_text, id_sent, toggle, toggles_sent};
 
 const TOGGLES: [&str; 4] = [
     "enabled",
@@ -55,10 +55,10 @@ impl ThreadSettings {
         }
         body.insert(
             ARCHIVE.to_string(),
-            json!(written(form, ARCHIVE).parse::<i64>().ok()),
+            json!(field_text(form, ARCHIVE).parse::<i64>().ok()),
         );
         // The field takes any number: it is brought back within what the bot accepts.
-        let hours = written(form, IDLE_HOURS).parse::<f64>().ok();
+        let hours = field_text(form, IDLE_HOURS).parse::<f64>().ok();
         let hours = hours
             .filter(|hours| hours.is_finite() && *hours != 0.0)
             .unwrap_or(USUAL_IDLE_HOURS);

@@ -6,8 +6,9 @@ use runique::prelude::{
     *,
 };
 
-use super::{plain_fields, repetition::time_sent};
-use crate::formulaires::shared::settings_parts::written;
+use super::repetition::time_sent;
+use form_shared::sent_columns::as_typed;
+use form_shared::settings_parts::field_text;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -29,7 +30,7 @@ impl ItemMove {
     /// What a task becomes, given to someone else when it is dropped on them.
     pub fn task(&self, instant: &impl Fn(NaiveDateTime) -> DateTime<Utc>) -> Value {
         let mut body = json!({ "dueDate": time_sent(&self.form, "start", 0, instant) });
-        let assignee = written(&self.form, "assigneeId");
+        let assignee = field_text(&self.form, "assigneeId");
         if !assignee.is_empty() {
             body["assigneeId"] = json!(assignee);
         }
@@ -41,7 +42,7 @@ impl FormAccess for ItemMove {
     impl_form_access!();
 
     fn register_fields(form: &mut Forms) {
-        plain_fields(form, &["start", "end", "assigneeId"]);
+        as_typed(form, &["start", "end", "assigneeId"]);
     }
 }
 

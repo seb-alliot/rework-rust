@@ -2,7 +2,8 @@
 //! `/api/auth/session` and `/api/user/me` first.
 use runique::{axum::http::HeaderMap, prelude::*};
 
-use crate::{auth::session::session_of, user::access::is_bot_admin};
+use base::auth::session::session_of;
+use guild_core::user::access::is_bot_admin;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,7 +24,7 @@ struct Boot {
 /// the session can't be read now: the dashboard then asks as before. `<`, `>`
 /// and `&` are escaped, so a username can't close the tag.
 pub async fn boot_json(engine: &AEngine, headers: &HeaderMap) -> String {
-    let boot = boot_of(engine, headers).await;
+    let boot = read_boot(engine, headers).await;
     serde_json::to_string(&boot)
         .unwrap_or_else(|_| "null".to_string())
         .replace('<', "\\u003c")
@@ -31,7 +32,7 @@ pub async fn boot_json(engine: &AEngine, headers: &HeaderMap) -> String {
         .replace('&', "\\u0026")
 }
 
-async fn boot_of(engine: &AEngine, headers: &HeaderMap) -> Option<Boot> {
+async fn read_boot(engine: &AEngine, headers: &HeaderMap) -> Option<Boot> {
     let Some(session) = session_of(Some(engine), headers).await.ok()? else {
         return Some(Boot {
             authenticated: false,

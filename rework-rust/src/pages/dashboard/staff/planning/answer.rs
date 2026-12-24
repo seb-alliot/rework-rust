@@ -2,7 +2,7 @@
 use runique::prelude::serde_json;
 use runique::prelude::*;
 
-use crate::pages::dashboard::shared::translated_texts::text;
+use pages_core::dashboard::shared::writing::translated_texts::text;
 
 /// `/absences/calendar-data`
 #[derive(Default, Deserialize)]

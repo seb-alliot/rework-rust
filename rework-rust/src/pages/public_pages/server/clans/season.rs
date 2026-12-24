@@ -2,12 +2,10 @@
 use runique::prelude::*;
 
 use super::answer::Clans;
-use crate::pages::{
-    dashboard::shared::{
-        local_dates::{DatedText, LocalDate, Written},
-        translated_texts::{text, text_with},
-    },
-    public_pages::server::ZONE,
+use crate::server::ZONE;
+use pages_core::dashboard::shared::writing::{
+    local_dates::{DatedText, LocalDate, Written},
+    translated_texts::{text, text_with},
 };
 
 const MINUTES_PER_DAY: i64 = 24 * 60;
@@ -50,7 +48,7 @@ fn dates(starts: Option<&DateTime<Utc>>, ends: Option<&DateTime<Utc>>) -> Vec<Da
     }
 }
 
-fn left(starts: Option<&DateTime<Utc>>, ends: Option<&DateTime<Utc>>) -> Option<Left> {
+fn time_left(starts: Option<&DateTime<Utc>>, ends: Option<&DateTime<Utc>>) -> Option<Left> {
     let now = Utc::now();
     let going = |text| {
         Some(Left {
@@ -94,7 +92,7 @@ impl Season {
         let ends = clans.clan_season_ends_at.as_ref();
         (starts.is_some() || ends.is_some()).then(|| Self {
             dates: dates(starts, ends),
-            left: left(starts, ends),
+            left: time_left(starts, ends),
         })
     }
 }

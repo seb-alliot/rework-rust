@@ -1,0 +1,57 @@
+[package]
+name = "page_forms_demo"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+pages_core.workspace = true
+form_shared.workspace = true
+formulaires.workspace = true
+guild_absences.workspace = true
+guild_analytics.workspace = true
+guild_automod.workspace = true
+guild_birthdays.workspace = true
+guild_campaigns.workspace = true
+guild_clans.workspace = true
+guild_community_site.workspace = true
+guild_custom_forms.workspace = true
+guild_doing_lists.workspace = true
+guild_economy.workspace = true
+guild_events.workspace = true
+guild_fun.workspace = true
+guild_giveaways.workspace = true
+guild_leveling.workspace = true
+guild_lotteries.workspace = true
+guild_mcp_keys.workspace = true
+guild_members.workspace = true
+guild_message_logs.workspace = true
+guild_moderation.workspace = true
+guild_onboarding.workspace = true
+guild_outgoing_webhooks.workspace = true
+guild_planning_reminders.workspace = true
+guild_preferences.workspace = true
+guild_prestige.workspace = true
+guild_quests.workspace = true
+guild_recruitment.workspace = true
+guild_reputation.workspace = true
+guild_simulation.workspace = true
+guild_social_follows.workspace = true
+guild_staff.workspace = true
+guild_staff_server.workspace = true
+guild_tickets.workspace = true
+guild_tournaments.workspace = true
+guild_tutoring.workspace = true
+guild_welcome_experiments.workspace = true
+guild_wellbeing.workspace = true
+guild_workflows.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true

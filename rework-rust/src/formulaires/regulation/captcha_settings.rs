@@ -6,8 +6,8 @@ use runique::prelude::{
     *,
 };
 
-use crate::formulaires::shared::settings_parts::{
-    id_sent, numbers_sent, toggle, toggles_sent, whole, written,
+use form_shared::settings_parts::{
+    field_text, id_sent, numbers_sent, toggle, toggles_sent, whole_number_field,
 };
 
 const ENABLED: &str = "captchaEnabled";
@@ -40,7 +40,7 @@ impl CaptchaSettings {
         let mut settings = numbers_sent(form, &NUMBERS.map(|(name, _)| name));
         settings.extend(toggles_sent(form, &[ENABLED]));
         for name in CHOICES {
-            settings.insert(name.to_string(), json!(written(form, name)));
+            settings.insert(name.to_string(), json!(field_text(form, name)));
         }
         for name in PLACES {
             settings.insert(name.to_string(), id_sent(form, name));
@@ -59,7 +59,7 @@ impl FormAccess for CaptchaSettings {
             form.field(&TextField::plaintext(name));
         }
         for (name, most) in NUMBERS {
-            whole(form, name, 1, Some(most));
+            whole_number_field(form, name, 1, Some(most));
         }
     }
 }

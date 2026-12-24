@@ -7,9 +7,9 @@ use runique::prelude::{
     serde_json::{Value, json},
 };
 
-use crate::common::{
-    format::base36,
-    sent_values::{cut, date_in, text},
+use base::common::{
+    web::sent_values::{cut_text, date_in, text},
+    writing::format::number_in_base_36,
 };
 
 /// The modules whose elements a list may pin, one by one, once it is linked to
@@ -33,13 +33,13 @@ const MOST_CHECKS: usize = 50;
 pub struct Unreadable;
 
 /// A text really written, cut to `longest`; `None` for anything else.
-pub fn written(value: Option<&Value>, longest: usize) -> Option<String> {
-    let written = cut(text(value), longest);
+pub fn non_empty_text(value: Option<&Value>, longest: usize) -> Option<String> {
+    let written = cut_text(text(value), longest);
     (!written.is_empty()).then(|| written.to_string())
 }
 
 /// The one of `known` that was sent.
-pub fn one_of(value: Option<&Value>, known: &[&'static str]) -> Option<&'static str> {
+pub fn known_value(value: Option<&Value>, known: &[&'static str]) -> Option<&'static str> {
     let sent = value?.as_str()?;
     known.iter().copied().find(|known| *known == sent)
 }
@@ -48,7 +48,7 @@ pub fn one_of(value: Option<&Value>, known: &[&'static str]) -> Option<&'static 
 pub fn modules(value: Option<&Value>) -> Vec<String> {
     let mut modules: Vec<String> = Vec::new();
     for sent in listed(value) {
-        let Some(module) = one_of(Some(sent), &MODULES) else {
+        let Some(module) = known_value(Some(sent), &MODULES) else {
             continue;
         };
         if !modules.iter().any(|kept| kept == module) {
@@ -62,7 +62,7 @@ pub fn modules(value: Option<&Value>) -> Vec<String> {
 pub fn labels(value: Option<&Value>) -> Vec<String> {
     let mut labels: Vec<String> = Vec::new();
     for sent in listed(value) {
-        let Some(label) = written(Some(sent), LONGEST_LABEL) else {
+        let Some(label) = non_empty_text(Some(sent), LONGEST_LABEL) else {
             continue;
         };
         if !labels.contains(&label) {
@@ -76,14 +76,15 @@ pub fn labels(value: Option<&Value>) -> Vec<String> {
 /// The checklist of a card: `[{ id, text, done }]`. A line without an
 /// identifier gets one.
 pub fn checklist(value: Option<&Value>) -> Value {
-    let made_at = base36(Utc::now().timestamp_millis().unsigned_abs());
+    let made_at = number_in_base_36(Utc::now().timestamp_millis().unsigned_abs());
     listed(value)
         .take(MOST_CHECKS)
         .enumerate()
         .filter_map(|(index, line)| {
             let line = line.as_object()?;
-            let text = written(line.get("text"), LONGEST_TITLE)?;
-            let id = written(line.get("id"), 40).unwrap_or_else(|| format!("c{made_at}{index}"));
+            let text = non_empty_text(line.get("text"), LONGEST_TITLE)?;
+            let id =
+                non_empty_text(line.get("id"), 40).unwrap_or_else(|| format!("c{made_at}{index}"));
             let done = line.get("done").and_then(Value::as_bool) == Some(true);
             Some(json!({ "id": id, "text": text, "done": done }))
         })
@@ -104,15 +105,19 @@ pub fn estimate(value: &Value) -> Result<Option<i32>, Unreadable> {
     if is_emptied(value) {
         return Ok(None);
     }
-    whole(value, 0..=999).map(Some).ok_or(Unreadable)
+    whole_number_within(value, 0..=999)
+        .map(Some)
+        .ok_or(Unreadable)
 }
 
 /// The most cards a step holds; `None` for no limit, which 0 asks for too.
 pub fn step_limit(value: &Value) -> Result<Option<i32>, Unreadable> {
-    if is_emptied(value) || whole(value, 0..=0).is_some() {
+    if is_emptied(value) || whole_number_within(value, 0..=0).is_some() {
         return Ok(None);
     }
-    whole(value, 1..=999).map(Some).ok_or(Unreadable)
+    whole_number_within(value, 1..=999)
+        .map(Some)
+        .ok_or(Unreadable)
 }
 
 /// A whole number sent as such; `None` for a text, even of digits.
@@ -121,7 +126,7 @@ pub fn whole_number(value: Option<&Value>) -> Option<i64> {
     (number.fract() == 0.0).then_some(number as i64)
 }
 
-fn whole(value: &Value, limits: RangeInclusive<i32>) -> Option<i32> {
+fn whole_number_within(value: &Value, limits: RangeInclusive<i32>) -> Option<i32> {
     let number = i32::try_from(whole_number(Some(value))?).ok()?;
     limits.contains(&number).then_some(number)
 }

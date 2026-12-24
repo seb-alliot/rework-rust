@@ -1,13 +1,12 @@
 //! What became of the events sent to a webhook.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_orm::Condition;
 
 use super::sending::{FAILED, PENDING, SUCCESS};
-use crate::{
-    common::format::iso_date,
-    entities::outgoing_webhook_delivery::{Column, Entity, Model},
-};
+use base::common::writing::format::iso_date;
+use entities::outgoing_webhook_delivery::{Column, Entity, Model};
 
 /// How long the bot keeps them, in days.
 pub const KEPT_DAYS: u32 = 30;
@@ -21,6 +20,20 @@ pub struct Asked {
     pub event: String,
     /// The last delivery of the page before.
     pub cursor: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedDelivery {
+    pub id: String,
+    pub event: String,
+    pub status: String,
+    pub attempts: i32,
+    pub response_status: Option<i32>,
+    pub duration_ms: Option<i32>,
+    pub next_attempt_at: Option<String>,
+    pub delivered_at: Option<String>,
+    pub created_at: String,
 }
 
 /// A page of the deliveries of a webhook, the latest first.
@@ -88,21 +101,21 @@ pub async fn page(db: &ADb, webhook_id: &str, asked: &Asked) -> Result<Value, Db
     let has_more = rows.len() > PAGE;
     rows.truncate(PAGE);
     let next = rows.last().filter(|_| has_more).map(|row| row.0.clone());
-    let deliveries: Vec<Value> = rows
+    let deliveries: Vec<_> = rows
         .into_iter()
         .map(
             |(id, event, status, attempts, code, duration, next, delivered, created)| {
-                json!({
-                    "id": id,
-                    "event": event,
-                    "status": status,
-                    "attempts": attempts,
-                    "responseStatus": code,
-                    "durationMs": duration,
-                    "nextAttemptAt": next.as_ref().map(iso_date),
-                    "deliveredAt": delivered.as_ref().map(iso_date),
-                    "createdAt": iso_date(&created),
-                })
+                ListedDelivery {
+                    id,
+                    event,
+                    status,
+                    attempts,
+                    response_status: code,
+                    duration_ms: duration,
+                    next_attempt_at: next.as_ref().map(iso_date),
+                    delivered_at: delivered.as_ref().map(iso_date),
+                    created_at: iso_date(&created),
+                }
             },
         )
         .collect();
@@ -116,7 +129,7 @@ pub async fn find(db: &ADb, webhook_id: &str, id: &str) -> Result<Option<Model>,
         .await
 }
 
-pub fn shown(delivery: &Model) -> Value {
+pub fn delivery_as_json(delivery: &Model) -> Value {
     json!({
         "id": delivery.id,
         "webhookId": delivery.webhook_id,

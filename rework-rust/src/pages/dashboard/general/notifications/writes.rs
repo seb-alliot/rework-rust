@@ -7,19 +7,21 @@ use runique::{
 };
 
 use super::{Decision, PATH, show};
-use crate::{
+use base::{
     auth::signed_in::SignedIn,
-    common::{request::JsonBody, response::Failure},
-    entities::notification::{Column, Entity},
-    notifications,
-    pages::dashboard::{
-        communication::answers::{from_bot, written_by},
-        shared::{
-            htmx_forms::{check_action, is_from_htmx, refused, saying},
+    common::web::{request::JsonBody, response::Failure},
+};
+use entities::notification::{Column, Entity};
+use member_notifications as notifications;
+use pages_core::dashboard::{
+    communication::answers::{from_bot, written_by},
+    shared::{
+        forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
+        page::{
             member_visit::{OwnVisit, Visit},
             opened_page::OpenedPage,
-            translated_texts::text,
         },
+        writing::translated_texts::text,
     },
 };
 
@@ -46,7 +48,7 @@ pub async fn read_all(
 }
 
 /// `POST /notifications/{notification_id}/{deed}`
-pub async fn act(
+pub async fn act_on_notification(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
@@ -139,6 +141,6 @@ async fn answer(
     Ok(if said.is_empty() {
         page
     } else {
-        saying(page, &said)
+        with_failure_message(page, &said)
     })
 }

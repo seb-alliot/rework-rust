@@ -11,12 +11,12 @@ use runique::{
 };
 
 use super::{Doing, enter, told};
-use crate::{
-    common::{db::now, response::Failure},
-    entities::staff_member::{Column, Entity},
-    guild::{access::Own, network::data_server},
+use base::{
+    common::{database::db::now, web::response::Failure},
     settings::SETTINGS,
 };
+use entities::staff_member::{Column, Entity};
+use guild_core::{access::Own, network::data_server};
 
 /// What the signature is for: a token signed for something else isn't a link.
 const PURPOSE: &str = "planning-ical:v1";

@@ -3,11 +3,11 @@ use std::cmp::Reverse;
 
 use runique::prelude::serde_json::{Value, json};
 
-use crate::{
-    common::format::name_sort_key,
-    discord::server::{Member, Server},
-    guild::channels,
+use base::{
+    common::writing::format::name_sort_key,
+    discord::server_content::server::{Member, Server},
 };
+use guild_channels as channels;
 
 /// The channels and roles to choose from; empty without the server.
 pub fn lists(server: Option<&Server>) -> Value {
@@ -21,7 +21,7 @@ pub fn lists(server: Option<&Server>) -> Value {
         })
         .collect();
     roles.sort_by_cached_key(|role| (Reverse(role.position), name_sort_key(&role.name)));
-    let roles: Vec<Value> = roles
+    let roles: Vec<_> = roles
         .into_iter()
         .map(|role| {
             json!({
@@ -45,7 +45,7 @@ pub fn lists(server: Option<&Server>) -> Value {
 
 /// The member on the server.
 pub fn member(server: &Server, member: &Member) -> Value {
-    let roles: Vec<Value> = server
+    let roles: Vec<_> = server
         .roles_of(member)
         .map(|role| {
             json!({

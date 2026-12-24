@@ -11,7 +11,9 @@ use runique::{
     utils::aliases::ADb,
 };
 
-use crate::{common::format::discord_id_in, entities::guild, formulaires::shared::refuse_saying};
+use base::common::writing::format::discord_id_in;
+use entities::guild;
+use form_shared::refuse_saying;
 
 /// The settings an export may fill: the bot's name, its column there and here,
 /// and the text.
@@ -133,8 +135,10 @@ impl Assignments {
     /// Writes them, and answers the names of what was filled.
     pub async fn write(&self, db: &ADb, guild_id: &str) -> Result<Vec<&'static str>, DbErr> {
         let picked = self.picked();
-        let mut row = <guild::ActiveModel as Default>::default();
-        row.updated_at = Set(crate::common::db::now());
+        let mut row = guild::ActiveModel {
+            updated_at: Set(base::common::database::db::now()),
+            ..Default::default()
+        };
         for (_, column, id) in &picked {
             row.set(*column, id.as_str().into());
         }

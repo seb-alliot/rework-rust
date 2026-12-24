@@ -10,22 +10,21 @@ use runique::{
     },
 };
 
-use crate::{
+use base::{
     bot::relay::Refusal,
-    common::{request::JsonBody, response::Failure},
-    formulaires::{
-        bot_migration::TickedProposals,
-        server_settings::{BotLanguage, TimeZone},
-    },
-    guild::{onboarding as saved_setup, timezone},
-    pages::dashboard::shared::{
-        htmx_forms::{check_action, leaving_for, saying, saying_partly, why_refused},
-        member_visit::Visit,
-        page_links::home_of,
-        refusal_texts,
-        route_answers::read_answer_or_why,
-        translated_texts::text_with,
-    },
+    common::web::{request::JsonBody, response::Failure},
+};
+use formulaires::{
+    bot_migration::TickedProposals,
+    server_settings::{BotLanguage, TimeZone},
+};
+use guild_core::timezone;
+use guild_onboarding as saved_setup;
+use pages_core::dashboard::shared::{
+    answers::{refusal_texts, route_answers::read_answer_or_why},
+    forms::htmx_forms::{accepted, check_action, leaving_for, saying_partly, with_failure_message},
+    page::{member_visit::Visit, page_links::home_of},
+    writing::translated_texts::text_with,
 };
 
 /// `POST …/language`: the bot writes its published panels again in the new language.
@@ -41,7 +40,7 @@ pub async fn save_language(visit: Visit, request: Page) -> Result<Response, Fail
 pub async fn save_timezone(visit: Visit, request: Page) -> Result<Response, Failure> {
     let form = accepted::<TimeZone>(&request, TimeZone::NAME).await?;
     let body = JsonBody(json!({ "timezone": form.cleaned::<String>("timezone") }));
-    let written = timezone::write(visit.engine(), visit.member.clone(), body);
+    let written = timezone::save_timezone(visit.engine(), visit.member.clone(), body);
     let written = read_answer_or_why::<Value>(written).await;
     written.map_err(told)?;
     Ok(StatusCode::NO_CONTENT.into_response())
@@ -65,12 +64,12 @@ pub async fn take_over(visit: Visit, request: Page) -> Result<Response, Failure>
         saying_partly(counted, &text_with("mig_applied_partial", &numbers))
     } else {
         let numbers = [("count", &*applied)];
-        saying(counted, &text_with("onb_migration_applied", &numbers))
+        with_failure_message(counted, &text_with("onb_migration_applied", &numbers))
     })
 }
 
 /// `POST …/defer`: leaves for the dashboard, which offers to finish.
-pub async fn defer(visit: Visit, request: Page) -> Result<Response, Failure> {
+pub async fn finish_later(visit: Visit, request: Page) -> Result<Response, Failure> {
     check_action(&request).await?;
     let body = JsonBody(json!({ "deferred": true }));
     let ended = saved_setup::complete(visit.engine(), visit.member.clone(), body);
@@ -80,13 +79,5 @@ pub async fn defer(visit: Visit, request: Page) -> Result<Response, Failure> {
 }
 
 fn told(refusal: Refusal) -> Failure {
-    Failure::refused(refusal.status, &refusal_texts::why(refusal))
-}
-
-/// The form named `name`, once Runique takes it.
-async fn accepted<F: RuniqueForm>(request: &Page, name: &'static str) -> Result<F, Failure> {
-    match ValidationForm::try_form(request.form::<F>(name), request).await {
-        Ok(form) => Ok(form.into_form()),
-        Err(form) => Err(why_refused(form.forms())),
-    }
+    Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal))
 }

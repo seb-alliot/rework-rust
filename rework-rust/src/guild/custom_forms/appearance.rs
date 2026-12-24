@@ -4,7 +4,7 @@
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, regex::Captures};
 
-use crate::common::sent_values::{cut, length};
+use base::common::web::sent_values::{cut_text, length};
 
 /// The fonts the public page knows how to load.
 const FONTS: [&str; 12] = [
@@ -104,7 +104,7 @@ pub fn theme(sent: Option<&Value>) -> Option<Value> {
 /// itself stay: pictures from elsewhere go through the theme. `None` when
 /// nothing is left.
 pub fn css(sent: Option<&Value>) -> Option<String> {
-    let sent = cut(sent?.as_str()?, LONGEST_CSS);
+    let sent = cut_text(sent?.as_str()?, LONGEST_CSS);
     // A comment can split a refused word in two.
     let mut css = COMMENT.replace_all(sent, " ").replace(['<', '>'], "");
     for _ in 0..MOST_PASSES {
@@ -152,6 +152,6 @@ fn image_link(sent: Option<&Value>) -> Option<String> {
 }
 
 fn short_text(sent: Option<&Value>) -> Option<&str> {
-    let text = cut(sent?.as_str()?.trim(), LONGEST_TEXT);
+    let text = cut_text(sent?.as_str()?.trim(), LONGEST_TEXT);
     (!text.is_empty()).then_some(text)
 }

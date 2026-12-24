@@ -1,5 +1,6 @@
 //! `GET /ranked/leaderboard`: the members with the most prestige points, by
 //! pages, among all of them or those a search is about.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
@@ -7,19 +8,22 @@ use super::{
     Doing, enter,
     ladder::{self, Tier},
 };
-use crate::{
+use base::{
     cache,
-    common::{response::Failure, sent_values::number, whole_row::whole_row},
-    discord::identities,
-    entities::{
-        ranked_member::{Column, Entity},
-        ranked_season_entry as archived,
+    common::{
+        database::whole_row::whole_row,
+        web::{response::Failure, sent_values::number},
     },
-    guild::{
-        access::Own,
-        leaderboards::{PAGE_SIZE, Page, all_with_identity, members_of, places, searched},
-        network::data_server,
-    },
+    discord::people::identities,
+};
+use entities::{
+    ranked_member::{Column, Entity},
+    ranked_season_entry as archived,
+};
+use guild_core::{
+    access::Own,
+    leaderboards::{PAGE_SIZE, Page, all_with_identity, members_of, places, searched},
+    network::data_server,
 };
 
 /// The lines given at once to who asks for a number of them.
@@ -55,13 +59,13 @@ pub(super) fn flames(streak_days: i32) -> u8 {
 }
 
 /// A whole number of the address, `usual` when it isn't one.
-fn whole(sent: &str, usual: f64) -> f64 {
+fn whole_number_or_usual(sent: &str, usual: f64) -> f64 {
     number(Some(&json!(sent))).unwrap_or(usual).floor()
 }
 
 fn line(member: &Member, rank: i64, tiers: &[Tier]) -> Value {
     let (user_id, points, streak_days) = member;
-    let climb = ladder::climb(i64::from(*points), tiers);
+    let climb = ladder::place_on_ladder(i64::from(*points), tiers);
     json!({
         "rank": rank,
         "userId": user_id,
@@ -103,12 +107,7 @@ async fn read_lines(
 }
 
 /// The `most` members after the first `skipped` ones.
-pub(in crate::guild) async fn best(
-    db: &ADb,
-    data_id: &str,
-    skipped: u64,
-    most: u64,
-) -> Result<Vec<Value>, DbErr> {
+pub async fn best(db: &ADb, data_id: &str, skipped: u64, most: u64) -> Result<Vec<Value>, DbErr> {
     let (settings, members) = tokio::try_join!(
         cache::ranked::settings(db, data_id),
         read_lines(db, ranked(data_id, None), skipped, most),
@@ -122,7 +121,7 @@ pub(in crate::guild) async fn best(
 }
 
 /// How a season ended for the ranking, with the tier each one had reached.
-pub(in crate::guild) async fn of_closed_season(
+pub async fn of_closed_season(
     db: &ADb,
     data_id: &str,
     season_id: &str,
@@ -148,6 +147,21 @@ pub(in crate::guild) async fn of_closed_season(
         .collect())
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LeaderboardReadAnswer {
+    pub rows: Vec<Value>,
+    pub total: u64,
+    pub page: u64,
+    pub page_count: u64,
+    pub search_limited: bool,
+}
+
+#[derive(Serialize)]
+pub struct ServerLeaderboardAnswer {
+    pub leaderboard: Vec<Value>,
+}
+
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -163,11 +177,14 @@ pub async fn read(
         && asked.search.trim().is_empty()
         && let Some(limit) = &asked.limit
     {
-        let most = whole(limit, USUAL_AT_ONCE).clamp(1.0, MOST_AT_ONCE) as u64;
-        let skipped = asked.offset.as_deref().map_or(0.0, |sent| whole(sent, 0.0));
+        let most = whole_number_or_usual(limit, USUAL_AT_ONCE).clamp(1.0, MOST_AT_ONCE) as u64;
+        let skipped = asked
+            .offset
+            .as_deref()
+            .map_or(0.0, |sent| whole_number_or_usual(sent, 0.0));
         let lines = best(db, &data_id, skipped.max(0.0) as u64, most).await?;
         let lines = named(db, guild_id, lines).await;
-        return Ok(Json(json!({ "leaderboard": lines })).into_response());
+        return Ok(Json(ServerLeaderboardAnswer { leaderboard: lines }).into_response());
     }
 
     let searched = searched(db, &data_id, &asked.search).await?;
@@ -195,13 +212,13 @@ pub async fn read(
         .zip(ranks)
         .map(|(member, rank)| line(member, rank, &tiers))
         .collect();
-    Ok(Json(json!({
-        "rows": named(db, guild_id, lines).await,
-        "total": total,
-        "page": page.number,
-        "pageCount": page.count,
-        "searchLimited": searched.is_some_and(|found| found.is_limited),
-    }))
+    Ok(Json(LeaderboardReadAnswer {
+        rows: named(db, guild_id, lines).await,
+        total,
+        page: page.number,
+        page_count: page.count,
+        search_limited: searched.is_some_and(|found| found.is_limited),
+    })
     .into_response())
 }
 

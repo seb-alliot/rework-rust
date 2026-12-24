@@ -10,25 +10,21 @@ use runique::{
 };
 
 use super::{Asked, Tab, show};
-use crate::{
-    common::response::Failure,
-    formulaires::security::{Kind, Setting},
-    guild::members::double_accounts,
-    pages::dashboard::{
-        communication::regulation::identity_writes,
-        security::{
-            answers::{done, from_bot},
-            settings_cards::read_sent,
+use base::common::web::response::Failure;
+use formulaires::security::{Kind, Setting};
+use guild_members::double_accounts;
+use page_regulation::identity_writes;
+use page_settings_cards::read_sent;
+use pages_core::dashboard::{
+    security::answers::{from_bot, show_page_again},
+    shared::{
+        answers::route_answers::query_in,
+        forms::htmx_forms::{
+            check_action, check_token, is_from_htmx, leaving_for, moved_to, refused, saved_form,
+            sent_field, with_failure_message,
         },
-        shared::{
-            htmx_forms::{
-                check_action, check_token, is_from_htmx, leaving_for, moved_to, refused, saved,
-                saying,
-            },
-            member_visit::{OwnVisit, Visit},
-            route_answers::query_in,
-            translated_texts::{text, text_with},
-        },
+        page::member_visit::{OwnVisit, Visit},
+        writing::translated_texts::{text, text_with},
     },
 };
 
@@ -76,7 +72,7 @@ pub async fn decide_detection(
     let written = match (check_action(&request).await, decision.as_str()) {
         (Err(why), _) => Err(why),
         (Ok(()), "link") => {
-            let other = sent(&request, "altUserId");
+            let other = sent_field(&request, "altUserId");
             double_accounts::link_detected(&engine, member, &id, other)
                 .await
                 .map(|()| Some(text("da_linked_success")))
@@ -84,7 +80,9 @@ pub async fn decide_detection(
         // From the list, the text that lets it be cancelled has said it already.
         (Ok(()), "dismiss") => double_accounts::dismiss(&engine, member, &id)
             .await
-            .map(|()| (sent(&request, "from") == "report").then(|| text("da_detection_dismissed"))),
+            .map(|()| {
+                (sent_field(&request, "from") == "report").then(|| text("da_detection_dismissed"))
+            }),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     answer(&engine, &visit, request, written).await
@@ -103,7 +101,7 @@ pub async fn scan_members(
         scanned_count: u64,
         flagged_count: u64,
     }
-    let days = sent(&request, "thresholdDays").parse::<u32>().ok();
+    let days = sent_field(&request, "thresholdDays").parse::<u32>().ok();
     let body = json!({ "thresholdDays": days });
     let scanned = match check_token(&request) {
         Ok(()) => ask_bot(&visit, Method::POST, "/detections/scan", &body).await,
@@ -184,10 +182,10 @@ pub async fn save_settings(
         return Ok(refused(&request, why, &page).await);
     }
     if !is_from_htmx(&request.headers) {
-        return Ok(done(&request, Some("da_config_updated"), &page).await);
+        return Ok(show_page_again(&request, Some("da_config_updated"), &page).await);
     }
     let parts = show(&engine, &visit, request, Tab::CONFIG, Asked::default()).await?;
-    Ok(saved(parts))
+    Ok(saved_form(parts))
 }
 
 /// `POST /security/accounts/verification/save`: the identity check, with what the warns
@@ -202,7 +200,7 @@ pub async fn save_identity(
         return Ok(refused(&request, why, &page).await);
     }
     if !is_from_htmx(&request.headers) {
-        return Ok(done(&request, Some("da_verif_updated"), &page).await);
+        return Ok(show_page_again(&request, Some("da_verif_updated"), &page).await);
     }
     let parts = show(
         &engine,
@@ -212,7 +210,7 @@ pub async fn save_identity(
         Asked::default(),
     )
     .await?;
-    Ok(saying(parts, &text("da_verif_updated")))
+    Ok(with_failure_message(parts, &text("da_verif_updated")))
 }
 
 /// `POST /security/accounts/verification/deploy`: the bot posts the message with its
@@ -226,10 +224,10 @@ pub async fn deploy_identity(
         return Ok(refused(&request, why, &page).await);
     }
     if !is_from_htmx(&request.headers) {
-        return Ok(done(&request, Some("da_embed_sent"), &page).await);
+        return Ok(show_page_again(&request, Some("da_embed_sent"), &page).await);
     }
     let answer = StatusCode::NO_CONTENT.into_response();
-    Ok(saying(answer, &text("da_embed_sent")))
+    Ok(with_failure_message(answer, &text("da_embed_sent")))
 }
 
 /// The tab the button is in, and what it is filtered by.
@@ -240,9 +238,9 @@ struct Place {
 
 impl Place {
     fn of(request: &Page) -> Self {
-        let asked = query_in::<Asked>(&format!("/?{}", sent(request, "asked")));
+        let asked = query_in::<Asked>(&format!("/?{}", sent_field(request, "asked")));
         Self {
-            tab: Tab::named(sent(request, "tab")),
+            tab: Tab::named(sent_field(request, "tab")),
             asked: asked.map(|Query(asked)| asked).unwrap_or_default(),
         }
     }
@@ -276,15 +274,7 @@ async fn answer(
     let parts = show(engine, visit, request, place.tab, place.asked).await?;
     let parts = moved_to(parts, &page);
     Ok(match said {
-        Some(said) => saying(parts, &said),
+        Some(said) => with_failure_message(parts, &said),
         None => parts,
     })
-}
-
-fn sent<'a>(request: &'a Page, name: &str) -> &'a str {
-    request
-        .prisme
-        .checked_data()
-        .and_then(|sent| sent.get(name))
-        .map_or("", String::as_str)
 }

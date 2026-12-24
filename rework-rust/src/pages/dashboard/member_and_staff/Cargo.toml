@@ -1,0 +1,37 @@
+[package]
+name = "page_member_and_staff"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+form_shared.workspace = true
+guild_analytics.workspace = true
+guild_core.workspace = true
+guild_members.workspace = true
+guild_message_logs.workspace = true
+guild_moderation.workspace = true
+guild_reputation.workspace = true
+guild_staff.workspace = true
+guild_staff_server.workspace = true
+guild_wellbeing.workspace = true
+page_journal_table.workspace = true
+page_member_sheet.workspace = true
+page_planning.workspace = true
+page_reputation.workspace = true
+page_sanctions.workspace = true
+page_server_analytics.workspace = true
+pages_core.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true
+chrono-tz.workspace = true
+urlencoding.workspace = true

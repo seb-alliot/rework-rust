@@ -4,17 +4,19 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use super::{enter_to_configure, enter_to_remove, own_link};
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        request::JsonBody,
-        response::{Failure, refused_by_rule},
-        whole_row::whole_row,
+        database::whole_row::whole_row,
+        web::{
+            request::JsonBody,
+            response::{Failure, refused_by_rule},
+        },
     },
-    discord::server::server,
-    entities::{staff_server_link as link, staff_server_role_mapping as mapping},
-    guild::access::Own,
+    discord::server_content::server::server,
 };
+use entities::{staff_server_link as link, staff_server_role_mapping as mapping};
+use guild_core::access::Own;
 
 #[derive(Deserialize)]
 pub struct LinkInPath {

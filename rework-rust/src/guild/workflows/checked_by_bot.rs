@@ -4,7 +4,7 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use crate::{common::response::Failure, routes::bot_rust::workflows};
+use base::{bot::told::workflows, common::web::response::Failure};
 
 /// Longer than any name of the catalog: nothing else is kept as a trigger.
 const LONGEST_TRIGGER: usize = 100;

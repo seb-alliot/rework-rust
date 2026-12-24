@@ -9,13 +9,11 @@ use runique::prelude::serde_json::{self, Value};
 use runique::{axum::extract::Request, prelude::*};
 
 use super::{is_plain, rendered};
-use crate::{
-    bot::relay::read_from_bot,
-    frontend::{is_preview_crawler, serve_link_preview},
-    pages::dashboard::shared::{
-        discord_conversation::{Conversation, ShownMessage},
-        translated_texts::{Texts, text, texts},
-    },
+use base::bot::relay::read_from_bot;
+use frontend::{is_preview_crawler, serve_link_preview};
+use pages_core::dashboard::shared::{
+    discord::discord_conversation::{Conversation, ShownMessage},
+    writing::translated_texts::{Texts, text, texts},
 };
 
 const TEMPLATE: &str = "pages/transcript.html";

@@ -12,21 +12,25 @@ pub mod reward_changes;
 mod settings;
 pub mod settings_changes;
 
+use crate::tower::played::ShownInsights;
 use runique::axum::{body::Body, http};
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, utils::aliases::ADb};
 
-use super::{bestiary::Bestiary, enter};
-use crate::{
+use super::enter;
+use crate::creatures::bestiary::Bestiary;
+use base::{
     bot::relay::forward_to_bot,
-    common::{format::iso_date, response::Failure, whole_row::whole_row},
-    discord::present_members::{Known, known_members, usual_picture},
-    entities::{
-        rpg_tower_config as tower, rpg_tower_profile as climber, rpg_tower_reward as reward,
-        rpg_tower_run as run,
-    },
-    guild::{access::InGuild, members::member_profile::reading_zone, network::data_server},
+    common::{database::whole_row::whole_row, web::response::Failure, writing::format::iso_date},
+    discord::people::present_members::{Known, known_members, usual_picture},
 };
+use entities::{
+    rpg_tower_config as tower, rpg_tower_profile as climber, rpg_tower_reward as reward,
+    rpg_tower_run as run,
+};
+use guild_core::{access::InGuild, network::data_server};
+use guild_members::member_file::member_profile::reading_zone;
 
 const MOST_REWARDS: u8 = 40;
 const RANKED: u64 = 10;
@@ -101,9 +105,63 @@ fn settings_shown(tower: Option<&tower::Model>, drawn: &[floors::Floor]) -> Valu
     let mut settings = settings::of_tower(tower);
     let season = tower.map(|tower| tower.season_started_at);
     settings["seasonStartedAt"] = json!(iso_date(&season.unwrap_or_default()));
-    settings["floors"] = json!(floors::shown(drawn));
+    settings["floors"] = json!(floors::floors_as_json(drawn));
     settings["fountainGold"] = json!(tower.map_or(0, |tower| tower.fountain_gold));
     settings
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TowerAnswer<'a> {
+    pub settings: Value,
+    pub death_map: Value,
+    pub rewards: Vec<Value>,
+    pub foes: Vec<ListedFoe<'a>>,
+    pub stats: TowerStats,
+    pub insights: ShownInsights,
+    pub leaderboard: Vec<Value>,
+    pub daily: TowerDaily,
+    pub limits: TowerLimits,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TowerLimits {
+    pub rewards_max: u8,
+    pub map_size: TowerLimitsMapSize,
+    pub map_rooms_max: usize,
+    pub floors_max: u16,
+}
+
+#[derive(Serialize)]
+pub struct TowerLimitsMapSize {
+    pub min: i32,
+    pub max: i32,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TowerDaily {
+    pub day_key: String,
+    pub leaderboard: Vec<Value>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TowerStats {
+    pub players: u64,
+    pub runs: i64,
+    pub active_runs: i64,
+    pub best_floor: i32,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedFoe<'a> {
+    pub name: &'a str,
+    pub emoji: &'a str,
+    pub is_boss: bool,
+    pub enabled: bool,
 }
 
 /// `GET /economy/tower`.
@@ -166,15 +224,13 @@ pub async fn read(
 
     let settings = settings_shown(tower.as_ref(), &drawn);
 
-    let foes: Vec<Value> = bestiary
+    let foes: Vec<_> = bestiary
         .shown()
-        .map(|monster| {
-            json!({
-                "name": monster.name,
-                "emoji": monster.emoji,
-                "isBoss": monster.is_boss,
-                "enabled": monster.enabled,
-            })
+        .map(|monster| ListedFoe {
+            name: &monster.name,
+            emoji: &monster.emoji,
+            is_boss: monster.is_boss,
+            enabled: monster.enabled,
         })
         .collect();
     let best_floor = ranked.first().map_or(0, |climber| climber.best_floor);
@@ -204,26 +260,32 @@ pub async fn read(
         .collect();
     let all_runs: i64 = runs.iter().map(|(_, runs)| runs).sum();
     let active = runs.iter().find(|(status, _)| status == "ACTIVE");
-    Ok(Json(json!({
-        "settings": settings,
-        "deathMap": death_map,
-        "rewards": rewards.iter().map(whole_row).collect::<Vec<_>>(),
-        "foes": foes,
-        "stats": {
-            "players": players,
-            "runs": all_runs,
-            "activeRuns": active.map_or(0, |(_, runs)| *runs),
-            "bestFloor": best_floor,
+    Ok(Json(TowerAnswer {
+        settings,
+        death_map,
+        rewards: rewards.iter().map(whole_row).collect::<Vec<_>>(),
+        foes,
+        stats: TowerStats {
+            players,
+            runs: all_runs,
+            active_runs: active.map_or(0, |(_, runs)| *runs),
+            best_floor,
         },
-        "insights": insights,
-        "leaderboard": ranked,
-        "daily": { "dayKey": day, "leaderboard": daily },
-        "limits": {
-            "rewardsMax": MOST_REWARDS,
-            "mapSize": { "min": floors::SIDE.start(), "max": floors::SIDE.end() },
-            "mapRoomsMax": floors::MOST_ROOMS,
-            "floorsMax": floors::MOST_FLOORS,
+        insights,
+        leaderboard: ranked,
+        daily: TowerDaily {
+            day_key: day,
+            leaderboard: daily,
         },
-    }))
+        limits: TowerLimits {
+            rewards_max: MOST_REWARDS,
+            map_size: TowerLimitsMapSize {
+                min: *(floors::SIDE.start()),
+                max: *(floors::SIDE.end()),
+            },
+            map_rooms_max: floors::MOST_ROOMS,
+            floors_max: floors::MOST_FLOORS,
+        },
+    })
     .into_response())
 }

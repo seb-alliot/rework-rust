@@ -3,13 +3,12 @@
 use runique::prelude::*;
 
 use super::{captcha::Captcha, identity::Identity};
-use crate::pages::dashboard::{
+use pages_core::dashboard::{
     layout::page_frame::Overview,
     shared::{
-        form_choices::{self, Choice, keeping},
-        member_visit::Visit,
-        page_links::link_to,
-        translated_texts::{text, text_with},
+        forms::form_choices::{self, Choice, with_missing_choices},
+        page::{member_visit::Visit, page_links::link_to},
+        writing::translated_texts::{text, text_with},
     },
 };
 
@@ -116,7 +115,7 @@ impl Arrival {
                     })
                     .join("\n\n"),
                 role_id: saved.regulation_role_id.clone().unwrap_or_default(),
-                roles: keeping(lists.roles, &[&saved.regulation_role_id], "@"),
+                roles: with_missing_choices(lists.roles, &[&saved.regulation_role_id], "@"),
                 hides_channels: saved.regulation_lock_enabled,
             },
         }

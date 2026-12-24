@@ -2,7 +2,7 @@
 //! bot keeps it and tells the managers.
 use runique::prelude::*;
 
-use crate::formulaires::shared::settings_parts::written;
+use form_shared::settings_parts::field_text;
 
 const REASON: &str = "reason";
 
@@ -17,7 +17,7 @@ impl Resignation {
 
     /// The browser ends its lines with two characters: the reason keeps one.
     pub fn reason(&self) -> String {
-        written(&self.form, REASON).replace("\r\n", "\n")
+        field_text(&self.form, REASON).replace("\r\n", "\n")
     }
 }
 

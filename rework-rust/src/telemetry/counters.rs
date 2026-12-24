@@ -9,12 +9,10 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{Alias, OnConflict};
 
 use super::entry::{Entry, Key};
-use crate::{
-    common::db::now,
-    entities::{
-        dashboard_telemetry_daily_stat::{self as stat, Column},
-        dashboard_telemetry_visitor as visitor,
-    },
+use base::common::database::db::now;
+use entities::{
+    dashboard_telemetry_daily_stat as stat, dashboard_telemetry_daily_stat::Column,
+    dashboard_telemetry_visitor as visitor,
 };
 
 const FLUSH_PERIOD: Duration = Duration::from_secs(60);

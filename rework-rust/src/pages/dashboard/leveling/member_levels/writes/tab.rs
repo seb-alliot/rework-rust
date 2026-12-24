@@ -1,0 +1,253 @@
+//! The settings of a tab.
+use runique::{
+    axum::extract::rejection::PathRejection,
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+};
+
+use super::told;
+use crate::{
+    Asked, InPath, Loaded, MODULE, PATH, Refused, Tab,
+    answer::{Answer, Clans},
+    load, show, tab_in,
+    tab_pages::{import, presets},
+};
+use base::{bot::relay::Refusal, common::web::response::Failure};
+use guild_core::modules::switch;
+use guild_leveling::formulaires::{LevelPreset, LevelSteps, LevelUpMessage, XpGains};
+use page_clans::change_settings;
+use pages_core::dashboard::shared::{
+    forms::htmx_forms::{
+        check_action, is_from_htmx, refused, saved_form, saying_failed, why_refused,
+        with_failure_message,
+    },
+    page::{
+        member_visit::{Visit, render_page},
+        page_links::link_to,
+    },
+    writing::translated_texts::{Texts, number, text, text_with, texts},
+};
+
+/// A part of a tab, drawn alone.
+#[derive(Serialize)]
+struct PartOfTab<T> {
+    shown: T,
+    address: String,
+    /// Only who may change the part has it drawn again.
+    may_manage: bool,
+    text: Texts,
+}
+
+impl<T> PartOfTab<T> {
+    fn new(visit: &Visit, shown: T) -> Self {
+        Self {
+            shown,
+            address: link_to(visit.guild_id(), PATH),
+            may_manage: true,
+            text: texts(crate::texts::TEXTS),
+        }
+    }
+}
+
+/// `POST /leveling` and `POST /leveling/{tab}`: the form of the tab.
+pub async fn save(
+    Extension(engine): Extension<AEngine>,
+    in_path: Result<Path<InPath>, PathRejection>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    let tab = tab_in(in_path);
+    let here = tab.address(visit.guild_id());
+    if tab == Tab::Import {
+        return import::run(&visit, request, &here).await;
+    }
+    let mut boost = None;
+    let sent = match tab {
+        Tab::Presets => match preset_in(&request).await {
+            Ok(settings) => Ok(settings),
+            Err(failure) => return Ok(refused(&request, failure, &here).await),
+        },
+        Tab::Gains => {
+            let form = request.form::<XpGains>(XpGains::NAME);
+            match ValidationForm::try_form(form, &request).await {
+                Ok(form) => Ok(form.into_form().settings()),
+                Err(form) => Err(Refused::Gains(form)),
+            }
+        }
+        Tab::Progression => {
+            let form = request.form::<LevelSteps>(LevelSteps::NAME);
+            match ValidationForm::try_form(form, &request).await {
+                Ok(form) => {
+                    let form = form.into_form();
+                    boost = form.boost();
+                    Ok(form.settings())
+                }
+                Err(form) => Err(Refused::Steps(form)),
+            }
+        }
+        Tab::Announcements => {
+            let form = request.form::<LevelUpMessage>(LevelUpMessage::NAME);
+            match ValidationForm::try_form(form, &request).await {
+                Ok(form) => Ok(form.into_form().settings()),
+                Err(form) => Err(Refused::Announcement(form)),
+            }
+        }
+        Tab::Leaderboard | Tab::Import => return Ok(StatusCode::NOT_FOUND.into_response()),
+    };
+    let sent = match sent {
+        Ok(sent) => sent,
+        Err(form) => {
+            let Some(loaded) = load(&engine, &visit).await? else {
+                return Ok(StatusCode::NOT_FOUND.into_response());
+            };
+            let asked = Asked::default();
+            return Ok(Box::pin(show(&visit, request, tab, &asked, loaded, Some(form))).await);
+        }
+    };
+    let mut answer = change(&visit, sent).await;
+    if let (Ok(_), Some(boost)) = (&answer, boost)
+        && let Err(refusal) = change_boost(&visit, boost).await
+    {
+        answer = Err(refusal);
+    }
+    let answer = match answer {
+        Ok(answer) => answer,
+        Err(refusal) => return Ok(refused(&request, told(refusal), &here).await),
+    };
+    let said = recompute_message(&answer);
+    show_page_again(&engine, &visit, request, tab, said).await
+}
+
+/// The settings of the preset picked.
+async fn preset_in(request: &Page) -> Result<Map<String, Value>, Failure> {
+    let form = request.form::<LevelPreset>(LevelPreset::NAME);
+    match ValidationForm::try_form(form, request).await {
+        Ok(form) => Ok(presets::settings_of(form.into_form().picked()).unwrap_or_default()),
+        Err(form) => Err(why_refused(form.forms())),
+    }
+}
+
+/// `PATCH /leveling`: only what is sent changes.
+async fn change(visit: &Visit, sent: Map<String, Value>) -> Result<Value, Refusal> {
+    let sent = Value::Object(sent);
+    visit.send_to_bot(Method::PATCH, PATH, &sent).await
+}
+
+/// The bonus of the clan that won the season, once it is another one.
+async fn change_boost(visit: &Visit, sent: Map<String, Value>) -> Result<(), Refusal> {
+    let Some(saved) = visit.ask_bot::<Clans>("/clans").await else {
+        return Err(StatusCode::BAD_GATEWAY.into());
+    };
+    let is_same = sent["clanRewardXpBoost"].as_bool() == Some(saved.clan_reward_xp_boost)
+        && sent["clanRewardXpBoostRate"].as_f64() == Some(saved.clan_reward_xp_boost_rate);
+    if is_same {
+        return Ok(());
+    }
+    change_settings(visit, sent).await
+}
+
+/// How many levels the new curve moved, or that it couldn't: the second is an
+/// error.
+fn recompute_message(answer: &Value) -> Option<Result<String, String>> {
+    let resynced = answer.get("resynced")?;
+    match resynced.as_i64() {
+        None => Some(Err(text("lv_toast_resync_failed"))),
+        Some(1) => Some(Ok(text("lv_toast_resynced_one"))),
+        Some(count) if count > 1 => {
+            let count = number(count);
+            Some(Ok(text_with("lv_toast_resynced", &[("count", &count)])))
+        }
+        Some(_) => None,
+    }
+}
+
+/// The page as it is once it is written.
+async fn show_page_again(
+    engine: &AEngine,
+    visit: &Visit,
+    request: Page,
+    tab: Tab,
+    said: Option<Result<String, String>>,
+) -> Result<Response, Failure> {
+    if !is_from_htmx(&request.headers) {
+        match said {
+            Some(Ok(said)) => {
+                success!(request.notices => said);
+            }
+            Some(Err(why)) => {
+                error!(request.notices => why);
+            }
+            None => {}
+        }
+        return Ok(Redirect::to(&tab.address(visit.guild_id())).into_response());
+    }
+    let Some(loaded) = load(engine, visit).await? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let part = Box::pin(show(visit, request, tab, &Asked::default(), loaded, None)).await;
+    Ok(match said {
+        Some(Ok(said)) => with_failure_message(part, &said),
+        Some(Err(why)) => saying_failed(part, &why),
+        None => saved_form(part),
+    })
+}
+
+/// `POST /leveling/module/resume`: the module is on, but its settings say
+/// otherwise. The bot puts them right.
+pub async fn resume(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_action(&request).await?;
+    let path = format!("/modules/{MODULE}");
+    let body = json!({ "status": "active" });
+    let answer = match visit.send_to_bot(Method::PUT, &path, &body).await {
+        Ok(answer) => answer,
+        Err(refusal) => {
+            let here = Tab::Presets.address(visit.guild_id());
+            return Ok(refused(&request, told(refusal), &here).await);
+        }
+    };
+    switch::record_answer(&engine, &visit.member, answer).await?;
+    // The button is over every tab: the address says which one.
+    let tab = Tab::named(request.get_query("tab"));
+    show_page_again(&engine, &visit, request, tab, None).await
+}
+
+/// What the part of a tab reads, or its answer when nothing can be read.
+pub(super) async fn loaded_with_answer(
+    engine: &AEngine,
+    visit: &Visit,
+    request: &Page,
+    here: &str,
+) -> Result<Result<Answer, Response>, Failure> {
+    let Some(Loaded { answer, .. }) = load(engine, visit).await? else {
+        return Ok(Err(StatusCode::NOT_FOUND.into_response()));
+    };
+    Ok(match answer {
+        Some(answer) => Ok(answer),
+        None => {
+            let failure = Failure::refused(StatusCode::BAD_GATEWAY, &text("sea_load_error"));
+            Err(refused(request, failure, here).await)
+        }
+    })
+}
+
+/// The part `template` for htmx, else the page it is in.
+pub(super) fn part_or_page<T: Serialize>(
+    visit: &Visit,
+    request: Page,
+    template: &str,
+    shown: T,
+    here: &str,
+) -> Response {
+    if !is_from_htmx(&request.headers) {
+        return Redirect::to(here).into_response();
+    }
+    let part = PartOfTab::new(visit, shown);
+    render_page(request, template, None, "levels", &part)
+}

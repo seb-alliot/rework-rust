@@ -349,49 +349,6 @@
                 {% endfor %}
             </div>
             {% </section_card> %}
-            {% <section_card title="Formulaires du serveur : plafond" icon="clipboard-list"> %}
-            <div class="demo-stack">
-                {% for sample in accepted_cap_mode %}
-                    <div>
-                        <p class="field__hint">{{ sample.state }}</p>
-                        <div class="form-card__part bare-fields">
-                        {% form.sample.accepted_cap_mode %}
-                        </div>
-                    </div>
-                {% endfor %}
-            </div>
-            {% </section_card> %}
-            {% <section_card title="Économie : remise à zéro" icon="trash-2"> %}
-            <div class="demo-stack">
-                {% for sample in reset %}
-                    <div>
-                        <p class="field__hint">{{ sample.state }}</p>
-                        <div class="stack">
-                        <p>Tout sera effacé.</p>
-                        {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-word" %}
-                        {% <field id={id} label="Écris REMETTRE pour confirmer"> %}<div class="bare-fields">{% form.sample.word %}</div>{% </field> %}
-                        {% form.sample.component %}
-                        <div class="form-buttons">{{ <button label="Remettre à zéro" variant="danger" /> }}</div>
-                        </div>
-                    </div>
-                {% endfor %}
-            </div>
-            {% </section_card> %}
-            {% <section_card title="Économie : guilde à dissoudre" icon="trash-2"> %}
-            <div class="demo-stack">
-                {% for sample in guild_dissolution %}
-                    <div>
-                        <p class="field__hint">{{ sample.state }}</p>
-                        <div class="stack">
-                        <p>La guilde et son coffre disparaissent.</p>
-                        {% set id = "id_" ~ sample.form.fields.runique_form.value ~ "-word" %}
-                        {% <field id={id} label="Écris le nom de la guilde"> %}<div class="bare-fields">{% form.sample.word %}</div>{% </field> %}
-                        <div class="form-buttons">{{ <button label="Dissoudre" variant="danger" /> }}</div>
-                        </div>
-                    </div>
-                {% endfor %}
-            </div>
-            {% </section_card> %}
             {% <section_card title="Salons liés : réglages" icon="link"> %}
             <div class="demo-stack">
                 {% for sample in linked_channel %}

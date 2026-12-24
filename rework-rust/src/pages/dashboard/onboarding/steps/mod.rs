@@ -10,7 +10,8 @@ mod tracks;
 
 use runique::prelude::*;
 
-use crate::{common::response::Failure, pages::dashboard::shared::member_visit::Visit};
+use base::common::web::response::Failure;
+use pages_core::dashboard::shared::page::member_visit::Visit;
 
 struct Screen {
     name: &'static str,
@@ -53,13 +54,13 @@ const SCREENS: &[Screen] = &[
     },
 ];
 
-pub async fn part(screen: &str, engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
+pub async fn show_step(screen: &str, engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
     match screen {
-        "tracks" => tracks::part(engine, visit).await,
-        "theme" => theme::part(visit).await,
-        "migration" => migration::part(visit).await,
-        "map-access" => map_access::part(visit).await,
-        "structure" => structure::part(visit).await,
+        "tracks" => tracks::show_tracks(engine, visit).await,
+        "theme" => theme::show_theme(visit).await,
+        "migration" => migration::show_migration(visit).await,
+        "map-access" => map_access::show_map_access(visit).await,
+        "structure" => structure::show_structure(visit).await,
         _ => Ok(StatusCode::NOT_FOUND.into_response()),
     }
 }

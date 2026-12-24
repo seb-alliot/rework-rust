@@ -2,7 +2,7 @@
 //! with as the server's bot. The bot tries it, then keeps it encrypted.
 use runique::{prelude::*, translation::t};
 
-use crate::formulaires::shared::refuse_saying;
+use form_shared::refuse_saying;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]

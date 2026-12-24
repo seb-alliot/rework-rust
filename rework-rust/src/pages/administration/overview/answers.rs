@@ -2,14 +2,13 @@
 //! long is missing, the rest shows.
 use runique::prelude::*;
 
-use crate::{
-    administration::{audit_log, bot_errors, community_sites},
-    common::response::Failure,
-    pages::{
-        administration::visit::Visit,
-        dashboard::shared::route_answers::{query_in, read_answer},
-    },
+use crate::layout::visit::Visit;
+use base::common::web::response::Failure;
+use kotbo_administration::{
+    moderation::community_sites,
+    supervision::{audit_log, bot_errors},
 };
+use pages_core::dashboard::shared::answers::route_answers::{query_in, read_answer};
 
 /// The bot as it is now.
 #[derive(Clone, Default, Deserialize)]

@@ -12,6 +12,7 @@ import { getEffectiveStats, type EffectiveStats, type EquippedPiece, type Equipm
 import { loadGuildPerks } from './rpg/rpgGuildBuildingService.js';
 import { NO_GUILD_PERKS } from './rpg/rpgGuildBuildings.js';
 import { parseEnchants } from './rpg/rpgEnchantments.js';
+import { addInventoryQuantity, lockRpgProfile } from './rpg/rpgInventoryWrites.js';
 import {
   equippedItemIds,
   itemIdInSlot,
@@ -65,9 +66,13 @@ type EquippableProfile = SlottedProfile & {
  * portent leur progression (forge + enchantements). Une pièce sans instance n'a tout
  * simplement jamais été améliorée ni enchantée : elle vaut ses statistiques nues.
  */
-export async function loadEffectiveStats(profile: EquippableProfile): Promise<EffectiveStats> {
+export async function loadEffectiveStats(
+  profile: EquippableProfile,
+  /** Équipement déjà lu, ou en cours de lecture, par un appelant qui l'affiche aussi. */
+  worn: Equipment | Promise<Equipment> = loadEquipment(profile),
+): Promise<EffectiveStats> {
   const [equipment, tree, guildPerks, title] = await Promise.all([
-    loadEquipment(profile),
+    worn,
     loadSkillTreeEffects(profile.id),
     profile.rpgGuildId ? loadGuildPerks(profile.rpgGuildId) : Promise.resolve(NO_GUILD_PERKS),
     loadActiveTitleBonuses(profile.activeTitleId),
@@ -315,6 +320,7 @@ export async function simulateBattle(
   let coinsEarned = 0;
   let itemDropped: string | null = null;
   let itemDropEmoji: string | null = null;
+  let droppedItemId: string | null = null;
 
   if (won) {
     const loot = rollMonsterLoot(monster);
@@ -331,13 +337,7 @@ export async function simulateBattle(
         where: { OR: [{ guildId: null }, { guildId: profile.guildId }], name: loot.drop.itemName },
         select: { id: true },
       });
-      if (dropItem) {
-        await prisma.rpgInventoryItem.upsert({
-          where: { rpgProfileId_itemId: { rpgProfileId: profile.id, itemId: dropItem.id } },
-          update: { quantity: { increment: 1 } },
-          create: { rpgProfileId: profile.id, itemId: dropItem.id, quantity: 1 },
-        });
-      }
+      droppedItemId = dropItem?.id ?? null;
     }
   } else {
     xpEarned = Math.floor(monster.xpReward * 0.15);
@@ -352,32 +352,38 @@ export async function simulateBattle(
     coinsEarned = boosted.coins;
   }
 
-  // Persist results
-  await prisma.rpgProfile.update({
-    where: { guildId_userId: { guildId: profile.guildId, userId: profile.userId } },
-    data: {
-      health: Math.max(1, playerHp),
-      balance: { increment: coinsEarned },
-      xp: { increment: xpEarned },
-      totalMonstersKilled: won && !monster.isBoss ? { increment: 1 } : undefined,
-      totalBossesKilled: won && monster.isBoss ? { increment: 1 } : undefined,
-      ...(monster.isBoss ? { lastBossBattle: new Date() } : { lastBattle: new Date() })
-    }
-  });
+  // Butin, gains et journal s'écrivent ensemble : l'appelant rend l'énergie quand cette
+  // fonction échoue, et un butin déjà versé resterait alors acquis pour rien.
+  await prisma.$transaction(async (tx) => {
+    await lockRpgProfile(tx, profile.id);
+    if (droppedItemId) await addInventoryQuantity(tx, profile.id, droppedItemId, 1);
 
-  await prisma.rpgBattle.create({
-    data: {
-      guildId: profile.guildId,
-      userId: profile.userId,
-      monsterId: monster.id,
-      monsterName: monster.name,
-      won,
-      damageDealt: totalDamageDealt,
-      damageTaken: totalDamageTaken,
-      xpEarned,
-      coinsEarned,
-      itemDropped
-    }
+    await tx.rpgProfile.update({
+      where: { guildId_userId: { guildId: profile.guildId, userId: profile.userId } },
+      data: {
+        health: Math.max(1, playerHp),
+        balance: { increment: coinsEarned },
+        xp: { increment: xpEarned },
+        totalMonstersKilled: won && !monster.isBoss ? { increment: 1 } : undefined,
+        totalBossesKilled: won && monster.isBoss ? { increment: 1 } : undefined,
+        ...(monster.isBoss ? { lastBossBattle: new Date() } : { lastBattle: new Date() })
+      }
+    });
+
+    await tx.rpgBattle.create({
+      data: {
+        guildId: profile.guildId,
+        userId: profile.userId,
+        monsterId: monster.id,
+        monsterName: monster.name,
+        won,
+        damageDealt: totalDamageDealt,
+        damageTaken: totalDamageTaken,
+        xpEarned,
+        coinsEarned,
+        itemDropped
+      }
+    });
   });
 
   let levelUp: number | null = null;

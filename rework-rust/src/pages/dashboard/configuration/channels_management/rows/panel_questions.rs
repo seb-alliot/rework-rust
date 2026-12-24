@@ -6,18 +6,19 @@ use runique::{
 };
 use std::ops::ControlFlow;
 
-use super::super::{Asked, Tab, thread_panels as panels_page, writes::in_path};
-use super::panel_buttons::{QUESTIONS, hold_with, show_list};
 use super::{
-    Asker, NEW, RowState, Which, alter_at, draw, gone, ids, insert, kept_as_it_is, place, put,
-    rows_in, sent_row, settled,
+    super::{Asked, Tab, writes::in_path},
+    Asker, NEW, RowState, Which, alter_at, draw, ids, insert, kept_as_it_is,
+    panel_buttons::{QUESTIONS, hold_with, show_list},
+    place_of_row, put_row, row_changed_meanwhile, rows_in, sent_row, settled,
 };
-use crate::common::response::Failure;
-use crate::formulaires::channels_management::PanelQuestion;
-use crate::guild::channels::auto_threads::{Doing, enter};
-use crate::pages::dashboard::shared::{
-    htmx_forms::{check_action, saved},
-    member_visit::{OwnVisit, Visit},
+use crate::threads::thread_panels as panels_page;
+use base::common::web::response::Failure;
+use formulaires::channels_management::PanelQuestion;
+use guild_channels::threads::auto_threads::{Doing, enter};
+use pages_core::dashboard::shared::{
+    forms::htmx_forms::{check_action, saved_form},
+    page::member_visit::{OwnVisit, Visit},
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/channels_management/_panel_question.html";
@@ -73,7 +74,7 @@ async fn save(
             }
             let part = show(request, &list, which, &rows);
             let says_so = is_done && asker == Asker::Button;
-            Ok(if says_so { saved(part) } else { part })
+            Ok(if says_so { saved_form(part) } else { part })
         }
     }
 }
@@ -110,7 +111,8 @@ fn show(request: Page, list: &str, which: Which, rows: &[Value]) -> Response {
 
 fn button_at(buttons: &[Value], id: &str) -> Result<usize, Failure> {
     let mut ids = ids(buttons).into_iter();
-    ids.position(|each| each == id).ok_or_else(gone)
+    ids.position(|each| each == id)
+        .ok_or_else(row_changed_meanwhile)
 }
 
 /// Tells where the question is once saved, among those of its button. A new one has its
@@ -127,8 +129,8 @@ async fn store(
     let button = button_at(&buttons, &button_id)?;
     let mut rows = rows_in(&buttons[button][QUESTIONS]);
     let row_ids = ids(&rows);
-    let at = match place(&row_ids, key)? {
-        Some(at) => put(&mut rows, Some(at), row),
+    let at = match place_of_row(&row_ids, key)? {
+        Some(at) => put_row(&mut rows, Some(at), row),
         None => insert(&mut rows, &row_ids, request.get_query("after"), row),
     };
     buttons[button][QUESTIONS] = rows.into();

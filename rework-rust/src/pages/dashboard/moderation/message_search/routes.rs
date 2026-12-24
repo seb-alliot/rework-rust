@@ -1,0 +1,14 @@
+//! The addresses this crate answers, under `/dashboard/{guild_id}/message-search`.
+use runique::prelude::*;
+
+use super::{delete_message, message_search, save_settings, switch_recording};
+use pages_core::not_found::page;
+
+pub fn routes() -> Routes {
+    urlpatterns! {
+        "/dashboard/{guild_id}/message-search" => page(message_search), name = "server_message_search",
+        "/dashboard/{guild_id}/message-search/{tab}" => page(message_search).post(save_settings), name = "server_message_search_tab",
+        "/dashboard/{guild_id}/message-search/recording/{state}" => post(switch_recording), name = "server_message_recording",
+        "/dashboard/{guild_id}/message-search/messages/{message_log_id}/delete" => post(delete_message), name = "server_message_removal",
+    }
+}

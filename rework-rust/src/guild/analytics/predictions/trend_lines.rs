@@ -3,7 +3,7 @@
 use chrono::NaiveDate;
 
 use super::weekday_of;
-use crate::guild::analytics::median;
+use crate::median;
 
 /// What a day held.
 #[derive(Clone, Copy)]

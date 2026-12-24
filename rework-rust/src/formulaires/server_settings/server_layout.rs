@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use crate::formulaires::shared::settings_parts::written;
+use form_shared::settings_parts::field_text;
 
 const SELECTION: &str = "selection";
 /// What is there already: an element of the plan to its Discord id.
@@ -24,9 +24,10 @@ impl ServerLayout {
     /// Always a selection, empty when it can't be read: without one, the bot lays out
     /// the usual one.
     pub fn sent(&self) -> Value {
-        let selection: Vec<String> = from_str(written(&self.form, SELECTION)).unwrap_or_default();
+        let selection: Vec<String> =
+            from_str(field_text(&self.form, SELECTION)).unwrap_or_default();
         let existing: Map<String, Value> =
-            from_str(written(&self.form, EXISTING)).unwrap_or_default();
+            from_str(field_text(&self.form, EXISTING)).unwrap_or_default();
         json!({ SELECTION: selection, EXISTING: existing })
     }
 }

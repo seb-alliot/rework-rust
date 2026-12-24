@@ -4,15 +4,13 @@
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
-use super::{Service, enter, written};
-use crate::{
-    common::response::Failure,
-    entities::{
-        github_repo_follow as github, hugging_face_follow as hugging_face,
-        twitch_channel_follow as twitch, youtube_channel_follow as youtube,
-    },
-    guild::access::{InGuild, Own},
+use super::{Service, enter, record_write};
+use base::common::web::response::Failure;
+use entities::{
+    github_repo_follow as github, hugging_face_follow as hugging_face,
+    twitch_channel_follow as twitch, youtube_channel_follow as youtube,
 };
+use guild_core::access::{InGuild, Own};
 
 #[derive(Deserialize)]
 pub struct FollowInPath {
@@ -45,7 +43,7 @@ async fn unfollow<E: EntityTrait>(
             .await?;
         // Nothing when someone else removed it in between.
         if removed.rows_affected > 0 {
-            written(engine, member, service, "Unfollow", &details).await;
+            record_write(engine, member, service, "Unfollow", &details).await;
         }
     }
     Ok(Json(json!({ "success": true })).into_response())

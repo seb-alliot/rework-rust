@@ -8,11 +8,11 @@ use super::{
     answer::{Season, Status},
     prizes::Prize,
 };
-use crate::formulaires::leveling::{PrizeLine, PrizeList, REWARDS, SeasonDetails, TIERS};
-use crate::pages::dashboard::shared::{
-    assignable_roles::Refusal,
-    form_choices::{Choice, keeping},
-    translated_texts::{text, text_with},
+use guild_leveling::formulaires::{PrizeLine, PrizeList, REWARDS, SeasonDetails, TIERS};
+use pages_core::dashboard::shared::{
+    forms::form_choices::{Choice, with_missing_choices},
+    people::assignable_roles::Refusal,
+    writing::translated_texts::{text, text_with},
 };
 
 const USUAL_LENGTH: TimeDelta = TimeDelta::days(30);
@@ -91,10 +91,10 @@ fn is_under_way(edited: Option<&Season>) -> bool {
 }
 
 /// The form with its choices: filled from what was sent, else empty.
-pub fn sent(request: &Page, edited: Option<&Season>, reader: &Reader) -> SeasonDetails {
+pub fn sent_form(request: &Page, edited: Option<&Season>, reader: &Reader) -> SeasonDetails {
     let mut form = request.form::<SeasonDetails>(SeasonDetails::NAME);
     let channel_id = edited.and_then(|season| season.announce_channel_id.clone());
-    let channels = keeping(reader.channels.clone(), &[&channel_id], "");
+    let channels = with_missing_choices(reader.channels.clone(), &[&channel_id], "");
     let roles = roles_for(edited, reader);
     form.offer(named(channels), &named(roles));
     if is_under_way(edited) {
@@ -120,8 +120,8 @@ fn day_of(at: &DateTime<Utc>, reader: &Reader) -> NaiveDate {
 }
 
 /// The form as the season is saved.
-fn saved(request: &Page, edited: Option<&Season>, reader: &Reader) -> SeasonDetails {
-    let mut form = sent(request, edited, reader);
+fn saved_form(request: &Page, edited: Option<&Season>, reader: &Reader) -> SeasonDetails {
+    let mut form = sent_form(request, edited, reader);
     let dates = Dates::of(edited, reader);
     form.show_dates(day_of(&dates.start, reader), day_of(&dates.end, reader));
     let Some(season) = edited else {
@@ -163,7 +163,7 @@ impl Editor {
         refused: Option<SeasonDetails>,
         reader: &Reader,
     ) -> Self {
-        let form = refused.unwrap_or_else(|| saved(request, edited, reader));
+        let form = refused.unwrap_or_else(|| saved_form(request, edited, reader));
         let keeps_start = is_under_way(edited);
         let running = reader.answer.active_season.as_ref();
         let has_begun = Dates::of(edited, reader).start <= Utc::now();
@@ -208,7 +208,7 @@ impl Editor {
             tiers: Lines::of(&form, &TIERS),
             economy_is_off: !reader.economy_is_on,
             announcements: edited
-                .map(|season| announcements::of(season, reader))
+                .map(|season| announcements::announcements_of_season(season, reader))
                 .unwrap_or_default(),
             form,
         }

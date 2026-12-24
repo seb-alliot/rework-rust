@@ -2,15 +2,14 @@
 use runique::prelude::*;
 
 use super::{
-    super::{chart_card::written_number, parts::share_of},
     Opened, Wearer,
     answer::{Group, Insights},
     day_bars,
 };
-use crate::pages::dashboard::shared::{
-    charts::Chart,
-    measures::Figure,
-    translated_texts::{decimal, percent, text, text_with},
+use crate::drawing::{chart_card::written_number, parts::share_of};
+use pages_core::dashboard::shared::{
+    figures::{charts::Chart, measures::Figure},
+    writing::translated_texts::{decimal, percent, text, text_with},
 };
 
 /// Between the two, both groups do the same.
@@ -48,7 +47,7 @@ const COMPARED: [Compared; 5] = [
     Compared {
         label: "svdx_cmp_messages",
         read: |group| per_member(group, group.messages),
-        format: tenths,
+        format: tenths_text,
         higher_is_worse: false,
     },
     Compared {
@@ -72,7 +71,7 @@ const COMPARED: [Compared; 5] = [
     Compared {
         label: "svdx_cmp_sanctions",
         read: |group| per_member(group, group.sanctions) * 100.0,
-        format: tenths,
+        format: tenths_text,
         higher_is_worse: true,
     },
 ];
@@ -85,7 +84,7 @@ fn per_member(group: &Group, value: f64) -> f64 {
     }
 }
 
-fn tenths(value: f64) -> String {
+fn tenths_text(value: f64) -> String {
     decimal(value, 1)
 }
 
@@ -140,7 +139,7 @@ fn figures(insights: &Insights) -> Vec<Figure> {
         )
         .hint(if shared.is_some() {
             let share = insights.overlap.share.unwrap_or_default() * 100.0;
-            text_with("svdx_kpi_overlap_hint", &[("share", &tenths(share))])
+            text_with("svdx_kpi_overlap_hint", &[("share", &tenths_text(share))])
         } else {
             text("svdx_kpi_overlap_unknown")
         }),
@@ -179,10 +178,10 @@ impl Compared {
             return (text("svdx_similar"), "");
         }
         let said = if ratio > 1.0 {
-            text_with("svdx_times_more", &[("ratio", &tenths(ratio))])
+            text_with("svdx_times_more", &[("ratio", &tenths_text(ratio))])
         } else {
             let less = 1.0 / ratio.max(0.01);
-            text_with("svdx_times_less", &[("ratio", &tenths(less))])
+            text_with("svdx_times_less", &[("ratio", &tenths_text(less))])
         };
         (said, tone(ratio > 1.0))
     }

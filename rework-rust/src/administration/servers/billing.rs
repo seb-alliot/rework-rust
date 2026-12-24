@@ -7,18 +7,20 @@ use runique::{
 };
 
 use super::{log, name_of, server_in, unknown};
-use crate::{
-    administration::Admin,
+use crate::Admin;
+use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::create_or_change,
-        request::{GuildInPath, JsonBody},
-        response::Failure,
-        sent_values::text,
+        database::db::create_or_change,
+        web::{
+            request::{GuildInPath, JsonBody},
+            response::Failure,
+            sent_values::text,
+        },
     },
-    entities::{billing_trial as trial, guild},
-    guild::{modules::plan::PLANS, save},
 };
+use entities::{billing_trial as trial, guild};
+use guild_core::{modules::plan::PLANS, save};
 
 /// `PUT /api/admin/guilds/{guild_id}/plan`: `{ plan, reason? }`. A server the
 /// database doesn't know yet may get a plan before its first visit.

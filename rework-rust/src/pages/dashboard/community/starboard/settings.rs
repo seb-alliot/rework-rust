@@ -5,15 +5,18 @@ use super::{
     answer::{Answer, Blocked, Config, Labels},
     cards::named,
 };
-use crate::pages::dashboard::{
+use pages_core::dashboard::shared::forms::shown_choices::PickedMember;
+use pages_core::dashboard::{
     layout::page_frame::Overview,
     shared::{
-        emojis::Emojis,
-        form_choices::{self, Choice, keeping},
-        member_visit::Visit,
-        number_limits::{Limits, ranged},
-        role_tiers::{RoleTiers, names_of},
-        translated_texts::{Texts, text, text_with, texts},
+        discord::emojis::Emojis,
+        forms::{
+            form_choices::{self, Choice, with_missing_choices},
+            number_limits::{Limits, ranged},
+        },
+        page::member_visit::Visit,
+        people::role_tiers::{RoleTiers, names_of},
+        writing::translated_texts::{Texts, text, text_with, texts},
     },
 };
 
@@ -45,7 +48,7 @@ pub struct Settings {
     tiers: RoleTiers,
     max_age: Limits,
     own_thresholds: OwnThresholds,
-    blocked: Vec<Member>,
+    blocked: Vec<PickedMember>,
     most_blocked: u32,
 }
 
@@ -84,14 +87,6 @@ pub struct NewThreshold {
     own: OwnThresholds,
     line: OwnThreshold,
     text: Texts,
-}
-
-/// As `components/forms/picked_members.html` takes it.
-#[derive(Serialize)]
-struct Member {
-    id: String,
-    name: String,
-    avatar_url: Option<String>,
 }
 
 pub async fn load(
@@ -145,7 +140,7 @@ pub async fn load(
         own_thresholds: OwnThresholds::of(&config, &channels),
         blocked: blocked(&config.blocked_user_ids, answer.blocked_members),
         most_blocked: MOST_BLOCKED,
-        channels: keeping(channels, &listed.iter().collect::<Vec<_>>(), gone),
+        channels: with_missing_choices(channels, &listed.iter().collect::<Vec<_>>(), gone),
         config,
     }
 }
@@ -213,7 +208,7 @@ impl OwnThresholds {
 }
 
 /// Those the bot doesn't name keep their id.
-fn blocked(ids: &[String], members: Vec<Blocked>) -> Vec<Member> {
+fn blocked(ids: &[String], members: Vec<Blocked>) -> Vec<PickedMember> {
     let mut known: HashMap<String, Blocked> = members
         .into_iter()
         .map(|member| (member.user_id.clone(), member))
@@ -223,7 +218,7 @@ fn blocked(ids: &[String], members: Vec<Blocked>) -> Vec<Member> {
             let member = known.remove(id);
             let (name, avatar_url) =
                 member.map_or((None, None), |member| (member.name, member.avatar_url));
-            Member {
+            PickedMember {
                 id: id.clone(),
                 name: name.unwrap_or_else(|| id.clone()),
                 avatar_url,

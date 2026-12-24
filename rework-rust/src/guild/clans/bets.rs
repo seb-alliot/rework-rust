@@ -1,22 +1,23 @@
 //! `GET /clans/bets`: the latest bets, and the points members owe. A debt
 //! outlives the seasons: they are listed whatever the one under way.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use sea_orm::QueryTrait;
 
 use super::{CLANS, LEVELING};
-use crate::{
-    common::{format::iso_date, response::Failure},
-    discord::identities,
-    entities::{
-        clan, clan_bet as bet, clan_bet_participant as participant, clan_bet_side as side,
-        clan_point_debt as debt,
-    },
-    guild::{
-        access::Own,
-        features::sections::{self, Sections},
-        network::data_server,
-    },
+use base::{
+    common::{web::response::Failure, writing::format::iso_date},
+    discord::people::identities,
+};
+use entities::{
+    clan, clan_bet as bet, clan_bet_participant as participant, clan_bet_side as side,
+    clan_point_debt as debt,
+};
+use guild_core::{
+    access::Own,
+    features::sections::{self, Sections},
+    network::data_server,
 };
 
 const MOST_BETS: u64 = 50;
@@ -91,17 +92,29 @@ impl Names {
     }
 }
 
-fn shown_member(one: &participant::Model, names: &Names) -> Value {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownMember<'a> {
+    pub user_id: &'a str,
+    pub display_name: Option<&'a str>,
+    pub clan_name: Option<&'a String>,
+    pub status: &'a str,
+    pub engaged: i32,
+    pub debt: i32,
+    pub payout: i32,
+}
+
+fn shown_member<'a>(one: &'a participant::Model, names: &'a Names) -> ShownMember<'a> {
     let clan = one.clan_id.as_ref().and_then(|id| names.clans.get(id));
-    json!({
-        "userId": one.user_id,
-        "displayName": names.of_member(&one.user_id),
-        "clanName": clan,
-        "status": one.status,
-        "engaged": one.escrow + one.debt,
-        "debt": one.debt,
-        "payout": one.payout,
-    })
+    ShownMember {
+        user_id: &one.user_id,
+        display_name: names.of_member(&one.user_id),
+        clan_name: clan,
+        status: &one.status,
+        engaged: one.escrow + one.debt,
+        debt: one.debt,
+        payout: one.payout,
+    }
 }
 
 fn shown_bet(
@@ -123,7 +136,7 @@ fn shown_bet(
         .iter()
         .filter(|side| side.bet_id == bet.id)
         .map(|side| {
-            let members: Vec<Value> = own
+            let members: Vec<_> = own
                 .iter()
                 .filter(|one| one.side_id == side.id && one.status != DECLINED)
                 .map(|one| shown_member(one, names))
@@ -154,6 +167,27 @@ fn shown_bet(
         "resolvedAt": bet.resolved_at.as_ref().map(iso_date),
         "createdAt": iso_date(&bet.created_at),
     })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BetsAnswer<'a> {
+    pub bet_count: u64,
+    pub debt_count: u64,
+    pub bets: Vec<Value>,
+    pub debts: Vec<ListedDebt<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedDebt<'a> {
+    pub user_id: &'a str,
+    pub display_name: Option<&'a str>,
+    pub amount: i32,
+    pub engaged: i64,
+    pub firm: i64,
+    pub source: &'a str,
+    pub created_at: String,
 }
 
 pub async fn read(
@@ -241,25 +275,23 @@ pub async fn read(
         .iter()
         .map(|bet| shown_bet(bet, &sides, &participants, &names))
         .collect();
-    let debts: Vec<Value> = owed
+    let debts: Vec<_> = owed
         .iter()
-        .map(|owed| {
-            json!({
-                "userId": owed.debt.user_id,
-                "displayName": names.of_member(&owed.debt.user_id),
-                "amount": owed.debt.amount,
-                "engaged": owed.at_stake,
-                "firm": owed.for_good(),
-                "source": owed.debt.source,
-                "createdAt": iso_date(&owed.debt.created_at),
-            })
+        .map(|owed| ListedDebt {
+            user_id: &owed.debt.user_id,
+            display_name: names.of_member(&owed.debt.user_id),
+            amount: owed.debt.amount,
+            engaged: owed.at_stake,
+            firm: owed.for_good(),
+            source: &owed.debt.source,
+            created_at: iso_date(&owed.debt.created_at),
         })
         .collect();
-    Ok(Json(json!({
-        "betCount": bet_count,
-        "debtCount": debt_count,
-        "bets": bets,
-        "debts": debts,
-    }))
+    Ok(Json(BetsAnswer {
+        bet_count,
+        debt_count,
+        bets,
+        debts,
+    })
     .into_response())
 }

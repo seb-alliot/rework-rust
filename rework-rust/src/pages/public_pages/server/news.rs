@@ -4,18 +4,19 @@ use std::cmp::Reverse;
 
 use runique::{axum::extract::Request, prelude::serde_json::json, prelude::*};
 
-use super::{GuildInPath, moment, opened, rendered};
-use crate::{
-    common::request,
-    guild::news::read_public,
-    pages::dashboard::shared::{
-        local_dates::LocalDate,
-        measures::PageTab,
+use super::{GuildInPath, moment, open_public_page, rendered};
+use base::{common::web::request, settings::SETTINGS};
+use guild_news::read_public;
+use pages_core::dashboard::shared::{
+    answers::{
         refusal_texts,
         route_answers::{path_of, read_answer_or_why},
+    },
+    figures::measures::PageTab,
+    writing::{
+        local_dates::LocalDate,
         translated_texts::{Texts, text, texts},
     },
-    settings::SETTINGS,
 };
 
 const TEMPLATE: &str = "pages/public_server/news.html";
@@ -184,7 +185,7 @@ pub async fn news(
     Extension(engine): Extension<AEngine>,
     request: Request,
 ) -> Response {
-    let request = match opened(&engine, &guild_id, Some(OLD_AS), request).await {
+    let request = match open_public_page(&engine, &guild_id, Some(OLD_AS), request).await {
         Ok(request) => request,
         Err(answer) => return answer,
     };
@@ -195,7 +196,7 @@ pub async fn news(
     .await;
     let (articles, failure) = match answer {
         Ok(articles) => (articles, None),
-        Err(refusal) => (Vec::new(), Some(refusal_texts::why(refusal))),
+        Err(refusal) => (Vec::new(), Some(refusal_texts::refusal_text(refusal))),
     };
     let page = NewsPage {
         feed: format!("{}/api/public/rss/{guild_id}", SETTINGS.dashboard_url),

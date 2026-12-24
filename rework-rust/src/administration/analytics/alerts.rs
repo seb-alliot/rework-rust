@@ -1,14 +1,17 @@
 //! `/api/admin/analytics/alerts`: when the bot warns Kotbo's administrators,
 //! and what it last warned them of.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_query::OnConflict;
 
 use super::Admin;
-use crate::{
-    common::{db::now, format::iso_date, request::JsonBody, response::Failure},
-    entities::acquisition_alert_state::{ActiveModel, Column, Entity, Model},
+use base::common::{
+    database::db::now,
+    web::{request::JsonBody, response::Failure},
+    writing::format::iso_date,
 };
+use entities::acquisition_alert_state::{ActiveModel, Column, Entity, Model};
 
 /// The thresholds share a table with the alerts sent, under their own keys.
 const PREFIX: &str = "threshold:";
@@ -100,25 +103,47 @@ fn in_force(kept: &[Model]) -> Map<String, Value> {
         .collect()
 }
 
-async fn kept(db: &ADb) -> Result<Vec<Model>, DbErr> {
+async fn saved_thresholds(db: &ADb) -> Result<Vec<Model>, DbErr> {
     Entity::find().all(db).await
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThresholdsAnswer<'a> {
+    pub thresholds: Map<String, Value>,
+    pub recent_alerts: Vec<ListedAlert<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedAlert<'a> {
+    pub key: &'a str,
+    pub last_fired_at: String,
+    pub last_value: Option<f64>,
+}
+
 pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Response, Failure> {
-    let kept = kept(&engine.db).await?;
-    let alerts: Vec<Value> = kept
+    let kept = saved_thresholds(&engine.db).await?;
+    let alerts: Vec<_> = kept
         .iter()
         .filter(|one| !one.key.starts_with(PREFIX))
-        .map(|alert| {
-            json!({
-                "key": alert.key,
-                "lastFiredAt": iso_date(&alert.last_fired_at),
-                "lastValue": alert.last_value,
-            })
+        .map(|alert| ListedAlert {
+            key: &alert.key,
+            last_fired_at: iso_date(&alert.last_fired_at),
+            last_value: alert.last_value,
         })
         .collect();
     let thresholds = in_force(&kept);
-    Ok(Json(json!({ "thresholds": thresholds, "recentAlerts": alerts })).into_response())
+    Ok(Json(ThresholdsAnswer {
+        thresholds,
+        recent_alerts: alerts,
+    })
+    .into_response())
+}
+
+#[derive(Serialize)]
+pub struct SaveThresholdsAnswer {
+    pub thresholds: Map<String, Value>,
 }
 
 /// The thresholds to change, by their names: those left out stay as they are.
@@ -157,6 +182,6 @@ pub async fn save(
             .exec_without_returning(db)
             .await?;
     }
-    let thresholds = in_force(&kept(db).await?);
-    Ok(Json(json!({ "thresholds": thresholds })).into_response())
+    let thresholds = in_force(&saved_thresholds(db).await?);
+    Ok(Json(SaveThresholdsAnswer { thresholds }).into_response())
 }

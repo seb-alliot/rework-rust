@@ -10,23 +10,24 @@ use runique::{
 };
 
 use super::{Asked, PATH, address_of, event_in, query_of, show};
-use crate::{
+use base::{
     bot::relay::Refusal,
-    common::{request::JsonBody, response::Failure},
-    formulaires::events::{MatchResult, SeedSwap},
-    guild::events::{registrations, tournament},
-    pages::dashboard::{
-        moderation::answers::from_bot,
-        shared::{
-            htmx_forms::{
-                check_action, check_token, is_from_htmx, leaving_for, moved_to, refused, saying,
-                why_refused,
-            },
-            member_visit::Visit,
-            page_links::link_to,
-            route_answers::{path_of, path_with, read_answer_or_why},
-            translated_texts::text,
+    common::web::{request::JsonBody, response::Failure},
+};
+use guild_events::{
+    formulaires::{MatchScore, SeedSwap},
+    registrations, tournament,
+};
+use pages_core::dashboard::{
+    moderation::answers::from_bot,
+    shared::{
+        answers::route_answers::{path_of, path_with, read_answer_or_why},
+        forms::htmx_forms::{
+            check_action, check_token, is_from_htmx, leaving_for, moved_to, refused, why_refused,
+            with_failure_message,
         },
+        page::{member_visit::Visit, page_links::link_to},
+        writing::translated_texts::text,
     },
 };
 
@@ -83,7 +84,7 @@ pub async fn change_event(
             success!(request.notices => text("evc_event_finished_toast"));
             Ok(leaving_for(&request, &link_to(visit.guild_id(), PATH)))
         }
-        Ok(Some(said)) => done(&engine, &visit, request, asked, said).await,
+        Ok(Some(said)) => show_page_again(&engine, &visit, request, asked, said).await,
     }
 }
 
@@ -167,7 +168,7 @@ pub async fn save_match(
     let Some(event_id) = event_in(&request) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let form = request.form::<MatchResult>(MatchResult::NAME);
+    let form = request.form::<MatchScore>(MatchScore::NAME);
     let form = match ValidationForm::try_form(form, &request).await {
         Ok(form) => form.into_form(),
         Err(form) => {
@@ -209,7 +210,7 @@ async fn answer(
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
     match written {
-        Ok(said) => done(engine, visit, request, asked, said).await,
+        Ok(said) => show_page_again(engine, visit, request, asked, said).await,
         Err(refusal) => {
             let event_id = event_in(&request).unwrap_or_default();
             refuse(visit, &request, &event_id, asked, from_bot(refusal)).await
@@ -231,7 +232,7 @@ async fn refuse(
 
 /// The page once it is written, at the tab `asked`. `said`: the name of what to
 /// say, empty for nothing.
-async fn done(
+async fn show_page_again(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
@@ -251,7 +252,7 @@ async fn done(
     let part = show(engine, visit, request, asked).await?;
     let part = moved_to(part, &page);
     Ok(match said {
-        Some(said) => saying(part, &said),
+        Some(said) => with_failure_message(part, &said),
         None => part,
     })
 }

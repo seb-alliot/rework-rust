@@ -8,17 +8,17 @@ use super::{
     answer::{Clan, Overview, Task},
     next_season, season_badge, version_of,
 };
-use crate::formulaires::clans::{ClanDetails, ClanSharing, Rebalancing};
-use crate::pages::dashboard::shared::{
-    form_choices::{Choice, keeping},
-    member_visit::Visit,
-    translated_texts::{number, text, text_with},
+use base::settings::SETTINGS;
+use guild_clans::formulaires::{ClanDetails, ClansSettings, Rebalancing};
+use pages_core::dashboard::shared::{
+    forms::form_choices::{Choice, with_missing_choices},
+    page::member_visit::Visit,
+    writing::translated_texts::{number, text, text_with},
 };
-use crate::settings::SETTINGS;
 
 #[derive(Serialize)]
 pub struct ClanList {
-    form: ClanSharing,
+    form: ClansSettings,
     /// That of the window of each clan: only its hidden fields are read.
     details: ClanDetails,
     /// Of the settings its form holds.
@@ -121,9 +121,9 @@ pub fn load(
         let channel_id = clan.and_then(|clan| clan.general_channel_id.clone());
         let leader_role_id = clan.and_then(|clan| clan.leader_role_id.clone());
         Fields {
-            roles: keeping(plain_roles.clone(), &[&role_id], ""),
-            channels: keeping(all.clone(), &[&channel_id], "#"),
-            leader_roles: keeping(roles.clone(), &[&leader_role_id], "@"),
+            roles: with_missing_choices(plain_roles.clone(), &[&role_id], ""),
+            channels: with_missing_choices(all.clone(), &[&channel_id], "#"),
+            leader_roles: with_missing_choices(roles.clone(), &[&leader_role_id], "@"),
             role_id: role_id.unwrap_or_default(),
             channel_id: channel_id.unwrap_or_default(),
             leader_role_id: leader_role_id.unwrap_or_default(),
@@ -144,7 +144,7 @@ pub fn load(
         "clanRewardLeaderRole": overview.clan_reward_leader_role,
     });
     ClanList {
-        form: request.form(ClanSharing::NAME),
+        form: request.form(ClansSettings::NAME),
         details: request.form(ClanDetails::NAME),
         version: version_of(&settings),
         public_page: format!("{}/{}/clan-rpg", SETTINGS.dashboard_url, visit.guild_id()),
@@ -159,12 +159,16 @@ pub fn load(
             .clan_points_feed_channel_id
             .clone()
             .unwrap_or_default(),
-        feed_channels: keeping(written, &[&overview.clan_points_feed_channel_id], "#"),
+        feed_channels: with_missing_choices(written, &[&overview.clan_points_feed_channel_id], "#"),
         announcement_channel_id: overview
             .clan_announcement_channel_id
             .clone()
             .unwrap_or_default(),
-        announcement_channels: keeping(all.clone(), &[&overview.clan_announcement_channel_id], "#"),
+        announcement_channels: with_missing_choices(
+            all.clone(),
+            &[&overview.clan_announcement_channel_id],
+            "#",
+        ),
         boosts_giveaways: overview.clan_reward_giveaway,
         rewards_leaders: overview.clan_reward_leader_role,
         season: season_badge(overview),

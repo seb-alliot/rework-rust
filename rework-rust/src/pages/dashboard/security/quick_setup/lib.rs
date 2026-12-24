@@ -1,0 +1,204 @@
+//! `/dashboard/{guild_id}/security/quick-setup`: the protection levels, which
+//! set the AutoMod filters and the anti-raid thresholds at once, as
+//! `SecurityQuickSetup.svelte` and `AutomodPresetPicker.svelte`. A level only
+//! writes its own fields (`AUTOMOD_PRESETS` of `@kotbo/shared`), the others stay
+//! as they are.
+mod levels;
+mod routes;
+mod tiles;
+
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Map, Value},
+        *,
+    },
+};
+
+use base::common::web::response::Failure;
+use formulaires::security::ProtectionLevel;
+use guild_automod as automod;
+use guild_core::access::Own;
+use guild_raid_protection as raid_protection;
+use pages_core::dashboard::{
+    layout::page_frame,
+    security::answers::{blank, from_bot, show_page_again},
+    shared::{
+        answers::route_answers::read_answer,
+        forms::htmx_forms::{is_from_htmx, refused, saved_form, saying_failed, why_refused},
+        page::{
+            member_visit::{OwnVisit, Visit, render_page},
+            page_links::link_to,
+        },
+        writing::translated_texts::{Texts, text, texts},
+    },
+};
+use tiles::{Setup, setup_of};
+
+pub use levels::levels;
+pub use routes::routes;
+
+const TEMPLATE: &str = "pages/dashboard/security/quick_setup.html";
+
+/// The levels, which their form brings back.
+const PARTS: &str = "pages/dashboard/security/_quick_setup.html";
+
+const PATH: &str = "/security/quick-setup";
+
+const MODULE: &str = "automod";
+
+const TEXTS: &[&str] = &[
+    "am_preset_custom_desc",
+    "am_preset_custom_name",
+    "am_presets_active",
+    "am_presets_already_saved",
+    "am_presets_desc",
+    "am_presets_open_advanced",
+    "am_presets_recommended",
+    "am_presets_save",
+    "am_presets_save_hint",
+    "am_presets_selected",
+    "am_presets_tile_filters",
+    "am_presets_tile_raid",
+    "am_presets_tile_sanction",
+    "am_presets_tile_spam",
+    "am_presets_title",
+    "am_presets_untouched",
+    "am_toast_saved",
+    "common_cancel",
+    "common_reason_no_changes",
+    "common_reason_no_permission",
+    "mp_module_off_title",
+    "nav_modules",
+    "nav_security_quick_setup",
+    "qsx_desc",
+    "sec_quick_setup_title",
+    "sec_quick_setup_unavailable",
+];
+
+/// `/automod` and `/raid-protection`: their `config`, whole.
+#[derive(Deserialize)]
+struct Answer {
+    config: Option<Map<String, Value>>,
+}
+
+#[derive(Serialize)]
+struct QuickSetupPage {
+    is_off: bool,
+    modules: String,
+    /// This page, where its form is sent.
+    here: String,
+    may_manage: bool,
+    /// `None` when the bot doesn't answer.
+    setup: Option<Setup>,
+    text: Texts,
+}
+
+pub async fn quick_setup(
+    Extension(engine): Extension<AEngine>,
+    visit: Visit,
+    request: Page,
+) -> Result<Response, Failure> {
+    show(&engine, &visit, request).await
+}
+
+/// `POST /security/quick-setup`: sets the filters and the anti-raid.
+pub async fn save_level(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    raid_protection::settings::check_write(&engine.db, &visit.member).await?;
+    let page = link_to(visit.guild_id(), PATH);
+    let answer = match apply_level(&engine, &visit, &request).await {
+        Ok(answer) => answer,
+        Err(why) => return Ok(refused(&request, why, &page).await),
+    };
+    // Saved, but Discord doesn't have it.
+    let warning = answer.get("syncWarning").and_then(Value::as_str);
+    if !is_from_htmx(&request.headers) {
+        if let Some(warning) = warning {
+            runique::error!(request.notices => warning);
+            return Ok(show_page_again(&request, None, &page).await);
+        }
+        return Ok(show_page_again(&request, Some("am_toast_saved"), &page).await);
+    }
+    let parts = show(&engine, &visit, request).await?;
+    Ok(match warning {
+        Some(warning) => saying_failed(parts, warning),
+        None => saved_form(parts),
+    })
+}
+
+/// Writes the level picked: the bot saves the filters, which it copies to
+/// Discord's AutoMod, and answers them.
+async fn apply_level(engine: &AEngine, visit: &Visit, request: &Page) -> Result<Value, Failure> {
+    let levels = levels();
+    let mut form = request.form::<ProtectionLevel>(ProtectionLevel::NAME);
+    form.offer(&levels.each_ref().map(|level| level.id));
+    let form = match ValidationForm::try_form(form, request).await {
+        Ok(form) => form,
+        Err(form) => return Err(why_refused(form.forms())),
+    };
+    let picked = form.level();
+    let Some(level) = levels.into_iter().find(|level| level.id == picked) else {
+        return Err(Failure::refused(
+            StatusCode::BAD_REQUEST,
+            &text("save_failed"),
+        ));
+    };
+    let answer = visit
+        .send_to_bot(Method::PATCH, "/automod", &level.filters)
+        .await
+        .map_err(from_bot)?;
+    let raid = level.raid.as_object().cloned().unwrap_or_default();
+    raid_protection::settings::change(engine, &visit.member, raid).await?;
+    Ok(answer)
+}
+
+/// The page, or its levels for htmx.
+async fn show(engine: &AEngine, visit: &Visit, mut request: Page) -> Result<Response, Failure> {
+    let (shell, filters, raid) = tokio::join!(
+        page_frame::load(engine, &visit.member, PATH),
+        read_answer::<Answer>(automod::filters::read(visit.engine(), visit.member.clone())),
+        read_answer::<Answer>(raid_protection::settings::read(
+            visit.engine(),
+            Own(visit.member.clone())
+        )),
+    );
+    let Some((shell, state)) = shell? else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let id = visit.guild_id();
+    let is_off = state.is_off(MODULE);
+    let may_manage = visit.member.access.can_manage_settings() || state.may_configure(MODULE);
+    // The bot makes a missing raid config as it reads it; an older one answers
+    // `null`, read as empty, as the Svelte page does.
+    let setup = filters
+        .zip(raid)
+        .filter(|_| !is_off)
+        .map(|(filters, raid)| {
+            setup_of(
+                &filters.config.unwrap_or_default(),
+                &raid.config.unwrap_or_default(),
+                link_to(id, "/security/filters"),
+            )
+        });
+    let page = QuickSetupPage {
+        is_off,
+        modules: link_to(id, "/modules"),
+        here: link_to(id, PATH),
+        may_manage,
+        setup,
+        text: texts(TEXTS),
+    };
+    let form = blank::<ProtectionLevel>(&request, ProtectionLevel::NAME);
+    request.context.insert("level_form", &form);
+    let is_parts = is_from_htmx(&request.headers) && page.setup.is_some();
+    let (template, shell) = if is_parts {
+        (PARTS, None)
+    } else {
+        (TEMPLATE, Some(&shell))
+    };
+    Ok(render_page(request, template, shell, "quick_setup", &page))
+}

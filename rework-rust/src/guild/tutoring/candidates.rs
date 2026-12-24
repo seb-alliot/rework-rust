@@ -1,18 +1,55 @@
 //! `GET /tutoring/candidates`: what "New tutoring" offers to choose from:
 //! the staff, the poles, the grades and the sections a newcomer can be given.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
 use runique::{prelude::*, translation::t};
 
 use super::{Doing, enter, is_in_charge, staff_line};
-use crate::{
-    common::response::Failure,
-    entities::{
-        dashboard_feature_config as section, guild, staff_hierarchy as pole, staff_member,
-        staff_role as grade,
-        testing_period::{self as period, TestingPeriodStatus},
-    },
-    guild::{access::InGuild, features, notifications::feature_settings::is_listed},
+use base::common::web::response::Failure;
+use entities::{
+    dashboard_feature_config as section, guild, staff_hierarchy as pole, staff_member,
+    staff_role as grade, testing_period as period, testing_period::TestingPeriodStatus,
 };
+use guild_core::{access::InGuild, features, notifications::feature_settings::is_listed};
+
+#[derive(Serialize)]
+pub struct ShownCandidates<'a> {
+    pub members: Vec<ListedStaff<'a>>,
+    pub hierarchies: Vec<ListedPole<'a>>,
+    pub grades: Vec<ListedGrade<'a>>,
+    pub features: Vec<ListedSection<'a>>,
+}
+
+#[derive(Serialize)]
+pub struct ListedSection<'a> {
+    pub key: &'a str,
+    pub label: &'a str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedGrade<'a> {
+    pub name: &'a str,
+    pub hierarchy_id: Option<&'a str>,
+}
+
+#[derive(Serialize)]
+pub struct ListedPole<'a> {
+    pub id: &'a str,
+    pub name: &'a str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedStaff<'a> {
+    pub id: &'a str,
+    pub user_id: &'a str,
+    pub username: Option<&'a str>,
+    pub display_name: Option<&'a str>,
+    pub avatar_url: Option<&'a str>,
+    pub grade: &'a str,
+    pub is_tutor: bool,
+    pub in_tutoring: bool,
+}
 
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -70,39 +107,40 @@ pub async fn read(
             .all(db),
     )?;
 
-    let staff: Vec<Value> = staff
+    let staff: Vec<_> = staff
         .iter()
-        .map(|member| {
-            json!({
-                "id": member.id,
-                "userId": member.user_id,
-                "username": member.username,
-                "displayName": member.display_name,
-                "avatarUrl": member.avatar_url,
-                "grade": member.grade,
-                "isTutor": member.is_tutor,
-                "inTutoring": in_tutoring.contains(&member.id),
-            })
+        .map(|member| ListedStaff {
+            id: &member.id,
+            user_id: &member.user_id,
+            username: member.username.as_deref(),
+            display_name: member.display_name.as_deref(),
+            avatar_url: member.avatar_url.as_deref(),
+            grade: &member.grade,
+            is_tutor: member.is_tutor,
+            in_tutoring: in_tutoring.contains(&member.id),
         })
         .collect();
-    let poles: Vec<Value> = poles
+    let poles: Vec<_> = poles
         .iter()
-        .map(|(id, name)| json!({ "id": id, "name": name }))
+        .map(|(id, name)| ListedPole { id, name })
         .collect();
-    let grades: Vec<Value> = grades
+    let grades: Vec<_> = grades
         .iter()
-        .map(|(name, pole_id)| json!({ "name": name, "hierarchyId": pole_id }))
+        .map(|(name, pole_id)| ListedGrade {
+            name,
+            hierarchy_id: pole_id.as_deref(),
+        })
         .collect();
-    let sections: Vec<Value> = sections
+    let sections: Vec<_> = sections
         .iter()
         .filter(|(key, _)| is_listed(key))
-        .map(|(key, name)| json!({ "key": key, "label": name }))
+        .map(|(key, name)| ListedSection { key, label: name })
         .collect();
-    let choices = json!({
-        "members": staff,
-        "hierarchies": poles,
-        "grades": grades,
-        "features": sections,
-    });
+    let choices = ShownCandidates {
+        members: staff,
+        hierarchies: poles,
+        grades,
+        features: sections,
+    };
     Ok(Json(choices).into_response())
 }

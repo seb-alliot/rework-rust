@@ -212,9 +212,9 @@ export async function getScheduledRaid(guildId: string) {
 }
 
 /** État du raid tel que le panneau `/rpg` et le dashboard doivent l'afficher. */
-export async function getRaidState(guildId: string) {
+export async function getRaidState(guildId: string, knownConfig?: EconomyConfig) {
   const [config, open, scheduled] = await Promise.all([
-    getOrCreateEconomyConfig(guildId),
+    knownConfig ?? getOrCreateEconomyConfig(guildId),
     getOpenRaid(guildId),
     getScheduledRaid(guildId),
   ]);

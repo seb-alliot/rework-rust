@@ -4,27 +4,31 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, NAME, PART, PATH, StaffServerPage, load};
-use crate::{
+use base::{
     bot::relay::Refusal,
-    common::{request::JsonBody, response::Failure},
-    formulaires::staff_server::{LinkSettings, NewLink, RoleMapping},
-    guild::{
-        access::Own,
-        staff_server::{links, role_mappings},
-    },
-    pages::dashboard::{
-        integrations::say_failed_action,
-        shared::{
-            htmx_forms::{
-                check_action, is_from_htmx, moved_to, refused, saved, saying, saying_failed,
-                why_refused,
-            },
-            member_visit::{OwnVisit, Visit, render_page},
-            page_links::link_to,
+    common::web::{request::JsonBody, response::Failure},
+};
+use guild_core::access::Own;
+use guild_staff_server::{
+    formulaires::{LinkSettings, NewLink, RoleMapping},
+    links, role_mappings,
+};
+use pages_core::dashboard::{
+    integrations::say_failed_action,
+    shared::{
+        answers::{
             refusal_texts,
             route_answers::{path_of, path_with, read_answer_or_why},
-            translated_texts::{text, text_with},
         },
+        forms::htmx_forms::{
+            check_action, is_from_htmx, moved_to, refused, saved_form, saying_failed, why_refused,
+            with_failure_message,
+        },
+        page::{
+            member_visit::{OwnVisit, Visit, render_page},
+            page_links::link_to,
+        },
+        writing::translated_texts::{text, text_with},
     },
 };
 
@@ -40,7 +44,7 @@ struct Did {
 }
 
 /// `POST /staff-server`: ties a server. The roles are paired and copied at once.
-pub async fn tie(
+pub async fn link_server(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
@@ -98,9 +102,9 @@ pub async fn change_setting(
     let why = match changed {
         Ok(_) => {
             let said = (!is_whole_link).then(|| text("staff_server_config_saved_toast"));
-            return done(&engine, &visit, request, &asked, said).await;
+            return show_page_again(&engine, &visit, request, &asked, said).await;
         }
-        Err(refusal) if is_whole_link => refusal_texts::why(refusal),
+        Err(refusal) if is_whole_link => refusal_texts::refusal_text(refusal),
         Err(_) => text("staff_server_save_error"),
     };
     if !is_from_htmx(&request.headers) {
@@ -202,7 +206,7 @@ pub async fn sync_roles(
         Err(refusal) => {
             let status = refusal.status;
             let why = if refusal.is_unanswered() {
-                refusal_texts::why(refusal)
+                refusal_texts::refusal_text(refusal)
             } else {
                 text("staff_server_sync_error")
             };
@@ -210,7 +214,7 @@ pub async fn sync_roles(
             return Ok(refused(&request, failure, &here(&visit, &asked)).await);
         }
     };
-    done(&engine, &visit, request, &asked, Some(said)).await
+    show_page_again(&engine, &visit, request, &asked, Some(said)).await
 }
 
 /// The address of the page as `asked`.
@@ -228,12 +232,12 @@ async fn close_window(
     did: Did,
 ) -> Result<Response, Failure> {
     if let Err(refusal) = written {
-        let failure = Failure::refused(refusal.status, &refusal_texts::why(refusal));
+        let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
         return say_failed_action(request, failure, &here(visit, asked)).await;
     }
     let notified = text(did.notified);
     if !is_from_htmx(&request.headers) {
-        return done(engine, visit, request, asked, Some(notified)).await;
+        return show_page_again(engine, visit, request, asked, Some(notified)).await;
     }
     let Some((_, page)) = load(engine, visit, asked).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -244,7 +248,7 @@ async fn close_window(
     };
     request.context.insert(NAME, &page);
     let part = render_page(request, ANSWER, None, "said", &text(did.shown));
-    Ok(saying(part, &notified))
+    Ok(with_failure_message(part, &notified))
 }
 
 async fn answer(
@@ -255,14 +259,14 @@ async fn answer(
     written: Result<Value, Refusal>,
 ) -> Result<Response, Failure> {
     if let Err(refusal) = written {
-        let failure = Failure::refused(refusal.status, &refusal_texts::why(refusal));
+        let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
         return Ok(refused(&request, failure, &here(visit, asked)).await);
     }
-    done(engine, visit, request, asked, None).await
+    show_page_again(engine, visit, request, asked, None).await
 }
 
 /// The page as it is now, for htmx; else it is opened again.
-async fn done(
+async fn show_page_again(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
@@ -277,8 +281,8 @@ async fn done(
     }
     let part = drawn(engine, visit, request, asked).await?;
     Ok(match said {
-        Some(said) => saying(part, &said),
-        None => saved(part),
+        Some(said) => with_failure_message(part, &said),
+        None => saved_form(part),
     })
 }
 

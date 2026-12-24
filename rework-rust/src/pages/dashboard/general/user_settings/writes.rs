@@ -9,24 +9,27 @@ use runique::{
 };
 
 use super::{PATH, WIDGET, preferences::FamilyRow, show};
-use crate::{
+use base::{
     auth::signed_in::SignedIn,
-    common::{request::JsonBody, response::Failure},
-    formulaires::notifications::NotificationPreference,
-    guild::{access::Own, preferences},
-    notifications,
-    pages::dashboard::{
-        communication::answers::{ask_bot, written_by},
-        shared::{
-            htmx_forms::{
-                check_action, is_from_htmx, refused, saying, saying_failed, saying_partly,
-                why_refused,
-            },
+    common::web::{request::JsonBody, response::Failure},
+};
+use formulaires::notifications::NotificationPreference;
+use guild_core::access::Own;
+use guild_preferences as preferences;
+use member_notifications as notifications;
+use pages_core::dashboard::{
+    communication::answers::{ask_bot, written_by},
+    shared::{
+        forms::htmx_forms::{
+            check_action, is_from_htmx, refused, saying_failed, saying_partly, why_refused,
+            with_failure_message,
+        },
+        page::{
             member_visit::{OwnVisit, render_page},
             opened_page::OpenedPage,
             page_links::link_to,
-            translated_texts::{text, text_with},
         },
+        writing::translated_texts::{text, text_with},
     },
 };
 
@@ -44,7 +47,7 @@ pub async fn save_family(
         Ok(form) => {
             let sent = form.into_form().sent();
             let category = sent["category"].as_str().unwrap_or_default().to_string();
-            let written = written_by(notifications::preferences::write(
+            let written = written_by(notifications::preferences::save_preferences(
                 visit.engine(),
                 SignedIn(visit.member.session.clone()),
                 JsonBody(sent),
@@ -114,7 +117,7 @@ pub async fn act_on_widget(
             return Ok(refused(&request, failure, &opened.address()).await);
         }
     };
-    let said = said_of(&deed, &answer);
+    let said = result_message(&deed, &answer);
     if !is_from_htmx(&request.headers) {
         let said = match &said {
             Said::Done(said) | Said::Partly(said) => said,
@@ -124,13 +127,13 @@ pub async fn act_on_widget(
     }
     let page = show(&engine, &visit, request, opened.tab == WIDGET).await?;
     Ok(match said {
-        Said::Done(said) => saying(page, &said),
+        Said::Done(said) => with_failure_message(page, &said),
         Said::Partly(said) => saying_partly(page, &said),
         Said::Nothing => page,
     })
 }
 
-fn said_of(deed: &str, answer: &Value) -> Said {
+fn result_message(deed: &str, answer: &Value) -> Said {
     let pushed = &answer["pushResult"];
     match deed {
         "activate" if pushed["ok"] == false => {

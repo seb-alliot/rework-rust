@@ -3,10 +3,13 @@
 //! reads it without an emergency access.
 use runique::{prelude::*, translation::current_lang};
 
-use super::labels;
 use super::saved::{Counted, Customization, Review};
-use crate::pages::dashboard::shared::form_choices::Identity;
-use crate::pages::dashboard::shared::translated_texts::{number, text, text_with};
+use crate::cases::labels;
+use pages_core::dashboard::shared::{
+    figures::tiles::Stat,
+    forms::form_choices::Identity,
+    writing::translated_texts::{number, text, text_with},
+};
 
 /// The categories offered while the cell wrote none.
 const USUAL_CATEGORIES: [&str; 4] = ["SOUTIEN", "MEDIATION", "SIGNALEMENT", "SUIVI"];
@@ -23,25 +26,16 @@ const MONTHS_EN: [&str; 12] = [
 /// As `pages/dashboard/staff/wellbeing_review.html` takes it.
 #[derive(Serialize)]
 pub struct CellReview {
-    figures: [Figure; 4],
+    figures: [Stat; 4],
     months: Vec<Month>,
     categories_title: String,
     categories: Vec<Bar>,
     /// The files of notes, once the cell wrote one.
-    files: Option<[Figure; 4]>,
+    files: Option<[Stat; 4]>,
     stages: Vec<Bar>,
     tags: Vec<Bar>,
     reasons: Vec<Bar>,
     load: Vec<Carried>,
-}
-
-/// As the `stat` component takes it.
-#[derive(Serialize)]
-struct Figure {
-    label: String,
-    value: String,
-    icon: &'static str,
-    tone: &'static str,
 }
 
 /// The cases opened and closed in a month, each bar in percent of the highest.
@@ -75,7 +69,7 @@ impl CellReview {
     /// `named`: the members of the cell the bot knows.
     pub fn of(review: &Review, custom: &Customization, named: &HashMap<String, Identity>) -> Self {
         let stats = &review.stats;
-        let figure = |label: &str, value: String, icon, tone| Figure {
+        let figure = |label: &str, value: String, icon, tone| Stat {
             label: text(label),
             value,
             icon,

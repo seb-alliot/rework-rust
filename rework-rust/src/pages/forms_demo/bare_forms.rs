@@ -5,69 +5,68 @@ use runique::{
     prelude::{RuniqueForm, Serialize},
 };
 
-use crate::formulaires::{
-    absences::AbsenceSettings,
+use formulaires::{
     administration::{
         AccessExtension, ActivationCode, BannedInstance, BroadcastPicture, BroadcastTemplate,
         FeaturePageChanges, GlobalWord, HiddenTemplate, InstanceChanges, NewFeaturePage,
         NewInstance, PlanGift, ReportDecision, SuspendedSite, WrappedLock,
     },
-    analytics::{AlertRule, ReportSchedule, SavedView},
-    automod::{AegisSettings, EmojiBan, TagAutomodSettings, TagRule},
-    birthdays::BirthdaySettings,
-    campaigns::{CampaignDetails, StatusChange},
-    channels_management::{ChannelHealthSettings, NewThreadPanel, ResolvedAlert},
-    clans::{ClanDetails, ClansSettings},
-    community_site::{SiteReport, StaffCard},
-    custom_forms::{self, FormCopy},
-    doing_lists::{CardDetails, CardLink, ListDetails, ListStep},
-    drops::{DropKindSettings, DropsSettings},
-    economy::{
-        AdventureEvent, ClanTowerSettings, Dungeon, DungeonSwitch, Fish, FishBookReward,
-        FishSwitch, GameQuest, GameSettings, GivenItem, Item, Monster, MonsterSwitch, PlayerGuild,
-        PlayerStatistics, PromoCode, RaidBoss, Recipe, ShopOffer, ShopSettings, Title, TowerReward,
-        TowerSettings,
-    },
-    events::{MatchScore, NewEvent},
-    fun::{EmojiRiddle, FunSettings},
-    giveaways::{GiveawayTemplate, SavedConfiguration},
-    leveling::RoleReward,
-    lotteries::LotteryDetails,
-    mcp_keys::NewKey,
-    members::{DetectedAccount, GhostMembersSettings, LinkDecision},
-    message_logs::RecordingSettings,
-    moderation::{AppealSettings, EvidenceFile, RegulationArticle},
+    channels_management::{ChannelHealthSettings, ResolvedAlert},
     nicknames::BannedWordSwitch,
-    notifications::{NotificationChange, NotificationPreference},
-    onboarding::VisitorStep,
-    outgoing_webhooks::{WebhookDetails, WebhookSwitch},
-    planning_reminders::NewReminder,
-    preferences::{DashboardLooks, ImportedLayout, LayoutPreset},
-    prestige::{RankingEvent, RankingSettings},
-    quests::ServerQuest,
-    recruitment::{self, FormChanges},
-    reputation::ReputationSettings,
+    notifications::NotificationPreference,
     security::FileRule,
     server_settings::GeneralSettings,
-    simulation::{Scenario, SimulatorSettings},
-    social_follows::HuggingFaceFollow,
-    staff::{
-        CallRights, ClearanceLevel, GradeChanges, MemberClearances, NewApiKey, NewGrade, PollVote,
-        StaffSettings, TaskChanges,
-    },
-    staff_server::{LinkSettings, RoleMapping},
-    tickets::{
-        AskerReply, BlacklistedMember, DeletionLock, MacroDetails, Signature, TicketSettings,
-        WebTicket,
-    },
-    tournaments::NewTournament,
-    tutoring::{Objective, TutoringChanges, TutoringSettings},
     updates::PollAnswer,
     user::RankCard,
-    welcome_experiments::{ExperimentDetails, ShippedVersion},
-    wellbeing::{CaseTask, NoteExtension, ProfileNote, ProfileTags, ReporterReply},
-    workflows::{WorkflowDetails, WorkflowSwitch},
 };
+use guild_absences::formulaires::AbsenceSettings;
+use guild_analytics::formulaires::{AlertRule, ReportSchedule, SavedView};
+use guild_automod::formulaires::{AegisSettings, EmojiBan, TagAutomodSettings, TagRule};
+use guild_birthdays::formulaires::BirthdaySettings;
+use guild_campaigns::formulaires::CampaignDetails;
+use guild_clans::formulaires::{ClanDetails, ClansSettings};
+use guild_community_site::formulaires::{SiteReport, StaffCard};
+use guild_custom_forms::formulaires as custom_forms;
+use guild_doing_lists::formulaires::{CardDetails, CardLink, ListDetails, ListStep};
+use guild_economy::formulaires::{
+    AdventureEvent, Dungeon, Fish, FishBookReward, GameQuest, GameSettings, GivenItem, Item,
+    Monster, PlayerGuild, PlayerStatistics, PromoCode, RaidBoss, Recipe, Reset, ShopOffer,
+    ShopSettings, Title, TowerReward, TowerSettings,
+};
+use guild_events::formulaires::{MatchScore, NewEvent};
+use guild_fun::formulaires::{EmojiRiddle, FunSettings};
+use guild_giveaways::formulaires::{GiveawayTemplate, SavedConfiguration};
+use guild_leveling::formulaires::RoleReward;
+use guild_lotteries::formulaires::LotteryDetails;
+use guild_mcp_keys::formulaires::NewKey;
+use guild_members::formulaires::GhostMembersSettings;
+use guild_message_logs::formulaires::RecordingSettings;
+use guild_moderation::formulaires::{AppealSettings, EvidenceFile, RegulationArticle};
+use guild_onboarding::formulaires::VisitorStep;
+use guild_outgoing_webhooks::formulaires::{WebhookDetails, WebhookSwitch};
+use guild_planning_reminders::formulaires::NewReminder;
+use guild_preferences::formulaires::{DashboardLooks, ImportedLayout, LayoutPreset};
+use guild_prestige::formulaires::{RankingEvent, RankingSettings};
+use guild_quests::formulaires::ServerQuest;
+use guild_recruitment::{formulaires as recruitment, formulaires::FormChanges};
+use guild_reputation::formulaires::ReputationSettings;
+use guild_simulation::formulaires::{Scenario, SimulatorSettings};
+use guild_social_follows::formulaires::HuggingFaceFollow;
+use guild_staff::formulaires::{
+    CallRights, ClearanceLevel, DisciplineSettings, MemberClearances, NewApiKey, StaffGrade,
+    StaffPlaces,
+};
+use guild_staff_server::formulaires::{LinkSettings, RoleMapping};
+use guild_tickets::formulaires::{
+    AskerReply, BlacklistedMember, DeletionLock, MacroDetails, Signature, TicketSettings, WebTicket,
+};
+use guild_tournaments::formulaires::TournamentDetails;
+use guild_tutoring::formulaires::{Objective, TutoringChanges, TutoringSettings};
+use guild_welcome_experiments::formulaires::ExperimentDetails;
+use guild_wellbeing::formulaires::{
+    CaseTask, NoteExtension, ProfileNote, ProfileTags, ReporterReply,
+};
+use guild_workflows::formulaires::WorkflowDetails;
 
 /// `{% form.sample %}` reads `html` as it would on the form itself. `failure`:
 /// why the form could not be drawn, empty when it was.
@@ -143,18 +142,11 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
         "birthdays",
         &[("BirthdaySettings", draw::<BirthdaySettings>)],
     ),
-    (
-        "campaigns",
-        &[
-            ("CampaignDetails", draw::<CampaignDetails>),
-            ("StatusChange", draw::<StatusChange>),
-        ],
-    ),
+    ("campaigns", &[("CampaignDetails", draw::<CampaignDetails>)]),
     (
         "channels_management",
         &[
             ("ChannelHealthSettings", draw::<ChannelHealthSettings>),
-            ("NewThreadPanel", draw::<NewThreadPanel>),
             ("ResolvedAlert", draw::<ResolvedAlert>),
         ],
     ),
@@ -174,10 +166,7 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
     ),
     (
         "custom_forms",
-        &[
-            ("FormCopy", draw::<FormCopy>),
-            ("custom_forms_NewForm", draw::<custom_forms::NewForm>),
-        ],
+        &[("custom_forms_NewForm", draw::<custom_forms::NewForm>)],
     ),
     (
         "doing_lists",
@@ -189,33 +178,23 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
         ],
     ),
     (
-        "drops",
-        &[
-            ("DropKindSettings", draw::<DropKindSettings>),
-            ("DropsSettings", draw::<DropsSettings>),
-        ],
-    ),
-    (
         "economy",
         &[
             ("AdventureEvent", draw::<AdventureEvent>),
-            ("ClanTowerSettings", draw::<ClanTowerSettings>),
             ("Dungeon", draw::<Dungeon>),
-            ("DungeonSwitch", draw::<DungeonSwitch>),
             ("Fish", draw::<Fish>),
             ("FishBookReward", draw::<FishBookReward>),
-            ("FishSwitch", draw::<FishSwitch>),
             ("GameQuest", draw::<GameQuest>),
             ("GameSettings", draw::<GameSettings>),
             ("GivenItem", draw::<GivenItem>),
             ("Item", draw::<Item>),
             ("Monster", draw::<Monster>),
-            ("MonsterSwitch", draw::<MonsterSwitch>),
             ("PlayerGuild", draw::<PlayerGuild>),
             ("PlayerStatistics", draw::<PlayerStatistics>),
             ("PromoCode", draw::<PromoCode>),
             ("RaidBoss", draw::<RaidBoss>),
             ("Recipe", draw::<Recipe>),
+            ("Reset", draw::<Reset>),
             ("ShopOffer", draw::<ShopOffer>),
             ("ShopSettings", draw::<ShopSettings>),
             ("Title", draw::<Title>),
@@ -249,11 +228,7 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
     ("mcp_keys", &[("NewKey", draw::<NewKey>)]),
     (
         "members",
-        &[
-            ("DetectedAccount", draw::<DetectedAccount>),
-            ("GhostMembersSettings", draw::<GhostMembersSettings>),
-            ("LinkDecision", draw::<LinkDecision>),
-        ],
+        &[("GhostMembersSettings", draw::<GhostMembersSettings>)],
     ),
     (
         "message_logs",
@@ -273,10 +248,7 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
     ),
     (
         "notifications",
-        &[
-            ("NotificationChange", draw::<NotificationChange>),
-            ("NotificationPreference", draw::<NotificationPreference>),
-        ],
+        &[("NotificationPreference", draw::<NotificationPreference>)],
     ),
     ("onboarding", &[("VisitorStep", draw::<VisitorStep>)]),
     (
@@ -338,13 +310,11 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
         &[
             ("CallRights", draw::<CallRights>),
             ("ClearanceLevel", draw::<ClearanceLevel>),
-            ("GradeChanges", draw::<GradeChanges>),
+            ("DisciplineSettings", draw::<DisciplineSettings>),
             ("MemberClearances", draw::<MemberClearances>),
             ("NewApiKey", draw::<NewApiKey>),
-            ("NewGrade", draw::<NewGrade>),
-            ("PollVote", draw::<PollVote>),
-            ("StaffSettings", draw::<StaffSettings>),
-            ("TaskChanges", draw::<TaskChanges>),
+            ("StaffGrade", draw::<StaffGrade>),
+            ("StaffPlaces", draw::<StaffPlaces>),
         ],
     ),
     (
@@ -366,7 +336,10 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
             ("WebTicket", draw::<WebTicket>),
         ],
     ),
-    ("tournaments", &[("NewTournament", draw::<NewTournament>)]),
+    (
+        "tournaments",
+        &[("TournamentDetails", draw::<TournamentDetails>)],
+    ),
     (
         "tutoring",
         &[
@@ -379,10 +352,7 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
     ("user", &[("RankCard", draw::<RankCard>)]),
     (
         "welcome_experiments",
-        &[
-            ("ExperimentDetails", draw::<ExperimentDetails>),
-            ("ShippedVersion", draw::<ShippedVersion>),
-        ],
+        &[("ExperimentDetails", draw::<ExperimentDetails>)],
     ),
     (
         "wellbeing",
@@ -394,13 +364,7 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
             ("ReporterReply", draw::<ReporterReply>),
         ],
     ),
-    (
-        "workflows",
-        &[
-            ("WorkflowDetails", draw::<WorkflowDetails>),
-            ("WorkflowSwitch", draw::<WorkflowSwitch>),
-        ],
-    ),
+    ("workflows", &[("WorkflowDetails", draw::<WorkflowDetails>)]),
 ];
 
 /// Every form, by theme. Drawn one after the other through `FORMS`: the stack

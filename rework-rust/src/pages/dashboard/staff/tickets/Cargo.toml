@@ -1,0 +1,27 @@
+[package]
+name = "page_tickets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base.workspace = true
+guild_members.workspace = true
+guild_staff_server.workspace = true
+guild_tickets.workspace = true
+guild_wellbeing.workspace = true
+page_planning.workspace = true
+page_ticket_reviews.workspace = true
+pages_core.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+chrono.workspace = true
+sea-orm.workspace = true
+chrono-tz.workspace = true
+urlencoding.workspace = true

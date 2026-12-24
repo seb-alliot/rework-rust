@@ -81,6 +81,18 @@ type TemplateMatch = {
  */
 const normalizeLabel = normalizeTemplateLabel;
 
+/**
+ * La nature d'un salon au sens du plan, `null` quand il n'y a pas d'equivalent.
+ *
+ * Le vocal se teste avant le textuel : Discord ouvre une discussion dans chaque
+ * salon vocal, et `isTextBased` y repond donc vrai.
+ */
+function channelKind(channel: GuildBasedChannel): Exclude<AdoptableKind, 'role'> | null {
+  if (channel.type === ChannelType.GuildCategory) return 'category';
+  if (channel.type === ChannelType.GuildVoice) return 'voice';
+  return channel.isTextBased() && !channel.isThread() ? 'text' : null;
+}
+
 function detectExistingMatches(
   guild: Guild,
   plan: ReturnType<typeof buildServerTemplatePlan>,
@@ -88,7 +100,12 @@ function detectExistingMatches(
 ): Record<string, TemplateMatch> {
   const channelsByName = new Map<string, GuildBasedChannel>();
   for (const channel of guild.channels.cache.values()) {
-    const key = normalizeLabel(channel.name);
+    const kind = channelKind(channel);
+    if (!kind) continue;
+    // La nature fait partie de la clef : un salon vocal nomme « general » ne
+    // dispense pas de creer le salon textuel du meme nom, et ne doit pas non
+    // plus cacher celui qui existe.
+    const key = `${kind}:${normalizeLabel(channel.name)}`;
     // Le premier trouve gagne : deux salons homonymes sont deja un probleme du
     // serveur, en ajouter un troisieme ne le reglerait pas.
     if (!channelsByName.has(key)) channelsByName.set(key, channel);
@@ -123,19 +140,8 @@ function detectExistingMatches(
       continue;
     }
 
-    const channel = channelsByName.get(normalizeLabel(item.name));
-    if (!channel) continue;
-
-    // Le type doit concorder : un salon vocal nomme « general » ne dispense pas
-    // de creer le salon textuel du meme nom, et une categorie encore moins.
-    const compatible =
-      item.kind === 'category'
-        ? channel.type === ChannelType.GuildCategory
-        : item.kind === 'voice'
-          ? channel.type === ChannelType.GuildVoice
-          : channel.isTextBased() && !channel.isThread();
-
-    if (compatible) matches[item.key] = { id: channel.id, name: channel.name, source: 'name' };
+    const channel = channelsByName.get(`${item.kind}:${normalizeLabel(item.name)}`);
+    if (channel) matches[item.key] = { id: channel.id, name: channel.name, source: 'name' };
   }
 
   return matches;
@@ -165,14 +171,7 @@ function detectDiscordDefaults(
   const defaults: Record<string, { id: string; name: string }> = {};
 
   for (const channel of guild.channels.cache.values()) {
-    const kind: AdoptableKind | null =
-      channel.type === ChannelType.GuildCategory
-        ? 'category'
-        : channel.type === ChannelType.GuildVoice
-          ? 'voice'
-          : channel.isTextBased() && !channel.isThread()
-            ? 'text'
-            : null;
+    const kind = channelKind(channel);
     if (!kind) continue;
 
     const key = discordDefaultPlanKey({
@@ -265,10 +264,7 @@ function adoptableKind(guild: Guild) {
     if (id !== guild.id && guild.roles.cache.has(id)) return 'role';
 
     const channel = guild.channels.cache.get(id);
-    if (!channel) return null;
-    if (channel.type === ChannelType.GuildCategory) return 'category';
-    if (channel.type === ChannelType.GuildVoice) return 'voice';
-    return channel.isTextBased() && !channel.isThread() ? 'text' : null;
+    return channel ? channelKind(channel) : null;
   };
 }
 

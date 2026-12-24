@@ -24,7 +24,7 @@ names a grade after its Discord role and keeps the pole's preview. #}
       data-taken="{{ form.taken | json_encode }}"
       data-is-new="{{ form.is_new }}"
       data-exists-text="{{ text.sx_toast_role_exists }}">
-    <input type="hidden" name="runique_form" value="staff_grade">
+    <input type="hidden" name="runique_form" value="role">
     {% csrf %}
     {% <field
         id="grade-role"
@@ -283,7 +283,7 @@ names a grade after its Discord role and keeps the pole's preview. #}
       hx-post="{{ form.address }}"
       data-asks-bot
       hx-disabled-elt="find button[type=submit]">
-    <input type="hidden" name="runique_form" value="staff_import">
+    <input type="hidden" name="runique_form" value="imported_role">
     {% csrf %}
     <div class="stack">
         {% <field id="import-role" label={text.sm_field_import_role}> %}
@@ -348,7 +348,7 @@ names a grade after its Discord role and keeps the pole's preview. #}
           action="{{ form.address }}"
           hx-post="{{ form.address }}"
           hx-disabled-elt="find button[type=submit]">
-        <input type="hidden" name="runique_form" value="staff_level">
+        <input type="hidden" name="runique_form" value="level">
         {% csrf %}
         <p class="field__label">{{ form.form_title }}</p>
         {% <field id="level-name" label={text.sx_clr_name} required={true}> %}

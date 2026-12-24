@@ -2,10 +2,9 @@
 use runique::prelude::*;
 
 use super::{overview::Tile, settings::Settings};
-use crate::pages::dashboard::{
-    economy::rpg::Known,
-    shared::translated_texts::{text, text_with},
-};
+use crate::Known;
+use pages_core::dashboard::shared::forms::shown_choices::Segment;
+use pages_core::dashboard::shared::writing::translated_texts::{text, text_with};
 
 const CLASSES: [(&str, &str); 3] = [
     ("WARRIOR", "eco_tower_sim_class_warrior"),
@@ -26,22 +25,13 @@ const HEATS: [&str; 4] = [
 #[derive(Serialize)]
 pub struct Simulator {
     writes: String,
-    classes: Vec<Choice>,
+    classes: Vec<Segment>,
     class: &'static str,
-    runs: Vec<Choice>,
+    runs: Vec<Segment>,
     usual_runs: &'static str,
     heats: Vec<Heat>,
     /// Their values are written by the page's script, from the answer's field `id`.
     results: Vec<Outcome>,
-}
-
-/// As `components/actions/segmented.html` takes it.
-#[derive(Serialize)]
-struct Choice {
-    value: &'static str,
-    label: String,
-    icon: &'static str,
-    title: &'static str,
 }
 
 #[derive(Serialize)]
@@ -55,17 +45,6 @@ struct Outcome {
     id: &'static str,
     #[serde(flatten)]
     tile: Tile,
-}
-
-impl Choice {
-    fn of(value: &'static str, label: String) -> Self {
-        Self {
-            value,
-            label,
-            icon: "",
-            title: "",
-        }
-    }
 }
 
 impl Simulator {
@@ -83,12 +62,12 @@ impl Simulator {
             writes: format!("POST {}/tower/simulate", known.api),
             classes: CLASSES
                 .into_iter()
-                .map(|(id, name)| Choice::of(id, text(name)))
+                .map(|(id, name)| Segment::of(id, text(name)))
                 .collect(),
             class: CLASSES[0].0,
             runs: RUNS
                 .into_iter()
-                .map(|runs| Choice::of(runs, runs.to_owned()))
+                .map(|runs| Segment::of(runs, runs.to_owned()))
                 .collect(),
             usual_runs: USUAL_RUNS,
             heats: (0..)

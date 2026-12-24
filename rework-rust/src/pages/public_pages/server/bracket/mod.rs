@@ -1,33 +1,30 @@
 //! `/{guild_id}/brackets/{tournament_id}`: a tournament of the Tournaments module
 //! as its message on Discord and its staff link to it: the board of each phase,
 //! the ranking, who won and who plays.
+mod bot_answers;
 mod followed;
 
 use runique::{axum::extract::Request, prelude::*};
 
-use super::{Notice, Server, ZONE, opened, rendered, texts_with_frame};
-use crate::{
-    bot::relay::{Refusal, read_from_bot_or_why},
-    pages::{
-        dashboard::{
-            community::tournaments::{
-                answer::{Board, Draw, Phase, Status},
-                labels::{phase_name, phase_summary, status_of, text_of},
-                phase_board::{Painter, initial_of},
-                sheet::{BoardTab, Standings, next_reading, standings},
-                studio::FORMAT_TEXTS,
-            },
-            shared::{
-                refusal_texts,
-                translated_texts::{Texts, text, text_with, texts},
-            },
-        },
-        public_pages::is_plain,
-    },
-};
+use super::{Notice, Server, ZONE, open_public_page, rendered, texts_with_frame};
+use crate::is_plain;
+use base::bot::relay::{Refusal, read_from_bot_or_why};
+use bot_answers::{Answer, Entrant, Tournament};
 use followed::Followed;
+use page_tournaments::{
+    answer::{Board, Draw, Status},
+    labels::{phase_name, phase_summary, status_of, text_of},
+    phase_board::{Painter, initial_of},
+    sheet::{BoardTab, Standings, next_reading, standings},
+    studio::FORMAT_TEXTS,
+};
+use pages_core::dashboard::shared::{
+    answers::refusal_texts,
+    writing::translated_texts::{Texts, text, text_with, texts},
+};
 
 const TEMPLATE: &str = "pages/public_server/bracket.html";
+
 /// In seconds, while something can still change.
 const READ_AGAIN_EVERY: f64 = 30.0;
 
@@ -55,49 +52,6 @@ pub struct InPath {
 pub struct Asked {
     #[serde(default)]
     phase: Option<usize>,
-}
-
-/// `/api/public/guilds/{guild_id}/brackets/{tournament_id}`.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Answer {
-    enabled: bool,
-    guild_name: Option<String>,
-    guild_icon: Option<String>,
-    tournament: Option<Tournament>,
-    #[serde(default)]
-    entrants: Vec<Entrant>,
-    board: Option<Board>,
-    draw: Option<Draw>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Tournament {
-    id: String,
-    title: String,
-    #[serde(default)]
-    description: String,
-    status: Status,
-    phases: Vec<Phase>,
-    /// Players in a team; 1 when each plays alone.
-    team_size: i64,
-    /// A tournament cancelled on its way keeps its board; opening it again clears
-    /// this.
-    started_at: Option<DateTime<Utc>>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Entrant {
-    id: String,
-    name: String,
-    /// Zero for a name not drawn yet.
-    seed: i64,
-    avatar_url: Option<String>,
-    withdrawn: bool,
-    /// The names of the players of a team, its captain first.
-    members: Vec<String>,
 }
 
 /// What `pages/public_server/bracket.html` shows.
@@ -179,7 +133,7 @@ pub async fn bracket(
     if !is_plain(&tournament_id) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let request = match opened(&engine, &guild_id, None, request).await {
+    let request = match open_public_page(&engine, &guild_id, None, request).await {
         Ok(request) => request,
         Err(answer) => return answer,
     };
@@ -195,7 +149,7 @@ fn told(icon: &'static str, title: &str, about: &str) -> Notice {
     Notice::new(icon, text(title), text(about))
 }
 
-fn lost() -> Notice {
+fn not_found_notice() -> Notice {
     told(
         "search",
         "trn_public_not_found_title",
@@ -209,9 +163,9 @@ impl BracketPage {
             Ok(answer) => answer,
             Err(refusal) => {
                 let notice = if refusal.status == StatusCode::NOT_FOUND {
-                    lost()
+                    not_found_notice()
                 } else {
-                    let why = refusal_texts::why(refusal);
+                    let why = refusal_texts::refusal_text(refusal);
                     Notice::failure(text("trn_public_error_title"), why)
                 };
                 return Self::saying(Server::of(guild_id, None, None), notice);
@@ -227,7 +181,7 @@ impl BracketPage {
             return Self::saying(server, notice);
         }
         let (Some(tournament), Some(board)) = (answer.tournament, answer.board) else {
-            return Self::saying(server, lost());
+            return Self::saying(server, not_found_notice());
         };
         let status = tournament.status;
         let is_live = status == Status::Running;

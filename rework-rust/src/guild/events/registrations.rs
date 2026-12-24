@@ -1,20 +1,26 @@
 //! `GET /events/{event_id}/registrations` and
 //! `DELETE /events/{event_id}/registrations/{user_id}`: who signed up to an
 //! event, and taking one of them off.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{EventInPath, kind_of};
-use crate::{
+use base::{
+    bot::told::live_updates::{self, tell_pages},
     cache::shared_with_bot::forget_server_at_once,
-    common::{response::Failure, whole_row::whole_row},
-    discord::identities::{of_members, once_each, shown_of},
-    entities::custom_event_registration::{Column, Entity},
-    guild::access::InGuild,
-    routes::bot_rust::live_updates::{self, tell_pages},
+    common::{database::whole_row::whole_row, web::response::Failure},
+    discord::people::identities::{name_and_picture, of_members, once_each},
 };
+use entities::custom_event_registration::{Column, Entity};
+use guild_core::access::InGuild;
 
 const PICTURE: u16 = 256;
+
+#[derive(Serialize)]
+pub struct RegistrationsAnswer {
+    pub registrations: Vec<Value>,
+}
 
 /// The first to sign up first, each with their name and picture of today, and
 /// those of their team.
@@ -41,10 +47,10 @@ pub async fn read(
     let registrations: Vec<Value> = registrations
         .iter()
         .map(|registration| {
-            let (name, picture) = shown_of(&who, &registration.user_id);
+            let (name, picture) = name_and_picture(&who, &registration.user_id);
             let team = registration.team_member_ids.iter().flatten();
-            let team: Vec<Value> = team
-                .map(|id| json!({ "id": id, "name": shown_of(&who, id).0.unwrap_or(id) }))
+            let team: Vec<_> = team
+                .map(|id| json!({ "id": id, "name": name_and_picture(&who, id).0.unwrap_or(id) }))
                 .collect();
             let mut shown = whole_row(registration);
             shown["username"] = json!(name.or(registration.username.as_deref()));
@@ -53,7 +59,7 @@ pub async fn read(
             shown
         })
         .collect();
-    Ok(Json(json!({ "registrations": registrations })).into_response())
+    Ok(Json(RegistrationsAnswer { registrations }).into_response())
 }
 
 #[derive(Deserialize)]

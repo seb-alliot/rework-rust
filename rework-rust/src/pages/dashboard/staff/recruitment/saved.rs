@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
 
-use crate::pages::dashboard::shared::translated_texts::text;
+use pages_core::dashboard::shared::writing::translated_texts::text;
 
 /// A path nobody wrote has this one step, as `recruitmentSteps` of the bot.
 const USUAL_STEP: &str = "Entretien oral";
@@ -90,7 +90,7 @@ impl Candidature {
                 Json::String(written) => !written.is_empty(),
                 _ => true,
             })
-            .map(|(question, value)| (question.as_str(), written(value)))
+            .map(|(question, value)| (question.as_str(), answer_text(value)))
             .collect();
         answers.sort_by_key(|(question, _)| forms.rank(question));
         answers
@@ -102,7 +102,7 @@ fn filled(id: &Option<String>) -> Option<&str> {
 }
 
 /// An answer as a text: the picked ones of a list side by side.
-fn written(value: &Json) -> String {
+fn answer_text(value: &Json) -> String {
     let one = |value: &Json| match value {
         Json::String(text) => text.clone(),
         Json::Null => String::new(),

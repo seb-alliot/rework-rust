@@ -3,16 +3,16 @@
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use super::{
-    super::{
+use super::answer::{Activity, Day, Heatmap};
+use crate::{
+    drawing::{
         chart_card::{Card, Metric, SERIES, relative_delta, written_minutes, written_number},
-        filters::{Asked, Settings},
-        member_curve::ChartCard,
         time_series::Aggregate,
     },
-    answer::{Activity, Day, Heatmap},
+    member_views::member_curve::ChartCard,
+    tools::filters::{Asked, Settings},
 };
-use crate::pages::dashboard::shared::{
+use pages_core::dashboard::shared::writing::{
     local_dates::{LocalDate, Written},
     translated_texts::{text, text_with},
 };

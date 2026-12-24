@@ -5,16 +5,18 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::ActiveValue;
 
 use super::{enter_to_configure, enter_to_remove, inherited_plan, own_link};
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{format::iso_date, request::JsonBody, response::Failure},
-    entities::{
-        staff_hierarchy as hierarchy,
-        staff_server_link::{self as link, StaffServerSyncMode},
-        staff_server_role_mapping as mapping,
+    common::{
+        web::{request::JsonBody, response::Failure},
+        writing::format::iso_date,
     },
-    guild::access::Own,
 };
+use entities::{
+    staff_hierarchy as hierarchy, staff_server_link as link,
+    staff_server_link::StaffServerSyncMode, staff_server_role_mapping as mapping,
+};
+use guild_core::access::Own;
 
 #[derive(Deserialize)]
 pub struct LinkInPath {
@@ -99,7 +101,7 @@ pub async fn change(
     if is_switched {
         inherited_plan::follow(&engine, &changed.staff_guild_id).await?;
     }
-    Ok(Json(shown(db, &changed).await?).into_response())
+    Ok(Json(link_as_json(db, &changed).await?).into_response())
 }
 
 /// `DELETE /staff-server/{link_id}`.
@@ -130,7 +132,7 @@ async fn forget_ends(engine: &AEngine, link: &link::Model) {
 }
 
 /// A link with its role mappings and the hierarchy it is about.
-async fn shown(db: &ADb, link: &link::Model) -> Result<Value, DbErr> {
+async fn link_as_json(db: &ADb, link: &link::Model) -> Result<Value, DbErr> {
     let mappings = mapping::Entity::find()
         .filter(mapping::Column::LinkId.eq(link.id.as_str()))
         .order_by_asc(mapping::Column::Id)
@@ -142,14 +144,14 @@ async fn shown(db: &ADb, link: &link::Model) -> Result<Value, DbErr> {
         }
     };
     let (mappings, hierarchy) = tokio::try_join!(mappings, of_link)?;
-    let mut shown = row(link);
+    let mut shown = link_columns(link);
     shown["roleMappings"] = mappings.iter().map(shown_mapping).collect();
     shown["hierarchy"] = hierarchy.as_ref().map(shown_hierarchy).into();
     Ok(shown)
 }
 
 /// The columns of a link.
-pub(super) fn row(link: &link::Model) -> Value {
+pub(super) fn link_columns(link: &link::Model) -> Value {
     json!({
         "id": link.id,
         "mainGuildId": link.main_guild_id,

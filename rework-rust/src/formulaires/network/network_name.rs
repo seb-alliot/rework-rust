@@ -2,7 +2,8 @@
 //! (`guild::network::founding`, which cuts the name).
 use runique::{prelude::*, translation::t};
 
-use crate::{entities::guild_network, formulaires::shared::leave_labels_to_page};
+use entities::guild_network;
+use form_shared::leave_labels_to_page;
 
 #[form(schema = guild_network, fields = [name])]
 pub struct NetworkName;

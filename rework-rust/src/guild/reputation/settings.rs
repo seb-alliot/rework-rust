@@ -1,268 +1,30 @@
 //! `PATCH /reputation/config`: how many thanks a day, what they earn, who may
 //! give them and the roles the points bring.
-use std::ops::RangeInclusive;
-
-use runique::prelude::serde_json::{Value, json};
-use runique::{
-    prelude::*,
-    translation::{t, tf},
-};
-use sea_orm::TransactionTrait;
+use runique::prelude::serde_json::json;
+use runique::{prelude::*, translation::t};
+use sea_orm::{ActiveValue, TransactionTrait};
 
 use super::{REPUTATION, overview::settings as shown};
-use crate::{
+use crate::formulaires::{ReputationSettings, TierEditor};
+use base::{
+    bot::told::live_updates::{self, tell_pages},
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::create_or_change, format::is_discord_id, request::JsonBody, response::Failure,
-        sent_values::whole_in,
+        database::db::create_or_change,
+        web::{request::JsonBody, response::Failure},
     },
-    discord::server::server,
-    entities::{reputation_config as config, reputation_tier as tier},
-    guild::{
-        access::Own,
-        features::sections::{self, Sections},
-        journal,
-        network::data_server,
-    },
-    routes::bot_rust::live_updates::{self, tell_pages},
+    discord::server_content::server::server,
+};
+use entities::{reputation_config as config, reputation_tier as tier};
+use guild_core::{
+    access::Own,
+    features::sections::{self, Sections},
+    journal,
+    network::data_server,
 };
 
-const MOST_EMOJIS: usize = 10;
-const LONGEST_EMOJI: usize = 8;
-const MOST_EXCLUDED: usize = 25;
-const MOST_TIERS: usize = 20;
-const THRESHOLDS: RangeInclusive<i32> = 1..=100_000;
-
-type WriteNumber = fn(&mut config::ActiveModel, i32);
-
-/// The numbers: the field, its limits, the text that names it when it is
-/// refused, and its column.
-static NUMBERS: [(&str, RangeInclusive<i32>, &str, WriteNumber); 6] = [
-    (
-        "dailyLimit",
-        1..=20,
-        "api.reputation_daily_limit",
-        |row, value| {
-            row.daily_limit = Set(value);
-        },
-    ),
-    ("xpPerRep", 0..=500, "api.reputation_xp", |row, value| {
-        row.xp_per_rep = Set(value);
-    }),
-    (
-        "coinsPerRep",
-        0..=10_000,
-        "api.reputation_coins",
-        |row, value| {
-            row.coins_per_rep = Set(value);
-        },
-    ),
-    (
-        "minAccountAgeDays",
-        0..=365,
-        "api.reputation_account_age",
-        |row, value| {
-            row.min_account_age_days = Set(value);
-        },
-    ),
-    (
-        "minMemberDays",
-        0..=365,
-        "api.reputation_member_age",
-        |row, value| {
-            row.min_member_days = Set(value);
-        },
-    ),
-    (
-        "sameMemberCooldownDays",
-        0..=30,
-        "api.reputation_same_member",
-        |row, value| {
-            row.same_member_cooldown_days = Set(value);
-        },
-    ),
-];
-
-fn wrong(why: &str) -> Failure {
+fn bad_request(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
-/// The identifiers of a list, each once.
-fn excluded(sent: &Value, named: &str) -> Result<Vec<String>, Failure> {
-    let named = t(named).into_owned();
-    let ids = sent.as_array().and_then(|sent| {
-        sent.iter()
-            .map(|id| id.as_str().filter(|id| is_discord_id(id)))
-            .collect::<Option<Vec<&str>>>()
-    });
-    let ids = ids.ok_or_else(|| wrong(&tf("api.reputation_ids_invalid", &[&named])))?;
-    let ids = each_once(ids.into_iter().map(str::to_string));
-    if ids.len() > MOST_EXCLUDED {
-        let most = MOST_EXCLUDED.to_string();
-        return Err(wrong(&tf("api.reputation_ids_too_many", &[&named, &most])));
-    }
-    Ok(ids)
-}
-
-fn each_once(texts: impl Iterator<Item = String>) -> Vec<String> {
-    let mut kept: Vec<String> = Vec::new();
-    for text in texts {
-        if !kept.contains(&text) {
-            kept.push(text);
-        }
-    }
-    kept
-}
-
-/// An emoji as the bot recognises it: the identifier of a server's own, else
-/// the character itself.
-fn emoji_key(sent: &str) -> &str {
-    let sent = sent.trim();
-    let own = || {
-        let inside = sent.strip_prefix('<').unwrap_or(sent);
-        let inside = inside.strip_suffix('>').unwrap_or(inside);
-        let named = inside.strip_prefix('a').unwrap_or(inside);
-        let (name, id) = named.strip_prefix(':')?.split_once(':')?;
-        let is_id = (15..=25).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_digit());
-        let is_name = !name.is_empty() && !name.contains(char::is_whitespace);
-        (is_name && is_id).then_some(id)
-    };
-    own().unwrap_or(sent)
-}
-
-fn emojis(sent: &Value) -> Result<Vec<String>, Failure> {
-    let sent = sent.as_array().and_then(|sent| {
-        sent.iter()
-            .map(Value::as_str)
-            .collect::<Option<Vec<&str>>>()
-    });
-    let sent = sent.ok_or_else(|| wrong(&t("api.reputation_emojis_not_list")))?;
-    let keys = sent
-        .into_iter()
-        .map(emoji_key)
-        .filter(|key| !key.is_empty());
-    let keys = each_once(keys.map(str::to_string));
-    if keys
-        .iter()
-        .any(|key| !is_discord_id(key) && key.chars().count() > LONGEST_EMOJI)
-    {
-        return Err(wrong(&t("api.reputation_emoji_invalid")));
-    }
-    if keys.len() > MOST_EMOJIS {
-        let most = MOST_EMOJIS.to_string();
-        return Err(wrong(&tf("api.reputation_emojis_too_many", &[&most])));
-    }
-    Ok(keys)
-}
-
-/// The tiers sent, from the lowest: a threshold and the role it brings.
-fn tiers_in(sent: &Value) -> Result<Vec<(i32, String)>, Failure> {
-    let sent = sent
-        .as_array()
-        .ok_or_else(|| wrong(&t("api.reputation_tiers_not_list")))?;
-    if sent.len() > MOST_TIERS {
-        let most = MOST_TIERS.to_string();
-        return Err(wrong(&tf("api.reputation_tiers_too_many", &[&most])));
-    }
-    let mut tiers: Vec<(i32, String)> = Vec::with_capacity(sent.len());
-    for tier in sent {
-        let Some(threshold) = tier
-            .get("threshold")
-            .and_then(|sent| whole_in(sent, &THRESHOLDS))
-        else {
-            let (least, most) = (THRESHOLDS.start().to_string(), THRESHOLDS.end().to_string());
-            let why = tf("api.reputation_threshold_invalid", &[&least, &most]);
-            return Err(wrong(&why));
-        };
-        let role_id = tier.get("roleId").and_then(Value::as_str);
-        let role_id = role_id.map(str::trim).filter(|id| is_discord_id(id));
-        let role_id = role_id.ok_or_else(|| wrong(&t("api.reputation_tier_without_role")))?;
-        tiers.push((threshold, role_id.to_string()));
-    }
-    let thresholds: HashSet<i32> = tiers.iter().map(|(threshold, _)| *threshold).collect();
-    if thresholds.len() < tiers.len() {
-        return Err(wrong(&t("api.reputation_threshold_twice")));
-    }
-    let roles: HashSet<&str> = tiers.iter().map(|(_, role_id)| role_id.as_str()).collect();
-    if roles.len() < tiers.len() {
-        return Err(wrong(&t("api.reputation_role_twice")));
-    }
-    tiers.sort_by_key(|(threshold, _)| *threshold);
-    Ok(tiers)
-}
-
-/// What the page sends: the columns to change, and the tiers when it names
-/// them.
-struct Sent {
-    row: config::ActiveModel,
-    emojis: Option<Vec<String>>,
-    is_reaction_on: Option<bool>,
-    tiers: Option<Vec<(i32, String)>>,
-}
-
-impl Sent {
-    fn read(body: &Value) -> Result<Self, Failure> {
-        if !body.is_object() {
-            return Err(wrong(&t("api.payload_invalid")));
-        }
-        let mut row = config::ActiveModel {
-            ..Default::default()
-        };
-        let mut is_empty = true;
-        for (field, limits, named, write) in &NUMBERS {
-            let Some(sent) = body.get(field) else {
-                continue;
-            };
-            let Some(value) = whole_in(sent, limits) else {
-                let (least, most) = (limits.start().to_string(), limits.end().to_string());
-                let named = t(named).into_owned();
-                let why = tf("api.reputation_number_invalid", &[&named, &least, &most]);
-                return Err(wrong(&why));
-            };
-            write(&mut row, value);
-            is_empty = false;
-        }
-        if let Some(sent) = body.get("excludedRoleIds") {
-            let ids = excluded(sent, "api.reputation_excluded_roles")?;
-            row.excluded_role_ids = Set(Some(ids));
-            is_empty = false;
-        }
-        if let Some(sent) = body.get("excludedChannelIds") {
-            let ids = excluded(sent, "api.reputation_excluded_channels")?;
-            row.excluded_channel_ids = Set(Some(ids));
-            is_empty = false;
-        }
-        let is_reaction_on = match body.get("reactionEnabled") {
-            None => None,
-            Some(Value::Bool(is_on)) => Some(*is_on),
-            Some(_) => return Err(wrong(&t("api.reputation_reaction_invalid"))),
-        };
-        if let Some(is_on) = is_reaction_on {
-            row.reaction_enabled = Set(is_on);
-        }
-        let emojis = body.get("reactionEmojis").map(emojis).transpose()?;
-        if let Some(emojis) = &emojis {
-            row.reaction_emojis = Set(Some(emojis.clone()));
-        }
-        if let Some(sent) = body.get("announceChannelId") {
-            let channel_id = sent.as_str().map(str::trim).filter(|id| is_discord_id(id));
-            if channel_id.is_none() && !sent.is_null() {
-                return Err(wrong(&t("api.reputation_channel_invalid")));
-            }
-            row.announce_channel_id = Set(channel_id.map(str::to_string));
-            is_empty = false;
-        }
-        let tiers = body.get("tiers").map(tiers_in).transpose()?;
-        if is_empty && is_reaction_on.is_none() && emojis.is_none() && tiers.is_none() {
-            return Err(wrong(&t("api.nothing_to_update")));
-        }
-        Ok(Self {
-            row,
-            emojis,
-            is_reaction_on,
-            tiers,
-        })
-    }
 }
 
 /// Refuses a tier whose role isn't on the server. `@everyone` has the
@@ -276,7 +38,7 @@ async fn check_roles(guild_id: &str, tiers: &[(i32, String)]) -> Result<(), Fail
             || known.is_some_and(|server| server.roles.iter().all(|role| role.id != role_id))
     };
     if tiers.iter().any(|(_, role_id)| is_missing(role_id)) {
-        return Err(wrong(&t("api.reputation_tier_role_missing")));
+        return Err(bad_request(&t("api.reputation_tier_role_missing")));
     }
     Ok(())
 }
@@ -327,25 +89,35 @@ pub async fn change(
     if !member.access.can_manage_settings() && !rights.can_configure {
         return Err(sections::admins_only());
     }
-    let Sent {
-        mut row,
-        emojis,
-        is_reaction_on,
-        tiers,
-    } = Sent::read(&body)?;
+    if !body.is_object() {
+        return Err(bad_request(&t("api.payload_invalid")));
+    }
+    let mut row = ReputationSettings::read(&body)?;
+    let tiers = TierEditor::read(&body, &mut row)?;
+    if !row.is_changed() && tiers.is_none() {
+        return Err(bad_request(&t("api.nothing_to_update")));
+    }
     if let Some(tiers) = &tiers {
         check_roles(guild_id, tiers).await?;
     }
     let data_id = data_server(db, guild_id).await;
 
     // A reaction without any emoji would do nothing, without a word.
+    let is_reaction_on = match &row.reaction_enabled {
+        ActiveValue::Set(is_on) => Some(*is_on),
+        _ => None,
+    };
+    let emojis = match &row.reaction_emojis {
+        ActiveValue::Set(emojis) => emojis.clone(),
+        _ => None,
+    };
     if is_reaction_on == Some(true) || emojis.as_ref().is_some_and(Vec::is_empty) {
         let current = config::Entity::find_by_id(data_id.as_str()).one(db).await?;
         let was_on = current.as_ref().is_some_and(|saved| saved.reaction_enabled);
         let current = current.and_then(|saved| saved.reaction_emojis);
         let has_emoji = emojis.or(current).is_some_and(|emojis| !emojis.is_empty());
         if is_reaction_on.unwrap_or(was_on) && !has_emoji {
-            return Err(wrong(&t("api.reputation_reaction_without_emoji")));
+            return Err(bad_request(&t("api.reputation_reaction_without_emoji")));
         }
     }
 

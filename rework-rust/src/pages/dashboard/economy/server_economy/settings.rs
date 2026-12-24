@@ -2,13 +2,12 @@
 use runique::prelude::*;
 
 use super::{Known, answer::Config};
-use crate::guild::economy::gambling;
-use crate::guild::economy::rpg_channels;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::shared::{
-    emojis::Emojis,
-    form_choices::{self, Choice, SelectOption, keeping},
-    translated_texts::{text, text_with},
+use guild_economy::game_settings::{gambling, rpg_channels};
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    discord::emojis::Emojis,
+    forms::form_choices::{self, Choice, SelectOption, with_missing_choices},
+    writing::translated_texts::{text, text_with},
 };
 
 /// The level taken as an example of what working earns.
@@ -198,7 +197,11 @@ impl Settings {
             game_channels: game_channels.map(|answer| {
                 let saved: Vec<_> = answer.channel_ids.iter().cloned().map(Some).collect();
                 PickedChannels {
-                    choices: keeping(channels.clone(), &saved.iter().collect::<Vec<_>>(), "#"),
+                    choices: with_missing_choices(
+                        channels.clone(),
+                        &saved.iter().collect::<Vec<_>>(),
+                        "#",
+                    ),
                     picked: answer.channel_ids,
                     diverged: answer.diverged,
                 }
@@ -211,7 +214,7 @@ impl Settings {
                     SelectOption::of(value, name, value == config.first_kill_announce)
                 })
                 .collect(),
-            channels: keeping(channels, &[&config.first_kill_channel_id], "#"),
+            channels: with_missing_choices(channels, &[&config.first_kill_channel_id], "#"),
             least_reward: LEAST_REWARD,
             most_reward: MOST_REWARD,
             work_example: work_example(config),

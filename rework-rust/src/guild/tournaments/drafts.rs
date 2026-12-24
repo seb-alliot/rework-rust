@@ -1,9 +1,11 @@
 //! `POST /tournaments` and `DELETE /tournaments/{tournament_id}`: a tournament
 //! nobody sees yet, created and removed. One that has something on Discord (its
 //! message, an event, votes, bets to pay back) is removed by the bot.
+use chrono::NaiveDateTime;
 use runique::axum::{body::Body, http};
 use runique::prelude::serde_json::{Value, json};
 use runique::{
+    http::request::Request as Page,
     prelude::*,
     translation::{t, tf},
     utils::aliases::ADb,
@@ -12,45 +14,42 @@ use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use super::{
     TOURNAMENTS, TournamentInPath,
-    board::phases::{self, Phase, Rules, whole},
+    board::phases::{self, Phase, Rules},
 };
-use crate::{
-    bot::relay::forward_to_bot,
+use crate::formulaires::TournamentDetails;
+use base::{
+    bot::{
+        relay::forward_to_bot,
+        told::live_updates::{self, tell_pages},
+    },
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::short_id,
-        format::{is_discord_id, strings_in},
-        request::JsonBody,
-        response::Failure,
-        sent_values::{date_in, length, number, text},
-    },
-    discord::channels,
-    entities::{
-        tournament::{ActiveModel, Column, Entity, Model},
-        tournament_bet as bet, tournament_vote as vote,
-    },
-    guild::{
-        access::{InGuild, Own},
-        features::{
-            rights::Rights,
-            sections::{self, Sections},
+        database::db::short_id,
+        web::{
+            request::JsonBody,
+            response::Failure,
+            sent_values::{date_in, number, text},
         },
-        journal,
-        network::data_server,
+        writing::format::strings_in,
     },
-    routes::bot_rust::live_updates::{self, tell_pages},
+    discord::server_content::channels,
+};
+use entities::{
+    tournament::{ActiveModel, Column, Entity, Model},
+    tournament_bet as bet, tournament_vote as vote,
+};
+use form_shared::sent_columns::checked;
+use guild_core::{
+    access::{InGuild, Own},
+    features::{
+        rights::Rights,
+        sections::{self, Sections},
+    },
+    journal,
+    network::data_server,
 };
 
 const DRAFT: &str = "DRAFT";
-const LONGEST_TITLE: usize = 100;
-const LONGEST_DESCRIPTION: usize = 2000;
-const MOST_ENTRANTS: i64 = 1024;
-const MOST_ROLES: usize = 10;
-const MOST_IN_A_TEAM: i64 = 10;
-/// How long a vote may last, in minutes.
-const VOTE_MINUTES: [f64; 9] = [
-    15.0, 30.0, 60.0, 180.0, 360.0, 720.0, 1440.0, 2880.0, 4320.0,
-];
 /// A message holds a button for each choice: four rows of five.
 const MOST_VOTE_CHOICES: i64 = 20;
 
@@ -58,7 +57,7 @@ fn refused(status: StatusCode, code: &str, why: &str) -> Failure {
     Failure::Refused(status, json!({ "error": why, "code": code }))
 }
 
-fn wrong(code: &str, why: &str) -> Failure {
+fn bad_request(code: &str, why: &str) -> Failure {
     refused(StatusCode::BAD_REQUEST, code, why)
 }
 
@@ -73,50 +72,32 @@ async fn enter(db: &ADb, member: &InGuild, may: fn(Rights) -> bool) -> Result<St
     Ok(data_server(db, &member.guild_id).await)
 }
 
-/// The roles of a list, each once.
-fn roles(sent: Option<&Value>) -> Vec<String> {
-    let mut roles: Vec<String> = Vec::new();
-    for id in sent.into_iter().flat_map(strings_in) {
-        if is_discord_id(id) && roles.iter().all(|kept| kept != id) {
-            roles.push(id.to_string());
-        }
-    }
-    roles.truncate(MOST_ROLES);
-    roles
-}
-
 /// What the page sends of a tournament, but its channel and its phases. A
 /// number that is wrong becomes the usual one, a date that is wrong none.
 fn details(sent: &Value) -> Result<ActiveModel, Failure> {
-    let bad = |key: &str| wrong("tournament_bad_details", &t(key));
     let title = text(sent.get("title"));
-    if title.is_empty() {
-        return Err(bad("api.tournament_title_missing"));
-    }
-    if length(title) > LONGEST_TITLE {
-        return Err(bad("api.tournament_title_too_long"));
-    }
     let description = text(sent.get("description"));
-    if length(description) > LONGEST_DESCRIPTION {
-        return Err(bad("api.tournament_description_too_long"));
+    let refusal = TournamentDetails::title_refusal(title)
+        .or_else(|| TournamentDetails::description_refusal(description));
+    if let Some(why) = refusal {
+        return Err(bad_request("tournament_bad_details", &t(why)));
     }
     let start = sent.get("scheduledAt").and_then(Value::as_str);
-    // Without a vote, the staff enters the results.
-    let vote_minutes = number(sent.get("voteMinutes"))
-        .filter(|minutes| VOTE_MINUTES.contains(minutes))
-        .map_or(0, |minutes| minutes as i32);
-    let count = |name: &str, limits, usual| whole(sent.get(name), limits, usual) as i32;
+    let count = |name: &str| number(sent.get(name));
+    let roles = |name: &str| {
+        let sent = sent.get(name).into_iter().flat_map(strings_in);
+        TournamentDetails::roles_among(sent)
+    };
     Ok(ActiveModel {
         title: Set(title.to_string()),
         description: Set(description.to_string()),
-        // 0 for as many as want to play.
-        max_entrants: Set(count("maxEntrants", 0..=MOST_ENTRANTS, 0)),
-        required_role_ids: Set(Some(roles(sent.get("requiredRoleIds")))),
-        result_role_ids: Set(Some(roles(sent.get("resultRoleIds")))),
+        max_entrants: Set(TournamentDetails::places_in(count("maxEntrants"))),
+        required_role_ids: Set(Some(roles("requiredRoleIds"))),
+        result_role_ids: Set(Some(roles("resultRoleIds"))),
         scheduled_at: Set(start.and_then(date_in)),
-        vote_minutes: Set(vote_minutes),
-        votes_at_once: Set(count("votesAtOnce", 1..=10, 4)),
-        team_size: Set(count("teamSize", 1..=MOST_IN_A_TEAM, 1)),
+        vote_minutes: Set(TournamentDetails::vote_minutes_in(count("voteMinutes"))),
+        votes_at_once: Set(TournamentDetails::votes_at_once_in(count("votesAtOnce"))),
+        team_size: Set(TournamentDetails::team_size_in(count("teamSize"))),
         ..Default::default()
     })
 }
@@ -133,7 +114,7 @@ fn is_too_big_to_vote(phase: &Phase) -> bool {
 
 /// What follows a write: the journal, what is kept of the server, the pages
 /// open on it.
-async fn written(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
+async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
     let entry = journal::Entry {
         module: "Tournois",
         action,
@@ -152,35 +133,72 @@ pub async fn create(
     Own(member): Own,
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
-    let db = &engine.db;
-    let data_id = enter(db, &member, |rights| rights.can_configure).await?;
+    let data_id = enter(&engine.db, &member, |rights| rights.can_configure).await?;
     let details = details(&body)?;
     let channel_id = body.get("channelId").and_then(Value::as_str);
     let channel_id = channel_id.filter(|id| !id.is_empty());
+    let draft = ActiveModel {
+        guild_id: Set(data_id),
+        channel_id: Set(channel_id.map(str::to_string)),
+        ..details
+    };
+    let phases = body.get("phases").unwrap_or(&Value::Null);
+    save(&engine, &member, draft, phases).await
+}
+
+/// The same from the form of the page. `scheduled_at`: when it should start, in UTC.
+pub async fn create_sent(
+    engine: &AEngine,
+    member: &InGuild,
+    mut sent: TournamentDetails,
+    scheduled_at: Option<NaiveDateTime>,
+    request: &Page,
+) -> Result<Response, Failure> {
+    let data_id = enter(&engine.db, member, |rights| rights.can_configure).await?;
+    sent.with_numbers_in_limits();
+    let form = checked(sent, request).await?;
+    let draft = ActiveModel {
+        guild_id: Set(data_id),
+        channel_id: Set(form.channel_id()),
+        ..form.new_row(scheduled_at)
+    };
+    let phases = form.phases().unwrap_or_default();
+    save(engine, member, draft, &phases).await
+}
+
+/// Saves `draft` once its channel and its phases are checked.
+async fn save(
+    engine: &AEngine,
+    member: &InGuild,
+    draft: ActiveModel,
+    phases: &Value,
+) -> Result<Response, Failure> {
+    let channel_id = draft.channel_id.try_as_ref().and_then(Option::as_deref);
     if let Some(channel_id) = channel_id
         && !channels::is_of_server(channel_id, &member.guild_id).await?
     {
-        return Err(wrong("tournament_bad_channel", &t("api.channel_invalid")));
+        return Err(bad_request(
+            "tournament_bad_channel",
+            &t("api.channel_invalid"),
+        ));
     }
-    let phases = phases::read(body.get("phases").unwrap_or(&Value::Null));
-    let has_votes = details.vote_minutes.try_as_ref() != Some(&0);
+    let phases = phases::read(phases);
+    let has_votes = draft.vote_minutes.try_as_ref() != Some(&0);
     if has_votes && phases.iter().any(is_too_big_to_vote) {
         let most = MOST_VOTE_CHOICES.to_string();
         let why = tf("api.tournament_vote_lobby_too_big", &[&most]);
-        return Err(wrong("tournament_vote_lobby_too_big", &why));
+        return Err(bad_request("tournament_vote_lobby_too_big", &why));
     }
     let row = ActiveModel {
         id: Set(short_id()),
-        guild_id: Set(data_id),
-        channel_id: Set(channel_id.map(str::to_string)),
         phases: Set(json!(phases)),
         created_by: Set(Some(member.session.user_id.clone())),
-        ..details
+        ..draft
     };
-    let saved = row.insert(db).await?;
+    let saved = row.insert(&engine.db).await?;
 
     let details = format!("« {} » (brouillon)", saved.title);
-    written(&engine, &member, "Création d'un tournoi", &details).await;
+    record_write(engine, member, "Création d'un tournoi", &details).await;
     Ok((StatusCode::CREATED, Json(json!({ "id": saved.id }))).into_response())
 }
 
@@ -240,6 +258,6 @@ pub async fn remove(
     transaction.commit().await?;
 
     let details = format!("« {} »", tournament.title);
-    written(&engine, &member, "Suppression d'un tournoi", &details).await;
+    record_write(&engine, &member, "Suppression d'un tournoi", &details).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

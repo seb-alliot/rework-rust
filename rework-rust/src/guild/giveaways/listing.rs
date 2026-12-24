@@ -1,18 +1,19 @@
 //! `GET /giveaways`: every draw of the server, with the names of who started
 //! them and of who won.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use super::{Doing, enter, manages_draws};
-use crate::{
-    common::{response::Failure, whole_row::whole_row},
-    discord::{
+use base::{
+    common::{database::whole_row::whole_row, web::response::Failure},
+    discord::people::{
         identities::once_each,
         present_members::{Known, known_members},
     },
-    entities::giveaway::{Column, Entity},
-    guild::access::InGuild,
 };
+use entities::giveaway::{Column, Entity};
+use guild_core::access::InGuild;
 
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 128;
@@ -27,6 +28,13 @@ fn profile(user_id: &str, known: &HashMap<String, Known>) -> Value {
         "displayName": name.map_or_else(|| format!("Utilisateur {user_id}"), str::to_string),
         "avatarUrl": who.and_then(Known::picture).filter(|picture| !picture.is_empty()),
     })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CanManageAnswer {
+    pub can_manage: bool,
+    pub giveaways: Vec<Value>,
 }
 
 /// `GET /giveaways`, the latest first.
@@ -70,5 +78,9 @@ pub async fn read(
             line
         })
         .collect();
-    Ok(Json(json!({ "canManage": may_run, "giveaways": draws })).into_response())
+    Ok(Json(CanManageAnswer {
+        can_manage: may_run,
+        giveaways: draws,
+    })
+    .into_response())
 }

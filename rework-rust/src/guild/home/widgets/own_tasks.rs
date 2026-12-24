@@ -1,19 +1,27 @@
 //! « Mes tâches »: what the reader still has to do for the staff.
+use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
 use sea_orm::Condition;
 use sea_query::{Asterisk, Func, NullOrdering, Order};
 
 use super::{Reading, Section};
-use crate::{
-    common::{db::now, format::iso_date},
-    entities::{
-        staff_member,
-        staff_task::{Column, Entity, TaskPriority, TaskStatus},
-    },
+use base::common::{database::db::now, writing::format::iso_date};
+use entities::{
+    staff_member,
+    staff_task::{Column, Entity, TaskPriority, TaskStatus},
 };
 
 const MOST_SHOWN: u64 = 3;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedNext<'a> {
+    pub id: &'a str,
+    pub title: &'a str,
+    pub due_at: Option<String>,
+    pub priority: &'a str,
+}
 
 pub(super) async fn read(reading: &Reading<'_>, user_id: &str) -> Section {
     let db = &reading.engine.db;
@@ -56,13 +64,11 @@ pub(super) async fn read(reading: &Reading<'_>, user_id: &str) -> Section {
     let (open, overdue) = counts.unwrap_or_default();
     let next: Vec<_> = next
         .iter()
-        .map(|(id, title, due, priority)| {
-            json!({
-                "id": id,
-                "title": title,
-                "dueAt": due.as_ref().map(iso_date),
-                "priority": priority.db_value(),
-            })
+        .map(|(id, title, due, priority)| ListedNext {
+            id,
+            title,
+            due_at: due.as_ref().map(iso_date),
+            priority: priority.db_value(),
         })
         .collect();
     Ok(json!({ "isStaff": true, "open": open, "overdue": overdue, "next": next }))

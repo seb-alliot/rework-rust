@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use crate::formulaires::shared::settings_parts::written;
+use form_shared::settings_parts::field_text;
 
 pub const FIELDS: [&str; 2] = ["repeat", "times"];
 /// Each one makes its event on Discord.
@@ -16,10 +16,10 @@ const LEAST_TIMES: u8 = 2;
 
 /// How many are asked for.
 pub fn times(form: &Forms) -> u8 {
-    if written(form, "repeat").is_empty() {
+    if field_text(form, "repeat").is_empty() {
         return 1;
     }
-    let times = written(form, "times").parse().unwrap_or(LEAST_TIMES);
+    let times = field_text(form, "times").parse().unwrap_or(LEAST_TIMES);
     times.clamp(LEAST_TIMES, MOST_TIMES)
 }
 
@@ -30,12 +30,12 @@ pub fn time_sent(
     index: u8,
     instant: &impl Fn(NaiveDateTime) -> DateTime<Utc>,
 ) -> Value {
-    let time = NaiveDateTime::parse_from_str(written(form, name), WRITTEN).ok();
+    let time = NaiveDateTime::parse_from_str(field_text(form, name), WRITTEN).ok();
     json!(time.map(|time| instant(moved(form, time, index))))
 }
 
 fn moved(form: &Forms, time: NaiveDateTime, index: u8) -> NaiveDateTime {
-    let days = match written(form, "repeat") {
+    let days = match field_text(form, "repeat") {
         "weekly" => 7,
         "biweekly" => 14,
         "monthly" => return in_months(time, index),

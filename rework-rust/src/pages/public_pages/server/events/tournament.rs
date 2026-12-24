@@ -4,25 +4,18 @@ use runique::{axum::extract::Request, prelude::serde_json::json, prelude::*};
 
 use super::{Header, Notice, notice_of, state_of};
 use crate::{
-    bot::relay::Refusal,
-    common::request::VisitorIp,
-    guild::events::tournament::public_page,
-    pages::{
-        dashboard::{
-            moderation::event_control::{
-                answer::Tournament, tournament_board::Board, tournament_panel::Standings,
-            },
-            shared::{
-                measures::PageTab,
-                route_answers::{path_of, read_answer_or_why},
-                translated_texts::{Texts, text, text_with, texts},
-            },
-        },
-        public_pages::{
-            is_plain,
-            server::{opened, rendered},
-        },
-    },
+    is_plain,
+    server::{open_public_page, rendered},
+};
+use base::{bot::relay::Refusal, common::web::request::VisitorIp};
+use guild_events::tournament::public_page;
+use page_event_control::{
+    answer::Tournament, tournament_board::Board, tournament_panel::Standings,
+};
+use pages_core::dashboard::shared::{
+    answers::route_answers::{path_of, read_answer_or_why},
+    figures::measures::PageTab,
+    writing::translated_texts::{Texts, text, text_with, texts},
 };
 
 const TEMPLATE: &str = "pages/public_server/event_tournament.html";
@@ -102,7 +95,7 @@ pub async fn tournament(
     if !is_plain(&event_id) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let request = match opened(&engine, &guild_id, None, request).await {
+    let request = match open_public_page(&engine, &guild_id, None, request).await {
         Ok(request) => request,
         Err(answer) => return answer,
     };

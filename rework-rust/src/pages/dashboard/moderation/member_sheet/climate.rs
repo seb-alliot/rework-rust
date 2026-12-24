@@ -3,10 +3,10 @@
 use chrono_tz::Tz;
 use runique::prelude::*;
 
-use crate::pages::dashboard::{
-    security::aegis::{emotion_label, points},
-    shared::{
-        charts::spark_within,
+use page_aegis::{emotion_label, points};
+use pages_core::dashboard::shared::{
+    figures::charts::spark_within,
+    writing::{
         local_dates::{LocalDate, Written},
         translated_texts::{number, percent, text},
     },

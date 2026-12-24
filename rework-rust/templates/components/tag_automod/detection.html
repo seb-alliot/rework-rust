@@ -2,7 +2,7 @@
    `tag_detection`: a detection, its own form saved as it changes; its body
    shows while its switch `name` is on. `part`: its name in the address it is sent to.
    `whole`: its answer takes the place of the whole page. #}
-{% component tag_detection(page: string, part: string, cards_form, title: string, description: string, icon: string, name: string, on: bool, locked: bool = false, whole: bool = false) %}
+{% component tag_detection(page: string, part: string, settings_form, title: string, description: string, icon: string, name: string, on: bool, locked: bool = false, whole: bool = false) %}
 <form class="tam-detection"
       id="tag-{{ part }}"
       method="post"
@@ -12,7 +12,7 @@
       hx-select="#tag-{% if whole %}automod{% else %}{{ part }}{% endif %}"
       hx-swap="outerHTML show:none"
       data-submits-on-change>
-    {% form.cards_form.runique_form %}{% form.cards_form.csrf_token %}
+    {% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
     <fieldset class="tam-detection__inner"{% if locked %} disabled{% endif %}>
         <div class="tam-detection__head">
             <span class="tam-detection__icon">{{ <icon name={icon} size={18} /> }}</span>

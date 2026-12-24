@@ -3,7 +3,7 @@
 use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
-use crate::pages::dashboard::layout::page_frame::Overview;
+use pages_core::dashboard::layout::page_frame::Overview;
 
 /// The columns and the rows a block takes at most.
 const LARGEST_SPAN: u8 = 3;
@@ -193,7 +193,7 @@ fn read(saved: &[Value]) -> Vec<Item> {
 
 /// `channels-1-2,pulse-1-1`: blocks asked for with the columns and the rows they
 /// take, by a page laying itself out.
-pub fn asked_for(written: &str) -> Vec<Item> {
+pub fn read_block_list(written: &str) -> Vec<Item> {
     let mut items: Vec<Item> = Vec::new();
     for block in written.split(',') {
         let mut parts = block.split('-');

@@ -6,18 +6,15 @@ use runique::{prelude::*, translation::t};
 use sea_orm::TransactionTrait;
 
 use super::{Doing, enter, note, rows, told};
-use crate::{
-    common::{
-        db::{create_or_change, now, set_if_present},
-        request::JsonBody,
-        response::Failure,
-    },
-    entities::{
-        dashboard_feature_config as settings, dashboard_feature_role_access as role_rule,
-        dashboard_role_access as level_rule, notification_target as target,
-    },
-    guild::access::Own,
+use base::common::{
+    database::db::{create_or_change, now, set_if_present},
+    web::{request::JsonBody, response::Failure},
 };
+use entities::{
+    dashboard_feature_config as settings, dashboard_feature_role_access as role_rule,
+    dashboard_role_access as level_rule, notification_target as target,
+};
+use guild_core::access::Own;
 
 /// The name of the section's line, as the bot writes it.
 const SECTION_NAME: &str = "Absences Staff";
@@ -30,7 +27,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
-    let Some(saved) = saved(db, &member.guild_id).await? else {
+    let Some(saved) = saved_settings(db, &member.guild_id).await? else {
         return Ok(Json(json!({ "config": null })).into_response());
     };
     let id = saved.id.as_str();
@@ -103,7 +100,7 @@ fn levels_in(sent: Option<&Value>) -> Option<Vec<i32>> {
 
 /// `POST /absences/config`: the levels sent replace the rules by level of the
 /// section.
-pub async fn write(
+pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
     JsonBody(body): JsonBody,
@@ -117,7 +114,7 @@ pub async fn write(
 
     // The rules are replaced with the line they hang on, or not at all.
     let transaction = engine.db.begin().await?;
-    let existing = saved(&transaction, guild_id).await?;
+    let existing = saved_settings(&transaction, guild_id).await?;
     let mut metadata = metadata_of(existing);
     if let Some(address) = sent.webhook_url {
         metadata["webhookUrl"] = json!(address);
@@ -188,7 +185,7 @@ pub async fn write_approval(
     let guild_id = member.guild_id.as_str();
 
     let transaction = db.begin().await?;
-    let mut metadata = metadata_of(saved(&transaction, guild_id).await?);
+    let mut metadata = metadata_of(saved_settings(&transaction, guild_id).await?);
     metadata["requireApproval"] = json!(is_required);
     let row = settings::ActiveModel {
         guild_id: Set(guild_id.to_string()),
@@ -214,7 +211,7 @@ pub async fn write_approval(
 }
 
 /// The section's line on the server.
-async fn saved<C: ConnectionTrait>(
+async fn saved_settings<C: ConnectionTrait>(
     db: &C,
     guild_id: &str,
 ) -> Result<Option<settings::Model>, DbErr> {

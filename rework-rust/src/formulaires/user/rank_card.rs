@@ -1,17 +1,15 @@
 //! `PUT /api/user/rank-card`: the look of a member's rank card
-//! (`user::rank_card::write`, which keeps what isn't sent and checks what the
+//! (`user::rank_card::save_rank_card`, which keeps what isn't sent and checks what the
 //! member earned: the background, the decors, the title and the badges).
 use runique::prelude::{
     serde_json::{Value, json},
     *,
 };
 
-use crate::{
-    common::format::strings_in,
-    entities::rank_card_preference,
-    formulaires::shared::{leave_labels_to_page, sent_in_camel_case},
-    user::rank_card::catalogue::{EMOJIS, FONTS, MAX_EMOJIS, USUAL_FONT},
-};
+use super::rank_card_catalogue::{EMOJIS, FONTS, MAX_EMOJIS, USUAL_FONT};
+use base::common::writing::format::strings_in;
+use entities::rank_card_preference;
+use form_shared::{leave_labels_to_page, sent_in_camel_case};
 
 #[form(
     schema = rank_card_preference,
@@ -24,7 +22,7 @@ pub struct RankCard;
 impl RankCard {
     pub const NAME: &'static str = "rank_card";
 
-    /// The card, as `user::rank_card::write` reads it.
+    /// The card, as `user::rank_card::save_rank_card` reads it.
     pub fn sent(&self) -> Value {
         let named = |name: &str| self.cleaned::<String>(name);
         let listed = |name: &str| self.cleaned::<Value>(name).unwrap_or_default();

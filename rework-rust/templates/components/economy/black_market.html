@@ -2,7 +2,7 @@
    `pages/dashboard/economy/server_economy/black_market.rs`. #}
 {% component black_market(market, config, home: string, may_manage: bool, text, @csrf_token: string) %}
 {% set is_on = config.black_market_enabled %}
-{% <sent_form name="black_market_rules" address={home ~ "/blackmarket/save"} id="black-market" guards={true} keeps="yes" checks={true}> %}
+{% <sent_form name="game_settings" address={home ~ "/blackmarket/save"} id="black-market" guards={true} keeps="yes" checks={true}> %}
     <fieldset class="settings-form stack"
               {% if not may_manage %}disabled{% endif %}>
         {% <section_card title={text.eco_bm_title} description={text.eco_bm_desc} icon="moon"> %}

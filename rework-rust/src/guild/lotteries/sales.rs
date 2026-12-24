@@ -1,5 +1,6 @@
 //! `GET /lotteries/{lottery_id}/stats`: what the tickets of a lottery sold:
 //! by hour, by offer, to whom, and for what.
+use runique::prelude::Serialize;
 use std::{cmp::Reverse, collections::BTreeMap};
 
 use runique::prelude::serde_json::{Value, json};
@@ -8,12 +9,12 @@ use runique::prelude::*;
 use super::{
     LOTTERY, LotteryInPath, PICTURE, admins_only, refused_with as refused, stored, with_identity,
 };
-use crate::{
-    common::{format::iso_date, response::Failure},
-    discord::present_members::known_members,
-    entities::{lottery, lottery_purchase as purchase},
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
+use base::{
+    common::{web::response::Failure, writing::format::iso_date},
+    discord::people::present_members::known_members,
 };
+use entities::{lottery, lottery_purchase as purchase};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 const HOUR: i64 = 3600;
 const MOST_BUYERS: usize = 5;
@@ -40,6 +41,45 @@ fn sum_of<K: PartialEq, T: Default>(sums: &mut Vec<(K, T)>, key: K) -> &mut T {
         sums.len() - 1
     });
     &mut sums[at].1
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SalesAnswer<'a> {
+    pub tickets: i64,
+    pub purchases: usize,
+    pub participants: usize,
+    pub timeline: Vec<SalesOfHour>,
+    pub offers: Vec<ListedOffer>,
+    pub top_buyers: Vec<Value>,
+    pub revenue: SalesRevenue<'a>,
+}
+
+#[derive(Serialize)]
+pub struct SalesRevenue<'a> {
+    pub coins: i64,
+    pub items: Vec<ListedSaleItem<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListedSaleItem<'a> {
+    pub item_id: &'a str,
+    pub quantity: i64,
+}
+
+#[derive(Serialize)]
+pub struct ListedOffer {
+    pub offer: Value,
+    pub tickets: i64,
+    pub purchases: i64,
+}
+
+#[derive(Serialize)]
+pub struct SalesOfHour {
+    pub hour: String,
+    pub tickets: i64,
+    pub purchases: i64,
 }
 
 /// `GET /lotteries/{lottery_id}/stats`, from the purchases paid. For
@@ -130,39 +170,44 @@ pub async fn read(
 
     let user_ids: Vec<&str> = buyers.iter().map(|(user_id, _)| *user_id).collect();
     let known = known_members(db, guild_id, &user_ids, PICTURE).await?;
-    let timeline: Vec<Value> = hours
+    let timeline: Vec<_> = hours
         .iter()
         .filter_map(|(hour, sold)| {
             let hour = DateTime::from_timestamp(*hour, 0)?.naive_utc();
-            Some(json!({
-                "hour": iso_date(&hour),
-                "tickets": sold.tickets,
-                "purchases": sold.purchases,
-            }))
+            Some(SalesOfHour {
+                hour: iso_date(&hour),
+                tickets: sold.tickets,
+                purchases: sold.purchases,
+            })
         })
         .collect();
-    let offers: Vec<Value> = offers
+    let offers: Vec<_> = offers
         .into_iter()
-        .map(|(_, (offer, sold))| {
-            json!({ "offer": offer, "tickets": sold.tickets, "purchases": sold.purchases })
+        .map(|(_, (offer, sold))| ListedOffer {
+            offer,
+            tickets: sold.tickets,
+            purchases: sold.purchases,
         })
         .collect();
     let top_buyers: Vec<Value> = buyers
         .iter()
         .map(|(user_id, held)| with_identity(json!({ "tickets": held }), user_id, &known))
         .collect();
-    let items: Vec<Value> = items
+    let items: Vec<_> = items
         .iter()
-        .map(|(item, quantity)| json!({ "itemId": item, "quantity": quantity }))
+        .map(|(item, quantity)| ListedSaleItem {
+            item_id: item,
+            quantity: *quantity,
+        })
         .collect();
-    Ok(Json(json!({
-        "tickets": tickets,
-        "purchases": sales.len(),
-        "participants": participants,
-        "timeline": timeline,
-        "offers": offers,
-        "topBuyers": top_buyers,
-        "revenue": { "coins": coins, "items": items },
-    }))
+    Ok(Json(SalesAnswer {
+        tickets,
+        purchases: sales.len(),
+        participants,
+        timeline,
+        offers,
+        top_buyers,
+        revenue: SalesRevenue { coins, items },
+    })
     .into_response())
 }

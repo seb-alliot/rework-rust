@@ -75,7 +75,7 @@ fn icon_of(emoji: Option<&str>, label: &str, details: &str) -> &'static str {
 }
 
 /// The articles turned on, in their order.
-pub fn offered(rules: &[Rule]) -> Vec<ShownRule> {
+pub fn enabled_rules(rules: &[Rule]) -> Vec<ShownRule> {
     let mut on: Vec<&Rule> = rules.iter().filter(|rule| rule.enabled).collect();
     on.sort_by(|left, right| {
         left.sort_order

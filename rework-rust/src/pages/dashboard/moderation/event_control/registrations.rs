@@ -4,9 +4,9 @@ use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::answer::{Registration, first_name};
-use crate::pages::dashboard::shared::{
-    shown_members::{MemberFiles, ShownMember},
-    translated_texts::{date_and_time, text, text_with},
+use pages_core::dashboard::shared::{
+    people::shown_members::{MemberFiles, ShownMember},
+    writing::translated_texts::{date_and_time, text, text_with},
 };
 
 /// As `event_registrations` of `components/events/registrations.html` takes
@@ -86,7 +86,7 @@ impl Row {
             .form_data
             .as_ref()
             .filter(|form| form.is_object() || form.is_array())
-            .map(written);
+            .map(answer_lines);
         Self {
             seed: registration
                 .seed
@@ -115,7 +115,7 @@ impl Row {
 }
 
 /// The answers as a page writes them: a list is read with commas.
-fn written(form: &Value) -> Vec<Written> {
+fn answer_lines(form: &Value) -> Vec<Written> {
     fn shown(value: &Value) -> String {
         match value {
             Value::Null => String::new(),

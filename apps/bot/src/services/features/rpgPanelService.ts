@@ -39,6 +39,7 @@ import { parseRpgRoute } from '../../handlers/interactionRoutes.js';
 import { applyFirstWinBonus } from './rpg/rpgDailyBonusPolicy.js';
 import { isFirstWinToday } from './rpg/rpgDailyBonusService.js';
 import { embedToV2 } from '../../utils/patchV2.js';
+import { replyOrFollowUp } from '../../utils/interactionResponses.js';
 import { combatHpBar, gaugeBar, gaugeNumber, icon, itemTypeIcon, rarityIcon, RPG_COLORS } from './rpg/rpgIcons.js';
 import {
   asClanWarScope,
@@ -220,7 +221,8 @@ import {
 } from './rpg/rpgCampaignService.js';
 import { trackRpgObjective } from './rpg/rpgObjectiveTracker.js';
 import { isShopItemUnlocked, rpgGuildXpNeeded, type ShopModuleState } from './economyPolicy.js';
-import { lockRpgProfile, takeInventoryQuantity } from './rpg/rpgInventoryWrites.js';
+import type { Prisma } from '@prisma/client';
+import { addInventoryQuantity, lockRpgProfile, takeInventoryQuantity } from './rpg/rpgInventoryWrites.js';
 import { checkPlayerStats } from './rpg/rpgPlayerAdminService.js';
 import { attackRaid, checkRaidAssaultGrant, getRaidPanelState, getRaidState, grantRaidAssaults, RaidError, RaidRefused } from './rpg/rpgRaidService.js';
 import { buildAssaultEmbed, buildRaidEmbed, healthBar, raidRefusalText } from './rpg/rpgRaidPanel.js';
@@ -674,6 +676,7 @@ function heroSlots(
 }
 
 type RpgProfileRow = Awaited<ReturnType<typeof getOrCreateRpgProfile>>;
+type EconomyConfigRow = Awaited<ReturnType<typeof getOrCreateEconomyConfig>>;
 
 /** Page du personnage, commune à la fiche et à l'écran Personnage. */
 function heroPage(
@@ -717,18 +720,17 @@ async function buildHubContainer(
   guildId: string,
   target: User,
   locale: Locale,
-): Promise<{ container: ContainerBuilder; illustration: Buffer | null }> {
-  const profile = await getOrCreateRpgProfile(guildId, target.id);
-  const config = await getOrCreateEconomyConfig(guildId);
-
-  const equippedIds = equippedItemIds(profile);
-  const [equippedItems, activeTitle] = await Promise.all([
-    equippedIds.length > 0 ? prisma.rpgItem.findMany({ where: { id: { in: equippedIds } } }) : Promise.resolve([]),
-    profile.activeTitleId
-      ? prisma.rpgTitle.findUnique({ where: { id: profile.activeTitleId }, select: { name: true, color: true } })
-      : Promise.resolve(null),
+  knownConfig?: EconomyConfigRow,
+): Promise<{ container: ContainerBuilder; illustration: Buffer | null; profile: RpgProfileRow; config: EconomyConfigRow }> {
+  const [profile, config] = await Promise.all([
+    getOrCreateRpgProfile(guildId, target.id),
+    knownConfig ?? getOrCreateEconomyConfig(guildId),
   ]);
-  const itemById = new Map(equippedItems.map((item) => [item.id, item]));
+
+  // Le sac, chargé avec le profil, contient d'ordinaire tout ce qui est porté : seule une
+  // pièce qui n'y figure plus demande une lecture à part.
+  const itemById = new Map(profile.inventory.map(({ item }) => [item.id, item]));
+  const missingIds = equippedItemIds(profile).filter((id) => !itemById.has(id));
 
   // L'équipement est rechargé avec sa progression : c'est elle qui porte la forge et les
   // enchantements, et la fiche doit montrer exactement ce que le combat va utiliser.
@@ -736,8 +738,17 @@ async function buildHubContainer(
   // `loadEffectiveStats` plutôt que `getEffectiveStats` : lui seul charge aussi l'arbre de
   // compétences et le village de guilde. Les oublier ferait afficher à la fiche des
   // statistiques inférieures à celles que le combat emploie réellement.
-  const equipment = await loadEquipment(profile);
-  const stats = await loadEffectiveStats(profile);
+  const worn = loadEquipment(profile);
+  const [missingItems, activeTitle, equipment, stats] = await Promise.all([
+    missingIds.length > 0 ? prisma.rpgItem.findMany({ where: { id: { in: missingIds } } }) : [],
+    profile.activeTitleId
+      ? prisma.rpgTitle.findUnique({ where: { id: profile.activeTitleId }, select: { name: true, color: true } })
+      : null,
+    worn,
+    loadEffectiveStats(profile, worn),
+  ]);
+  for (const item of missingItems) itemById.set(item.id, item);
+
   const rpgClass = getRpgClass(profile.className);
   const xpNeeded = xpRequiredForLevel(profile.level);
   // La fiche affiche les PV plafonnés aux PV max effectifs : déséquiper un objet qui
@@ -806,7 +817,7 @@ async function buildHubContainer(
     container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${notes.join('  ·  ')}`));
   }
 
-  return { container, illustration };
+  return { container, illustration, profile, config };
 }
 
 /**
@@ -966,20 +977,28 @@ export async function buildHubView(
   target: User,
   locale: Locale,
   viewerIsAdmin = false,
+  /** Réglages déjà lus par l'appelant. */
+  knownConfig?: EconomyConfigRow,
 ): Promise<PanelView> {
-  const { container, illustration } = await buildHubContainer(guildId, target, locale);
+  const { container, illustration, profile, config } = await buildHubContainer(guildId, target, locale, knownConfig);
   // Consulter la fiche d'un autre membre est en lecture seule : aucun bouton d'action.
   if (viewer.id !== target.id) {
     return { embeds: [], components: [], container, illustration };
   }
-  const [blackMarket, raid, potions, hunter, rules] = await Promise.all([
-    getBlackMarketState(guildId),
-    getRaidState(guildId),
-    quickDrinkRow(guildId, viewer.id, locale, 'hub'),
-    prisma.rpgProfile.findUnique({ where: { guildId_userId: { guildId, userId: viewer.id } }, select: { trackedMonsterId: true, level: true } }),
-    getRpgRules(guildId),
+  // Le profil et les réglages viennent d'être lus pour la fiche : tout ce qui en dépend les reprend.
+  const rules = rpgRules(config);
+  const [blackMarket, raid, tracked] = await Promise.all([
+    getBlackMarketState(guildId, config),
+    getRaidState(guildId, config),
+    loadTrackedMonster(guildId, viewer.id, profile.trackedMonsterId, profile.level),
   ]);
-  const tracked = hunter ? await loadTrackedMonster(guildId, viewer.id, hunter.trackedMonsterId, hunter.level) : null;
+  const potions = quickDrinkMenu(
+    profile.inventory.filter(({ item }) => item.type === 'POTION'),
+    profile.favoriteItemIds,
+    viewer.id,
+    locale,
+    'hub',
+  );
   if (tracked) {
     container.addTextDisplayComponents(new TextDisplayBuilder().setContent(
       `-# ${icon('rpgSpd')} ${m.rpg_track_hub_note({ name: `${tracked.emoji} ${tracked.name}` }, { locale })}`,
@@ -1209,8 +1228,10 @@ async function buildInventoryView(
   locale: Locale,
   state: BagState = { category: 'all', page: 0 },
 ): Promise<PanelView> {
-  const profile = await getOrCreateRpgProfile(guildId, ownerId);
-  const config = await getOrCreateEconomyConfig(guildId);
+  const [profile, config] = await Promise.all([
+    getOrCreateRpgProfile(guildId, ownerId),
+    getOrCreateEconomyConfig(guildId),
+  ]);
   const inventory = profile.inventory as unknown as LocalInventoryEntry[];
   const [equipment, ownedTitles, copies] = await Promise.all([
     loadEquipment(profile),
@@ -1752,7 +1773,22 @@ async function quickDrinkRow(
     where: { guildId_userId: { guildId, userId: ownerId } },
     select: { favoriteItemIds: true },
   });
-  const favorites = new Set(profile?.favoriteItemIds ?? []);
+  return quickDrinkMenu(entries, profile?.favoriteItemIds ?? [], ownerId, locale, origin, need);
+}
+
+/** Menu des potions à boire, à partir d'une réserve déjà lue. `null` quand elle est vide. */
+function quickDrinkMenu(
+  stock: { item: LocalRpgItem; quantity: number }[],
+  favoriteItemIds: readonly string[],
+  ownerId: string,
+  locale: Locale,
+  origin: QuickDrinkOrigin,
+  need: QuickDrinkNeed = 'any',
+): ActionRowBuilder<StringSelectMenuBuilder> | null {
+  if (stock.length === 0) return null;
+
+  const entries = [...stock];
+  const favorites = new Set(favoriteItemIds);
   const restored = (item: (typeof entries)[number]['item']) =>
     need === 'hp' ? item.hpRestore : need === 'energy' ? item.energyRestore : item.hpRestore + item.energyRestore;
   entries.sort((a, b) =>
@@ -4066,7 +4102,7 @@ async function handleDailyClaim(interaction: ButtonInteraction, guildId: string,
   const result = await claimDaily(guildId, ownerId);
 
   if (!result.success) {
-    await interaction.reply({
+    await replyOrFollowUp(interaction, {
       embeds: [errorEmbed(m.rpg_daily_unavailable_title({}, { locale }), m.rpg_daily_unavailable_desc({ hours: result.remainingHours ?? 0, minutes: result.remainingMinutes ?? 0 }, { locale }))],
       flags: [MessageFlags.Ephemeral],
     });
@@ -4090,7 +4126,7 @@ async function handleFishClaim(interaction: ButtonInteraction, guildId: string, 
 
   if (!result.success) {
     if ('noFish' in result && result.noFish) {
-      await interaction.reply({ embeds: [errorEmbed(m.rpg_fish_empty_title({}, { locale }), m.rpg_fish_empty_desc({}, { locale }))], flags: [MessageFlags.Ephemeral] });
+      await replyOrFollowUp(interaction, { embeds: [errorEmbed(m.rpg_fish_empty_title({}, { locale }), m.rpg_fish_empty_desc({}, { locale }))], flags: [MessageFlags.Ephemeral] });
       return;
     }
     if (!result.cooldown) {
@@ -4098,12 +4134,10 @@ async function handleFishClaim(interaction: ButtonInteraction, guildId: string, 
       return;
     }
     const embed = errorEmbed(m.rpg_fish_cooldown_title({}, { locale }), m.rpg_fish_cooldown_desc({ min: result.remainingMin ?? 0, sec: result.remainingSec ?? 0 }, { locale }));
-    await interaction.reply({ embeds: [embed], flags: [MessageFlags.Ephemeral] });
+    await replyOrFollowUp(interaction, { embeds: [embed], flags: [MessageFlags.Ephemeral] });
     return;
   }
 
-  // Récompenses du carnet et dessin de la prise : Discord n'attend que trois secondes.
-  await interaction.deferUpdate();
   await trackQuest(interaction.client, guildId, ownerId, 'FISH_CAUGHT');
 
   const embed = new EmbedBuilder()
@@ -5288,8 +5322,8 @@ async function awardMonsterTeamPoints(
  * Par écart et non par réécriture : un combat dure plusieurs minutes, et une potion bue
  * entre-temps depuis une autre fenêtre était effacée par les PV mémorisés au début.
  */
-async function settleFightHealth(profileId: string, delta: number, maxHp: number): Promise<void> {
-  await prisma.$executeRaw`
+async function settleFightHealth(tx: Prisma.TransactionClient, profileId: string, delta: number, maxHp: number): Promise<void> {
+  await tx.$executeRaw`
     UPDATE "rpg_profiles"
     SET "health" = GREATEST(1, LEAST(GREATEST("health", ${maxHp}), "health" + ${delta}))
     WHERE "id" = ${profileId}
@@ -5325,7 +5359,7 @@ async function startFightSession(
 ): Promise<void> {
   const config = await getOrCreateEconomyConfig(guildId);
   if (!config.rpgEnabled) {
-    await interaction.reply({ embeds: [errorEmbed(m.rpg_travel_disabled_title({}, { locale }), m.rpg_boss_disabled_desc({}, { locale }))], flags: [MessageFlags.Ephemeral] });
+    await replyOrFollowUp(interaction, { embeds: [errorEmbed(m.rpg_travel_disabled_title({}, { locale }), m.rpg_boss_disabled_desc({}, { locale }))], flags: [MessageFlags.Ephemeral] });
     return;
   }
 
@@ -5338,7 +5372,7 @@ async function startFightSession(
     // Une cible devenue introuvable ou boss ne se traquera plus jamais : la garder ferait
     // réapparaître au hub un bouton qui ne mène qu'à ce refus.
     if (profile.trackedMonsterId === targetMonsterId && (!target || target.isBoss)) await setTrackedMonster(guildId, ownerId, null);
-    await interaction.reply({ embeds: [errorEmbed(m.rpg_hunt_refused_title({}, { locale }), m.rpg_hunt_refused_desc({}, { locale }))], flags: [MessageFlags.Ephemeral] });
+    await replyOrFollowUp(interaction, { embeds: [errorEmbed(m.rpg_hunt_refused_title({}, { locale }), m.rpg_hunt_refused_desc({}, { locale }))], flags: [MessageFlags.Ephemeral] });
     return;
   }
 
@@ -5350,11 +5384,11 @@ async function startFightSession(
   if (target) {
     const tracked = profile.trackedMonsterId ? await findGuildMonsterById(guildId, profile.trackedMonsterId) : null;
     if (!tracked) {
-      await interaction.reply({ embeds: [errorEmbed(m.rpg_hunt_no_track_title({}, { locale }), m.rpg_hunt_no_track_desc({}, { locale }))], flags: [MessageFlags.Ephemeral] });
+      await replyOrFollowUp(interaction, { embeds: [errorEmbed(m.rpg_hunt_no_track_title({}, { locale }), m.rpg_hunt_no_track_desc({}, { locale }))], flags: [MessageFlags.Ephemeral] });
       return;
     }
     if (tracked.id !== target.id) {
-      await interaction.reply({ embeds: [errorEmbed(m.rpg_hunt_not_tracked_title({}, { locale }), m.rpg_hunt_not_tracked_desc({ name: `${tracked.emoji} ${tracked.name}` }, { locale }))], flags: [MessageFlags.Ephemeral] });
+      await replyOrFollowUp(interaction, { embeds: [errorEmbed(m.rpg_hunt_not_tracked_title({}, { locale }), m.rpg_hunt_not_tracked_desc({ name: `${tracked.emoji} ${tracked.name}` }, { locale }))], flags: [MessageFlags.Ephemeral] });
       return;
     }
   }
@@ -5368,7 +5402,7 @@ async function startFightSession(
 
   const remainingMs = remainingCooldownMs(profile.lastBattle, cooldownMs);
   if (remainingMs > 0) {
-    await interaction.reply({ embeds: [errorEmbed(m.rpg_fight_cooldown_title({}, { locale }), m.rpg_fight_cooldown_desc({ wait: formatCooldown(remainingMs) }, { locale }))], flags: [MessageFlags.Ephemeral] });
+    await replyOrFollowUp(interaction, { embeds: [errorEmbed(m.rpg_fight_cooldown_title({}, { locale }), m.rpg_fight_cooldown_desc({ wait: formatCooldown(remainingMs) }, { locale }))], flags: [MessageFlags.Ephemeral] });
     return;
   }
 
@@ -5401,7 +5435,7 @@ async function startFightSession(
   });
 
   if (energySpent.count === 0) {
-    await interaction.reply({ embeds: [errorEmbed(m.rpg_fight_low_energy_title({}, { locale }), m.rpg_fight_low_energy_desc({ energy: profile.energy, cost: energyCost }, { locale }))], flags: [MessageFlags.Ephemeral] });
+    await replyOrFollowUp(interaction, { embeds: [errorEmbed(m.rpg_fight_low_energy_title({}, { locale }), m.rpg_fight_low_energy_desc({ energy: profile.energy, cost: energyCost }, { locale }))], flags: [MessageFlags.Ephemeral] });
     return;
   }
 
@@ -5410,8 +5444,6 @@ async function startFightSession(
     where: { guildId_userId: { guildId, userId: ownerId } },
     data: { energy: { increment: energyCost }, lastBattle: profile.lastBattle },
   }).catch(() => null);
-
-  await interaction.deferUpdate();
 
   const monster = target ?? await findRandomMonster(guildId, profile.level);
   if (!monster) {
@@ -5682,8 +5714,10 @@ async function startFightSession(
       const finalComponents = [...rows, back];
 
       if (reason === 'fled' || reason === 'time') {
-        await prisma.rpgProfile.update({ where: { guildId_userId: { guildId, userId: ownerId } }, data: { lastBattle: lockRelease() } });
-        await settleFightHealth(profile.id, playerHp - startHp, playerMaxHp);
+        await prisma.$transaction(async (tx) => {
+          await tx.rpgProfile.update({ where: { id: profile.id }, data: { lastBattle: lockRelease() } });
+          await settleFightHealth(tx, profile.id, playerHp - startHp, playerMaxHp);
+        });
 
         const embed = reason === 'fled'
           ? new EmbedBuilder()
@@ -5713,6 +5747,7 @@ async function startFightSession(
 
         let itemDropped: string | null = null;
         let itemDropEmoji: string | null = null;
+        let droppedItemId: string | null = null;
 
         const drops = (Array.isArray(monster.drops) ? monster.drops : JSON.parse(String(monster.drops || '[]'))) as { itemName: string; chance: number; emoji?: string; coinBonus?: number }[];
         for (const drop of drops) {
@@ -5722,13 +5757,7 @@ async function startFightSession(
             if (drop.coinBonus) coinsEarned += drop.coinBonus;
 
             const dropItem = await prisma.rpgItem.findFirst({ where: { OR: [{ guildId: null }, { guildId }], name: drop.itemName } });
-            if (dropItem) {
-              await prisma.rpgInventoryItem.upsert({
-                where: { rpgProfileId_itemId: { rpgProfileId: profile.id, itemId: dropItem.id } },
-                update: { quantity: { increment: 1 } },
-                create: { rpgProfileId: profile.id, itemId: dropItem.id, quantity: 1 },
-              });
-            }
+            droppedItemId = dropItem?.id ?? null;
             break;
           }
         }
@@ -5741,21 +5770,25 @@ async function startFightSession(
           coinsEarned = boosted.coins;
         }
 
-        await prisma.rpgProfile.update({
-          where: { guildId_userId: { guildId, userId: ownerId } },
-          data: {
-            balance: { increment: coinsEarned },
-            xp: { increment: xpEarned },
-            totalMonstersKilled: !monster.isBoss ? { increment: 1 } : undefined,
-            totalBossesKilled: monster.isBoss ? { increment: 1 } : undefined,
-            lastBattle: lockRelease(),
-          },
-        });
-
-        await settleFightHealth(profile.id, playerHp - startHp, playerMaxHp);
-
-        await prisma.rpgBattle.create({
-          data: { guildId, userId: ownerId, monsterId: monster.id, monsterName: monster.name, won: true, damageDealt: totalDamageDealt, damageTaken: totalDamageTaken, xpEarned, coinsEarned, itemDropped },
+        // Butin, gains, PV et journal s'écrivent ensemble : un échec en route ne laisse jamais
+        // une victoire payée à moitié.
+        await prisma.$transaction(async (tx) => {
+          await lockRpgProfile(tx, profile.id);
+          if (droppedItemId) await addInventoryQuantity(tx, profile.id, droppedItemId, 1);
+          await tx.rpgProfile.update({
+            where: { id: profile.id },
+            data: {
+              balance: { increment: coinsEarned },
+              xp: { increment: xpEarned },
+              totalMonstersKilled: !monster.isBoss ? { increment: 1 } : undefined,
+              totalBossesKilled: monster.isBoss ? { increment: 1 } : undefined,
+              lastBattle: lockRelease(),
+            },
+          });
+          await settleFightHealth(tx, profile.id, playerHp - startHp, playerMaxHp);
+          await tx.rpgBattle.create({
+            data: { guildId, userId: ownerId, monsterId: monster.id, monsterName: monster.name, won: true, damageDealt: totalDamageDealt, damageTaken: totalDamageTaken, xpEarned, coinsEarned, itemDropped },
+          });
         });
 
         const { checkLevelUp } = await import('./economyService.js');
@@ -5818,8 +5851,10 @@ async function startFightSession(
       if (reason === 'defeat') {
         const xpEarned = Math.floor(monster.xpReward * 0.15);
 
-        await prisma.rpgProfile.update({ where: { guildId_userId: { guildId, userId: ownerId } }, data: { health: 1, xp: { increment: xpEarned }, lastBattle: lockRelease() } });
-        await prisma.rpgBattle.create({ data: { guildId, userId: ownerId, monsterId: monster.id, monsterName: monster.name, won: false, damageDealt: totalDamageDealt, damageTaken: totalDamageTaken, xpEarned, coinsEarned: 0, itemDropped: null } });
+        await prisma.$transaction([
+          prisma.rpgProfile.update({ where: { id: profile.id }, data: { health: 1, xp: { increment: xpEarned }, lastBattle: lockRelease() } }),
+          prisma.rpgBattle.create({ data: { guildId, userId: ownerId, monsterId: monster.id, monsterName: monster.name, won: false, damageDealt: totalDamageDealt, damageTaken: totalDamageTaken, xpEarned, coinsEarned: 0, itemDropped: null } }),
+        ]);
 
         const defeatEmbed = new EmbedBuilder()
           .setTitle(m.rpg_fight_defeat_title({ emoji: monster.emoji, name: monster.name }, { locale }))
@@ -6010,10 +6045,7 @@ async function handleBossSelect(
   bossId: string,
 ): Promise<void> {
   const key = `${guildId}:${ownerId}`;
-  if (bossFightsInFlight.has(key)) {
-    await interaction.deferUpdate().catch(() => null);
-    return;
-  }
+  if (bossFightsInFlight.has(key)) return;
   bossFightsInFlight.add(key);
   try {
     await runBossFight(interaction, guildId, ownerId, locale, bossId);
@@ -6035,18 +6067,20 @@ async function runBossFight(
     return;
   }
 
-  const config = await getOrCreateEconomyConfig(guildId);
-  const profile = await getOrCreateRpgProfile(guildId, ownerId);
+  const [profile, config] = await Promise.all([
+    getOrCreateRpgProfile(guildId, ownerId),
+    getOrCreateEconomyConfig(guildId),
+  ]);
   const cooldownMs = bossCooldownMs(config);
 
   const remainingMs = remainingCooldownMs(profile.lastBossBattle, cooldownMs);
   if (remainingMs > 0) {
-    await interaction.reply({ embeds: [errorEmbed(m.rpg_boss_cooldown_title({}, { locale }), m.rpg_boss_cooldown_desc({ wait: formatCooldown(remainingMs) }, { locale }))], flags: [MessageFlags.Ephemeral] });
+    await replyOrFollowUp(interaction, { embeds: [errorEmbed(m.rpg_boss_cooldown_title({}, { locale }), m.rpg_boss_cooldown_desc({ wait: formatCooldown(remainingMs) }, { locale }))], flags: [MessageFlags.Ephemeral] });
     return;
   }
 
   if (profile.level < boss.level) {
-    await interaction.reply({ embeds: [errorEmbed(m.rpg_boss_low_level_title({}, { locale }), m.rpg_boss_low_level_desc({ level: boss.level, myLevel: profile.level }, { locale }))], flags: [MessageFlags.Ephemeral] });
+    await replyOrFollowUp(interaction, { embeds: [errorEmbed(m.rpg_boss_low_level_title({}, { locale }), m.rpg_boss_low_level_desc({ level: boss.level, myLevel: profile.level }, { locale }))], flags: [MessageFlags.Ephemeral] });
     return;
   }
   if (profile.energy < BOSS_ENERGY_COST) {
@@ -6071,7 +6105,7 @@ async function runBossFight(
     if (lastWin) {
       const remainingMs = respawnMs - (Date.now() - lastWin.createdAt.getTime());
       if (remainingMs > 0) {
-        await interaction.reply({
+        await replyOrFollowUp(interaction, {
           embeds: [errorEmbed(
             m.rpg_boss_respawn_title({}, { locale }),
             m.rpg_boss_respawn_desc({
@@ -6103,11 +6137,9 @@ async function runBossFight(
     data: { energy: { decrement: BOSS_ENERGY_COST }, lastBossBattle: battleLockedAt },
   });
   if (energySpent.count === 0) {
-    await interaction.reply({ embeds: [errorEmbed(m.rpg_boss_low_energy_title({}, { locale }), m.rpg_boss_low_energy_desc({ energy: profile.energy }, { locale }))], flags: [MessageFlags.Ephemeral] });
+    await replyOrFollowUp(interaction, { embeds: [errorEmbed(m.rpg_boss_low_energy_title({}, { locale }), m.rpg_boss_low_energy_desc({ energy: profile.energy }, { locale }))], flags: [MessageFlags.Ephemeral] });
     return;
   }
-
-  await interaction.deferUpdate();
 
   let result;
   try {
@@ -6828,8 +6860,10 @@ async function buildQuestsView(client: Client, guildId: string, ownerId: string,
  * existe vraiment.
  */
 async function buildPayView(guildId: string, ownerId: string, locale: Locale): Promise<PanelView> {
-  const profile = await getOrCreateRpgProfile(guildId, ownerId);
-  const config = await getOrCreateEconomyConfig(guildId);
+  const [profile, config] = await Promise.all([
+    getOrCreateRpgProfile(guildId, ownerId),
+    getOrCreateEconomyConfig(guildId),
+  ]);
 
   const embed = new EmbedBuilder()
     .setTitle(`${icon('rpgPay')} ${m.rpg_hub_pay_modal_title({}, { locale })}`)
@@ -8054,15 +8088,15 @@ async function renderSection(
  */
 const DEFERRED_BUTTON_ACTIONS = new Set([
   'nav', 'shopbuy', 'shopopen', 'invopen', 'bestopen', 'itemopen', 'invtoggle', 'invuse2', 'invsell', 'invsalvage', 'invfav', 'sellloot',
-  'work', 'allocstat', 'upgrade', 'enchantapply', 'dest', 'choice', 'dgenter', 'dgfight', 'dgleave', 'track', 'untrack',
+  'daily', 'fish', 'fight', 'hunt', 'bossfight', 'work', 'allocstat', 'upgrade', 'enchantapply', 'dest', 'choice', 'dgenter', 'dgfight', 'dgleave', 'track', 'untrack',
   'guildjoinid', 'guildleaveask', 'guildleaveyes', 'guildleaveno', 'skillrespec', 'paymodal',
 ]);
 
-/** Fenêtres de saisie qui reviennent à la fiche de guilde. */
-const DEFERRED_MODAL_ACTIONS = new Set(['guildcreatesubmit', 'guildjoinsubmit', 'guilddepositsubmit', 'guildeditsubmit']);
+/** Fenêtres de saisie qui écrivent en base avant de redessiner le panneau. */
+const DEFERRED_MODAL_ACTIONS = new Set(['paysubmit', 'sellsubmit', 'guildcreatesubmit', 'guildjoinsubmit', 'guilddepositsubmit', 'guildeditsubmit']);
 
 const DEFERRED_SELECT_ACTIONS = new Set([
-  'navsel', 'invcat', 'invtoggleselect', 'shopitem', 'shopcat', 'bmbuy', 'craft', 'bestfilter',
+  'navsel', 'bossselect', 'invcat', 'invtoggleselect', 'shopitem', 'shopcat', 'bmbuy', 'craft', 'bestfilter',
   'enchantpick', 'enchantremove', 'skillbuy', 'classselect', 'villagebuild', 'guildview', 'warscope',
   'quickdrink', 'titleselect', 'look', 'itembookcat', 'itembooksrc', 'arenafight',
 ]);

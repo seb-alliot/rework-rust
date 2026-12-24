@@ -12,24 +12,24 @@ use runique::{
     },
 };
 
-use super::{Asked, Section, done, refusal};
-use crate::cache::shared_with_bot::forget_server_at_once;
-use crate::common::{request::JsonBody, response::Failure};
-use crate::discord::server;
-use crate::formulaires::{
-    management_center::{AccessRules, Holders, SectionLine, SharedSettings, WrittenSection},
-    server_settings::{BotLanguage, TimeZone},
+use super::{Asked, Section, refusal, show_page_again};
+use base::{
+    cache::shared_with_bot::forget_server_at_once,
+    common::web::{request::JsonBody, response::Failure},
+    discord::server_content::server,
 };
-use crate::guild::{journal, notifications::feature_settings::is_listed, settings, timezone};
-use crate::pages::dashboard::{
-    configuration::modules::apply_sent_preset,
-    shared::{
-        htmx_forms::{refused, why_refused},
-        member_visit::Visit,
-        refusal_texts,
-        route_answers::read_long_answer_or_say,
-        translated_texts::text,
-    },
+use formulaires::{
+    management_center::{AccessRules, Holders, SectionLine, WrittenSection},
+    server_settings::{BotLanguage, GeneralSettings, TimeZone},
+};
+use guild_core::{journal, notifications::feature_settings::is_listed, timezone};
+use guild_settings as settings;
+use page_modules::apply_sent_preset;
+use pages_core::dashboard::shared::{
+    answers::{refusal_texts, route_answers::read_long_answer_or_say},
+    forms::htmx_forms::{accepted, refused},
+    page::member_visit::Visit,
+    writing::translated_texts::text,
 };
 
 type AskedPage = Result<Query<Asked>, QueryRejection>;
@@ -47,7 +47,7 @@ pub async fn save_language(
         // None is that of the Discord server.
         let body = json!({ "language": form.cleaned::<String>("language") });
         let answer = visit.send_to_bot(Method::PATCH, "/language", &body).await;
-        answer.map_err(|why| Failure::refused(why.status, &refusal_texts::why(why)))
+        answer.map_err(|why| Failure::refused(why.status, &refusal_texts::refusal_text(why)))
     };
     let written = written.await.map(|_| ());
     answer(&engine, &visit, request, Section::Apercu, asked, written).await
@@ -63,8 +63,8 @@ pub async fn save_timezone(
     let written = async {
         let form = accepted::<TimeZone>(&request, TimeZone::NAME).await?;
         let body = json!({ "timezone": form.cleaned::<String>("timezone") });
-        let write = timezone::write(visit.engine(), visit.member.clone(), JsonBody(body));
-        said_by(write).await
+        let write = timezone::save_timezone(visit.engine(), visit.member.clone(), JsonBody(body));
+        result_of_write(write).await
     };
     let written = written.await;
     answer(&engine, &visit, request, Section::Apercu, asked, written).await
@@ -78,9 +78,14 @@ pub async fn save_settings(
     request: Page,
 ) -> Result<Response, Failure> {
     let written = async {
-        let form = accepted::<SharedSettings>(&request, SharedSettings::NAME).await?;
+        let form = accepted::<GeneralSettings>(&request, GeneralSettings::NAME).await?;
         let body = JsonBody(form.changes());
-        said_by(settings::write(visit.engine(), visit.member.clone(), body)).await
+        result_of_write(settings::save_settings(
+            visit.engine(),
+            visit.member.clone(),
+            body,
+        ))
+        .await
     };
     let written = written.await;
     answer(&engine, &visit, request, Section::Salons, asked, written).await
@@ -140,7 +145,9 @@ async fn write_rights(engine: &AEngine, visit: &Visit, request: &Page) -> Result
         _ => true,
     };
     let transaction = request.db_atomic().await?;
-    let written = form.write(&transaction, guild_id, may_hold).await?;
+    let written = form
+        .write(&transaction, guild_id, is_listed, may_hold)
+        .await?;
     transaction.commit().await?;
     if written.is_empty() {
         return Ok(());
@@ -173,16 +180,8 @@ pub async fn apply_preset(
     answer(&engine, &visit, request, Section::Acces, asked, written).await
 }
 
-/// The form `F` as it was sent, or why it is refused.
-async fn accepted<F: RuniqueForm>(request: &Page, name: &'static str) -> Result<F, Failure> {
-    match ValidationForm::try_form(request.form::<F>(name), request).await {
-        Ok(form) => Ok(form.into_form()),
-        Err(form) => Err(why_refused(form.forms())),
-    }
-}
-
 /// What one of our routes answers to a write.
-async fn said_by(write: impl Future<Output = impl IntoResponse>) -> Result<(), Failure> {
+async fn result_of_write(write: impl Future<Output = impl IntoResponse>) -> Result<(), Failure> {
     let written = read_long_answer_or_say::<Value>(write).await;
     written.map(|_| ()).map_err(refusal)
 }
@@ -209,7 +208,7 @@ async fn answer(
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
     match written {
-        Ok(()) => done(engine, visit, request, section, &asked).await,
+        Ok(()) => show_page_again(engine, visit, request, section, &asked).await,
         Err(failure) => {
             let back = asked.address(section, visit.guild_id());
             Ok(refused(&request, failure, &back).await)

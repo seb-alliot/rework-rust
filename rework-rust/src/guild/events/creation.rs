@@ -7,24 +7,27 @@ use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_orm::ActiveValue;
 
 use super::{EVENTS, seasonal_settings};
-use crate::{
-    bot::relay::forward_to_bot,
+use base::{
+    bot::{
+        relay::forward_to_bot,
+        told::live_updates::{self, tell_pages},
+    },
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::short_id,
-        request::json_and_request,
-        response::{Failure, refused_by_rule},
-        sent_values::{date_in, is_truthy, text},
-        whole_row::whole_row,
+        database::{db::short_id, whole_row::whole_row},
+        web::{
+            request::json_and_request,
+            response::{Failure, refused_by_rule},
+            sent_values::{date_in, is_truthy, text},
+        },
     },
-    discord::channels,
-    entities::{
-        custom_form as form,
-        event::{ActiveModel, EventType, Model},
-    },
-    guild::{access::InGuild, features::sections::Sections, network::data_server},
-    routes::bot_rust::live_updates::{self, tell_pages},
+    discord::server_content::channels,
 };
+use entities::{
+    custom_form as form,
+    event::{ActiveModel, EventType, Model},
+};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
 /// What the publication reads again, kept as it is sent.
 const KEPT_SETTINGS: [&str; 5] = [
@@ -35,7 +38,7 @@ const KEPT_SETTINGS: [&str; 5] = [
     "reminderMinutes",
 ];
 
-fn wrong(key: &str) -> Failure {
+fn bad_request(key: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &t(key))
 }
 
@@ -51,7 +54,7 @@ pub async fn create(
         Err(refusal) => return Ok(refusal),
     };
     if text(sent.get("title")).is_empty() {
-        return Err(wrong("api.event_title_missing"));
+        return Err(bad_request("api.event_title_missing"));
     }
     check_channels(guild_id, &sent).await?;
     let kind = kind_in(&sent)?;
@@ -108,7 +111,7 @@ async fn check_channels(guild_id: &str, sent: &Value) -> Result<(), Failure> {
         if let Some(id) = id.filter(|id| !id.is_empty())
             && !channels::is_of_server(id, guild_id).await?
         {
-            return Err(wrong("api.event_channel_not_found"));
+            return Err(bad_request("api.event_channel_not_found"));
         }
     }
     Ok(())
@@ -124,7 +127,7 @@ async fn check_form(db: &ADb, data_id: &str, row: &ActiveModel) -> Result<(), Fa
         .count(db)
         .await?;
     if found == 0 {
-        return Err(wrong("api.custom_form_not_found"));
+        return Err(bad_request("api.custom_form_not_found"));
     }
     Ok(())
 }
@@ -135,7 +138,7 @@ fn kind_in(sent: &Value) -> Result<EventType, Failure> {
         .ok()
         // It also reads the names the kinds have in Rust.
         .filter(|kind| kind.db_value() == name)
-        .ok_or_else(|| wrong("api.event_type_invalid"))
+        .ok_or_else(|| bad_request("api.event_type_invalid"))
 }
 
 /// A text left out or `null` is none.
@@ -143,7 +146,7 @@ fn optional(sent: &Value, name: &str) -> Result<Option<String>, Failure> {
     match sent.get(name) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(text)) => Ok(Some(text.clone())),
-        Some(_) => Err(wrong("api.payload_invalid")),
+        Some(_) => Err(bad_request("api.payload_invalid")),
     }
 }
 
@@ -176,7 +179,7 @@ fn announced(sent: &Value, row: ActiveModel) -> Result<ActiveModel, Failure> {
         None => None,
         Some(start) => {
             let start = start.as_str().filter(|start| date_in(start).is_some());
-            let start = start.ok_or_else(|| wrong("api.event_start_unreadable"))?;
+            let start = start.ok_or_else(|| bad_request("api.event_start_unreadable"))?;
             Some(start.to_string())
         }
     };

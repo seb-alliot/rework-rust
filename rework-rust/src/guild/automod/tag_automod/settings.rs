@@ -1,311 +1,96 @@
 //! The settings of the server, as the page of the tags writes them
-//! (`pages::dashboard::security::tag_automod`). Each one sent is read by
-//! itself: a value it doesn't accept is left out, the others are saved.
-use std::ops::RangeInclusive;
-
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::prelude::*;
-
-use super::{
-    MILDEST_ACTION, SANCTION_MINUTES, action, discord_id, note, one_of, tell_changed, whole,
-    whole_or_none,
+//! (`pages::dashboard::security::tag_automod`).
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
-use crate::{
+use sea_orm::TransactionTrait;
+
+use super::{note, tell_changed};
+use crate::formulaires::{TagAutomodSettings, tag_sanctions::MILDEST_ACTION};
+use base::{
     cache::shared_with_bot::forget_server_at_once,
     common::{
-        db::create_or_change,
-        format::{iso_date, merged},
-        response::Failure,
-        sent_values::{length, text},
+        database::db::create_or_change,
+        web::response::Failure,
+        writing::format::{iso_date, merged},
     },
-    entities::tag_automod_config::{ActiveModel, Column, Model},
-    guild::access::InGuild,
 };
+use entities::tag_automod_config::{ActiveModel, Column, Model};
+use form_shared::{save_in_row, settings_parts::names_saved, why_refused};
+use guild_core::access::InGuild;
 
-/// The roles, and the members, a server can exempt.
-const MOST_EXEMPTED: usize = 100;
-/// The tags a server can take out of Kotbo's lists.
-const MOST_EXCLUDED: usize = 100;
-/// A server tag is four characters at most on Discord.
-pub(super) const LONGEST_TAG: usize = 4;
-
-/// The lists of tags Kotbo keeps, by what they stand for.
-const CATEGORIES: [&str; 4] = ["HATE", "ANTISEMITISM", "EXTREMISM", "POLITICS"];
-const WAVE_MODES: [&str; 2] = ["ADAPTIVE", "FIXED"];
-const WAVE_PRESETS: [&str; 3] = ["SOFT", "NORMAL", "STRICT"];
-const NEW_ACCOUNT_SCOPES: [&str; 2] = ["ANY", "UNKNOWN"];
-
-/// How a setting is read from what was sent, and where it is written.
-enum Setting {
-    Switch(fn(&mut ActiveModel, bool)),
-    Whole(RangeInclusive<i32>, fn(&mut ActiveModel, i32)),
-    /// How long a sanction lasts; `null` leaves it to the bot.
-    Minutes(fn(&mut ActiveModel, Option<i32>)),
-    Action(fn(&mut ActiveModel, String)),
-    OneOf(&'static [&'static str], fn(&mut ActiveModel, String)),
-    DiscordIds(fn(&mut ActiveModel, Vec<String>)),
-    AlertChannel,
-    Categories,
-    ExcludedTags,
-}
-
-/// Every setting by the name the dashboard sends, in the order the journal
-/// lists them.
-static SETTINGS: [(&str, Setting); 38] = [
-    ("enabled", Setting::Switch(|row, on| row.enabled = Set(on))),
-    (
-        "testMode",
-        Setting::Switch(|row, on| row.test_mode = Set(on)),
-    ),
-    ("onJoin", Setting::Switch(|row, on| row.on_join = Set(on))),
-    (
-        "onTagChange",
-        Setting::Switch(|row, on| row.on_tag_change = Set(on)),
-    ),
-    (
-        "exemptRoleIds",
-        Setting::DiscordIds(|row, ids| row.exempt_role_ids = Set(Some(ids))),
-    ),
-    (
-        "exemptUserIds",
-        Setting::DiscordIds(|row, ids| row.exempt_user_ids = Set(Some(ids))),
-    ),
-    ("alertChannelId", Setting::AlertChannel),
-    (
-        "allowlistOnly",
-        Setting::Switch(|row, on| row.allowlist_only = Set(on)),
-    ),
-    (
-        "allowlistAction",
-        Setting::Action(|row, action| row.allowlist_action = Set(action)),
-    ),
-    (
-        "allowlistDurationMin",
-        Setting::Minutes(|row, minutes| row.allowlist_duration_min = Set(minutes)),
-    ),
-    (
-        "sharedListEnabled",
-        Setting::Switch(|row, on| row.shared_list_enabled = Set(on)),
-    ),
-    (
-        "sharedListAction",
-        Setting::Action(|row, action| row.shared_list_action = Set(action)),
-    ),
-    (
-        "sharedListDurationMin",
-        Setting::Minutes(|row, minutes| row.shared_list_duration_min = Set(minutes)),
-    ),
-    ("presetCategories", Setting::Categories),
-    (
-        "presetAction",
-        Setting::Action(|row, action| row.preset_action = Set(action)),
-    ),
-    (
-        "presetDurationMin",
-        Setting::Minutes(|row, minutes| row.preset_duration_min = Set(minutes)),
-    ),
-    ("presetExcluded", Setting::ExcludedTags),
-    (
-        "waveEnabled",
-        Setting::Switch(|row, on| row.wave_enabled = Set(on)),
-    ),
-    (
-        "waveMode",
-        Setting::OneOf(&WAVE_MODES, |row, mode| row.wave_mode = Set(mode)),
-    ),
-    (
-        "wavePreset",
-        Setting::OneOf(&WAVE_PRESETS, |row, preset| row.wave_preset = Set(preset)),
-    ),
-    (
-        "waveThreshold",
-        Setting::Whole(2..=100, |row, members| row.wave_threshold = Set(members)),
-    ),
-    (
-        "waveWindowSec",
-        Setting::Whole(10..=3600, |row, seconds| row.wave_window_sec = Set(seconds)),
-    ),
-    (
-        "waveAction",
-        Setting::Action(|row, action| row.wave_action = Set(action)),
-    ),
-    (
-        "waveDurationMin",
-        Setting::Minutes(|row, minutes| row.wave_duration_min = Set(minutes)),
-    ),
-    (
-        "waveBlockHours",
-        Setting::Whole(0..=24 * 30, |row, hours| row.wave_block_hours = Set(hours)),
-    ),
-    (
-        "waveReportFleet",
-        Setting::Switch(|row, on| row.wave_report_fleet = Set(on)),
-    ),
-    (
-        "newAccountEnabled",
-        Setting::Switch(|row, on| row.new_account_enabled = Set(on)),
-    ),
-    (
-        "newAccountDays",
-        Setting::Whole(1..=365, |row, days| row.new_account_days = Set(days)),
-    ),
-    (
-        "newAccountScope",
-        Setting::OneOf(&NEW_ACCOUNT_SCOPES, |row, scope| {
-            row.new_account_scope = Set(scope)
-        }),
-    ),
-    (
-        "newAccountAction",
-        Setting::Action(|row, action| row.new_account_action = Set(action)),
-    ),
-    (
-        "newAccountDurationMin",
-        Setting::Minutes(|row, minutes| row.new_account_duration_min = Set(minutes)),
-    ),
-    (
-        "massAdoptEnabled",
-        Setting::Switch(|row, on| row.mass_adopt_enabled = Set(on)),
-    ),
-    (
-        "massAdoptThreshold",
-        Setting::Whole(2..=100, |row, members| {
-            row.mass_adopt_threshold = Set(members)
-        }),
-    ),
-    (
-        "massAdoptWindowMin",
-        Setting::Whole(1..=24 * 60, |row, minutes| {
-            row.mass_adopt_window_min = Set(minutes)
-        }),
-    ),
-    (
-        "massAdoptAction",
-        Setting::Action(|row, action| row.mass_adopt_action = Set(action)),
-    ),
-    (
-        "impersonationEnabled",
-        Setting::Switch(|row, on| row.impersonation_enabled = Set(on)),
-    ),
-    (
-        "impersonationAction",
-        Setting::Action(|row, action| row.impersonation_action = Set(action)),
-    ),
-    (
-        "impersonationDurationMin",
-        Setting::Minutes(|row, minutes| row.impersonation_duration_min = Set(minutes)),
-    ),
-];
-
-impl Setting {
-    /// Writes `value` in `row`; `false` when the setting doesn't accept it.
-    fn write(&self, value: &Value, row: &mut ActiveModel) -> bool {
-        let written = match self {
-            Self::Switch(write) => value.as_bool().map(|on| write(row, on)),
-            Self::Whole(limits, write) => whole(value, limits).map(|number| write(row, number)),
-            Self::Minutes(write) => {
-                whole_or_none(value, &SANCTION_MINUTES).map(|minutes| write(row, minutes))
-            }
-            Self::Action(write) => action(value).map(|action| write(row, action.to_string())),
-            Self::OneOf(choices, write) => {
-                one_of(value, choices).map(|choice| write(row, choice.to_string()))
-            }
-            Self::DiscordIds(write) => value.as_array().map(|sent| write(row, discord_ids(sent))),
-            Self::AlertChannel => alert_channel(value).map(|channel| {
-                row.alert_channel_id = Set(channel);
-            }),
-            Self::Categories => value.as_array().map(|sent| {
-                row.preset_categories = Set(Some(categories(sent)));
-            }),
-            Self::ExcludedTags => value.as_array().map(|sent| {
-                row.preset_excluded = Set(Some(tags(sent)));
-            }),
-        };
-        written.is_some()
-    }
-}
-
-/// The Discord identifiers of a list, each once.
-fn discord_ids(sent: &[Value]) -> Vec<String> {
-    let mut ids: Vec<String> = Vec::new();
-    for id in sent.iter().filter_map(discord_id) {
-        if ids.len() < MOST_EXEMPTED && !ids.iter().any(|kept| kept == id) {
-            ids.push(id.to_string());
-        }
-    }
-    ids
-}
-
-/// `null` sends the alerts back to the server's log channel.
-fn alert_channel(value: &Value) -> Option<Option<String>> {
-    if value.is_null() {
-        Some(None)
-    } else {
-        discord_id(value).map(|id| Some(id.to_string()))
-    }
-}
-
-fn categories(sent: &[Value]) -> Vec<String> {
-    let mut kept: Vec<String> = Vec::new();
-    for category in sent.iter().filter_map(|value| one_of(value, &CATEGORIES)) {
-        if !kept.iter().any(|known| known == category) {
-            kept.push(category.to_string());
-        }
-    }
-    kept
-}
-
-/// The tags of a list as Discord shows them: in capitals, each once, none
-/// longer than a tag can be.
-fn tags(sent: &[Value]) -> Vec<String> {
-    let mut kept: Vec<String> = Vec::new();
-    for tag in sent.iter().filter(|value| value.is_string()) {
-        let tag = text(Some(tag)).to_uppercase();
-        let fits = !tag.is_empty() && length(&tag) <= LONGEST_TAG;
-        if fits && !kept.contains(&tag) {
-            kept.push(tag);
-        }
-    }
-    kept.truncate(MOST_EXCLUDED);
-    kept
-}
-
-/// Writes the settings `sent` names. Whoever calls it has checked the rights of
-/// the member.
-pub async fn change(
+/// Saves the part of the settings the page `sent`. Whoever calls it has checked the
+/// rights of the member, as for `change`.
+pub async fn save_sent(
     engine: &AEngine,
     member: &InGuild,
-    sent: &Map<String, Value>,
+    mut sent: TagAutomodSettings,
+    request: &Page,
 ) -> Result<(), Failure> {
-    let db = &engine.db;
     // The settings name channels and roles of this server: they stay its own
     // in a network.
     let guild_id = member.guild_id.as_str();
-    let mut row = ActiveModel {
+    save_in_row(
+        sent.forms_mut(),
+        TagAutomodSettings::NAME,
+        "guild_id",
+        guild_id,
+    );
+    let form = match ValidationForm::try_form(sent, request).await {
+        Ok(form) => form,
+        Err(form) => return Err(why_refused(form.forms())),
+    };
+    let written = names_saved::<TagAutomodSettings>(form.forms()).join(", ");
+
+    // `save` changes a row: it is made for a server that never saved any.
+    let transaction = engine.db.begin().await?;
+    let row = ActiveModel {
         guild_id: Set(guild_id.to_string()),
         ..Default::default()
     };
-    let mut written = Vec::new();
-    for (name, setting) in &SETTINGS {
-        let is_written = sent
-            .get(*name)
-            .is_some_and(|value| setting.write(value, &mut row));
-        if is_written {
-            written.push(*name);
-        }
+    create_or_change(&transaction, row, &[Column::GuildId]).await?;
+    if let Err(form) = Box::pin(form.save(&transaction)).await {
+        return Err(why_refused(form.forms()));
     }
-
-    create_or_change(db, row, &[Column::GuildId]).await?;
-
-    let details = format!("Champs : {}", written.join(", "));
-    note(db, member, "Réglages de l'automod des tags", &details).await;
-    forget_server_at_once(engine, &member.guild_id).await;
-    tell_changed(guild_id);
+    transaction.commit().await?;
+    finish(engine, member, &written).await;
     Ok(())
 }
 
+/// Writes the settings of `row`, those of a button; `written` names them for the
+/// journal.
+pub async fn change(
+    engine: &AEngine,
+    member: &InGuild,
+    mut row: ActiveModel,
+    written: &str,
+) -> Result<(), Failure> {
+    row.guild_id = Set(member.guild_id.clone());
+    create_or_change(&engine.db, row, &[Column::GuildId]).await?;
+    finish(engine, member, written).await;
+    Ok(())
+}
+
+/// Tells the journal and the bot.
+async fn finish(engine: &AEngine, member: &InGuild, written: &str) {
+    let details = format!("Champs : {written}");
+    note(
+        &engine.db,
+        member,
+        "Réglages de l'automod des tags",
+        &details,
+    )
+    .await;
+    forget_server_at_once(engine, &member.guild_id).await;
+    tell_changed(&member.guild_id);
+}
+
 /// The settings of a server that never saved any.
-pub(super) fn usual() -> Value {
+pub(super) fn usual_settings() -> Value {
     merged([
         json!({
             "enabled": false,
@@ -352,7 +137,7 @@ pub(super) fn usual() -> Value {
     ])
 }
 
-pub(super) fn shown(config: Model) -> Value {
+pub(super) fn settings_as_json(config: Model) -> Value {
     merged([
         json!({
             "guildId": config.guild_id,

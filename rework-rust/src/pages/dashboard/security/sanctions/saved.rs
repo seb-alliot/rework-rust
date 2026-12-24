@@ -103,11 +103,11 @@ pub struct Tier {
     pub level: i64,
     pub action: String,
     pub duration_seconds: Option<i64>,
-    #[serde(default = "one")]
+    #[serde(default = "default_one")]
     pub weight: i64,
     pub custom_reason: Option<String>,
 }
 
-fn one() -> i64 {
+fn default_one() -> i64 {
     1
 }

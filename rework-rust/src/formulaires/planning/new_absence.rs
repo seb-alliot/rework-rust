@@ -5,8 +5,9 @@ use runique::prelude::{
     *,
 };
 
-use super::{plain_fields, repetition::time_sent};
-use crate::formulaires::shared::settings_parts::written;
+use super::repetition::time_sent;
+use form_shared::sent_columns::as_typed;
+use form_shared::settings_parts::field_text;
 
 const FIELDS: [&str; 5] = ["startDate", "endDate", "reason", "type", "superiorUserId"];
 
@@ -26,9 +27,9 @@ impl NewAbsence {
             "confirmIndefinite": false,
             "startDate": time_sent(&self.form, "startDate", 0, instant),
             "endDate": time_sent(&self.form, "endDate", 0, instant),
-            "reason": written(&self.form, "reason"),
-            "type": written(&self.form, "type"),
-            "superiorUserId": written(&self.form, "superiorUserId"),
+            "reason": field_text(&self.form, "reason"),
+            "type": field_text(&self.form, "type"),
+            "superiorUserId": field_text(&self.form, "superiorUserId"),
         })
     }
 }
@@ -37,7 +38,7 @@ impl FormAccess for NewAbsence {
     impl_form_access!();
 
     fn register_fields(form: &mut Forms) {
-        plain_fields(form, &FIELDS);
+        as_typed(form, &FIELDS);
     }
 }
 

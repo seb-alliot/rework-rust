@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use crate::formulaires::shared::settings_parts::written;
+use form_shared::settings_parts::field_text;
 
 const CATEGORY: &str = "category";
 const TITLE: &str = "title";
@@ -22,9 +22,9 @@ impl ManagerNote {
 
     pub fn sent(&self) -> Value {
         json!({
-            "category": written(&self.form, CATEGORY),
-            "title": written(&self.form, TITLE),
-            "content": written(&self.form, CONTENT),
+            "category": field_text(&self.form, CATEGORY),
+            "title": field_text(&self.form, TITLE),
+            "content": field_text(&self.form, CONTENT),
         })
     }
 }

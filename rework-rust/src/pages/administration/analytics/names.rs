@@ -1,14 +1,12 @@
 //! What the pages, the tabs and the modules counted by the statistics are
 //! called: they are counted by their address and their key.
-use crate::{
-    guild::modules,
-    pages::dashboard::{
-        layout::{
-            page_tabs::tabs_of,
-            side_menu::{Declared, declared},
-        },
-        shared::translated_texts::text,
+use guild_core::modules;
+use pages_core::dashboard::{
+    layout::{
+        page_tabs::tabs_of,
+        side_menu::{Declared, declared},
     },
+    shared::writing::translated_texts::text,
 };
 
 /// The commands of no module.

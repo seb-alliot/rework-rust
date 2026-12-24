@@ -7,11 +7,9 @@ mod texts;
 use runique::{axum::extract::Request, prelude::*};
 
 use super::rendered;
-use crate::{
-    common::format::is_discord_id,
-    frontend::{is_preview_crawler, serve_link_preview},
-    pages::dashboard::shared::translated_texts::{Texts, texts},
-};
+use base::common::writing::format::is_discord_id;
+use frontend::{is_preview_crawler, serve_link_preview};
+use pages_core::dashboard::shared::writing::translated_texts::{Texts, texts};
 
 const TEMPLATE: &str = "pages/support.html";
 /// A token is a part of an address: never this long.
@@ -62,7 +60,7 @@ pub async fn new_ticket(
     if !is_discord_id(&guild_id) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    shown("new", guild_id, request).await
+    show_support("new", guild_id, request).await
 }
 
 /// `/support/track/{token}`.
@@ -73,10 +71,10 @@ pub async fn tracked_ticket(
     if token.is_empty() || token.len() > LONGEST_TOKEN {
         return StatusCode::NOT_FOUND.into_response();
     }
-    shown("track", token, request).await
+    show_support("track", token, request).await
 }
 
-async fn shown(mode: &'static str, key: String, request: Request) -> Response {
+async fn show_support(mode: &'static str, key: String, request: Request) -> Response {
     if is_preview_crawler(request.headers()) {
         return serve_link_preview(request).await;
     }

@@ -5,13 +5,15 @@ use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::OnConflict;
 
 use super::SiteMember;
-use crate::{
+use base::{
     cache::shared_with_bot,
-    common::{db::now, request::JsonBody, response::Failure},
-    entities::site_staff_profile::{ActiveModel, Column, Entity, Model},
-    guild::network::data_server,
-    user::access::staffed,
+    common::{
+        database::db::now,
+        web::{request::JsonBody, response::Failure},
+    },
 };
+use entities::site_staff_profile::{ActiveModel, Column, Entity, Model};
+use guild_core::{network::data_server, user::access::staffed};
 
 const LONGEST_BIO: usize = 400;
 
@@ -23,7 +25,7 @@ async fn is_staff(db: &ADb, member: &SiteMember) -> Result<bool, DbErr> {
 }
 
 /// The member's card; a network's servers share it.
-async fn kept(db: &ADb, data_id: &str, user_id: &str) -> Result<Option<Model>, DbErr> {
+async fn saved_profile(db: &ADb, data_id: &str, user_id: &str) -> Result<Option<Model>, DbErr> {
     Entity::find()
         .filter(Column::GuildId.eq(data_id))
         .filter(Column::UserId.eq(user_id))
@@ -38,8 +40,10 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let (card, is_staff) =
-        tokio::try_join!(kept(db, &data_id, &member.user_id), is_staff(db, &member))?;
+    let (card, is_staff) = tokio::try_join!(
+        saved_profile(db, &data_id, &member.user_id),
+        is_staff(db, &member)
+    )?;
     let (bio, hidden) = card.map_or((None, false), |card| (card.bio, card.hidden));
     let profile = json!({
         "isStaff": is_staff,
@@ -51,7 +55,7 @@ pub async fn read(
 
 /// `PUT /staff-profile`: changes what was sent of `bio` and `hidden`. An
 /// agent holding the site doesn't keep a member from their own card.
-pub async fn write(
+pub async fn save_profile(
     Extension(engine): Extension<AEngine>,
     member: SiteMember,
     JsonBody(sent): JsonBody,
@@ -91,7 +95,7 @@ pub async fn write(
     )
     .exec_without_returning(db)
     .await?;
-    let card = kept(db, &data_id, &member.user_id).await?;
+    let card = saved_profile(db, &data_id, &member.user_id).await?;
     // The bot keeps the team page of each server.
     shared_with_bot::forget_server_at_once(&engine, &member.guild_id).await;
 

@@ -10,17 +10,15 @@ use runique::{
 
 use super::{
     PATH, Tab,
-    writes::{LIVE_PARTS, done},
+    writes::{LIVE_PARTS, show_page_again},
 };
-use crate::{
-    common::response::Failure,
-    formulaires::clans::Rebalancing,
-    pages::dashboard::shared::{
-        htmx_forms::{is_from_htmx, refused, why_refused},
-        member_visit::{Visit, render_page},
-        refusal_texts,
-        translated_texts::{Texts, number, text, text_with, texts},
-    },
+use base::common::web::response::Failure;
+use guild_clans::formulaires::Rebalancing;
+use pages_core::dashboard::shared::{
+    answers::refusal_texts,
+    forms::htmx_forms::{is_from_htmx, refused, why_refused},
+    page::member_visit::{Visit, render_page},
+    writing::translated_texts::{Texts, number, text, text_with, texts},
 };
 
 const PLAN: &str = "pages/dashboard/leveling/_clan_rebalance_plan.html";
@@ -151,13 +149,13 @@ pub async fn preview(visit: Visit, request: Page) -> Result<Response, Failure> {
                 tracing::warn!(%cause, "plan de rééquilibrage des clans illisible");
                 text("clan_rebalance_err_preview")
             }),
-            Err(refusal) => Err(refusal_texts::why(refusal)),
+            Err(refusal) => Err(refusal_texts::refusal_text(refusal)),
         }
     } else {
         Err(text("clan_rebalance_err_no_target"))
     };
     let (plan, error) = match worked_out {
-        Ok(plan) => (Some(shown(plan)), String::new()),
+        Ok(plan) => (Some(shown_plan(plan)), String::new()),
         Err(why) => (None, why),
     };
     let part = PlanPart {
@@ -189,22 +187,23 @@ pub async fn launch(
     let answer = match visit.send_to_bot(Method::POST, &path, &body).await {
         Ok(answer) => answer,
         Err(refusal) if is_from_htmx(&request.headers) => {
-            let error = refusal_texts::why(refusal);
+            let error = refusal_texts::refusal_text(refusal);
             let part = render_page(request, ERROR, None, "rebalance", &ErrorPart { error });
-            return Ok(put_in(part, "#clan-rebalance-error"));
+            return Ok(place_part_in(part, "#clan-rebalance-error"));
         }
         Err(refusal) => {
-            let failure = Failure::refused(refusal.status, &refusal_texts::why(refusal));
+            let failure = Failure::refused(refusal.status, &refusal_texts::refusal_text(refusal));
             return Ok(refused(&request, failure, &here).await);
         }
     };
     let said = answer["message"].as_str().unwrap_or_default().to_string();
-    let parts = done(&engine, &visit, request, Tab::Clans, LIVE_PARTS, Some(said)).await?;
-    Ok(put_in(parts, "#clan-list"))
+    let parts =
+        show_page_again(&engine, &visit, request, Tab::Clans, LIVE_PARTS, Some(said)).await?;
+    Ok(place_part_in(parts, "#clan-list"))
 }
 
 /// `part` goes there, instead of in the place of the plan.
-fn put_in(mut part: Response, place: &'static str) -> Response {
+fn place_part_in(mut part: Response, place: &'static str) -> Response {
     part.headers_mut()
         .insert("hx-retarget", HeaderValue::from_static(place));
     part
@@ -219,7 +218,7 @@ fn new_seed() -> i64 {
     }
 }
 
-fn shown(plan: Plan) -> PlanShown {
+fn shown_plan(plan: Plan) -> PlanShown {
     let season = plan.reference_season.map(|season| season.to_string());
     let basis = match &season {
         _ if plan.mode == "random" => text("clan_rebalance_reference_random"),

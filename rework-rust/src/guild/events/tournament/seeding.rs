@@ -8,13 +8,13 @@ pub(super) fn wins_needed(best_of: u32) -> u32 {
 }
 
 /// The size of the bracket that holds `entrants`: a power of two, 2 at least.
-pub(in crate::guild) fn bracket_size(entrants: usize) -> usize {
+pub fn bracket_size(entrants: usize) -> usize {
     Ord::max(entrants, 2).next_power_of_two()
 }
 
 /// The usual order of the seeds (1-16, 8-9, 4-13…), so that the best ones
 /// meet as late as possible.
-pub(in crate::guild) fn seed_order(size: usize) -> Vec<usize> {
+pub fn seed_order(size: usize) -> Vec<usize> {
     let mut order = vec![1];
     while order.len() < size {
         let next = order.len() * 2;
@@ -28,7 +28,7 @@ pub(in crate::guild) fn seed_order(size: usize) -> Vec<usize> {
 
 /// Every match of a group of `members` players, day after day (circle
 /// method), each as the two places of its players in the group.
-pub(in crate::guild) fn round_robin(members: usize) -> Vec<Vec<(usize, usize)>> {
+pub fn round_robin(members: usize) -> Vec<Vec<(usize, usize)>> {
     let mut list: Vec<Option<usize>> = (0..members).map(Some).collect();
     if members % 2 == 1 {
         list.push(None);
@@ -48,7 +48,7 @@ pub(in crate::guild) fn round_robin(members: usize) -> Vec<Vec<(usize, usize)>> 
 
 /// Spreads a sorted list over `count` groups, there and back (A B C C B A…),
 /// to even their level.
-pub(in crate::guild) fn serpentine<T>(sorted: Vec<T>, count: usize) -> Vec<Vec<T>> {
+pub fn serpentine<T>(sorted: Vec<T>, count: usize) -> Vec<Vec<T>> {
     let mut groups: Vec<Vec<T>> = (0..count).map(|_| Vec::new()).collect();
     for (at, item) in sorted.into_iter().enumerate() {
         let lap = at / count;

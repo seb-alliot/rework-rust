@@ -8,10 +8,10 @@ use super::{
     address,
     answer::{Status, Suggestion},
 };
-use crate::pages::dashboard::shared::{
-    list_pins::{PinLists, Pins},
-    shown_members::{MemberFiles, ShownMember},
-    translated_texts::{date_and_time, signed, text, text_with},
+use pages_core::dashboard::shared::{
+    page::list_pins::{PinLists, Pins},
+    people::shown_members::{MemberFiles, ShownMember},
+    writing::translated_texts::{date_and_time, signed, text, text_with},
 };
 
 /// How long one waits before it is said to be forgotten.

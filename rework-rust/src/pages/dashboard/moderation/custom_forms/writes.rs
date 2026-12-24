@@ -15,20 +15,23 @@ use super::{
     cards::{Forms as ListedForms, Step},
     is_form_id, show, texts,
 };
-use crate::{
+use base::{
     bot::relay::Refusal,
-    common::{request::JsonBody, response::Failure},
-    formulaires::custom_forms::{FormSetting, MOST_STEPS, NewForm, RecruitmentSteps, StatusPanel},
-    guild::{access::Own, custom_forms, language},
-    pages::dashboard::{
-        moderation::answers::from_bot,
-        shared::{
-            htmx_forms::{check_action, is_from_htmx, leaving_for, refused, why_refused},
-            member_visit::{OwnVisit, Visit, render_page},
-            route_answers::{path_with, query_in, read_answer, read_answer_or_why},
-            translated_texts::{Texts, text_with, texts as read_texts},
-        },
-        staff::planning::clock::Clock,
+    common::web::{request::JsonBody, response::Failure},
+};
+use guild_core::{access::Own, language};
+use guild_custom_forms::{
+    self as custom_forms,
+    formulaires::{FormSetting, MOST_STEPS, NewForm, RecruitmentSteps, StatusPanel},
+};
+use page_planning::clock::Clock;
+use pages_core::dashboard::{
+    moderation::answers::from_bot,
+    shared::{
+        answers::route_answers::{path_with, query_in, read_answer, read_answer_or_why},
+        forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused, why_refused},
+        page::member_visit::{OwnVisit, Visit, render_page},
+        writing::translated_texts::{Texts, text_with, texts as read_texts},
     },
 };
 

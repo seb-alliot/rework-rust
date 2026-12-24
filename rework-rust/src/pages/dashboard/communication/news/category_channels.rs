@@ -3,9 +3,9 @@ use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
 
 use super::saved::{CategoryChannel, filled};
-use crate::pages::dashboard::shared::{
-    form_choices::{self, Choice},
-    translated_texts::{number, text, text_with},
+use pages_core::dashboard::shared::{
+    forms::form_choices::{self, Choice},
+    writing::translated_texts::{number, text, text_with},
 };
 
 /// As `components/news/category_channels.html` takes them.

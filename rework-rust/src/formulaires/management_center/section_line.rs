@@ -3,7 +3,8 @@
 use runique::prelude::{serde_json::json, *};
 use sea_orm::ActiveValue::Unchanged;
 
-use crate::{common::format::discord_id_in, entities::dashboard_feature_config as section};
+use base::common::writing::format::discord_id_in;
+use entities::dashboard_feature_config as section;
 
 /// The only section whose alerts the bot sends as these settings say.
 pub const ALERTING: &str = "absences";

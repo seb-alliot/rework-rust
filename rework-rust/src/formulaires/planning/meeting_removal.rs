@@ -2,7 +2,7 @@
 //! meeting.
 use runique::prelude::*;
 
-use crate::formulaires::shared::settings_parts::{ON, toggle, written};
+use form_shared::settings_parts::{ON, field_text, toggle};
 
 const WITH_IT: [&str; 3] = ["deleteEvent", "deleteMessage", "deleteNotifications"];
 
@@ -17,7 +17,7 @@ impl MeetingRemoval {
 
     /// What the bot reads after the `?`.
     pub fn query(&self) -> String {
-        let picked = WITH_IT.map(|name| format!("{name}={}", written(&self.form, name) == ON));
+        let picked = WITH_IT.map(|name| format!("{name}={}", field_text(&self.form, name) == ON));
         picked.join("&")
     }
 }

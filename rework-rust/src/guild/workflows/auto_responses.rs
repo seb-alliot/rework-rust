@@ -1,53 +1,92 @@
 //! `GET /triggers`: the automatic answers of a server, what the workflows
 //! replaced. They are read whether the workflows run or not.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::Serialize;
+use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
 use super::WORKFLOWS;
-use crate::{
-    common::{format::iso_date, response::Failure},
-    entities::auto_response::{Column, Entity, Model},
-    guild::{
-        access::InGuild,
-        features::sections::{self, Sections},
-        network::data_server,
-    },
+use base::common::{web::response::Failure, writing::format::iso_date};
+use entities::auto_response::{Column, Entity, Model};
+use guild_core::{
+    access::InGuild,
+    features::sections::{self, Sections},
+    network::data_server,
 };
 
-fn shown(answer: &Model) -> Value {
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownAnswer<'a> {
+    pub id: &'a str,
+    pub guild_id: &'a str,
+    pub trigger_type: &'a str,
+    pub trigger: &'a str,
+    pub response: Option<&'a str>,
+    pub match_type: &'a str,
+    pub enabled: bool,
+    pub role_id_to_add: Option<&'a str>,
+    pub role_id_to_remove: Option<&'a str>,
+    pub delete_trigger: bool,
+    pub close_ticket: bool,
+    pub reject_form: bool,
+    pub allowed_role_ids: Vec<String>,
+    pub banned_role_ids: Vec<String>,
+    pub allowed_channel_ids: Vec<String>,
+    pub banned_channel_ids: Vec<String>,
+    pub form_id: Option<&'a str>,
+    pub form_question_label: Option<&'a str>,
+    pub ticket_type_id: Option<&'a str>,
+    pub ticket_question_label: Option<&'a str>,
+    pub reactions: Vec<String>,
+    pub actions: Option<&'a Value>,
+    pub response_destination: &'a str,
+    pub response_channel_id: Option<&'a str>,
+    pub relay_to_staff_server: bool,
+    pub cooldown_seconds: i32,
+    pub cooldown_scope: &'a str,
+    pub usage_count: i32,
+    pub last_used_at: Option<String>,
+    pub created_at: String,
+}
+
+fn answer_as_json(answer: &Model) -> ShownAnswer<'_> {
     let list = |ids: &Option<Vec<String>>| ids.clone().unwrap_or_default();
-    json!({
-        "id": answer.id,
-        "guildId": answer.guild_id,
-        "triggerType": answer.trigger_type,
-        "trigger": answer.trigger,
-        "response": answer.response,
-        "matchType": answer.match_type,
-        "enabled": answer.enabled,
-        "roleIdToAdd": answer.role_id_to_add,
-        "roleIdToRemove": answer.role_id_to_remove,
-        "deleteTrigger": answer.delete_trigger,
-        "closeTicket": answer.close_ticket,
-        "rejectForm": answer.reject_form,
-        "allowedRoleIds": list(&answer.allowed_role_ids),
-        "bannedRoleIds": list(&answer.banned_role_ids),
-        "allowedChannelIds": list(&answer.allowed_channel_ids),
-        "bannedChannelIds": list(&answer.banned_channel_ids),
-        "formId": answer.form_id,
-        "formQuestionLabel": answer.form_question_label,
-        "ticketTypeId": answer.ticket_type_id,
-        "ticketQuestionLabel": answer.ticket_question_label,
-        "reactions": list(&answer.reactions),
-        "actions": answer.actions,
-        "responseDestination": answer.response_destination,
-        "responseChannelId": answer.response_channel_id,
-        "relayToStaffServer": answer.relay_to_staff_server,
-        "cooldownSeconds": answer.cooldown_seconds,
-        "cooldownScope": answer.cooldown_scope,
-        "usageCount": answer.usage_count,
-        "lastUsedAt": answer.last_used_at.as_ref().map(iso_date),
-        "createdAt": iso_date(&answer.created_at),
-    })
+    ShownAnswer {
+        id: &answer.id,
+        guild_id: &answer.guild_id,
+        trigger_type: &answer.trigger_type,
+        trigger: &answer.trigger,
+        response: answer.response.as_deref(),
+        match_type: &answer.match_type,
+        enabled: answer.enabled,
+        role_id_to_add: answer.role_id_to_add.as_deref(),
+        role_id_to_remove: answer.role_id_to_remove.as_deref(),
+        delete_trigger: answer.delete_trigger,
+        close_ticket: answer.close_ticket,
+        reject_form: answer.reject_form,
+        allowed_role_ids: list(&answer.allowed_role_ids),
+        banned_role_ids: list(&answer.banned_role_ids),
+        allowed_channel_ids: list(&answer.allowed_channel_ids),
+        banned_channel_ids: list(&answer.banned_channel_ids),
+        form_id: answer.form_id.as_deref(),
+        form_question_label: answer.form_question_label.as_deref(),
+        ticket_type_id: answer.ticket_type_id.as_deref(),
+        ticket_question_label: answer.ticket_question_label.as_deref(),
+        reactions: list(&answer.reactions),
+        actions: answer.actions.as_ref(),
+        response_destination: &answer.response_destination,
+        response_channel_id: answer.response_channel_id.as_deref(),
+        relay_to_staff_server: answer.relay_to_staff_server,
+        cooldown_seconds: answer.cooldown_seconds,
+        cooldown_scope: &answer.cooldown_scope,
+        usage_count: answer.usage_count,
+        last_used_at: answer.last_used_at.as_ref().map(iso_date),
+        created_at: iso_date(&answer.created_at),
+    }
+}
+
+#[derive(Serialize)]
+pub struct ListAnswer<'a> {
+    pub list: Vec<ShownAnswer<'a>>,
 }
 
 /// `GET /triggers`, the latest first.
@@ -69,6 +108,6 @@ pub async fn read(
         .order_by_desc(Column::CreatedAt)
         .all(db)
         .await?;
-    let list: Vec<Value> = answers.iter().map(shown).collect();
-    Ok(Json(json!({ "list": list })).into_response())
+    let list: Vec<_> = answers.iter().map(answer_as_json).collect();
+    Ok(Json(ListAnswer { list }).into_response())
 }

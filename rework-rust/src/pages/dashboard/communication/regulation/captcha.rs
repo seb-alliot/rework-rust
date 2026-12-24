@@ -2,12 +2,12 @@
 use runique::prelude::*;
 
 use super::arrival::Lists;
-use crate::guild::access::Own;
-use crate::guild::raid_protection;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::shared::{
-    form_choices::{Choice, SelectOption, keeping},
-    member_visit::Visit,
+use guild_core::access::Own;
+use guild_raid_protection as raid_protection;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    forms::form_choices::{Choice, SelectOption, with_missing_choices},
+    page::member_visit::Visit,
 };
 
 /// `/raid-protection`, of which this page reads the captcha.
@@ -60,7 +60,7 @@ struct Picked {
 impl Picked {
     fn of(saved: Option<String>, choices: &[Choice], mark: &str) -> Self {
         Self {
-            choices: keeping(choices.to_vec(), &[&saved], mark),
+            choices: with_missing_choices(choices.to_vec(), &[&saved], mark),
             id: saved.unwrap_or_default(),
         }
     }

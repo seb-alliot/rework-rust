@@ -10,20 +10,20 @@ use sea_orm::TransactionTrait;
 
 use super::{log, server_in, unknown};
 use crate::{
-    administration::{
-        Admin,
-        activation_codes::{PERMANENT, minutes_in},
-    },
-    common::{
-        db::now,
-        format::iso_date,
+    Admin,
+    servers::activation_codes::{PERMANENT, minutes_in},
+};
+use base::common::{
+    database::db::now,
+    web::{
         request::{GuildInPath, JsonBody},
         response::Failure,
         sent_values::is_truthy,
     },
-    entities::guild,
-    guild::save,
+    writing::format::iso_date,
 };
+use entities::guild;
+use guild_core::save;
 
 const MINUTES_PER_HOUR: i32 = 60;
 const MINUTES_PER_DAY: i32 = 24 * MINUTES_PER_HOUR;
@@ -69,7 +69,7 @@ fn permanent() -> guild::ActiveModel {
 }
 
 /// `1 jour 12 heures`: the two largest units of a length.
-fn written(minutes: i32) -> String {
+fn duration_text(minutes: i32) -> String {
     let count = |number: i32, unit: &str| {
         let plural = if number > 1 { "s" } else { "" };
         format!("{number} {unit}{plural}")
@@ -157,7 +157,7 @@ pub async fn extend(
     let (kind, ends_at) = extended.ok_or_else(unknown)?;
 
     let end = ends_at.as_ref().map(iso_date);
-    let summary = format!("Accès prolongé de {} ({kind})", written(minutes));
+    let summary = format!("Accès prolongé de {} ({kind})", duration_text(minutes));
     let metadata = json!({ "minutes": minutes, "accessType": kind, "accessExpiresAt": end });
     let action = "guild.access_extend";
     log(db, &admin, action, &guild_id, summary, Some(metadata)).await;

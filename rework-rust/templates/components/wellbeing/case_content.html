@@ -150,7 +150,7 @@
         {% endif %}
         {% if file.may_write %}
             {% set answers = file.here ~ "/reply" %}
-            {% <wb_deed name="reporter_answer" address={answers} class="wb-box__form"> %}
+            {% <wb_deed name="reply" address={answers} class="wb-box__form"> %}
                 <textarea class="input"
                           name="message"
                           rows="2"
@@ -368,7 +368,7 @@
         {% endif %}
         {% if content.tasks.may_add %}
             {% set tasks = file.here ~ "/tasks" %}
-            {% <wb_deed name="case_step" address={tasks} class="wb-task-new"> %}
+            {% <wb_deed name="new_task" address={tasks} class="wb-task-new"> %}
                 <input class="input"
                        name="label"
                        maxlength="200"

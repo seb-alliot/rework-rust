@@ -3,15 +3,13 @@
 use runique::prelude::*;
 
 use super::{Picked, or_note};
-use crate::{
-    administration::analytics::alerts,
-    pages::{
-        administration::{figures::ZONE, visit::Visit},
-        dashboard::shared::{
-            local_dates::{LocalDate, Written},
-            route_answers::read_long_answer_or_say,
-            translated_texts::{decimal, text, text_with},
-        },
+use crate::layout::{figures::ZONE, visit::Visit};
+use kotbo_administration::analytics::alerts;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_long_answer_or_say,
+    writing::{
+        local_dates::{LocalDate, Written},
+        translated_texts::{decimal, text, text_with},
     },
 };
 

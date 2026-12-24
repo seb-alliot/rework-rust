@@ -3,15 +3,11 @@
 use runique::prelude::*;
 
 use super::theme::THEMES;
-use crate::{
-    common::response::Failure,
-    pages::dashboard::{
-        onboarding::screen_frame::Frame,
-        shared::{
-            member_visit::Visit,
-            translated_texts::{Texts, text, texts},
-        },
-    },
+use crate::screen_frame::Frame;
+use base::common::web::response::Failure;
+use pages_core::dashboard::shared::{
+    page::member_visit::Visit,
+    writing::translated_texts::{Texts, text, texts},
 };
 
 const TEMPLATE: &str = "pages/dashboard/onboarding/steps/structure.html";
@@ -100,7 +96,7 @@ struct Figure {
     icon: &'static str,
 }
 
-pub async fn part(visit: Visit) -> Result<Response, Failure> {
+pub async fn show_structure(visit: Visit) -> Result<Response, Failure> {
     let screen = StructureScreen {
         frame: Frame::of("structure"),
         presets: THEMES

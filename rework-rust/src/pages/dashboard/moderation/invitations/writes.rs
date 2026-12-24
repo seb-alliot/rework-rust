@@ -9,25 +9,22 @@ use runique::{
 };
 
 use super::{Asked, address_of, is_invite_code, show, tab_named};
-use crate::{
-    bot::relay::Refusal,
-    common::response::Failure,
-    formulaires::members::{InviteSource, SuspendedInviter},
-    guild::{
-        access::Own,
-        members::{invitation_links, invitations},
-    },
-    pages::dashboard::{
-        moderation::answers::from_bot,
-        shared::{
-            htmx_forms::{
-                check_action, is_from_htmx, moved_to, refused, saying, saying_for_information,
-                why_refused,
-            },
-            member_visit::{OwnVisit, Visit},
-            route_answers::{path_with, read_answer_or_why},
-            translated_texts::{text, text_with},
+use base::{bot::relay::Refusal, common::web::response::Failure};
+use guild_core::access::Own;
+use guild_members::{
+    formulaires::{InviteSource, SuspendedInviter},
+    invites::{invitation_links, invitations},
+};
+use pages_core::dashboard::{
+    moderation::answers::from_bot,
+    shared::{
+        answers::route_answers::{path_with, read_answer_or_why},
+        forms::htmx_forms::{
+            check_action, is_from_htmx, moved_to, refused, saying_for_information, why_refused,
+            with_failure_message,
         },
+        page::member_visit::{OwnVisit, Visit},
+        writing::translated_texts::{text, text_with},
     },
 };
 
@@ -105,7 +102,7 @@ pub async fn change_link(
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     match changed {
-        Ok(said) => done(&engine, &visit, request, tab, asked, &said).await,
+        Ok(said) => show_page_again(&engine, &visit, request, tab, asked, &said).await,
         Err(why) => refuse(&visit, &request, tab, &asked, why).await,
     }
 }
@@ -145,7 +142,7 @@ pub async fn change_inviter(
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     match changed {
-        Ok(said) => done(&engine, &visit, request, tab, asked, &said).await,
+        Ok(said) => show_page_again(&engine, &visit, request, tab, asked, &said).await,
         Err(refusal) => refuse(&visit, &request, tab, &asked, from_bot(refusal)).await,
     }
 }
@@ -174,11 +171,11 @@ pub async fn suspend_inviter(
     let said = text("iv_inviter_suspended");
     let purge = &answer["cascade"];
     if purge.is_null() {
-        return done(&engine, &visit, request, tab, asked, &said).await;
+        return show_page_again(&engine, &visit, request, tab, asked, &said).await;
     }
     let said = format!("{said} {}", purge_said("iv_cascade_purge_toast", purge));
     if !is_from_htmx(&request.headers) {
-        return done(&engine, &visit, request, tab, asked, &said).await;
+        return show_page_again(&engine, &visit, request, tab, asked, &said).await;
     }
     let part = show(&engine, &visit, request, tab, asked, None).await?;
     Ok(saying_for_information(part, &said))
@@ -196,7 +193,7 @@ async fn refuse(
 }
 
 /// The page once it is written, as `asked`, saying `said`.
-async fn done(
+async fn show_page_again(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
@@ -210,5 +207,5 @@ async fn done(
         return Ok(Redirect::to(&page).into_response());
     }
     let part = show(engine, visit, request, tab, asked, None).await?;
-    Ok(saying(moved_to(part, &page), said))
+    Ok(with_failure_message(moved_to(part, &page), said))
 }

@@ -17,9 +17,9 @@ pub use self::{
     links::{check_link_decision, check_link_removal, decide, read, remove},
     pairing::{link_member, unlink_member},
 };
-use crate::common::response::Failure;
-use crate::guild::{
-    access::InGuild,
+use base::common::web::response::Failure;
+use guild_core::{
+    access::{Doing, InGuild},
     features::sections::{self, Sections},
 };
 
@@ -29,12 +29,6 @@ const DOUBLE_ACCOUNTS: &str = "double_accounts";
 #[derive(Deserialize)]
 pub struct MemberInPath {
     user_id: String,
-}
-
-enum Doing {
-    Reading,
-    Writing,
-    Removing,
 }
 
 /// Refuses a server where the module is off, and a member the section doesn't

@@ -1,0 +1,172 @@
+//! `POST /economy/raid/bosses`, `DELETE /economy/raid/bosses/{boss_id}` and
+//! `POST /economy/raid/seed`: the bosses a server fights as a whole.
+//! Starting a raid announces it on Discord: the bot keeps it.
+mod next_raid;
+mod shipped_bosses;
+
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::tf,
+    utils::aliases::ADb,
+};
+use sea_orm::ActiveValue::Unchanged;
+
+use crate::{
+    enter,
+    formulaires::{RaidBoss, adventure::raid_boss::spells_named},
+    game_settings::settings,
+    record_write, refused,
+};
+use base::common::{
+    database::{db::now, whole_row::whole_row},
+    web::{request::JsonBody, response::Failure, sent_values::text},
+};
+use entities::rpg_raid_boss::{ActiveModel, Column, Entity, Model};
+use guild_core::{access::InGuild, network::data_server};
+use next_raid::follow_in_settings;
+
+pub(crate) use next_raid::follow_in_next_raid;
+pub(crate) use shipped_bosses::{SHIPPED, Shipped};
+
+const WRONG: StatusCode = StatusCode::BAD_REQUEST;
+
+#[derive(Deserialize)]
+pub struct BossInPath {
+    boss_id: String,
+}
+
+async fn find(db: &ADb, data_id: &str, boss_id: &str) -> Result<Model, Failure> {
+    let boss = Entity::find_by_id(boss_id)
+        .one(db)
+        .await?
+        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.raid_boss_not_found"))?;
+    if boss.guild_id != data_id {
+        return Err(refused(StatusCode::FORBIDDEN, "api.raid_boss_elsewhere"));
+    }
+    Ok(boss)
+}
+
+/// `POST /economy/raid/bosses`: adds a boss, or writes the one whose `id` is
+/// sent.
+pub async fn save_boss(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    JsonBody(body): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member).await?;
+    if body.is_null() {
+        return Err(refused(WRONG, "api.body_missing"));
+    }
+    let columns = RaidBoss::read(&body)?;
+    let name = text(body.get("name"));
+    let id = Some(text(body.get("id"))).filter(|id| !id.is_empty());
+    let data_id = data_server(db, &member.guild_id).await;
+    let mut twin = Entity::find()
+        .filter(Column::GuildId.eq(data_id.as_str()))
+        .filter(Column::Name.eq(name));
+    if let Some(id) = id {
+        twin = twin.filter(Column::Id.ne(id));
+    }
+    if twin.count(db).await? > 0 {
+        let why = tf("api.raid_boss_name_taken", &[name]);
+        return Err(Failure::refused(StatusCode::CONFLICT, &why));
+    }
+
+    let (boss, action) = if let Some(id) = id {
+        let before = find(db, &data_id, id).await?;
+        let row = ActiveModel {
+            id: Unchanged(before.id),
+            ..columns
+        };
+        let boss = row.update(db).await?;
+        if boss.name != before.name {
+            follow_in_settings(db, &data_id, &before.name, Some(&boss.name)).await?;
+        }
+        (boss, "Modification boss de raid")
+    } else {
+        let row = ActiveModel {
+            guild_id: Set(data_id.clone()),
+            ..columns
+        };
+        (row.insert(db).await?, "Création boss de raid")
+    };
+    follow_in_next_raid(db, &settings::of_server(db, &data_id).await?).await;
+
+    let details = format!("{} (niv. {})", boss.name, boss.level);
+    record_write(&engine, &member, "Manuel", action, &details).await;
+    Ok(Json(json!({ "boss": whole_row(&boss) })).into_response())
+}
+
+/// `DELETE /economy/raid/bosses/{boss_id}`. The past raids keep what they
+/// copied of it.
+pub async fn remove(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    Path(BossInPath { boss_id }): Path<BossInPath>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+    let boss = find(db, &data_id, &boss_id).await?;
+    Entity::delete_by_id(boss_id).exec(db).await?;
+    follow_in_settings(db, &data_id, &boss.name, None).await?;
+    follow_in_next_raid(db, &settings::of_server(db, &data_id).await?).await;
+
+    let action = "Suppression boss de raid";
+    record_write(&engine, &member, "Manuel", action, &boss.name).await;
+    Ok(Json(json!({ "success": true })).into_response())
+}
+
+/// `POST /economy/raid/seed`: brings back the shipped bosses the server no
+/// longer has.
+pub async fn restore(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+    let known: Vec<String> = Entity::find()
+        .select_only()
+        .column(Column::Name)
+        .filter(Column::GuildId.eq(data_id.as_str()))
+        .into_tuple()
+        .all(db)
+        .await?;
+    let missing: Vec<ActiveModel> = SHIPPED
+        .iter()
+        .filter(|shipped| !known.iter().any(|name| name == shipped.name))
+        .map(|shipped| ActiveModel {
+            id: Set(Uuid::now_v7().to_string()),
+            guild_id: Set(data_id.clone()),
+            name: Set(shipped.name.to_string()),
+            description: Set(shipped.description.to_string()),
+            emoji: Set(shipped.emoji.to_string()),
+            level: Set(shipped.level),
+            attack: Set(shipped.attack),
+            defense: Set(shipped.defense),
+            speed: Set(shipped.speed),
+            spells: Set(Value::Array(spells_named(shipped.spells))),
+            artwork: Set(None),
+            enabled: Set(true),
+            created_at: Set(now()),
+            updated_at: Set(now()),
+        })
+        .collect();
+    let restored = missing.len();
+    if restored > 0 {
+        Entity::insert_many(missing)
+            .on_conflict_do_nothing_on([Column::GuildId, Column::Name])
+            .exec_without_returning(db)
+            .await?;
+    }
+
+    let details = format!("{restored} boss livré(s) de base rétabli(s)");
+    let action = "Restauration des boss de raid";
+    record_write(&engine, &member, "Manuel", action, &details).await;
+    Ok(Json(json!({ "success": true, "restored": restored })).into_response())
+}

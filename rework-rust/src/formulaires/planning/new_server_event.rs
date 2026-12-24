@@ -6,8 +6,9 @@ use runique::prelude::{
     *,
 };
 
-use super::{plain_fields, repetition::time_sent};
-use crate::formulaires::shared::settings_parts::written;
+use super::repetition::time_sent;
+use form_shared::sent_columns::as_typed;
+use form_shared::settings_parts::field_text;
 
 const FIELDS: [&str; 5] = ["title", "description", "location", "startTime", "endTime"];
 
@@ -25,12 +26,12 @@ impl NewServerEvent {
         let mut body = json!({
             "type": "CUSTOM",
             "createDiscordEvent": true,
-            "title": written(&self.form, "title"),
+            "title": field_text(&self.form, "title"),
             "startTime": time_sent(&self.form, "startTime", 0, instant),
             "endTime": time_sent(&self.form, "endTime", 0, instant),
         });
         for name in ["description", "location"] {
-            let words = written(&self.form, name);
+            let words = field_text(&self.form, name);
             if !words.is_empty() {
                 body[name] = json!(words);
             }
@@ -43,7 +44,7 @@ impl FormAccess for NewServerEvent {
     impl_form_access!();
 
     fn register_fields(form: &mut Forms) {
-        plain_fields(form, &FIELDS);
+        as_typed(form, &FIELDS);
     }
 }
 

@@ -3,19 +3,23 @@
 use runique::{http::request::Request as Page, prelude::*, success};
 
 use super::Tab;
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{db::create_or_change, response::Failure},
-    entities::channel_health_config as config,
-    formulaires::channels_management::ChannelHealthSettings,
-    guild::channels::channel_health::{Doing, enter},
-    pages::dashboard::shared::{
-        form_choices::{keeping, writable_channels},
-        htmx_forms::{is_from_htmx, save_in_row_of_server, saved},
+    common::{database::db::create_or_change, web::response::Failure},
+};
+use entities::channel_health_config as config;
+use formulaires::channels_management::ChannelHealthSettings;
+use guild_channels::health::channel_health::{Doing, enter};
+use pages_core::dashboard::shared::{
+    forms::{
+        form_choices::{with_missing_choices, writable_channels},
+        htmx_forms::{is_from_htmx, save_in_row_of_server, saved_form},
+    },
+    page::{
         member_visit::{OwnVisit, Visit, render_page},
         page_links::link_to,
-        translated_texts::{Texts, text, texts},
     },
+    writing::translated_texts::{Texts, text, texts},
 };
 
 const FRAGMENT: &str = "pages/dashboard/configuration/_channel_health_form.html";
@@ -59,7 +63,7 @@ impl SettingsForm {
             .map(Some)
             .collect();
         let channels = writable_channels(visit).await.unwrap_or_default();
-        let channels = keeping(channels, &excluded.iter().collect::<Vec<_>>(), "");
+        let channels = with_missing_choices(channels, &excluded.iter().collect::<Vec<_>>(), "");
 
         let mut form = match &row {
             Some(row) => {
@@ -97,7 +101,7 @@ impl SettingsForm {
                     ..Default::default()
                 };
                 create_or_change(&txn, row, &[config::Column::GuildId]).await?;
-                match accepted.save(&txn).await {
+                match Box::pin(accepted.save(&txn)).await {
                     Ok(form) => {
                         txn.commit().await?;
                         (form, true)
@@ -133,7 +137,11 @@ pub async fn save_settings(
     }
     if is_from_htmx(&request.headers) {
         let fragment = render_page(request, FRAGMENT, None, SETTINGS_FORM, &settings);
-        return Ok(if is_saved { saved(fragment) } else { fragment });
+        return Ok(if is_saved {
+            saved_form(fragment)
+        } else {
+            fragment
+        });
     }
     if is_saved {
         success!(request.notices => text("channel_health_config_saved_toast"));

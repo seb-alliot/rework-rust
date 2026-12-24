@@ -7,14 +7,18 @@ use super::{
     Asked, Choice, PATH, Targets,
     answer::{Candidates, ConfigAnswer, Item, Items},
 };
-use crate::guild::tutoring;
-use crate::pages::dashboard::shared::route_answers::read_answer;
-use crate::pages::dashboard::shared::{
-    form_choices::{self, Choice as Role},
-    member_visit::Visit,
-    menu_items::MenuItem,
-    page_links::{link_to, query_of},
-    translated_texts::{text, text_with},
+use guild_tutoring as tutoring;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_answer,
+    forms::{
+        form_choices::{self, Choice as Role},
+        menu_items::MenuItem,
+    },
+    page::{
+        member_visit::Visit,
+        page_links::{link_to, query_of},
+    },
+    writing::translated_texts::{text, text_with},
 };
 
 /// An objective to add, in the addresses.

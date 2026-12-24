@@ -9,7 +9,9 @@ use super::{
     },
     phases::{BEST_OF, LONGEST_PHASE_NAME, MOST_ENTRANTS},
 };
-use crate::pages::dashboard::shared::{form_choices::SelectOption, translated_texts::text};
+use pages_core::dashboard::shared::{
+    forms::form_choices::SelectOption, writing::translated_texts::text,
+};
 
 #[derive(Serialize)]
 pub struct Setting {

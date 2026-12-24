@@ -15,27 +15,26 @@ use runique::{
 };
 use std::ops::ControlFlow;
 
-use super::super::{
-    Asked, Tab, auto_threads as rules_page, said_by_the_bot,
-    writes::{finish, in_path},
-};
 use super::{
-    Asker, RowState, Which, alter_at, draw, gone, ids, kept_as_it_is, prints, rows_in, sent_row,
-    settled, unread,
-};
-use crate::common::response::Failure;
-use crate::formulaires::channels_management::NamingRule;
-use crate::guild::{
-    access::Own,
-    channels::{
-        auto_threads::{self, Doing, enter, naming_rules},
-        thread_drafts::is_draft,
+    super::{
+        Asked, Tab, said_by_the_bot,
+        writes::{finish, in_path},
     },
+    Asker, RowState, Which, alter_at, draw, ids, kept_as_it_is, prints, row_changed_meanwhile,
+    rows_in, sent_row, settled, unread,
 };
-use crate::pages::dashboard::shared::{
-    htmx_forms::{check_action, refused, saved},
-    member_visit::{OwnVisit, Visit},
-    route_answers::read_long_answer_or_say,
+use crate::threads::auto_threads as rules_page;
+use base::common::web::response::Failure;
+use formulaires::channels_management::NamingRule;
+use guild_channels::threads::{
+    auto_threads::{self, Doing, enter, naming_rules},
+    thread_drafts::is_draft,
+};
+use guild_core::access::Own;
+use pages_core::dashboard::shared::{
+    answers::route_answers::read_long_answer_or_say,
+    forms::htmx_forms::{check_action, refused, saved_form},
+    page::member_visit::{OwnVisit, Visit},
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/channels_management/_naming_rule.html";
@@ -84,7 +83,7 @@ async fn save(
             }
             let part = show(request, &list, which, &rows);
             let says_so = is_done && asker == Asker::Button;
-            Ok(if says_so { saved(part) } else { part })
+            Ok(if says_so { saved_form(part) } else { part })
         }
     }
 }
@@ -128,7 +127,7 @@ async fn add(
     request: Page,
     config_id: &str,
 ) -> Result<Response, Failure> {
-    let held = naming_rules::hold(engine, &visit.member, config_id).await?;
+    let held = naming_rules::hold_configuration(engine, &visit.member, config_id).await?;
     let mut rows = held.rules();
     let at = rows.len();
     rows.push(rules_page::usual_rule());
@@ -156,7 +155,7 @@ pub async fn put_all_rules(
     rules: Vec<Value>,
 ) -> Result<(), Failure> {
     check_patterns(visit, id, &rules).await?;
-    let held = naming_rules::hold(engine, &visit.member, id).await?;
+    let held = naming_rules::hold_configuration(engine, &visit.member, id).await?;
     held.save(engine, &visit.member, rules).await.map(|_| ())
 }
 
@@ -167,7 +166,7 @@ pub async fn config(visit: &Visit, id: &str) -> Result<Value, Failure> {
     let answer = answer.map_err(|why| Failure::refused(StatusCode::BAD_GATEWAY, &why))?;
     let mut configs = rows_in(&answer["configs"]).into_iter();
     let found = configs.find(|config| config["id"].as_str() == Some(id));
-    found.ok_or_else(gone)
+    found.ok_or_else(row_changed_meanwhile)
 }
 
 /// The keys of `rules`: only those of a draft have an id.
@@ -187,11 +186,11 @@ fn rule_at(rules: &[Value], key: &str) -> Result<usize, Failure> {
     let same = keys.iter().position(|each| each == key);
     // Someone moved it meanwhile.
     let moved = || keys.iter().position(|each| print_of(each) == print_of(key));
-    same.or_else(moved).ok_or_else(gone)
+    same.or_else(moved).ok_or_else(row_changed_meanwhile)
 }
 
 /// Puts `row` in `rows`, at the place of the one whose key is `key`.
-fn put_rule(rows: &mut Vec<Value>, key: &str, row: &Value) -> Result<usize, Failure> {
+fn put_rule(rows: &mut [Value], key: &str, row: &Value) -> Result<usize, Failure> {
     let at = rule_at(rows, key)?;
     // A rule that no longer asks for a text leaves the one it had.
     rows[at] = row.clone();
@@ -209,7 +208,7 @@ async fn store(
     if !is_draft(config_id) {
         check_patterns(visit, config_id, std::slice::from_ref(row)).await?;
     }
-    let held = naming_rules::hold(engine, &visit.member, config_id).await?;
+    let held = naming_rules::hold_configuration(engine, &visit.member, config_id).await?;
     let mut rows = held.rules();
     let at = put_rule(&mut rows, key, row)?;
     let rows = held.save(engine, &visit.member, rows).await?;
@@ -222,7 +221,7 @@ async fn alter_saved(
     config_id: &str,
     (key, change): (&str, &str),
 ) -> Result<(), Failure> {
-    let held = naming_rules::hold(engine, &visit.member, config_id).await?;
+    let held = naming_rules::hold_configuration(engine, &visit.member, config_id).await?;
     let mut rows = held.rules();
     let at = rule_at(&rows, key)?;
     let row_keys = rule_keys(&rows);
@@ -248,7 +247,10 @@ async fn check_patterns(visit: &Visit, config_id: &str, rules: &[Value]) -> Resu
             Err(refusal) if refusal.code.as_deref() == Some(VALUE_MISSING) => {}
             Err(refusal) => {
                 let status = refusal.status;
-                return Err(Failure::refused(status, &said_by_the_bot::why(refusal)));
+                return Err(Failure::refused(
+                    status,
+                    &said_by_the_bot::refusal_text(refusal),
+                ));
             }
             Ok(_) => return Err(unread()),
         }

@@ -4,12 +4,16 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::{Doing, enter, note};
-use crate::{
+use base::{
     cache::shared_with_bot::forget_server_at_once,
-    common::{db::now, format::iso_date, request::JsonBody, response::Failure},
-    entities::tutoring_config::{ActiveModel, Column, Entity, Model},
-    guild::access::{InGuild, Own},
+    common::{
+        database::db::now,
+        web::{request::JsonBody, response::Failure},
+        writing::format::iso_date,
+    },
 };
+use entities::tutoring_config::{ActiveModel, Column, Entity, Model};
+use guild_core::access::{InGuild, Own};
 
 /// A length in days.
 const DAYS: (f64, f64) = (1.0, 365.0);
@@ -69,7 +73,7 @@ pub(super) async fn of_server(db: &ADb, data_id: &str) -> Result<Model, DbErr> {
         .ok_or_else(|| DbErr::RecordNotFound(format!("tutoring_configs {data_id}")))
 }
 
-fn shown(settings: &Model) -> Value {
+fn settings_as_json(settings: &Model) -> Value {
     json!({
         "guildId": settings.guild_id,
         "reportIntervalDays": settings.report_interval_days,
@@ -90,7 +94,7 @@ pub async fn read(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Reading).await?;
     let settings = of_server(db, &data_id).await?;
-    Ok(Json(json!({ "config": shown(&settings) })).into_response())
+    Ok(Json(json!({ "config": settings_as_json(&settings) })).into_response())
 }
 
 /// `PATCH /tutoring/config`: only what is sent changes. A switch that isn't
@@ -138,5 +142,5 @@ pub async fn configure(
 
     note(db, &member, "Réglages du tutorat", &changed.join(", ")).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "config": shown(&settings) })).into_response())
+    Ok(Json(json!({ "config": settings_as_json(&settings) })).into_response())
 }
